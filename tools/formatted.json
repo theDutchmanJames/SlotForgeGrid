@@ -129,6 +129,7 @@
     "renderer/hardwarepage.ts",
     "renderer/cars.ts",
     "renderer/devices.ts",
+    "renderer/portpicker.ts",
     "renderer/carreraprotocol.ts",
     "renderer/carrerasim.ts",
     "tests/carreraprotocol.test.ts",

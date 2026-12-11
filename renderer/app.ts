@@ -1494,7 +1494,9 @@ function bootFailed(e?: Error) {
     });
     addEventListener('beforeunload', stop, { once: true });
   }
-  // (SlotForge Digital) the device in use connects by itself when it is remembered (devices.ts: each device knows how)
+  // (SlotForge Digital) the window answers the main process's "which COM port?" (portpicker.ts), and the device in use connects by itself when it
+  // is remembered (devices.ts: each device knows how)
+  if (typeof PortPicker !== 'undefined') PortPicker.install();
   if (typeof Devices !== 'undefined') {
     const d = Devices.get(Hardware.timingChosen(state.settings));
     if (d && d.autoConnect) Promise.resolve(d.autoConnect()).catch(() => {});
