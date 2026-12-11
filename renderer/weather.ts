@@ -506,7 +506,7 @@ const WxLib = (function (root: any) {
             t = tyreOf(c.tyre) || tyreOf(DEFAULT_TYRE)!;
           return {
             lane: c.lane,
-            who: c.driverName || `Lane ${c.lane + 1}`,
+            who: c.driverName || `Car ${c.lane + 1}`,
             code: t.code,
             tyre: t.name,
             color: t.color,
@@ -539,7 +539,7 @@ const WxLib = (function (root: any) {
           const t = tyreOf(c.tyre) || tyreOf(DEFAULT_TYRE)!;
           return {
             lane: c.lane,
-            who: c.driverName || `Lane ${c.lane + 1}`,
+            who: c.driverName || `Car ${c.lane + 1}`,
             code: t.code,
             tyre: t.name,
             color: t.color,

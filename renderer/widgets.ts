@@ -2874,7 +2874,7 @@ const WidgetsLib = (function (root: any) {
     for (let lane = 0; lane < BUILT_IN_LANES; lane++) {
       const y = 80 + lane * 52,
         h = 46;
-      add('textlane', 10, y, 110, h, lane, { text: 'Lane {lane}' });
+      add('textlane', 10, y, 110, h, lane, { text: 'Car {lane}' });
       add('name', 125, y, 250, h, lane);
       add('tokenclock', 380, y, 200, h, lane);
       add('lastlap', 585, y, 190, h, lane);

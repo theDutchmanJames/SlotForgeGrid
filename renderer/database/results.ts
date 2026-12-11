@@ -418,7 +418,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
             .join(' · ') || 'no laps'
         }</span></p>
         <div class="row">${pdfButton(`data-pdf="${esc(s.id)}"`)}${shareButtons(s.id)}${s.readOnly ? '' : `<button class="btn danger" data-delsession="${esc(s.id)}">Delete this stint</button>`}<span class="muted" id="pdfmsg-${esc(s.id)}" role="status"></span></div>`;
-        return `<details class="card sess" data-sid="${esc(s.id)}"><summary>${sumHead(s, { name: x.driverName || 'Guest', line: `Lane ${t.lane} · ${boughtText(t.bought)} · ${x.laps} ${Number(x.laps) === 1 ? 'lap' : 'laps'} · ${s.trackName || ''}` })}</summary><div class="sessbody">${body}</div></details>`;
+        return `<details class="card sess" data-sid="${esc(s.id)}"><summary>${sumHead(s, { name: x.driverName || 'Guest', line: `Car ${t.lane} · ${boughtText(t.bought)} · ${x.laps} ${Number(x.laps) === 1 ? 'lap' : 'laps'} · ${s.trackName || ''}` })}</summary><div class="sessbody">${body}</div></details>`;
       }
       const pts = s.resultBy === 'points';
       const fin = Stats.heated(s) && !!s.finals,

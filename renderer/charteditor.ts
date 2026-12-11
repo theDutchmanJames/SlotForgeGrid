@@ -138,7 +138,7 @@ function renderChartForm(box: HTMLElement) {
       `<div id="chart-lanes" class="chart-lanes">${Array.from({ length: Cars.MAX_CARS }, (_, i) => `<label><input type="checkbox" data-chart-lane="${i}"${d.lanes.includes(i) ? ' checked' : ''}>Lane ${i + 1}</label>`).join('')}</div><div id="chart-one">${select(
         'lane',
         'Lane',
-        Array.from({ length: Cars.MAX_CARS }, (_, i) => [i, 'Lane ' + (i + 1)])
+        Array.from({ length: Cars.MAX_CARS }, (_, i) => [i, 'Car ' + (i + 1)])
       )}</div><div id="chart-aggregate">${select('aggregate', 'Calculate using', [
         ['all', 'All eligible laps so far'],
         ['rolling', 'Recent eligible laps']

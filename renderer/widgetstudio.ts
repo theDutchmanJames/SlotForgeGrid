@@ -417,7 +417,7 @@ const WidgetStudio = (() => {
       ui.scenario
     )}${choice(
       'id="wc-lane"',
-      Array.from({ length: 8 }, (_, i) => [i, 'Lane ' + (i + 1)]),
+      Array.from({ length: 8 }, (_, i) => [i, 'Car ' + (i + 1)]),
       ui.lane
     )}${choice(
       'id="wc-theme"',

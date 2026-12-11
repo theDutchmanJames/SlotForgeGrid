@@ -2406,7 +2406,7 @@ async function renderRace() {
             x.drivers
               .map(
                 d =>
-                  `<span class="hl-lane"${Number.isInteger(d.lane) ? ` style="--c:${esc(HomeStats.laneColor(layout, d.lane!))}"` : ''}>${Number.isInteger(d.lane) ? 'Lane ' + (d.lane! + 1) + ': ' : ''}${esc(d.name)}</span>`
+                  `<span class="hl-lane"${Number.isInteger(d.lane) ? ` style="--c:${esc(HomeStats.laneColor(layout, d.lane!))}"` : ''}>${Number.isInteger(d.lane) ? 'Car ' + (d.lane! + 1) + ': ' : ''}${esc(d.name)}</span>`
               )
               .join('') || '<span class="muted">decided after the heats</span>';
           const res = x.rows
@@ -2571,7 +2571,7 @@ async function renderRace() {
       i = h ? eng.cars.indexOf(h.car) : -1,
       c = eng.cars[i];
     if (!c || c.done || h.n !== c.laps.length - 1) {
-      ui('msg').textContent = `Lane ${lane + 1}: no lap counted by hand to take back (only the latest lap of the car, while it is racing).`;
+      ui('msg').textContent = `Car ${lane + 1}: no lap counted by hand to take back (only the latest lap of the car, while it is racing).`;
       return;
     }
     const gone = c.laps[h.n];
@@ -2585,7 +2585,7 @@ async function renderRace() {
     delete live.handLast[lane];
     eng.logEvent && eng.logEvent('lapundone', i, now(), { lap: h.n + 1, by: 'hand' });
     ui('msg').textContent =
-      `Lane ${lane + 1}: lap ${h.n + 1} (counted by hand) taken back. Fuel, tyre wear and penalty points of that lap stay as they were.`;
+      `Car ${lane + 1}: lap ${h.n + 1} (counted by hand) taken back. Fuel, tyre wear and penalty points of that lap stay as they were.`;
     checkpoint(true);
     update();
   };
@@ -2842,7 +2842,7 @@ async function renderRace() {
     const entries = heat.entries(),
       laneOf = (p: number) => {
         const e = entries.find((x: { participant?: number; lane: number }) => x.participant === p);
-        return e && !heat.isFinal() ? 'Lane ' + (e.lane + 1) + ' · ' : '';
+        return e && !heat.isFinal() ? 'Car ' + (e.lane + 1) + ' · ' : '';
       };
     const taken = (id: string, p: number) => ps.some((q: number) => q !== p && people[q].driverId === id);
     box.innerHTML = `<strong>${esc(heat.raceName(heat.idx))}: who drives?</strong>

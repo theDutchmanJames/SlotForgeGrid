@@ -181,7 +181,7 @@ const TyrePanel = (() => {
           // the mandatory stops (1.52.0): the rule, and where every car stands with it
           const have = wv.rows.filter((r: any) => r.mand), // any: a row of TyreWear.view (tyrewear.ts withTyres, set r8, is not typed yet)
             text = have.length
-              ? `${have[0].mand.rule}. ${have.map((r: any) => `Lane ${r.lane + 1}: ${TyreWear.mandStateText(r.mand)}`).join(' · ')}` // any: as above
+              ? `${have[0].mand.rule}. ${have.map((r: any) => `Car ${r.lane + 1}: ${TyreWear.mandStateText(r.mand)}`).join(' · ')}` // any: as above
               : '';
           if (mn.textContent !== text) mn.textContent = text;
           mn.hidden = !text;

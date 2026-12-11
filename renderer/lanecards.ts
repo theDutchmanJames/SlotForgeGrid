@@ -103,7 +103,7 @@ const LaneCards = (() => {
       return {
         lane,
         show: true,
-        who: c.driverName || `Lane ${lane + 1}`,
+        who: c.driverName || `Car ${lane + 1}`,
         car: c.carName || '',
         kind,
         chips,

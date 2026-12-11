@@ -104,7 +104,7 @@ test('Head to Head: the fight for a place or two lanes, the gap between them and
  assert(p1.includes('James pulling away, 0.30 s a lap'));assert(!p1.includes('aio-closing'));
  const p2=draw(e,'aiohead',{pair:'p2'},55000);assert(p2.includes('for P2'));assert(p2.includes('>Bjornie<'));assert(p2.includes('>Maria<'));assert(!p2.includes('>James<'));
  // two lanes of your own: the one ahead on the left, whatever the order chosen
- const lanes=draw(e,'aiohead',{pair:'lanes',laneA:3,laneB:1},55000);assert(lanes.includes('Lane 3 v lane 1'));assert(lanes.indexOf('>James<')<lanes.indexOf('>Maria<'));
+ const lanes=draw(e,'aiohead',{pair:'lanes',laneA:3,laneB:1},55000);assert(lanes.includes('Car 3 v car 1'));assert(lanes.indexOf('>James<')<lanes.indexOf('>Maria<'));
  assert(draw(e,'aiohead',{trend:false},55000).indexOf('aio-trend')<0,'the trend can be switched off');
  // fewer than two cars: no gap, nothing breaks
  const one=E.createRace({type:'race',laps:65,minLap:100,entries:[entries[0]]});one.start(0);assert(draw(one,'aiohead',{},1000).includes('<b>—</b>'));

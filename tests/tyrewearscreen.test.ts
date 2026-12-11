@@ -329,7 +329,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
       say('...and it opens again when the tyres are on', nx[0].disabled === false && parts[0].nnote.textContent === 'Queued by the Race Director');
       say('1.52.0: a race with no mandatory stops has no line for them in the folder', mnn.hidden === true && mnn.textContent === '');
       const mandOf = eng().mandOf; eng().mandOf = (i: number) => ({ stops: i, need: 1, two: false, dry: 1, wet: false, stopsOk: i >= 1, tyresOk: true, ok: i >= 1, judged: false, rule: 'Mandatory: at least 1 stop for tyres (30 s added to the race time if not)' }); p.update();
-      say('...with them the folder says the rule and where each lane stands (lane numbers from 1)', mnn.hidden === false && mnn.textContent.startsWith('Mandatory: at least 1 stop for tyres (30 s added to the race time if not). Lane 1: ') && mnn.textContent.includes(' · Lane 2: ') && mnn.textContent.includes('stops 0 of 1') && mnn.textContent.includes('done'));
+      say('...with them the folder says the rule and where each lane stands (lane numbers from 1)', mnn.hidden === false && mnn.textContent.startsWith('Mandatory: at least 1 stop for tyres (30 s added to the race time if not). Car 1: ') && mnn.textContent.includes(' · Car 2: ') && mnn.textContent.includes('stops 0 of 1') && mnn.textContent.includes('done'));
       eng().mandOf = mandOf; p.update();
       say('...and the line goes away again when the rule does', mnn.hidden === true); }
   }

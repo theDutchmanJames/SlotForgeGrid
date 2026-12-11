@@ -622,7 +622,7 @@ const TyreWearLib = (function (root: any) {
           setsTotal: setsTotal(d.sets),
           setsMode,
           teamName: team ? c.teamName || '' : '',
-          teamDrivers: team ? team.map((x: SF.Car) => x.driverName || `Lane ${x.lane + 1}`) : [],
+          teamDrivers: team ? team.map((x: SF.Car) => x.driverName || `Car ${x.lane + 1}`) : [],
           mand: eng.mandOf ? eng.mandOf(i) : null
         });
       });

@@ -418,7 +418,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     const dh = () => (sent.dyn && sent.dyn.heat) || null, card = E('racehost').innerHTML, rowsOf = () => (E('heatlist').innerHTML.match(/<tr class="hl-[a-z]+"/g) || []);
     say('the race screen has a heat list card, open, with a print button and a message place', card.includes('id="heatlistcard"') && card.includes('<summary>Heat list (3 heats)</summary>') && card.includes(' open>') && card.includes('id="heatprint"') && card.includes('id="heatprintmsg"') && !card.includes('Heat schedule'));
     let hl = E('heatlist').innerHTML;
-    say('before the start: a row per heat with the drivers by lane, the first heat is next, nobody has won yet', rowsOf().length === 3 && rowsOf()[0] === '<tr class="hl-next"' && rowsOf()[1] === '<tr class="hl-later"' && hl.includes('Lane 1: ') && hl.includes('>Next</span>') && !hl.includes('Racing now') && hl.includes('<th>Points</th>'));
+    say('before the start: a row per heat with the drivers by lane, the first heat is next, nobody has won yet', rowsOf().length === 3 && rowsOf()[0] === '<tr class="hl-next"' && rowsOf()[1] === '<tr class="hl-later"' && hl.includes('Car 1: ') && hl.includes('>Next</span>') && !hl.includes('Racing now') && hl.includes('<th>Points</th>'));
     await until(() => !!dh());
     say('...every heat has its place in the data of the other screens too (3 heats, by points)', !!dh() && dh()!.list.length === 3 && dh()!.by === 'points' && dh()!.list[0].drivers.length > 0);
     say('...and the Heat List widgets of the live page show them (the second one only the heat that is next and the two after it, without lane numbers)', node('heatlist').val.innerHTML.includes('class="hlw"') && (node('heatlist').val.innerHTML.match(/<tr /g) || []).length === 3 && run<string>("live.nodes.filter(n=>n.w.type==='heatlist')[1].val.innerHTML").includes('hlw-next') && !/<td class="hlw-d">\d: /.test(run("live.nodes.filter(n=>n.w.type==='heatlist')[1].val.innerHTML")));
@@ -1348,7 +1348,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     clickA('[data-pad-do]', { padDo: 'time', v: '10', sign: '1' });
     say('a pad pressed before a lane is picked sends nothing', cmds.length === c0 && !eng().cars[1].adjMs);
     clickA('[data-adj-lane]', { adjLane: '1' });
-    say('picking lane 2 shows "Lane 2 · driver", marks the button and switches the pads on', E('adj-who').textContent === `Lane 2 · ${nm}` && laneB[1]['aria-pressed'] === 'true' && laneB[0]['aria-pressed'] === 'false' && pads.filter((p) => !p.hidden).every((p) => p.btns.every((b) => !b.disabled || (p.btns.indexOf(b) === 1 && p.id === 'points'))));
+    say('picking lane 2 shows "Lane 2 · driver", marks the button and switches the pads on', E('adj-who').textContent === `Car 2 · ${nm}` && laneB[1]['aria-pressed'] === 'true' && laneB[0]['aria-pressed'] === 'false' && pads.filter((p) => !p.hidden).every((p) => p.btns.every((b) => !b.disabled || (p.btns.indexOf(b) === 1 && p.id === 'points'))));
     clickA('[data-pad-do]', { padDo: 'time', v: '10', sign: '1' });
     say('+ on the 10 s pad reaches the race: 10 seconds on lane 2, during the race', cmds[cmds.length - 1].type === 'pad' && cmds[cmds.length - 1].group === 'time' && cmds[cmds.length - 1].lane === 1 && cmds[cmds.length - 1].amount === 10 && eng().cars[1].adjMs === 10000 && phase() === 'running');
     await again(() => sentCar(1).adjMs === 10000);

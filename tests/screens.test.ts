@@ -1099,7 +1099,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     '...copying it opens the editor with its widgets: a Token Clock for every lane',
     run("state.editing.draft.widgets.filter(w=>w.type==='tokenclock').length") === 8 &&
       run('state.editing.draft.name') === 'My token layout' &&
-      run("state.editing.draft.widgets.some(w=>w.type==='textlane'&&w.opt.text==='Lane {lane}')")
+      run("state.editing.draft.widgets.some(w=>w.type==='textlane'&&w.opt.text==='Car {lane}')")
   );
   run('editorLeave()');
   run("state.tab='custom'; state.customSub='layouts'");
@@ -11862,9 +11862,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...a stint shows its lane, driver, time bought and laps in its title',
       th.includes('<b>Alex</b>') &&
-        th.includes('Lane 2 · 10 min · 2 laps') &&
+        th.includes('Car 2 · 10 min · 2 laps') &&
         th.includes('<b>Guest</b>') &&
-        th.includes('Lane 1 · 1 min 30 s · 1 lap ·')
+        th.includes('Car 1 · 1 min 30 s · 1 lap ·')
     );
     say(
       '...and in its table: time bought, late laps, best lap; the time that came over and the time not used',
@@ -12445,7 +12445,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...the Start button is the big one, and still disabled while a lane is not ready',
-      /<button class="btn primary big" id="start" disabled>/.test(hh) && hh.includes('Lane 3 needs a driver and a car.')
+      /<button class="btn primary big" id="start" disabled>/.test(hh) && hh.includes('Car 3 needs a driver and a car.')
     );
     run(
       "state.settings.assignments = { k1: [{ driverId: 'd1', carId: 'c1' }, { driverId: 'd2', carId: 'c2' }, { driverId: 'd3', carId: 'c1' }] }"
@@ -15604,7 +15604,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         w().opt.slowerColor === '#ff00aa' &&
         w().opt.arrow === 'down' &&
         w().opt.style === 'outlined' &&
-        E('side').innerHTML.includes('<option value="2" selected>Lane 2</option>') &&
+        E('side').innerHTML.includes('<option value="2" selected>Car 2</option>') &&
         E('side').innerHTML.includes('<option value="down" selected>') &&
         E('side').innerHTML.includes('<option value="outlined" selected>') &&
         E('side').innerHTML.includes('Only the outline and the text have the colour')
@@ -16841,7 +16841,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'Image Settings: a set of Avatars has eight slots (2.4.0: tiles), one for each lane, each showing the standard avatar of the lane until you add your own',
       (html().match(/data-slot=/g) || []).length === 8 &&
-        ['Lane 1', 'Lane 8'].every(t =>
+        ['Car 1', 'Car 8'].every(t =>
           html()
             .slice(html().indexOf('class="ps-tiles"'), html().indexOf('class="ps-prog"'))
             .includes('<b>' + t + '</b>')

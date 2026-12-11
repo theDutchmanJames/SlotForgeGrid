@@ -948,7 +948,7 @@ const LIGHT_SLOTS = Widgets.LIGHT_ROWS.flatMap(([row, label]) =>
 // (SlotForge Digital) the guidelines split the canvas into at most 20 columns, and a layout sets its own colours for the 20 colours of the palette
 const GUIDE_MAX = 20,
   COLOUR_ROWS = Cars.PALETTE_SIZE;
-const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [String(i + 1), `Lane ${i + 1}`]);
+const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [String(i + 1), `Car ${i + 1}`]);
 const COND_SLOTS = [
   ['tracktemp', 'Track temperature'],
   ['airtemp', 'Air temperature'],
@@ -2669,7 +2669,7 @@ function edAddAndSave({
     ed.sel = copies;
     step();
     redraw();
-    $('e-msg').textContent = !row && src.some(w => w.lane === Widgets.LANES - 1) ? `Lane ${Widgets.LANES} is the last lane.` : '';
+    $('e-msg').textContent = !row && src.some(w => w.lane === Widgets.LANES - 1) ? `Car ${Widgets.LANES} is the last car.` : '';
   };
   return { duplicateSel, removeSel };
 }

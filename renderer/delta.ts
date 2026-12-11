@@ -581,7 +581,7 @@ const DeltaLib = (function (root: any) {
         show: (o: SF.DeltaOptions) => !ownMode(o) && compareOf(k, o) === 'lane',
         choices: [
           ['', 'The next lane (the last lane with lane 1)'],
-          ...Array.from({ length: MAX_LANES }, (_, i) => [String(i + 1), 'Lane ' + (i + 1)])
+          ...Array.from({ length: MAX_LANES }, (_, i) => [String(i + 1), 'Car ' + (i + 1)])
         ],
         hint: 'A copy of the widget on the next lane keeps this choice: change it there if it should compare with another lane.'
       });

@@ -42,7 +42,7 @@ const PitHoldPanelLib = (function (root: any) {
         }
         const h = r.pitHoldOf(i, t) as ReturnType<typeof PitHold.view>,
           running = o.phase() === 'running' && !c.done;
-        el.querySelector('.pit-hold-who').textContent = `Lane ${c.lane + 1} · ${c.driverName || 'Driver'}`;
+        el.querySelector('.pit-hold-who').textContent = `Car ${c.lane + 1} · ${c.driverName || 'Driver'}`;
         el.querySelector('.pit-hold-clock').textContent = h ? clock(h.remaining) : '—';
         el.querySelector('.pit-hold-status').textContent = c.done
           ? 'Finished'

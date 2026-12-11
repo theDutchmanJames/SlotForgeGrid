@@ -188,7 +188,7 @@ const phase = () => run<string>('live.phase');
   hh = await home({}, [{ driverId: 'd1', carId: 'c1', teamId: 'T9' }, { driverId: 'd2', carId: 'c2', teamId: 'T1' }]);
   say('a team that was deleted since is taken off the row; the driver stays', !hh.includes('data-k="teamId"') && options(rowsOf(hh)[0], 'driverId')!.find(o => o.sel)!.t === 'Alex');
   hh = await home(enduSetup, [{ driverId: 'd1', carId: 'c1', teamId: 'T9' }, { driverId: '', carId: 'c2', teamId: 'T1' }]);
-  say('...also in an Endurance Race: the lane has no team any more and says it needs one (the other lane keeps its team)', !options(rowsOf(hh)[0], 'teamId')!.some(o => o.sel && o.v) && options(rowsOf(hh)[1], 'teamId')!.find(o => o.sel)!.t === 'Red Bulls' && hh.includes('Lane 1 needs a team and a car.'));
+  say('...also in an Endurance Race: the lane has no team any more and says it needs one (the other lane keeps its team)', !options(rowsOf(hh)[0], 'teamId')!.some(o => o.sel && o.v) && options(rowsOf(hh)[1], 'teamId')!.find(o => o.sel)!.t === 'Red Bulls' && hh.includes('Car 1 needs a team and a car.'));
 
   // ---------- the Home tab: teams as the participants of a heat race ----------
   const heatsSetup = (over?: object) => ({ sessionType: 'heats', track: 't4', heatBy: 'laps', laps: 3, heatPlan: 'manual', heats: 2, resultBy: 'laps', participants: 'teams', teamDriver: 'order', ...over });
@@ -257,7 +257,7 @@ const phase = () => run<string>('live.phase');
   await teamRace({ teamDriver: 'chosen' }, teamRows('T1', 'T2', 'T3'), [[{ p: 0, lane: 0 }, { p: 2, lane: 1 }], [{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 1, lane: 0 }, { p: 2, lane: 1 }]]);
   const pick = () => E('teampick').innerHTML.replace(/&quot;/g, '"');
   say('before the first heat the panel asks who drives, for every team of the heat, with the driver who is in turn already selected', E('teampick').hidden === false && pick().includes('Heat 1: who drives?') && (pick().match(/data-tp="/g) || []).length === 2 && /data-tp="0"[^>]*>.*?<option value="d1" selected>Alex/.test(pick()) && /data-tp="2"[^>]*>.*?<option value="d2" selected>Sam/.test(pick()));
-  say('...it names the lane of every team', pick().includes('Lane 1 · Red Bulls') && pick().includes('Lane 2 · Shared'));
+  say('...it names the lane of every team', pick().includes('Car 1 · Red Bulls') && pick().includes('Car 2 · Shared'));
   say('...a driver who is driving for the other team is not offered (Sam is Shared\'s, so Red Bulls cannot take him)', /<option value="d2"[^>]* disabled>Sam \(drives for another team\)/.test(pick()));
   await E('teampick').onchange({ target: { dataset: { tp: '0' }, value: 'd1' } });
   await E('teampick').onchange({ target: { dataset: { tp: '2' }, value: 'd3' } }); await wait(20);

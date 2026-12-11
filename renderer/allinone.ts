@@ -508,7 +508,7 @@ const AllInOneLib = (function (root: any) {
           ? 'Race Overview'
           : m.virtualRival
             ? 'Virtual rival'
-            : `Lane ${m.lane}`;
+            : `Car ${m.lane}`;
     // (the heading: the lane's number plate (a theme shows it), the label and the state as a pill; the box carries the place, for the leader's look)
     const live = m.status === 'On track',
       place = Number.isInteger(m.position) && m.position >= 1 ? ` data-aio-p="${m.position}"` : '';

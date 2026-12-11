@@ -872,7 +872,7 @@ const TimingLib = (function (root: any) {
           : [ranked[at!] || null, ranked[at! + 1] || null];
       const model = Aio.read(w.type, null, S, {
         pair,
-        label: o.pair === 'lanes' ? `Lane ${o.laneA} v lane ${o.laneB}` : `Head to head · for P${at! + 1}`,
+        label: o.pair === 'lanes' ? `Car ${o.laneA} v car ${o.laneB}` : `Head to head · for P${at! + 1}`,
         limit: pair[0] ? limitFor(S, pair[0]) : 0,
         avatars: pair.map(x => (x && o.avatar ? widgetContent({ ...w, type: 'avatar', lane: x.lane, opt: {} }, S).html : '')),
         colours: pair.map(x => (x ? root.Frame?.laneColour?.({ lane: x.lane }, S.layout) || '' : '')),

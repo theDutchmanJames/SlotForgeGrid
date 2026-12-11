@@ -561,7 +561,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       defaultOn: false,
       label: 'A lane calls for the marshal (the Call button)',
       vars: ['driver', 'lane'],
-      lines: ['{driver} calls for the marshal', 'Marshal call from lane {lane}']
+      lines: ['{driver} calls for the marshal', 'Marshal call from car {lane}']
     },
     {
       id: 'nolap',
@@ -597,14 +597,14 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       group: 'Time tokens',
       label: "A lane's paid time is almost up (a Time Token Session)",
       vars: ['driver', 'lane', 'seconds'],
-      lines: ['Lane {lane}, your time is almost up', '{driver}, your time is almost up']
+      lines: ['Car {lane}, your time is almost up', '{driver}, your time is almost up']
     },
     {
       id: 'tokenout',
       group: 'Time tokens',
       label: "A lane's paid time is up (a Time Token Session)",
       vars: ['driver', 'lane'],
-      lines: ['Time is up on lane {lane}', '{driver}, your time is up. Please stop driving']
+      lines: ['Time is up on car {lane}', '{driver}, your time is up. Please stop driving']
     },
     {
       id: 'tokenadded',
@@ -612,7 +612,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       defaultOn: false,
       label: 'Time is added to a lane (a Time Token Session)',
       vars: ['driver', 'lane', 'added', 'seconds'],
-      lines: ['{added} added to lane {lane}', 'Lane {lane} has {added} more']
+      lines: ['{added} added to car {lane}', 'Car {lane} has {added} more']
     },
     {
       id: 'tokenfree',
@@ -620,7 +620,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       defaultOn: false,
       label: 'A lane is freed (a Time Token Session)',
       vars: ['driver', 'lane'],
-      lines: ['Lane {lane} is free', 'Lane {lane} is free for the next driver']
+      lines: ['Car {lane} is free', 'Car {lane} is free for the next driver']
     }
   ];
   // Ambient Race Sounds (1.48.0): sounds the user brings, played on a channel of their own at the same time as the spoken calls (sound.js). They are not calls: they say nothing, have no sentences,

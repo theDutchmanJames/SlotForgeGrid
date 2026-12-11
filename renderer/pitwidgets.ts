@@ -28,7 +28,7 @@ const PitWidgetsLib = (function (root: any) {
       ['all', 'All lanes'],
       ...Array.from(
         { length: ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS },
-        (_, i) => [String(i), 'Lane ' + (i + 1)]
+        (_, i) => [String(i), 'Car ' + (i + 1)]
       )
     ]
   };

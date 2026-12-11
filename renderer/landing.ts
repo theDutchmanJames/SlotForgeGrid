@@ -394,7 +394,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     if (distProblem) issues.push(distProblem); // (1.35.0: a race by distance needs the length of the lanes)
     const swapProblem = Distance.swapProblem(setup, track, lanes);
     if (swapProblem && !/no length/.test(distProblem)) issues.push(swapProblem); // (1.35.1: so do driver swaps counted in distance)
-    const label = (i: number) => (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') + (i + 1) : 'Lane ' + (i + 1));
+    const label = (i: number) => (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') + (i + 1) : 'Car ' + (i + 1));
     rotProblems.forEach(t => issues.push(t));
     if (byTeam)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {

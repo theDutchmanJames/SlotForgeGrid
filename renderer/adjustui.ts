@@ -134,7 +134,7 @@ const AdjustPanel = (() => {
       find(`${pre}-who`).textContent = !on
         ? 'The pads work while the race is running or paused.'
         : car
-          ? `Lane ${car.lane + 1} · ${car.driverName}`
+          ? `Car ${car.lane + 1} · ${car.driverName}`
           : 'Choose a lane. The pads act on that lane.';
       box.querySelectorAll('.pad').forEach((p: HTMLElement) => {
         const id = p.dataset.pad;

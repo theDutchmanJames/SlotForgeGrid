@@ -176,7 +176,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
     say('...the pads of this race: penalty points, damage points, time and laps; no championship points (no heat race)', A.pads.map(p => p.hidden).join() === 'false,false,false,false,true');
     const nm = car(1).driverName;
     await A.clickA('[data-adj-lane]', { adjLane: '1' });
-    say('picking lane 2 shows "Lane 2 · driver", marks the button and switches the pads on (nothing to take back yet: penalty minus, damage minus)', E('radj-who').textContent === `Lane 2 · ${nm}` && A.laneB[1]['aria-pressed'] === 'true' && A.laneB[0]['aria-pressed'] === 'false'
+    say('picking lane 2 shows "Car 2 · driver", marks the button and switches the pads on (nothing to take back yet: penalty minus, damage minus)', E('radj-who').textContent === `Car 2 · ${nm}` && A.laneB[1]['aria-pressed'] === 'true' && A.laneB[0]['aria-pressed'] === 'false'
       && A.pads[0].btns[0].disabled === false && A.pads[0].btns[1].disabled === true && A.pads[1].btns[0].disabled === false && A.pads[1].btns[1].disabled === true && A.pads[2].btns.every(b => !b.disabled));
     await A.clickA('[data-pad-do]', { padDo: 'time', v: '10', sign: '1' });
     say('+10 s adds ten seconds to lane 2 straight away (no command round trip), and the line says so, with Undo ready', car(1).adjMs === 10000 && car(0).adjMs === 0 && E('radj-last').textContent === `Last: +10 s to ${nm}` && A.undoB.disabled === false);
@@ -202,7 +202,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
     await A.clickA('[data-adj-layout]', { adjLayout: 'h' }); await wait(60);
     say('...and Horizontal again', run('state.settings.padLayout') === 'h' && E('adjpanel').innerHTML.includes('pad-h'));
     await A.clickA('[data-adj-lane]', { adjLane: '0' });
-    say('another lane can be picked (the pads act on lane 1 then)', E('radj-who').textContent === `Lane 1 · ${car(0).driverName}`);
+    say('another lane can be picked (the pads act on lane 1 then)', E('radj-who').textContent === `Car 1 · ${car(0).driverName}`);
     run('live.actions.pause()'); await wait(60);
     await A.clickA('[data-pad-do]', { padDo: 'laps', v: '1', sign: '1' });
     say('the pads work while the race is paused, too', phase() === 'paused' && E('fd-adjust').hidden === false && car(0).adjLaps === 1);

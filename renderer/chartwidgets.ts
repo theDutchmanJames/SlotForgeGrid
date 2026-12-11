@@ -189,7 +189,7 @@ const ChartWidgetsLib = (function (root: any) {
       const color = (S.layout?.laneColors || [])[c.lane]?.bg;
       return {
         lane: c.lane,
-        name: c.driverName || `Lane ${c.lane + 1}`,
+        name: c.driverName || `Car ${c.lane + 1}`,
         color: /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(color || '') ? color : COLORS[((c.lane % 8) + 8) % 8],
         reference,
         latest,

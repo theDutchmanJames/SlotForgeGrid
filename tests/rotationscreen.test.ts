@@ -577,7 +577,7 @@ const Rot = require(R + 'renderer/rotation.js');
   say('Start with Sam away: the race gets 7 participants (without Sam), the heats as planned with the new numbers, and the labels', race.rows.length === 7 && race.rows.every(r => r.driverId !== 'd2') && same(race.schedule, exp.schedule) && same(race.labels, ['A', 'B', 'C']) && race.setup.rotation === 'r1' && run('state.tab') === 'race');
   await wait(60); const rh = E('racehost').innerHTML;
   const hl = E('heatlist').innerHTML;
-  say('...and the race screen lists the heats with their labels and the drivers by lane (the heat list)', rh.includes('Heat list (3 heats)') && hl.includes('<span class="muted">A</span>') && hl.includes('Lane 1: Alex') && !hl.includes('Sam') && hl.includes('Lane 4: Lee') && hl.includes('hl-next') && (hl.match(/<tr class="hl-/g) || []).length === 3);
+  say('...and the race screen lists the heats with their labels and the drivers by lane (the heat list)', rh.includes('Heat list (3 heats)') && hl.includes('<span class="muted">A</span>') && hl.includes('Car 1: Alex') && !hl.includes('Sam') && hl.includes('Car 4: Lee') && hl.includes('hl-next') && (hl.match(/<tr class="hl-/g) || []).length === 3);
   run('state.race = null; live = null');
 
   // 1.7.0: the heat list as a sheet to print (Home)

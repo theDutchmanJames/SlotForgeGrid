@@ -750,7 +750,7 @@ const Review = (() => {
       lt = Number.isInteger(c.lap) && car.laps[c.lap] > 0 ? ` (${fmt(car.laps[c.lap])})` : '',
       d = (kind: string, text: string, undo?: SF.ReviewUndo) => ({
         kind,
-        name: car.driverName || `Lane ${car.lane + 1}`,
+        name: car.driverName || `Car ${car.lane + 1}`,
         text,
         undo: undo || null
       });

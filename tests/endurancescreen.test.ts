@@ -214,7 +214,7 @@ const pressSwap = (lane: number, over: Record<string, unknown> = {}) => E('enpan
     say('the Home tab says what the setup is: an Endurance Race', hh.includes('<span class="hs-chip hs-type"><b>Endurance Race</b></span>') && /Living room<\/span><span class="hs-chip">2 lanes<\/span>/.test(hh));
     say('every lane has a team (it has to be chosen), a starting driver and a car', rowsOf(hh).length === 2 && rowsOf(hh).every((r: string) => options(r, 'teamId')![0].t === '(choose a team)' && options(r, 'driverId') && options(r, 'carId')));
     say('...a lane without a team has no starting driver to choose from, and says what the blank means (the first of the team)', options(rowsOf(hh)[0], 'driverId')!.length === 1 && options(rowsOf(hh)[0], 'driverId')![0].t === '(starting driver: the first of the team)');
-    say('...and the race can not start: every lane needs a team and a car', hh.includes('Lane 1 needs a team and a car.') && hh.includes('Lane 2 needs a team and a car.') && /id="start" disabled/.test(hh));
+    say('...and the race can not start: every lane needs a team and a car', hh.includes('Car 1 needs a team and a car.') && hh.includes('Car 2 needs a team and a car.') && /id="start" disabled/.test(hh));
     hh = await change(0, 'teamId', 'T1');
     say('a team for a lane: the drivers of that team are the choice for the starting driver, and none is chosen yet (the rule decides)', assignments()[0].teamId === 'T1' && assignments()[0].driverId === '' && options(rowsOf(hh)[0], 'driverId')!.filter(o => o.v).map(o => o.t).join() === 'Alex,Sam' && !options(rowsOf(hh)[0], 'driverId')!.some(o => o.sel && o.v));
     hh = await change(0, 'driverId', 'd2');
