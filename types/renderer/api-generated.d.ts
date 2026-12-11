@@ -322,7 +322,7 @@ declare namespace SF {
     netStatus?(): Promise<any>;
     /** asks 'net:pair' */
     netPair(): Promise<any>;
-    onHwChoose(f: any): any;
+    onHwChoose?(f: any): any;
     /** sends 'hw:chosen' */
     hwChosen(id: any): void;
     onUnsavedQuery?(f: any): any;
