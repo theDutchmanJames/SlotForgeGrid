@@ -247,7 +247,8 @@ const FIELDS = {
   system: ['key', 'enabled']
 };
 // (follow-up audit) more that a phone never needs: the Time Token balances, hardware and plugin set-up, the edits of a heat plan
-const PRIVATE_KEYS = ['tokenSessions', 'hwDiagnostics', 'heatEdits', 'assignments', 'hwIgnored'];
+// (SlotForge Digital: + the remembered oXigen dongle and Carrera Control Unit and their options)
+const PRIVATE_KEYS = ['tokenSessions', 'hwDiagnostics', 'heatEdits', 'assignments', 'hwIgnored', 'oxDevice', 'oxOptions', 'cuDevice', 'cuOptions'];
 const PRIVATE_SETTING = /^(net[A-Z]\w*|autoBackup\w*)$|(password|token|secret|folder|path)$/i;
 // a clean copy of a command that may go to the race, or null
 function cleanCommand(c: any) {

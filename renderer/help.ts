@@ -1331,9 +1331,35 @@ const Help = (() => {
           note: 'What counts the laps in SlotForge Digital',
           body: `
         <ul>
-          <li>SlotForge Digital is made for digital slot racing: <b>Slot.it oXigen</b> and <b>Carrera Digital 124/132</b>. Their links (the oXigen dongle and the Carrera Control Unit) come in a later version: they report every car by its controller, and the app starts, stops and slows the cars.</li>
-          <li>Until then, App Settings, <b>Timing Hardware</b> says what counts the laps: <b>None</b> means the keys or simulated cars.</li>
+          <li>SlotForge Digital is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 39 cars) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
+          <li>App Settings, <b>Timing Hardware</b> says what counts the laps: the oXigen dongle, the Carrera Control Unit, or <b>None</b> (the keys or simulated cars).</li>
           <li>No hardware? Use the number keys, or <b>Simulated cars</b>.</li>
+        </ul>`
+        },
+        {
+          id: 'oxigen',
+          title: 'Slot.it oXigen',
+          note: 'The oXigen dongle: laps, pit lane and race control for up to 39 cars',
+          body: `<ul>
+          <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). SlotForge Digital recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
+          <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
+          <li><b>Which car is which:</b> controller 1 drives car 1 (the first row on Home), controller 2 car 2, and so on, up to 39.</li>
+          <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
+          <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>
+          <li>No dongle at hand? <b>Use the virtual dongle</b> on its page: simulated cars drive, to try everything out.</li>
+        </ul>`
+        },
+        {
+          id: 'carrera',
+          title: 'Carrera Digital',
+          note: 'The Control Unit: laps, start lights, pit lane and fuel for 6 cars, ghost and pace car',
+          body: `<ul>
+          <li>Connect the <b>Carrera Control Unit</b> (30352) by its PC-Unit (30349) and open <b>App Settings › Timing Hardware › Carrera Control Unit</b>; press <b>Connect &amp; use</b>.</li>
+          <li><b>Which car is which:</b> the car address 1 drives car 1 (the first row on Home), up to 6. The ghost car (7) and the pace car (8) drive as the Control Unit says.</li>
+          <li><b>The Control Unit runs the start lights:</b> the race follows them and starts at its GO. A false start is shown; the Control Unit does not say which car it was.</li>
+          <li>Every crossing has the time of the Control Unit's own clock. If the app could not ask for a while, laps may have been lost in the Control Unit's memory: the race screen says so.</li>
+          <li><b>Fuel:</b> choose in the race setup whether the Control Unit's fuel or SlotForge's own fuel counts. The app warns before the start when the Control Unit's fuel mode does not match.</li>
+          <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
         </ul>`
         },
         {
