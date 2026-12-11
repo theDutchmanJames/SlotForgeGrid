@@ -385,6 +385,11 @@
     "renderer/oxigensim.ts",
     "types/renderer/oxigen.d.ts",
     "tests/oxigenprotocol.test.ts",
-    "tests/oxigensim.test.ts"
+    "tests/oxigensim.test.ts",
+    "renderer/oxigenlink.ts",
+    "renderer/oxigenui.ts",
+    "types/renderer/oxigen-settings.d.ts",
+    "tests/oxigenlink.test.ts",
+    "tests/oxigenrace.test.ts"
   ]
 }
