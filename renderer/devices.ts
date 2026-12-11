@@ -22,7 +22,7 @@ const DevicesLib = (function (root: any) {
     const Desk = root.HwDesk;
     if (Desk && Array.isArray(Desk.DEVICES) && !Desk.deviceOf(d.id)) {
       Desk.DEVICES.push({ id: d.id, name: d.name, sub: d.sub, map: '', diag: d.diag || [] });
-      if (d.icon) Desk.ICON[d.id] = d.icon;
+      if (d.icon && !Desk.ICON[d.id]) Desk.ICON[d.id] = d.icon; // (an icon the desk already has stays: a device's icon may be drawn by it)
     }
     // a USB device that is plugged in
     const Det = root.HwDetect;

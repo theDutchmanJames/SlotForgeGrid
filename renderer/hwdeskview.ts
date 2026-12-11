@@ -114,13 +114,12 @@ function deskHero(id: string) {
   const st = HwDesk.standing(shown.id, ctx),
     counting = ctx.chosen === shown.id,
     on = !!(ctx.connected as Record<string, boolean>)[shown.id];
-  const facts = [[L.lanes, L.from ? ` lanes, from ${L.from}` : ' lanes']];
+  // (SlotForge Digital) the most cars the device can race; its own page lists the cars it sees
+  const dev = typeof Devices !== 'undefined' ? Devices.get(shown.id) : null,
+    facts = dev && dev.cars ? [[dev.cars(), ' cars at most']] : [[L.lanes, L.from ? ` lanes, from ${L.from}` : ' lanes']];
   const actions: { id: string; label: string; primary?: boolean; icon?: string }[] = counting
     ? on
-      ? [
-          { id: 'test', label: 'Test the sensors', primary: id === 'overview', icon: 'check' },
-          { id: 'disconnect', label: 'Disconnect' }
-        ]
+      ? [{ id: 'disconnect', label: 'Disconnect' }] // (SlotForge Digital: no sensor test; the device page shows every car live)
       : [
           { id: 'connect', label: 'Connect', primary: true, icon: 'bolt' },
           { id: 'connection', label: 'Choose the port' }
@@ -196,8 +195,6 @@ function renderTimingDesk(box: HTMLElement) {
     const html = on ? HwDesk.laneCardsHtml(T, { now: performance.now(), sensors: null }) : '';
     if (lanesBox.innerHTML !== html) lanesBox.innerHTML = html;
   };
-  if (state.hwSub === ctx.chosen && (ctx.connected as Record<string, boolean>)[ctx.chosen])
-    hero.insertAdjacentHTML('beforeend', '<div id="hd-lanes"></div>');
   // the page follows a connection that changes (a port chosen below, a cable pulled): the big card, the tabs and the lanes are drawn again
   const sigOf = () => JSON.stringify([Hardware.timingChosen(state.settings), timingConnectedNow()]);
   const sig = sigOf();
@@ -213,7 +210,7 @@ function renderTimingDesk(box: HTMLElement) {
   if (deskTimer && deskTimer.unref) deskTimer.unref();
   drawLanes();
   if (state.hwSub === 'overview') {
-    body.innerHTML = `<div id="hd-lanes"></div><div class="hd-h"><h3>Interfaces</h3><span>One counts the laps at a time. Connect &amp; use connects it and puts it in use.</span></div><div class="hd-cards">${HwDesk.DEVICES.map(
+    body.innerHTML = `<div class="hd-h"><h3>Interfaces</h3><span>One counts the laps at a time. Connect &amp; use connects it and puts it in use.</span></div><div class="hd-cards">${HwDesk.DEVICES.map(
       d =>
         HwDesk.cardHtml(d, HwDesk.standing(d.id, ctx), {
           primary:
