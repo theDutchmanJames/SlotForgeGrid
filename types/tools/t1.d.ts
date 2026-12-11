@@ -175,48 +175,4 @@ declare namespace SF {
     error: string;
     comment: string;
   }
-  /** The script of one firmware-host run: tools/fwhost/drive.ts's Scen builds it (times in microseconds), run.ts plays cars over the sensors with it. */
-  interface FwhostScript {
-    lines: string[];
-    adc(t: number, pin: number, v: number): this;
-    rx(t: number, s: string): this;
-    btn(t: number, p: number): this;
-    hold(t: number, p: number, durUs: number): this;
-    end(t: number): this;
-    pass(t: number, pin: number, durUs: number, base?: number, low?: number): this;
-    text(): string;
-  }
-  /** What the firmware host printed for one run, read by runBox in tools/fwhost/drive.ts. */
-  interface FwhostRun {
-    /** [time in µs, byte] of every byte the box sent */
-    tx: [number, number][];
-    pins: { t: number; pin: number; what: string; v: number }[];
-    strips: { t: number; px: string[] }[];
-    tones: { t: number; f: number; d: number }[];
-  }
-  /** An event of the app's ArduinoBox link (renderer/arduinobox.ts) with the PC time it arrived at, collected by throughLink in tools/fwhost/drive.ts. */
-  interface FwhostEvent {
-    type: string;
-    pcNow: number;
-    [field: string]: any; // any: a field of the event named by `type` (hit, pit, option, ...: each has its own; the link emits them as Record<string, unknown>)
-  }
-  /** A message the ArduinoBox parser read from the bytes (a tick, an [...] frame), with the PC time it arrived at; throughLink in tools/fwhost/drive.ts. */
-  interface FwhostMessage {
-    type: string;
-    arr: number;
-    [field: string]: any; // any: a field of the message named by `type` (a tick's ms, a frame's text)
-  }
-  /** What tools/fwhost/drive.ts exports; tools/fwhost/run.ts requires it. */
-  interface FwhostDrive {
-    Scen: new () => FwhostScript;
-    build(board: string, outDir: string, startUs?: number): string | null;
-    runBox(exe: string, scen: FwhostScript, eepromIn?: string, eepromOut?: string): FwhostRun;
-    throughLink(out: FwhostRun, options?: { jitterMs?: number; seed?: number }): { link: any; events: FwhostEvent[]; msgs: FwhostMessage[] }; // any: renderer/arduinobox.ts's link (untyped there)
-    AB: any; // any: renderer/arduinobox.ts, required untyped
-    FIRMWARE: string;
-    RENDERER: string;
-    os: typeof import('node:os');
-    path: typeof import('node:path');
-    fs: typeof import('node:fs');
-  }
 }

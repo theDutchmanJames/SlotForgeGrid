@@ -320,10 +320,6 @@ declare namespace SF {
     note?(type: string, r: unknown): void;
   }
 
-  /** a message read from the SlotForge box's byte stream (arduinobox.ts parser): the messages of a Trackmate (a lane letter, the call button,
-   * a clock tick, other bytes), or an [extended] event; raw: its bytes, always there */
-  type BoxMessage = (TrackmateMessage & { raw: number[] }) | { type: 'ext'; text: string; raw: number[] };
-
   /** the big band of the Timing hardware desk (hwdesk.ts heroHtml): the device, its state, its facts and its buttons */
   interface HwHero {
     id: string;
@@ -336,14 +332,6 @@ declare namespace SF {
     note?: string;
     actions?: { id: string; label: string; primary?: boolean; disabled?: boolean; icon?: string }[];
   }
-  /** the lane order wizard of the hardware desk (hwdesk.ts orderStart): the lanes, the step, the sensor found for every lane so far, and the map before */
-  interface LaneOrderWizard {
-    lanes: number;
-    step: number;
-    sensors: number[];
-    old: number[];
-  }
-
   /** a lap that flashes on the screens (race.ts live.flash, laphighlights.ts record): when, its time, record or personal best, which lap */
   interface LapFlash {
     at: number;
@@ -357,41 +345,6 @@ declare namespace SF {
     flashOf?(c: Car): LapFlash | undefined;
     eng?: { cars?: Car[]; rivals?: Car[] };
     carByLane?(lane: number): Car | undefined;
-  }
-
-  /** a message read from the Trackmate's byte stream (hardware.ts trackmateParser): a clock tick, a lane letter, the Trackcall button, or other bytes */
-  type TrackmateMessage =
-    | { type: 'tick'; ms: number; raw?: number[] }
-    | { type: 'lane'; lane: number; raw?: number[] }
-    | { type: 'call'; raw?: number[] }
-    | { type: 'other'; raw?: number[] };
-
-  /** what arduinorace.ts bind is given: the box's link, the race screen's own functions, and the race setup's box fields */
-  interface ArduinoRaceOptions {
-    /** ArduinoBox.link, or a test link */
-    link: { on(f: (e: Record<string, unknown>) => void): () => void; send(bytes: Uint8Array): void; setPower(on: boolean): void };
-    cars(): (Car | null | undefined)[] | null | undefined;
-    crossCar(i: number, at: number): void;
-    blockCar(i: number): void;
-    unblockCar(i: number): void;
-    actions?: { call?(lane: number): void };
-    trackcall?(): void;
-    phase(): string;
-    lights?(): number;
-    flag(): string;
-    setup?: {
-      boxPit?: string;
-      boxLanePower?: string;
-      boxBeeps?: boolean;
-      boxLaneLights?: boolean;
-      startPower?: string;
-      [field: string]: unknown;
-    };
-    onJump?(lane: number, at: number): void;
-    onTrap?(lane: number, ms: number): void;
-    onSafe?(o: { stalled: boolean }): void;
-    onReboot?(): void;
-    keepalive?: boolean;
   }
 
   /** a driver of the line-up of the next heat on the break screen (race.ts roBreak, raceover.ts breakHtml): no lane yet in a final before the lanes are chosen */
