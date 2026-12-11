@@ -62,15 +62,9 @@ function deskLanes() {
   return { lanes: 4, from: '' };
 }
 // (2.4.0 review) a Connect press connects: the port chosen on the page, else the remembered one, also when "connect when the app starts" is off
-const DESK_CONNECT = {
-  ds: () =>
-    typeof dsc !== 'undefined' && dsc.dev && !dsc.open && typeof dscOpen === 'function'
-      ? dscOpen()
-      : typeof dscAutoConnect === 'function' && dscAutoConnect()
-};
-const DESK_CLOSE = {
-  ds: () => typeof dscClose === 'function' && dscClose()
-};
+// (SlotForge Digital: the connect and close of the oXigen and Carrera pages come in phase 3)
+const DESK_CONNECT: Record<string, () => unknown> = {};
+const DESK_CLOSE: Record<string, () => unknown> = {};
 let deskNote = '',
   deskTimer: any = 0; // any: a timer (the tests' Node can unref it)
 // Connect & use: this interface counts the laps from now on, and it connects by itself when it is remembered or plugged in; else its Connection section opens
@@ -92,7 +86,8 @@ function deskStanding() {
     chosen = Hardware.timingChosen(s),
     connected = timingConnectedNow();
   const remembered: Record<string, string> = {};
-  for (const [id, k] of Object.entries({ ds: 'dsDevice' })) if (s[k]) remembered[id] = 'remembered device';
+  for (const [id, k] of Object.entries(typeof HwDetect !== 'undefined' ? HwDetect.KEYS : {}))
+    if (s[k as string]) remembered[id] = 'remembered device';
   return { chosen, connected, remembered };
 }
 // the big card of an interface page, or of the overview
@@ -107,11 +102,8 @@ function deskHero(id: string) {
       name: 'Nothing counts laps yet',
       tone: 'none',
       state: 'Laps are only counted by hand',
-      note: 'Plug in your timing interface: Timing finds it and asks if it should count the laps. Or choose one below.',
-      actions: [
-        { id: 'find', label: 'Find my interface', primary: true, icon: 'bolt' },
-        { id: 'virtual', label: 'Try a virtual one' }
-      ]
+      note: 'SlotForge Digital connects to the Slot.it oXigen dongle and the Carrera Digital Control Unit in a later version. Until then laps are counted with the keys or simulated cars.',
+      actions: []
     });
   const shown = id === 'overview' ? HwDesk.deviceOf(ctx.chosen) : d;
   if (!shown) return '';
@@ -119,7 +111,6 @@ function deskHero(id: string) {
     counting = ctx.chosen === shown.id,
     on = !!(ctx.connected as Record<string, boolean>)[shown.id];
   const facts = [[L.lanes, L.from ? ` lanes, from ${L.from}` : ' lanes']];
-  if (shown.id === 'ds' && state.settings.dsType) facts.push([Hardware.dsTypeName(state.settings.dsType), ' model']);
   const actions: { id: string; label: string; primary?: boolean; icon?: string }[] = counting
     ? on
       ? [
@@ -255,16 +246,13 @@ function renderTimingDesk(box: HTMLElement) {
   // an interface page: its own page under the big card, the Diagnostics switch under it
   const dev = HwDesk.deviceOf(state.hwSub);
   diag.innerHTML = dev!.diag.length
-    ? `<label class="hd-fold"><span class="ico">${HwDesk.ICON.plugin(16)}</span><span><b>Diagnostics</b> · ${
-        dev!.id === 'ds' ? 'making a capture for the developers, checking a saved capture, the raw data' : 'the raw data and the saved logs'
-      }. For finding faults with the interface.</span><input type="checkbox" role="switch" data-hd-diag${state.settings.hwDiagnostics ? ' checked' : ''}></label>`
+    ? `<label class="hd-fold"><span class="ico">${HwDesk.ICON.plugin(16)}</span><span><b>Diagnostics</b> · ${'the raw data and the saved logs'}. For finding faults with the interface.</span><input type="checkbox" role="switch" data-hd-diag${state.settings.hwDiagnostics ? ' checked' : ''}></label>`
     : '';
   diag.onchange = async (ev: SF.DomEventOn<HTMLInputElement>) => {
     if (!ev.target.matches('[data-hd-diag]')) return;
     state.settings = await api.setSettings({ hwDiagnostics: ev.target.checked });
     renderHardwareArea(box);
   };
-  if (state.hwSub === 'ds') return renderDsSettings(body);
 }
 async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<any> {
   // any: what the action gives back (nothing, or the answer of a dialog it opened); some paths give nothing
@@ -275,15 +263,6 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
   if (act === 'use') return deskUse(id, box);
   if (act === 'none') {
     if ((await setTimingHw('none')) === false) return;
-    return renderHardwareArea(box);
-  }
-  if (act === 'find' || act === 'virtual') {
-    // nothing is chosen: the page of the interface has the port finder and a virtual one
-    state.hwSub = 'ds';
-    deskNote =
-      act === 'virtual'
-        ? 'Use the virtual DS box under Connection, then Connect & use.'
-        : 'Plug it in, then choose its port under Connection.';
     return renderHardwareArea(box);
   }
   if (act === 'test')

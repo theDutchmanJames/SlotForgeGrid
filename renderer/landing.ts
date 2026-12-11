@@ -21,7 +21,6 @@ const optionsOf = (
 // homeRun prevents late statistics or pictures from painting over a newer draw.
 let homeLaps: Promise<SF.Lap[]> | null = null,
   homeRun = 0,
-  homeOffDs: (() => void) | null = null,
   homeDraw = 0; // (homeDraw numbers the drawings of Home: the one that is slow does not paint over another tab, or over a newer Home)
 // 1.26.0: a line of text or a number in Customize is saved when you leave the field. Home is drawn again a moment later (HOME_SOFT_MS), so that a click or a Tab that comes next
 // is not lost to a page that changes under it, and the control that has the cursor then keeps it. While you are typing in a field (an input without its change yet) nothing is drawn.
@@ -49,7 +48,7 @@ function resetHome() {
 }
 
 // Starting a race while the timing hardware that was chosen is not connected: the person is told and asked (OK: start anyway with the keys or simulated cars, Cancel: go and connect it). true = go on.
-async function timingReady(lanes: number) {
+async function timingReady(_lanes: number) {
   const hw = Hardware.timingChosen(state.settings);
   // A connected interface that is not the one in use counts nothing: say so before the race, not after it
   const unused = typeof unusedTimingText === 'function' ? unusedTimingText(state.settings) : '';
@@ -62,18 +61,6 @@ async function timingReady(lanes: number) {
     }))
   )
     return false;
-  if (hw === 'none') return true;
-  if (hw === 'ds') {
-    const ok = typeof DsTiming !== 'undefined' && DsTiming.link.connected && lanes <= DsTiming.lanes(DsTiming.link.model);
-    if (!ok)
-      await Dialog.alert(
-        'Connect a DS box in App Settings first: a DS-030 (up to 4 lanes), DS-200 or DS-200b (up to 2) or DS-300 or DS-300 RC (up to 8).',
-        {
-          title: 'DS Electronics not connected'
-        }
-      );
-    return ok;
-  }
   return true;
 }
 let homeLists: SF.HomeListsCache | null = null; // (audit 2026-11: the lists of the last drawing of Home, see renderHome)
@@ -1853,21 +1840,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   };
   const run = ++homeRun;
   let netError = '';
-  if (!display) {
-    if (homeOffDs) {
-      homeOffDs();
-      homeOffDs = null;
-    }
-    if (typeof DsTiming !== 'undefined') {
-      const off = DsTiming.link.onStatus(() => {
-        if (run !== homeRun || !setChips({ netError })) {
-          off();
-          if (homeOffDs === off) homeOffDs = null;
-        }
-      });
-      homeOffDs = off;
-    }
-  } // (!display: the status chips follow the hardware on the race computer only)
+  // (the status chips follow the hardware on the race computer only; SlotForge Digital: the device links of phase 3 hook in here)
   // ---- the other cards of the grid (1.25.0). The cards that need races come when the laps are in; Rules of this race needs the names of the rule sets of the setup. ----
   const dateText = (iso: string) => {
     const d: any = iso ? new Date(iso) : null; // (isNaN of a Date: its time) // any: a Date, given to isNaN (its time)

@@ -610,33 +610,6 @@ declare namespace SF {
     title: string;
     text: string;
   }
-  /** a decoded packet of a DS lap counter, with when it came (dstiming.ts createLink, from dsprotocol.ts) */
-  interface DsEvent {
-    kind: string;
-    action?: string;
-    lane: number;
-    /** the box's lap counter; null from a DS-030, which sends none */
-    counter: number | null;
-    /** the lap time the box measured (tenths of a ms) */
-    timeTicks: number;
-    at: number;
-  }
-  /** what the race page gives the DS adapter (dstiming.ts bind) */
-  interface DsBindOptions {
-    link: any; // any: the DS link (dstiming.ts createLink: its methods are added to it one by one)
-    model?: string;
-    lanes: number;
-    engine(): Race;
-    phase(): string;
-    /** held: the car may be on its way into the pits (race.ts crossCar: { holdDue: true }); o: what the box measured */
-    crossCar(i: number, t: number | undefined, held: boolean, o?: CrossOptions): unknown;
-    onFault(message: string): void;
-    onNotice?(message: string): void;
-    laneAllowed?(lane: number): boolean;
-    pauseCounts?(): boolean;
-    onHeld?(lane: number): void;
-    onIgnored?(lane: number): void;
-  }
   /** the lists Home has read, for the setup guide (setupwizard.ts render) */
   interface SetupGuideLists {
     tracks?: Track[];

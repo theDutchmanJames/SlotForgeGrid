@@ -407,7 +407,7 @@ function renderCalculationSettings(box: HTMLElement) {
   return CalculationPage.render(box);
 }
 
-// Timing Hardware has a page per kind of hardware (SlotForge Digital: the analogue Trackmate and Arduino Nano pages are gone): DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
+// Timing Hardware has a page per kind of hardware (SlotForge Digital: the analogue Trackmate, Arduino Nano and DS Electronics pages are gone; oXigen and Carrera come in phase 3): DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
 // At the top the person chooses the timing hardware IN USE, one at a time (Hardware.timingChosen): only that one connects by itself at the start, counts laps in a race and is shown on Home and on the race screen.
 // The other pages stay usable for setting up and testing; a page that is not the one in use says so and has a "Use this one" button.
 async function setTimingHw(id: string): Promise<boolean | void> {
@@ -428,27 +428,21 @@ async function setTimingHw(id: string): Promise<boolean | void> {
     }
   }
   if (old !== id) {
-    if (old === 'ds' && typeof dscClose === 'function') await dscClose();
   }
 }
 // Timing hardware that is connected but is not the one in use: it can be tested, but its laps never count in a race.
 // (Connecting an interface on its own page does not make it the one in use; that was easy to miss and cost whole races.)
 const TIMING_NAMES = {
-  ds: 'DS Electronics',
   none: 'None (keys or simulated cars)'
 };
-const timingConnectedNow = () => ({
-  ds: typeof DsTiming !== 'undefined' && !!DsTiming.link?.connected
-});
+const timingConnectedNow = (): Record<string, boolean> => ({});
 function unusedTimingConnected(settings = state.settings) {
   const chosen = Hardware.timingChosen(settings),
     on = timingConnectedNow();
   return Object.keys(on).filter(id => (on as Record<string, boolean>)[id] && id !== chosen);
 }
 // ---- timing hardware that is plugged in (2.3.0, hwdetect.js): the remembered one connects by itself, another one is offered on Home ----
-const hwPortUse = {
-  ds: (p: unknown) => dscUsePort(p)
-};
+const hwPortUse: Record<string, (p: unknown) => Promise<boolean>> = {};
 function mountHwDetect() {
   if (typeof HwDetect === 'undefined' || state.tab !== 'home') return;
   // (2.4.0, SlotForgeRestyle.md "Plugged In") the card says why it asks, keeps a failed connect on the card, takes the DS model, and can undo "Not timing hardware"
@@ -457,7 +451,7 @@ function mountHwDetect() {
       const chosen = Hardware.timingChosen(state.settings);
       return { chosen, chosenOn: !!(timingConnectedNow() as Record<string, boolean>)[chosen], names: TIMING_NAMES, lastUsed: hwLastUsed };
     },
-    async use(id: string, offer: SF.HwOffer, o: { ds?: string } = {}) {
+    async use(id: string, offer: SF.HwOffer) {
       if (raceKept()) {
         await Dialog.alert('Finish or leave the race before changing its timing hardware.');
         return { ok: true };
@@ -469,11 +463,6 @@ function mountHwDetect() {
           at: new Date().toISOString()
         }
       };
-      // (the model, chosen on the card; 2.7.1: a DS-030, DS-200b or DS-300 RC that was chosen before is kept, as the card offers only the DS-200 and DS-300)
-      if (id === 'ds') {
-        const cur = state.settings.dsType || '';
-        patch.dsType = ['ds030', 'ds200b', 'ds300rc'].includes(cur) ? cur : o.ds === 'ds200' ? 'ds200' : 'ds300';
-      }
       try {
         state.settings = await api.setSettings(patch);
         if ((await setTimingHw(id)) === false) return { ok: true };
@@ -1503,7 +1492,6 @@ function bootFailed(e?: Error) {
     });
     addEventListener('beforeunload', stop, { once: true });
   }
-  if (typeof dscAutoConnect === 'function') await dscAutoConnect(); // (2.3.0: the remembered DS interface)
   setTimeout(startHwDetect, 2500); // (after the remembered devices had their chance: what is left is offered on Home)
 })()
   .catch(bootFailed)

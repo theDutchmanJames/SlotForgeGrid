@@ -67,7 +67,6 @@ const MainBar = (() => {
     try {
       list = HomeStats.chips({
         hardware: typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
-        ds: typeof DsTiming !== 'undefined' && DsTiming.link.connected,
         netOn: !!state.settings.netOn,
         libraryWaiting: typeof homeLibraryWaiting !== 'undefined' ? homeLibraryWaiting : 0
       }).filter(c => ['tm', 'library', 'net'].includes(c.key));
@@ -116,7 +115,6 @@ const MainBar = (() => {
       full = HomeStats.chips({
         ...(state.raceCheckChips || {}),
         hardware: typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
-        ds: typeof DsTiming !== 'undefined' && DsTiming.link.connected,
         netOn: !!state.settings.netOn,
         libraryWaiting: typeof homeLibraryWaiting !== 'undefined' ? homeLibraryWaiting : 0,
         backupFailed: typeof homeBackupFailed !== 'undefined' ? homeBackupFailed : false,

@@ -18,7 +18,6 @@
     { t: 'Plugins', k: 'page', s: 'plugins' },
     { t: 'Performance', k: 'page', s: 'performance' },
     { t: 'Updates and help', k: 'page', s: 'updates' },
-    { t: 'DS Electronics', k: 'page', s: 'hardware', hw: 'ds' },
     { t: 'Display', k: 's', s: 'display' },
     { t: 'Name and welcome', k: 's', s: 'home' },
     { t: 'Header picture', k: 's', s: 'home' },
@@ -138,24 +137,6 @@
     { t: 'Counts the laps', k: 's', s: 'hardware', hw: 'overview' },
     { t: 'Forgotten devices', k: 's', s: 'hardware', hw: 'forgotten' },
     { t: 'oXigen Digital', k: 'a', s: 'hardware', hw: 'overview' },
-    { t: 'Model and connection', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Serial settings', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Race timing', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'How to make a capture', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Live capture', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Check saved capture', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-030', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-200', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-200b', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-300', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-300 RC', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'DS-0045', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'When the race is paused', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Note for the log', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Choose capture log', k: 's', s: 'hardware', hw: 'ds' },
-    { t: 'Find the DS interface (COM port)', k: 'a', s: 'hardware', hw: 'ds' },
-    { t: 'Use the virtual DS box', k: 'a', s: 'hardware', hw: 'ds' },
-    { t: 'Add note', k: 'a', s: 'hardware', hw: 'ds' },
     { t: 'Backups', k: 's', s: 'transfer' },
     { t: 'Export', k: 's', s: 'transfer' },
     { t: 'Import', k: 's', s: 'transfer' },
@@ -208,8 +189,7 @@
     race: 'Race Sharing',
     paddock: 'Paddock',
     dealership: 'Paddock',
-    library: 'Paddock',
-    ds: 'DS Electronics'
+    library: 'Paddock'
   });
   const norm = (/** @type {any} */ t) =>
     String(t || '')

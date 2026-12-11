@@ -60,12 +60,6 @@ declare namespace SF {
     padSeconds?: number[];
     // the timing hardware
     timingHw?: string;
-    dsType?: string;
-    /** the DS interface that was connected last (dsui.ts), so it connects by itself */
-    dsDevice?: { vid: number; pid?: number };
-    // (dsSerial: typed with the renderer, types/renderer/state.d.ts: its shape is made of the page's types)
-    /** whether the DS clock counts on while the race is paused (dsui.ts) */
-    dsPause?: 'count' | 'stop';
     /** the USB devices the user said are not timing hardware (app.ts, hwdetect.ts idOf) */
     hwIgnored?: string[];
     hwDiagnostics?: boolean;

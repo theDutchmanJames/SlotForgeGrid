@@ -143,8 +143,6 @@ declare namespace SF {
     driverGrid?: DriverGridDef | null;
     /** per race setup: which driver drives in which lane (landing.ts, setupwizard.ts) */
     assignments?: Record<string, HomeLaneRow[]>;
-    /** the DS interface's serial settings (dsui.ts; read through hardware.ts serialConfig) */
-    dsSerial?: SerialConfig;
     /** the Garage: the looks of each car, by its id (database/garageactions.ts) */
     garage?: { cars?: Record<string, CarLookRecord> };
   }

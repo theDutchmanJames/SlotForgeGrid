@@ -11,7 +11,6 @@ const pages = [
   ['network', { connectionsTab: 'dealership' }],
   ['network', { connectionsTab: 'library' }],
   ['hardware', { hwSub: 'parallel' }],
-  ['hardware', { hwSub: 'ds' }],
   ['hardware', { hwSub: 'plugin' }],
   ['transfer', {}],
   ['plugins', {}]

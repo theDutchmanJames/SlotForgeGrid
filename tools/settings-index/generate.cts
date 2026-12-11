@@ -19,8 +19,7 @@ const PAGES = [
 const SUBS = {
   race: 'Race Sharing',
   dealership: 'Dealership Mode',
-  library: 'Shared Library',
-  ds: 'DS Electronics'
+  library: 'Shared Library'
 };
 const entries: SF.SettingsIndexEntry[] = [];
 const seen = new Set();

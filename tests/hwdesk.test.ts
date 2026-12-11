@@ -8,24 +8,26 @@ const D = require('../renderer/hwdesk.js');
 const { code, has } = require('./source.cjs');
 
 test('how an interface stands, and its card', () => {
-  const ctx = { chosen: 'ds', connected: { ds: true }, remembered: { ds: 'remembered device' } };
-  assert.deepEqual(D.standing('ds', ctx), { tone: 'use', text: 'In use · connected' });
-  assert.deepEqual(D.standing('ds', { ...ctx, connected: {} }), { tone: 'warn', text: 'In use · not connected' });
-  assert.deepEqual(D.standing('ds', { ...ctx, chosen: 'none', connected: {} }), { tone: 'ready', text: 'Ready · remembered device' });
-  assert.deepEqual(D.standing('ds', { ...ctx, chosen: 'none' }), { tone: 'ready', text: 'Connected · not counting laps' });
+  // (SlotForge Digital: no interface yet; a stand-in for the oXigen dongle of phase 3)
+  const dev = { id: 'oxigen', name: 'oXigen dongle', sub: 'USB', map: '', diag: [] };
+  const ctx = { chosen: 'oxigen', connected: { oxigen: true }, remembered: { oxigen: 'remembered device' } };
+  assert.deepEqual(D.standing('oxigen', ctx), { tone: 'use', text: 'In use · connected' });
+  assert.deepEqual(D.standing('oxigen', { ...ctx, connected: {} }), { tone: 'warn', text: 'In use · not connected' });
+  assert.deepEqual(D.standing('oxigen', { ...ctx, chosen: 'none', connected: {} }), { tone: 'ready', text: 'Ready · remembered device' });
+  assert.deepEqual(D.standing('oxigen', { ...ctx, chosen: 'none' }), { tone: 'ready', text: 'Connected · not counting laps' });
   assert.deepEqual(D.standing('parallel', ctx), { tone: 'off', text: 'Not set up' });
-  const tm = D.cardHtml(D.deviceOf('ds'), D.standing('ds', ctx));
+  const tm = D.cardHtml(dev, D.standing('oxigen', ctx));
   assert.match(tm, /class="hd-card use"/);
   assert.doesNotMatch(tm, /data-hd-use/, 'the one in use has no Connect & use');
-  const ard = D.cardHtml(D.deviceOf('ds'), D.standing('ds', { ...ctx, chosen: 'none', connected: {} }), { primary: true });
-  assert.match(ard, /<button type="button" class="btn sm primary" data-hd-use="ds">Connect &amp; use<\/button>/);
+  const ard = D.cardHtml(dev, D.standing('oxigen', { ...ctx, chosen: 'none', connected: {} }), { primary: true });
+  assert.match(ard, /<button type="button" class="btn sm primary" data-hd-use="oxigen">Connect &amp; use<\/button>/);
   assert.match(D.soonCard(), /oXigen Digital.*Coming later/s);
   assert.deepEqual(
     D.DEVICES.map((d: { id: string }) => d.id),
-    ['ds'],
-    'no Other page, no oXigen page'
+    [],
+    'no interface until the digital links of phase 3; no Other page'
   );
-  assert.deepEqual(D.deviceOf('ds').diag, ['guide', 'monitor', 'check'], 'the DS capture tools are Diagnostics');
+  assert.equal(D.deviceOf('ds'), null);
 });
 
 test('the big card and the live lanes', () => {
@@ -47,7 +49,7 @@ test('the big card and the live lanes', () => {
   assert.match(lanes, /sensor C · 0 crossings/);
 });
 
-test('forgotten devices, and the page: the desk in App Settings, section tabs, Diagnostics, DS serial remembered, retired drivers', () => {
+test('forgotten devices, and the page: the desk in App Settings, section tabs, Diagnostics, no DS page, retired drivers', () => {
   assert.match(D.forgottenHtml([]), /No forgotten devices/);
   assert.match(
     D.forgottenHtml(['2341:0043'], () => 'Arduino Uno'),
@@ -56,7 +58,7 @@ test('forgotten devices, and the page: the desk in App Settings, section tabs, D
   const app = code('renderer/app.js'),
     view = code('renderer/hwdeskview.js'),
     rail = code('renderer/generalpage.js'),
-    ds = code('renderer/dsui.js');
+    dsGone = !require('node:fs').existsSync(require('node:path').join(__dirname, '..', 'renderer', 'dsui.ts'));
   assert(has(app, 'return renderTimingDesk(box);'));
   assert(!app.includes("['other', 'Other']") && !app.includes('id="hw-use"'), 'no dropdown, no Other page');
   assert(
@@ -71,7 +73,7 @@ test('forgotten devices, and the page: the desk in App Settings, section tabs, D
   );
   assert(has(rail, "secTabs: '#hwhero',") && has(rail, "bar.className = 'sr-sectabs';"), 'the sections of an interface as tabs');
   assert(has(rail, 'dev.diag.includes(id)'), 'Diagnostics sections only when switched on');
-  assert(has(ds, 'api.setSettings({ dsSerial: dsc.cfg })') && has(ds, 'state.settings.dsSerial'), 'the DS serial settings are remembered');
+  assert(dsGone, 'the DS Electronics page is gone (SlotForge Digital)');
   const html = code('renderer/index.html');
   assert(html.includes('hwdesk.js') && html.includes('hwdeskview.js'));
 });

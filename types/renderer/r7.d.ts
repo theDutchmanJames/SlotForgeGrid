@@ -82,10 +82,10 @@ declare namespace SF {
   }
   /** what the chips of the Home welcome band are worked out from (homestats.ts timing and chips; landing.ts) */
   interface HomeChipsContext {
-    /** the timing hardware that was chosen: 'none', 'trackmate', 'arduino' or 'ds' */
+    /** the timing hardware that was chosen ('none' until the oXigen and Carrera links of phase 3), its name and whether it is connected */
     hardware?: string;
-    virtual?: boolean;
-    ds?: unknown;
+    hardwareName?: string;
+    connected?: boolean;
     arduino?: unknown;
     trackmate?: unknown;
     /** the timing hardware that is connected but does not count laps */
@@ -319,11 +319,11 @@ declare namespace SF {
     vendorId?: number;
     productId?: number;
   }
-  /** what the top of a saved DS capture tells (hardware.ts dsHeader, dsCapture) */
-  interface DsCaptureInfo {
+  /** what the top of a saved serial capture tells (hardware.ts captureHeader, capture): the app version, when, the device's name, its port */
+  interface CaptureInfo {
     version?: string;
     when?: Date;
-    type?: string;
+    device?: string;
     info?: HwPortInfo | null;
     cfg?: SerialConfigInput | null;
     omitted?: unknown;
@@ -354,13 +354,12 @@ declare namespace SF {
     racing?: boolean;
     faulted?: boolean;
   }
-  /** a device Home offers a card for (hwdetect.ts consider and mountHome): what to do with it, the hardware it is (likely), a failed connect, the DS model */
+  /** a device Home offers a card for (hwdetect.ts consider and mountHome): what to do with it, the hardware it is (likely), a failed connect */
   interface HwDetectOffer extends HwOffer {
     info: UsbInfo;
     action: string;
     hw?: string | null;
     error?: string;
-    ds?: string;
   }
   /** what the app gives hwdetect.ts start (app.ts startHwDetect) */
   interface HwDetectStart {
@@ -378,7 +377,7 @@ declare namespace SF {
   /** what the app gives hwdetect.ts mountHome: what the buttons of a card do (app.ts mountHwDetect) */
   interface HwDetectHome {
     context?(): HwDetectHomeContext;
-    use(hw: string, offer: HwDetectOffer, o: { ds?: string }): Promise<{ ok?: boolean; error?: string } | undefined>;
+    use(hw: string, offer: HwDetectOffer): Promise<{ ok?: boolean; error?: string } | undefined>;
     ignore(offer: HwDetectOffer): Promise<unknown>;
     unignore?(offer: HwDetectOffer): Promise<unknown>;
     open?(hw: string): void;

@@ -682,29 +682,7 @@ declare namespace SF {
     end?: (changed: boolean) => void;
   }
 }
-// The virtual SlotForge box (arduinosim.ts)
-declare namespace SF {
-  /** an imaginary car of the virtual box: its lane, how it laps, covers the sensor and stops in the pits (arduinosim.ts DEFAULT_CARS) */
-  interface ArduinoSimCarSpec {
-    lane: number;
-    lapMs: number;
-    noise: number;
-    coverMs: number;
-    pitEvery: number;
-    pitMs: number;
-  }
-  /** an imaginary car while the virtual box runs: when it crosses next, how long it covers the sensor, its laps and pit stop (arduinosim.ts createSim) */
-  interface ArduinoSimCar extends ArduinoSimCarSpec {
-    nextCross: number | null;
-    coveredUntil: number;
-    laps: number;
-    inPitUntil: number;
-    pitOn: boolean;
-    /** when it reaches the pit sensor (0 once it is there) */
-    pitInAt?: number;
-  }
-}
-// Race Control, the bar of the race window (racecontrol.ts)
+/// Race Control, the bar of the race window (racecontrol.ts)
 declare namespace SF {
   /** what the race knows that the bar says in words: the phase, the flag, the calls that wait (racecontrol.ts stateOf, race.ts) */
   interface RaceControlInput {
@@ -777,27 +755,7 @@ declare namespace SF {
     read(file: File): Promise<unknown>;
   }
 }
-// The pit sensors (pitsensors.ts)
-declare namespace SF {
-  /** a pit sensor covered or free (or a lane without one: direct), as the timing hardware reports it (pitsensors.ts) */
-  interface PitSensorHit {
-    lane: number;
-    on: boolean | null;
-    at?: number;
-    kind?: string;
-    direct?: boolean;
-  }
-  /** what the race window gives the pit sensors: the hardware and its link, the race, the lane map and the clock (pitsensors.ts bind) */
-  interface PitSensorOptions {
-    link: any; // any: the timing hardware's link: each kind (Trackmate, Arduino, parallel port, plugin) has its own events, levels and settings
-    hardware: string;
-    disabled?: boolean;
-    eng: () => Race;
-    map: () => number[];
-    now: () => number;
-  }
-}
-// The words of the system forms with a rail (systemwords.ts)
+/// The words of the system forms with a rail (systemwords.ts)
 declare namespace SF {
   /** the values of a system's form, by setting: every value may be text, and the tables are the rows the form holds while they are edited (systemwords.ts) */
   interface SystemFormValues {

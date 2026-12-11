@@ -149,20 +149,8 @@ const SensorTestLib = (function (root: any) {
   const secs = (ms: number | null | undefined) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(3) + ' s');
 
   // ---- where the crossings come from: { listen(cb(lane, at, measuredMs)) -> off, connected() } or null (no timing hardware: the keys) ----
-  function source(hw: string | undefined, _settings: SF.Settings = {}, g = root): SF.SensorSource | null {
-    const status = (link: any) => (cb: () => void) => (link && typeof link.onStatus === 'function' ? link.onStatus(cb) : () => {}); // any: a timing interface's link
-    if (hw === 'ds' && g.DsTiming)
-      return {
-        connected: () => !!g.DsTiming.link.connected,
-        status: status(g.DsTiming.link),
-        listen: (cb: SF.SensorCrossing) =>
-          g.DsTiming.link.on((e: any) =>
-            // any: wire data (an event of the link)
-            e && (e.kind === 'lap' || e.kind === 'first-crossing-marker')
-              ? cb(e.lane - 1, e.at, e.kind === 'lap' ? e.timeTicks / 10 : undefined)
-              : undefined
-          )
-      };
+  // (SlotForge Digital: no source until the oXigen and Carrera links of phase 3, where this becomes the car test: "drive car N over the line")
+  function source(_hw: string | undefined, _settings: SF.Settings = {}, _g = root): SF.SensorSource | null {
     return null;
   }
 

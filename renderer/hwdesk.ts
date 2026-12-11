@@ -15,7 +15,6 @@ const HwDeskLib = (function (root: any) {
   const ic = (d: string, s = 18) =>
     `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
-    ds: (d: number) => ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h10M15 9h2"/>', d),
     plugin: (d: number) => ic('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>', d), // (the Diagnostics switch)
     oxigen: (d: number) => ic('<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>', d),
     none: (d: number) => ic('<path d="M12 3v14M8 7l4-4 4 4M8 13h8M7 17h10v4H7z"/>', d),
@@ -24,7 +23,8 @@ const HwDeskLib = (function (root: any) {
     swap: (d: number) => ic('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', d)
   };
   // the interfaces: id, name, what it is, whether its lanes can be put in order here (a sensor-to-lane map), its developer sections (Diagnostics)
-  const DEVICES = [{ id: 'ds', name: 'DS Electronics', sub: 'DS-030 to DS-300 RC', map: '', diag: ['guide', 'monitor', 'check'] }];
+  // (SlotForge Digital: none yet; the oXigen dongle and the Carrera Control Unit come in phase 3)
+  const DEVICES: { id: string; name: string; sub: string; map: string; diag: string[] }[] = [];
   const deviceOf = (id: string) => DEVICES.find(d => d.id === id) || null;
   // how an interface stands: { tone: 'use' | 'warn' | 'ready' | 'off', text }
   // ctx: { chosen, connected: { id: bool }, remembered: { id: text }, plugins (a plugin with timing is installed) }

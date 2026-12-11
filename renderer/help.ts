@@ -1337,28 +1337,6 @@ const Help = (() => {
         </ul>`
         },
         {
-          id: 'interfacepages',
-          title: 'DS interface pages',
-          note: 'Side rails, settings folders and capture logs',
-          body: `<ul>
-          <li>The side rail opens the matching folder. Open folders stay open while connection or pin information refreshes. On a narrow screen, the rail becomes a compact row of section buttons.</li>
-          <li>DS Electronics supports the <b>DS-030 (4 lanes), DS-200 and DS-200b (2 lanes) and DS-300 and DS-300 RC (up to 8 lanes)</b>. The DS-0045 is capture-only. A lost connection comes back by itself. Choose its model and COM port, then check <b>Serial settings</b>. Disconnect before changing model, baud, parity, data or stop bits. DTR and RTS control the serial signal lines.</li>
-          <li><b>How to make a capture</b> walks through the checks. In <b>Live capture</b>, add notes before sensor passes or button presses, then <b>Save log</b>. Choose DS Electronics as the timing hardware in use to count laps. Start and resume in Timing; DS stop/pause/abort signals pause the race for review. Timing sends no DS power commands. Physical hardware verification is outstanding.</li>
-        </ul>`
-        },
-        {
-          id: 'dscapture',
-          title: 'DS reference settings and capture checks',
-          note: 'Model-specific speeds and offline diagnostics',
-          body: `<ul>
-          <li>Model selection does not overwrite serial settings. Reference starting points are DS-030 / DS-200: <b>4800 baud</b>, DS-300: <b>56000 baud</b>, DS-200b / DS-300 RC: <b>57600</b>. Some DS-200 / DS-300 units use the other speed; match your working configuration. <b>56000 and 57600 differ.</b> The DS-0045 has no verified preset.</li>
-          <li>Consecutive DS crossings use the measured lap duration from the box. First-crossing markers start measurement without adding a lap. The first crossing after a pause uses Timing’s pause-adjusted clock. Missing counters (the DS-030 sends none) or a disconnect pause the race; review before resuming. Lane numbers map directly, and pit services use manual controls because DS packets do not report held sensors.</li>
-          <li>PC Lap Counter’s DS <b>Debug</b> window provides a separate reference capture. Only one app can open the same port at once. Record matching sensor passes, displayed times and button actions in both apps.</li>
-          <li><b>Check saved capture</b> checks a SlotForge log’s hex data and byte counts offline. It does not validate the protocol or replay race events. PC Lap Counter files use a different format.</li>
-          <li>Dots in the text column are normal for binary bytes. A connected port is not proof of DS synchronization. Logs identify the connected model and settings and report omitted lines. If closing the port fails, use <b>Retry disconnect</b> before connecting again.</li>
-        </ul>`
-        },
-        {
           id: 'contentpacks',
           title: 'Content Packs and plugins',
           note: 'Share collections; manage trusted extensions',

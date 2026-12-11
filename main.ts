@@ -2046,7 +2046,7 @@ function startUpdateCheck() {
         })),
         timing: await safe(() => {
           const s = lifecycle.settings();
-          return { inUse: s.timingHw || 'none (default)', dsModel: s.dsType || '' };
+          return { inUse: s.timingHw || 'none (default)' };
         }),
         network: await net,
         library: await safe(async () =>

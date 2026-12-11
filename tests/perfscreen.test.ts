@@ -352,7 +352,6 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'themeui.js',
   'hardware.js',
   'hardwarepage.js',
-  'dsui.js',
   'app.js'
 ]))
   vm.runInContext(fs.readFileSync(R + 'renderer/' + f, 'utf8'), ctx, { filename: f });

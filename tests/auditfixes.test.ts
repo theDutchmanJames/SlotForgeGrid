@@ -130,7 +130,7 @@ test('the race: judged when stopped after the end, abort start, review kept, the
   assert(has(race, "if (lapsOnly && box.dataset.hover === '1') {"), 'Review laps waits for the pointer');
 });
 
-test('hardware: power off at the finish and in a pause; locks, debounce, a faulted device reconnects', () => {
+test('hardware: power off at the finish and in a pause; locks, debounce', () => {
   const race = code('renderer/race.js');
   assert(has(race, "live.phase = 'review'; power(false);"), 'power off after the finish');
   assert(has(race, "if (live.phase === 'paused' && eng.flag !== 'red') power(false);"), 'and during a pause');
@@ -140,15 +140,6 @@ test('hardware: power off at the finish and in a pause; locks, debounce, a fault
       code('renderer/hwdeskview.js'),
       "(act === 'disconnect' || act === 'use') && typeof raceKept === 'function' && raceKept()"
     )
-  );
-  const HD = require('../renderer/hwdetect.js');
-  const info = { usbVendorId: 1, usbProductId: 2 },
-    settings = { dsDevice: { vid: 1, pid: 2 } };
-  assert.equal(HD.decide(settings, info, { chosen: 'ds', open: false, racing: true }).action, 'none', 'not during a race...');
-  assert.equal(
-    HD.decide(settings, info, { chosen: 'ds', open: false, racing: true, faulted: true }).action,
-    'connect',
-    '...unless the race lost exactly this device'
   );
 });
 

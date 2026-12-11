@@ -454,16 +454,16 @@ const HomeStatsLib = (function (root: any) {
   }
 
   // ---- the chips of the welcome band ----
-  // ctx: { hardware ('none' or 'ds': the timing hardware that was chosen; missing = none), ds (connected),
+  // ctx: { hardware (the timing hardware that was chosen; missing = none), hardwareName (its name), connected (it is connected),
   //   netOn, netError, hasSetup, audioName (the audio set of the selected setup, '' = none), drivers, cars, tracks (how many) }
   // -> [{ key, text, state }]  state: 'on' (green light), 'off' (dim light), 'warn' (red light), '' (no light)
   // The first chip is the timing hardware that was chosen (one at a time): green when it is connected, red when it is chosen and not connected, dim when none is chosen.
   // The same words are used on the race screen.
   function timing(ctx: SF.HomeChipsContext) {
     const hw = ctx.hardware || 'none';
-    if (hw !== 'ds') return { key: 'tm', text: 'No timing hardware chosen', state: 'off' };
-    const name = 'DS Electronics',
-      on = !!ctx.ds;
+    if (hw === 'none') return { key: 'tm', text: 'No timing hardware chosen', state: 'off' };
+    const name = ctx.hardwareName || hw,
+      on = !!ctx.connected;
     return { key: 'tm', text: name + (on ? ' connected' : ' not connected'), state: on ? 'on' : 'warn' };
   }
   function chips(ctx: SF.HomeChipsContext) {

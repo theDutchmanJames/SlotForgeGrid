@@ -4,7 +4,7 @@ interface HomeTestPodiumPlace { pos: number; name: string; detail: string }
 /** A chip of the Home page (HomeStats.chips). */
 interface HomeTestChip { key: string; state: string; text: string }
 /** What a chip is worked out from (HomeStats.chips, HomeStats.timing): the timing hardware part. */
-interface HomeTestHardware { hardware?: string; ds?: boolean }
+interface HomeTestHardware { hardware?: string; hardwareName?: string; connected?: boolean }
 /** A driver with their wins (HomeStats.winners). */
 interface HomeTestWinner { name: string; count: number }
 /** A row of the recent races (HomeStats.recent). */
@@ -91,13 +91,13 @@ ok('...a track without a length has no distance; nothing raced has nothing', H.g
 
 // ---- the chips ----
 const names2 = (list: HomeTestChip[]) => list.map(c => c.key + ':' + c.state).join();
-ok('the chips: the timing hardware, network, audio of the setup and the counts', names2(H.chips({ hardware: 'ds', ds: true, netOn: true, hasSetup: true, audioName: 'Club', drivers: 4, cars: 6, tracks: 1 })) === 'tm:on,net:on,audio:on,count:');
-ok('...the words', H.chips({ hardware: 'ds', ds: true, netOn: true, hasSetup: true, audioName: 'Club', drivers: 4, cars: 6, tracks: 1 }).map((c: HomeTestChip) => c.text).join(' | ') === 'DS Electronics connected | Shared on the network | Audio: Club | 4 drivers · 6 slotcars · 1 track');
-ok('...not connected, not shared, no audio', H.chips({ hardware: 'ds', ds: false, netOn: false, hasSetup: true, audioName: '', drivers: 1, cars: 1, tracks: 0 }).map((c: HomeTestChip) => c.text + '/' + c.state).join(' | ') === 'DS Electronics not connected/warn | Not shared on the network/off | No audio/off | 1 driver · 1 slotcar · 0 tracks/');
+ok('the chips: the timing hardware, network, audio of the setup and the counts', names2(H.chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true, netOn: true, hasSetup: true, audioName: 'Club', drivers: 4, cars: 6, tracks: 1 })) === 'tm:on,net:on,audio:on,count:');
+ok('...the words', H.chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true, netOn: true, hasSetup: true, audioName: 'Club', drivers: 4, cars: 6, tracks: 1 }).map((c: HomeTestChip) => c.text).join(' | ') === 'oXigen dongle connected | Shared on the network | Audio: Club | 4 drivers · 6 slotcars · 1 track');
+ok('...not connected, not shared, no audio', H.chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: false, netOn: false, hasSetup: true, audioName: '', drivers: 1, cars: 1, tracks: 0 }).map((c: HomeTestChip) => c.text + '/' + c.state).join(' | ') === 'oXigen dongle not connected/warn | Not shared on the network/off | No audio/off | 1 driver · 1 slotcar · 0 tracks/');
 const tmWords = (ctx: HomeTestHardware) => H.chips(ctx)[0].text + '/' + H.chips(ctx)[0].state;
-ok('1.39.0: the first chip is the timing hardware that was chosen, connected or not (red when chosen and not connected)', tmWords({ hardware: 'ds', ds: true }) === 'DS Electronics connected/on' && tmWords({ hardware: 'ds' }) === 'DS Electronics not connected/warn');
-ok('...none chosen, or nothing chosen yet (SlotForge Digital: no Trackmate default): it says so, with a dim light and not red', tmWords({ hardware: 'none' }) === 'No timing hardware chosen/off' && tmWords({}) === 'No timing hardware chosen/off' && tmWords({ hardware: 'trackmate' }) === 'No timing hardware chosen/off');
-ok('...the race screen uses the same words (HomeStats.timing)', H.timing({ hardware: 'ds', ds: true }).text === 'DS Electronics connected' && H.timing({ hardware: 'ds' }).state === 'warn' && H.timing({}).text === 'No timing hardware chosen');
+ok('1.39.0: the first chip is the timing hardware that was chosen, connected or not (red when chosen and not connected)', tmWords({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true }) === 'oXigen dongle connected/on' && tmWords({ hardware: 'oxigen', hardwareName: 'oXigen dongle' }) === 'oXigen dongle not connected/warn');
+ok('...none chosen, or nothing chosen yet (SlotForge Digital: no Trackmate default): it says so, with a dim light and not red', tmWords({ hardware: 'none' }) === 'No timing hardware chosen/off' && tmWords({}) === 'No timing hardware chosen/off' && tmWords({ hardware: 'none' }) === 'No timing hardware chosen/off');
+ok('...the race screen uses the same words (HomeStats.timing)', H.timing({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true }).text === 'oXigen dongle connected' && H.timing({ hardware: 'oxigen' }).state === 'warn' && H.timing({}).text === 'No timing hardware chosen');
 ok('...a network that could not start is a warning; no setup: no audio chip', H.chips({ netOn: false, netError: 'Port in use', hasSetup: false })[1].state === 'warn' && !H.chips({ hasSetup: false }).some((c: HomeTestChip) => c.key === 'audio'));
 
 // ---- the start lights ----

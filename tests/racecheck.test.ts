@@ -49,10 +49,10 @@ test('timing and sharing: no hardware is red, connected is green; results waitin
   assert.equal(none.lights.timing, 'bad');
   assert.deepEqual(none.sections[1].items[0].fix, { go: 'hardware', label: 'Choose hardware' });
   assert.equal(none.sections[1].note, 'Not counting laps');
-  const tm = RC.build({ ...next(), chips: chips({ hardware: 'ds', ds: true }) });
-  assert.deepEqual([tm.lights.timing, tm.sections[1].items[0].title, tm.sections[1].note], ['ok', 'DS Electronics connected', 'Counting laps']);
+  const tm = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true }) });
+  assert.deepEqual([tm.lights.timing, tm.sections[1].items[0].title, tm.sections[1].note], ['ok', 'oXigen dongle connected', 'Counting laps']);
   assert.deepEqual(tm.sections[1].items[0].fix, { go: 'sensors', label: 'Test sensors' });
-  const unused = RC.build({ ...next(), chips: chips({ hardware: 'ds', ds: true, unused: ['Another interface'] }) });
+  const unused = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true, unused: ['Another interface'] }) });
   assert.equal(unused.sections[1].items[1].level, 'warn');
   const lib = RC.build({ ...next(), chips: chips({ libraryWaiting: 9 }) });
   assert.deepEqual([lib.lights.sharing, lib.sections[2].note], ['warn', '9 results to send']);

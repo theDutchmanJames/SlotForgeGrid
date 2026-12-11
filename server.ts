@@ -246,7 +246,7 @@ const FIELDS = {
   system: ['key', 'enabled']
 };
 // (follow-up audit) more that a phone never needs: the Time Token balances, hardware and plugin set-up, the edits of a heat plan
-const PRIVATE_KEYS = ['tokenSessions', 'hwDiagnostics', 'dsSerial', 'heatEdits', 'assignments', 'hwIgnored', 'dsDevice'];
+const PRIVATE_KEYS = ['tokenSessions', 'hwDiagnostics', 'heatEdits', 'assignments', 'hwIgnored'];
 const PRIVATE_SETTING = /^(net[A-Z]\w*|autoBackup\w*)$|(password|token|secret|folder|path)$/i;
 // a clean copy of a command that may go to the race, or null
 function cleanCommand(c: any) {

@@ -138,10 +138,6 @@ function raceLetGoAndBase() {
     live.calling = false;
     clearTimeout(live.callTimer);
     Sound.stop();
-    if (live.ds) {
-      live.ds.off();
-      live.ds = null;
-    }
     if (live.offTmStatus) live.offTmStatus();
     if (live.offCmd) live.offCmd();
     if (live.offResync) live.offResync();
@@ -291,12 +287,11 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   actions.finalize = () => (tokens ? finalizeTokens() : finalize());
   live.reviewCommand = reviewCommand; // (for the automated tests)
   // One timing hardware at a time: the one chosen in App Settings, Timing Hardware. Only it counts laps; the status line names it, red when it is not connected.
-  // (SlotForge Digital: the analogue Trackmate and Arduino box are gone; the oXigen dongle and the Carrera Control Unit come in phase 3)
+  // (SlotForge Digital: the analogue Trackmate, Arduino box and DS Electronics are gone; the oXigen dongle and the Carrera Control Unit come in phase 3)
   const hwUse = Hardware.timingChosen(state.settings);
   const tmWord = () =>
     HomeStats.timing({
-      hardware: hwUse,
-      ds: typeof DsTiming !== 'undefined' && DsTiming.link.connected
+      hardware: hwUse
     });
   const drawTm = () => {
     const e = ui('tmstatus');
@@ -309,12 +304,6 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
     }
   };
   drawTm();
-  {
-    const offDs = typeof DsTiming !== 'undefined' ? DsTiming.link.onStatus(drawTm) : null;
-    live.offTmStatus = () => {
-      if (offDs) offDs();
-    };
-  }
   // the track power: the race asks for it with the flags and the Track Call rules. (SlotForge Digital: the device race-control bus switches the cars
   // here, phase 3; until then nothing is switched)
   const power = (on: boolean) => {
@@ -489,10 +478,6 @@ function raceShowAndLeave({ syncPerfLine, update }: any) {
         live[k] = null;
       }
     });
-    if (live.ds) {
-      live.ds.off();
-      live.ds = null;
-    }
     clearTimeout(live.shareTimer);
     live.shareTimer = null;
     if (live.flushTokens) live.flushTokens();
@@ -1776,21 +1761,8 @@ async function renderRace() {
           }))
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
       : [];
-  const audioHardware = () => {
-    const id = Hardware.timingChosen(state.settings),
-      link = id === 'ds' ? DsTiming.link : null;
-    return link
-      ? {
-          id,
-          name: (
-            {
-              ds: 'DS Electronics'
-            } as Record<string, string>
-          )[id],
-          connected: !!link.connected
-        }
-      : null;
-  };
+  // the timing hardware the announcer is told about (its link lost / back calls): none until the digital links of phase 3
+  const audioHardware = (): { id: string; name: string; connected: boolean } | null => null;
   const announce = () => {
     if (!audioSet || !live.ann) return;
     try {
@@ -2062,7 +2034,6 @@ async function renderRace() {
     const ph = (typeof PerfUI !== 'undefined' && PerfUI.phases()) || (() => {}); // (how long each part of an update takes: only while the Performance line or report is shown, 1.60.1)
     checkpoint();
     ph('save point');
-    if (live.ds) live.ds.sync();
     // (2.2.5) After a timing hardware fault and a manual restart, the power follows the race again: it is switched on, and later flags switch it as usual
     if (live.hardwareRecoverPower && live.linkFault && live.phase === 'running') {
       live.hardwareRecoverPower = false;
@@ -4532,50 +4503,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       ui('msg').textContent = 'Resource saving failed. Open Resources and retry saving before resuming.';
       return false;
     }
-    const hardware = Hardware.timingChosen(state.settings);
-    if (hardware === 'ds') {
-      const ok = !!live.ds && live.ds.ready();
-      if (!ok) ui('msg').textContent = 'Reconnect the same DS box, with enough lanes for the race, before resuming manually.';
-      return ok;
-    }
     return true;
-  }
-  // DS Electronics cannot switch the track off, so cars may keep driving while Timing is paused. The box counts those crossings; the race does not.
-  // Say how many, per lane, instead of letting the two counts drift apart without a word. (Cleared when the race resumes.)
-  // (2.3.0: App Settings, DS Electronics, "When the race is paused": not counted (as before), or kept and added when the race resumes)
-  const dsPausedText = () => {
-    const counts = state.settings.dsPause === 'count',
-      by = (counts ? live.dsHeld : live.dsIgnored) || {},
-      lanesHit = Object.keys(by).sort((a: any, b: any) => a - b), // any: lane numbers as text; any: the same (lane numbers as text: - makes them numbers)
-      n = lanesHit.reduce((s, l) => s + by[l], 0),
-      per = lanesHit.map(l => 'lane ' + l + ': ' + by[l]).join(', ');
-    return counts
-      ? 'Paused. DS Electronics cannot switch off the track: laps driven now are kept and added when you resume (not when the race is stopped while paused).' +
-          (n ? ` Kept so far: ${n} (${per}).` : '')
-      : 'Paused. DS Electronics cannot switch off the track: crossings while Timing is paused are not counted.' +
-          (n ? ` Not counted so far: ${n} (${per}).` : '');
-  };
-  function dsHeld(lane: number) {
-    (live.dsHeld || (live.dsHeld = {}))[lane] = (live.dsHeld[lane] || 0) + 1;
-    if (!live.dsNoticeText) ui('msg').textContent = (live.dsFaultText ? live.dsFaultText + ' ' : '') + dsPausedText();
-    update();
-  }
-  function dsIgnored(lane: number) {
-    (live.dsIgnored || (live.dsIgnored = {}))[lane] = (live.dsIgnored[lane] || 0) + 1;
-    if (!live.dsNoticeText) ui('msg').textContent = (live.dsFaultText ? live.dsFaultText + ' ' : '') + dsPausedText();
-    update();
-  }
-  // A pause, end or abort from the box while Timing is already paused changes nothing, but it is written in the race log and shown (once per message)
-  function dsNotice(message: string) {
-    if (live.dsNoticeText === message) return;
-    live.dsNoticeText = message;
-    try {
-      if (eng.logEvent) eng.logEvent('hardware', -1, now(), { source: 'ds', message });
-    } catch {
-      /* the log is a record only */
-    }
-    ui('msg').textContent = 'DS Electronics (while paused): ' + message;
-    update();
   }
   function timingFault(name: string, message: string) {
     live.hardwareRecoverPower = true;
@@ -4645,22 +4573,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
         live.pwWant = want;
         power(want);
       }
-      if (resuming && live.phase !== 'paused') {
-        const added = live.ds && live.ds.flushHeld ? live.ds.flushHeld() : 0; // (the laps driven during the pause, when they are kept)
-        ui('msg').textContent = added ? `Added ${added} lap${added > 1 ? 's' : ''} driven during the pause.` : '';
-        if (added) {
-          const shown = ui('msg').textContent;
-          setTimeout(() => {
-            const m = ui('msg');
-            if (m && m.textContent === shown) m.textContent = '';
-          }, 8000);
-        }
-        live.dsHeld = null;
-        live.dsIgnored = null;
-        live.dsNoticeText = '';
-        live.dsFaultText = '';
-      } // (the reason for the pause is over: an old message would make the race look paused)
-      else if (!resuming && live.phase === 'paused' && live.ds) ui('msg').textContent = dsPausedText();
+      if (resuming && live.phase !== 'paused') ui('msg').textContent = ''; // (the reason for the pause is over: an old message would make the race look paused)
     },
     async stop(force?: unknown, how?: unknown) {
       // force: the Race Director page has already asked. how (2.5.2): 'heat' ends only the heat that is racing, 'event' the whole event
@@ -4904,7 +4817,7 @@ Undo puts it back while the race runs.`,
       syncPhase();
     }
   };
-  const { hwUse, power, trackCall } = raceHardwareSetup({
+  const { power, trackCall } = raceHardwareSetup({
     actions,
     annBase,
     finalize,
@@ -4956,24 +4869,7 @@ Undo puts it back while the race runs.`,
     }
   };
   live.trackcall = trackcall;
-  if (hwUse === 'ds')
-    live.ds = DsTiming.bind({
-      link: DsTiming.link,
-      model: state.settings.dsType,
-      engine: () => eng,
-      phase: () => live.phase,
-      lanes,
-      laneAllowed: (lane: number) => !tokens || tokens.stateOf(lane, eng.elapsed(now())) !== 'idle',
-      crossCar,
-      onFault: (message: string) => {
-        live.dsFaultText = 'DS Electronics: ' + message;
-        timingFault('DS Electronics', message);
-      },
-      onIgnored: dsIgnored,
-      pauseCounts: () => state.settings.dsPause === 'count',
-      onHeld: dsHeld,
-      onNotice: dsNotice
-    });
+  live.timingFault = timingFault; // (SlotForge Digital: the device links of phase 3 report a lost link here: a red flag and a manual restart)
   Review.bind(ui('review'), reviewCommand, () => update());
   Review.bind(ui('lapreview'), reviewCommand, () => update());
   ui('lapsbtn').onclick = (ev: MouseEvent & { currentTarget: HTMLElement }) => {
