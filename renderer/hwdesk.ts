@@ -18,13 +18,8 @@ const HwDeskLib = (function (root: any) {
     trackmate: (d: number) => ic('<path d="M12 3v14M8 7l4-4 4 4M8 13h8M7 17h10v4H7z"/>', d),
     arduino: (d: number) =>
       ic('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', d),
-    parallel: (d: number) =>
-      ic(
-        '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M10 11h.01M13 11h.01M16 11h.01M8.5 14h.01M11.5 14h.01M14.5 14h.01"/>',
-        d
-      ),
     ds: (d: number) => ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h10M15 9h2"/>', d),
-    plugin: (d: number) => ic('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>', d),
+    plugin: (d: number) => ic('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>', d), // (the Diagnostics switch)
     oxigen: (d: number) => ic('<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>', d),
     none: (d: number) => ic('<path d="M12 3v14M8 7l4-4 4 4M8 13h8M7 17h10v4H7z"/>', d),
     check: (d: number) => ic('<path d="m5 12 5 5 9-10"/>', d),
@@ -35,9 +30,7 @@ const HwDeskLib = (function (root: any) {
   const DEVICES = [
     { id: 'trackmate', name: 'Trackmate', sub: 'USB serial · up to 8 lanes', map: 'tmLaneMap', diag: ['advanced'] },
     { id: 'arduino', name: 'Arduino Nano', sub: 'SlotForge sketch · up to 8 lanes', map: 'abLaneMap', diag: ['monitor'] },
-    { id: 'parallel', name: 'Parallel port', sub: 'LPT · 4 to 6 lanes', map: '', diag: [] },
-    { id: 'ds', name: 'DS Electronics', sub: 'DS-030 to DS-300 RC', map: '', diag: ['guide', 'monitor', 'check'] },
-    { id: 'plugin', name: 'Plugin', sub: 'From an installed plugin', map: '', diag: [] }
+    { id: 'ds', name: 'DS Electronics', sub: 'DS-030 to DS-300 RC', map: '', diag: ['guide', 'monitor', 'check'] }
   ];
   const deviceOf = (id: string) => DEVICES.find(d => d.id === id) || null;
   // how an interface stands: { tone: 'use' | 'warn' | 'ready' | 'off', text }
@@ -60,7 +53,6 @@ const HwDeskLib = (function (root: any) {
         ? { tone: 'use', text: 'In use · connected' + (ctx.port && ctx.port[id] ? ' on ' + ctx.port[id] : '') }
         : { tone: 'warn', text: 'In use · not connected' };
     if (on) return { tone: 'ready', text: 'Connected · not counting laps' };
-    if (id === 'plugin' && ctx.plugins === false) return { tone: 'off', text: 'No plugin with timing' };
     if (kept) return { tone: 'ready', text: 'Ready · ' + kept };
     return { tone: 'off', text: 'Not set up' };
   }

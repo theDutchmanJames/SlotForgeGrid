@@ -79,7 +79,6 @@ test('the look changes ("Quiet Pages")', () => {
   assert(has(desk, "b.textContent = n.classList.contains('sn-open') ? 'Less ▴' : 'More ▾';"));
   assert(has(css, 'html .sn.sn-fold:not(.sn-open)>:is(.sn-more,.sn-use){display:none}'));
   assert(has(css, '.ss-t>.ss-hint{-webkit-line-clamp:2}'));
-  assert(!code('renderer/parallelpage.js').includes('pp-primary'), 'Parallel Port: only Connect & use is red');
   assert(has(code('renderer/championshipui.js'), '<button class="btn" id="chs-pdf" type="button">Export to PDF</button>'));
   assert(has(code('renderer/database/manager.js'), "${d.ready.ok ? 'Ready' : 'Not ready'}</span>"));
   assert(has(code('renderer/editor.js'), '<div class="sslegend"><i class="ssuse" aria-hidden="true"></i>used by a race setup</div>'));

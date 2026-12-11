@@ -211,18 +211,6 @@ contextBridge.exposeInMainWorld(
     pluginRulePrepare: (id, saved) => call('plugins:rulePrepare', id, saved),
     pluginDisplayRender: (snapshot, requests) => call('plugins:displayRender', snapshot, requests),
     pluginDisplayTool: request => call('plugins:displayTool', request),
-    pluginTimingList: () => call('plugins:timingList'),
-    pluginTimingConnect: value => call('plugins:timingConnect', value),
-    pluginTimingClose: () => call('plugins:timingClose'),
-    pluginTimingAlive: () => call('plugins:timingAlive'),
-    pluginTimingRace: (on, lanes, lease) => call('plugins:timingRace', on, lanes, lease),
-    pluginTimingOutputs: (value, lease) => call('plugins:timingOutputs', value, lease),
-    pluginTimingSimulate: value => call('plugins:timingSimulate', value),
-    onPluginTiming: f => {
-      const listener = (/** @type {any} */ _e, /** @type {any} */ value) => f(value);
-      ipcRenderer.on('plugins:timing-event', listener);
-      return () => ipcRenderer.removeListener('plugins:timing-event', listener);
-    },
     pluginsList: () => call('plugins:list'),
     pluginsOpen: () => call('plugins:open'),
     pluginsCancel: () => call('plugins:cancel'),
@@ -314,20 +302,6 @@ contextBridge.exposeInMainWorld(
     }, // the size of the interface of this window (App Settings > General > Display)
     getSettings: () => call('settings:get'),
     setSettings: patch => call('settings:set', patch),
-    parallelAlive: () => call('parallel:alive'),
-    parallelState: () => call('parallel:state'),
-    parallelCheck: config => call('parallel:check', config),
-    parallelOpen: config => call('parallel:open', config),
-    parallelClose: () => call('parallel:close'),
-    parallelArm: on => call('parallel:arm', on),
-    parallelTest: (pin, on) => call('parallel:test', pin, on),
-    parallelRace: (on, lanes, lease) => call('parallel:race', on, lanes, lease),
-    parallelOutputs: (wants, lease) => call('parallel:outputs', wants, lease),
-    onParallel: f => {
-      const listener = (/** @type {any} */ _e, /** @type {any} */ value) => f(value);
-      ipcRenderer.on('parallel:event', listener);
-      return () => ipcRenderer.removeListener('parallel:event', listener);
-    },
     // a race that is running is kept in a file, so that a crash or a power cut does not lose it (1.9.0)
     perfStats: () => call('perf:stats'), // how the computer and the app are doing (App Settings > General > Performance)
     resourceBegin: (id, context) => call('resources:begin', id, context),
@@ -373,7 +347,6 @@ contextBridge.exposeInMainWorld(
     windowFullscreen: on => call('win:fullscreen', on),
     liveOpen: () => call('live:open'),
     netStatus: () => call('net:status'),
-    mainClock: () => call('clock:now'),
     netPair: () => call('net:pair'),
     // choosing a USB device (the main process lists them, this window shows the list)
     onHwChoose: f => {

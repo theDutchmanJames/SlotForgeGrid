@@ -24,7 +24,6 @@ const styles = [...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(m => m[1
 ok('every local stylesheet exists and is packaged, including shared tab styling', styles.includes('tabstyle.css') && styles.every(s => fs.existsSync(path.join(root, 'renderer', s)) && covered('renderer/' + s)));
 const scripts = [...html.matchAll(/src="([^"]+)"/g)].map(m => m[1]).filter(s => !/^https?:|^node_modules/.test(s));
 ok('every script of the page exists and is in the installer', scripts.length > 10 && scripts.every(s => fs.existsSync(path.join(root, 'renderer', s)) && covered('renderer/' + s)));
-ok('the compiled Parallel Port helper and its source are packaged, and the executable is unpacked from ASAR', ['native/parallel/SlotForgeParallel.exe', 'native/parallel/SlotForgeParallel.cs', 'native/parallel/NOTICE-InpOut.txt', 'renderer/parallel.css'].every(f => fs.existsSync(path.join(root, f)) && covered(f)) && pkg.build.asarUnpack.includes('native/parallel/*.exe'));
 const targets = ((pkg.build.win || {}).target || []).map((t: string | { target: string }) => (typeof t === 'string' ? t : t.target));
 ok('the Windows build makes an installer and a portable program', targets.includes('nsis') && targets.includes('portable') && /Setup/.test((pkg.build.nsis || {}).artifactName || '') && /Portable/.test((pkg.build.portable || {}).artifactName || ''));
 const mainText = fs.readFileSync(path.join(root, 'main.js'), 'utf8');

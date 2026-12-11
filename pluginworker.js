@@ -17,7 +17,6 @@ let plugin = /** @type {any} */ (null),
   started = false,
   stopping = false,
   heartbeat = /** @type {any} */ (null),
-  timing = /** @type {any} */ (null),
   display = /** @type {any} */ (null);
 const bounded = (/** @type {any} */ v) => String(v ?? '').slice(0, 2000);
 const fatal = (/** @type {any} */ e) => {
@@ -66,7 +65,6 @@ listen(async (/** @type {any} */ message) => {
         for (const kind of ['widgets', 'pages', 'tools'])
           for (const d of display[kind]) if (typeof plugin[kind]?.[d.id] !== 'function') throw Error('Missing ' + kind + ': ' + d.id);
       }
-      if (manifest.timing) timing = require('./plugintimingworker').create(plugin, context, manifest.timing, send);
       for (const c of manifest.commands)
         if (typeof plugin.commands?.[c.id] !== 'function') throw Error('Missing declared command: ' + c.id);
       if (plugin.activate) await plugin.activate(context);
@@ -108,15 +106,6 @@ listen(async (/** @type {any} */ message) => {
       } catch (/** @type {any} */ e) {
         send({ type: 'display-result', request: message.request, error: bounded(e.message || e) });
       }
-    } else if (message?.type === 'hardware-pulse' && timing && !stopping) {
-      timing.pulse(message);
-    } else if (message?.type === 'hardware' && timing && !stopping) {
-      try {
-        const result = await timing.handle(message.operation, message.payload);
-        send({ type: 'result', request: message.request, result });
-      } catch (/** @type {any} */ e) {
-        send({ type: 'result', request: message.request, error: bounded(e.message) });
-      }
     } else if (message?.type === 'command' && plugin && !stopping) {
       const fn = plugin.commands?.[message.command];
       if (typeof fn !== 'function') throw Error('Unknown plugin command.');
@@ -130,7 +119,6 @@ listen(async (/** @type {any} */ message) => {
     } else if (message?.type === 'stop') {
       stopping = true;
       clearInterval(heartbeat);
-      if (timing) await timing.close();
       if (plugin?.deactivate) await plugin.deactivate(context);
       process.exit(0);
     }

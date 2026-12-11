@@ -77,11 +77,7 @@ const HelpViewLib = (function (root: any) {
     ],
     ['widgets', 'Race screens & widgets', []],
     ['audio', 'Audio & appearance', ['audio', 'audiobooth', 'ambient', 'audioconditions', 'audiocategories', 'audioevents', 'look']],
-    [
-      'hardware',
-      'Timing hardware',
-      ['timingdesk', 'hardware', 'arduino', 'arduinoracelock', 'interfacepages', 'parallel', 'timingplugins']
-    ],
+    ['hardware', 'Timing hardware', ['timingdesk', 'hardware', 'arduino', 'arduinoracelock', 'interfacepages']],
     [
       'results',
       'Results & race control',
@@ -242,7 +238,7 @@ const HelpViewLib = (function (root: any) {
     fuel: ['servicestop', 'pushsave', 'calculations'],
     laphighlights: ['laphighlightbehaviour', 'widgetstatecolours', 'widgetappearance'],
     tyrewear: ['customtyres', 'tyretemperature', 'servicestop'],
-    hardware: ['parallel', 'arduino'],
+    hardware: ['arduino'],
     widgetcomposer: ['widgetfreecanvas', 'widgetcomposeroptions', 'widgetappearance']
   };
   function fuelExample(tank: string | number, burn: string | number, rate: string | number) {

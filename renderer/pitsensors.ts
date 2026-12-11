@@ -6,15 +6,12 @@ const PitSensorsLib = (function (root: any) {
       link = o.link;
     let lastEngine: SF.Race | null = null,
       lastStatus = '';
-    const relevant = (e: SF.PitSensorHit) =>
-      !o.disabled &&
-      (!['parallel', 'plugin'].includes(o.hardware) ||
-        (link.config.pitMode === 'shared' ? e.kind === 'lap' : link.config.pitMode === 'separate' && e.kind === 'pit'));
+    const relevant = () => !o.disabled;
     const observe = (e: SF.PitSensorHit) => {
       const r = o.eng(),
         lane = o.hardware === 'trackmate' ? o.map()[e.lane] : e.lane;
       const i = r.cars.findIndex(c => c.lane === lane);
-      if (i >= 0 && relevant(e)) r.pitSensor(i, e.on, Math.min(Number.isFinite(e.at) ? e.at! : o.now(), o.now()));
+      if (i >= 0 && relevant()) r.pitSensor(i, e.on, Math.min(Number.isFinite(e.at) ? e.at! : o.now(), o.now()));
     };
     const levels = () => {
       if (!link.connected || o.disabled) return o.eng().cars.map((c: SF.Car) => ({ lane: c.lane, on: null, direct: true }));

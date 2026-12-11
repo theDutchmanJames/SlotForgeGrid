@@ -167,8 +167,6 @@ test('hardware: power off when the device comes back in a fault, at the finish a
       "(act === 'disconnect' || act === 'order' || act === 'use') && typeof raceKept === 'function' && raceKept()"
     )
   );
-  assert(has(code('plugintiming.js'), 'this.clock() - this.lastAlive > 4000'));
-  assert(has(code('native/parallel/SlotForgeParallel.cs'), 'Clock() - LastHeartbeat > 4000'));
   const HD = require('../renderer/hwdetect.js');
   const info = { usbVendorId: 1, usbProductId: 2 },
     settings = { tmDevice: { vid: 1, pid: 2 } };

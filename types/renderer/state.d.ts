@@ -145,9 +145,6 @@ declare namespace SF {
     assignments?: Record<string, HomeLaneRow[]>;
     /** the DS interface's serial settings (dsui.ts; read through hardware.ts serialConfig) */
     dsSerial?: SerialConfig;
-    /** the parallel port timing as parallelui.ts saved what parallel.ts config made (main.ts checks a change with parallel.ts validate; the page
-     * reads it through parallel.ts config, which checks every field) */
-    parallelPort?: Partial<ParallelConfig>;
     /** the Garage: the looks of each car, by its id (database/garageactions.ts) */
     garage?: { cars?: Record<string, CarLookRecord> };
   }

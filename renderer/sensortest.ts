@@ -202,14 +202,6 @@ const SensorTestLib = (function (root: any) {
         map: { key: 'abLaneMap', of: mapOf, apply: (m: number[]) => typeof L.setMap === 'function' && L.setMap(m) }
       });
     }
-    if (hw === 'parallel' && g.ParallelPort)
-      return hits(g.ParallelPort.link, {
-        pits:
-          (g.ParallelPort.link.config || {}).pitMode === 'separate'
-            ? (cb: (lane: number) => void) => on(g.ParallelPort.link, 'pit', (e: any) => (e.in ? cb(e.lane) : undefined)) // any: wire data (an event of the link)
-            : null
-      });
-    if (hw === 'plugin' && g.pt && g.pt.link) return hits(g.pt.link);
     if (hw === 'ds' && g.DsTiming)
       return {
         connected: () => !!g.DsTiming.link.connected,

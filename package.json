@@ -67,8 +67,6 @@
     "test": "node tools/run-tests.cts",
     "lint": "eslint --quiet .",
     "format": "node tools/format.cts",
-    "parallel:build": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-parallel.ps1",
-    "test:parallel:electron": "node tools/node-ts.cts --electron tools/qa/parallel-electron.cts",
     "test:results": "node tools/node-ts.cts tests/resultsview.test.js",
     "test:racesetuprewrite": "node tools/node-ts.cts tests/racesetuprewrite.test.js",
     "test:fuel-rewrite": "node tools/node-ts.cts tests/fuelrewrite.test.js",
@@ -137,7 +135,6 @@
       "integration/timing-legacy/**",
       "renderer/**",
       "node_modules/flag-icons/**",
-      "native/parallel/**",
       "!vendor/slotforge-library/merge-contract/**",
       "!vendor/slotforge-library/**/*.md"
     ],
@@ -191,10 +188,7 @@
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
       "artifactName": "SlotForgeDigital-${version}-mac-${arch}.${ext}"
-    },
-    "asarUnpack": [
-      "native/parallel/*.exe"
-    ]
+    }
   },
   "devDependencies": {
     "@types/node": "24.19.4",

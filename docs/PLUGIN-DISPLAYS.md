@@ -97,4 +97,4 @@ Views are limited to 64 blocks, nesting depth 6, text 500 characters, and 16 KB 
 - `node tests/plugindisplayclient.test.js`: request deduplication, batch limits, hidden-demand expiry, page-output privacy and race isolation.
 - `node tests/plugindisplay.test.js`: schemas, escaping, limits, snapshot data, real workers, placeholders, timing/display concurrency and timeout containment.
 - `electron tools/qa/plugin-display-electron.cts`: real editor controls and persistence, all eight built-in themes at 1440/600 px, race integration, second screen, HTTP viewer, IPC isolation and missing-plugin handling.
-- `electron tools/qa/plugins-asar.cts`: worker, timing helper and display renderer loaded from a packaged archive.
+

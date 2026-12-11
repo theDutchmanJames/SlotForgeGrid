@@ -11,16 +11,7 @@ const { spawn } = require('node:child_process'),
   path = require('node:path');
 const root = path.resolve(__dirname, '..'),
   suite: [file: string, mode: string][] = require(path.join(root, 'tests', 'suite.cts')); // (TypeScript since phase 5: Node strips its types itself)
-const SERIAL = new Set([
-  'parallelaudit.test.js',
-  'parallel.test.js',
-  'parallelbackend.test.js',
-  'parallelclient.test.js',
-  'parallelrace.test.js',
-  'carfailuresscreen.test.js',
-  'resumeasync.test.js',
-  'picmemo.test.js'
-]); // (these two measure real time: on a busy processor they miss their window)
+const SERIAL = new Set(['carfailuresscreen.test.js', 'resumeasync.test.js', 'picmemo.test.js']); // (these two measure real time: on a busy processor they miss their window)
 const TIMEOUT_MS = 10 * 60 * 1000;
 // How long each file took last time (in the ignored .tmp-test folder): the slowest start first, so the run takes about as long as its longest file.
 const fs = require('node:fs'),

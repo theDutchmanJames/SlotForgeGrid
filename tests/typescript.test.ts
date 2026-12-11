@@ -67,8 +67,7 @@ test('the build: app/ holds what the installer packs (package.json build.files),
     'update-check.cjs',
     'renderer/index.html',
     'renderer/startup.html',
-    'vendor/slotforge-library/index.cjs',
-    'native/parallel/SlotForgeParallel.exe'
+    'vendor/slotforge-library/index.cjs'
   ])
     assert.ok(files.has(f), f);
   if (fs.existsSync(path.join(root, 'node_modules', 'flag-icons')))
@@ -272,7 +271,11 @@ test('(phase 1) window.api: made from preload.js and up to date; the typed metho
   const used = G.channels(src),
     { handle, on } = G.handled();
   assert.ok(
-    used.invoke.size > 150 && used.send.size > 5 && handle.has('plugins:list') && handle.has('packs:list') && handle.has('transfer:deps')
+    used.invoke.size > 140 &&
+      used.send.size > 5 && // (Digital: the parallel-port and timing-plugin channels are gone)
+      handle.has('plugins:list') &&
+      handle.has('packs:list') &&
+      handle.has('transfer:deps')
   );
   assert.deepEqual(
     [...used.invoke].filter(c => !handle.has(c)),

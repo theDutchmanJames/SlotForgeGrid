@@ -524,36 +524,6 @@ declare namespace SF {
     scenario?: string;
   }
 
-  /** the settings of a parallel-port connection (parallel.ts defaults, config; the setting parallelPort) */
-  type ParallelConfig = {
-    name: string;
-    port: string;
-    /** the base address in hexadecimal (a port of 'manual') */
-    address: string;
-    autoConnect: boolean;
-    lanes: number;
-    preset: string;
-    /** the input pin of every lane's sensor (0: none) */
-    map: number[];
-    signal: string[];
-    pitMode: string;
-    pitPins: number[];
-    pitSignal: string[];
-    pitAsLap: boolean;
-    trackcall: boolean;
-    callPin: number;
-    callSignal: string;
-    outputsOn: boolean;
-    extraOutputs: boolean;
-    controlInputs: boolean;
-    /** the role of an output pin, by pin */
-    outputs: Record<string, string>;
-    outputSignal: Record<string, string>;
-    poll: number;
-    filter: number;
-    rearm: number;
-    calibration: unknown;
-  };
   /** a pin in use (parallel.ts assignments): a lane's lap or pit sensor, the track-call button, or an output */
   type ParallelAssignment =
     | { kind: 'lap' | 'pit'; pin: number; lane: number; label: string; section: string; role?: undefined }
@@ -615,40 +585,6 @@ declare namespace SF {
     suggest: string;
   }
 
-  /** the page's side of plugin timing (timingpluginclient.ts pt): what main last said, the sensor link, the log and the inputs of a simulation */
-  interface PluginTimingClient {
-    initialized: boolean;
-    backend: any; // any: wire data (api.pluginTimingList and the plugin-timing events: state, snapshot)
-    listeners: Set<() => void>;
-    logs: string[];
-    link: any; // any: the link of digitalinputs.ts createLink, whose methods are added one by one there
-    identity: PluginTimingIdentity | null;
-    eventVersion: number;
-    /** whether an input is on, by channel key */
-    inputs: Map<string, boolean>;
-  }
-  /** the timing plugin the page is connected to (plugintiming.ts connect: identity, sent with the plugin-timing state and snapshot events) */
-  interface PluginTimingIdentity {
-    id: string;
-    name: string;
-    version: string;
-    digest: string;
-    /** the plugin's own settings, as its manifest defines them */
-    settings: Record<string, unknown>;
-    settingsDigest: string;
-    /** the timing configuration it was connected with (timingplugin.ts validateConfig) */
-    configuration: unknown;
-  }
-  /** a timing plugin as the settings page lists it (api.pluginTimingList entries): its driver, its timing contribution and its settings */
-  interface TimingPluginEntry {
-    id: string;
-    name: string;
-    version: string;
-    state: string;
-    timing: { label: string; channels: number; inputs: string[]; outputs: string[]; simulation: boolean };
-    fields: PluginSettingField[];
-    settings: Record<string, unknown>;
-  }
 
   /** what the editor's canvas is made with (editorcanvas.ts create): the canvas, the layout being edited, the html of a widget and how widgets are fitted */
   interface EditorCanvasOptions {
@@ -762,32 +698,6 @@ declare namespace SF {
     ok?: string;
   }
 
-  /** what a race gives the parallel port or a timing plugin (race.ts: ParallelRace.bind): the link, the race's state and what to do on a crossing */
-  interface ParallelRaceOptions {
-    link: any; // any: the link of parallel.ts or digitalinputs.ts, whose methods are added one by one there
-    setup: RaceSetup;
-    lanes?: number;
-    pitMs: number;
-    tokens?: boolean;
-    cars(): (Car | null)[];
-    crossCar(i: number, at: number, shared: boolean): unknown;
-    holdCar(i: number, at: number): unknown;
-    blockCar(i: number, at: number): unknown;
-    unblockCar(i: number, at?: number): unknown;
-    trackcall(): unknown;
-    phase(): string;
-    lights(): number;
-    flag(): string;
-    enabled?(): boolean;
-    laneAllowed?(lane: number): boolean;
-    powerAllowed?(): boolean;
-    resetInputsOnRun?: boolean;
-    acquire(previousLease: unknown): Promise<{ lease: unknown }>;
-    release(lease: unknown): unknown;
-    outputs(value: Record<string, boolean>, lease: unknown): unknown;
-    onDisconnected?(): void;
-    onError?(x: unknown): void;
-  }
 
   /** the sample race that moves (widgetpreview.ts context, play: "Try It"): how many cars, how far into the race (ms) and the moment shown */
   interface PreviewPlay {

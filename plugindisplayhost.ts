@@ -100,7 +100,6 @@ class DisplayHost {
     request: any // any: untrusted IPC payload (a tool request, checked by resolve())
   ) {
     const r = this.resolve({ ...request, kind: 'tools' });
-    if (this.runtime.timing?.uses(r.plugin)) throw Error('Disconnect this timing plugin before running tools.');
     return D.view(await this.runtime.display(r.plugin, { tool: r }));
   }
 }

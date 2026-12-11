@@ -82,16 +82,10 @@ declare namespace SF {
   }
   /** what the chips of the Home welcome band are worked out from (homestats.ts timing and chips; landing.ts) */
   interface HomeChipsContext {
-    /** the timing hardware that was chosen: 'none', 'trackmate', 'arduino', 'ds', 'plugin' or 'parallel' */
+    /** the timing hardware that was chosen: 'none', 'trackmate', 'arduino' or 'ds' */
     hardware?: string;
-    /** (false or null: no plugin, or one that has not said its name) */
-    pluginName?: string | false | null;
     virtual?: boolean;
-    /** (2026-12) the SlotForge Mega is connected */
-    mega?: boolean;
     ds?: unknown;
-    plugin?: unknown;
-    parallel?: unknown;
     arduino?: unknown;
     trackmate?: unknown;
     /** the timing hardware that is connected but does not count laps */

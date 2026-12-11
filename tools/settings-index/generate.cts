@@ -22,9 +22,7 @@ const SUBS = {
   library: 'Shared Library',
   trackmate: 'Trackmate Interface',
   arduino: 'Arduino Nano',
-  parallel: 'Parallel Port',
-  ds: 'DS Electronics',
-  plugin: 'Plugin interface'
+  ds: 'DS Electronics'
 };
 const entries: SF.SettingsIndexEntry[] = [];
 const seen = new Set();

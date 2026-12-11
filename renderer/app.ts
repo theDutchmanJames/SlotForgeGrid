@@ -348,8 +348,6 @@ function settingsRoute(sub: string, ct?: string) {
 }
 async function renderSettings() {
   state.settingsSub = settingsRoute(state.settingsSub);
-  if (typeof ptPageDispose === 'function') ptPageDispose();
-  if (typeof ppPageDispose === 'function') ppPageDispose();
   view.innerHTML = sideShellHtml(
     'App Settings',
     'settingstabs',
@@ -440,8 +438,6 @@ async function setTimingHw(id: string): Promise<boolean | void> {
     } catch (x) {
       /* already gone */
     }
-    if (old === 'parallel' && typeof ppClose === 'function') await ppClose();
-    if (old === 'plugin' && typeof ptClose === 'function') await ptClose();
     if (old === 'ds' && typeof dscClose === 'function') await dscClose();
   }
 }
@@ -451,15 +447,11 @@ const TIMING_NAMES = {
   ds: 'DS Electronics',
   trackmate: 'Trackmate Interface',
   arduino: 'Arduino Nano',
-  parallel: 'Parallel Port',
-  plugin: 'Plugin interface',
   none: 'None (keys or simulated cars)'
 };
 const timingConnectedNow = () => ({
   trackmate: typeof Trackmate !== 'undefined' && !!Trackmate.link?.connected,
   arduino: typeof ArduinoBox !== 'undefined' && !!ArduinoBox.link?.connected,
-  parallel: typeof ParallelPort !== 'undefined' && !!ParallelPort.link?.connected,
-  plugin: typeof pt !== 'undefined' && !!pt.link?.connected,
   ds: typeof DsTiming !== 'undefined' && !!DsTiming.link?.connected
 });
 function unusedTimingConnected(settings = state.settings) {
@@ -1427,8 +1419,6 @@ async function renderRules() {
 async function render() {
   // (audit 2026-11) the check of the next race is made on Home: on the pages where its drivers, cars and setups are changed it may be out of date
   if (state.raceCheckInput && (state.tab === 'database' || state.tab === 'setup')) state.raceCheckInput.stale = true;
-  if (typeof ptPageDispose === 'function') ptPageDispose();
-  if (typeof ppPageDispose === 'function') ppPageDispose();
   view.onclick = null;
   view.onchange = null; // each screen sets up its own handlers
   if (typeof SetupWizard !== 'undefined') SetupWizard.stop(); // (the sensor test of the setup guide stops listening)
@@ -1535,8 +1525,6 @@ function bootFailed(e?: Error) {
   }
   if (typeof UpdateUI !== 'undefined') UpdateUI.start(UPDATE_UI); // (2.4.0: a newer version opens a window by itself, once at the start)
   if (api.onUnsavedQuery) api.onUnsavedQuery(() => (typeof unsavedDrafts === 'function' ? unsavedDrafts() : [])); // (closing the window asks first when an editor has unsaved changes)
-  if (typeof ppInit === 'function') ppInit();
-  if (typeof ptInit === 'function') ptInit();
   if (typeof PluginDisplayClient !== 'undefined') PluginDisplayClient.init();
   const libraryState = api.libraryStatus ? await api.libraryStatus() : null;
   if (typeof PaddockCollection !== 'undefined' && !libraryState?.available) PaddockCollection.init(api);
@@ -1564,7 +1552,6 @@ function bootFailed(e?: Error) {
   }
   if (api.onHwChoose && typeof tmAutoConnect === 'function') tmAutoConnect(); // the remembered Trackmate, if it is plugged in
   if (typeof abAutoConnect === 'function') abAutoConnect(); // the remembered SlotForge box, or the virtual one when that is chosen
-  if (typeof ppAutoConnect === 'function') ppAutoConnect();
   if (typeof dscAutoConnect === 'function') await dscAutoConnect(); // (2.3.0: the remembered DS interface)
   setTimeout(startHwDetect, 2500); // (after the remembered devices had their chance: what is left is offered on Home)
 })()

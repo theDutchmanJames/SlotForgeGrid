@@ -30,11 +30,10 @@ assert(words('fuel').includes('empty-to-full') && words('fuel').includes('Push &
 assert(words('tyrewear').includes('Push & Save') && words('tyrewear').includes('no longer adds a second pace multiplier') && words('tyrewear').includes('Lasts about'), 'Tyre Wear Help explains pace-based wear and the simpler tyre editor');
 assert(words('pushsave').includes('Full push') && words('pushsave').includes('Full save') && words('pushsave').includes('Which Laps Count'), 'Push & Save Help explains the interactive pace curve');
 assert(words('custom').includes('Victory Spotlight') && words('custom').includes('Championship points'), 'Customization explains Race Results configuration');
-assert(words('parallel').includes('InpOut driver') && words('parallel').includes('polling gaps'), 'Parallel Port Help retains its installation and diagnostics caveats');
 
 const all = plain(Help.WELCOME+folders.map((f: HelpCurTestFolder)=>f.body).join(''));
-for (const tab of ['Calculations', 'Race Results', 'Parallel Port', 'Timing Hardware', 'Layout Editor']) assert(all.includes(tab), `Help names ${tab}`);
-for (const [name, file] of [['Calculations', 'renderer/app.js'], ['Race Results', 'renderer/editor.js'], ['Parallel Port', 'renderer/parallelpage.js']]) assert(source(file).includes(name), `${name} Help points to a current application screen`);
+for (const tab of ['Calculations', 'Race Results', 'Timing Hardware', 'Layout Editor']) assert(all.includes(tab), `Help names ${tab}`);
+for (const [name, file] of [['Calculations', 'renderer/app.js'], ['Race Results', 'renderer/editor.js']]) assert(source(file).includes(name), `${name} Help points to a current application screen`);
 
 const html = Help.html();
 assert(html.includes('data-system="fuel"') && html.includes('data-system="weather"') && html.includes('data-system="tyrewear"'), 'race-system Help folders retain their colour identity');

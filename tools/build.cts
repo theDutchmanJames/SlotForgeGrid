@@ -20,7 +20,6 @@ const SOURCES: [string, boolean | string][] = [
   ['renderer', true],
   ['vendor', true],
   ['integration/timing-legacy', true],
-  ['native/parallel', true],
   ['node_modules/flag-icons', true]
 ];
 const SKIP = (rel: string) =>

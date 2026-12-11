@@ -61,7 +61,7 @@ function deskLanes() {
   if (Number(r.lanes) > 0) return { lanes: Math.min(8, Number(r.lanes)), from: r.trackName || 'the next race' };
   const s: SF.Settings = (typeof state !== 'undefined' && state.settings) || {},
     chosen = typeof Hardware !== 'undefined' ? Hardware.timingChosen(s) : 'none';
-  const own = chosen === 'trackmate' ? Number(s.tmLanes) : chosen === 'parallel' ? Number((s.parallelPort || {}).lanes) : 0;
+  const own = chosen === 'trackmate' ? Number(s.tmLanes) : 0;
   return { lanes: own > 0 ? Math.min(8, own) : 4, from: '' };
 }
 // the sensor of every lane (for the live cards): the lane map of the interface, inverted
@@ -82,19 +82,15 @@ const DESK_CONNECT = {
     typeof ab !== 'undefined' && ab.dev && !ab.open && typeof abOpen === 'function'
       ? abOpen()
       : typeof abAutoConnect === 'function' && abAutoConnect(true),
-  parallel: () => typeof ppAutoConnect === 'function' && ppAutoConnect(true),
   ds: () =>
     typeof dsc !== 'undefined' && dsc.dev && !dsc.open && typeof dscOpen === 'function'
       ? dscOpen()
-      : typeof dscAutoConnect === 'function' && dscAutoConnect(),
-  plugin: () => typeof ptConnect === 'function' && ptConnect()
+      : typeof dscAutoConnect === 'function' && dscAutoConnect()
 };
 const DESK_CLOSE = {
   trackmate: () => typeof tmClose === 'function' && tmClose(),
   arduino: () => typeof abClose === 'function' && abClose(),
-  parallel: () => typeof ppClose === 'function' && ppClose(),
-  ds: () => typeof dscClose === 'function' && dscClose(),
-  plugin: () => typeof ptClose === 'function' && ptClose()
+  ds: () => typeof dscClose === 'function' && dscClose()
 };
 let deskNote = '',
   deskTimer: any = 0; // any: a timer (the tests' Node can unref it)
@@ -178,8 +174,6 @@ function deskHero(id: string) {
   });
 }
 function renderTimingDesk(box: HTMLElement) {
-  if (typeof ptPageDispose === 'function') ptPageDispose();
-  if (typeof ppPageDispose === 'function') ppPageDispose();
   clearInterval(deskTimer);
   HwLive.start();
   HwLive.watch();
@@ -299,8 +293,6 @@ function renderTimingDesk(box: HTMLElement) {
     renderHardwareArea(box);
   };
   if (state.hwSub === 'arduino') return renderArduinoSettings(body);
-  if (state.hwSub === 'plugin') return renderPluginTimingSettings(body);
-  if (state.hwSub === 'parallel') return renderParallelSettings(body);
   if (state.hwSub === 'ds') return renderDsSettings(body);
   renderHardwareSettings(body);
 }

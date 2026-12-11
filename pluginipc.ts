@@ -14,9 +14,7 @@ function register({
   isRacing,
   appVersion,
   root,
-  launch,
-  getSettings = (): SF.Settings => ({}),
-  onTiming = () => {}
+  launch
 }: {
   ipcMain: import('electron').IpcMain;
   dialog: any; // any: Electron's dialog (showOpenDialog is given a window that may be null, which its typings do not allow)
@@ -28,8 +26,6 @@ function register({
   appVersion: string;
   root: string;
   launch?: (init: { dataDir: string; manifest: SF.PluginStoredManifest }) => unknown;
-  getSettings?: () => SF.Settings;
-  onTiming?: (event: object) => void;
 }) {
   const store = new Store(root, appVersion);
   const runtime = new Runtime(
@@ -43,18 +39,13 @@ function register({
         })),
     { disabled: process.argv.includes('--disable-plugins'), canStart: () => !isRacing() }
   );
-  const timing = new (require('./plugintiming').TimingHost)(runtime, {
-    emit: onTiming,
-    selected: () => getSettings().timingHw === 'plugin',
-    isRacing
-  });
   const display = new (require('./plugindisplayhost').DisplayHost)(runtime);
   runtime.displays = display;
   const rules = new (require('./pluginrulehost').RuleHost)(runtime);
   let pending: Awaited<ReturnType<typeof validatePlugin>> | null = null, // (the plugin package under review)
     busy = false;
   const idle = () => {
-    if (isRacing() || timing.reservation) throw Error('Finish the race and finalise its results before changing or running plugins.');
+    if (isRacing()) throw Error('Finish the race and finalise its results before changing or running plugins.');
     if (runtime.closing) throw Error('SlotForge is shutting down.');
   };
   const handle = (name: string, fn: (e: import('electron').IpcMainInvokeEvent, ...args: any[]) => unknown, mutation = false) =>
@@ -74,7 +65,7 @@ function register({
         if (mutation) busy = false;
       }
     });
-  handle('list', () => ({ ...runtime.list(), raceLocked: isRacing() || !!timing.reservation, appVersion }));
+  handle('list', () => ({ ...runtime.list(), raceLocked: isRacing(), appVersion }));
   handle('displayCatalog', () => display.catalog());
   handle('ruleCatalog', () => rules.catalog());
   handle('rulePrepare', (_e: unknown, id: unknown, saved: unknown) => rules.prepare(id, saved), true);
@@ -140,7 +131,6 @@ function register({
   handle(
     'command',
     (_e: unknown, id: unknown, command: unknown) => {
-      P.ok(!timing.uses(id), 'Disconnect the timing interface before running general plugin commands.');
       return runtime.command(id, command);
     },
     true
@@ -173,20 +163,6 @@ function register({
     },
     true
   );
-  handle('timingList', () => ({ ...timing.state(), entries: timing.entries(), saved: getSettings().pluginTiming || null }));
-  handle('timingConnect', (_e: unknown, value: unknown) => {
-    P.ok(
-      JSON.stringify(timing.validate(value)) === JSON.stringify(timing.validate(getSettings().pluginTiming)),
-      'Save the lane configuration before connecting.'
-    );
-    return timing.connect(value);
-  });
-  handle('timingClose', () => timing.disconnect());
-  handle('timingAlive', () => timing.alive());
-  handle('timingRace', (_e: unknown, on: unknown, lanes: unknown, lease: unknown) => timing.race(on, lanes, lease));
-  handle('timingOutputs', (_e: unknown, value: unknown, lease: unknown) => timing.outputs(value, lease));
-  handle('timingSimulate', (_e: unknown, value: unknown) => timing.simulate(value));
-  // Timing drivers use the controller above; they cannot call arbitrary app IPC.
 
   runtime.boot().catch((e: unknown) => {
     runtime.error = 'Plugin startup failed: ' + (e as Error).message;

@@ -76,12 +76,9 @@ declare namespace SF {
     // (dsSerial: typed with the renderer, types/renderer/state.d.ts: its shape is made of the page's types)
     /** whether the DS clock counts on while the race is paused (dsui.ts) */
     dsPause?: 'count' | 'stop';
-    // (parallelPort: typed with the renderer, types/renderer/state.d.ts: its shape is made of the page's types)
     /** the USB devices the user said are not timing hardware (app.ts, hwdetect.ts idOf) */
     hwIgnored?: string[];
     hwDiagnostics?: boolean;
-    /** the timing plugin chosen and its settings (timingpluginui.ts); main checks it (plugintiming.ts validate) and the page reads it through timingplugin.ts config */
-    pluginTiming?: unknown;
     // the network and the phones
     netOn?: boolean;
     netPort?: number;

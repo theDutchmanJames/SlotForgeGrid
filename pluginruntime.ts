@@ -1,5 +1,4 @@
 import type { Store } from './pluginstore.ts';
-import type { TimingHost } from './plugintiming.ts';
 const fs = require('node:fs'),
   path = require('node:path');
 const P = require('./pluginpackage'),
@@ -22,7 +21,6 @@ class Runtime {
   declare startMs: number;
   declare stopMs: number;
   declare store: Store;
-  declare timing: TimingHost | undefined; // (set by plugintiming.ts)
   declare workers: Map<string, any>; // any: a worker record (SF.PluginWorker), read before the checks that it is there
   constructor(
     store: Store,
@@ -80,10 +78,10 @@ class Runtime {
     w.logs.push(String(text).slice(0, 2000));
     if (w.logs.length > 40) w.logs.shift();
   }
-  async start(id: string, { recovery = false } = {}) {
+  async start(id: string) {
     P.ok(!this.closing && !this.disabled && !this.error, this.error || 'Plugins are off for this session.');
     P.ok(!this.workers.has(id), 'Plugin is already active or stopping.');
-    P.ok(this.canStart() || (recovery && this.timing?.canRecover(id)), 'Finish the race before starting plugins.');
+    P.ok(this.canStart(), 'Finish the race before starting plugins.');
     let init;
     try {
       init = this.store.verify(id);
@@ -134,7 +132,6 @@ class Runtime {
     child.on('error', (e: Error | null | undefined) => this.fault(id, w, 'Plugin process error: ' + String(e?.message || e).slice(0, 500)));
     child.once('exit', (code: number | null) => {
       if (this.workers.get(id) !== w) return;
-      this.timing?.lost(id, 'Plugin process exited.');
       this.clearDisplay(w, 'Plugin stopped.');
       if (!w.stopping) {
         w.phase = 'failed';
@@ -165,7 +162,7 @@ class Runtime {
       }
       w.count++;
       w.bytes += bytes;
-      if (w.count > (init.manifest.timing ? 512 : 120) || w.bytes > (init.manifest.timing ? 131072 : 65536)) {
+      if (w.count > 120 || w.bytes > 65536) {
         this.fault(id, w, 'Plugin exceeded its message/log limit.');
         return false;
       }
@@ -178,10 +175,6 @@ class Runtime {
     child.on('message', (m: any) => {
       // any: wire data (a message of the plugin, checked below)
       if (this.workers.get(id) !== w || !budget(0) || !m || typeof m !== 'object') return;
-      if (m.type === 'timing-input' || m.type === 'timing-lost') {
-        this.timing?.receive(id, m);
-        return;
-      }
       if (m.type === 'heartbeat') {
         w.last = Date.now();
         return;
@@ -258,7 +251,6 @@ class Runtime {
     w.message = message;
     w.stopping = true;
     this.clearDisplay(w, message);
-    this.timing?.lost(id, message);
     this.log(w, message);
     this.persistOff(id, w);
     w.readyReject(Error(message));
@@ -268,7 +260,6 @@ class Runtime {
     this.kill(w);
   }
   async stop(id: string, { disable = true } = {}) {
-    await this.timing?.disconnectFor(id);
     let saveError;
     if (disable)
       try {
@@ -317,26 +308,6 @@ class Runtime {
       w.pending = { id: request, resolve, reject, timer: setTimeout(() => this.fault(id, w, 'Plugin command timed out.'), this.commandMs) };
       w.send({ type: 'command', command, request });
     });
-  }
-  hardware(id: string, operation: string, payload: unknown = {}, timeout = 5000) {
-    const w = this.workers.get(id);
-    P.ok(w?.phase === 'running' && !w.stopping, 'Start the timing plugin first.');
-    P.ok(!w.pending, 'A plugin operation is already running.');
-    return new Promise((resolve, reject) => {
-      const request = ++this.counter;
-      w.pending = {
-        id: request,
-        resolve,
-        reject,
-        json: true,
-        timer: setTimeout(() => this.fault(id, w, 'Timing plugin operation timed out: ' + operation), timeout)
-      };
-      w.send({ type: 'hardware', operation, payload, request });
-    });
-  }
-  hardwarePulse(id: string, connection: string, generation: string) {
-    const w = this.workers.get(id);
-    if (w?.phase === 'running' && !w.stopping) w.send({ type: 'hardware-pulse', connection, generation });
   }
   prepareRule(id: string) {
     const w = this.workers.get(id);
@@ -395,7 +366,6 @@ class Runtime {
     if (this.shutdownPromise) return this.shutdownPromise;
     this.closing = true;
     this.shutdownPromise = (async () => {
-      await this.timing?.shutdown();
       const results = await Promise.allSettled([...this.workers.keys()].map(id => this.stop(id, { disable: false })));
       if (results.every(r => r.status === 'fulfilled') && !this.error) {
         noLinks(this.marker);

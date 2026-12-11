@@ -33,9 +33,7 @@ const SetupWizardLib = (function (root: any) {
     none: 'No hardware: you count laps with the keyboard, or let simulated cars drive.',
     trackmate: 'A Trackmate interface on a USB port.',
     arduino: 'An Arduino running the SlotForge sketch (lap sensors, pit sensors, lights and track power).',
-    parallel: 'Sensors wired to a parallel port (LPT).',
-    ds: 'A DS Electronics lap counter (DS-030, DS-200, DS-200b, DS-300 or DS-300 RC) on a serial or USB port.',
-    plugin: 'Another interface, through a timing plugin.'
+    ds: 'A DS Electronics lap counter (DS-030, DS-200, DS-200b, DS-300 or DS-300 RC) on a serial or USB port.'
   };
   const VIRTUAL = { trackmate: () => tmUseVirtual(), arduino: () => abUseVirtual(), ds: () => dscUseVirtual() }; // (the virtual box of each, for this app session)
 
@@ -138,7 +136,7 @@ const SetupWizardLib = (function (root: any) {
     const hue = (i: number) => (typeof HomeStats !== 'undefined' && HomeStats.laneColor ? HomeStats.laneColor(null, i) : '') || '#98a0ab';
     const laneTile = (i: number) => `<i class="wz-lane" style="--c:${esc(hue(i))}" aria-hidden="true">${i + 1}</i>`;
     const ico = (id: string, size = 18) => (typeof Icons !== 'undefined' && Icons.has && Icons.has(id) ? Icons.svg(id, { size }) : '');
-    const HW_ICON = { none: 'car', trackmate: 'timing', arduino: 'bolt', parallel: 'parallel', ds: 'gauge', plugin: 'layers' };
+    const HW_ICON = { none: 'car', trackmate: 'timing', arduino: 'bolt', ds: 'gauge' };
     const STEP_ICON = ['', 'pin', 'users', 'car', 'bolt', 'check', '', 'flag'];
     let body = '';
     if (step === 'welcome')

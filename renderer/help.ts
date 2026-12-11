@@ -1393,33 +1393,6 @@ const Help = (() => {
         </ul>`
         },
         {
-          id: 'parallel',
-          title: 'Parallel Port',
-          note: 'Windows LPT sensors, pits, track call, relays and lights',
-          body: `
-        <ul>
-          <li>App Settings, Timing Hardware, <b>Parallel Port</b>. Choose the port address, lane pins and active signal. <b>Save settings</b>, then <b>Connect</b>. The timing hardware in use decides which interface counts race laps.</li>
-          <li>Windows needs a native LPT port or compatible expansion card and an already installed, running InpOut driver. A USB printer cable does not provide these pins. SlotForge never installs or starts a driver.</li>
-          <li>Check every lane in <b>Live monitor</b>. Calibrate with the sensors clear. Pins 10, 11, 12, 13 and 15 are inputs. Extra control-pin inputs need compatible hardware and a sensor check.</li>
-          <li>Optional sections set shared or separate pit sensors, track call, outputs and filters. Shared pits use the race setup's pit hold time; minimum lap time also stays in the race setup.</li>
-          <li>Output tests need deliberate enabling and last up to 1.5 seconds. Settings and tests are locked while a race is open. Disconnect pauses racing. Reconnect with saved settings, then resume manually; power stays off until resume. Output shutdown is best effort.</li>
-          <li>The monitor shows measured polling gaps. <b>Save log</b> exports diagnostics. Physical hardware validation is still pending.</li>
-        </ul>`
-        },
-        {
-          id: 'timingplugins',
-          title: 'Timing plugins',
-          note: 'Connect a separately installed timing driver',
-          body: `<ul>
-        <li>Install a <b>.slotforge-plugin</b> in <b>App Settings → Plugins</b>. Review it and start it only if you trust its author. Third-party code has your operating-system access.</li>
-        <li>In <b>Timing Hardware</b>, choose <b>Plugin interface</b> as the hardware in use. Open <b>Plugin Interface</b>, select the installed driver, map its channels to your lanes, then <b>Save settings</b> and <b>Connect</b>. Connection is explicit.</li>
-        <li>Channels start at 0. Check covered and clear states in <b>Diagnostics</b>. Lap timing, minimum laps, shared/separate pit sensors, Service Stop and track calls use the existing Race Setup rules.</li>
-        <li>Driver settings are generated from the plugin. Disconnect and stop the plugin before editing them. Save, start it again in Plugins, then reconnect.</li>
-        <li>Disconnection pauses racing under red. Reconnect the same version, settings and lane assignments; restart manually. Output writes require acknowledgement and are renewed while connected. Physical outputs still need a device failsafe.</li>
-        <li><b>Simulation</b> is labelled clearly. Its test buttons affect a running race. Software tests do not establish real-device compatibility or timing accuracy.</li>
-      </ul>`
-        },
-        {
           id: 'contentpacks',
           title: 'Content Packs and plugins',
           note: 'Share collections; manage trusted extensions',

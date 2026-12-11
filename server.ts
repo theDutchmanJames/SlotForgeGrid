@@ -250,8 +250,6 @@ const PRIVATE_KEYS = [
   'tokenSessions',
   'hwDiagnostics',
   'dsSerial',
-  'parallelPort',
-  'pluginTiming',
   'heatEdits',
   'assignments',
   'hwIgnored',

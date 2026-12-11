@@ -49,8 +49,7 @@ let Database: typeof JsonDatabase,
   QR: QrModule,
   transfer: TransferModule,
   backup: BackupModule,
-  LiveShare: any, // any: renderer/liveshare.ts, a script of the page (not a module, and not in this project), so no type of it can be imported here
-  parallel: any; // any: the parallel-port controller (parallelport.ts createController): main hands its methods the page's values as they come, and their parameter types (a pin as a number, a switch as a boolean) do not take unknown values; the methods compare them, so a wrong kind matches nothing
+  LiveShare: any; // any: renderer/liveshare.ts, a script of the page (not a module, and not in this project), so no type of it can be imported here
 const os = require('os');
 // Recent errors and warnings of the main process and the main window, in memory only, for "Save diagnostics" (diagnostics.js)
 const errorLog = require('./diagnostics').createErrorLog();
@@ -298,16 +297,6 @@ async function createWindow() {
   win.webContents.on('render-process-gone', (_e: Electron.Event, details: Electron.RenderProcessGoneDetails) =>
     errorLog.add('PAGE GONE', JSON.stringify(details || {}))
   );
-  win.webContents.on('render-process-gone', () => {
-    parallel.shutdown();
-    pluginHost?.timing?.reset().catch(() => {});
-  });
-  win.webContents.on('did-start-navigation', (_event: Electron.Event, _url: string, inPlace: boolean, isMainFrame: boolean) => {
-    if (isMainFrame && !inPlace) {
-      parallel.shutdown();
-      pluginHost?.timing?.reset().catch(() => {});
-    }
-  });
   // USB timing hardware: Electron lets the page use COM ports and HID devices once the app allows it and the user has chosen one
   let pick: ((id: string) => void) | null = null; // the callback waiting for the user's choice
   const ask = (kind: string, list: unknown, callback: (id: string) => void) => {
@@ -541,8 +530,7 @@ let watch: ReturnType<typeof createWatcher>,
   paddockOwner: (e: Electron.IpcMainInvokeEvent) => void,
   paddockIdle: (e: Electron.IpcMainInvokeEvent) => void,
   library: () => SharedLibraryClient,
-  resourceOwner: (e: Electron.IpcMainInvokeEvent) => void,
-  parallelOwner: (e: Electron.IpcMainInvokeEvent) => void;
+  resourceOwner: (e: Electron.IpcMainInvokeEvent) => void;
 // the core modules
 function loadCore() {
   // Load application modules only after the small startup window is visible.
@@ -553,11 +541,6 @@ function loadCore() {
   transfer = require('./transfer');
   backup = require('./backup');
   LiveShare = require('./renderer/liveshare.js');
-  parallel = require('./parallelport').createController({
-    onEvent: (event: unknown) => {
-      if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('parallel:event', event);
-    }
-  });
 }
 // the storage lifecycle, the Paddock, and the shared library when it is enabled
 async function openStorageAndPaddock() {
@@ -934,11 +917,7 @@ function registerPluginHandlers() {
     getMain: () => mainWin,
     isRacing: () => !!live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase),
     appVersion: require('./package.json').version,
-    root: path.join(app.getPath('userData'), 'plugins'),
-    getSettings: () => lifecycle.settings(),
-    onTiming: (event: unknown) => {
-      if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('plugins:timing-event', event);
-    }
+    root: path.join(app.getPath('userData'), 'plugins')
   });
 }
 // reading and writing the database
@@ -957,12 +936,7 @@ function registerDatabaseHandlers() {
   ipcMain.handle('storage:activate', async (e: Electron.IpcMainInvokeEvent) => {
     paddockOwner(e);
     const idle = () => {
-      if (
-        sqliteRuntime ||
-        (live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase)) ||
-        paddock?.busy ||
-        pluginHost?.timing?.reservation
-      )
+      if (sqliteRuntime || (live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase)) || paddock?.busy)
         throw Error('Finish the race and Paddock operations before changing storage.');
     };
     idle();
@@ -1463,8 +1437,6 @@ function registerBackupHandlers() {
       throw Error('Use a coordinated shared-library backup restore. A Timing-only backup must not replace shared cars or history.');
     if (sqliteTestProfile) throw Error('Restore into a separate working copy with the SQLite tools for a test profile.');
     if (paddock?.busy) throw Error('Wait for the Paddock operation before restoring a backup.');
-    if (pluginHost?.timing?.reservation) throw Error('Finish or leave the race before restoring a backup.');
-    await pluginHost?.timing?.reset();
     await resourceStore.idle();
     if ((await resourceStore.read()).checkpoint)
       throw Error('Finish or discard the unfinished resource event before restoring a database backup.');
@@ -1477,7 +1449,7 @@ function registerBackupHandlers() {
       await require('./storage-activation').requestRestore(app.getPath('userData'), source.file, source.sha256, {
         beforePublish: () => {
           bulkAccess.idle();
-          if (pendingRestoreSource !== source || paddock?.busy || pluginHost?.timing?.reservation)
+          if (pendingRestoreSource !== source || paddock?.busy)
             throw Error('Restore was cancelled or Paddock or timing hardware became busy. Open the backup again.');
         }
       });
@@ -1694,7 +1666,7 @@ function registerBackupHandlers() {
     if (!sqliteRuntime || sqliteTestProfile) throw Error('Use a production SQLite profile for native restore.');
     const idle = () => {
       bulkAccess.idle();
-      if (paddock?.busy || pluginHost?.timing?.reservation) throw Error('Finish Paddock and timing operations before restoring.');
+      if (paddock?.busy) throw Error('Finish Paddock operations before restoring.');
     };
     idle();
     const choice = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
@@ -1768,52 +1740,6 @@ function registerCustomAndPerfHandlers() {
   }));
   ipcMain.handle('perf:stats', () => perf.collect());
   ipcMain.handle('settings:get', () => lifecycle.settings());
-}
-// the parallel port
-function registerParallelHandlers() {
-  // A Live Race window or a subframe cannot open a port or drive its pins.
-  parallelOwner = (e: Electron.IpcMainInvokeEvent) => {
-    if (!mainWin || mainWin.isDestroyed() || e.sender !== mainWin.webContents || e.senderFrame !== e.sender.mainFrame)
-      throw Error('Parallel-port access belongs to the main app window.');
-  };
-  ipcMain.handle('parallel:alive', (e: Electron.IpcMainInvokeEvent) => {
-    parallelOwner(e);
-    return parallel.alive();
-  });
-  ipcMain.handle('parallel:state', (e: Electron.IpcMainInvokeEvent) => {
-    parallelOwner(e);
-    return parallel.state();
-  });
-  ipcMain.handle('parallel:check', (e: Electron.IpcMainInvokeEvent, value: unknown) => {
-    parallelOwner(e);
-    return parallel.check(value);
-  });
-  ipcMain.handle('parallel:open', (e: Electron.IpcMainInvokeEvent, value: unknown) => {
-    parallelOwner(e);
-    return parallel.open(value);
-  });
-  ipcMain.handle('parallel:close', (e: Electron.IpcMainInvokeEvent) => {
-    parallelOwner(e);
-    return parallel.close();
-  });
-  ipcMain.handle('parallel:arm', (e: Electron.IpcMainInvokeEvent, on: unknown) => {
-    parallelOwner(e);
-    return parallel.armTests(on);
-  });
-  ipcMain.handle('parallel:test', (e: Electron.IpcMainInvokeEvent, pin: unknown, on: unknown) => {
-    parallelOwner(e);
-    return parallel.test(pin, on);
-  });
-  ipcMain.handle('parallel:race', (e: Electron.IpcMainInvokeEvent, on: boolean | undefined, lanes: number | undefined, lease: unknown) => {
-    parallelOwner(e);
-    if (on && lifecycle.settings().timingHw !== 'parallel') throw Error('Parallel Port is not the timing hardware in use.');
-    return parallel.setRace(on, lanes, lease);
-  });
-  ipcMain.handle('parallel:outputs', (e: Electron.IpcMainInvokeEvent, value: unknown, lease: unknown) => {
-    parallelOwner(e);
-    if (lifecycle.settings().timingHw !== 'parallel') throw Error('Parallel Port is not the timing hardware in use.');
-    return parallel.outputs(value, lease);
-  });
 }
 // an interrupted race, the live race data and the windows
 function registerResumeAndLiveHandlers() {
@@ -1987,37 +1913,17 @@ function registerSettingsAndNetHandlers() {
   // a setting is written to the settings file in the background (1.61.0): the core does not wait for the disk, the answer comes when the file is written
   ipcMain.handle('settings:set', async (_e: Electron.IpcMainInvokeEvent, patch: any) => {
     // any: untrusted IPC payload
-    if (patch && ('pluginTiming' in patch || 'timingHw' in patch)) {
+    if (patch && 'timingHw' in patch) {
       if (!mainWin || _e.sender !== mainWin.webContents || _e.senderFrame !== mainWin.webContents.mainFrame)
         throw Error('Change timing settings in the main app window.');
-      const timing = pluginHost?.timing;
       if (
         live.dyn &&
         ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase) &&
-        ('pluginTiming' in patch || (patch.timingHw && patch.timingHw !== lifecycle.settings().timingHw))
+        patch.timingHw &&
+        patch.timingHw !== lifecycle.settings().timingHw
       )
         throw Error('Finish or leave the race before changing timing settings.');
-      if (timing?.reservation && ('pluginTiming' in patch || ('timingHw' in patch && patch.timingHw !== 'plugin')))
-        throw Error('Finish or leave the race before changing plugin timing.');
-      if ('pluginTiming' in patch) {
-        if (timing?.connected || timing?.connection) throw Error('Disconnect before changing plugin lane assignments.');
-        patch = { ...patch, pluginTiming: timing.validate(patch.pluginTiming) };
-      }
-      if ('timingHw' in patch && patch.timingHw !== 'plugin' && timing?.connected) await timing.disconnect();
     }
-    if (Object.prototype.hasOwnProperty.call(patch || {}, 'parallelPort')) {
-      parallelOwner(_e);
-      if (parallel.state().connected) throw Error('Disconnect before changing parallel-port assignments.');
-      const P = require('./renderer/parallel'),
-        errors = P.validate(P.config(patch.parallelPort));
-      if (errors.length) throw Error(errors[0].text);
-    }
-    if (
-      parallel.state().race &&
-      (Object.prototype.hasOwnProperty.call(patch || {}, 'parallelPort') ||
-        (Object.prototype.hasOwnProperty.call(patch || {}, 'timingHw') && patch.timingHw !== 'parallel'))
-    )
-      throw Error('Finish or leave the race before changing its parallel-port setup.');
     const s = await lifecycle.updateSettings(patch);
     if (db) db.bg = backgroundOn(s);
     // (audit 2026-11) the second screen follows the theme, the depth and the layers without being reopened
@@ -2026,8 +1932,6 @@ function registerSettingsAndNetHandlers() {
     return s;
   });
   ipcMain.handle('net:status', () => netStatus());
-  // (2.4.0 review) this process's clock, the one the parallel port and the timing plugin stamp their inputs with: the window measures its offset to it
-  ipcMain.handle('clock:now', () => performance.timeOrigin + performance.now());
   ipcMain.handle('net:pair', (e: Electron.IpcMainInvokeEvent) => {
     if (!mainWin || e.sender !== mainWin.webContents) throw Error('Pair a phone from the main app window.');
     return netPairing();
@@ -2249,7 +2153,6 @@ const startupTask = app.whenReady().then(async () => {
     registerBackupHandlers();
     registerCardHandler();
     registerCustomAndPerfHandlers();
-    registerParallelHandlers();
     registerResumeAndLiveHandlers();
     registerSettingsAndNetHandlers();
     startUpdateCheck();
@@ -2293,7 +2196,6 @@ const shutdown = new Shutdown({
     await backupRunner?.idle(); // (2.4.0 review) a backup that is being made finishes before the storage closes
     await netChain;
     await net.server?.close();
-    parallel?.shutdown();
     await paddock?.idle();
     paddock?.stop();
     await sharedLibrary?.close();
@@ -2316,12 +2218,8 @@ app.on('before-quit', (e: Electron.Event) => {
   if (updateTimer) clearTimeout(updateTimer);
   updateCheck?.stop(); // (a check or a download in progress is abandoned)
   appWork.stop();
-  // Hardware safety is immediate, independent of potentially slow storage.
-  parallel?.shutdown();
   if (quitWaiting) return;
   quitWaiting = true;
-  pluginSafety = Promise.resolve().then(() => pluginHost?.timing?.reset());
-  pluginSafety.catch(() => {}); // Report any failure through the shutdown coordinator.
   shutdown.run().then(
     () => {
       quitWaiting = false;
