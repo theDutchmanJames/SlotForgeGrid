@@ -1,0 +1,294 @@
+// A virtual oXigen dongle (blue O204b by default), for trying the oXigen link without the hardware. It answers the version query, stays
+// quiet until the sync frame (0F FF or 61), then sends one 13-byte record every 10 ms, the cars in turn, as the real dongle does. It obeys
+// the race state in the PC's frames: the cars drive in run, flag and free race and stop in stop and pause; Start after Stop zeroes the laps
+// and the race timer (which stands still in a pause). Imaginary cars lap with a little noise. A test or the page can inject what happens on
+// a real track: a lap, the pit lane, a reset, a track call, a low battery, a controller going offline, missed laps, a corrupt record.
+// Pure apart from asPort(): tick(now) moves the cars, write(bytes) takes the PC's frames, onData(cb) gets the bytes; asPort() makes it look
+// like a Web Serial port (VID 1FEE, PID 0002).
+const OxigenSimLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  const P: typeof OxigenProtocolLib = typeof module !== 'undefined' ? require!('./oxigenprotocol.js') : root.OxigenProtocol;
+  const STEP_MS = 10,
+    HOLD_MS = 2000; // (reset, link and track call stay set about 2 s)
+  const BASE = [5200, 5450, 5050, 5700, 5350, 5900, 5600, 5150];
+  const MOVING: SF.OxigenRaceState[] = ['run', 'flag', 'flag-nolane', 'free'];
+  function createSim(o: SF.OxigenSimOptions = {}) {
+    const clock = o.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now())),
+      rnd = o.random || Math.random,
+      layout: SF.OxigenLayout = o.layout === 'v3' ? 'v3' : 'v4',
+      version = o.version || [4, 15],
+      listeners = new Set<(bytes: Uint8Array) => void>();
+    const specs: SF.OxigenSimCarSpec[] = Array.isArray(o.cars)
+      ? o.cars
+      : Array.from({ length: Math.max(1, Math.min(P.MAX_ID, Math.floor(Number(o.cars)) || 4)) }, (_, i) => ({
+          id: i + 1,
+          lapMs: BASE[i % BASE.length],
+          noise: 250
+        }));
+    let rr = 0,
+      lastT = clock(), // (the sim time, moved on in 10 ms steps)
+      rx: number[] = [];
+    const S = {
+      cars: specs.map(c => ({
+        ...c,
+        laps: 0,
+        shownLaps: 0,
+        lapTicks: 0,
+        instantCs: 0,
+        lastCrossCs: 0,
+        next: null,
+        remaining: null,
+        inPit: false,
+        onTrack: true,
+        batteryLow: false,
+        offline: false,
+        resetUntil: 0,
+        linkUntil: 0,
+        callUntil: 0,
+        zeroNext: false,
+        shortNext: false,
+        shortLaps: false,
+        missNext: 0,
+        glitchNext: null,
+        firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' }
+      })),
+      state: 'stop',
+      synced: false,
+      timerCs: 0,
+      layout,
+      sent: 0,
+      txLog: [],
+      commands: {},
+      maxSpeed: 0
+    } as unknown as SF.OxigenSim;
+    const now = () => lastT;
+    const send = (bytes: Uint8Array) => {
+      S.sent++;
+      listeners.forEach(f => f(bytes));
+    };
+    S.onData = (f: (bytes: Uint8Array) => void) => {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    };
+    S.car = (id: number) => S.cars.find(c => c.id === id);
+    const lapMs = (c: SF.OxigenSimCar) => Math.max(1500, Math.round(c.lapMs + (rnd() * 2 - 1) * c.noise));
+    const moving = (s: SF.OxigenRaceState) => MOVING.includes(s);
+    // one record of a car as the dongle sends it (with the XOR byte of dongles 4.01/4.10a in crc mode)
+    function recordOf(c: SF.OxigenSimCar, t: number) {
+      const laps = c.glitchNext ?? c.shownLaps;
+      c.glitchNext = null;
+      const r = P.encodeRecord(
+        {
+          id: c.id,
+          reset: t < c.resetUntil,
+          link: t < c.linkUntil,
+          inPit: c.inPit,
+          onTrack: c.onTrack,
+          power: moving(S.state) && c.onTrack ? 0x50 : 0,
+          lapTicks: c.lapTicks,
+          laps,
+          firmware: c.firmware,
+          batteryLow: c.batteryLow,
+          trackCall: t < c.callUntil,
+          shortLaps: c.shortLaps,
+          timerCs: c.instantCs
+        },
+        S.layout
+      );
+      if (!o.crc) return r;
+      const x = new Uint8Array(P.RECORD_SIZE + 1);
+      x.set(r);
+      x[P.RECORD_SIZE] = r.reduce((a, b) => a ^ b, 0);
+      return x;
+    }
+    // the next cars in turn that are online (the yellow dongle sends up to 3 behind a length byte)
+    function nextCars(n: number) {
+      const out: SF.OxigenSimCar[] = [];
+      for (let k = 0; k < S.cars.length && out.length < n; k++) {
+        const c = S.cars[rr % S.cars.length];
+        rr = (rr + 1) % S.cars.length;
+        if (!c.offline) out.push(c);
+      }
+      return out;
+    }
+    // a line crossing: the car counts the lap and its time; the dongle notes its race timer
+    function cross(c: SF.OxigenSimCar, t: number) {
+      const cs = Math.max(1, S.timerCs - c.lastCrossCs);
+      c.laps += 1 + c.missNext;
+      c.missNext = 0;
+      c.lapTicks = c.zeroNext ? 0 : Math.min(0xffff, Math.round((cs / 100) * P.TICKS_PER_SECOND));
+      c.zeroNext = false;
+      c.shortLaps = c.shortNext;
+      c.shortNext = false;
+      c.instantCs = S.timerCs;
+      c.lastCrossCs = S.timerCs;
+      if (moving(S.state) || o.pauseLaps === 'live') c.shownLaps = c.laps;
+      if (c.next !== null) c.next = t + lapMs(c);
+    }
+    function setState(next: SF.OxigenRaceState) {
+      const prev = S.state,
+        t = now();
+      if (prev === next) return;
+      S.state = next;
+      // Start after Stop: laps, timer and the commands' queues are cleared
+      if (prev === 'stop' && next === 'run') {
+        S.timerCs = 0;
+        S.cars.forEach((c, i) => {
+          Object.assign(c, { laps: 0, shownLaps: 0, lapTicks: 0, instantCs: 0, lastCrossCs: 0, remaining: null, shortLaps: false });
+          c.next = t + lapMs(c) + i * 180;
+        });
+        return;
+      }
+      if (moving(next) && !moving(prev))
+        S.cars.forEach((c, i) => {
+          c.shownLaps = c.laps; // (laps held in a pause arrive at once)
+          c.next = t + (c.remaining ?? lapMs(c) + i * 180);
+          c.remaining = null;
+        });
+      else if (!moving(next) && moving(prev))
+        S.cars.forEach(c => {
+          c.remaining = c.next === null ? null : Math.max(0, c.next - t);
+          c.next = null;
+        });
+    }
+    function frame(bytes: number[]) {
+      const d = P.decodeTx(bytes, S.layout);
+      S.txLog.push(d);
+      if (S.txLog.length > 200) S.txLog.shift();
+      if (d.kind === 'version-query') {
+        send(
+          o.activated === false
+            ? Uint8Array.from(Array.from('ACTIVENOT', ch => ch.charCodeAt(0)))
+            : Uint8Array.from([version[0], version[1], 0, 0, 0])
+        );
+        return;
+      }
+      if (d.kind !== 'state' || !d.race) return;
+      if (d.sync) S.synced = true;
+      S.maxSpeed = d.maxSpeed;
+      if (d.global) S.commands[String(d.global.code)] = d.global.value;
+      if (d.individual) S.commands[`${d.individual.id}:${d.individual.code}`] = d.individual.value;
+      setState(d.race);
+      // the yellow dongle answers each PC frame with up to 3 records behind a length byte
+      if (o.yellow && S.synced && o.activated !== false) {
+        const t = now(),
+          cars = nextCars(3);
+        if (!cars.length) return;
+        const recs = cars.map(c => recordOf(c, t)),
+          out = new Uint8Array(1 + recs.reduce((a, r) => a + r.length, 0));
+        out[0] = P.RECORD_SIZE * recs.length;
+        let at = 1;
+        recs.forEach(r => {
+          out.set(r, at);
+          at += r.length;
+        });
+        send(out);
+      }
+    }
+    S.write = (bytes: ArrayLike<number>) => {
+      for (let i = 0; i < bytes.length; i++) rx.push(Number(bytes[i]) & 255);
+      while (rx.length >= P.TX_SIZE) frame(rx.splice(0, P.TX_SIZE));
+    };
+    S.tick = (t = clock()) => {
+      // in 10 ms steps: the race timer, the cars, one record (the blue dongle pushes without being asked)
+      while (lastT + STEP_MS <= t) {
+        lastT += STEP_MS;
+        const s = lastT;
+        if (moving(S.state)) S.timerCs = (S.timerCs + 1) % (S.layout === 'v3' ? P.WRAP_V3 : P.WRAP_V4);
+        S.cars.forEach(c => {
+          if (c.next !== null && s >= c.next) cross(c, s);
+        });
+        if (S.synced && !o.yellow && o.activated !== false) {
+          const [c] = nextCars(1);
+          if (c) send(recordOf(c, s));
+        }
+      }
+    };
+    // ---- injections ----
+    const each = (id: number, f: (c: SF.OxigenSimCar) => void) => {
+      const c = S.car(id);
+      if (c) f(c);
+    };
+    S.lap = id => each(id, c => cross(c, now()));
+    S.pit = (id, on = true) => each(id, c => (c.inPit = on));
+    // a controller reset: the flag for ~2 s, and the next lap comes with lap time 0
+    S.reset = id =>
+      each(id, c => {
+        c.resetUntil = now() + HOLD_MS;
+        c.zeroNext = true;
+      });
+    S.link = id => each(id, c => (c.linkUntil = now() + HOLD_MS));
+    S.trackCall = id => each(id, c => (c.callUntil = now() + HOLD_MS));
+    S.battery = (id, low = true) => each(id, c => (c.batteryLow = low));
+    S.offline = (id, off = true) => each(id, c => (c.offline = off));
+    S.deslot = (id, off = true) => each(id, c => (c.onTrack = !off));
+    // the next lap's records are lost: the total jumps by n + 1
+    S.miss = (id, n = 1) => each(id, c => (c.missNext += Math.max(1, Math.floor(n))));
+    // one corrupt record with a wrong total (it repeats the previous lap field), as in the real race log
+    S.glitch = (id, total) => each(id, c => (c.glitchNext = total));
+    S.shortLap = id => each(id, c => (c.shortNext = true));
+    S.asPort = (tickMs = 10) => {
+      let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null,
+        timer: ReturnType<typeof setInterval> | null = null,
+        off: (() => boolean) | null = null;
+      const port: SF.OxigenSimPort = {
+        virtual: true,
+        getInfo: () => ({ usbVendorId: 0x1fee, usbProductId: 0x0002, virtual: true }),
+        async open() {
+          port.readable = new ReadableStream({
+            start(c) {
+              ctrl = c;
+              off = S.onData((b: Uint8Array) => {
+                try {
+                  ctrl!.enqueue(b);
+                } catch (x) {
+                  /* closed */
+                }
+              });
+            },
+            cancel() {
+              if (off) off();
+            }
+          });
+          port.writable = new WritableStream({
+            write(chunk) {
+              S.write(chunk);
+            }
+          });
+          rx = [];
+          timer = setInterval(() => S.tick(), tickMs);
+        },
+        async close() {
+          if (timer !== null) clearInterval(timer);
+          timer = null;
+          if (off) {
+            off();
+            off = null;
+          }
+          try {
+            if (ctrl) ctrl.close();
+          } catch (x) {
+            /* already closed */
+          }
+          ctrl = null;
+          port.readable = null;
+          port.writable = null;
+        },
+        async setSignals() {},
+        async getSignals() {
+          return { clearToSend: true, dataSetReady: true, dataCarrierDetect: false, ringIndicator: false };
+        },
+        readable: null,
+        writable: null,
+        sim: S
+      };
+      return port;
+    };
+    return S;
+  }
+  const api = { createSim, BASE };
+  root.OxigenSim = api;
+  if (typeof module !== 'undefined') module.exports = api;
+  return api;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var OxigenSim: typeof OxigenSimLib;
