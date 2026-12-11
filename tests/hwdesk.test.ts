@@ -22,7 +22,7 @@ test('how an interface stands, and its card', () => {
   assert.match(D.soonCard(), /oXigen Digital.*Coming later/s);
   assert.deepEqual(
     D.DEVICES.map((d: { id: string }) => d.id),
-    ['trackmate', 'arduino', 'mega', 'parallel', 'ds', 'plugin'],
+    ['trackmate', 'arduino', 'parallel', 'ds', 'plugin'],
     'no Other page, no oXigen page'
   );
   assert.deepEqual(D.deviceOf('ds').diag, ['guide', 'monitor', 'check'], 'the DS capture tools are Diagnostics');

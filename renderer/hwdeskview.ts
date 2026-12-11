@@ -61,14 +61,7 @@ function deskLanes() {
   if (Number(r.lanes) > 0) return { lanes: Math.min(8, Number(r.lanes)), from: r.trackName || 'the next race' };
   const s: SF.Settings = (typeof state !== 'undefined' && state.settings) || {},
     chosen = typeof Hardware !== 'undefined' ? Hardware.timingChosen(s) : 'none';
-  const own =
-    chosen === 'trackmate'
-      ? Number(s.tmLanes)
-      : chosen === 'parallel'
-        ? Number((s.parallelPort || {}).lanes)
-        : chosen === 'mega' && typeof SlotMega !== 'undefined'
-          ? SlotMega.lanesOf(SlotMega.link.layout) || Number(s.mgLanes) // (2026-12: the lanes of the Mega's layout, else of its guide choice)
-          : 0;
+  const own = chosen === 'trackmate' ? Number(s.tmLanes) : chosen === 'parallel' ? Number((s.parallelPort || {}).lanes) : 0;
   return { lanes: own > 0 ? Math.min(8, own) : 4, from: '' };
 }
 // the sensor of every lane (for the live cards): the lane map of the interface, inverted
@@ -89,10 +82,6 @@ const DESK_CONNECT = {
     typeof ab !== 'undefined' && ab.dev && !ab.open && typeof abOpen === 'function'
       ? abOpen()
       : typeof abAutoConnect === 'function' && abAutoConnect(true),
-  mega: () =>
-    typeof mg !== 'undefined' && mg.dev && !mg.open && typeof mgOpen === 'function'
-      ? mgOpen()
-      : typeof mgAutoConnect === 'function' && mgAutoConnect(true),
   parallel: () => typeof ppAutoConnect === 'function' && ppAutoConnect(true),
   ds: () =>
     typeof dsc !== 'undefined' && dsc.dev && !dsc.open && typeof dscOpen === 'function'
@@ -103,7 +92,6 @@ const DESK_CONNECT = {
 const DESK_CLOSE = {
   trackmate: () => typeof tmClose === 'function' && tmClose(),
   arduino: () => typeof abClose === 'function' && abClose(),
-  mega: () => typeof mgClose === 'function' && mgClose(),
   parallel: () => typeof ppClose === 'function' && ppClose(),
   ds: () => typeof dscClose === 'function' && dscClose(),
   plugin: () => typeof ptClose === 'function' && ptClose()
@@ -129,10 +117,9 @@ function deskStanding() {
     chosen = Hardware.timingChosen(s),
     connected = timingConnectedNow();
   const remembered: Record<string, string> = {};
-  for (const [id, k] of Object.entries({ trackmate: 'tmDevice', arduino: 'abDevice', ds: 'dsDevice', mega: 'mgDevice' }))
+  for (const [id, k] of Object.entries({ trackmate: 'tmDevice', arduino: 'abDevice', ds: 'dsDevice' }))
     if (s[k]) remembered[id] = 'remembered device';
   if (s.abVirtual) remembered.arduino = 'virtual Nano';
-  if (s.mgVirtual) remembered.mega = 'virtual Mega';
   return { chosen, connected, remembered };
 }
 // the big card of an interface page, or of the overview
@@ -312,7 +299,6 @@ function renderTimingDesk(box: HTMLElement) {
     renderHardwareArea(box);
   };
   if (state.hwSub === 'arduino') return renderArduinoSettings(body);
-  if (state.hwSub === 'mega') return renderMegaSettings(body);
   if (state.hwSub === 'plugin') return renderPluginTimingSettings(body);
   if (state.hwSub === 'parallel') return renderParallelSettings(body);
   if (state.hwSub === 'ds') return renderDsSettings(body);

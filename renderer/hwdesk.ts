@@ -18,11 +18,6 @@ const HwDeskLib = (function (root: any) {
     trackmate: (d: number) => ic('<path d="M12 3v14M8 7l4-4 4 4M8 13h8M7 17h10v4H7z"/>', d),
     arduino: (d: number) =>
       ic('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>', d),
-    mega: (d: number) =>
-      ic(
-        '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 8h.01M9 8h.01M12 8h.01M15 8h.01M18 8h.01M6 16h.01M9 16h.01M12 16h.01M15 16h.01M18 16h.01M8 11h8v2H8z"/>',
-        d
-      ),
     parallel: (d: number) =>
       ic(
         '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M10 11h.01M13 11h.01M16 11h.01M8.5 14h.01M11.5 14h.01M14.5 14h.01"/>',
@@ -40,7 +35,6 @@ const HwDeskLib = (function (root: any) {
   const DEVICES = [
     { id: 'trackmate', name: 'Trackmate', sub: 'USB serial · up to 8 lanes', map: 'tmLaneMap', diag: ['advanced'] },
     { id: 'arduino', name: 'Arduino Nano', sub: 'SlotForge sketch · up to 8 lanes', map: 'abLaneMap', diag: ['monitor'] },
-    { id: 'mega', name: 'SlotForge Mega', sub: 'Arduino Mega · the setup guide · up to 16 lanes', map: '', diag: [] },
     { id: 'parallel', name: 'Parallel port', sub: 'LPT · 4 to 6 lanes', map: '', diag: [] },
     { id: 'ds', name: 'DS Electronics', sub: 'DS-030 to DS-300 RC', map: '', diag: ['guide', 'monitor', 'check'] },
     { id: 'plugin', name: 'Plugin', sub: 'From an installed plugin', map: '', diag: [] }

@@ -55,7 +55,6 @@
     "test:paddock": "node tools/node-ts.cts --test tests/paddock.test.js tests/paddock-audit.test.js tests/paddock-discovery.test.js tests/paddock-catalogue.test.js tests/paddock-performance.test.js tests/paddock-scalable.test.js tests/paddock-historical-review.test.js tests/paddock-historical-approval.test.js tests/paddock-rich-history.test.js tests/paddock-rich-mapper.test.js tests/paddock-rich-delivery.test.js tests/paddock-history.test.js tests/paddock-history-sync.test.js tests/paddock-history-write.test.js tests/paddock-history-endpoints.test.js tests/paddock-result-context.test.js tests/paddock-specs.test.js",
     "sketch": "node tools/pack-sketch.ts",
     "fwtest": "node tools/node-ts.cts tools/fwhost/run.ts --strict",
-    "megatest": "node tools/node-ts.cts tools/megahost/run.cts",
     "start": "node tools/build.cts && electron app",
     "build": "node tools/build.cts",
     "typecheck": "node tools/typecheck.cts",

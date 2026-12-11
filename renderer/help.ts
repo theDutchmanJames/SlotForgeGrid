@@ -1359,18 +1359,6 @@ const Help = (() => {
         </ul>`
         },
         {
-          id: 'slotforgemega',
-          title: 'The SlotForge Mega',
-          note: 'An Arduino Mega wired as in the setup guide',
-          body: `
-        <ul>
-          <li>An Arduino Mega wired as in the <b>Slotcar Timing Setup Guide</b>, with its own sketch (not the Arduino Nano). <b>Download the sketch</b>, upload it with the Arduino IDE (Arduino Mega or Mega 2560), then <b>Find the Mega</b>. No board? Tick <b>Use the virtual Mega</b>.</li>
-          <li><b>Start from the guide</b>: the lanes and the parts you have fill in every pin. <b>Find a wire</b>: break a beam or press a button and its pin lights up; click a pin to change it. <b>Test</b> lights a lamp or pulls in a relay (Relay A powers the track: Timing asks first). <b>Save to the Mega</b> keeps the layout on the board.</li>
-          <li>In a race the Mega acts first: a call cuts the track and lights the reds (red flag); the yellow button lowers the voltage and shows yellow (yellow flag, cleared on release). Flags raised in Timing switch the same relays and lights.</li>
-          <li>The start light counts down one red a second, all out for the start, then greens. While the central call is pushed in the track stays off. Three seconds without Timing, the Mega stops the track.</li>
-        </ul>`
-        },
-        {
           id: 'arduinoracelock',
           title: 'Arduino during a race',
           note: 'Race ownership, diagnostics and emergency power off',

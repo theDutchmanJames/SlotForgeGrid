@@ -235,15 +235,16 @@ const HardwareLib = (function (root: any) {
     ['none', 'None (keys or simulated cars)'],
     ['trackmate', 'Trackmate Interface'],
     ['arduino', 'Arduino Nano'],
-    ['mega', 'SlotForge Mega'],
     ['parallel', 'Parallel Port'],
     ['ds', 'DS Electronics (DS-030 to DS-300 RC)'],
     ['plugin', 'Plugin interface']
   ];
+  // (SlotForge Digital: the analogue timing hardware is retired one by one; a saved choice of one of them means no hardware)
+  const RETIRED = ['phidget', 'mega'];
   const timingChosen = (s: SF.Settings | null | undefined) => {
     s = s || {};
     // Removed hardware must not silently select another connected interface.
-    if (s.timingHw === 'phidget') return 'none';
+    if (RETIRED.includes(s.timingHw as string)) return 'none';
     if (TIMING.some(t => t[0] === s.timingHw)) return s.timingHw as string;
     return s.abVirtual === true || (s.abDevice && !s.tmDevice) ? 'arduino' : 'trackmate';
   };

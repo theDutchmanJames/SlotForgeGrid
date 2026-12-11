@@ -80,7 +80,7 @@ const HelpViewLib = (function (root: any) {
     [
       'hardware',
       'Timing hardware',
-      ['timingdesk', 'hardware', 'arduino', 'slotforgemega', 'arduinoracelock', 'interfacepages', 'parallel', 'timingplugins']
+      ['timingdesk', 'hardware', 'arduino', 'arduinoracelock', 'interfacepages', 'parallel', 'timingplugins']
     ],
     [
       'results',
@@ -242,7 +242,7 @@ const HelpViewLib = (function (root: any) {
     fuel: ['servicestop', 'pushsave', 'calculations'],
     laphighlights: ['laphighlightbehaviour', 'widgetstatecolours', 'widgetappearance'],
     tyrewear: ['customtyres', 'tyretemperature', 'servicestop'],
-    hardware: ['parallel', 'arduino', 'slotforgemega'],
+    hardware: ['parallel', 'arduino'],
     widgetcomposer: ['widgetfreecanvas', 'widgetcomposeroptions', 'widgetappearance']
   };
   function fuelExample(tank: string | number, burn: string | number, rate: string | number) {

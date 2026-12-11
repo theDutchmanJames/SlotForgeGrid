@@ -210,14 +210,6 @@ const SensorTestLib = (function (root: any) {
             : null
       });
     if (hw === 'plugin' && g.pt && g.pt.link) return hits(g.pt.link);
-    // (2026-12) the SlotForge Mega: the finish-line beams are the crossings (a sector beam is not a lap); its calls are calls
-    if (hw === 'mega' && g.SlotMega) {
-      const L = g.SlotMega.link;
-      return hits(L, {
-        listen: (cb: SF.SensorCrossing) => on(L, 'hit', (e: any) => (e.sector === 0 ? cb(e.lane, e.at, undefined, e.lane) : undefined)), // any: wire data (an event of the link)
-        calls: (cb: (at: number) => void) => on(L, 'call', (e: any) => cb(e.at)) // any: wire data (an event of the link)
-      });
-    }
     if (hw === 'ds' && g.DsTiming)
       return {
         connected: () => !!g.DsTiming.link.connected,
