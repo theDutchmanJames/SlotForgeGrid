@@ -2759,9 +2759,45 @@ const WidgetsLib = (function (root: any) {
   // The built-in layout: a header, one row per lane (up to eight) under a row with the names of the columns, and the race controls (which the race
   // window and the second screen leave out: the Race Control bar has them, 2.4.0). With the lanes of the track (2026-12): a track of two lanes
   // has the two-lane layout, of three or four the four-lane one; more lanes (or none known) the rows.
+  // (SlotForge Digital, impact study §11.3 and §11.8) the built-in layout for more than 8 cars: "Digital 20" is one leaderboard tower, "Digital 39"
+  // two towers side by side (places 1-20 and 21-39), with the race header and the controls as in the default layout
+  function manyLayout(lanes: number) {
+    const two = lanes > 20;
+    const L: SF.WidgetLayout = {
+      id: two ? 'digital39' : 'digital20',
+      name: two ? 'Digital 39' : 'Digital 20',
+      ratioW: 16,
+      ratioH: 9,
+      widgets: [],
+      guides: { v: [], h: [] },
+      laneColors: []
+    };
+    const add = (type: string, x: number, y: number, w: number, h: number, opt?: SF.WidgetOptions) => {
+      const g = newWidget(type, undefined, x, y);
+      g.w = w;
+      g.h = h;
+      if (opt) g.opt = { ...(g.opt || {}), ...opt };
+      L.widgets.push(g);
+    };
+    add('clock', 10, 10, 200, 60);
+    add('info', 220, 10, 330, 60);
+    add('flag', 560, 10, 200, 60);
+    add('lights', 770, 10, 220, 60);
+    if (two) {
+      add('leaderboard', 10, 78, 485, 404, { from: 1, to: 20 });
+      add('leaderboard', 505, 78, 485, 404, { from: 21, to: 0 });
+    } else add('leaderboard', 10, 78, 980, 404, { from: 1, to: 0 });
+    add('start', 10, 490, 150, 62);
+    add('pause', 170, 490, 170, 62);
+    add('stop', 350, 490, 120, 62);
+    add('yellow', 480, 490, 170, 62);
+    add('red', 660, 490, 150, 62);
+    return L;
+  }
   function defaultLayout(lanes?: number) {
     if (lanes === 1 || lanes === 2) return laneLayout(2);
     if (lanes === 3 || lanes === 4) return laneLayout(4);
+    if (Number(lanes) > 8) return manyLayout(Number(lanes));
     const L: SF.WidgetLayout = {
       id: 'default',
       name: 'Default layout',
@@ -2961,7 +2997,8 @@ const WidgetsLib = (function (root: any) {
     MIRROR_KEYS,
     scaleGroup,
     newWidget,
-    defaultLayout
+    defaultLayout,
+    manyLayout
   };
   root.Widgets = api;
   if (typeof module !== 'undefined') module.exports = api;

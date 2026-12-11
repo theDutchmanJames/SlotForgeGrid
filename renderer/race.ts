@@ -409,6 +409,35 @@ function raceButtonsAndKeys({ actions, crossLane, lanes, layout, togglePit, ui, 
       if (l < lanes) togglePit(l);
       return;
     }
+    // (SlotForge Digital, impact study §11.2) more than 9 cars: type the car number, then Enter. A prompt shows "Car 12_" while typing and goes
+    // away after 1.5 s without Enter. Up to 9 cars a number key counts a lap at once, as before.
+    if (lanes > 9) {
+      const any = /^(?:Digit|Numpad)([0-9])$/.exec(code),
+        ch = any ? any[1] : /^[0-9]$/.test(String(ev.key)) ? String(ev.key) : '';
+      const show = (text: string) => {
+        if (ui('msg')) ui('msg').textContent = text;
+      };
+      clearTimeout(live.carTypedTimer);
+      if (ch) {
+        ev.preventDefault();
+        live.carTyped = (String(live.carTyped || '') + ch).slice(-2);
+        show(`Car ${live.carTyped}_ (Enter counts a lap)`);
+        live.carTypedTimer = setTimeout(() => {
+          live.carTyped = '';
+          show('');
+        }, 1500);
+        return;
+      }
+      if ((k === 'enter' || code === 'NumpadEnter') && live.carTyped) {
+        ev.preventDefault();
+        const n = Number(live.carTyped);
+        live.carTyped = '';
+        show('');
+        if (n >= 1 && n <= lanes) crossLane(n - 1);
+        return;
+      }
+      return;
+    }
     // the lane from the key itself when the browser says which one it is (a keyboard whose number row types other characters, as on AZERTY, still works), else from the character
     const lane = digit ? Number(digit[1]) - 1 : Number(ev.key) - 1;
     if (lane >= 0 && lane < lanes) crossLane(lane);

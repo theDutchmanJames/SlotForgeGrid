@@ -411,7 +411,13 @@ const LaneCards = (() => {
       ui.root = h(
         'div',
         'lc',
-        { 'data-lc-root': 1, 'data-n': lanes.length, 'data-log': drawer ? 'drawer' : 'docked', style: `--n:${lanes.length}` },
+        {
+          'data-lc-root': 1,
+          'data-n': lanes.length,
+          ...(lanes.length > 8 ? { 'data-many': 1 } : {}), // (SlotForge Digital: more than 8 cars wrap into rows of readable cards)
+          'data-log': drawer ? 'drawer' : 'docked',
+          style: `--n:${lanes.length}`
+        },
         [
           h('div', 'lc-bar', null, [
             h('strong', 'lc-title', { text: 'Race Director' }),

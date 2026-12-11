@@ -4914,6 +4914,10 @@ html .rdeck[data-n="1"] .lc-cards{grid-template-columns:minmax(0,620px)}
 html .rdeck[data-n="4"] .lc-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 html .rdeck:is([data-n="5"],[data-n="6"]) .lc-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 html .rdeck:is([data-n="7"],[data-n="8"]) .lc-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* SlotForge Digital: more than 8 cars (oXigen up to 39) wrap into rows of cards at a readable width, the pads compact as with 5 to 8 */
+.lc[data-many] .lc-cards,html .rdeck:has([data-many]) .lc-cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.lc[data-many] .lc-pads{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lc[data-many] .lc-car{display:none}
 html .rdeck>#trackgrid{display:grid;gap:10px;grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr))}
 html .rdeck>#trackgrid[hidden]{display:none}
 /* the lane card */
