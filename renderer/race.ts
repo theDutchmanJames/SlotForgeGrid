@@ -4336,6 +4336,23 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
   // five lights, one per second; when all are on, a random wait (set in the race setup), then go() is called (lights out)
   function runLights(go: () => void) {
     const id = (live.runId = (live.runId || 0) + 1); // pressing red again during a restart cancels this run
+    // (SlotForge Digital, Carrera) a device that runs the start lights itself (the Control Unit): the race shows its lights and goes at its GO.
+    // show(n) and go() do nothing once this countdown is over (aborted, red again, the screen left); show says whether it still is
+    if (live.device && live.device.startLights) {
+      const mine = () => live.phase === 'countdown' && live.runId === id;
+      return live.device.startLights(
+        (n: number) => {
+          if (mine()) {
+            live.lights = n;
+            update();
+          }
+          return mine();
+        },
+        () => {
+          if (mine()) go();
+        }
+      );
+    }
     const num = (v: unknown, d: number) =>
       v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Math.max(0, Number(v));
     const lo = num(setup.lightsMin, 1),

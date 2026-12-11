@@ -1,0 +1,404 @@
+// SlotForge Digital, phase 3 (Carrera): the Carrera Digital 124/132 Control Unit as a timing device (devices.ts). It registers itself once and is
+// then the timing choice 'carrera', its card and page in App Settings › Timing Hardware, a USB kind Home recognises, the status chip and the race's
+// device (bind: carrerarace.ts). The link itself is carreralink.ts; this file holds the one link of the app, its port, reconnecting by itself
+// after a lost link, and the page: Connection, Cars, Race (the fuel source) and Monitor (the capture log).
+// Settings kept: cuDevice (the USB adapter, { vid, pid }) and cuOptions ({ fuelSource }).
+const CarreraUiLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  const L: typeof CarreraLinkLib = typeof module !== 'undefined' ? require!('./carreralink.js') : root.CarreraLink;
+  const R: typeof CarreraRaceLib = typeof module !== 'undefined' ? require!('./carrerarace.js') : root.CarreraRace;
+  const ID = 'carrera',
+    NAME = 'Carrera Control Unit',
+    SHOWN = 500;
+  const link = L.createLink();
+  const cu = {
+    port: null as any, // any: a Web Serial port, or the virtual CU's stand-in
+    portName: '',
+    virtual: false,
+    busy: false,
+    message: '',
+    retry: null as ReturnType<typeof setInterval> | null,
+    box: null as HTMLElement | null,
+    // what the page shows per address 1-8: laps (finish-line crossings with a lap time) and the last lap
+    cars: new Map<number, { laps: number; lastMs: number | null }>()
+  };
+  const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
+  const options = () => ({ fuelSource: 'slotforge' as 'cu' | 'slotforge', ...(settings().cuOptions || {}) });
+  const save = async (patch: Partial<SF.Settings>) => {
+    try {
+      const s = await api.setSettings(patch);
+      if (s && typeof state !== 'undefined') state.settings = s;
+    } catch {
+      /* not remembered; the connection goes on */
+    }
+  };
+  const chosen = () => typeof Hardware !== 'undefined' && Hardware.timingChosen(settings()) === ID;
+  const say = (t: string) => {
+    cu.message = t;
+    const m = typeof document !== 'undefined' && document.getElementById('cu-msg');
+    if (m) m.textContent = t;
+  };
+
+  // ---- connecting ----
+  async function openPort(port: any, name: string, virtual: boolean) {
+    // any: a Web Serial port
+    if (!port || link.connected || link.opening || cu.busy) return false;
+    cu.busy = true;
+    redraw();
+    try {
+      cu.port = port;
+      cu.portName = name;
+      cu.virtual = virtual;
+      cu.cars.clear();
+      const ok = await link.open(port, { name });
+      say(ok ? '' : link.error);
+      if (ok && !virtual) {
+        const i = port.getInfo ? port.getInfo() : {};
+        if (i.usbVendorId !== undefined) await save({ cuDevice: { vid: i.usbVendorId, pid: i.usbProductId } }); // (it connects by itself next time)
+      }
+      return ok;
+    } finally {
+      cu.busy = false;
+      redraw();
+    }
+  }
+  // a port that was chosen or plugged in (Home, the port picker): the Control Unit is opened on it
+  const usePort = (port: unknown) => openPort(port, '', false);
+  // a virtual Control Unit with six imaginary cars, for this session only: never remembered, so a race night never runs on it by mistake
+  async function useVirtual() {
+    if (typeof CarreraSim === 'undefined') return false;
+    if (link.connected) await close();
+    const sim = CarreraSim.createSim({ mode: 0 });
+    return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars)', true);
+  }
+  // the remembered adapter, when it is plugged in. Never asks anything
+  async function remembered() {
+    const d = settings().cuDevice,
+      serial = typeof navigator !== 'undefined' && navigator.serial;
+    if (!d || !serial) return null;
+    try {
+      return (
+        (await serial.getPorts()).find((p: any) => {
+          // any: a Web Serial port
+          const i = p.getInfo ? p.getInfo() : {};
+          return i.usbVendorId === d.vid && (d.pid === undefined || i.usbProductId === d.pid);
+        }) || null
+      );
+    } catch {
+      return null;
+    }
+  }
+  async function autoConnect() {
+    if (link.connected || !chosen()) return false;
+    const p = await remembered();
+    return p ? openPort(p, '', false) : false;
+  }
+  // Connect (the desk's button): the port chosen on the page, else the remembered one
+  async function connect() {
+    if (link.connected) return true;
+    stopRetry();
+    if (cu.port) return openPort(cu.port, cu.portName, cu.virtual);
+    const p = await remembered();
+    if (p) return openPort(p, '', false);
+    say('Choose the port of the PC-Unit first (Find the port).');
+    return false;
+  }
+  async function close() {
+    stopRetry();
+    await link.close();
+    say('');
+    redraw();
+  }
+  async function find() {
+    if (link.connected || cu.busy || typeof PortPicker === 'undefined') return;
+    try {
+      const got = await PortPicker.request();
+      if (!got) return say('No port chosen.');
+      cu.port = got.port;
+      cu.portName = got.name;
+      cu.virtual = false;
+      await openPort(got.port, got.name, false);
+    } catch (x) {
+      say('Could not find a port: ' + (x as Error).message);
+    }
+  }
+  // a lost link: the same port again every 2 seconds (or the remembered adapter, plugged in again), until it is back or the person disconnects
+  function stopRetry() {
+    if (cu.retry) clearInterval(cu.retry);
+    cu.retry = null;
+  }
+  async function retryNow() {
+    if (!cu.retry || link.connected || link.opening || cu.busy) return;
+    const p = cu.virtual ? cu.port : (await remembered()) || cu.port;
+    if (!cu.retry || !p) return;
+    if (await openPort(p, cu.portName, cu.virtual)) {
+      stopRetry();
+      link.note('-- reconnected by itself --');
+      say('Connected again. Check the laps of the time without the link.');
+    }
+  }
+  function startRetry() {
+    if (cu.retry) return;
+    cu.retry = setInterval(() => void retryNow(), 2000);
+    say((link.error ? link.error + ' ' : '') + 'SlotForge reconnects by itself as soon as the Control Unit answers again.');
+  }
+  if (typeof navigator !== 'undefined' && navigator.serial && navigator.serial.addEventListener)
+    navigator.serial.addEventListener('connect', () => void retryNow());
+
+  // ---- what the link says ----
+  const listeners = new Set<() => void>(); // (the status chips of Home and the race screen)
+  const onStatus = (f: () => void) => {
+    listeners.add(f);
+    return () => {
+      listeners.delete(f);
+    };
+  };
+  link.on(e => {
+    if (e.type === 'crossing' && e.sector === 1) {
+      const c = cu.cars.get(e.address) || { laps: 0, lastMs: null };
+      if (e.lapMs !== null) {
+        c.laps++;
+        c.lastMs = e.lapMs;
+      }
+      cu.cars.set(e.address, c);
+    }
+    paintSoon();
+  });
+  let wasOn = false;
+  link.onStatus(() => {
+    if (link.lost && !cu.retry) startRetry();
+    if (link.connected !== wasOn) {
+      wasOn = link.connected;
+      redraw();
+    } else paintSoon();
+    listeners.forEach(f => {
+      try {
+        f();
+      } catch {
+        /* a listener never stops the link */
+      }
+    });
+  });
+
+  // ---- the page ----
+  const $ = (id: string) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+  const fmt = (ms: number | null) => (ms === null ? '–' : (ms / 1000).toFixed(3));
+  const modeText = (m: number) =>
+    [
+      m & 1 ? 'fuel mode on' : 'fuel mode off',
+      m & 2 ? 'real fuel' : '',
+      m & 4 ? 'pit-lane adapter' : 'no pit-lane adapter',
+      m & 8 ? 'lap counter' : ''
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  const START = [
+    'racing',
+    'all red (START pressed)',
+    '1 light',
+    '2 lights',
+    '3 lights',
+    '4 lights',
+    '5 lights',
+    'lights out',
+    'jump start',
+    'jump start'
+  ];
+  function carsRows() {
+    const st = link.status;
+    return Array.from({ length: 8 }, (_, k) => {
+      const a = k + 1,
+        c = cu.cars.get(a),
+        who = a === 7 ? 'ghost car' : a === 8 ? 'pace car' : 'car ' + a,
+        fuel = st && st.mode & 1 && a <= 6 ? String(st.fuel[k]) + ' / 15' : '–',
+        pit = st && (st.pitMask >> k) & 1 ? 'in the pit lane' : '';
+      return `<tr><td>${a}</td><td>${who}</td><td>${fmt(c ? c.lastMs : null)}</td><td>${c ? c.laps : 0}</td><td>${fuel}</td><td>${pit}</td></tr>`;
+    }).join('');
+  }
+  function statsText() {
+    const c = link.counts,
+      st = link.status;
+    if (!link.connected) return link.lines.length ? 'Not connected.' : '';
+    return `Start light: ${st ? START[st.start] : '?'}${st ? ' · ' + modeText(st.mode) : ''}. Polls ${c.polls}, commands ${c.sent}, frames ${c.frames}, bad frames ${c.invalid}, no answer ${c.timeouts}, unchanged status replies left out of the log ${c.quiet}.`;
+  }
+  let painting: ReturnType<typeof setTimeout> | null = null;
+  function paint() {
+    const t = $('cu-cars');
+    if (t) t.innerHTML = carsRows();
+    const s = $('cu-stats');
+    if (s) s.textContent = statsText();
+    const l = $('cu-log');
+    if (l) {
+      l.textContent = link.lines.slice(-SHOWN).join('\n');
+      l.scrollTop = l.scrollHeight;
+    }
+  }
+  function paintSoon() {
+    if (painting !== null || typeof document === 'undefined') return;
+    painting = setTimeout(() => {
+      painting = null;
+      paint();
+    }, 150);
+  }
+  function redraw() {
+    if (cu.box && cu.box.isConnected && cu.box.querySelector('#cu-page')) renderPage(cu.box);
+  }
+  function renderPage(box: HTMLElement) {
+    cu.box = box;
+    const can = typeof navigator !== 'undefined' && !!navigator.serial,
+      on = link.connected,
+      busy = cu.busy || link.opening,
+      vi = link.versionInfo,
+      opt = options(),
+      st = link.status;
+    const dis = (b: boolean) => (b ? ' disabled' : '');
+    const connection = `<div id="cu-page" class="row"><button class="btn primary" id="cu-find"${dis(!can || on || busy)}>Find the port (PC-Unit)</button>
+      <button class="btn" id="cu-virtual"${dis(on || busy)} title="Six imaginary cars on a virtual Control Unit: for trying SlotForge without the track">Use the virtual Control Unit</button>
+      <button class="btn primary" id="cu-conn"${dis(busy || (!on && !cu.port && !settings().cuDevice))}>${busy ? 'Please wait…' : on ? 'Disconnect' : 'Connect'}</button>
+      <span class="led${on ? ' on' : ''}" role="img" aria-label="Connection: ${on ? 'connected' : 'not connected'}"></span>
+      <span class="muted">${on ? esc(link.name) + ' is connected' : cu.port ? esc(cu.portName || 'The chosen port') + ' is not connected' : can ? 'No port chosen.' : 'COM ports can only be used in the desktop app.'}</span>
+      <span id="cu-msg" class="muted" role="status">${esc(cu.message)}</span></div>
+      ${
+        vi
+          ? `<p><b>Firmware ${esc(vi.version)}</b>: hardware ${vi.hardware}, version ${(vi.firmware / 100).toFixed(2)}.</p><ul class="muted">${L.supports(
+              vi
+            )
+              .map(t => `<li>${esc(t)}</li>`)
+              .join('')}</ul>`
+          : '<p class="muted">The firmware version is read when the Control Unit is connected.</p>'
+      }
+      <p class="muted">Plug the PC-Unit 30349 into the Control Unit's PC socket only: a plain RS-232 adapter can damage the Control Unit. Close PC Lap Counter, SmartRace and other timing programs first: one program at a time can use the port.</p>`;
+    const cars = `<table class="tm-table"><thead><tr><th>Address</th><th></th><th>Last lap (s)</th><th>Laps</th><th>Fuel</th><th>Pit lane</th></tr></thead><tbody id="cu-cars">${carsRows()}</tbody></table>
+      <p class="muted">Car address 1 races as the car in slot 1, address 2 as slot 2 and so on, until cars are paired with their addresses. The ghost car (7) and the pace car (8) are logged, not raced. Fuel shows only with fuel mode on and a pit-lane adapter.</p>`;
+    const warn = R.fuelWarning(opt.fuelSource, st ? st.mode : null, false);
+    const race = `<div class="field" style="max-width:560px"><label for="cu-fuel">Fuel in a race</label><select id="cu-fuel"><option value="slotforge"${opt.fuelSource === 'cu' ? '' : ' selected'}>SlotForge fuel (fuel mode off on the Control Unit)</option><option value="cu"${opt.fuelSource === 'cu' ? ' selected' : ''}>The fuel of the Control Unit (fuel mode on, with a pit-lane adapter)</option></select>
+      <span class="muted hint">Never both. Before a start SlotForge warns when the Control Unit's fuel mode does not match this choice${st ? ': now ' + esc(modeText(st.mode)) : ''}.</span></div>
+      ${warn ? `<p class="warn" role="status">${esc(warn)}</p>` : ''}
+      <ol class="muted"><li>The Control Unit runs the start lights: Start in SlotForge presses START on it, and the race starts when its lights go out. START pressed on the Control Unit starts the race's countdown too.</li>
+      <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start is reported, but the Control Unit does not say which car: press Start to run the lights again.</li>
+      <li>A yellow or red flag, or a pause, sends the pace car out. The Control Unit cannot switch the track off from the PC: stop the cars under a red flag.</li>
+      <li>A lost link stops the race (red flag). SlotForge reconnects by itself; check the laps before restarting.</li></ol>`;
+    const monitor = `<div class="row"><button class="btn" id="cu-copy">Copy log</button><button class="btn primary" id="cu-save">Save log</button><button class="btn" id="cu-clear">Clear</button></div>
+      <p id="cu-stats" class="muted" role="status">${esc(statsText())}</p>
+      <pre id="cu-log" class="hwlog tm-log" tabindex="0" aria-label="What was sent to and read from the Control Unit"></pre>
+      <p class="muted">-&gt; is sent to the Control Unit, &lt;- read from it. The polls (?) and the status replies that did not change are left out. The page shows the last ${SHOWN} lines.</p>`;
+    box.innerHTML = HardwarePage.html({
+      key: 'cu',
+      title: NAME,
+      icon: '⚑',
+      eyebrow: 'Timing interface',
+      pills: ['Carrera Digital 124/132', 'PC-Unit 30349 · USB', vi ? 'Firmware ' + vi.version : 'Firmware not read yet'],
+      connected: on,
+      status: on ? (cu.virtual ? 'Virtual Control Unit' : 'Connected') : link.lost ? 'Link lost · reconnecting' : 'Not connected',
+      railTitle: 'Connect and race',
+      description:
+        '<strong>The Carrera Digital Control Unit counts the laps of up to six cars</strong> (and the ghost and pace car) with its own clock. SlotForge reads it all the time through the PC-Unit, runs the race from the Control Unit’s start lights and sends the pace car out under a flag.',
+      helpTitle: 'The Control Unit runs the start',
+      help: 'Its start lights start the race; its clock times the laps. SlotForge presses START and PACE CAR on it, nothing else.',
+      sections: [
+        {
+          id: 'connection',
+          title: 'Connection',
+          icon: '⌁',
+          note: on ? 'Firmware ' + (vi ? vi.version : '?') : 'Choose the port of the PC-Unit',
+          ready: on,
+          open: true,
+          body: connection
+        },
+        { id: 'cars', title: 'Cars', icon: '◉', note: 'Addresses 1-8, live', ready: on, open: on, body: cars },
+        {
+          id: 'race',
+          title: 'Race',
+          icon: '⚑',
+          note: opt.fuelSource === 'cu' ? 'Fuel: the Control Unit' : 'Fuel: SlotForge',
+          open: !!warn,
+          body: race
+        },
+        { id: 'monitor', title: 'Monitor', icon: '≋', note: 'The capture log', optional: true, body: monitor }
+      ],
+      footer: '<p class="muted">The adapter and the fuel choice are saved by themselves. Save log exports the capture to a text file.</p>'
+    });
+    HardwarePage.bind(box, 'cu');
+    paint();
+    const b = (id: string, f: () => unknown) => {
+      const e = $(id);
+      if (e) e.onclick = () => void f();
+    };
+    b('cu-find', find);
+    b('cu-virtual', useVirtual);
+    b('cu-conn', () => (link.connected || link.lost ? close() : connect()));
+    const fuel = $('cu-fuel') as HTMLSelectElement | null;
+    if (fuel)
+      fuel.onchange = async () => {
+        await save({ cuOptions: { ...(settings().cuOptions || {}), fuelSource: fuel.value === 'cu' ? 'cu' : 'slotforge' } });
+        redraw();
+      };
+    const text = () =>
+      Hardware.capture(
+        {
+          version: Hardware.appVersion(typeof navigator !== 'undefined' ? navigator.userAgent : ''),
+          when: new Date(),
+          device: NAME + (vi ? ' ' + vi.version : ''),
+          info: link.info as SF.HwPortInfo,
+          cfg: { baud: 19200, data: 8, parity: 'none', stop: 1, dtr: true, rts: true },
+          omitted: link.omitted
+        },
+        link.lines
+      );
+    b('cu-copy', async () => {
+      try {
+        await navigator.clipboard.writeText(text());
+        say('Copied.');
+      } catch (x) {
+        say('Could not copy: ' + (x as Error).message);
+      }
+    });
+    b('cu-save', () => {
+      const a = document.createElement('a'),
+        url = URL.createObjectURL(new Blob([text()], { type: 'text/plain' }));
+      a.href = url;
+      a.download = Hardware.captureFileName(NAME);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    b('cu-clear', () => {
+      link.omitted += link.lines.length;
+      link.lines.length = 0;
+      link.note('-- log cleared; the counters still describe this connection --');
+      paint();
+    });
+  }
+
+  // ---- the device ----
+  const icon = (s: number) =>
+    `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="8" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><path d="M7 7V4M17 7V4"/></svg>`;
+  const def: SF.DeviceDef = {
+    id: ID,
+    name: NAME,
+    sub: 'Carrera Digital 124/132 · 6 cars + ghost + pace car',
+    short: 'Carrera Control Unit',
+    what: 'The Carrera PC-Unit (a USB serial adapter): the link to a Carrera Digital Control Unit',
+    key: 'cuDevice',
+    usb: [{ vid: 0x0403, pid: 0x6001, likely: false, name: 'FTDI USB serial (Carrera PC-Unit?)' }],
+    icon,
+    diag: ['monitor'],
+    connected: () => link.connected,
+    connect,
+    close,
+    usePort,
+    useVirtual,
+    autoConnect,
+    onStatus,
+    renderPage,
+    cars: () => 8,
+    bind: (ctx: SF.DeviceRaceContext) => R.bind(link, ctx, { fuelSource: () => options().fuelSource, name: NAME })
+  };
+  if (typeof Devices !== 'undefined') Devices.register(def);
+  const self = { link, def, connect, close, useVirtual, usePort, autoConnect, renderPage }; // (not 'api': that is the window's bridge, api.setSettings)
+  root.CarreraUi = self;
+  if (typeof module !== 'undefined') module.exports = self;
+  return self;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var CarreraUi: typeof CarreraUiLib;
