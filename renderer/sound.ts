@@ -719,7 +719,7 @@ const SoundLib = (function (root: any) {
       voices = o.voices || [],
       host = o.host || null;
     const lines = [
-      'SlotForge Timing: voice report',
+      'SlotForge Digital: voice report',
       [pick(/Electron\/([\d.]+)/, 'Electron'), pick(/Chrome\/([\d.]+)/, 'Chromium')].filter(Boolean).join(', ') +
         (host && host.os ? ` on ${host.os}` : ''),
       '',

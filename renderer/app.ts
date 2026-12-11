@@ -83,8 +83,8 @@ async function readReferenceGroups(entities: string[]): Promise<SF.HomeReference
   throw Error('The catalogue changed while loading choices. Please refresh the page.');
 }
 
-const DEFAULT_NAME = 'SlotForge Timing';
-const DEFAULT_WELCOME = 'Welcome to the SlotForge Slotcar Timing App!';
+const DEFAULT_NAME = 'SlotForge Digital';
+const DEFAULT_WELCOME = 'Welcome to SlotForge Digital!';
 // the welcome message at the top of the Home tab (changeable in App Settings); empty means the default
 const welcomeOf = () => (state.settings.welcome || '').trim() || DEFAULT_WELCOME;
 // the name shown in the app's header and window title (changeable in App Settings)
@@ -92,13 +92,9 @@ function applyName() {
   const n = (state.settings.appName || '').trim() || DEFAULT_NAME,
     h = document.querySelector('.app-identity h1');
   if (h) {
-    // As in Telemetry, the slogan sets the wordmark width beside the 42px icon.
-    // A user-defined app name remains readable text, rather than being replaced.
-    const branded = n.toLowerCase() === DEFAULT_NAME.toLowerCase();
-    h.parentElement.classList.toggle('is-brand', branded);
-    h.innerHTML = branded
-      ? `<span class="header-wordmark" role="img" aria-label="SlotForge Timing"><img class="header-light-ink" src="assets/brand/timing-wordmark-dark.svg" alt="" width="456.49" height="90.34" draggable="false"><img class="header-dark-ink" src="assets/brand/timing-wordmark-light.svg" alt="" width="456.49" height="90.34" draggable="false"></span>`
-      : esc(n);
+    // (Digital has no wordmark picture yet: the name is shown as text, also the default one)
+    h.parentElement.classList.toggle('is-brand', false);
+    h.innerHTML = esc(n);
   }
   document.title = n;
 }

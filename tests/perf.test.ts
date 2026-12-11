@@ -109,7 +109,7 @@ const R0 = { fps: 58, slowest: 41, updates: 10, updateAvg: 0.62, updateMax: 3, u
     os: { platform: 'linux', arch: 'arm64', release: '6.6', model: 'Raspberry Pi 5 Model B', cpuModel: 'Cortex-A76', cpus: 4, memoryMB: 8192, freeMB: 5120, load: [1.2, 0.9, 0.6] }, thermal: { tempC: 62.5, mhz: 2400, maxMhz: 2400, governor: 'ondemand' }, versions: { app: '1.60.0', electron: '38.0.0', chrome: '140.0', node: '22.0' }, lag: { max10: 14, max60: 40, all: 120 }, save: { writes: 12, lastMs: 3.4, maxMs: 18.2, failed: 0 } });
   const rep = Perf.report(R0, m, { when: '20 Oct 2026, 14:30', screen: { w: 1920, h: 1080, dpr: 1 }, race: { name: 'Club race', widgets: 41, lanes: 4 } });
   const L = rep.split('\n');
-  ok('the report starts with the app, its version and the moment', L[0] === 'SlotForge Timing 1.60.0: performance report (20 Oct 2026, 14:30)');
+  ok('the report starts with the app, its version and the moment', L[0] === 'SlotForge Digital 1.60.0: performance report (20 Oct 2026, 14:30)');
   ok('...tells the computer (a Raspberry Pi says which one), its memory, the load, the processor (heat and speed) and the screen', rep.includes('Computer: Raspberry Pi 5 Model B, 4 x Cortex-A76, 8 GB memory (5 GB free) [linux 6.6]') && rep.includes('Load average: 1.2 / 0.9 / 0.6') && rep.includes('Processor: 62.5 °C, 2400 MHz of 2400 MHz, ondemand') && rep.includes('Screen: 1920 x 1080, wayland session'));
   ok('...the graphics in words (software in capitals), their status, and what the app was started with', rep.includes('Graphics: window drawn by SOFTWARE (the processor), contents drawn by the processor [V3D 7.1]') && rep.includes('Graphics status: gpu_compositing=disabled_software, rasterization=disabled_software') && rep.includes('Started with: --disable-gpu'));
   ok('...the window, the race screen, the frames, the screen updates, the long tasks and the writes left out', rep.includes('Window: 1920 x 1080') && rep.includes('Race screen: Club race, 41 widgets, 4 lanes') && rep.includes('Frames: 58 a second, slowest frame 41 ms') && rep.includes('Screen updates: 10 a second, 0.6 ms each, slowest 3 ms, 0.6% of the time') && rep.includes('Window stuck (long tasks over 50 ms): 0 time(s), longest 0 ms') && rep.includes('Writes to the page left out because the value was the same: 900 a second'));
@@ -119,7 +119,7 @@ const R0 = { fps: 58, slowest: 41, updates: 10, updateAvg: 0.62, updateMax: 3, u
   ok('a report without any figures still says what it is, that the core did not answer, and that no race screen is open', none.includes('performance report') && none.includes('The core of the app did not answer') && none.includes('Race screen: not open') && !none.includes('Notes:'));
   const idle = Perf.report({ ...R0, updateAvg: null, updateMax: null, updateLoad: null, updates: null, skipped: null }, m, { race: null });
   ok('with no race running the screen updates say so, and the writes left out are a dash', idle.includes('Screen updates: none (no race running)') && idle.includes('left out because the value was the same: –'));
-  ok('the version comes from the core of the app when the window does not give it', Perf.report(R0, m, {}).startsWith('SlotForge Timing 1.60.0: performance report')); }
+  ok('the version comes from the core of the app when the window does not give it', Perf.report(R0, m, {}).startsWith('SlotForge Digital 1.60.0: performance report')); }
 
 // ---- 1.60.3: the look of the page in the report (the depth and the layers of the widgets), and the slow frames of a hidden window
 { const m = Perf.cleanMain({ metrics: [{ type: 'Tab', cpu: 14.2, memMB: 300 }] });
@@ -407,7 +407,7 @@ const fillUpdates = (_M: unknown, n: number, f: (t: number) => void) => { for (l
   const ev = lines.slice(at('What happened (clock time):') + 1, at('What happened (clock time):') + 4);
   ok('...what happened, from the window and from the core together, in the order of the clock', ev.length >= 3 && /Live Race tab pressed/.test(ev[0]) && /Live Race window opened \(1460 ms in the core\)/.test(ev[1]) && /Race started/.test(ev[2]) === false || (ev[0].includes('Race started') === false));
   ok('...the notes: the Live Race window, the stall of 1468 ms, the widget that takes the time', rep.includes('The Live Race window is open: it draws the timing page a second time, in a process of its own.') && /The core of the app was stuck for 1468 ms at \d\d:\d\d:\d\d\./.test(rep) && rep.includes('The widget "leaderboard" takes 27 ms of every update'));
-  ok('...and the part that was already there is still there (the first line, Frames, Screen updates, Race save)', lines[0].startsWith('SlotForge Timing') && rep.includes('Frames: 10 a second') && rep.includes('Screen updates: 10 a second') && rep.includes('Race save:')); }
+  ok('...and the part that was already there is still there (the first line, Frames, Screen updates, Race save)', lines[0].startsWith('SlotForge Digital') && rep.includes('Frames: 10 a second') && rep.includes('Screen updates: 10 a second') && rep.includes('Race save:')); }
 
 { const M = Perf.createMonitor({ now: () => 0 }); M.frame(0); for (let i = 0; i < 20; i++) M.frame(i * 16.7 + 17);
   const r = M.snapshot(400), rep = Perf.report(r, null, {});

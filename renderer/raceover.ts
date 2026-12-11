@@ -566,7 +566,7 @@ const RaceOverLib = (function (root: any) {
   // (the second screen) the line along the bottom: a small kicker, what comes next in Barlow, and the name of the app on the right
   function tvFoot(f: { kicker?: string; items?: { cls?: string; text: string }[]; note?: string } | null | undefined): string {
     if (!f) return '';
-    return `<div class="ro-tvfoot"><span class="k">${esc(f.kicker || '')}</span>${(f.items || []).map((x: { cls?: string; text: string }) => `<b class="${esc(x.cls || '')}">${esc(x.text)}</b>`).join('')}${f.note ? `<span class="n">${esc(f.note)}</span>` : ''}<span class="r">SlotForge Timing</span></div>`;
+    return `<div class="ro-tvfoot"><span class="k">${esc(f.kicker || '')}</span>${(f.items || []).map((x: { cls?: string; text: string }) => `<b class="${esc(x.cls || '')}">${esc(x.text)}</b>`).join('')}${f.note ? `<span class="n">${esc(f.note)}</span>` : ''}<span class="r">SlotForge Digital</span></div>`;
   }
   // the screens for the second screen (the Live Race window): the same, without the buttons, on one 16:9 screen (.ro-tv), the line along the bottom
   // (2026-12) the shareable result card: one picture of 1080 x 1350 (a portrait post) in the look of Grand Prix TV: the winner big with the
@@ -626,7 +626,7 @@ body{font-family:'SF Titillium',sans-serif;color:#fff;background:#1a1d23 linear-
 <div class="hero"><i class="bar"></i>${pic}<div class="k">Winner</div><div class="pp">P1</div><div class="w">${esc(w ? w.name : '')}</div><div class="s">${esc([w && w.car, w && w.total ? t(w.total) : ''].filter(Boolean).join(' · '))}</div></div>
 <div class="list">${list}</div>
 ${fast}
-<div class="foot"><div><b>${esc(o.track || '')}</b>${esc(o.date || '')}</div><div>SlotForge Timing</div></div>
+<div class="foot"><div><b>${esc(o.track || '')}</b>${esc(o.date || '')}</div><div>SlotForge Digital</div></div>
 </body></html>`;
   }
   // (2026-12) the look of the screens after a race: Customization › Race Results Screen. 'follow' (the standard): the theme of the layout the race

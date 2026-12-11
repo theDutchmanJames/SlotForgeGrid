@@ -3433,7 +3433,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     E('settingsbox').innerHTML.includes('>App Name (shown at the top of the window)<') &&
       E('settingsbox').innerHTML.includes('>Welcome Message (shown at the top of the Home tab)<') &&
       E('settingsbox').innerHTML.includes('id="welcome"') &&
-      E('settingsbox').innerHTML.includes('placeholder="Welcome to the SlotForge Slotcar Timing App!"')
+      E('settingsbox').innerHTML.includes('placeholder="Welcome to SlotForge Digital!"')
   );
   await E('welcome').onchange({ target: { value: "  Race night at <Dutch's> track  " } });
   say(
@@ -3452,7 +3452,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await E('welcome').onchange({ target: { value: '   ' } });
   say(
     'an empty welcome message brings back the standard one',
-    calls.slice(-1)[0][1].welcome === '' && run('welcomeOf()') === 'Welcome to the SlotForge Slotcar Timing App!'
+    calls.slice(-1)[0][1].welcome === '' && run('welcomeOf()') === 'Welcome to SlotForge Digital!'
   );
   run("state.settings.homeHeader='data:image/png;base64,HDR'; state.tab='settings'");
   await run('render()');
@@ -3468,7 +3468,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   );
   say(
     'Home greets with the new title',
-    E('view').innerHTML.includes('<h2>Welcome to the SlotForge Slotcar Timing App!</h2>') && !E('view').innerHTML.includes('<h2>Home</h2>')
+    E('view').innerHTML.includes('<h2>Welcome to SlotForge Digital!</h2>') && !E('view').innerHTML.includes('<h2>Home</h2>')
   );
   say('the header follows the shape of the picture while the height is automatic', !E('view').innerHTML.includes('aspect-ratio'));
   run('state.settings.homeHeaderHeight=25');
@@ -4171,7 +4171,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const t = E('au-vtext').value as string;
     say(
       'the report says what the app is offered (a count, none here) and what Windows lists: the two registry lists and the Windows Runtime voices, with the voice names',
-      t.startsWith('SlotForge Timing: voice report') &&
+      t.startsWith('SlotForge Digital: voice report') &&
         t.includes('Voices the app is offered (0):') &&
         t.includes('Windows registry, Speech_OneCore voices:\n  MSTTS_V110_enUS_DavidM') &&
         t.includes('Windows Runtime voices (name | language | id):\n  Microsoft David | en-US') &&
@@ -12579,7 +12579,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     let hh = await home();
     say(
       '1.17.0: the Home tab has a welcome band with the welcome message, the date and the track',
-      hh.includes('class="hm-band"') && /<h2>Welcome to the SlotForge/.test(hh) && /class="hm-sub">[^<]* · Living room</.test(hh)
+      hh.includes('class="hm-band"') && /<h2>Welcome to SlotForge Digital/.test(hh) && /class="hm-sub">[^<]* · Living room</.test(hh)
     );
     say(
       '...the chips (in the drop-down of the status lights): Trackmate, the network, the audio set of the setup and the counts of the database',

@@ -164,7 +164,7 @@ test('F8: a backup of another kind asked for during a run is made after it, and 
 });
 
 test('F9: every PDF export has a temporary file of its own', () => {
-  assert(has(code('main.js'), "`slotforge-timing-${require('node:crypto').randomUUID()}.html`"));
+  assert(has(code('main.js'), "`slotforge-digital-${require('node:crypto').randomUUID()}.html`"));
 });
 
 test('F10: a restore that could not be staged leaves no copy of the backup', async (t: import('node:test').TestContext) => {

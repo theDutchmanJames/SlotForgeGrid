@@ -115,7 +115,7 @@
       q('[data-guidance]').textContent = options.shared
         ? 'Your slotcar collection. Unlinked cars keep their existing records until you finish linking them.'
         : source === 'local'
-          ? 'Cars managed in SlotForge Timing.'
+          ? 'Cars managed in SlotForge Digital.'
           : 'Car details are managed in Paddock. Checks every 30 seconds while this view is open; only changes reload the catalogue. Finalised race results are sent back automatically.';
       if (options.shared) {
         q('[data-shared-add]').disabled = busy || !data.connected || !data.sharedCars;

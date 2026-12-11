@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SlotForge Timing: make the Mac programs, and install the app for yourself if you like.
+# SlotForge Digital: make the Mac programs, and install the app for yourself if you like.
 # The Mac version of build-windows.bat and build-linux.sh. Double-click it in Finder (it opens Terminal), or run it from a terminal.
 #
 #   ./build-mac.command               makes the programs, then asks if you want to install the app
@@ -10,15 +10,15 @@
 #   add --no-pause to not wait for Enter at the end
 #
 # What it makes in "dist" (one app for Apple Silicon and Intel Macs):
-#   SlotForgeTiming-x.y.z-mac.dmg   open it and drag SlotForge Timing onto Applications
-#   SlotForgeTiming-x.y.z-mac.zip   the same app in a zip, nothing to install
+#   SlotForgeDigital-x.y.z-mac.dmg   open it and drag SlotForge Digital onto Applications
+#   SlotForgeDigital-x.y.z-mac.zip   the same app in a zip, nothing to install
 # "Install" here means: the app is copied to /Applications (or to the Applications folder in your home folder, when you may
 # not write to /Applications). It needs no password and touches nothing else.
 #
 # (SLOTFORGE_APPS and SLOTFORGE_ALLOW_ROOT below are only there so the tests can pretend to be another system.)
 # This file is written for the bash that comes with macOS (version 3.2): no newer bash features in here.
 
-APP_NAME="SlotForge Timing"
+APP_NAME="SlotForge Digital"
 APP_BUNDLE="$APP_NAME.app"
 APPS_DIR="${SLOTFORGE_APPS:-/Applications}"
 
@@ -98,7 +98,7 @@ uninstall_app() {
     fi
   done
   if [ "$found" = 0 ]; then say " The app was not installed this way: nothing to remove."; fi
-  say " Your races and settings are kept in ~/Library/Application Support/slotforge-timing. Delete that folder too if you want them gone."
+  say " Your races and settings are kept in ~/Library/Application Support/slotforge-digital. Delete that folder too if you want them gone."
 }
 
 # ---- the steps ----
@@ -135,8 +135,8 @@ main() {
 
   say ""
   say " This makes the files you can share:"
-  say "   dist/SlotForgeTiming-x.y.z-mac.dmg   (open it and drag the app onto Applications; for Apple Silicon and Intel Macs)"
-  say "   dist/SlotForgeTiming-x.y.z-mac.zip   (the same app in a zip, nothing to install)"
+  say "   dist/SlotForgeDigital-x.y.z-mac.dmg   (open it and drag the app onto Applications; for Apple Silicon and Intel Macs)"
+  say "   dist/SlotForgeDigital-x.y.z-mac.zip   (the same app in a zip, nothing to install)"
   say " It needs Node.js (https://nodejs.org) and an internet connection the first time. It takes a few minutes."
   say " If macOS offers to install the command line developer tools along the way, choose Install, then run this file again."
   say ""
@@ -177,8 +177,8 @@ main() {
   fi
   say ""
   say " Step 3 of 3: making the programs..."
-  dmg="$ROOT/dist/SlotForgeTiming-$version-mac.dmg"
-  zip="$ROOT/dist/SlotForgeTiming-$version-mac.zip"
+  dmg="$ROOT/dist/SlotForgeDigital-$version-mac.dmg"
+  zip="$ROOT/dist/SlotForgeDigital-$version-mac.zip"
   rm -f "$dmg" "$zip"
   rm -rf "$ROOT/dist/mac" "$ROOT/dist/mac-arm64" "$ROOT/dist/mac-universal" # (what an earlier run left must not be mistaken for the result of this one)
   if ! npm run dist:mac; then

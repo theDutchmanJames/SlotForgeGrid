@@ -9,10 +9,9 @@ interface StorageReviewData {
 // the old-name migration of race-resume.json and generic session removal.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const Transfer=require('../transfer'),Packs=require('../contentpacks'),Import=require('../shared-library-import'),Cascades=require('../record-cascades');
-const Backup=require('../backup'),{migrate}=require('../migrate'),Database=require('../db'),Repository=require('../data-repository'),schema=require('../schema');
+const Backup=require('../backup'),Database=require('../db'),Repository=require('../data-repository'),schema=require('../schema');
 const {migrateCopy}=require('../sqlite-migration'),{WorkingStore,forkCopy}=require('../sqlite-working');
 const empty=()=>{const d: StorageReviewData={customFields:{}};for(const k of Object.keys(schema)){d[k]=[];d.customFields[k]=[];}return d;};
-const temp=(t: import('node:test').TestContext)=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sf-review-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 
 test('a top-level layout widget fixed to a team exports and remaps that team',()=>{
  const src=empty();src.teams.push({id:'T1',name:'Red'});
@@ -66,12 +65,6 @@ test('backups without identities or with duplicate identities are refused',()=>{
  assert.equal(Backup.check(Backup.make({drivers:[{id:'a'},{id:'b'}]})).ok,true);
 });
 
-test('the old-name migration carries an interrupted race',(t: import('node:test').TestContext)=>{
- const app=temp(t),from=path.join(app,'slot-lap-timer');fs.mkdirSync(from);
- fs.writeFileSync(path.join(from,'slot-lap-timer.json'),'{}');fs.writeFileSync(path.join(from,'race-resume.json'),'{"race":1}');fs.writeFileSync(path.join(from,'notes.json'),'{}');
- assert.equal(migrate(app,{strict:true}),true);const to=path.join(app,'slotforge-timing');
- assert.equal(fs.readFileSync(path.join(to,'race-resume.json'),'utf8'),'{"race":1}');assert.ok(fs.existsSync(path.join(to,'slotforge-timing.json')));assert.ok(!fs.existsSync(path.join(to,'notes.json')));
-});
 
 test("generic remove('sessions') on JSON takes the laps and car counters along",async (t: import('node:test').TestContext)=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sf-review-')),db=new Database(path.join(dir,'database.json'));t.after(async()=>{await db.writesIdle();fs.rmSync(dir,{recursive:true,force:true});});

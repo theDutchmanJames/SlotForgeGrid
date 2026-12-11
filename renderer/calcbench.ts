@@ -125,7 +125,7 @@ h2{margin:28px 0 4px;padding-top:12px;border-top:3px solid #e5484d;font:800 ital
 article{margin:0 0 12px;padding:12px 14px;border:1px solid #d9dde3;border-radius:10px;break-inside:avoid}h3{margin:0 0 6px;font-size:16px}
 pre{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#f1f3f6;font:13px/1.45 Consolas,monospace;white-space:pre-wrap}p{margin:0 0 6px}.ex{color:#5b6472}
 @media print{body{padding:0}h2{break-after:avoid}}
-</style></head><body><h1>${e(o.title || 'Race calculations')}</h1><p class="sub">${e(o.sub || 'How SlotForge Timing works out pace, fuel, tyres, pit stops, estimates and scores.')}</p>${body}</body></html>`;
+</style></head><body><h1>${e(o.title || 'Race calculations')}</h1><p class="sub">${e(o.sub || 'How SlotForge Digital works out pace, fuel, tyres, pit stops, estimates and scores.')}</p>${body}</body></html>`;
   }
 
   const api = { HEAD, head, usedBy, usedText, index, find, lapBars, verdict, pctOf, sheetHtml };

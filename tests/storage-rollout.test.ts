@@ -45,7 +45,3 @@ test('failed conversion preserves JSON and resumes without asking for consent ag
  assert.equal(Activation.selected(p),null);assert.deepEqual(fs.readFileSync(path.join(p,'slotforge-timing.json')),bytes);
  assert.equal((await Rollout.startup(p,{ask:noPrompt})).backend,'sqlite');assert.deepEqual(fs.readFileSync(path.join(p,'slotforge-timing.json')),bytes);
 });
-test('a failed old-name migration is surfaced and cannot publish the main database early',(t: import('node:test').TestContext)=>{
- const p=profile(t),old=path.join(p,'slot-lap-timer'),current=path.join(p,'slotforge-timing');fs.mkdirSync(old);fs.mkdirSync(current);fs.writeFileSync(path.join(old,'slot-lap-timer.json'),'{}');fs.writeFileSync(path.join(old,'slot-lap-timer.settings.json'),'{}');fs.mkdirSync(path.join(current,'slotforge-timing.settings.json.migration-pending'));
- assert.throws(()=>require('../migrate').migrate(p,{strict:true}),/could not finish/);assert(!fs.existsSync(path.join(current,'slotforge-timing.json')));assert.equal(fs.readFileSync(path.join(old,'slot-lap-timer.json'),'utf8'),'{}');
-});

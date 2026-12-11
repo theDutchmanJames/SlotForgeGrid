@@ -1,20 +1,12 @@
 {
-  "name": "slotforge-timing",
+  "name": "slotforge-digital",
   "version": "2.7.0",
-  "description": "Slot car lap timer and lap counter for Windows, macOS and Linux",
+  "description": "Race manager for digital slot racing (Carrera Digital and Slot.it oXigen) for Windows, macOS and Linux",
   "author": {
     "name": "theDutchmanJames",
     "url": "https://github.com/theDutchmanJames"
   },
   "license": "SEE LICENSE IN LICENSE",
-  "homepage": "https://github.com/theDutchmanJames/SlotForgeTiming",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/theDutchmanJames/SlotForgeTiming.git"
-  },
-  "bugs": {
-    "url": "https://github.com/theDutchmanJames/SlotForgeTiming/issues"
-  },
   "main": "main.js",
   "engines": {
     "node": ">=22.18"
@@ -133,8 +125,8 @@
     "test:shared-thumbnails:ui": "node tools/node-ts.cts tools/qa/run-shared-thumbnails.cts"
   },
   "build": {
-    "appId": "io.github.thedutchmanjames.slotforgetiming",
-    "productName": "SlotForge Timing",
+    "appId": "io.github.thedutchmanjames.slotforgedigital",
+    "productName": "SlotForge Digital",
     "copyright": "Copyright © 2026 theDutchmanJames",
     "files": [
       "package.json",
@@ -166,11 +158,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "SlotForgeTiming-${version}-Setup-${arch}.${ext}"
+      "artifactName": "SlotForgeDigital-${version}-Setup-${arch}.${ext}"
     },
     "portable": {
       "splashImage": "build/startup-splash.bmp",
-      "artifactName": "SlotForgeTiming-${version}-Portable-${arch}.${ext}"
+      "artifactName": "SlotForgeDigital-${version}-Portable-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -178,9 +170,9 @@
         "deb"
       ],
       "category": "Utility",
-      "synopsis": "Slot car lap timer and lap counter",
+      "synopsis": "Race manager for digital slot racing",
       "maintainer": "James <thedutchmanjames@gmail.com>",
-      "artifactName": "SlotForgeTiming-${version}-linux-${arch}.${ext}"
+      "artifactName": "SlotForgeDigital-${version}-linux-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -199,7 +191,7 @@
       ],
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
-      "artifactName": "SlotForgeTiming-${version}-mac-${arch}.${ext}"
+      "artifactName": "SlotForgeDigital-${version}-mac-${arch}.${ext}"
     },
     "asarUnpack": [
       "native/parallel/*.exe"

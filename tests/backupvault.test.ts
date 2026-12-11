@@ -51,7 +51,7 @@ test('backups by hand and for safety: their own names, listed with the automatic
     'newest first'
   );
   assert.equal(AB.own(out).length, 0, 'none of them is an automatic one, so none is removed');
-  assert.match(AB.nameOf(new Date(2026, 10, 20, 21, 4, 5), true, 'hand'), /^SlotForge-Timing-hand-2026-11-20-210405\.slotforge-backup$/);
+  assert.match(AB.nameOf(new Date(2026, 10, 20, 21, 4, 5), true, 'hand'), /^SlotForge-Digital-hand-2026-11-20-210405\.slotforge-backup$/);
   assert(ab.status().next, 'when the next one is due');
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -60,7 +60,7 @@ test('the index: what a backup held, its note, a backup saved elsewhere, the sam
   const dir = tmp(),
     folder = path.join(dir, 'backups');
   fs.mkdirSync(folder);
-  const a = path.join(folder, 'SlotForge-Timing-auto-2026-11-17-083204.json'),
+  const a = path.join(folder, 'SlotForge-Digital-auto-2026-11-17-083204.json'),
     outside = path.join(dir, 'usb', 'club.json');
   fs.writeFileSync(a, '{}');
   fs.mkdirSync(path.dirname(outside));

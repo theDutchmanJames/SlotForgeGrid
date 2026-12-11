@@ -1,18 +1,18 @@
 'use strict';
 // Automatic backups (2.3.0): a complete backup by itself, every day or every week the app is used, into a folder of the person's choice
-// (standard: Documents\SlotForge Timing backups), keeping the newest few. It makes the same backup as Import and Export > Back up
+// (standard: Documents\SlotForge Digital backups), keeping the newest few. It makes the same backup as Import and Export > Back up
 // (one .json file; with the shared library a .slotforge-backup folder), so it restores the same way.
 // Never during a race, never while an import or restore runs, and only its own backups are ever removed: names of the exact form
-//   SlotForge-Timing-auto-YYYY-MM-DD-HHMMSS.json  or  ...-HHMMSS.slotforge-backup
+//   SlotForge-Digital-auto-YYYY-MM-DD-HHMMSS.json  or  ...-HHMMSS.slotforge-backup
 // What happened last is kept in a small state file (lastAt, lastPath, ok, error, bytes).
 const fs = require('node:fs'),
   path = require('node:path');
 
-const PREFIX = 'SlotForge-Timing-auto-',
-  OWN = /^SlotForge-Timing-auto-\d{4}-\d{2}-\d{2}-\d{6}(-\d{1,3})?(\.json|\.slotforge-backup)$/, // (-2, -3…: a second backup in the same second)
+const PREFIX = 'SlotForge-Digital-auto-',
+  OWN = /^SlotForge-Digital-auto-\d{4}-\d{2}-\d{2}-\d{6}(-\d{1,3})?(\.json|\.slotforge-backup)$/, // (-2, -3…: a second backup in the same second)
   // (2.4.0, SlotForgeRestyle.md "Backup Vault") also the backups made by hand (Back up now) and the safety backups made before a restore or an
   // import: in the same folder, never removed by the app
-  ANY = /^SlotForge-Timing-(auto|hand|safety)-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})(-\d{1,3})?(\.json|\.slotforge-backup)$/,
+  ANY = /^SlotForge-Digital-(auto|hand|safety)-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})(-\d{1,3})?(\.json|\.slotforge-backup)$/,
   KINDS = ['auto', 'hand', 'safety'],
   DAY = 24 * 3600 * 1000,
   SLACK = 3600 * 1000; // (a backup made at 20:05 yesterday is due again at 19:05 today: club nights do not start at the same minute)
@@ -37,7 +37,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 function nameOf(date: number | Date, folderKind: boolean, kind = 'auto') {
   const d = new Date(date);
   return (
-    `SlotForge-Timing-${KINDS.includes(kind) ? kind : 'auto'}-` +
+    `SlotForge-Digital-${KINDS.includes(kind) ? kind : 'auto'}-` +
     `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}` +
     (folderKind ? '.slotforge-backup' : '.json')
   );

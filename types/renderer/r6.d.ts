@@ -191,6 +191,8 @@ declare namespace SF {
   /** a file opened to import (import:open): its items and what it holds per kind */
   interface TransferPending {
     file?: string;
+    /** the app that made the file (SlotForge Timing or SlotForge Digital) */
+    app?: string;
     appVersion?: string;
     made?: string;
     items?: TransferImportItem[];

@@ -12,7 +12,7 @@ function create({ BrowserWindow, quit }: { BrowserWindow: typeof import('electro
     minimizable: false,
     show: false,
     autoHideMenuBar: true,
-    title: 'Opening SlotForge Timing',
+    title: 'Opening SlotForge Digital',
     icon: path.join(__dirname, 'build', 'icon.png'),
     backgroundColor: '#171c23',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
@@ -62,7 +62,7 @@ function create({ BrowserWindow, quit }: { BrowserWindow: typeof import('electro
   const status = (text: unknown) => {
     if (disposed || win.isDestroyed() || typeof text !== 'string' || text === shownText) return;
     shownText = text;
-    win.setTitle(text ? 'Opening SlotForge Timing · ' + text : 'Opening SlotForge Timing');
+    win.setTitle(text ? 'Opening SlotForge Digital · ' + text : 'Opening SlotForge Digital');
     const css = text ? `.status{font-size:0}.status::after{content:${JSON.stringify(text)};font-size:12.5px}` : '';
     const before = shownCss;
     shownCss = null;

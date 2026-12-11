@@ -273,7 +273,7 @@ test('the second screen: the same screens without buttons on one 16:9 screen, th
   assert.match(tv, /^<div class="ro-host ro-tv">/);
   assert.match(
     tv,
-    /<div class="ro-tvfoot"><span class="k">Next in Winter Cup<\/span><b class="ch">Round 3 · Wizard Oval<\/b><span class="n">Thu 3 Dec<\/span><span class="r">SlotForge Timing<\/span><\/div>/
+    /<div class="ro-tvfoot"><span class="k">Next in Winter Cup<\/span><b class="ch">Round 3 · Wizard Oval<\/b><span class="n">Thu 3 Dec<\/span><span class="r">SlotForge Digital<\/span><\/div>/
   );
   assert(!tv.includes('class="ro-next'), 'the next round is the line along the bottom, not a band');
   assert(RO.overHtml({ f, kicker: '' }).indexOf('ro-tvfoot') < 0, 'the race window has no line along the bottom');

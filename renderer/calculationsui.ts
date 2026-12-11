@@ -958,7 +958,7 @@ const CalculationPage = (() => {
         const res = await api.shareSave(
           CalcBench.sheetHtml(allTopics(), {
             title: 'Race calculations',
-            sub: `${state.settings.appName || 'SlotForge Timing'}: how pace, fuel, tyres, pit stops, estimates and scores are worked out.`
+            sub: `${state.settings.appName || 'SlotForge Digital'}: how pace, fuel, tyres, pit stops, estimates and scores are worked out.`
           }),
           'Race calculations.html',
           'html'

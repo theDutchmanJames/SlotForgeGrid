@@ -25,7 +25,6 @@
     "json-delivery-store.ts",
     "main.ts",
     "media-set-read.ts",
-    "migrate.ts",
     "packipc.ts",
     "paddock-collection-store.ts",
     "paddock-collection.ts",

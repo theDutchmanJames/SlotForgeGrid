@@ -325,7 +325,7 @@ function collect(data: any, picks: SF.TransferPicks | null | undefined, withDeps
   return {
     format: FORMAT,
     fileVersion: FILE_VERSION,
-    app: info.app || 'SlotForge Timing',
+    app: info.app || 'SlotForge Digital',
     appVersion: info.version || '',
     exported: info.date || new Date().toISOString(),
     items,

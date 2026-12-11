@@ -479,7 +479,7 @@ const rows = (...ids: number[]) => ids.map(i => ({ driverId: 'd' + i, carId: 'c'
     say(
       'the report is written in the box within a second, with the figures of the core of the app',
       typeof t === 'string' &&
-        t.startsWith('SlotForge Timing 1.60.0: performance report') &&
+        t.startsWith('SlotForge Digital 1.60.0: performance report') &&
         t.includes('Raspberry Pi 5 Model B') &&
         t.includes('window drawn by SOFTWARE') &&
         t.includes('CPU of the app (% of one core): total 24')
@@ -490,7 +490,7 @@ const rows = (...ids: number[]) => ids.map(i => ({ driverId: 'd' + i, carId: 'c'
     say(
       'Copy report puts the report on the clipboard and says so',
       copied.length === 1 &&
-        copied[0].startsWith('SlotForge Timing 1.60.0') &&
+        copied[0].startsWith('SlotForge Digital 1.60.0') &&
         E('perfmsg').textContent === 'Copied. Paste it in a message.'
     );
     ctx.navigator.clipboard.writeText = async () => {
