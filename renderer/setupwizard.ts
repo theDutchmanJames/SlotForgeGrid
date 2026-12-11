@@ -27,12 +27,23 @@ const SetupWizardLib = (function (root: any) {
     ['Broadcast', 'Everything, like TV: gaps, battles, pit stops and records.', 'Chris is three tenths behind Anna, and closing!']
   ];
   // (2.4.0) connect a port chosen in the guide: as the hardware page does (SlotForge Digital: the oXigen and Carrera links of phase 3)
-  const USE_PORT: Record<string, (p: unknown) => unknown> = {};
-  const TEST_LAPS = 3;
-  const HW_WORDS = {
-    none: 'No hardware: you count laps with the keyboard, or let simulated cars drive.'
+  const dev = (id: string): SF.DeviceDef | null => {
+    const D = (globalThis as { Devices?: typeof DevicesLib }).Devices;
+    return D ? D.get(id) : null;
   };
-  const VIRTUAL: Record<string, () => Promise<boolean>> = {}; // (the virtual device of each, for this app session)
+  const USE_PORT: Record<string, (p: unknown) => unknown> = new Proxy({} as Record<string, (p: unknown) => unknown>, {
+    get: (_t, id: string) => (dev(id)?.usePort ? (p: unknown) => dev(id)!.usePort!(p) : undefined)
+  });
+  const TEST_LAPS = 3;
+  const HW_WORDS: Record<string, string> = new Proxy(
+    { none: 'No hardware: you count laps with the keyboard, or let simulated cars drive.' } as Record<string, string>,
+    {
+      get: (t, id: string) => t[id] ?? dev(id)?.what ?? dev(id)?.sub
+    }
+  );
+  const VIRTUAL: Record<string, () => Promise<boolean>> = new Proxy({} as Record<string, () => Promise<boolean>>, {
+    get: (_t, id: string) => (dev(id)?.useVirtual ? () => dev(id)!.useVirtual!() : undefined)
+  }); // (the virtual device of each, for this app session)
 
   // settings; counts: { setups } -> show the guide on Home?
   function shouldShow(settings: SF.Settings | null | undefined, counts: { setups?: number } = {}) {

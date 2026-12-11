@@ -10,7 +10,7 @@ const HwDetectLib = (function (root: any) {
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   const hex4 = (n: unknown) => Number(n).toString(16).padStart(4, '0').toUpperCase();
-  const VENDORS = {
+  const VENDORS: Record<number, (string | null)[]> = {
     0x2341: ['Arduino board', null, ''],
     0x2a03: ['Arduino board', null, ''],
     0x1a86: ['CH340 USB serial', null, ''],
@@ -219,7 +219,26 @@ const HwDetectLib = (function (root: any) {
     };
   }
 
-  const api = { describe, decide, rememberedFor, idOf, start, consider, offers, homeHtml, mountHome, reason, failText, KEYS, NAMES };
+  // (SlotForge Digital: the device kinds are added by Devices.register: devices.ts)
+  const api = {
+    describe,
+    decide,
+    rememberedFor,
+    idOf,
+    start,
+    consider,
+    offers,
+    homeHtml,
+    mountHome,
+    reason,
+    failText,
+    KEYS,
+    NAMES,
+    SHORT,
+    SUB,
+    CARD_NAME,
+    VENDORS
+  };
   root.HwDetect = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

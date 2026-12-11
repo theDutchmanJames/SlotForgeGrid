@@ -141,6 +141,7 @@ function raceLetGoAndBase() {
     clearTimeout(live.callTimer);
     Sound.stop();
     if (live.offTmStatus) live.offTmStatus();
+    if (live.offDevice) live.offDevice();
     if (live.offCmd) live.offCmd();
     if (live.offResync) live.offResync();
     clearTimeout(live.shareTimer);
@@ -291,10 +292,7 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   // One timing hardware at a time: the one chosen in App Settings, Timing Hardware. Only it counts laps; the status line names it, red when it is not connected.
   // (SlotForge Digital: the analogue Trackmate, Arduino box and DS Electronics are gone; the oXigen dongle and the Carrera Control Unit come in phase 3)
   const hwUse = Hardware.timingChosen(state.settings);
-  const tmWord = () =>
-    HomeStats.timing({
-      hardware: hwUse
-    });
+  const tmWord = () => HomeStats.timing(typeof Devices !== 'undefined' ? Devices.chipContext(state.settings) : { hardware: hwUse });
   const drawTm = () => {
     const e = ui('tmstatus');
     if (e) {
@@ -306,10 +304,16 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
     }
   };
   drawTm();
-  // the track power: the race asks for it with the flags and the Track Call rules. (SlotForge Digital: the device race-control bus switches the cars
-  // here, phase 3; until then nothing is switched)
+  // the status line follows the device as it connects and goes away
+  {
+    const d = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
+    live.offTmStatus = d && d.onStatus ? d.onStatus(drawTm) : null;
+  }
+  // the track power: the race asks for it with the flags and the Track Call rules. (SlotForge Digital: the device in use switches the cars:
+  // with the power off they stop)
   const power = (on: boolean) => {
     live.trackPower = on;
+    if (live.device && live.device.power) live.device.power(on);
   };
   // Race Settings keeps the Track Call action and flag power separately. Older
   // imports can still carry the combined Trackmate value, so translate it here
@@ -474,7 +478,7 @@ function raceShowAndLeave({ syncPerfLine, update }: any) {
       Sound.stop();
     }
     document.removeEventListener('keydown', live.key);
-    ['offTmStatus', 'offCmd', 'offResync'].forEach(k => {
+    ['offTmStatus', 'offDevice', 'offCmd', 'offResync'].forEach(k => {
       if (live[k]) {
         live[k]();
         live[k] = null;
@@ -2041,6 +2045,7 @@ async function renderRace() {
     const ph = (typeof PerfUI !== 'undefined' && PerfUI.phases()) || (() => {}); // (how long each part of an update takes: only while the Performance line or report is shown, 1.60.1)
     checkpoint();
     ph('save point');
+    if (live.device) live.device.sync(); // (SlotForge Digital: the race state, the flags and the limits go to the cars)
     // (2.2.5) After a timing hardware fault and a manual restart, the power follows the race again: it is switched on, and later flags switch it as usual
     if (live.hardwareRecoverPower && live.linkFault && live.phase === 'running') {
       live.hardwareRecoverPower = false;
@@ -4510,6 +4515,13 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       ui('msg').textContent = 'Resource saving failed. Open Resources and retry saving before resuming.';
       return false;
     }
+    // (SlotForge Digital) after a lost link the race waits until the device is back
+    if (live.device && live.device.ready && !live.device.ready()) {
+      const d = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
+      ui('msg').textContent =
+        `${d ? d.name : 'The timing device'} is not ready. Reconnect it in App Settings, Timing Hardware, then restart.`;
+      return false;
+    }
     return true;
   }
   function timingFault(name: string, message: string) {
@@ -4876,6 +4888,50 @@ Undo puts it back while the race runs.`,
     }
   };
   live.trackcall = trackcall;
+  // ---- (SlotForge Digital) the device in use races: it counts the laps, reports the pit lane and the Track Call, and the race controls the cars (devices.ts) ----
+  {
+    const dev = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
+    if (dev && dev.bind) {
+      live.device = dev.bind({
+        eng: () => eng,
+        phase: () => live.phase,
+        flag: () => eng.flag,
+        lights: () => live.lights,
+        setup,
+        slotIndex,
+        addressIndex,
+        crossCar: (i: number, at?: number, held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, held, o),
+        pitEdge: (i: number, inPit: boolean, at: number) => {
+          if (i < 0 || tokens) return;
+          if (inPit) {
+            if (live.phase === 'running') {
+              eng.block(i, Math.min(at, now()), true); // (the device counts the laps: driving into the pit lane is no crossing)
+              if (eng.status === 'finished') engineFinished();
+              else update();
+            }
+          } else unblockCar(i, at);
+        },
+        trackcall,
+        timingFault,
+        notice: (text: string) => {
+          ui('msg').textContent = text;
+        },
+        log: (kind: string, i: number, data: Record<string, unknown>) => {
+          try {
+            if (eng.logEvent) eng.logEvent(kind, i, now(), data);
+          } catch {
+            /* the log is a record only */
+          }
+        },
+        actions,
+        now
+      });
+      live.offDevice = () => {
+        if (live.device) live.device.off();
+        live.device = null;
+      };
+    }
+  }
   live.slotIndex = slotIndex; // (SlotForge Digital: the device links of phase 3 find a car by its slot or its device address)
   live.addressIndex = addressIndex;
   live.timingFault = timingFault; // (SlotForge Digital: the device links of phase 3 report a lost link here: a red flag and a manual restart)

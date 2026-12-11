@@ -1,0 +1,73 @@
+// SlotForge Digital: a timing device and what a race gives it (renderer/devices.ts)
+declare namespace SF {
+  /** how a USB serial port is recognised as this device (HwDetect.VENDORS) */
+  interface DeviceUsb {
+    vid: number;
+    pid?: number;
+    /** true: a port with this vendor is very likely this device (Home offers it first) */
+    likely?: boolean;
+    name?: string;
+    hint?: string;
+  }
+  /** a timing device as it registers itself (Devices.register) */
+  interface DeviceDef {
+    id: string;
+    name: string;
+    sub: string;
+    short?: string;
+    what?: string;
+    /** the setting that remembers its USB device ({ vid, pid }) */
+    key?: string;
+    usb?: DeviceUsb[];
+    icon?: (size: number) => string;
+    /** its Diagnostics sections on its page */
+    diag?: string[];
+    connected(): boolean;
+    connect(force?: boolean): Promise<unknown> | unknown;
+    close(): Promise<unknown> | unknown;
+    usePort?(port: unknown): Promise<boolean>;
+    useVirtual?(): Promise<boolean>;
+    autoConnect?(): Promise<unknown> | unknown;
+    onStatus?(cb: () => void): () => void;
+    renderPage(box: HTMLElement): void;
+    /** how many cars it can race (oXigen 39, Carrera 8) */
+    cars?(): number;
+    bind?(ctx: DeviceRaceContext): DeviceBinding;
+  }
+  /** what a race gives a device (race.ts): the engine and the race screen's own functions */
+  interface DeviceRaceContext {
+    eng(): any; // any: the race engine (engine.ts createRace), read by the device as it is
+    phase(): string;
+    flag(): string;
+    lights(): number;
+    setup: any; // any: the race setup as the race screen has it
+    /** a slot → the index of its car (-1: none) */
+    slotIndex(slot: number): number;
+    /** a device address → the index of the car paired with it (-1: none) */
+    addressIndex(address: number): number;
+    /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
+    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number }): unknown;
+    /** car i drove into (true) or out of (false) the pit lane */
+    pitEdge(i: number, inPit: boolean, at: number): void;
+    /** the Track Call button (of a controller, or the device's own) */
+    trackcall(): void;
+    /** the race lost the device: red flag, a manual restart */
+    timingFault(name: string, message: string): void;
+    /** a line for the race screen's message area */
+    notice(text: string): void;
+    /** a line for the race log */
+    log(kind: string, i: number, data: Record<string, unknown>): void;
+    actions: any; // any: the race screen's actions (start, pause, stop, yellow, red, ...), called by name
+    now(): number;
+  }
+  /** a device bound to a race */
+  interface DeviceBinding {
+    off(): void;
+    /** called after every update of the race: the race state, flags and limits go to the device */
+    sync(): void;
+    /** the track power the race asks for (false: the cars stop) */
+    power?(on: boolean): void;
+    /** the device is connected and ready for a (re)start */
+    ready?(): boolean;
+  }
+}

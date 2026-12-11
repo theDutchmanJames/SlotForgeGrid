@@ -432,17 +432,24 @@ async function setTimingHw(id: string): Promise<boolean | void> {
 }
 // Timing hardware that is connected but is not the one in use: it can be tested, but its laps never count in a race.
 // (Connecting an interface on its own page does not make it the one in use; that was easy to miss and cost whole races.)
-const TIMING_NAMES = {
-  none: 'None (keys or simulated cars)'
-};
-const timingConnectedNow = (): Record<string, boolean> => ({});
+// (SlotForge Digital) the names come from the devices that registered (devices.ts): TIMING_NAMES[id] reads them
+const TIMING_NAMES: Record<string, string> = new Proxy({ none: 'None (keys or simulated cars)' } as Record<string, string>, {
+  get: (t, id: string) => t[id] ?? (typeof Devices !== 'undefined' ? Devices.get(id)?.name : undefined)
+});
+const timingConnectedNow = (): Record<string, boolean> => (typeof Devices !== 'undefined' ? Devices.connectedNow() : {});
 function unusedTimingConnected(settings = state.settings) {
   const chosen = Hardware.timingChosen(settings),
     on = timingConnectedNow();
   return Object.keys(on).filter(id => (on as Record<string, boolean>)[id] && id !== chosen);
 }
 // ---- timing hardware that is plugged in (2.3.0, hwdetect.js): the remembered one connects by itself, another one is offered on Home ----
-const hwPortUse: Record<string, (p: unknown) => Promise<boolean>> = {};
+// (SlotForge Digital) a port that is chosen or plugged in is opened by its device: hwPortUse[id](port)
+const hwPortUse: Record<string, (p: unknown) => Promise<boolean>> = new Proxy({} as Record<string, (p: unknown) => Promise<boolean>>, {
+  get: (_t, id: string) => {
+    const d = typeof Devices !== 'undefined' ? Devices.get(id) : null;
+    return d && d.usePort ? (p: unknown) => d.usePort!(p) : undefined;
+  }
+});
 function mountHwDetect() {
   if (typeof HwDetect === 'undefined' || state.tab !== 'home') return;
   // (2.4.0, SlotForgeRestyle.md "Plugged In") the card says why it asks, keeps a failed connect on the card, takes the DS model, and can undo "Not timing hardware"
@@ -560,11 +567,6 @@ function unusedTimingText(settings = state.settings) {
 function renderHardwareArea(box: HTMLElement) {
   // (2.4.0, SlotForgeRestyle.md "Timing Desk": hwdesk.js and hwdeskview.js) the overview, the interfaces as cards, every interface under one big card
   return renderTimingDesk(box);
-}
-
-// App Settings > Timing Hardware > oXigen Digital: only a place held for it. Nothing connects, nothing is saved and a race does not use it yet; the page is filled in when the support for oXigen Digital comes.
-function renderOxigenSettings(box: HTMLElement) {
-  box.innerHTML = `<p class="muted"><strong>Coming.</strong> This page is the place for <strong>oXigen Digital</strong> timing. There is nothing to set up here yet: the app does not connect to anything on this page, and a race does not use it.</p>`;
 }
 
 const GENERAL_FOLDERS = ['display', 'names', 'header', 'logo', 'pictures', 'performance', 'updates'];
@@ -1491,6 +1493,11 @@ function bootFailed(e?: Error) {
         !state.homeCustom?.typing
     });
     addEventListener('beforeunload', stop, { once: true });
+  }
+  // (SlotForge Digital) the device in use connects by itself when it is remembered (devices.ts: each device knows how)
+  if (typeof Devices !== 'undefined') {
+    const d = Devices.get(Hardware.timingChosen(state.settings));
+    if (d && d.autoConnect) Promise.resolve(d.autoConnect()).catch(() => {});
   }
   setTimeout(startHwDetect, 2500); // (after the remembered devices had their chance: what is left is offered on Home)
 })()

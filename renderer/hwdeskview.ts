@@ -62,9 +62,13 @@ function deskLanes() {
   return { lanes: 4, from: '' };
 }
 // (2.4.0 review) a Connect press connects: the port chosen on the page, else the remembered one, also when "connect when the app starts" is off
-// (SlotForge Digital: the connect and close of the oXigen and Carrera pages come in phase 3)
-const DESK_CONNECT: Record<string, () => unknown> = {};
-const DESK_CLOSE: Record<string, () => unknown> = {};
+// (SlotForge Digital) Connect and Disconnect of a device: devices.ts
+const DESK_CONNECT: Record<string, () => unknown> = new Proxy({} as Record<string, () => unknown>, {
+  get: (_t, id: string) => () => Devices.get(id)?.connect(true)
+});
+const DESK_CLOSE: Record<string, () => unknown> = new Proxy({} as Record<string, () => unknown>, {
+  get: (_t, id: string) => () => Devices.get(id)?.close()
+});
 let deskNote = '',
   deskTimer: any = 0; // any: a timer (the tests' Node can unref it)
 // Connect & use: this interface counts the laps from now on, and it connects by itself when it is remembered or plugged in; else its Connection section opens
@@ -253,6 +257,9 @@ function renderTimingDesk(box: HTMLElement) {
     state.settings = await api.setSettings({ hwDiagnostics: ev.target.checked });
     renderHardwareArea(box);
   };
+  // the page of the device itself (SlotForge Digital: oxigenui.ts, carreraui.ts)
+  const page = Devices.get(state.hwSub);
+  if (page) page.renderPage(body);
 }
 async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<any> {
   // any: what the action gives back (nothing, or the answer of a dialog it opened); some paths give nothing
