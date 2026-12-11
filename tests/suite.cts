@@ -50,6 +50,8 @@ module.exports = [
   ['storage-rollout.test.js', 'node-test'],
   ['sqlite-resilience.test.js', 'node-test'],
   ['capture.test.js', 'node-test'],
+  ['carreraprotocol.test.js', 'node-test'],
+  ['carrerasim.test.js', 'node-test'],
   ['desktopbuild.test.js', 'node-test'],
   ['paddock.test.js', 'node-test'],
   ['paddock-audit.test.js', 'node-test'],
