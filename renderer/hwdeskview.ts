@@ -106,7 +106,7 @@ function deskHero(id: string) {
       name: 'Nothing counts laps yet',
       tone: 'none',
       state: 'Laps are only counted by hand',
-      note: 'SlotForge Digital connects to the Slot.it oXigen dongle and the Carrera Digital Control Unit in a later version. Until then laps are counted with the keys or simulated cars.',
+      note: 'Plug in the Slot.it oXigen dongle, or connect the Carrera Digital Control Unit by its PC-Unit, and press Connect & use on its card below. Without one, laps are counted with the keys or simulated cars.',
       actions: []
     });
   const shown = id === 'overview' ? HwDesk.deviceOf(ctx.chosen) : d;
@@ -221,7 +221,7 @@ function renderTimingDesk(box: HTMLElement) {
               ? false
               : d.id !== ctx.chosen && !!ctx.remembered[d.id] && !(ctx.connected as Record<string, boolean>)[ctx.chosen]
         })
-    ).join('')}${HwDesk.soonCard()}</div>`;
+    ).join('')}</div>`;
     drawLanes();
     body.onclick = (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
       const open = ev.target.closest('[data-hd-open]'),

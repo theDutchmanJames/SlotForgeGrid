@@ -21,7 +21,6 @@ test('how an interface stands, and its card', () => {
   assert.doesNotMatch(tm, /data-hd-use/, 'the one in use has no Connect & use');
   const ard = D.cardHtml(dev, D.standing('oxigen', { ...ctx, chosen: 'none', connected: {} }), { primary: true });
   assert.match(ard, /<button type="button" class="btn sm primary" data-hd-use="oxigen">Connect &amp; use<\/button>/);
-  assert.match(D.soonCard(), /oXigen Digital.*Coming later/s);
   assert.deepEqual(
     D.DEVICES.map((d: { id: string }) => d.id),
     [],

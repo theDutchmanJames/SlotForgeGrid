@@ -59,8 +59,6 @@ const HwDeskLib = (function (root: any) {
         : `<button type="button" class="btn sm${o.primary ? ' primary' : ''}" data-hd-use="${esc(d.id)}">${inUse ? 'Connect' : 'Connect &amp; use'}</button>`
     }</div></article>`;
   }
-  const soonCard = () =>
-    `<article class="hd-card soon" aria-disabled="true"><span class="ico">${ICON.oxigen(24)}</span><div><b>oXigen Digital</b><small>Digital racing</small><div class="st"><i class="hd-dot off" aria-hidden="true"></i>Coming later</div></div><div class="ft"><span class="muted">Not yet supported</span></div></article>`;
   // the big card on top: what counts the laps (or nothing), how it stands, a few facts, and its buttons
   // o: { id ('none' or an interface), name, kicker, tone, state, facts: [[value, word]], actions: [{ id, label, primary, icon }] }
   function heroHtml(o: SF.HwHero) {
@@ -116,7 +114,6 @@ const HwDeskLib = (function (root: any) {
     deviceOf,
     standing,
     cardHtml,
-    soonCard,
     heroHtml,
     laneCardsHtml,
     forgottenHtml

@@ -14926,22 +14926,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     run("state.tab = 'settings'");
     await run('render()');
   }
-  // ---- App Settings > Timing Hardware > oXigen Digital (1.38.0; 2.4.0: a card on the overview, no page of its own) ----
-  {
-    run("state.hwSub='overview'");
-    await run('render()');
-    const h = E('hwbox').innerHTML,
-      card = h.slice(h.indexOf('oXigen Digital'));
-    say(
-      '2.4.0: oXigen Digital is a card on the overview that says it is coming, without buttons; it has no tab of its own',
-      h.includes('oXigen Digital') &&
-        card.includes('Coming later') &&
-        !/<button/.test(card.slice(0, card.indexOf('</article>'))) &&
-        !E('hwtabs').innerHTML.includes('oxigen')
-    );
-    run("state.hwSub='overview'");
-    await run('render()');
-  }
   // ---- 1.39.0: the timing hardware in use, chosen at the top of Timing Hardware (one at a time) ----
   {
     const setS = (patch: Record<string, unknown>) =>
@@ -14958,7 +14942,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const hw = () => E('hwhero').innerHTML + E('hwbox').innerHTML;
     say(
       '1.39.0 (2.4.0, Timing Desk; SlotForge Digital): the overview says nothing counts laps yet, names the digital systems to come, and has no interface card',
-      hw().includes('Nothing counts laps yet') && hw().includes('oXigen') && hw().includes('Carrera') && !hw().includes('data-hd-use=') && hw().includes('Coming later')
+      hw().includes('Nothing counts laps yet') && hw().includes('oXigen') && hw().includes('Carrera') && !hw().includes('data-hd-use=') && !hw().includes('Coming later')
     );
     say(
       '...a saved choice of retired hardware (DS Electronics) and nothing chosen yet both mean no hardware',
