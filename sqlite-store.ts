@@ -152,7 +152,9 @@ class SqliteStore {
     if (!object(data)) throw Error('Expected a JSON database object.');
     if (data.version !== undefined && data.version !== 1) throw Error('Unsupported legacy database version.');
     if (
+      data.app === 'slotforge-digital-backup' ||
       data.app === 'slotforge-timing-backup' ||
+      data.format === 'slotforge-digital-export' ||
       data.app === 'slot-lap-timer-backup' ||
       data.format === 'slotforge-timing-export' ||
       data.format === 'slot-lap-timer-export'

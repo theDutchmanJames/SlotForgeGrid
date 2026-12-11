@@ -28,7 +28,7 @@ ok('an older or partial backup is completed with defaults', old.list('tracks').l
 ok('an item export is not accepted as a backup', !B.check({ app: 'slot-lap-timer-export', items: {} }).ok && /not a backup/.test(B.check({ items: {} }).error));
 ok('rubbish is rejected', !B.check(null).ok && !B.check('x').ok && !B.check({ app: B.MARK }).ok && !B.check({ app: B.MARK, data: [] }).ok);
 ok('a damaged list is rejected', !B.check({ app: B.MARK, data: { tracks: 'no' } }).ok && !B.check({ app: B.MARK, data: { settings: [] } }).ok);
-ok('a backup made under the old name still restores', B.check({ app: 'slot-lap-timer-backup', data: {} }).ok && B.MARK === 'slotforge-timing-backup');
+ok('SlotForge Digital makes its own backups, and a backup of SlotForge Timing is not restored: it says to export and import instead', B.MARK === 'slotforge-digital-backup' && B.check({ app: 'slotforge-digital-backup', data: {} }).ok && ['slotforge-timing-backup', 'slot-lap-timer-backup'].every(app => { const c = B.check({ app, data: {} }); return !c.ok && /backup of SlotForge Timing/.test(c.error) && /Export/.test(c.error); }));
 ok('an empty backup is allowed', B.check({ app: B.MARK, data: {} }).ok);
 ok('the custom fields of our own backup pass the check', B.check(JSON.parse(JSON.stringify(bundle))).ok && a.data.customFields.drivers.length === 1);
 const withFields = (list: unknown) => ({ app: B.MARK, data: { customFields: { drivers: list } } });

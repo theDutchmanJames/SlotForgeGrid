@@ -168,4 +168,17 @@ const e = tmp(); T.apply(e, JSON.parse(JSON.stringify(b1))); const reread = new 
   const e = tmp(), f = tmp(); const blank = e.add('slotcars', { brand: '', manufacturer: '', model: '' }); f.add('slotcars', { brand: '', manufacturer: '', model: '' });
   T.apply(f, T.collect(e.data, { slotcars: [blank.id] }, true));
   ok('a car without any name does not become " (imported)"', f.data.slotcars.length === 2 && f.data.slotcars[1].brand === '' && f.data.slotcars[1].model === ''); }
+// (SlotForge Digital) a file exported by SlotForge Timing: what means the same in a digital race comes in; its race setups, championships and
+// results are left out, and the check says so; a Timing track comes in with one length, without lane lengths
+{ const timing = { ...T.collect(a.data, { racesetups: [setup.id], sessions: [sid] }, true), format: 'slotforge-timing-export' };
+  timing.items.tracks = timing.items.tracks.map((r: SF.Track) => ({ ...r, length: 14.2, laneLengths: [14.1, 14.3], laneModifier: 1 }));
+  const c = T.check(timing), g = tmp();
+  ok('Digital writes its own export format and still reads a file from SlotForge Timing', T.FORMAT === 'slotforge-digital-export' && T.collect(a.data, {}, false).format === 'slotforge-digital-export' && c.ok && c.fromTiming === true);
+  ok('...the check says that race setups and results are not imported, and lists only what comes in', /race setups, championships|race setups, results/.test(c.note) && /not imported/.test(c.note) && !c.summary.racesetups && !c.summary.sessions && !c.summary.laps && c.summary.tracks.count === 1 && c.summary.drivers.count === 1);
+  const n = T.apply(g, timing);
+  ok('...the drivers, cars, track, layout and systems come in; no race setup, session or lap', g.data.drivers.length === 1 && g.data.slotcars.length === 1 && g.data.tracks.length === 1 && g.data.layouts.length === 1 && g.data.fuelrules.length === 1 && !g.data.racesetups.length && !g.data.sessions.length && !g.data.laps.length && !n.racesetups && !n.sessions);
+  ok('...the track keeps its length and loses its lane lengths', g.data.tracks[0].length === 14.2 && g.data.tracks[0].laneLengths === undefined && g.data.tracks[0].laneModifier === undefined);
+  ok('...a file of nothing but Timing results says why nothing comes in', (x => !x.ok && /not imported/.test(x.error))(T.check({ format: 'slotforge-timing-export', fileVersion: 1, items: { sessions: timing.items.sessions, laps: timing.items.laps } })));
+  ok('...the file given is not changed', timing.items.sessions.length === 1 && timing.items.racesetups.length === 1);
+  ok('a file of another program is still refused', !T.check({ format: 'something-else', fileVersion: 1, items: { drivers: [] } }).ok); }
 if (fails) { console.log(fails + ' TRANSFER TESTS FAILED'); process.exit(1); } console.log('transfer: all PASSED');

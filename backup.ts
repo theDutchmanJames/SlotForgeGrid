@@ -1,7 +1,8 @@
 // A complete backup: the whole database in one file (every item, layout, picture, setting, session and lap), and restoring it.
 const schema = require('./schema');
-const MARK = 'slotforge-timing-backup';
-const OLD_MARKS = ['slot-lap-timer-backup']; // backups made before the app was renamed still restore
+const MARK = 'slotforge-digital-backup';
+// (SlotForge Digital) a backup of SlotForge Timing is a whole lane-racing database: it is not restored here (Export in Timing, Import here)
+const TIMING_MARKS = ['slotforge-timing-backup', 'slot-lap-timer-backup'];
 const SAFE_ID = /^[\w-]{1,64}$/; // the ids of custom fields are made by the app (8 hex digits); anything else in a file could add HTML to a screen
 const plain = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -13,7 +14,13 @@ function make(data: unknown, info: { version?: string } = {}) {
 // Is this a backup file from this app? On success: a summary with the number of items per kind.
 function check(bundle: any) {
   // any: parsed JSON (a backup file, checked here)
-  if (!bundle || typeof bundle !== 'object' || (bundle.app !== MARK && !OLD_MARKS.includes(bundle.app)))
+  if (bundle && typeof bundle === 'object' && TIMING_MARKS.includes(bundle.app))
+    return {
+      ok: false,
+      error:
+        'This is a backup of SlotForge Timing. SlotForge Digital does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.'
+    };
+  if (!bundle || typeof bundle !== 'object' || bundle.app !== MARK)
     return { ok: false, error: 'This is not a backup file from this app. (Items exported with Export are added with Import instead.)' };
   const d = bundle.data;
   if (!plain(d)) return { ok: false, error: 'The backup file is damaged: it has no data.' };

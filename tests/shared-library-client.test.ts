@@ -98,7 +98,7 @@ for(const backend of ['json','sqlite']){
  });
  test(backend+': imports resume exact IDs after a lost reply and never create a private car copy',async (t: import('node:test').TestContext)=>{
   const {client,peer,db,worker,options}=await fixture(t,backend),base=worker?new(require('../sqlite-app-repository'))(worker):new(require('../data-repository'))(db),I=require('../shared-library-import'),profile=options.legacyProfiles[0];
-  const bundle={format:'slotforge-timing-export',fileVersion:1,items:{slotcars:[{id:'import-car',model:'Imported physical car',lapsDriven:25,servicesDone:2,custom:{note:'Retained note'}}],sessions:[{id:'import-race',sessionType:'race',setupName:'Imported laps',standings:[]}],laps:[{id:'import-lap',carId:'import-car',sessionId:'import-race',lapNumber:1,time:12345,lane:1}]},customFields:{slotcars:[{id:'note',label:'Note',type:'text',options:[]}]}};
+  const bundle={format:'slotforge-digital-export',fileVersion:1,items:{slotcars:[{id:'import-car',model:'Imported physical car',lapsDriven:25,servicesDone:2,custom:{note:'Retained note'}}],sessions:[{id:'import-race',sessionType:'race',setupName:'Imported laps',standings:[]}],laps:[{id:'import-lap',carId:'import-car',sessionId:'import-race',lapNumber:1,time:12345,lane:1}]},customFields:{slotcars:[{id:'note',label:'Note',type:'text',options:[]}]}};
   const journal=await I.prepare(client,profile,bundle),adopt=client.handle.adoptCar.bind(client.handle);let calls=0;
   client.handle.adoptCar=async (r: unknown)=>{calls++;const result=await adopt(r);if(calls===1)throw Error('Lost import acknowledgement');return result;};
   await assert.rejects(I.resume(client,base,profile),/Lost import/);assert.equal((await peer.catalogue({})).total,2);

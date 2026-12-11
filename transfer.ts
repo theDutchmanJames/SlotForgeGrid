@@ -5,9 +5,14 @@ const crypto = require('crypto');
 const schema = require('./schema');
 const RaceLimit = require('./renderer/racelimit.js'); // what limits a race (1.62.0)
 
-const FORMAT = 'slotforge-timing-export',
-  OLD_FORMATS = ['slot-lap-timer-export'],
-  FILE_VERSION = 1; // exports made before the rename are still accepted
+// (SlotForge Digital) its own export format; SlotForge Timing's exports are read too, but only the items that mean the same in a digital
+// race: drivers, teams, classes, cars, tracks (one length), race systems, pictures, sounds and layouts. Timing's race setups (lanes, rotations),
+// championships and results are left out.
+const FORMAT = 'slotforge-digital-export',
+  TIMING_FORMATS = ['slotforge-timing-export', 'slot-lap-timer-export'],
+  TIMING_SKIPS = ['rotationsetups', 'racesetups', 'championships', 'sessions', 'laps'],
+  FILE_VERSION = 1;
+const fromTiming = (bundle: { format?: unknown }) => TIMING_FORMATS.includes(bundle.format as string);
 // the order rows are added in on import (what is used comes before what uses it)
 const ORDER = [
   'resourcesystems',
@@ -350,6 +355,21 @@ function dependencies(data: any, picks: SF.TransferPicks | null | undefined) {
   return out;
 }
 
+// a file from SlotForge Timing without the items that are left out (the file itself is not changed)
+function forDigital(bundle: any) {
+  // any: imported file, checked by check()
+  if (!bundle || typeof bundle !== 'object' || !fromTiming(bundle) || !bundle.items || typeof bundle.items !== 'object') return bundle;
+  const items = { ...bundle.items };
+  TIMING_SKIPS.forEach(e => delete items[e]);
+  return { ...bundle, items };
+}
+const SKIP_WORDS: Record<string, string> = {
+  rotationsetups: 'lane rotations',
+  racesetups: 'race setups',
+  championships: 'championships',
+  sessions: 'results',
+  laps: 'laps'
+};
 const titleOf = (entity: string, row: any) => {
   // any: a row of any kind, read by a computed name (dynamic key)
   const k = schema[entity] && schema[entity].title;
@@ -362,17 +382,31 @@ const titleOf = (entity: string, row: any) => {
 };
 
 // is this a file of ours? -> { ok, error, summary: { entity: { count, names } } }
-function check(bundle: any) {
+type TransferCheck = {
+  ok: boolean;
+  error?: string;
+  summary?: Record<string, { count: number; names: string[] }>;
+  /** a file from SlotForge Timing, and what of it is left out */
+  fromTiming?: boolean;
+  note?: string;
+};
+function check(bundle: any): TransferCheck {
   // any: imported file, checked below
-  if (!bundle || typeof bundle !== 'object' || (bundle.format !== FORMAT && !OLD_FORMATS.includes(bundle.format)))
-    return { ok: false, error: 'This is not an export file from this app.' };
+  if (!bundle || typeof bundle !== 'object' || (bundle.format !== FORMAT && !fromTiming(bundle)))
+    return { ok: false, error: 'This is not an export file from SlotForge Digital or SlotForge Timing.' };
   if (!(bundle.fileVersion <= FILE_VERSION))
     return { ok: false, error: 'This file comes from a newer version of the app. Update the app first.' };
   if (!bundle.items || typeof bundle.items !== 'object') return { ok: false, error: 'The file is empty.' };
   const summary: Record<string, { count: number; names: string[] }> = {};
+  const timing = fromTiming(bundle),
+    left: string[] = [];
   for (const e of ORDER) {
     const list = bundle.items[e];
     if (list === undefined) continue;
+    if (timing && TIMING_SKIPS.includes(e)) {
+      if (Array.isArray(list) && list.length) left.push(e);
+      continue;
+    }
     if (!Array.isArray(list) || list.some(r => !r || typeof r !== 'object' || Array.isArray(r) || typeof r.id !== 'string' || !r.id.trim()))
       return { ok: false, error: `The file is damaged (${e}).` };
     if (new Set<unknown>(list.map(r => r.id)).size !== list.length)
@@ -381,7 +415,12 @@ function check(bundle: any) {
       return { ok: false, error: 'The file is damaged (sessions without results).' };
     if (list.length) summary[e] = { count: list.length, names: list.slice(0, 12).map(r => titleOf(e, r)) };
   }
-  return Object.keys(summary).length ? { ok: true, summary } : { ok: false, error: 'The file has nothing to import.' };
+  const note = left.length
+    ? `From SlotForge Timing: ${left.map(e => SKIP_WORDS[e] || e).join(', ')} are not imported (they belong to lane racing).`
+    : '';
+  return Object.keys(summary).length
+    ? { ok: true, summary, ...(timing ? { fromTiming: true, note } : {}) }
+    : { ok: false, error: timing && left.length ? note + ' Nothing else is in the file.' : 'The file has nothing to import.' };
 }
 
 // Adds everything in the bundle to the database as new copies (new ids; links between the copies are kept; a clash of names gets "(imported)").
@@ -392,6 +431,7 @@ function apply(
 ) {
   const c = check(bundle);
   if (!c.ok) throw new Error(c.error);
+  bundle = forDigital(bundle);
   const d = db.data,
     map = Object.create(null),
     counts: Record<string, number> = {},
@@ -534,6 +574,7 @@ function apply(
 const MATCHED = (e: string) => e !== 'laps';
 function matches(bundle: any, existing: Record<string, SF.RecordBase[] | undefined> | null | undefined) {
   // any: imported file, checked by check()
+  bundle = forDigital(bundle);
   const out = [];
   for (const e of ORDER) {
     if (!MATCHED(e)) continue;
@@ -563,7 +604,7 @@ function plan(
   choices: Record<string, string> | null | undefined,
   newId = (): string => crypto.randomUUID()
 ) {
-  const b = clone(bundle),
+  const b = clone(forDigital(bundle)),
     keep: Record<string, Record<string, string>> = {},
     drop: Record<string, Set<unknown>> = {},
     replace = [];
@@ -618,9 +659,11 @@ function plan(
   return { bundle: b, replace: rows, skipped };
 }
 
-module.exports = { FORMAT, ORDER, collect, dependencies, check, apply, titleOf, refsOf, matches, plan };
+module.exports = { FORMAT, TIMING_FORMATS, ORDER, forDigital, collect, dependencies, check, apply, titleOf, refsOf, matches, plan };
 type TransferModule = {
   FORMAT: typeof FORMAT;
+  TIMING_FORMATS: typeof TIMING_FORMATS;
+  forDigital: typeof forDigital;
   ORDER: typeof ORDER;
   collect: typeof collect;
   dependencies: typeof dependencies;

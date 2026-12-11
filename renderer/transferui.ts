@@ -442,14 +442,14 @@ async function renderTransferSettings(box: any) {
   const importBody = `<div class="tr-im"><div class="row"><button class="btn" id="tr-open">${pending ? 'Choose another file…' : 'Choose a file to import…'}</button>${pending ? '' : '<span class="muted">An export file from SlotForge Timing, or from SlotForge Paddock (choose SlotForge Timing as the export format there).</span>'}</div>
     ${
       pending
-        ? `<div class="bv-card tr-imfile"><div class="bv-ch"><span class="tr-fi">JSON</span><div><h4>${esc(String(pending.file || 'File').replace(/\.json$/i, ''))}</h4><small>${esc(pending.file || '')}${pending.appVersion ? ' · from ' + esc(pending.app || 'SlotForge Timing') + ' ' + esc(pending.appVersion) : ''}${pending.made ? ' · made ' + esc(new Date(pending.made).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })) : ''} · contains: ${Object.entries<{
+        ? `<div class="bv-card tr-imfile"><div class="bv-ch"><span class="tr-fi">JSON</span><div><h4>${esc(String(pending.file || 'File').replace(/\.json$/i, ''))}</h4><small>${esc(pending.file || '')}${pending.appVersion ? ' · from ' + esc(pending.app || (pending.fromTiming ? 'SlotForge Timing' : 'SlotForge Digital')) + ' ' + esc(pending.appVersion) : ''}${pending.made ? ' · made ' + esc(new Date(pending.made).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })) : ''} · contains: ${Object.entries<{
             count: number;
             names: string[];
           }>(pending.summary || {})
             .map(([e, s]) => `${s.count} ${esc(trKind(e, s.count))}`)
             .join(
               ', '
-            )}${racesHere ? ` · <b>${racesHere} ${racesHere === 1 ? 'race is' : 'races are'} already here</b> and skipped (choose Add a copy to import ${racesHere === 1 ? 'it' : 'them'} again)` : ''}</small></div></div>
+            )}${racesHere ? ` · <b>${racesHere} ${racesHere === 1 ? 'race is' : 'races are'} already here</b> and skipped (choose Add a copy to import ${racesHere === 1 ? 'it' : 'them'} again)` : ''}</small>${pending.note ? `<p class="muted">${esc(pending.note)}</p>` : ''}</div></div>
         ${
           items
             ? `<div class="bv-ch tr-imhead"><h4>What is in it</h4><small>${here ? `${here} ${here === 1 ? 'is' : 'are'} already here` : 'all new'}</small><span class="bv-sp"></span>${
