@@ -81,7 +81,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
   // ---------- the race with a Damage System ----------
   await openRace(dsetup(), track, rows(1, 2));
   say('the race has the rules of the Damage System: three levels, two incidents, and no deslot time (the track has none)', eng().damage && eng().damage.levels.map((l) => l.name).join() === 'Light damage,Heavy damage,Critical damage' && eng().damage.incidents.map((x) => x.name + x.points).join() === 'Contact2,Hard crash4' && eng().damage.deslotMs === 0);
-  say('...the damage panel is there, with a button for every incident and for taking points back', !!run('live.dmPanel') && E('dmpanel').hidden === false && E('dmpanel').innerHTML.includes('Contact +2') && E('dmpanel').innerHTML.includes('Hard crash +4') && E('dmpanel').innerHTML.includes('Take back one damage point on lane 1'));
+  say('...the damage panel is there, with a button for every incident and for taking points back', !!run('live.dmPanel') && E('dmpanel').hidden === false && E('dmpanel').innerHTML.includes('Contact +2') && E('dmpanel').innerHTML.includes('Hard crash +4') && E('dmpanel').innerHTML.includes('Take back one damage point on car 1'));
   say('...before the start no damage can be given, and the panel says nothing is to be given or taken', eng().addDamage(0, 2, 10) === false && view().rows.every((r) => !r.give && !r.take));
   key(' '); await until(() => phase() === 'running', 5000); await wait(60);
   say('while racing the buttons can give, but not take back where there is no damage', view().rows.every((r) => r.give && !r.take && r.points === 0 && r.chip === 'No damage'));

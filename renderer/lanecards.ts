@@ -795,7 +795,7 @@ const LaneCards = (() => {
           typeof Dialog === 'undefined' ||
             Dialog.confirm(
               `${car.driverName || 'The car on lane ' + (lane! + 1)} is out of the race with the laps so far, listed as DNF (about ${laps} lap${laps === 1 ? '' : 's'}). The race no longer waits for this car.`,
-              { title: `Retire lane ${lane! + 1}?`, ok: 'Retire car', cancel: 'Keep it racing', danger: true }
+              { title: `Retire car ${lane! + 1}?`, ok: 'Retire car', cancel: 'Keep it racing', danger: true }
             )
         ).then(yes => {
           if (yes) send.retire!(lane);

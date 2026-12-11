@@ -283,7 +283,7 @@ function renderChartForm(box: HTMLElement) {
             ? 'Each bar is the latest eligible value. Average and median use the chosen calculation window.'
             : 'Drivers align by completed lap number, not by arrival time.';
     q('words').textContent =
-      `Compare ${ed.draft.drivers === 'one' ? 'lane ' + (Number(ed.draft.lane) + 1) : ed.draft.drivers === 'selected' ? 'selected lanes' : 'all active lanes'} using ${extra ? ChartWidgets.STYLES.find(x => x[0] === style)![1].toLowerCase() : ChartWidgets.METRICS.find(x => x[0] === ed.draft.metric)![1].toLowerCase()}. ${ed.draft.pits ? 'Include' : 'Exclude'} pit laps. Invalid laps never count. This display does not change any race calculations.`;
+      `Compare ${ed.draft.drivers === 'one' ? 'car ' + (Number(ed.draft.lane) + 1) : ed.draft.drivers === 'selected' ? 'selected cars' : 'all active cars'} using ${extra ? ChartWidgets.STYLES.find(x => x[0] === style)![1].toLowerCase() : ChartWidgets.METRICS.find(x => x[0] === ed.draft.metric)![1].toLowerCase()}. ${ed.draft.pits ? 'Include' : 'Exclude'} pit laps. Invalid laps never count. This display does not change any race calculations.`;
     if (style === 'position')
       q('words').textContent =
         'Compare recorded crossing order on the race clock. Every counted crossing contributes to progress, including laps excluded from best-lap records. This is not the penalty-adjusted result.';

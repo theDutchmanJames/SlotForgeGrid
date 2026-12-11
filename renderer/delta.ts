@@ -232,7 +232,7 @@ const DeltaLib = (function (root: any) {
           : lanes[(lanes.indexOf(car.lane) + 1) % lanes.length]; // (no lane chosen: the next one, and the last lane with the first)
       other = S.carByLane(own);
       if (!other) return { why: 'nolane' };
-      who = `lane ${other.lane + 1}`;
+      who = `car ${other.lane + 1}`;
     } else if (mode === 'leader') {
       const first = S.standings()[0];
       other = first && first.car;

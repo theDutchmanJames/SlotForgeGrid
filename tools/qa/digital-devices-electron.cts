@@ -45,6 +45,37 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         assert.equal(await run(`return Hardware.timingChosen(state.settings);`), id, id + ': in use');
         const chip = await run(`return HomeStats.timing(Devices.chipContext(state.settings));`);
         assert.equal(chip.state, 'on', id + ': the status chip is green');
+        // a race of four cars with the device: the laps come from the virtual device, with the time it measured
+        await run(`
+          if (!window.qaTrack) {
+            window.qaTrack = await api.add('tracks', { name: 'Digital QA', lanes: 2, cars: 4, length: 12 });
+            window.qaDrivers = [];
+            for (const n of ['Alex', 'Sam', 'Kim', 'Lee']) {
+              qaDrivers.push(await api.add('drivers', { name: n }));
+            }
+          }
+          if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
+          state.race = { setup: { name: 'QA ${id}', sessionType: 'race', laps: 50, endRule: 'all', firstLap: 'count', lightsMin: 0, lightsMax: 0, layout: '' },
+            track: qaTrack, rows: qaDrivers.map(d => ({ driverId: d.id, carId: '' })) };
+          state.tab = 'race';
+          await render();
+          live.actions.start();`);
+        let laps = 0;
+        for (let t = 0; t < 60 && laps < 4; t++) {
+          await wait(500);
+          laps = await run(`return live.engine().cars.reduce((n, c) => n + c.laps.length, 0);`);
+        }
+        await shot(id + '-race');
+        const phase = await run(`return live.phase;`);
+        assert(laps >= 4, id + ': laps arrived in the race (' + laps + ' laps, phase ' + phase + ')');
+        assert(await run(`return live.engine().cars.some(c => c.laps.some(ms => ms > 1000 && ms < 30000));`), id + ': the lap times are believable');
+        // the race ends as a race does: stopped, reviewed and saved (so it is not open any more)
+        await run(`live.actions.stop(true);`);
+        for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
+        await run(`live.actions.finalize();`);
+        for (let i = 0; i < 100 && (await run(`return !!live && live.alive && ['review','running','paused'].includes(live.phase);`)); i++) await wait(50);
+        await wait(500);
+        await run(`if (live && live.leave) { live.leave(); live.alive = false; } state.race = null; state.tab = 'settings'; state.settingsSub = 'hardware'; state.hwSub = '${id}'; await render();`);
         await run(`await Devices.get('${id}').close();`);
         await wait(800);
         assert(!(await run(`return Devices.get('${id}').connected();`)), id + ': disconnected');

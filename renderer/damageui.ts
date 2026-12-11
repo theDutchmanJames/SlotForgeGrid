@@ -25,8 +25,8 @@ const DamagePanel = (() => {
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-dm="who"></td><td class="num" data-dm="points"></td><td><span class="dmchip dm-ok" data-dm="chip"></span></td><td class="muted" data-dm="note"></td>
         <td class="actions">${inc.map((x: { name: string; points: number }, _k: number) => `<button class="btn" type="button" data-dm="give" data-n="${x.points}" aria-label="${esc(x.name)}, ${x.points} damage points on lane ${l + 1}">${esc(x.name)} +${x.points}</button>`).join(' ')}
-          ${inc.length ? '' : `<button class="btn" type="button" data-dm="give" data-n="1" aria-label="One damage point on lane ${l + 1}">+1</button>`}
-          <button class="btn" type="button" data-dm="take" data-n="-1" aria-label="Take back one damage point on lane ${l + 1}">−1</button></td></tr>`
+          ${inc.length ? '' : `<button class="btn" type="button" data-dm="give" data-n="1" aria-label="One damage point on car ${l + 1}">+1</button>`}
+          <button class="btn" type="button" data-dm="take" data-n="-1" aria-label="Take back one damage point on car ${l + 1}">−1</button></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`);
@@ -102,9 +102,9 @@ const FailurePanel = (() => {
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-fl="who"></td><td><span class="dmchip dm-ok" data-fl="chip"></span></td><td class="muted" data-fl="note"></td>
-        <td class="actions"><select data-fl="pick" aria-label="The failure to give on lane ${l + 1}"><option value="-1">At random</option>${list.map((f: { k: number; name: string; chance: number }) => `<option value="${f.k}">${esc(f.name)} (${esc(f.chance)}%)</option>`).join('')}</select>
-          <button class="btn" type="button" data-fl="give" aria-label="Give the car on lane ${l + 1} the failure that is chosen">Give</button></td>
-        <td class="actions"><button class="btn" type="button" data-fl="clear" aria-label="Clear the failure of the car on lane ${l + 1}">Clear</button></td></tr>`
+        <td class="actions"><select data-fl="pick" aria-label="The failure to give car ${l + 1}"><option value="-1">At random</option>${list.map((f: { k: number; name: string; chance: number }) => `<option value="${f.k}">${esc(f.name)} (${esc(f.chance)}%)</option>`).join('')}</select>
+          <button class="btn" type="button" data-fl="give" aria-label="Give car ${l + 1} the failure that is chosen">Give</button></td>
+        <td class="actions"><button class="btn" type="button" data-fl="clear" aria-label="Clear the failure of car ${l + 1}">Clear</button></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`);

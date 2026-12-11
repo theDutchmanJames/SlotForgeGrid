@@ -21,8 +21,8 @@ const EndurancePanel = (() => {
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-en="team"></td><td><span data-en="driver"></span> <span class="muted" data-en="stint"></span></td>
         <td><span class="enchip en-ok" data-en="chip"></span> <span class="muted" data-en="why"></span></td>
-        <td><select data-en="next" aria-label="Next driver for lane ${l + 1}" hidden></select><span data-en="nextname"></span></td>
-        <td><button class="btn" type="button" data-en="swap" aria-label="Swap done on lane ${l + 1}">Swap done</button></td></tr>
+        <td><select data-en="next" aria-label="Next driver for car ${l + 1}" hidden></select><span data-en="nextname"></span></td>
+        <td><button class="btn" type="button" data-en="swap" aria-label="Swap done on car ${l + 1}">Swap done</button></td></tr>
         <tr data-lane2="${l}"><td></td><td colspan="5" class="muted" data-en="totals"></td></tr>`
         )
         .join('')}</tbody></table></div>`;

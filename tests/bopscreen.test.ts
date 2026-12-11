@@ -193,7 +193,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   store.racesetups = [setupOn];
   await openRace(setupOn, store.tracks[0], rows(1, 2)); await wait(50);
   say('a race with Balance of Power on, a fuel system and a race gets it from the settings of the page', eng().bop && eng().bop.mode === 'manual' && eng().bop.percent === 25 && eng().bop.tank === true && eng().bop.use === true && !eng().bop.laneFactors && eng().fuel.on === true);
-  say('...and its lane controls are on the page, with a row for each lane', !!run('live.bopPanel') && E('boppanel').hidden === false && /Balance of Power/.test(E('boppanel').innerHTML) && E('boppanel').innerHTML.includes('data-lane="0"') && E('boppanel').innerHTML.includes('data-lane="1"') && E('boppanel').innerHTML.includes('aria-label="Hinder lane 1"'));
+  say('...and its lane controls are on the page, with a row for each lane', !!run('live.bopPanel') && E('boppanel').hidden === false && /Balance of Power/.test(E('boppanel').innerHTML) && E('boppanel').innerHTML.includes('data-lane="0"') && E('boppanel').innerHTML.includes('data-lane="1"') && E('boppanel').innerHTML.includes('aria-label="Hinder car 1"'));
   { const off = { ...setupOn, bop: 'off' }; await openRace(off, store.tracks[0], rows(1, 2)); await wait(30);
     say('a race setup with Balance of Power off has none: no settings in the engine, no controls', eng().bop === null && !run('live.bopPanel'));
     const nofuel = { ...setupOn, fuelRules: '' }; await openRace(nofuel, store.tracks[0], rows(1, 2)); await wait(30);
@@ -251,7 +251,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
     run("globalThis.__bp = []; (function (b) { BopPanel.build = function (box, o) { const p = b(box, o), rec = { lanes: o.lanes, n: 0 }; globalThis.__bp.push(rec); return { update() { rec.n++; return p.update(); } }; }; })(BopPanel.build)");
     const host = document.createElement('div'); await run<(host: unknown, o: object) => Promise<void>>('LiveView.mount')(host, {}); await wait(50); run<(page: string) => void>('LiveView.go')('director'); await wait(80);
     const html = E('lv-body').innerHTML, bop = E('dir-bop').innerHTML;
-    say('the Race Director page has the Balance of Power controls in a folder of their own, with the buttons of each lane', html.includes('id="dir-bop"') && bop.includes('Balance of Power') && bop.includes('data-lane="0"') && bop.includes('aria-label="Off lane 2"') && bop.includes('aria-label="Accept lane 1"'));
+    say('the Race Director page has the Balance of Power controls in a folder of their own, with the buttons of each lane', html.includes('id="dir-bop"') && bop.includes('Balance of Power') && bop.includes('data-lane="0"') && bop.includes('aria-label="Off car 2"') && bop.includes('aria-label="Accept car 1"'));
     const before = cmds.length, press = (lane: number, how: string) => E('dir-bop').onclick({ target: { closest: () => ({ disabled: false, dataset: { bop: how }, blur() {}, closest: () => ({ dataset: { lane: String(lane) } }) }) } });
     press(1, 'hinder'); await wait(60);
     say('a press there is sent to the race window as a command with the lane and the button, and the race window carries it out', cmds.length === before + 1 && same_(cmds.at(-1), { type: 'bop', lane: 1, how: 'hinder' }) && car(1).bop === -25);

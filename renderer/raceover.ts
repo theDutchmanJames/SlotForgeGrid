@@ -205,7 +205,7 @@ const RaceOverLib = (function (root: any) {
     const second = f.rows[1];
     return [
       w.car && esc(w.car),
-      Number.isInteger(w.lane) ? 'lane ' + (w.lane + 1) : '',
+      Number.isInteger(w.lane) ? 'car ' + (w.lane + 1) : '',
       w.laps !== undefined ? `${esc(plural(w.laps, 'lap', 'laps'))} in <b>${esc(t(w.total))}</b>` : '',
       second && second.gap ? `<b>${esc(second.gap.replace(/^\+/, ''))}</b> ahead of ${esc(second.name)}` : ''
     ]
@@ -508,7 +508,7 @@ const RaceOverLib = (function (root: any) {
       wc = colorOf(o, w.lane);
     const pts = (r: { points?: number }) =>
       o.byPoints && Number.isFinite(r.points) ? `<span class="ro-plus">+${esc(num(r.points))}</span>` : '';
-    return `<div class="ro-wb"><div class="w"${wc ? ` style="--c:${esc(wc)}"` : ''}>${pictureOf(w, w.lane) ? `<img src="${esc(pictureOf(w, w.lane))}" alt="">` : '<span></span>'}<div><b>${esc(w.name)}</b><small>${esc([w.car, Number.isInteger(w.lane) ? 'lane ' + (w.lane + 1) : '', w.laps !== undefined ? plural(w.laps, 'lap', 'laps') : ''].filter(Boolean).join(' · '))}</small></div>${pts(w)}</div>${rows
+    return `<div class="ro-wb"><div class="w"${wc ? ` style="--c:${esc(wc)}"` : ''}>${pictureOf(w, w.lane) ? `<img src="${esc(pictureOf(w, w.lane))}" alt="">` : '<span></span>'}<div><b>${esc(w.name)}</b><small>${esc([w.car, Number.isInteger(w.lane) ? 'car ' + (w.lane + 1) : '', w.laps !== undefined ? plural(w.laps, 'lap', 'laps') : ''].filter(Boolean).join(' · '))}</small></div>${pts(w)}</div>${rows
       .slice(1)
       .map((r: { pos: number; name: string; lane: number | null; gap?: string; points?: number }) => {
         const c = colorOf(o, r.lane);

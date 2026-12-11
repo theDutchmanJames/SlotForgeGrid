@@ -1439,8 +1439,8 @@ async function renderLayoutList(box: any) {
     ) +
     card(
       'builtin:default4',
-      'Default layout, four lanes',
-      'Used when a race setup has none, on a track of three or four lanes',
+      'Default layout, up to four cars',
+      'Used when a race setup has none, for three or four cars',
       '16:9',
       Widgets.laneLayout(4).widgets.length,
       '<button class="btn" data-copylanes="4">Copy to edit</button>',

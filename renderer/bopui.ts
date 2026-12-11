@@ -384,7 +384,7 @@ const BopPanel = (() => {
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-bop="who"></td><td><span class="bopchip" data-bop="now">BoP off</span> <span class="muted" data-bop="held"></span></td><td data-bop="to"></td>
-        <td><div class="tkbtns">${BUTTONS.map(b => `<button class="btn" type="button" data-bop="${b}" aria-label="${b[0].toUpperCase() + b.slice(1)} lane ${l + 1}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div></td></tr>`
+        <td><div class="tkbtns">${BUTTONS.map(b => `<button class="btn" type="button" data-bop="${b}" aria-label="${b[0].toUpperCase() + b.slice(1)} car ${l + 1}">${b[0].toUpperCase() + b.slice(1)}</button>`).join('')}</div></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`);

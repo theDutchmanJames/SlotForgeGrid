@@ -146,7 +146,7 @@ test('the order as a timing tower: places in podium colours, the lane stripe, la
   assert.equal((html.match(/class="rc-tr"/g) || []).length, 2);
   assert.match(html, /rc-p p1" role="cell">1</);
   assert.match(html, /<span class="rc-strp" aria-hidden="true"><\/span>/);
-  assert.match(html, /<b>Anna<\/b><small>lane 1 · NSR<\/small>/);
+  assert.match(html, /<b>Anna<\/b><small>car 1 · NSR<\/small>/);
   assert.match(html, /<span class="rc-chip call">Call<\/span>/);
   assert.match(html, /<span class="rc-chip pit">Pit<\/span>/);
   assert.match(html, /rc-v fl" role="cell">5\.060<small>best/);
