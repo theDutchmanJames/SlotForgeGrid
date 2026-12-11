@@ -393,8 +393,8 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
     ev = [e.addTime(0, 90000), a.observe(e, { phase: 'ready', now: 30400 })][1]; ok('...nor between heats', ev.length === 0);
     e.nullify(0); e.restorePoints(0); ev = a.observe(e, { phase: 'review', now: 30500 }); ok('points taken off or given back in the review are still not announced', ev.length === 0);
   }
-  // safety: a lane's call, no lap for a while, the Trackmate
-  { const mks = (o = {}) => { const e = mk2({ laps: 50 }, two), a = A.create({ lapLimit: 50, noLapSeconds: 20, ...o }); e.start(0); run(e, a, 0, { trackmate: true }); return [e, a]; };
+  // safety: a lane's call, no lap for a while
+  { const mks = (o = {}) => { const e = mk2({ laps: 50 }, two), a = A.create({ lapLimit: 50, noLapSeconds: 20, ...o }); e.start(0); run(e, a, 0); return [e, a]; };
     let [e, a] = mks(); e.call(1, 500); let ev = run(e, a, 500);
     ok('a call from a lane: the driver and the lane (after the yellow flag)', namesAll(ev) === 'yellowflag,lanecall' && ev[1].vars.driver === 'Sam' && ev[1].vars.lane === 2);
     e.call(1, 600); ok('...once per call', of(run(e, a, 600), 'lanecall').length === 0);
@@ -417,17 +417,6 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
     [e, a] = mks({ noLapSeconds: 0 }); ev = run(e, a, 99000); ok('...0 seconds means never', of(ev, 'nolap').length === 0);
     [e, a] = mks({ noLapSeconds: 9999 }); ev = run(e, a, 590000); ok('...at most 600 seconds', of(ev, 'nolap').length === 0 && of(run(e, a, 600000), 'nolap').length === 2);
     [e, a] = mks(); ev = a.observe(e, { phase: 'running' }); ok('...and without a clock nothing', of(ev, 'nolap').length === 0);
-    // Trackmate
-    { const e9 = mk2({ laps: 50 }, two), a9 = A.create({ lapLimit: 50 }); e9.start(0);
-      ok('the first look at the connection says nothing, whichever way it is', run(e9, a9, 0, { trackmate: true }).length === 0 && A.create({}).observe(e9, { phase: 'running', now: 0, trackmate: false }).length === 0); }
-    [e, a] = mks(); ev = run(e, a, 100, { trackmate: false }); ok('the Trackmate connection lost during a race', namesAll(ev) === 'trackmatelost');
-    ok('...said once', run(e, a, 200, { trackmate: false }).length === 0); ev = run(e, a, 300, { trackmate: true }); ok('...and when it is back', namesAll(ev) === 'trackmateback');
-    ok('...and not again', run(e, a, 400, { trackmate: true }).length === 0);
-    [e, a] = mks(); ev = a.observe(e, { phase: 'ready', trackmate: false }); ev = ev.concat(a.observe(e, { phase: 'ready', trackmate: true })); ok('before the start nothing is said about the connection (it is normal to connect then)', ev.length === 0);
-    ev = a.observe(e, { phase: 'ready', trackmate: false }); a.observe(e, { phase: 'running', now: 1, trackmate: false }); ev = a.observe(e, { phase: 'running', now: 2, trackmate: true });
-    ok('...but the state is remembered: a connection lost before the start and found again during the race is said', namesAll(ev) === 'trackmateback');
-    [e, a] = mks(); ev = run(e, a, 100, {}); ok('without any Trackmate information nothing is said', ev.length === 0);
-    [e, a] = mks(); ev = a.observe(e, { phase: 'paused', now: 100, trackmate: false }); ok('...it is said while the race is paused too', namesAll(ev) === 'trackmatelost');
   }
   // the words every call about a driver has
   { const P = penaltyConfig({ timeRule: 'every', everyPoints: 5, everySeconds: 5, dqPoints: 9, types: [] }), F = fuelConfig({ pitHold: 0 }, { tank: 10, perLap: 3, rate: 5, empty: 'retire' });
@@ -445,9 +434,9 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
   }
   // the lists of the calls
   { const n = A.CALLS.filter((c: SF.AnnouncerTestCall)=>!c.added).length, groups = [...new Set(A.CALLS.filter((c: SF.AnnouncerTestCall)=>!c.added).map((c: SF.AnnouncerTestCall) => c.group))];
-    ok('92 calls in 17 folders (1.59.0: the call Yellow flag soon in the Flags folder; 1.44.0: the Car Failures folder after Damage; 1.42.0: the Tyre wear folder after Weather; 1.10.0: the Damage folder after Endurance; 1.3.0: Balance of Power after Pit and fuel; 1.4.0: Weather after Balance of Power; 1.5.0: the conditions call; 1.7.0: the line-up; 1.9.0: the Endurance folder after Balance of Power), the Safety folder after the flags', n === 92 && groups.join() === 'Start,Positions,Race progress,Gaps and battles,Laps and records,Pit and fuel,Balance of Power,Endurance,Damage,Car Failures,Weather,Tyre wear,Penalties,Flags,Safety,Finish,Time tokens');
-    const set = Sound.defaultSet('x'), fresh = ['firstlap', 'nearrecord', 'fuelhalf', 'refuelled', 'penaltyserved', 'penaltyforgiven', 'penaltytime', 'lanecall', 'nolap', 'trackmatelost', 'trackmateback', 'tokenadded', 'tokenfree'];
-    ok('the 13 new calls exist, have sentences, and are off in a new audio set', fresh.every(id => A.CALLS.some((c: SF.AnnouncerTestCall) => c.id === id) && set.calls[id].on === false && set.calls[id].lines.length > 0));
+    ok('90 calls in 17 folders (SlotForge Digital: without the Trackmate lost and back; 1.59.0: the call Yellow flag soon in the Flags folder; 1.44.0: the Car Failures folder after Damage; 1.42.0: the Tyre wear folder after Weather; 1.10.0: the Damage folder after Endurance; 1.3.0: Balance of Power after Pit and fuel; 1.4.0: Weather after Balance of Power; 1.5.0: the conditions call; 1.7.0: the line-up; 1.9.0: the Endurance folder after Balance of Power), the Safety folder after the flags', n === 90 && groups.join() === 'Start,Positions,Race progress,Gaps and battles,Laps and records,Pit and fuel,Balance of Power,Endurance,Damage,Car Failures,Weather,Tyre wear,Penalties,Flags,Safety,Finish,Time tokens');
+    const set = Sound.defaultSet('x'), fresh = ['firstlap', 'nearrecord', 'fuelhalf', 'refuelled', 'penaltyserved', 'penaltyforgiven', 'penaltytime', 'lanecall', 'nolap', 'tokenadded', 'tokenfree'];
+    ok('the 11 new calls exist, have sentences, and are off in a new audio set', fresh.every(id => A.CALLS.some((c: SF.AnnouncerTestCall) => c.id === id) && set.calls[id].on === false && set.calls[id].lines.length > 0));
     const old = { calls: { winner: { on: true, lines: [{ text: 'x', file: '' }] } } };
     ok('...a set from before stays quiet for them', fresh.every(id => Sound.choose(old, id, {}, () => 0) === null));
     ok('...a set that has one on says it, with the words filled in', Sound.say && Sound.choose({ calls: { nolap: { on: true, lines: [{ text: 'No lap from {driver} for {seconds} seconds', file: '' }] } } }, 'nolap', { driver: 'Sam', seconds: 20 }, () => 0).text === 'No lap from Sam for 20 seconds');

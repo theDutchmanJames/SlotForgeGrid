@@ -626,12 +626,7 @@ module.exports = {
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
       { id: 'screens', title: 'Screen and sound', note: 'Timing Page layouts and the Audio Set' },
-      { id: 'trackmate', title: 'Timing hardware', note: 'Track power at the start; Track Call is set in Start and flags' },
-      {
-        id: 'box',
-        title: 'Arduino Nano',
-        note: 'Pit stops, lane power, beeps and lane lights, when an Arduino running the SlotForge sketch is connected'
-      }
+      { id: 'trackmate', title: 'Timing hardware', note: 'Track power at the start; Track Call is set in Start and flags' }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
     // timing hardware and the SlotForge box). ask: what the section answers, shown while it is open; icon: the picture on its row; open: open when the form opens;
@@ -689,10 +684,10 @@ module.exports = {
       {
         id: 'advanced',
         title: 'Timing hardware',
-        ask: 'Track power and the Arduino Nano.',
+        ask: 'Track power at the start.',
         icon: 'sliders',
         optional: true,
-        groups: ['trackmate', 'box']
+        groups: ['trackmate']
       }
     ],
     // showIf: the field is shown when ANY listed condition matches (each condition: all its keys match).
@@ -1948,64 +1943,6 @@ module.exports = {
         type: 'trackcallsummary',
         transient: true,
         hint: 'Set its behaviour in Race Settings. The same setting is used by Trackmate, Parallel Port and the Arduino Nano.'
-      },
-      // the Arduino Nano: read by renderer/arduinorace.js. The track power at the start and the call buttons are the Trackmate choices above (they serve both).
-      {
-        key: 'boxPit',
-        group: 'box',
-        label: 'A pit stop starts when',
-        type: 'select',
-        default: 'both',
-        options: [
-          ['both', 'The pit sensor sees the car, or the Pit button is pressed'],
-          ['sensor', 'The pit sensor sees the car (the button does nothing)'],
-          ['button', 'The Pit button is pressed (the sensor does nothing)']
-        ],
-        hint: 'The pit sensor of a lane is set up on the Arduino page (Timing Hardware).',
-        showIf: RACING
-      },
-      {
-        key: 'boxLanePower',
-        group: 'box',
-        label: 'Lane power',
-        type: 'select',
-        default: 'retired',
-        options: [
-          ['retired', 'The power of a lane is cut when its car retires or is disqualified'],
-          ['off', 'Never: the lanes keep their power']
-        ],
-        hint: 'Needs the lane power relays on the Nano (Arduino Nano page).',
-        showIf: RACING
-      },
-      {
-        key: 'boxBeeps',
-        group: 'box',
-        label: 'The Nano beeps the countdown and GO',
-        ui: 'switch',
-        on: 'yes',
-        type: 'select',
-        default: 'yes',
-        options: [
-          ['yes', 'Yes'],
-          ['no', 'No']
-        ],
-        hint: 'A short beep for every light and a long one at GO. Off: silent.',
-        showIf: RACING
-      },
-      {
-        key: 'boxLaneLights',
-        group: 'box',
-        label: 'The status pixel of each lane shows the lane colour',
-        ui: 'switch',
-        on: 'yes',
-        type: 'select',
-        default: 'no',
-        options: [
-          ['no', 'No'],
-          ['yes', 'Yes']
-        ],
-        hint: 'Needs "A status pixel per lane" on the Arduino page.',
-        showIf: RACING
       }
     ]
   },

@@ -60,16 +60,6 @@ declare namespace SF {
     padSeconds?: number[];
     // the timing hardware
     timingHw?: string;
-    tmAuto?: boolean;
-    tmDeb?: number;
-    tmLanes?: number;
-    tmLaneMap?: number[];
-    tmNC?: boolean;
-    tmRelayNC?: boolean;
-    abAuto?: boolean;
-    abVirtual?: boolean;
-    abLaneMap?: number[];
-    abPitMap?: number[];
     dsType?: string;
     /** the DS interface that was connected last (dsui.ts), so it connects by itself */
     dsDevice?: { vid: number; pid?: number };

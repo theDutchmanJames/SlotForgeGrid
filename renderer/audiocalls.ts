@@ -274,8 +274,6 @@ const AudioCallsLib = (function (root: any) {
     greenflag: 'Green flag',
     lanecall: 'Driver track call',
     nolap: 'No lap detected',
-    trackmatelost: 'Trackmate disconnected',
-    trackmateback: 'Trackmate reconnected',
     finished: 'Session finished',
     podium: 'Provisional podium',
     winner: 'Provisional winner',

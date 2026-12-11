@@ -365,15 +365,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'helpview.js',
   'help.js',
   'hardware.js',
-  'trackmate.js',
-  'tmmonitor.js',
-  'hardwareui.js',
-  'zipfile.js',
-  'arduinosketch.js',
-  'arduinobox.js',
-  'arduinosim.js',
-  'arduinorace.js',
-  'arduinoui.js',
+  'hardwarepage.js',
   'dsprotocol.js',
   'dstiming.js',
   'dsui.js',
@@ -4239,7 +4231,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         html().includes('<strong>Laps and records</strong>') &&
         html().includes('<strong>Flags</strong> <span class="muted">6 of 6 calls on</span>') &&
         html().includes('<strong>Time tokens</strong> <span class="muted">2 of 4 calls on</span>') &&
-        html().includes('<strong>Safety</strong> <span class="muted">0 of 4 calls on</span>') &&
+        html().includes('<strong>Safety</strong> <span class="muted">0 of 2 calls on</span>') &&
         html().includes('<strong>Laps and records</strong> <span class="muted">3 of 5 calls on</span>') &&
         html().includes('<strong>Pit and fuel</strong> <span class="muted">4 of 6 calls on</span>') &&
         html().includes('<strong>Penalties</strong> <span class="muted">3 of 6 calls on</span>')
@@ -4253,7 +4245,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
       (html().match(/class="audcall"/g) || []).length === run('Announcer.CALLS.length') &&
-        run('Announcer.CALLS.length') === 134 &&
+        run('Announcer.CALLS.length') === 132 &&
         html().indexOf('<details class="audgroup"') < html().indexOf('class="audcall"')
     );
     await E('setupbox').onclick({ target: { closest: () => ({ dataset: { openall: '1' } }) } });
@@ -4482,16 +4474,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'penaltytime',
       'lanecall',
       'nolap',
-      'trackmatelost',
-      'trackmateback',
       'tokenadded',
       'tokenfree'
     ];
     say(
-      'a new Safety folder comes after Flags and before Finish, with the call from a lane, no lap for a while, and the Trackmate lost and back',
+      'a new Safety folder comes after Flags and before Finish, with the call from a lane and no lap for a while',
       grp('Flags') < grp('Safety') &&
         grp('Safety') < grp('Finish') &&
-        ['lanecall', 'nolap', 'trackmatelost', 'trackmateback'].every(
+        ['lanecall', 'nolap'].every(
           id => at(`data-on="${id}"`) > grp('Safety') && at(`data-on="${id}"`) < grp('Finish')
         )
     );
@@ -4510,7 +4500,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       ] as [string, string, string | null][]).every(([id, from, to]) => at(`data-on="${id}"`) > grp(from) && (!to || at(`data-on="${id}"`) < grp(to)))
     );
     say(
-      'all 13 new calls are off in a new set',
+      'all 11 new calls are off in a new set',
       fresh.every(id => at(`data-on="${id}"`) > 0 && !checked(id))
     );
     say(
@@ -4520,7 +4510,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         at('id="au-nearrecord"') > at('data-on="nearrecord"') &&
         at('id="au-nearrecord"') < at('data-on="fuelhalf"') &&
         at('id="au-nolap"') > at('data-on="nolap"') &&
-        at('id="au-nolap"') < at('data-on="trackmatelost"')
+        at('id="au-nolap"') < grp('Finish')
     );
     say(
       '...the variables of the new calls are listed under them',
@@ -4717,7 +4707,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     };
     say(
       'every call except the start countdown and the finish has a "not again within" box (empty to begin with), and the calls about a driver choose whom it counts for',
-      ['newleader', 'yellowflag', 'tokenwarning', 'lapstogo', 'trackmatelost'].every(id =>
+      ['newleader', 'yellowflag', 'tokenwarning', 'lapstogo', 'nolap'].every(id =>
         within(id, `data-cool="${id}" min="1" max="3600" step="1" value=""`)
       ) &&
         ['newleader', 'tokenwarning'].every(id =>
@@ -4814,7 +4804,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         [...fold().matchAll(/<details class="ambsection" data-section="([^"]*)"/g)].map(m => m[1]).join('|') ===
           'On the track|Pit lane|The start|Flags|Race moments|The crowd|Trouble|Driver swaps and time tokens|Background sounds|Weather' &&
         run('Announcer.AMBIENT.every(d => document.getElementById("setupbox").innerHTML.includes(\'data-on="\' + d.id + \'" checked\'))') &&
-        (h().match(/class="audcall"/g) || []).length === 134
+        (h().match(/class="audcall"/g) || []).length === 132
     );
     say('...the header counts the sounds that have a file (none in a new set)', fold().includes('0 of 39 sounds have a file'));
     say(
@@ -5148,7 +5138,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 134 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 132 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
@@ -6610,7 +6600,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 108
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 104
     ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6760,13 +6750,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     click({ pick: 'resultByTime', val: 'points' });
     click({ pick: 'countBy', val: 'best' });
     click({ pick: 'finals', val: 'ab' });
-    click({ pick: 'boxBeeps', on: 'yes', off: 'no' });
     await g('frm').onsubmit({ preventDefault() {} });
     await new Promise(r => setTimeout(r, 20));
     {
       const sv = (calls.find(c => c[0] === 'add' && c[1] === 'racesetups') || [])[2] || {};
       say(
-        'saving stores the same settings as before: an endurance race of heats, heats by time, the result by points, the best heats, an A and B final, no beeps',
+        'saving stores the same settings as before: an endurance race of heats, heats by time, the result by points, the best heats, an A and B final',
         sv.sessionType === 'endurance' &&
           sv.enduranceBy === 'heats' &&
           sv.heatBy === 'time' &&
@@ -6774,7 +6763,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           sv.resultByTime === 'points' &&
           sv.countBy === 'best' &&
           sv.finals === 'ab' &&
-          sv.boxBeeps === 'no' &&
           sv.name === 'Both' &&
           sv.track === 't1'
       );
@@ -6857,7 +6845,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'f-enduranceBy',
       'f-countBy',
       'f-finals',
-      'f-boxBeeps',
       'f-err',
       'err',
       'fu-race',
@@ -6887,10 +6874,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'the Race Setup form has its settings in 13 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
-        sch.groups.length === 14 &&
+        sch.groups.length === 13 &&
         sch.rail.map(r => r.id).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
         sch.rail.flatMap(r => r.groups).join() ===
-          'session,length,rounds,heats,scoring,lights,start,call,endurance,rules,screens,service,trackmate,box'
+          'session,length,rounds,heats,scoring,lights,start,call,endurance,rules,screens,service,trackmate'
     );
     say(
       'Start and flags owns the lights, the start and Track Calls, Pits and service the pit sensing; systems and service retain separate sections',
@@ -6909,7 +6896,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 108 &&
+        sch.fields.length === 104 &&
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -6923,7 +6910,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'each section has a header with its title and a line that says what it answers, and the parts of Advanced have their own title and line (1.71.0)',
       sch.rail.every(r => f.includes('<strong>' + run<(s: string) => string>('esc')(r.title) + '</strong>') && f.includes(run<(s: string) => string>('esc')(r.ask))) &&
-        ['trackmate', 'box'].every(id => {
+        ['trackmate'].every(id => {
           const g = sch.groups.find(x => x.id === id)!;
           return f.includes('<h4 class="rssubt">' + g.title + '</h4>') && f.includes(g.note);
         }) &&
@@ -12260,25 +12247,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'a Time Token Session asks for a name, track, layouts, audio set and the Trackmate settings, and nothing about lights, laps, fuel or penalties',
       tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,startPower,trackCallSummary'
     );
-    {
-      const b = F.filter((f) => f.group === 'box') as DPickField[]; // 1.37.0: the SlotForge box folder
-      say(
-        '1.37.0: the SlotForge box folder has four settings with their defaults (what starts a pit stop, the lane power of a retired car, the beeps, the lane lights)',
-        b.map((f) => f.key + '=' + f.default).join() === 'boxPit=both,boxLanePower=retired,boxBeeps=yes,boxLaneLights=no' &&
-          b.every((f) => f.type === 'select' && f.options.length >= 2 && f.options.some((o) => o[0] === f.default))
-      );
-      say(
-        '...they are asked in every racing session (practice, qualifying, race, a race limited by a time, heats, endurance) and not in a Time Token Session',
-        [
-          shown('practice'),
-          shown('qualifying'),
-          shown('race'),
-          shown('race', { raceBy: 'time' }),
-          shown('heats'),
-          shown('endurance')
-        ].every(l => b.every((f) => l.includes(f.key))) && b.every((f) => !tok.includes(f.key))
-      );
-    }
     say(
       '...a race still asks for all of them',
       [
@@ -12582,9 +12550,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       hh.includes('class="hm-band"') && /<h2>Welcome to SlotForge Digital/.test(hh) && /class="hm-sub">[^<]* · Living room</.test(hh)
     );
     say(
-      '...the chips (in the drop-down of the status lights): Trackmate, the network, the audio set of the setup and the counts of the database',
+      '...the chips (in the drop-down of the status lights): the timing hardware, the network, the audio set of the setup and the counts of the database',
       !hh.includes('id="hm-chips"') &&
-        status().includes(item('bad', 'Trackmate not connected')) &&
+        status().includes(item('bad', 'No timing hardware chosen')) &&
         status().includes(item('off', 'Not shared on the network')) &&
         status().includes('<span>Audio set<small>Announcer</small>') &&
         status().includes('3 drivers · 2 slotcars · 2 tracks')
@@ -12759,16 +12727,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       first === 1 && fetched === 1 && (await home(), (fetched as number) === 2) // (as number: the call in between counts again)
     );
     api.list = realList;
-    // the Trackmate chip follows the connection, while Home is open
+    // 1.39.0: the chip is the timing hardware that was CHOSEN (App Settings, Timing Hardware). (SlotForge Digital: nothing is chosen until a digital
+    // system link exists; a choice of retired analogue hardware counts as none)
     await home();
-    run('Trackmate.link.setConnected(true)');
-    say(
-      'the Trackmate line lights up when the Trackmate is connected, and goes red when it is not',
-      status().includes(item('ok', 'Trackmate connected')) &&
-        (run('Trackmate.link.setConnected(false)'), status().includes(item('bad', 'Trackmate not connected')))
-    );
-    // 1.39.0: the chip is the timing hardware that was CHOSEN (App Settings, Timing Hardware): green when connected, red when chosen and not connected, dim when none is chosen
-    // (the first line of the Timing part of the drop-down: its colour and its words)
     const timingLine = () => {
       const m = /data-sec="timing"[\s\S]*?<li class="(\w+)"><i[^>]*>[^<]*<\/i><span>([^<]*)/.exec(status());
       return m ? m[1] + '|' + m[2] : '';
@@ -12781,51 +12742,16 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       return timingLine();
     };
     say(
-      '1.39.0: the Trackmate chosen (also when nothing was chosen yet): red and "not connected" until it is connected',
-      (await chipAfter({ timingHw: 'trackmate' })) === 'bad|Trackmate not connected' &&
-        (await chipAfter({ timingHw: null })) === 'bad|Trackmate not connected'
-    );
-    run('Trackmate.link.setConnected(true)');
-    say(
-      '...green when it is connected, and it follows the connection while Home is open',
-      status().includes(item('ok', 'Trackmate connected')) &&
-        (run('Trackmate.link.setConnected(false)'), status().includes(item('bad', 'Trackmate not connected')))
+      'none chosen, or nothing chosen yet: "No timing hardware chosen", red (2.4.0, the product owner: then nothing counts laps)',
+      (await chipAfter({ timingHw: 'none' })) === 'bad|No timing hardware chosen' &&
+        (await chipAfter({ timingHw: null })) === 'bad|No timing hardware chosen'
     );
     say(
-      '...the virtual box ticked is the Arduino Nano in use (nothing chosen yet): "Virtual Arduino Nano not connected", red',
-      (await chipAfter({ abVirtual: true })) === 'bad|Virtual Arduino Nano not connected'
+      '...a retired analogue choice (the Trackmate, the Arduino Nano) counts as none',
+      (await chipAfter({ timingHw: 'trackmate' })) === 'bad|No timing hardware chosen' &&
+        (await chipAfter({ timingHw: 'arduino' })) === 'bad|No timing hardware chosen'
     );
-    run('ArduinoBox.link.setConnected(true)');
-    say(
-      '...it turns green when the virtual box connects while Home is open',
-      status().includes(item('ok', 'Virtual Arduino Nano connected'))
-    );
-    run('Trackmate.link.setConnected(true)');
-    {
-      const chips = status(),
-        timingChip = timingLine();
-      say(
-        '...one at a time: the Trackmate being connected as well does not change the timing line while the box is the one in use; a separate warning says the Trackmate does not count laps (2.2.5)',
-        timingChip !== '' &&
-          !timingChip.includes('Trackmate') &&
-          chips.includes(item('warn', 'Trackmate Interface is connected but not counting laps'))
-      );
-    }
-    run('Trackmate.link.setConnected(false); ArduinoBox.link.setConnected(false)');
-    say('...and it turns red again when the box goes away', status().includes(item('bad', 'Virtual Arduino Nano not connected')));
-    say(
-      '...a remembered real box is "Arduino Nano"',
-      (await chipAfter({ abVirtual: false, abDevice: { vid: 9025, pid: 67 } })) === 'bad|Arduino Nano not connected'
-    );
-    say(
-      '...a choice made beats what was set up: the Trackmate chosen with the virtual box ticked is the Trackmate',
-      (await chipAfter({ abVirtual: true, timingHw: 'trackmate' })) === 'bad|Trackmate not connected'
-    );
-    say(
-      '...none chosen: "No timing hardware chosen", red (2.4.0, the product owner: then nothing counts laps), also when a box is ticked',
-      (await chipAfter({ timingHw: 'none' })) === 'bad|No timing hardware chosen'
-    );
-    run('delete state.settings.abVirtual; delete state.settings.abDevice; delete state.settings.timingHw');
+    run('delete state.settings.timingHw');
     // a network that was switched on but could not start
     run('state.settings.netOn = true');
     api.netStatus = async () => ({
@@ -12864,7 +12790,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         asked.push(m);
         return false;
       };
-      run("Trackmate.link.setConnected(false); state.settings.timingHw = 'trackmate'; state.race = null");
+      run("state.settings.timingHw = 'ds'; state.race = null");
       await E('view').onclick({ target: { closest: () => ({ id: 'start', dataset: {} }) } });
       await new Promise(r => setTimeout(r, 20));
       say(
@@ -13309,40 +13235,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         await new Promise(r => setTimeout(r, 20));
         return run('state.race') ? 'started' : 'not started';
       };
-      run('Trackmate.link.setConnected(false); ArduinoBox.link.setConnected(false)');
-      say(
-        '1.39.0: the Trackmate is chosen and not connected: Start race asks, and says which hardware',
-        (await attempt({ timingHw: 'trackmate' }, false)) === 'not started' &&
-          asked.length === 1 &&
-          asked[0].includes('The Trackmate Interface is the timing hardware you chose, and it is not connected')
-      );
-      say('...OK starts the race anyway', (await attempt({ timingHw: 'trackmate' }, true)) === 'started' && asked.length === 1);
-      say(
-        '...the virtual box is named as such',
-        (await attempt({ timingHw: 'arduino', abVirtual: true }, false)) === 'not started' &&
-          asked[0].includes('The virtual Arduino Nano is the timing hardware you chose')
-      );
-      say(
-        '...a real box too',
-        (await attempt({ timingHw: 'arduino', abVirtual: false }, false)) === 'not started' &&
-          asked[0].includes('The Arduino Nano is the timing hardware you chose')
-      );
-      run('Trackmate.link.setConnected(true)');
-      say(
-        '...connected: no question, the race starts',
-        (await attempt({ timingHw: 'trackmate' }, false)) === 'started' && asked.length === 0
-      );
-      say(
-        '...one at a time: only the other hardware connected still asks',
-        (await attempt({ timingHw: 'arduino', abVirtual: true }, false)) === 'not started' && asked.length === 1
-      );
-      run('Trackmate.link.setConnected(false)');
       say(
         '...none chosen: no question, whatever is (not) connected',
         (await attempt({ timingHw: 'none' }, false)) === 'started' && asked.length === 0
       );
       ctx.confirm = keepConfirm;
-      run('delete state.settings.timingHw; delete state.settings.abVirtual');
+      run('delete state.settings.timingHw');
     }
     run("state.race = null; state.tab = 'home'");
     api.setSettings = realSet;
@@ -15186,299 +15084,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   });
   await run('render()');
   say('a newer qualifying brings the winner back', E('view').innerHTML.includes('Quinn won the latest qualifying'));
-  // ---- App Settings > Timing Hardware ----
+  // ---- App Settings > Timing Hardware (SlotForge Digital: the Trackmate and Arduino Nano pages are gone) ----
   run("state.tab='settings'; state.settingsSub='hardware'");
   await run('render()');
-  say(
-    'Timing Hardware sub-tab: find buttons, speed, connect, send, copy/save/clear and the log',
-    [
-      'hw-serial',
-      'hw-hid',
-      'hw-baud',
-      'hw-init',
-      'hw-lanes',
-      'hw-hide',
-      'hw-conn',
-      'hw-send',
-      'hw-copy',
-      'hw-save',
-      'hw-clear',
-      'hw-log'
-    ].every(i => E('hwbox').innerHTML.includes('id="' + i + '"')) && E('hwbox').innerHTML.includes('No device chosen')
-  );
-  say(
-    'Timing Hardware has sub-tabs (2.4.0, Timing Desk): Overview, Trackmate, DS Electronics and Forgotten devices, no Other',
-    E('hwtabs').innerHTML.includes('Overview') &&
-      E('hwtabs').innerHTML.includes('Trackmate') &&
-      E('hwtabs').innerHTML.includes('DS Electronics') &&
-      E('hwtabs').innerHTML.includes('Forgotten devices') &&
-      !E('hwtabs').innerHTML.includes('>Other<') &&
-      E('settingstabs').innerHTML.includes('Timing Hardware')
-  );
-  say(
-    'remember/auto-connect is on by default and setup values are shown',
-    E('hwbox').innerHTML.includes('id="hw-auto" checked') && E('hwbox').innerHTML.includes('id="hw-lanes" min="1" max="8" value="2"')
-  );
-  const nH = calls.length;
-  await E('hw-nc').onchange({ target: { value: '0' } });
-  await E('hw-deb').onchange({ target: { value: '3' } });
-  await E('hw-auto').onchange({ target: { checked: false } });
-  say(
-    'the power relay type can be chosen (2.4.0: a two-choice switch on Track power)',
-    E('hwbox').innerHTML.includes('data-tmx-relay="1"')
-  );
-  say(
-    'each sensor has a lane choice',
-    E('hwbox').innerHTML.includes('data-sensor="0"') && E('hwbox').innerHTML.includes('data-sensor="1"')
-  );
-  {
-    const h = E('hwbox').innerHTML,
-      has = (i: number) => h.includes('data-sensor="' + i + '"') && h.includes('id="hw-led-' + i + '"');
-    say(
-      'all eight sensors (A to H) are listed, each with a check light',
-      [0, 1, 2, 3, 4, 5, 6, 7].every(has) && h.includes('Sensor 8 · H') && h.includes('Sensor 1 · A')
-    );
-    say(
-      'with Lanes at 2 only the first two are in use: the other six are dimmed and cannot be changed',
-      (h.match(/class="tm-sensor"/g) || []).length === 2 &&
-        (h.match(/class="tm-sensor off"/g) || []).length === 6 &&
-        (h.match(/data-sensor="\d" aria-label="Lane of sensor \d" disabled/g) || []).length === 6 &&
-        h.includes('Switched off: Lanes above is 2')
-    );
-    say(
-      '...the two in use can swap between the two lanes, not more',
-      /data-sensor="0"[^>]*><option value="0" selected>Lane 1<\/option><option value="1">Lane 2<\/option><\/select>/.test(h)
-    );
-    say(
-      'eight sensor lights and the Track Call light start off',
-      (h.match(/class="led"/g) || []).length === 9 && h.includes('id="hw-led-call"') && !h.includes('class="led on"')
-    );
-  }
-  // the check lights: green while a sensor sends letters
-  {
-    const rec: Record<number, boolean[]> = {},
-      label: Record<number, string> = {};
-    for (let i = 0; i < 8; i++) {
-      const el = E('hw-led-' + i);
-      rec[i] = [];
-      el.classList = { toggle: (_c: string, v: boolean) => rec[i].push(v), add() {}, remove() {} };
-      el.setAttribute = (k: string, v: string) => {
-        if (k === 'aria-label') label[i] = v;
-      };
-    }
-    // A fake clock and timer queue stand in for real time, so the one-second hold never depends on how busy the computer is.
-    run(`globalThis.__real = { performance, setTimeout, clearTimeout }; globalThis.__T = { now: 100000, q: [], id: 0 };
-      performance = { now: () => __T.now };
-      setTimeout = (f, ms) => { const id = ++__T.id; __T.q.push({ id, at: __T.now + (ms || 0), f }); return id; };
-      clearTimeout = id => { __T.q = __T.q.filter(e => e.id !== id); };
-      globalThis.__adv = ms => { const end = __T.now + ms; for (;;) { const due = __T.q.filter(e => e.at <= end).sort((a, b) => a.at - b.at)[0]; if (!due) break; __T.q = __T.q.filter(e => e !== due); __T.now = Math.max(__T.now, due.at); due.f(); } __T.now = end; };
-      hw.lit = Array(8).fill(null); hw.ledTimers = [];`);
-    try {
-      run('tmReceive(Uint8Array.of(66))'); // B = sensor 2
-      say(
-        'a letter from a sensor turns its own light green (B is sensor 2) and no other',
-        rec[1].at(-1) === true && [0, 2, 3, 4, 5, 6, 7].every(i => !rec[i].includes(true)) && label[1] === 'Sensor 2: triggered'
-      );
-      run('tmReceive(Uint8Array.of(65, 72, 67, 68, 69, 70, 71))');
-      say('A to H light sensors 1 to 8', [0, 1, 2, 3, 4, 5, 6, 7].every(i => rec[i].at(-1) === true) && label[7] === 'Sensor 8: triggered');
-      run('__adv(950)');
-      say(
-        'the lights are still on just before the second is over',
-        [0, 1, 2, 3, 4, 5, 6, 7].every(i => rec[i].at(-1) === true)
-      );
-      run('__adv(150)');
-      say(
-        'a light goes out about a second after its last letter',
-        [0, 1, 2, 3, 4, 5, 6, 7].every(i => rec[i].at(-1) === false) && label[0] === 'Sensor 1: not triggered'
-      );
-      run('tmReceive(Uint8Array.of(67)); __adv(700); tmReceive(Uint8Array.of(67)); __adv(700)');
-      say('a car that stays over a sensor keeps its light on (every new letter starts the second again)', rec[2].at(-1) === true);
-      run('__adv(450)');
-      say('...and it goes out after the car has gone', rec[2].at(-1) === false);
-      const seen = [0, 1, 2, 3, 4, 5, 6, 7].map(i => rec[i].length);
-      run('tmReceive(Uint8Array.of(87, 49, 50, 13)); __adv(2000)');
-      say(
-        'the Trackcall button and time messages do not light lane sensors',
-        [0, 1, 2, 3, 4, 5, 6, 7].every(i => !rec[i].slice(seen[i]).includes(true)) &&
-          [0, 1, 2, 3, 4, 5, 6, 7].every(i => rec[i].at(-1) === false)
-      );
-    } finally {
-      run(
-        'performance = __real.performance; setTimeout = __real.setTimeout; clearTimeout = __real.clearTimeout; hw.lit = Array(8).fill(null); hw.ledTimers = []'
-      );
-    }
-  }
-  {
-    // Lanes at 8: all sensors in use
-    run("state.settings.tmLanes=8; renderHardwareSettings(document.getElementById('hwbox'))");
-    const h = E('hwbox').innerHTML;
-    say(
-      'with Lanes at 8 no sensor is dimmed and each can take any of the eight lanes',
-      (h.match(/class="tm-sensor"/g) || []).length === 8 &&
-        !h.includes('tm-sensor off') &&
-        !/data-sensor="\d" aria-label="Lane of sensor \d" disabled/.test(h) &&
-        /data-sensor="7"[^>]*>(<option value="\d"( selected)?>Lane \d<\/option>){8}<\/select>/.test(h)
-    );
-    run('state.settings.tmLanes=2');
-  }
-  {
-    // changing Lanes while connected tells the Trackmate at once
-    run(
-      "globalThis.__sent=[]; hw.open=true; hw.kind='serial'; hw.writer={write:async b=>{ globalThis.__sent.push(Array.from(b).map(c=>String.fromCharCode(c)).join('').replace(/\\s+$/,'')); }}"
-    );
-    await withMerge(async () => {
-      await E('hw-lanes').onchange({ target: { value: '8' } });
-    });
-    say(
-      'changing Lanes while connected sends the new setup (A8) to the Trackmate',
-      run<string[]>('globalThis.__sent').includes('A8') && run('state.settings.tmLanes') === 8
-    );
-    say('...and shows all eight sensors in use', !E('hwbox').innerHTML.includes('tm-sensor off'));
-    run('globalThis.__sent=[]; hw.open=false; state.settings.tmLanes=2');
-    await withMerge(async () => {
-      await E('hw-lanes').onchange({ target: { value: '4' } });
-    });
-    say(
-      'when no Trackmate is connected, changing Lanes only saves it',
-      run<string[]>('globalThis.__sent').length === 0 && run('state.settings.tmLanes') === 4
-    );
-    run("state.settings.tmLanes=2; hw.kind=''; hw.writer=null; renderHardwareSettings(document.getElementById('hwbox'))");
-  }
-  const nM = calls.length;
-  await E('hwbox').onchange({ target: { dataset: { sensor: '0' }, value: '1' } });
-  say(
-    'choosing lane 2 for sensor 1 swaps the two sensors and saves it',
-    calls.slice(nM).some(c => c[0] === 'settings' && c[1].tmLaneMap && c[1].tmLaneMap.slice(0, 2).join() === '1,0')
-  );
-  say(
-    'sensor type, debounce and auto-connect are saved as settings',
-    calls.slice(nH).some(c => c[0] === 'settings' && c[1].tmNC === false) &&
-      calls.slice(nH).some(c => c[0] === 'settings' && c[1].tmDeb === 3) &&
-      calls.slice(nH).some(c => c[0] === 'settings' && c[1].tmAuto === false)
-  );
-  say('...and Connect waits until a device is chosen', E('hwbox').innerHTML.includes('id="hw-conn" disabled'));
-  // ---- App Settings > Timing Hardware > Arduino (1.37.0): the SlotForge box ----
-  {
-    const t = E('hwtabs').innerHTML,
-      at = (k: string) => t.indexOf(k);
-    say(
-      '1.37.0 (2.4.0, Timing Desk): the Timing Hardware sub-tabs are Overview, Trackmate, Arduino Nano, DS Electronics, Forgotten devices (in this order)',
-      at('Overview') > -1 &&
-        at('Overview') < at('>Trackmate<') &&
-        at('>Trackmate<') < at('>Arduino Nano<') &&
-        at('>Arduino Nano<') < at('DS Electronics') &&
-        at('DS Electronics') < at('Forgotten devices')
-    );
-    run("state.hwSub='arduino'; state.settings.abVirtual=false");
-    await run('render()');
-    const html = () => E('hwbox').innerHTML,
-      wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-    say(
-      'the Arduino page has Find the Nano, Connect, the virtual Nano, the sketch download, Calibrate, the lights test, Power on and off, Beep and Save to the Nano',
-      [
-        'ab-find',
-        'ab-conn',
-        'ab-virtual',
-        'ab-download',
-        'ab-calib',
-        'ab-lighttest',
-        'ab-pon',
-        'ab-poff',
-        'ab-beep',
-        'ab-save',
-        'ab-log'
-      ].every(i => html().includes(`id="${i}"`)) &&
-        html().includes('Find the Nano') &&
-        html().includes('Download the Arduino sketch (' + run('ArduinoSketch.version') + ')')
-    );
-    say(
-      '...nothing is connected yet, so the box commands are switched off, and without COM port support (a browser) it says so',
-      /id="ab-calib" disabled/.test(html()) && /id="ab-save" disabled/.test(html()) && /id="ab-find" disabled/.test(html())
-    );
-    say(
-      '...the pin table has the roles Not used, Lane sensor, Pit sensor and Call buttons for every analog pin',
-      html().includes('data-pinrole="0"') &&
-        html().includes('data-pinrole="7"') &&
-        ['Not used', 'Lane sensor', 'Pit sensor', 'Call buttons (ladder)'].every(r => html().includes('>' + r + '<'))
-    );
-    // 1.38.1: in the app the main process lists the COM ports and asks the page to show them; the Arduino page had no list to show, so "Find the box" could never choose a port
-    {
-      let ask = null;
-      const picked: string[] = [];
-      api.onHwChoose = (f: EchoChooser) => {
-        ask = f;
-      };
-      api.hwChosen = (id: string) => picked.push(id);
-      await run('render()');
-      say(
-        '1.38.1: the Arduino page waits for the port list of the main process (like the Trackmate and DS Electronics pages)',
-        typeof ask === 'function' && html().includes('id="ab-pick"')
-      );
-      let done = ask!('serial', [
-        { displayName: 'Arduino Nano', portName: 'COM5', portId: 'p5', vendorId: 0x1a86, productId: 0x7523 },
-        { displayName: 'Communications Port', portName: 'COM1', portId: 'p1' }
-      ]);
-      await wait(5);
-      say(
-        '...the ports found are shown, with their USB numbers when they have them, and a Cancel',
-        E('ab-pick').innerHTML.includes('Arduino Nano') &&
-          E('ab-pick').innerHTML.includes('COM5') &&
-          E('ab-pick').innerHTML.includes('(1A86:7523)') &&
-          E('ab-pick').innerHTML.includes('data-pick="1"') &&
-          E('ab-pick').innerHTML.includes('data-pick="-1"')
-      );
-      run('abRedraw()');
-      await wait(5); // (the page is drawn again while the list is open: a message from the box does that)
-      say('...a redraw of the page does not lose the list', E('ab-pick').innerHTML.includes('Arduino Nano'));
-      E('ab-pick').onclick({ target: { closest: () => ({ dataset: { pick: '0' } }) } });
-      const got = await done;
-      await wait(5);
-      say(
-        '...the chosen port goes back to the main process and the list goes away',
-        got === undefined && picked.join() === 'p5' && E('ab-pick').innerHTML === ''
-      );
-      done = ask!('serial', []);
-      await wait(5);
-      say('...with no ports the page says so', E('ab-pick').innerHTML.includes('No ports found'));
-      E('ab-pick').onclick({ target: { closest: () => ({ dataset: { pick: '-1' } }) } });
-      await done;
-      say('...Cancel sends an empty choice', picked.join() === 'p5,');
-      const first = ask!('serial', [{ portName: 'COM1', portId: 'p1' }]),
-        second = ask!('serial', [{ portName: 'COM2', portId: 'p2' }]);
-      await wait(5);
-      await first;
-      say(
-        '...a second question drops the first one (it is answered empty) and shows the new list',
-        picked.join() === 'p5,,' && E('ab-pick').innerHTML.includes('COM2') && !E('ab-pick').innerHTML.includes('COM1')
-      );
-      E('ab-pick').onclick({ target: { closest: () => ({ dataset: { pick: '-1' } }) } });
-      await second;
-      run("state.hwSub='arduino'");
-      await run('render()');
-      delete api.onHwChoose;
-      delete api.hwChosen;
-    }
-    ctx.ReadableStream = ReadableStream;
-    ctx.WritableStream = WritableStream; // (the page of the app is in the browser, which has them; this stand-in page has to be given them)
-    await E('ab-virtual').onchange({ target: { checked: true } });
-    await wait(150);
-    say(
-      'the virtual box connects at once: the status line of the Arduino page says it is connected and the commands are switched on',
-      run('abConnected()') === true &&
-        /id="ab-calib"(?! disabled)/.test(html()) &&
-        /id="ab-save"(?! disabled)/.test(html()) &&
-        E('ab-virtual') !== undefined
-    );
-    await E('ab-conn').onclick();
-    await wait(50);
-    await E('ab-virtual').onchange({ target: { checked: false } });
-    await wait(50);
-    say('...and it lets go again (nothing keeps running after the page is done)', run('abConnected()') === false);
-    delete ctx.ReadableStream;
-    delete ctx.WritableStream;
-    run("state.hwSub='trackmate'");
-    await run('render()');
-  }
   // ---- 1.38.1: a window that cannot start shows why (the Live Race window used to stay white) ----
   {
     const appSrc = require('fs').readFileSync(require('path').join(__dirname, '../renderer/app.js'), 'utf8');
@@ -15520,7 +15128,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !/<button/.test(card.slice(0, card.indexOf('</article>'))) &&
         !E('hwtabs').innerHTML.includes('oxigen')
     );
-    run("state.hwSub='trackmate'");
+    run("state.hwSub='overview'");
     await run('render()');
   }
   // ---- 1.39.0: the timing hardware in use, chosen at the top of Timing Hardware (one at a time) ----
@@ -15534,138 +15142,29 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     ctx.WritableStream = WritableStream;
     const keepSet = api.setSettings;
     api.setSettings = async (p: SF.Settings) => ({ ...run<SF.Settings>('state.settings'), ...p }); // (the real setSettings answers with all the settings; the stand-in of the window only with what was saved)
-    setS({ timingHw: null, abVirtual: null, abDevice: null, tmDevice: null });
+    setS({ timingHw: null });
     run("state.tab = 'settings'; state.settingsSub = 'hardware'; state.hwSub = 'overview'");
     await run('render()');
     const hw = () => E('hwhero').innerHTML + E('hwbox').innerHTML,
-      card = (id: string) => ({ target: { closest: (sel: string) => (sel === '[data-hd-use]' ? { dataset: { hdUse: id } } : null) } }),
       act = (a: string) => ({ target: { closest: () => ({ dataset: { hdAct: a }, disabled: false }) } });
     say(
       '1.39.0 (2.4.0, Timing Desk): the overview says what counts the laps, with a card for every interface and Connect & use',
-      hw().includes('Counts the laps') &&
-        hw().includes('data-hd-card="trackmate"') &&
-        hw().includes('data-hd-use="arduino"') &&
-        hw().includes('data-hd-act="none"')
+      hw().includes('Nothing counts laps yet') && hw().includes('data-hd-use="ds"') && !hw().includes('data-hd-card="trackmate"')
     );
-    say(
-      '...nothing chosen yet: the Trackmate is the one in use (not connected: its card offers Connect, not Connect & use)',
-      hw().includes('<h1>Trackmate</h1>') && hw().includes('data-hd-use="trackmate">Connect</button>')
-    );
-    await E('hwbox').onclick(card('arduino'));
-    await wait(700);
-    say(
-      '...Connect & use on the Arduino card saves the choice and shows its page',
-      run('state.settings.timingHw') === 'arduino' &&
-        run('state.hwSub') === 'arduino' &&
-        hw().includes('<h1>Arduino Nano</h1>') &&
-        hw().includes('Counts the laps')
-    );
-    await E('hwtabs').onclick({ target: { closest: () => ({ dataset: { id: 'trackmate' } }) } });
-    await wait(20);
-    say(
-      '...the Trackmate page now says it is not the one in use, and offers Connect & use',
-      hw().includes('<h1>Trackmate</h1>') && hw().includes('data-hd-act="use"') && !hw().includes('Counts the laps')
-    );
-    await E('hwhero').onclick(act('use'));
-    await wait(700);
-    say('...Connect & use makes it the one in use', run('state.settings.timingHw') === 'trackmate' && hw().includes('Counts the laps'));
-    run("state.hwSub = 'overview'");
+    setS({ timingHw: 'ds' });
     await run('render()');
     await E('hwhero').onclick(act('none'));
     await wait(50);
     say(
       '...Count laps by hand: saved, nothing counts laps; the pages still open',
-      run('state.settings.timingHw') === 'none' && hw().includes('Nothing counts laps yet') && hw().includes('data-hd-use="trackmate"')
+      run('state.settings.timingHw') === 'none' && hw().includes('Nothing counts laps yet') && hw().includes('data-hd-use="ds"')
     );
-    run("state.hwSub = 'trackmate'");
-    // letting go of the one that was in use
-    setS({ timingHw: 'trackmate' });
-    run("hw.kind0 = hw.kind; hw.open = true; hw.kind = 'hid'; hw.dev = { close: async () => {} }; Trackmate.link.setConnected(true)");
-    await run('render()');
+    say(
+      '...nothing chosen yet means no hardware (SlotForge Digital has no Trackmate default)',
+      (setS({ timingHw: null }), run('Hardware.timingChosen(state.settings)')) === 'none'
+    );
+    setS({ timingHw: null });
     run("state.hwSub = 'overview'");
-    await run('render()');
-    await E('hwbox').onclick(card('arduino'));
-    await wait(700);
-    say(
-      '...changing the choice disconnects the one that was in use (one at a time)',
-      run('hw.open') === false && run('Trackmate.link.connected') === false
-    );
-    // ticking the virtual box means the Arduino Nano is the one in use
-    run('hw.dev = null; hw.kind = hw.kind0');
-    setS({ timingHw: 'trackmate', abVirtual: false });
-    run("state.hwSub = 'arduino'");
-    await run('render()');
-    await E('ab-virtual').onchange({ target: { checked: true } });
-    await wait(150);
-    say(
-      '...ticking "Use the virtual box" makes the Arduino Nano the one in use, and it connects',
-      run('state.settings.timingHw') === 'arduino' && run('abConnected()') === true
-    );
-    await E('ab-conn').onclick();
-    await wait(50);
-    await E('ab-virtual').onchange({ target: { checked: false } });
-    await wait(50);
-    // 1.39.1: the same with nothing chosen yet (no timingHw saved: the tick alone already made the Arduino Nano the one in use): the choice is saved all the same and the list above follows
-    setS({ timingHw: null, abVirtual: false });
-    run('ab.dev = null');
-    run("state.hwSub = 'arduino'");
-    await run('render()');
-    say(
-      '...nothing chosen yet: the Trackmate is the one in use, and the Arduino page says so',
-      run('Hardware.timingChosen(state.settings)') === 'trackmate' &&
-        hw().includes('<h1>Arduino Nano</h1>') &&
-        hw().includes('data-hd-act="use"')
-    );
-    await E('ab-virtual').onchange({ target: { checked: true } });
-    await wait(150);
-    say(
-      '...ticking the virtual box saves the Arduino Nano as the choice (not only as a side effect of the tick)',
-      run('state.settings.timingHw') === 'arduino' && run('abConnected()') === true
-    );
-    await E('ab-conn').onclick();
-    await wait(50);
-    await E('ab-virtual').onchange({ target: { checked: false } });
-    await wait(50);
-    // only the one in use connects by itself
-    setS({ timingHw: 'trackmate', abVirtual: true, abAuto: true });
-    run('ab.dev = null');
-    const autoNo = await run('abAutoConnect()');
-    await wait(80);
-    say(
-      '...a box that is ticked or remembered does not connect by itself while another hardware is in use',
-      autoNo === false && run('abConnected()') === false
-    );
-    setS({ timingHw: 'arduino' });
-    const autoYes = await run('abAutoConnect()');
-    await wait(100);
-    say('...and it does when it is the one in use', autoYes === true && run('abConnected()') === true);
-    await E('ab-conn').onclick();
-    await wait(50);
-    await E('ab-virtual').onchange({ target: { checked: false } });
-    await wait(50);
-    setS({ timingHw: 'arduino', tmDevice: { vid: 1, pid: 2 }, tmAuto: true });
-    run('hw.open = false');
-    {
-      const keepSerial = ctx.navigator.serial;
-      let looked = 0;
-      ctx.navigator.serial = {
-        getPorts: async () => {
-          looked++;
-          return [];
-        }
-      };
-      await run('tmAutoConnect()');
-      const whileOther = looked;
-      setS({ timingHw: 'trackmate' });
-      await run('tmAutoConnect()');
-      ctx.navigator.serial = keepSerial;
-      say(
-        '...the Trackmate does not even look for its port by itself while the Arduino Nano is in use, and does when it is the one in use',
-        whileOther === 0 && looked === 1
-      );
-    }
-    setS({ timingHw: null, abVirtual: null, abAuto: null, tmDevice: null, tmAuto: null });
-    run("state.hwSub = 'trackmate'");
     await run('render()');
     api.setSettings = keepSet;
     delete ctx.ReadableStream;
@@ -15676,8 +15175,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const t = E('hwtabs').innerHTML,
       at = (k: string) => t.indexOf(k);
     say(
-      'the sub-tabs are in this order: Trackmate, DS Electronics, Forgotten devices',
-      at('>Trackmate<') > -1 && at('>Trackmate<') < at('DS Electronics') && at('DS Electronics') < at('Forgotten devices')
+      'the sub-tabs are in this order: Overview, DS Electronics, Forgotten devices (no Trackmate tab)',
+      at('Overview') > -1 && at('Overview') < at('DS Electronics') && at('DS Electronics') < at('Forgotten devices') && at('>Trackmate<') === -1
     );
     const ds: EchoDsPort = { opened: [], sig: [], writes: [], closes: 0, ctl: null },
       fresh = () =>
@@ -15891,10 +15390,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...the control lines are written to the log when they change (once, not every time they are read)',
       (log().match(/LINES  CTS=0 DSR=1 DCD=0 RI=0/g) || []).length === 1
-    );
-    say(
-      'the Trackmate connection is a separate thing: it is not touched',
-      run('hw.open') === false && run('hw.dev') === null && run('hw.lines.length') === run('hw.lines.length')
     );
     // data arrives
     ds.ctl!.enqueue(new Uint8Array([0x41, 0x0d, 0x0a]));
@@ -16110,9 +15605,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     ctx.Blob = keepBlob;
     URL.createObjectURL = keepURL;
     document.createElement = keepCreate;
-    run("state.hwSub='trackmate'");
+    run("state.hwSub='overview'");
     await run('render()');
-    say('back on the Trackmate page everything is as it was', html().includes('id="hw-serial"') && !html().includes('ds-log'));
+    say('back on the overview the DS page is gone', !html().includes('ds-log'));
   }
   run("state.settingsSub='general'");
   // ---- App Settings > Network access ----
@@ -17045,31 +16540,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
   }
   run('state.editing.draft.widgets.pop(); state.editing.sel = []');
-  // choosing a timing device: the main process lists what it found, the person picks one, and the choice goes back
-  {
-    let ask = null;
-    const picked: string[] = [];
-    api.onHwChoose = (f: EchoChooser) => {
-      ask = f;
-    };
-    api.hwChosen = (id: string) => picked.push(id);
-    run("state.settings.tmLaneMap=undefined; renderHardwareSettings({innerHTML:'',querySelector:()=>mk()})");
-    say('the hardware screen waits for the device list from the main process', typeof ask === 'function');
-    const done = ask!('serial', [
-      { displayName: 'Trackmate A', portId: 'COM3' },
-      { displayName: 'Other', portId: 'COM4' }
-    ]);
-    await new Promise(r => setTimeout(r, 5));
-    say(
-      'the list of found devices is shown',
-      E('hw-pick').innerHTML.includes('Trackmate A') && E('hw-pick').innerHTML.includes('data-pick="1"')
-    );
-    E('hw-pick').onclick({ target: { closest: () => ({ dataset: { pick: '1' } }) } });
-    await done;
-    say('the chosen device goes back to the main process', picked.join() === 'COM4');
-    delete api.onHwChoose;
-    delete api.hwChosen;
-  }
   // ids from a restored backup or an imported file are shown safely: a hostile id cannot add HTML to a page
   {
     const evil = 'x"><img src=x onerror=alert(1)>',

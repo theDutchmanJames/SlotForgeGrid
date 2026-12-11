@@ -20,8 +20,6 @@ const SUBS = {
   race: 'Race Sharing',
   dealership: 'Dealership Mode',
   library: 'Shared Library',
-  trackmate: 'Trackmate Interface',
-  arduino: 'Arduino Nano',
   ds: 'DS Electronics'
 };
 const entries: SF.SettingsIndexEntry[] = [];

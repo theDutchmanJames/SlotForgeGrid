@@ -351,8 +351,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'transferui.js',
   'themeui.js',
   'hardware.js',
-  'trackmate.js',
-  'hardwareui.js',
+  'hardwarepage.js',
   'dsui.js',
   'app.js'
 ]))

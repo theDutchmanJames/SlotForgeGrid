@@ -10,8 +10,6 @@ const pages = [
   ['network', { connectionsTab: 'race' }],
   ['network', { connectionsTab: 'dealership' }],
   ['network', { connectionsTab: 'library' }],
-  ['hardware', { hwSub: 'trackmate' }],
-  ['hardware', { hwSub: 'arduino' }],
   ['hardware', { hwSub: 'parallel' }],
   ['hardware', { hwSub: 'ds' }],
   ['hardware', { hwSub: 'plugin' }],

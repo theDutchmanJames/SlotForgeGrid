@@ -48,25 +48,6 @@ test('Resume asks the timing hardware about the lanes of the race that was inter
   );
 });
 
-test('the Arduino pit sensor works on the lane chosen for it in Lane Check, for the stop and for the hold', () => {
-  (global as { window?: unknown }).window = undefined;
-  const P = require('../renderer/pitsensors.js');
-  const seen: [number, boolean][] = [];
-  const listeners: ((m: Record<string, unknown>) => void)[] = [];
-  const link = { connected: true, pitCovered: [true, false], pitMap: [1, 0], on: (f: (m: Record<string, unknown>) => void) => (listeners.push(f), () => {}) };
-  const eng = { cars: [{ lane: 0 }, { lane: 1 }], pitSensor: (i: number, on: boolean) => seen.push([i, on]) };
-  const ps = (P.bind || ((globalThis as { PitSensors?: { bind: unknown } }).PitSensors && (globalThis as { PitSensors?: { bind: unknown } }).PitSensors!.bind))({
-    link,
-    hardware: 'arduino',
-    eng: () => eng,
-    now: () => 1,
-    map: () => [0, 1]
-  });
-  listeners[0]({ type: 'pit', pit: 0, lane: 1, in: true, at: 1 });
-  assert.deepEqual(seen.at(-1), [1, true], 'sensor 0 set to lane 2: the car on lane 2');
-  if (ps && ps.sync) ps.sync();
-});
-
 test('two copies of the app share the backup folder: each keeps its own newest automatic backups and leaves the other one alone', async () => {
   const AB = require('../auto-backup.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-twocopies-')),
@@ -149,30 +130,23 @@ test('the race: judged when stopped after the end, abort start, review kept, the
   assert(has(race, "if (lapsOnly && box.dataset.hover === '1') {"), 'Review laps waits for the pointer');
 });
 
-test('hardware: power off when the device comes back in a fault, at the finish and in a pause; locks, watchdog, reboot, debounce, heartbeats', () => {
+test('hardware: power off at the finish and in a pause; locks, debounce, a faulted device reconnects', () => {
   const race = code('renderer/race.js');
-  assert(has(race, 'if (back) power(false);'), 'power off at the moment the device comes back in a fault');
   assert(has(race, "live.phase = 'review'; power(false);"), 'power off after the finish');
   assert(has(race, "if (live.phase === 'paused' && eng.flag !== 'red') power(false);"), 'and during a pause');
   assert(has(race, 'if (speed === 1 && pressAt - callLast < 120) return;'), 'Track Call debounce');
-  assert(has(race, 'The Trackmate did not take the power'));
-  assert(has(race, 'onReboot: () => {') && has(code('renderer/arduinorace.js'), 'if (o.onReboot) o.onReboot();'));
-  assert(has(race, 'No data for a few seconds: the interface stopped sending.'));
-  assert(has(code('renderer/trackmate.js'), 'L.lastDataAt ='));
-  assert(has(code('renderer/arduinorace.js'), 'L.setPower(wantPower); // (audit 2026-11'));
-  assert(has(code('renderer/hardwareui.js'), "const tmLocked = () => typeof raceKept === 'function' && raceKept();"));
   assert(
     has(
       code('renderer/hwdeskview.js'),
-      "(act === 'disconnect' || act === 'order' || act === 'use') && typeof raceKept === 'function' && raceKept()"
+      "(act === 'disconnect' || act === 'use') && typeof raceKept === 'function' && raceKept()"
     )
   );
   const HD = require('../renderer/hwdetect.js');
   const info = { usbVendorId: 1, usbProductId: 2 },
-    settings = { tmDevice: { vid: 1, pid: 2 } };
-  assert.equal(HD.decide(settings, info, { chosen: 'trackmate', open: false, racing: true }).action, 'none', 'not during a race...');
+    settings = { dsDevice: { vid: 1, pid: 2 } };
+  assert.equal(HD.decide(settings, info, { chosen: 'ds', open: false, racing: true }).action, 'none', 'not during a race...');
   assert.equal(
-    HD.decide(settings, info, { chosen: 'trackmate', open: false, racing: true, faulted: true }).action,
+    HD.decide(settings, info, { chosen: 'ds', open: false, racing: true, faulted: true }).action,
     'connect',
     '...unless the race lost exactly this device'
   );
@@ -418,7 +392,6 @@ test('Safety nets (2.5.2) and the follow-up audit: Retire, Stop with a choice, r
   assert(has(raceCode, "if (live === L && L.alive !== false) share();"), 'an answer goes out at once');
   assert(has(raceCode, "eng.type === 'race' && !solo"), 'Retire only in races');
   assert(has(raceCode, "if (live.raceId !== asked && !(live.heatIds || []).includes(asked)) return;"), 'Retire does not land on the next heat');
-  assert(has(raceCode, "const late = performance.now() - tmTickAt > 1500;"), 'a window that stood still is no silent Trackmate');
   // every editor save is a write (JSON storage too); SQLite keeps its error when it cannot reopen
   assert(has(code('preload.js'), 'writeEpoch++; // (follow-up audit 2026-11: every add, update and remove is a write'));
   assert(has(code('sqlite-client.js'), 'this.failure = x;'));

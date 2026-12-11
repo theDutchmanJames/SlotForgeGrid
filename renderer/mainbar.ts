@@ -65,13 +65,9 @@ const MainBar = (() => {
     if (!el || typeof HomeStats === 'undefined' || typeof state === 'undefined') return;
     let list: SF.StatusChip[] = [];
     try {
-      const ab = typeof ArduinoBox !== 'undefined' && ArduinoBox.link ? ArduinoBox.link : null;
       list = HomeStats.chips({
         hardware: typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
         ds: typeof DsTiming !== 'undefined' && DsTiming.link.connected,
-        trackmate: typeof Trackmate !== 'undefined' && !!Trackmate.link.connected,
-        arduino: !!(ab && ab.connected),
-        virtual: state.settings.abVirtual === true,
         netOn: !!state.settings.netOn,
         libraryWaiting: typeof homeLibraryWaiting !== 'undefined' ? homeLibraryWaiting : 0
       }).filter(c => ['tm', 'library', 'net'].includes(c.key));
@@ -121,9 +117,6 @@ const MainBar = (() => {
         ...(state.raceCheckChips || {}),
         hardware: typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
         ds: typeof DsTiming !== 'undefined' && DsTiming.link.connected,
-        trackmate: typeof Trackmate !== 'undefined' && !!Trackmate.link.connected,
-        arduino: !!(typeof ArduinoBox !== 'undefined' && ArduinoBox.link && ArduinoBox.link.connected),
-        virtual: state.settings.abVirtual === true,
         netOn: !!state.settings.netOn,
         libraryWaiting: typeof homeLibraryWaiting !== 'undefined' ? homeLibraryWaiting : 0,
         backupFailed: typeof homeBackupFailed !== 'undefined' ? homeBackupFailed : false,

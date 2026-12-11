@@ -21,8 +21,6 @@ const optionsOf = (
 // homeRun prevents late statistics or pictures from painting over a newer draw.
 let homeLaps: Promise<SF.Lap[]> | null = null,
   homeRun = 0,
-  homeOffTm: (() => void) | null = null,
-  homeOffAb: (() => void) | null = null,
   homeOffDs: (() => void) | null = null,
   homeDraw = 0; // (homeDraw numbers the drawings of Home: the one that is slow does not paint over another tab, or over a newer Home)
 // 1.26.0: a line of text or a number in Customize is saved when you leave the field. Home is drawn again a moment later (HOME_SOFT_MS), so that a click or a Tab that comes next
@@ -76,17 +74,7 @@ async function timingReady(lanes: number) {
       );
     return ok;
   }
-  const on =
-    hw === 'trackmate'
-      ? typeof Trackmate !== 'undefined' && !!Trackmate.link.connected
-      : typeof ArduinoBox !== 'undefined' && !!ArduinoBox.link.connected;
-  if (on || unused) return true; // (with unused hardware connected the person was just asked, and chose to start anyway)
-  const name =
-    hw === 'trackmate' ? 'The Trackmate Interface' : state.settings.abVirtual === true ? 'The virtual Arduino Nano' : 'The Arduino Nano';
-  return Dialog.confirm(
-    `${name} is the timing hardware you chose, and it is not connected.\n\nStart anyway: laps can still be counted with the keys or simulated cars.\nDo not start: connect it first (App Settings, Timing Hardware).`,
-    { title: 'Timing hardware not connected', ok: 'Start anyway', cancel: 'Do not start' }
-  );
+  return true;
 }
 let homeLists: SF.HomeListsCache | null = null; // (audit 2026-11: the lists of the last drawing of Home, see renderHome)
 // 2.5.0: opts.into: Home drawn read-only into that element for the audience (the second screen, liveview.js): no controls, no handlers, nothing saved
@@ -914,7 +902,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const audio = setup && (audiosets || []).find((x: SF.AudioSet) => x.id === setup.audioSet),
     audioName = audio ? audio.name || '(unnamed)' : '';
   // the timing hardware chip: the hardware that was chosen (App Settings, Timing Hardware), one at a time, and whether it is connected
-  const abLink = typeof ArduinoBox !== 'undefined' && ArduinoBox.link ? ArduinoBox.link : null;
   const today = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
   const lt = HomeStats.lights(
       rows,
@@ -1857,7 +1844,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     }
   };
 
-  // ---- the status chips stay true: the Trackmate can be plugged in while Home is open ----
+  // ---- the status chips stay true: timing hardware can be plugged in while Home is open ----
   const setChips = (more: { netError?: string }) => {
     // (2.4.0: the strip of chips is in the drop-down of the status lights now; a network that could not start is said there)
     if (more && 'netError' in more) state.raceCheckChips = { ...(state.raceCheckChips || {}), netError: more.netError };
@@ -1867,34 +1854,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const run = ++homeRun;
   let netError = '';
   if (!display) {
-    if (homeOffTm) {
-      homeOffTm();
-      homeOffTm = null;
-    }
-    if (typeof Trackmate !== 'undefined' && Trackmate.link && Trackmate.link.onStatus) {
-      const off = Trackmate.link.onStatus(() => {
-        if (run !== homeRun || !setChips({ netError })) {
-          off();
-          if (homeOffTm === off) homeOffTm = null;
-        }
-      });
-      homeOffTm = off;
-    }
-    // (the box connects by itself a moment after the app starts, or when the virtual box is ticked: the same chip follows it)
-    if (homeOffAb) {
-      homeOffAb();
-      homeOffAb = null;
-    }
-    if (abLink && abLink.onStatus) {
-      const off = abLink.onStatus(() => {
-        if (run !== homeRun || !setChips({ netError })) {
-          off();
-          if (homeOffAb === off) homeOffAb = null;
-        }
-      });
-      homeOffAb = off;
-    }
-
     if (homeOffDs) {
       homeOffDs();
       homeOffDs = null;

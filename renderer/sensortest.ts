@@ -149,59 +149,8 @@ const SensorTestLib = (function (root: any) {
   const secs = (ms: number | null | undefined) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(3) + ' s');
 
   // ---- where the crossings come from: { listen(cb(lane, at, measuredMs)) -> off, connected() } or null (no timing hardware: the keys) ----
-  function source(hw: string | undefined, settings: SF.Settings = {}, g = root): SF.SensorSource | null {
-    const on = (link: any, type: string, f: (e: any) => unknown) => link.on((e: any) => (e && e.type === type ? f(e) : undefined)); // any: a timing interface's link (trackmate.ts, arduinobox.ts ...); any: wire data (an event of the link); any: the same
+  function source(hw: string | undefined, _settings: SF.Settings = {}, g = root): SF.SensorSource | null {
     const status = (link: any) => (cb: () => void) => (link && typeof link.onStatus === 'function' ? link.onStatus(cb) : () => {}); // any: a timing interface's link
-    const hits = (link: any, extra: Partial<SF.SensorSource> = {}) => ({
-      // any: a timing interface's link
-      connected: () => !!(link && link.connected),
-      listen: (cb: SF.SensorCrossing) => link.on((e: any) => (e && e.type === 'hit' ? cb(e.lane, e.at, undefined, e.lane) : undefined)), // any: wire data (an event of the link)
-      status: status(link),
-      ...extra
-    });
-    if (hw === 'trackmate' && g.Trackmate) {
-      const L = g.Trackmate.link,
-        map = () => g.Trackmate.laneMap(settings.tmLaneMap);
-      return {
-        connected: () => !!L.connected,
-        listen: (cb: SF.SensorCrossing) => on(L, 'hit', (e: any) => cb(map()[e.lane], e.at, undefined, e.lane)), // any: wire data (an event of the link)
-        status: status(L),
-        // a car standing on the line is a car in the pits (after the pit hold time)
-        pits: (cb: (lane: number) => void) => on(L, 'block', (e: any) => cb(map()[e.lane])), // any: wire data (an event of the link)
-        calls: (cb: (at: number) => void) => on(L, 'call', (e: any) => cb(e.at)), // any: wire data (an event of the link)
-        power: typeof g.tmPower === 'function' ? { get: () => L.power, set: (v: boolean) => g.tmPower(v) } : null,
-        map: { key: 'tmLaneMap', of: () => map() }
-      };
-    }
-    if (hw === 'arduino' && g.ArduinoBox) {
-      const L = g.ArduinoBox.link,
-        C = g.ArduinoBox.C;
-      const mapOf = () => (g.Trackmate ? g.Trackmate.laneMap(settings.abLaneMap) : Array.from({ length: 8 }, (_, i) => i));
-      return hits(L, {
-        listen: (cb: SF.SensorCrossing) => on(L, 'hit', (e: any) => cb(e.lane, e.at, undefined, mapOf().indexOf(e.lane))), // any: wire data (an event of the link)
-        // (2.4.0 review) the pit sensor's lane is the one chosen by clicking its light (abPitMap), the same as in the race
-        pits: (cb: (lane: number) => void) => on(L, 'pit', (e: any) => (e.in ? cb(Number.isInteger(e.lane) ? e.lane : e.pit) : undefined)), // any: wire data (an event of the link)
-        pitSensors: {
-          key: 'abPitMap',
-          listen: (cb: (sensor: number, on: boolean) => void) => on(L, 'pit', (e: any) => cb(e.pit, !!e.in)), // any: wire data (an event of the link)
-          of: () => (Array.isArray(L.pitMap) ? L.pitMap.slice() : Array.from({ length: 8 }, (_, i) => i)),
-          apply: (m: number[]) => typeof L.setPitMap === 'function' && L.setPitMap(m)
-        },
-        calls: (cb: (at: number) => void) => on(L, 'call', (e: any) => cb(e.at)), // any: wire data (an event of the link)
-        power:
-          C && typeof g.abSend === 'function'
-            ? {
-                get: () => L.power,
-                set: async (v: boolean) => {
-                  await g.abSend(C.mainPower(!!v), v ? 'power on' : 'power off');
-                  if (typeof L.setPower === 'function') L.setPower(!!v);
-                  return true;
-                }
-              }
-            : null,
-        map: { key: 'abLaneMap', of: mapOf, apply: (m: number[]) => typeof L.setMap === 'function' && L.setMap(m) }
-      });
-    }
     if (hw === 'ds' && g.DsTiming)
       return {
         connected: () => !!g.DsTiming.link.connected,
@@ -256,10 +205,7 @@ const SensorTestLib = (function (root: any) {
         const lane = T.pit.findIndex(x => !x) + 1;
         return {
           ok: false,
-          text:
-            o.hw === 'trackmate'
-              ? `Now the pit lane: stop a car on the line of lane ${lane} for two seconds.`
-              : `Now the pit lane: drive a car into the pit of lane ${lane}.`
+          text: `Now the pit lane: drive a car into the pit of lane ${lane}.`
         };
       }
       if (call && !call.done) return { ok: false, text: 'Now press the Track call button.' };
@@ -503,7 +449,7 @@ const SensorTestLib = (function (root: any) {
             lit = T.swap.lit,
             m0 = src.map.of(),
             sensor = T.swap.sensor !== null && T.swap.sensor >= 0 ? T.swap.sensor : m0.indexOf(lit);
-          const m = g.Trackmate && g.Trackmate.swapLane ? g.Trackmate.swapLane(m0, sensor, a) : m0;
+          const m = Hardware.swapLane(m0, sensor, a);
           b.disabled = true;
           try {
             const st = await saveMap(src.map.key, m);

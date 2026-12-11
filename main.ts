@@ -297,22 +297,20 @@ async function createWindow() {
   win.webContents.on('render-process-gone', (_e: Electron.Event, details: Electron.RenderProcessGoneDetails) =>
     errorLog.add('PAGE GONE', JSON.stringify(details || {}))
   );
-  // USB timing hardware: Electron lets the page use COM ports and HID devices once the app allows it and the user has chosen one
+  // USB timing hardware: Electron lets the page use COM ports once the app allows it and the user has chosen one (SlotForge Digital: no HID devices)
   let pick: ((id: string) => void) | null = null; // the callback waiting for the user's choice
   const ask = (kind: string, list: unknown, callback: (id: string) => void) => {
     if (pick) pick('');
     pick = callback;
     win.webContents.send('hw:choose', kind, list);
   };
-  // (2.4.0) only what the app uses: COM ports and HID devices, the clipboard and full screen; no camera, microphone, location or notifications
-  const ALLOWED = new Set<string>(['serial', 'hid', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
+  // (2.4.0) only what the app uses: COM ports, the clipboard and full screen; no camera, microphone, location or notifications
+  const ALLOWED = new Set<string>(['serial', 'clipboard-sanitized-write', 'clipboard-read', 'fullscreen']);
   win.webContents.session.setPermissionCheckHandler((_wc: Electron.WebContents | null, permission: string) => ALLOWED.has(permission));
   win.webContents.session.setPermissionRequestHandler(
     (_wc: Electron.WebContents, permission: string, callback: (granted: boolean) => void) => callback(ALLOWED.has(permission))
   );
-  win.webContents.session.setDevicePermissionHandler(
-    (d: Electron.DevicePermissionHandlerHandlerDetails) => d.deviceType === 'serial' || d.deviceType === 'hid'
-  );
+  win.webContents.session.setDevicePermissionHandler((d: Electron.DevicePermissionHandlerHandlerDetails) => d.deviceType === 'serial');
   win.webContents.session.on(
     'select-serial-port',
     (event: Electron.Event, list: Electron.SerialPort[], _wc: Electron.WebContents, callback: (portId: string) => void) => {
@@ -325,22 +323,6 @@ async function createWindow() {
           portName: p.portName,
           vendorId: p.vendorId ? Number(p.vendorId) : undefined,
           productId: p.productId ? Number(p.productId) : undefined
-        })),
-        callback
-      );
-    }
-  );
-  win.webContents.on(
-    'select-hid-device',
-    (event: Electron.Event, details: Electron.SelectHidDeviceDetails, callback: (deviceId?: string | null) => void) => {
-      event.preventDefault();
-      ask(
-        'hid',
-        details.deviceList.map((d: Electron.HIDDevice) => ({
-          deviceId: d.deviceId,
-          name: d.name,
-          vendorId: d.vendorId,
-          productId: d.productId
         })),
         callback
       );
@@ -2064,7 +2046,7 @@ function startUpdateCheck() {
         })),
         timing: await safe(() => {
           const s = lifecycle.settings();
-          return { inUse: s.timingHw || 'trackmate (default)', dsModel: s.dsType || '', arduinoVirtual: !!s.abVirtual };
+          return { inUse: s.timingHw || 'none (default)', dsModel: s.dsType || '' };
         }),
         network: await net,
         library: await safe(async () =>

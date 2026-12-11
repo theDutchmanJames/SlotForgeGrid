@@ -25,7 +25,7 @@ const state: SF.AppState = {
   setupSub: 'setups',
   customSub: 'layouts',
   settingsSub: 'overview',
-  hwSub: 'trackmate',
+  hwSub: 'overview',
   editing: null
 };
 
@@ -407,7 +407,7 @@ function renderCalculationSettings(box: HTMLElement) {
   return CalculationPage.render(box);
 }
 
-// Timing Hardware has a page per kind of hardware: the Trackmate Interface, the Arduino Nano, DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
+// Timing Hardware has a page per kind of hardware (SlotForge Digital: the analogue Trackmate and Arduino Nano pages are gone): DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
 // At the top the person chooses the timing hardware IN USE, one at a time (Hardware.timingChosen): only that one connects by itself at the start, counts laps in a race and is shown on Home and on the race screen.
 // The other pages stay usable for setting up and testing; a page that is not the one in use says so and has a "Use this one" button.
 async function setTimingHw(id: string): Promise<boolean | void> {
@@ -428,16 +428,6 @@ async function setTimingHw(id: string): Promise<boolean | void> {
     }
   }
   if (old !== id) {
-    try {
-      if (old === 'trackmate' && typeof hw !== 'undefined' && hw.open && typeof tmClose === 'function') await tmClose();
-    } catch (x) {
-      /* already gone */
-    }
-    try {
-      if (old === 'arduino' && typeof ab !== 'undefined' && ab.open && typeof abClose === 'function') await abClose();
-    } catch (x) {
-      /* already gone */
-    }
     if (old === 'ds' && typeof dscClose === 'function') await dscClose();
   }
 }
@@ -445,13 +435,9 @@ async function setTimingHw(id: string): Promise<boolean | void> {
 // (Connecting an interface on its own page does not make it the one in use; that was easy to miss and cost whole races.)
 const TIMING_NAMES = {
   ds: 'DS Electronics',
-  trackmate: 'Trackmate Interface',
-  arduino: 'Arduino Nano',
   none: 'None (keys or simulated cars)'
 };
 const timingConnectedNow = () => ({
-  trackmate: typeof Trackmate !== 'undefined' && !!Trackmate.link?.connected,
-  arduino: typeof ArduinoBox !== 'undefined' && !!ArduinoBox.link?.connected,
   ds: typeof DsTiming !== 'undefined' && !!DsTiming.link?.connected
 });
 function unusedTimingConnected(settings = state.settings) {
@@ -461,40 +447,8 @@ function unusedTimingConnected(settings = state.settings) {
 }
 // ---- timing hardware that is plugged in (2.3.0, hwdetect.js): the remembered one connects by itself, another one is offered on Home ----
 const hwPortUse = {
-  trackmate: (p: unknown) => tmUsePort(p),
-  arduino: (p: unknown) => abUsePort(p),
   ds: (p: unknown) => dscUsePort(p)
 };
-// (2.5.2) Reconnect on the race screen: the timing hardware the race lost is opened again, on the same port when it is still there, else on the
-// remembered device. { ok, why }
-async function reconnectTiming(id: string) {
-  if ((id === 'trackmate' && hw.open) || (id === 'arduino' && ab.open)) return { ok: true };
-  if (!(hwPortUse as Record<string, (p: unknown) => Promise<boolean>>)[id])
-    return { ok: false, why: 'This timing hardware connects on its page in App Settings.' };
-  const serial = typeof navigator !== 'undefined' && navigator.serial;
-  let ports = [];
-  try {
-    ports = serial ? await serial.getPorts() : [];
-  } catch (x) {
-    /* none */
-  }
-  const cur = id === 'trackmate' ? hw.dev : id === 'arduino' ? ab.dev : null;
-  try {
-    if (cur && ports.includes(cur) && (id === 'trackmate' ? await tmOpen(true) : await abOpen())) return { ok: true };
-    const want = typeof HwDetect !== 'undefined' && state.settings[(HwDetect.KEYS as Record<string, string>)[id]],
-      port = ports.find((x: { getInfo?: () => { usbVendorId?: number; usbProductId?: number } }) => {
-        const i = x.getInfo ? x.getInfo() : {};
-        return x !== cur && want && i.usbVendorId === want.vid && i.usbProductId === want.pid;
-      });
-    if (port && (await (hwPortUse as Record<string, (p: unknown) => Promise<boolean>>)[id](port))) return { ok: true };
-  } catch (x: unknown) {
-    return { ok: false, why: `${(TIMING_NAMES as Record<string, string>)[id] || id} could not be opened: ${(x as Error).message || x}` };
-  }
-  return {
-    ok: false,
-    why: `${(TIMING_NAMES as Record<string, string>)[id] || id} was not found. Check that it is plugged in: it connects by itself when it comes back.`
-  };
-}
 function mountHwDetect() {
   if (typeof HwDetect === 'undefined' || state.tab !== 'home') return;
   // (2.4.0, SlotForgeRestyle.md "Plugged In") the card says why it asks, keeps a failed connect on the card, takes the DS model, and can undo "Not timing hardware"
@@ -515,7 +469,6 @@ function mountHwDetect() {
           at: new Date().toISOString()
         }
       };
-      if (id === 'arduino') patch.abVirtual = false;
       // (the model, chosen on the card; 2.7.1: a DS-030, DS-200b or DS-300 RC that was chosen before is kept, as the card offers only the DS-200 and DS-300)
       if (id === 'ds') {
         const cur = state.settings.dsType || '';
@@ -1425,7 +1378,7 @@ async function render() {
   if (typeof SetupWizard !== 'undefined' && SetupWizard.pill) SetupWizard.pill(); // (2.4.0: Back to the guide, on the page the guide sent you to)
   LiveView.unmount();
   if (state.tab !== 'race' && typeof live !== 'undefined' && live && live.alive && !raceActive()) {
-    // a race that is not on (not started, or over): the race screen is gone, no more keys, Trackmate or Race Director buttons
+    // a race that is not on (not started, or over): the race screen is gone, no more keys or Race Director buttons
     if (live.leave) live.leave();
     live.alive = false;
     if (api.liveClosed) api.liveClosed(); // (2.5.0: the second screen goes back to Home)
@@ -1550,8 +1503,6 @@ function bootFailed(e?: Error) {
     });
     addEventListener('beforeunload', stop, { once: true });
   }
-  if (api.onHwChoose && typeof tmAutoConnect === 'function') tmAutoConnect(); // the remembered Trackmate, if it is plugged in
-  if (typeof abAutoConnect === 'function') abAutoConnect(); // the remembered SlotForge box, or the virtual one when that is chosen
   if (typeof dscAutoConnect === 'function') await dscAutoConnect(); // (2.3.0: the remembered DS interface)
   setTimeout(startHwDetect, 2500); // (after the remembered devices had their chance: what is left is offered on Home)
 })()

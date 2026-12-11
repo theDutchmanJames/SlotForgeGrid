@@ -1,10 +1,4 @@
 const H = require('../renderer/hardware.js');
-/** a message of the Trackmate parser (hardware.ts trackmateParser): a tick, a lane, the call button or other */
-interface HwEvent {
-  type: string;
-  ms?: number;
-  lane?: number;
-}
 let fails = 0; const ok = (n: string, c: boolean) => { console.log((c ? 'ok   ' : 'FAIL ') + n); if (!c) fails++; };
 ok('hex', H.hex([0, 15, 255]) === '00 0f ff');
 ok('ascii shows dots for unprintable bytes', H.ascii([72, 105, 0, 10]) === 'Hi..');
@@ -12,17 +6,6 @@ ok('a log line has time, direction, size, hex and text', H.line(1234, '<-', [65,
 ok('parseHex: spaced, joined, 0x style', H.parseHex('01 0a FF').join() === '1,10,255' && H.parseHex('010aff').join() === '1,10,255' && H.parseHex('0x01, 0x0A').join() === '1,10');
 ok('parseHex: rubbish is refused', H.parseHex('xyz') === null && H.parseHex('') === null && H.parseHex('abc') === null);
 ok('describe a device', H.describe('serial', { usbVendorId: 0x0403, usbProductId: 0x6001 }) === 'COM port (USB 0403:6001)' && H.describe('hid', { vendorId: 1, productId: 2, productName: 'TM' }).includes('TM (0001:0002)'));
-ok('setup commands for 2 lanes, normally closed, debounce 1: A2, C1, D1, I0, S, each ending in LF', H.trackmateInit({ lanes: 2, closed: true, debounce: 1 }).map((b: Uint8Array) => H.hex(b)).join('|') === '41 32 0a|43 31 0a|44 31 0a|49 30 0a|53 0a');
-ok('setup values are limited (1-8 lanes, debounce 0-9, sensor type)', H.trackmateInit({ lanes: 20, closed: false, debounce: 99 }).map((b: Uint8Array) => String.fromCharCode(...b).trim()).join() === 'A8,C0,D9,I0,S');
-ok('power commands: normally closed relay on = R, off = E; normally open is the other way round', H.hex(H.trackmatePower(true, true)) === '52 0a' && H.hex(H.trackmatePower(false, true)) === '45 0a' && H.hex(H.trackmatePower(true, false)) === '45 0a' && H.hex(H.trackmatePower(false, false)) === '52 0a');
-ok('notes: Trackcall, lane sensors, time digits', H.trackmateNote([87]) === '[Trackcall button]' && H.trackmateNote([65, 66]) === '[lane 1 sensor, lane 2 sensor]' && H.trackmateNote([0x31, 13]).includes('digit 1'));
-{
-  const P = H.trackmateParser(), ev: HwEvent[] = [], bytes = (s: string) => Array.from<string, number>(s, (c: string) => c.charCodeAt(0));
-  [['2'], ['00\n\r'], ['200\n\r'], ['20'], ['0'], ['\n\r'], ['A'], ['W'], ['200\n\r'], ['187\n\r']].forEach(c => P.feed(bytes(c[0])).forEach((e: HwEvent) => ev.push(e)));
-  ok('parser: ticks arrive in any pieces', ev.filter(e => e.type === 'tick').map(e => e.ms).join() === '200,200,200,200,187');
-  ok('parser: lane A and the Trackcall button are separate events, not part of a tick', ev.some(e => e.type === 'lane' && e.lane === 1) && ev.some(e => e.type === 'call') && ev.length === 7);
-  ok('parser: rubbish is reported as unknown', P.feed([0x7e]).map((e: HwEvent) => e.type).join() === 'other');
-}
 // ---- DS Electronics (listening version) ----
 ok('DS capture models include the original variants and DS-0045', H.DS_TYPES.map((t: string[]) => t[1]).join() === 'DS-030,DS-200,DS-200b,DS-300,DS-300 RC,DS-0045' && new Set(H.DS_TYPES.map((t: string[]) => t[0])).size === 6 && H.DS_TYPES.every((t: string[]) => /^[a-z0-9]+$/.test(t[0])));
 ok('a model id gives its name, anything else gives nothing', H.dsTypeName('ds300') === 'DS-300' && H.dsTypeName('ds300rc') === 'DS-300 RC' && ['', 'ds999', undefined, null, 'constructor', '__proto__'].every(v => H.dsTypeName(v) === ''));
@@ -46,9 +29,10 @@ ok('...and nothing is made up when it is not there', ['Mozilla/5.0 Chrome/130 Sa
 ok('the file name has the model in it, and nothing else can get in', H.dsFileName('ds200b') === 'ds-electronics-ds200b-log.txt' && H.dsFileName('ds300rc') === 'ds-electronics-ds300rc-log.txt' && ['', undefined, '../../x', 'ds999', 'ds300/..'].every(v => H.dsFileName(v) === 'ds-electronics-unit-log.txt'));
 // ---- 1.39.0: which timing hardware is in use (one at a time) ----
 { const c = H.timingChosen;
-  ok('the choices are None, Trackmate, Arduino Nano and DS, in this order', H.TIMING.map((t: string[]) => t[0]).join() === 'none,trackmate,arduino,ds' && H.TIMING.every((t: string[]) => typeof t[1] === 'string' && t[1]));
-  ok('a choice that was made is the answer, whatever else is set up', c({ timingHw: 'none' }) === 'none' && c({ timingHw: 'arduino', tmDevice: { vid: 1 } }) === 'arduino' && c({ timingHw: 'trackmate', abVirtual: true }) === 'trackmate');
-  ok('before anything was chosen it is the Trackmate (the only hardware before the Arduino Nano), also for a Trackmate that was never remembered (a HID one)', c({}) === 'trackmate' && c(undefined) === 'trackmate' && c({ tmDevice: { vid: 1, pid: 2 } }) === 'trackmate');
-  ok('...unless the virtual box is ticked, or a box is remembered and no Trackmate is', c({ abVirtual: true }) === 'arduino' && c({ abVirtual: true, tmDevice: { vid: 1 } }) === 'arduino' && c({ abDevice: { vid: 9 } }) === 'arduino' && c({ abDevice: { vid: 9 }, tmDevice: { vid: 1 } }) === 'trackmate' && c({ abVirtual: false }) === 'trackmate');
-  ok('...a value that is not one of the choices is ignored', c({ timingHw: 'unsupported' }) === 'trackmate' && c({ timingHw: '' }) === 'trackmate' && c({ timingHw: 'unsupported', abVirtual: true }) === 'arduino'); }
+  ok('the choices are None and DS, in this order', H.TIMING.map((t: string[]) => t[0]).join() === 'none,ds' && H.TIMING.every((t: string[]) => typeof t[1] === 'string' && t[1]));
+  ok('a choice that was made is the answer', c({ timingHw: 'none' }) === 'none' && c({ timingHw: 'ds' }) === 'ds');
+  ok('before anything was chosen it is None (SlotForge Digital: no Trackmate default), whatever an old install remembered', c({}) === 'none' && c(undefined) === 'none' && c({ abVirtual: true }) === 'none' && c({ tmDevice: { vid: 1 } }) === 'none');
+  ok('...retired analogue hardware is None, and a value that is not one of the choices is ignored', ['trackmate', 'arduino', 'mega', 'parallel', 'plugin', 'phidget', 'unsupported', ''].every(v => c({ timingHw: v }) === 'none'));
+  ok('the lane map moved here from the Trackmate: a saved map is checked, a swap keeps every lane once', H.laneMap([1, 0], 2).join() === '1,0' && H.laneMap([1, 1], 2).join() === '0,1' && H.swapLane([0, 1, 2], 0, 2).join() === '2,1,0');
+}
 console.log(fails ? fails + ' FAILED' : 'hardware: all PASSED'); process.exit(fails ? 1 : 0);

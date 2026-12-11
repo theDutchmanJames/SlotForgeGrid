@@ -206,7 +206,7 @@ const appConsole = { ...console, expected: false, seen: 0, error: (...a: unknown
 for (const k of Object.keys(api)) { const f = api[k]; if (typeof f === 'function') api[k] = (...x: unknown[]) => { x.forEach(v => { if (typeof v !== 'function') structuredClone(v); }); return f(...x); }; }
 const ctx = vm.createContext({ document, api, console: appConsole, Intl, URL, Image: function () {}, confirm: () => true, alert() {}, setTimeout, clearTimeout, setInterval, clearInterval, performance });
 ctx.__ready = true; ctx.window = ctx; ctx.addEventListener = () => {}; ctx.removeEventListener = () => {};
-for (const f of require('./renderer-scripts.cjs').expand(['listnum.js', 'bop.js', 'weather.js', 'tyretemperature.js', 'tyrewear.js', 'safetycar.js', 'pushsave.js', 'racelimit.js', 'endurance.js', 'failures.js', 'damage.js', 'multiclass.js', 'virtualrival.js', 'engine.js', 'heats.js', 'rotation.js', 'championship.js', 'champpoints.js', 'season.js', 'tokens.js', 'speed.js', 'distance.js','stats.js','homestats.js','carstats.js','viewset.js','picture.js','uiscale.js','depth.js','theme.js','banner.js', 'icons.js', 'delta.js','avatars.js', 'picmemo.js', 'weatherwidgets.js', 'tyrewidgets.js', 'pacewidgets.js', 'boardorder.js', 'strategywidgets.js', 'pitwidgets.js', 'allinone.js', 'chartextras.js', 'chartwidgets.js', 'widgets.js', 'frame.js', 'laphighlights.js', 'widgetview.js', 'backdrop.js','audiocalls.js','announcer.js','sound.js', 'timing.js', 'rows.js', 'richtext.js', 'canvas.js', 'liveshare.js','widgetpreview.js', 'review.js', 'resultsview.js', 'adjustpad.js', 'adjustui.js', 'dirfolder.js', 'penaltyui.js', 'rotationwords.js', 'championshipwords.js', 'rotationdrag.js','padui.js','livegrid.js', 'homegrid.js', 'drivergrid.js', 'homecards.js', 'liveview.js', 'setupwords.js', 'systemwords.js', 'formui.js', 'railform.js', 'temperatureeditor.js', 'database.js', 'landing.js', 'race.js', 'undo.js', 'editordata.js', 'editor.js', 'charteditor.js','tokenui.js', 'bopui.js', 'weatherui.js', 'tyreui.js', 'pushsaveui.js', 'virtualrivalui.js', 'rotationui.js', 'championshipui.js', 'audiostudio.js','audioedit.js','widgetbuilder.js','transferui.js','themeui.js','hardware.js','trackmate.js','hardwareui.js', 'dsui.js', 'app.js'])) vm.runInContext(fs.readFileSync(R + 'renderer/' + f, 'utf8'), ctx, { filename: f });
+for (const f of require('./renderer-scripts.cjs').expand(['listnum.js', 'bop.js', 'weather.js', 'tyretemperature.js', 'tyrewear.js', 'safetycar.js', 'pushsave.js', 'racelimit.js', 'endurance.js', 'failures.js', 'damage.js', 'multiclass.js', 'virtualrival.js', 'engine.js', 'heats.js', 'rotation.js', 'championship.js', 'champpoints.js', 'season.js', 'tokens.js', 'speed.js', 'distance.js','stats.js','homestats.js','carstats.js','viewset.js','picture.js','uiscale.js','depth.js','theme.js','banner.js', 'icons.js', 'delta.js','avatars.js', 'picmemo.js', 'weatherwidgets.js', 'tyrewidgets.js', 'pacewidgets.js', 'boardorder.js', 'strategywidgets.js', 'pitwidgets.js', 'allinone.js', 'chartextras.js', 'chartwidgets.js', 'widgets.js', 'frame.js', 'laphighlights.js', 'widgetview.js', 'backdrop.js','audiocalls.js','announcer.js','sound.js', 'timing.js', 'rows.js', 'richtext.js', 'canvas.js', 'liveshare.js','widgetpreview.js', 'review.js', 'resultsview.js', 'adjustpad.js', 'adjustui.js', 'dirfolder.js', 'penaltyui.js', 'rotationwords.js', 'championshipwords.js', 'rotationdrag.js','padui.js','livegrid.js', 'homegrid.js', 'drivergrid.js', 'homecards.js', 'liveview.js', 'setupwords.js', 'systemwords.js', 'formui.js', 'railform.js', 'temperatureeditor.js', 'database.js', 'landing.js', 'race.js', 'undo.js', 'editordata.js', 'editor.js', 'charteditor.js','tokenui.js', 'bopui.js', 'weatherui.js', 'tyreui.js', 'pushsaveui.js', 'virtualrivalui.js', 'rotationui.js', 'championshipui.js', 'audiostudio.js','audioedit.js','widgetbuilder.js','transferui.js','themeui.js','hardware.js','hardwarepage.js', 'dsui.js', 'app.js'])) vm.runInContext(fs.readFileSync(R + 'renderer/' + f, 'utf8'), ctx, { filename: f });
 const run = <T = unknown>(s: string): T => vm.runInContext(s, ctx), E = (id: string) => document.getElementById(id);
 const say: (m: string, c: unknown, ...note: unknown[]) => void = (m, c) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -1392,12 +1392,12 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   ctrlKey(1); await repaint(1);
   say('a viewer sees the same open call', run(`(() => { const V = LiveShare.viewer(); V.feedStatic(__sent.stat); V.feedDynamic(__sent.dyn, performance.now()); return V.engine().calls.filter(c => c.open).length; })()`) === 1);
 
-  // a button of one lane on the Trackmate itself (once it is known what those send): the same as the Call button; the one Trackcall button still works as it did
+  // a call button of one lane on the timing hardware: the same as the Call button; the one Trackcall button still works as it did
   strip('dismiss', 5); say('(the call from Ctrl + 1 is settled again)', openCalls() === '');
-  key('y'); run("Trackmate.link.emit({ type: 'call', lane: 1, at: 0 })");
+  key('y'); run('live.actions.call(1)');
   say('a call event with a lane from the hardware is a call from that lane', openCalls() === '1' && eng().flag === 'yellow');
   strip('dismiss', 6); key('y');
-  run("Trackmate.link.emit({ type: 'call', at: 0 })");
+  run('live.trackcall()');
   say('a call event without a lane is still the one Trackcall button: no call is made', openCalls() === '' && eng().calls.length === 6);
   key('y'); key('y');
   key('r'); ctrlKey(1);
@@ -1726,30 +1726,24 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 
-  // ---------- 0.88.0: records, the call from a lane, no lap for a while and the Trackmate, on the race screen ----------
+  // ---------- 0.88.0: records, the call from a lane and no lap for a while, on the race screen ----------
   {
     const mkSet = (calls: Record<string, string>, over = {}) => ({ id: 'AU4', name: 'Safety calls', rate: 1, pitch: 1, volume: 1, driverBy: 'name', ...over, calls: Object.fromEntries(Object.entries(calls).map(([id, t]) => [id, { on: true, lines: [{ text: t, file: '' }] }])) });
     const marks = () => spoken.filter(t => t.startsWith('MARK')), keepSets = store.audiosets, keepLaps = store.laps;
     store.laps = [{ id: 'rec1', driverId: 'd2', carId: 'c2', trackId: store.tracks[0].id, time: 1, date: 'x' }]; // (a track record of 1 millisecond: every lap of these races is close to it, or not, by the audio set)
     ctx.Sound.stop(); run('state.rand = () => 0'); spoken.length = 0;
-    run('Trackmate.link.setConnected(false)');
-    store.audiosets = [mkSet({ nearrecord: 'MARK near {driver} {off}', lanecall: 'MARK call {driver} lane {lane}', trackmatelost: 'MARK tm lost', trackmateback: 'MARK tm back', nolap: 'MARK nolap {driver} {seconds}' }, { nearRecord: 5, noLapSeconds: 5 })];
+    store.audiosets = [mkSet({ nearrecord: 'MARK near {driver} {off}', lanecall: 'MARK call {driver} lane {lane}', nolap: 'MARK nolap {driver} {seconds}' }, { nearRecord: 5, noLapSeconds: 5 })];
     await openRace({ name: 'SF', sessionType: 'practice', layout: '', lightsMin: 0, lightsMax: 0, audioSet: 'AU4' }, store.tracks[0], rows(1, 2));
     key(' '); await until(() => phase() === 'running', 3000);
     await wait(60); key('1'); await wait(60); key('1'); await wait(150);
     say('close to the record: a lap within the distance of the audio set (5 seconds) of the track record is announced with the driver and the difference', marks().some(t => /^MARK near Alex \d/.test(t)), marks().join(' | '));
     spoken.length = 0; run('live.engine().call(1, performance.now())'); await wait(150);
     say('a call from a lane is announced with the driver and the lane', marks().join() === 'MARK call Sam lane 2', marks().join());
-    spoken.length = 0; run('Trackmate.link.setConnected(true)'); await wait(250);
-    say('the Trackmate connecting during a race says it is back', marks().join() === 'MARK tm back', marks().join());
     spoken.length = 0; await wait(150);
     say('...nothing more is said, and no lap is not asked about yet (5 seconds are not over)', marks().length === 0, marks().join());
     await wait(5600);
     say('no lap for a while: said after the seconds of the audio set (5, not the default 30), for the driver of each lane that has not crossed the line', marks().filter(t => t.startsWith('MARK nolap')).sort().join() === 'MARK nolap Alex 5,MARK nolap Sam 5', marks().join(' | '));
     spoken.length = 0; await wait(200); say('...once', marks().length === 0);
-    spoken.length = 0; run('Trackmate.link.setConnected(false)'); await wait(250);
-    say('...and losing it says so', marks().join() === 'MARK tm lost', marks().join());
-    say('2.2.5: ...and it is a timing fault: the race stops with a red flag until it is restarted by hand (laps can not be counted)', run('live.engine().flag') === 'red' && /Trackmate: Disconnected/.test(String(E('msg').textContent)), String(E('msg').textContent));
     spoken.length = 0;
     key('s'); await wait(60); ctx.Sound.stop(); spoken.length = 0;
     // a distance smaller than the lap, and a set without these calls
@@ -1762,9 +1756,9 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     store.audiosets = [mkSet({ prerace: 'MARK ready' })];
     await openRace({ name: 'SF3', sessionType: 'practice', layout: '', lightsMin: 0, lightsMax: 0, audioSet: 'AU4' }, store.tracks[0], rows(1, 2));
     run('live.engine().call(1, performance.now())'); key(' '); await until(() => phase() === 'running', 3000);
-    run('live.engine().call(0, performance.now())'); await wait(60); key('1'); await wait(60); key('1'); await wait(150); run('Trackmate.link.setConnected(true)'); await wait(6000);
+    run('live.engine().call(0, performance.now())'); await wait(60); key('1'); await wait(60); key('1'); await wait(6000);
     say('a set from before these calls says none of them, though it has a flag call (they are off unless the set has them)', marks().join() === 'MARK ready' && spoken.some(t => t.startsWith('Yellow flag')) && spoken.every(t => !/marshal|No lap from|stuck|Trackmate|track record/i.test(t)), spoken.join(' | '));
-    key('s'); await wait(60); ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; store.laps = keepLaps; run('state.rand = null'); run('Trackmate.link.setConnected(false)'); E('sim').checked = false; // (as before this block)
+    key('s'); await wait(60); ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; store.laps = keepLaps; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 
   // ---------- 0.89.0: conditions of a sentence and the wait of a call, on the race screen ----------
@@ -1794,68 +1788,18 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 
-  // ---------- Trackmate: sensors count laps, Trackcall flags the race ----------
-  const feed = (str: string) => run(`Trackmate.link.feed(Array.from(${JSON.stringify(str)}, c => c.charCodeAt(0)))`);
-  const quiet = () => feed('200\n\r200\n\r200\n\r');
-  run('Trackmate.link.setConnected(false)');
-  await openRace({ name: 'TM', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2));
-  say('the race screen says the Trackmate is not connected', E('tmstatus').textContent.includes('Trackmate not connected'));
-  run('Trackmate.link.setConnected(true)'); say('...and connected once it is', E('tmstatus').textContent.includes('Trackmate connected'));
-  // 1.39.0: one timing hardware at a time. The Trackmate counts laps only when it is the one that was chosen.
-  { run('live.leave && live.leave()'); await wait(20);
-    for (const other of ['arduino', 'none']) {
-      run(`state.settings.timingHw = '${other}'`);
-      await openRace({ name: 'TM-' + other, sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2));
-      key(' '); await until(() => phase() === 'running'); await wait(60);
-      feed('150\n\rA'); await wait(40); feed('200\n\r56\n\rA'); await wait(40);
-      say(`1.39.0: with ${other === 'none' ? 'no timing hardware' : 'the Arduino Nano'} chosen a connected Trackmate counts no laps`, run('live.engine().cars[0].laps.length') === 0 && run('live.engine().cars[1].laps.length') === 0);
-      feed('W'); say('...and its Trackcall button does nothing', run('live.engine().flag') === '');
-      say('...the status line names the hardware that was chosen, not the Trackmate', other === 'none' ? E('tmstatus').textContent.includes('No timing hardware chosen') : E('tmstatus').textContent.includes('Arduino Nano not connected'), E('tmstatus').textContent);
-      run('live.leave && live.leave()'); await wait(20);
-    }
-    run('delete state.settings.timingHw; Trackmate.link.setConnected(false); Trackmate.link.setConnected(true)'); // (as before this block: nothing chosen is the Trackmate, connected anew so no sensor is held)
-    await openRace({ name: 'TM', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2)); }
+  // ---------- the Track Call button flags the race (SlotForge Digital: the analogue Trackmate is gone; a device's call button calls live.trackcall) ----------
+  await openRace({ name: 'TC', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2));
   key(' '); await until(() => phase() === 'running'); await wait(60);
-  feed('150\n\rA'); await wait(40); feed('200\n\r56\n\rA'); feed('200\n\r56\n\rA'); await wait(40);
-  say('sensor hits count laps for their lane (a held sensor is one crossing)', run('live.engine().cars[0].laps.length') === 1 && run('live.engine().cars[1].laps.length') === 0);
-  quiet(); feed('120\n\rA'); await wait(40); feed('120\n\rB'); await wait(40);
-  say('a second pass counts again, and lane 2 is the second car', run('live.engine().cars[0].laps.length') === 2 && run('live.engine().cars[1].laps.length') === 1);
-  run("state.settings.tmLaneMap = [1, 0, 2, 3, 4, 5, 6, 7]"); const l0 = run('live.engine().cars[0].laps.length'), l1 = run<number>('live.engine().cars[1].laps.length');
-  quiet(); feed('120\n\rA'); await wait(40);
-  say('with sensors 1 and 2 swapped, sensor A counts for lane 2', run('live.engine().cars[1].laps.length') === l1 + 1 && run('live.engine().cars[0].laps.length') === l0);
-  run("state.settings.tmLaneMap = undefined");
-  feed('W'); say('Trackcall once: yellow flag', run('live.engine().flag') === 'yellow');
-  feed('W'); say('...a second press at once: red flag, the race is stopped', run('live.engine().flag') === 'red' && phase() === 'paused');
-  feed('W'); say('...a press while stopped starts the race again', run('live.engine().flag') === '' && phase() === 'running');
-  feed('W'); await wait(120); feed('W'); say('presses further apart than the window are two single presses (yellow on, then off)', run('live.engine().flag') === '');
-  run('live.trackcall'); key('s'); await wait(100);
-  run('Trackmate.link.setConnected(false)');
-  // Trackcall as the track power switch
-  run('globalThis.__tm = []; hw.writer = { write: async b => { __tm.push(Array.from(b).map(x => String.fromCharCode(x)).join("").trim()); } }; Trackmate.link.setConnected(true)');
-  await openRace({ name: 'TM3', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: 'power' }, store.tracks[0], rows(1, 2));
-  await wait(450); run('globalThis.__tm.length = 0'); // the setup that is sent when the race opens
-  feed('W'); await wait(150); feed('W'); await wait(150); feed('W'); await wait(150);
-  say('Trackcall as power switch: off, on, off (normally open relay: E = on, R = off), no flags', run('__tm.join()') === 'R,E,R' && run('live.engine().flag') === '' && E('tmstatus').textContent.includes('track power off'));
-  run('state.settings.tmRelayNC = true; globalThis.__tm.length = 0'); run('Trackmate.link.setPower(null)'); feed('W'); await wait(150);
-  say('...and with a normally closed relay the commands are the other way round', run('__tm.join()') === 'E');
-  run('state.settings.tmRelayNC = undefined'); key('s'); await wait(60);
-  // power off at the start, on at lights out
-  await openRace({ name: 'TM4', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: 'none', startPower: 'off' }, store.tracks[0], rows(1, 2));
-  await wait(450); say('startPower off: the power is switched off when the race screen opens (normally open relay: R = off)', run('__tm.slice(-1)[0]') === 'R');
-  key(' '); await until(() => phase() === 'running'); await wait(100);
-  say('...and comes on when the lights go out (E = on)', run('__tm.slice(-1)[0]') === 'E' && run('Trackmate.link.power') === true); key('s'); await wait(60);
-  // Trackcall choices that cut the power
-  for (const [mode, presses, expectFlag, expectCmds] of [['redcut', 1, 'red', 'R'], ['redcut', 2, '', 'R,E'], ['yellowcut', 1, 'yellow', 'R'], ['yellowcut', 2, '', 'R,E'], ['yellowredcut', 1, 'yellow', ''], ['yellowredcut', 2, 'red', 'R']] as [string, number, string, string][]) {
-    await openRace({ name: 'TM5', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: mode }, store.tracks[0], rows(1, 2));
-    await wait(450); key(' '); await until(() => phase() === 'running'); await wait(120); run('globalThis.__tm.length = 0');
-    for (let n = 0; n < presses; n++) { feed('W'); if (mode !== 'yellowredcut') await wait(120); } await wait(150);
-    say(`Trackcall "${mode}", ${presses} press(es): flag "${expectFlag || 'none'}", power commands "${expectCmds || 'none'}"`, run('live.engine().flag') === expectFlag && run('__tm.join()') === expectCmds); key('s'); await wait(100);
-  }
-  run('Trackmate.link.setConnected(false)');
+  run('live.trackcall()'); say('Trackcall once: yellow flag', run('live.engine().flag') === 'yellow');
+  run('live.trackcall()'); say('...a second press at once: red flag, the race is stopped', run('live.engine().flag') === 'red' && phase() === 'paused');
+  run('live.trackcall()'); say('...a press while stopped starts the race again', run('live.engine().flag') === '' && phase() === 'running');
+  run('live.trackcall()'); await wait(120); run('live.trackcall()'); say('presses further apart than the window are two single presses (yellow on, then off)', run('live.engine().flag') === '');
+  key('s'); await wait(100);
   for (const [mode, expect] of [['yellow', 'yellow'], ['red', 'red'], ['none', '']]) {
-    await openRace({ name: 'TM2', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: mode }, store.tracks[0], rows(1, 2));
-    key(' '); await until(() => phase() === 'running'); await wait(40); feed('W');
-    say(`Trackcall set to "${mode}" does that`, run('live.engine().flag') === expect); if (mode === 'red') feed('W'); key('s'); await wait(60);
+    await openRace({ name: 'TC2', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: mode }, store.tracks[0], rows(1, 2));
+    key(' '); await until(() => phase() === 'running'); await wait(40); run('live.trackcall()');
+    say(`Trackcall set to "${mode}" does that`, run('live.engine().flag') === expect); if (mode === 'red') run('live.trackcall()'); key('s'); await wait(60);
   }
 
   // ---------- restart after a red flag: the start lights count down again ----------
@@ -1883,7 +1827,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   await openRace({ name: 'Leave', sessionType: 'practice', layout: 'C1' }, store.tracks[0], rows(1, 2));
   say('on the race screen the race keys and the F key are active', keyListeners.size === 2 && phase() === 'ready');
   run("state.tab='home'"); await run('render()'); await wait(30);
-  say('after leaving the race screen no key handler is left', keyListeners.size === 0 && run('live.offTm') === null && run('live.offCmd') === null);
+  say('after leaving the race screen no key handler is left', keyListeners.size === 0 && run('live.offCmd') === null);
   await openRace({ name: 'Back', sessionType: 'practice', layout: 'C1' }, store.tracks[0], rows(1, 2));
   say('coming back works again: the two key handlers, race ready', keyListeners.size === 2 && phase() === 'ready'); key('s'); run("state.tab='home'"); await run('render()'); await wait(30);
 
@@ -1971,15 +1915,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     [...keyListeners].forEach((f) => f({ key: 'f', target: { matches: () => false }, preventDefault() {} }));
     say('...F (full screen view) does nothing on the other tab either', !run('live.fsView'));
     say('...the keys are still listening, so they work again when the race tab is shown', keyListeners.size === k0 + 2);
-    await wait(60); run("Trackmate.link.emit({ type: 'hit', lane: 0, at: performance.now() })"); await wait(30);
-    say('...the Trackmate still counts laps while another tab is shown', laps(0) === 1 && laps(1) === 0);
-    // 1.51.1: a car that stands on the Trackmate sensor is in the pits
-    run("Trackmate.link.emit({ type: 'block', lane: 0, at: performance.now() - 100 })"); await wait(30);
-    say('...a car that stands on the sensor (the link says it stays) is in the pits: it is no extra lap, only the stop starts, from the moment it arrived', laps(0) === 1 && run('live.engine().cars[0].blockAt') !== null && run('live.engine().cars[1].blockAt') === null);
-    run("Trackmate.link.emit({ type: 'free', lane: 0, at: performance.now() })"); await wait(30);
-    say('...and when the sensor is free it leaves the pits', run('live.engine().cars[0].blockAt') === null && laps(0) === 1);
-    run("Trackmate.link.emit({ type: 'block', lane: 5, at: performance.now() })"); await wait(10);
-    say('...a sensor of a lane that is not racing does nothing', run('live.engine().cars.every(c => c.blockAt === null)'));
+    await wait(60);
     api.liveCommand({ type: 'yellow' }); await wait(30);
     say('...and the Race Director (Live Race window) still controls it', run('live.engine().flag') === 'yellow');
     api.liveCommand({ type: 'yellow' });
@@ -1996,9 +1932,9 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     // coming back
     run("live.nodes.find(n => n.w.type === 'lap' && n.w.lane === 0).val.innerHTML = 'STALE'"); // (a widget that shows something old, with nothing to say it changed)
     run("state.tab = 'race'"); await run('render()');
-    say('the Race tab shows the same race again: nothing is built a second time, the race page is shown and the other screens are hidden', phase() === 'running' && run('live.alive') === true && E('racehost').innerHTML === canvasHtml && shown() === true && E('view').hidden === true && laps(0) === 1);
+    say('the Race tab shows the same race again: nothing is built a second time, the race page is shown and the other screens are hidden', phase() === 'running' && run('live.alive') === true && E('racehost').innerHTML === canvasHtml && shown() === true && E('view').hidden === true && laps(0) === 0);
     say('...every widget is drawn again as soon as the tab is shown (also one that had not changed)', !run<string>("live.nodes.find(n => n.w.type === 'lap' && n.w.lane === 0).val.innerHTML").includes('STALE'));
-    say('...and the keys work again', (key('1'), laps(0) === 2 || laps(0) === 1) && (await wait(60), key('1'), laps(0) >= 2));
+    say('...and the keys work again', (key('1'), laps(0) === 1 || laps(0) === 0) && (await wait(60), key('1'), laps(0) >= 1));
     say('...everything is drawn again when it is shown (the widgets show the lap of the race as it is now)', run<string>("live.nodes.find(n => n.w.type === 'lap' && n.w.lane === 0).val.innerHTML").startsWith(String(laps(0) + 1)));
     // the end of the race, away from the screen
     key('s'); await wait(100);
@@ -2041,11 +1977,6 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     run('live.engine().cars[0].last=performance.now()-1000');key('1');
     say('red-flag coasting lap is shorter but automatically invalid', eng().cars[0].laps.length===2 && eng().cars[0].laps[1]<before && eng().cars[0].invalid.includes(1));
     say('automatic red invalidation preserves records and uses only an ordinary confirmation pulse', run<number>('live.bestAll')===before && run('JSON.stringify([...live.bestBy])')===personal && run('live.flash.get(live.engine().cars[0]).kind')==='' && run<number>('live.flash.get(live.engine().cars[0]).at')>=flash);
-    run('globalThis.hardwareStopWrites=[];live.box={power:on=>hardwareStopWrites.push(on),sync(){},off(){}};live.actions.hardwareStop()');
-    say('Arduino emergency off pauses the engine under red and switches its race binding off',phase()==='paused'&&eng().flag==='red'&&run('hardwareStopWrites.at(-1)')===false);
-    run('live.actions.hardwareStop()');
-    say('repeated Arduino emergency off does not restart a paused red flag',phase()==='paused'&&eng().flag==='red');
-    run('live.box=null');
     key('s');await wait(30);store.laps=keepLaps;
   }
   console.log(fails ? fails + ' LIVE PAGE TESTS FAILED'  : 'ALL LIVE PAGE TESTS PASSED'); process.exit(fails ? 1 : 0);

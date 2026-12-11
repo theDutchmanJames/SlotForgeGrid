@@ -572,22 +572,6 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       lines: ['No lap from {driver} for {seconds} seconds', 'Is {driver} stuck? Lane {lane}']
     },
     {
-      id: 'trackmatelost',
-      group: 'Safety',
-      defaultOn: false,
-      label: 'The Trackmate connection is lost (during a race)',
-      vars: [],
-      lines: ['Trackmate connection lost', 'Lost contact with the Trackmate']
-    },
-    {
-      id: 'trackmateback',
-      group: 'Safety',
-      defaultOn: false,
-      label: 'The Trackmate is connected again (during a race)',
-      vars: [],
-      lines: ['Trackmate is back', 'Trackmate connected again']
-    },
-    {
       id: 'finished',
       group: 'Finish',
       label: 'The race is finished',
@@ -1265,12 +1249,6 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       if (!S.laps.length) {
         S.laps = cars.map((c: SF.Car) => c.laps.length);
         S.pos = cars.map((_: SF.Car, i: number) => i);
-      }
-      // the Trackmate connection (the race screen tells us; only a drop or a return during a race is said, not the first connection before the start)
-      if (typeof ctx.trackmate === 'boolean') {
-        if (S.tm !== undefined && S.tm !== ctx.trackmate && (phase === 'countdown' || phase === 'running' || phase === 'paused'))
-          ev(ctx.trackmate ? 'trackmateback' : 'trackmatelost', {});
-        S.tm = ctx.trackmate;
       }
       // flags
       const flag = eng.flag || '';

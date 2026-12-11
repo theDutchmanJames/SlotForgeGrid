@@ -1,6 +1,6 @@
 // App Settings › Timing Hardware as a Timing Desk (2.4.0, SlotForgeRestyle.md "Timing Desk"): the overview with the big card and the live lanes, the interfaces
 // as cards with Connect & use, every interface page under the same big card with its sections as tabs (SettingsRail, secTabs), Diagnostics behind a switch,
-// finding the lane order, and the Forgotten devices. The words and the cards are made by renderer/hwdesk.js.
+// and the Forgotten devices. The words and the cards are made by renderer/hwdesk.js.
 // Uses the page's globals (state, api, render, setTimingHw, timingConnectedNow, the connect and close functions of every interface page).
 
 // ---- the crossings since the app started, from the interface that counts the laps (every lane: hits, last crossing, last lap) ----
@@ -17,7 +17,7 @@ const HwLive = (() => {
       src = chosen === 'none' ? null : SensorTest.source(chosen, state.settings),
       on = !!(src && src.connected()),
       n = lanes(),
-      k = [chosen, on, n, JSON.stringify(state.settings.tmLaneMap || ''), JSON.stringify(state.settings.abLaneMap || '')].join('|');
+      k = [chosen, on, n].join('|');
     if (k === key) return;
     key = k;
     if (off) off();
@@ -59,37 +59,16 @@ const HwLive = (() => {
 function deskLanes() {
   const r = (typeof state !== 'undefined' && state.raceCheckInput) || {};
   if (Number(r.lanes) > 0) return { lanes: Math.min(8, Number(r.lanes)), from: r.trackName || 'the next race' };
-  const s: SF.Settings = (typeof state !== 'undefined' && state.settings) || {},
-    chosen = typeof Hardware !== 'undefined' ? Hardware.timingChosen(s) : 'none';
-  const own = chosen === 'trackmate' ? Number(s.tmLanes) : 0;
-  return { lanes: own > 0 ? Math.min(8, own) : 4, from: '' };
-}
-// the sensor of every lane (for the live cards): the lane map of the interface, inverted
-function deskSensors(id: string, n: number) {
-  if (typeof Trackmate === 'undefined') return null;
-  const key = (HwDesk.deviceOf(id) || {}).map;
-  if (!key) return null;
-  const map = Trackmate.laneMap(state.settings[key]);
-  return Array.from({ length: n }, (_, lane) => map.indexOf(lane));
+  return { lanes: 4, from: '' };
 }
 // (2.4.0 review) a Connect press connects: the port chosen on the page, else the remembered one, also when "connect when the app starts" is off
 const DESK_CONNECT = {
-  trackmate: () =>
-    typeof hw !== 'undefined' && hw.dev && !hw.open && typeof tmOpen === 'function'
-      ? tmOpen(hw.kind === 'serial')
-      : typeof tmAutoConnect === 'function' && tmAutoConnect(true),
-  arduino: () =>
-    typeof ab !== 'undefined' && ab.dev && !ab.open && typeof abOpen === 'function'
-      ? abOpen()
-      : typeof abAutoConnect === 'function' && abAutoConnect(true),
   ds: () =>
     typeof dsc !== 'undefined' && dsc.dev && !dsc.open && typeof dscOpen === 'function'
       ? dscOpen()
       : typeof dscAutoConnect === 'function' && dscAutoConnect()
 };
 const DESK_CLOSE = {
-  trackmate: () => typeof tmClose === 'function' && tmClose(),
-  arduino: () => typeof abClose === 'function' && abClose(),
   ds: () => typeof dscClose === 'function' && dscClose()
 };
 let deskNote = '',
@@ -113,9 +92,7 @@ function deskStanding() {
     chosen = Hardware.timingChosen(s),
     connected = timingConnectedNow();
   const remembered: Record<string, string> = {};
-  for (const [id, k] of Object.entries({ trackmate: 'tmDevice', arduino: 'abDevice', ds: 'dsDevice' }))
-    if (s[k]) remembered[id] = 'remembered device';
-  if (s.abVirtual) remembered.arduino = 'virtual Nano';
+  for (const [id, k] of Object.entries({ ds: 'dsDevice' })) if (s[k]) remembered[id] = 'remembered device';
   return { chosen, connected, remembered };
 }
 // the big card of an interface page, or of the overview
@@ -154,7 +131,6 @@ function deskHero(id: string) {
           { id: 'connection', label: 'Choose the port' }
         ]
     : [{ id: 'use', label: 'Connect & use', primary: true, icon: 'bolt' }, ...(on ? [{ id: 'disconnect', label: 'Disconnect' }] : [])];
-  if (HwDesk.deviceOf(shown.id)!.map && on && id !== 'overview') actions.push({ id: 'order', label: 'Find the lane order', icon: 'swap' });
   if (id === 'overview') actions.push({ id: 'none', label: 'Count laps by hand' }); // (no timing hardware: the keys or simulated cars)
   return HwDesk.heroHtml({
     id: shown.id,
@@ -222,7 +198,7 @@ function renderTimingDesk(box: HTMLElement) {
     if (!lanesBox || !lanesBox.isConnected) return;
     const T = HwLive.tally(),
       on = ctx.chosen !== 'none' && (timingConnectedNow() as Record<string, boolean>)[ctx.chosen];
-    const html = on ? HwDesk.laneCardsHtml(T, { now: performance.now(), sensors: deskSensors(ctx.chosen, T ? T.hits.length : 4) }) : '';
+    const html = on ? HwDesk.laneCardsHtml(T, { now: performance.now(), sensors: null }) : '';
     if (lanesBox.innerHTML !== html) lanesBox.innerHTML = html;
   };
   if (state.hwSub === ctx.chosen && (ctx.connected as Record<string, boolean>)[ctx.chosen])
@@ -280,11 +256,7 @@ function renderTimingDesk(box: HTMLElement) {
   const dev = HwDesk.deviceOf(state.hwSub);
   diag.innerHTML = dev!.diag.length
     ? `<label class="hd-fold"><span class="ico">${HwDesk.ICON.plugin(16)}</span><span><b>Diagnostics</b> · ${
-        dev!.id === 'ds'
-          ? 'making a capture for the developers, checking a saved capture, the raw data'
-          : dev!.id === 'trackmate'
-            ? 'the raw serial data, a HID finder and sending bytes by hand'
-            : 'the raw data and the saved logs'
+        dev!.id === 'ds' ? 'making a capture for the developers, checking a saved capture, the raw data' : 'the raw data and the saved logs'
       }. For finding faults with the interface.</span><input type="checkbox" role="switch" data-hd-diag${state.settings.hwDiagnostics ? ' checked' : ''}></label>`
     : '';
   diag.onchange = async (ev: SF.DomEventOn<HTMLInputElement>) => {
@@ -292,9 +264,7 @@ function renderTimingDesk(box: HTMLElement) {
     state.settings = await api.setSettings({ hwDiagnostics: ev.target.checked });
     renderHardwareArea(box);
   };
-  if (state.hwSub === 'arduino') return renderArduinoSettings(body);
   if (state.hwSub === 'ds') return renderDsSettings(body);
-  renderHardwareSettings(body);
 }
 async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<any> {
   // any: what the action gives back (nothing, or the answer of a dialog it opened); some paths give nothing
@@ -308,12 +278,12 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
     return renderHardwareArea(box);
   }
   if (act === 'find' || act === 'virtual') {
-    // nothing is chosen: the Trackmate is the most common; its page has the port finder and the virtual Trackmate
-    state.hwSub = 'trackmate';
+    // nothing is chosen: the page of the interface has the port finder and a virtual one
+    state.hwSub = 'ds';
     deskNote =
       act === 'virtual'
-        ? 'Use the virtual Trackmate under Connection, then Connect & use.'
-        : 'Plug it in, then press Find the Trackmate under Connection (or open the page of your interface).';
+        ? 'Use the virtual DS box under Connection, then Connect & use.'
+        : 'Plug it in, then choose its port under Connection.';
     return renderHardwareArea(box);
   }
   if (act === 'test')
@@ -324,7 +294,7 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
       settings: state.settings
     });
   // (audit 2026-11) while a race is open the timing hardware is not disconnected or remapped from here (it would end the race, or count laps for the wrong car)
-  if ((act === 'disconnect' || act === 'order' || act === 'use') && typeof raceKept === 'function' && raceKept()) {
+  if ((act === 'disconnect' || act === 'use') && typeof raceKept === 'function' && raceKept()) {
     deskNote = 'Finish or leave the race before disconnecting or changing the timing hardware.';
     return renderHardwareArea(box);
   }
@@ -355,65 +325,4 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
     }
     return SettingsRail.show && SettingsRail.show('connection');
   }
-  if (act === 'order') return deskOrder(id, box);
-}
-// find the lane order: drive one car over the sensor of each lane, in order; Timing sets which sensor counts for which lane
-function deskOrder(id: string, box: HTMLElement) {
-  const dev = HwDesk.deviceOf(id);
-  if (!dev || !dev.map) return;
-  const n = deskLanes().lanes,
-    oldMap = Trackmate.laneMap(state.settings[dev.map]),
-    W = HwDesk.orderStart(n, oldMap);
-  const d = document.createElement('dialog');
-  d.className = 'appdlg hd-win';
-  d.innerHTML = `<div class="hd-whd"><div><span class="hd-k">${esc(dev.name)} · lanes</span><h2>Find the lane order</h2></div></div><div class="hd-wb"><p class="muted">Drive one car over the sensor of each lane, in order: lane 1 first. Timing listens and sets which sensor counts for which lane.</p><div data-steps></div><div data-say role="status"></div></div><div class="row appdlg-buttons"><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn primary" data-ok disabled>Use this order</button></div>`;
-  document.body.appendChild(d);
-  // the raw sensor of a crossing: the Trackmate sends its sensor; the Arduino Nano sends its lane, so its own map is turned back
-  const link = id === 'trackmate' ? Trackmate.link : ArduinoBox.link;
-  const draw = () => {
-    d.querySelector('[data-steps]').innerHTML = HwDesk.orderStepsHtml(W);
-    const r = HwDesk.orderResult(W);
-    d.querySelector('[data-say]').innerHTML = r.changes.length
-      ? `<div class="hd-say">${r.changes.map((c: { lane: number; sensor: number; was: number }) => esc(HwDesk.changeText(c))).join(' ')} ${r.done ? 'Use this order to swap them.' : ''}</div>`
-      : W.step
-        ? `<div class="hd-say ok">So far every lane is on the sensor it was set to.</div>`
-        : '';
-    d.querySelector('[data-ok]').disabled = !r.done;
-  };
-  let lastAt = 0;
-  const off = link.on((e: any) => {
-    // any: wire data (an event of the link)
-    if (!e || e.type !== 'hit') return;
-    const now = performance.now();
-    if (now - lastAt < 250) return; // (one car on one sensor sends more than one crossing)
-    lastAt = now;
-    const sensor = id === 'trackmate' ? e.lane : oldMap.indexOf(e.lane);
-    if (HwDesk.orderHit(W, sensor)) draw();
-  });
-  const close = () => {
-    off();
-    d.close();
-    d.remove();
-  };
-  d.onclick = async (ev: MouseEvent) => {
-    const redo = (ev.target as HTMLElement).closest('[data-hd-redo]');
-    if (redo) {
-      HwDesk.orderRedo(W, Number(redo.dataset.hdRedo));
-      return draw();
-    }
-    if ((ev.target as HTMLElement).closest('[data-cancel]')) return close();
-    if ((ev.target as HTMLElement).closest('[data-ok]')) {
-      const r = HwDesk.orderResult(W);
-      state.settings = await api.setSettings({ [dev.map]: r.map });
-      if (id === 'arduino' && ArduinoBox.link && typeof ArduinoBox.link.setMap === 'function') ArduinoBox.link.setMap(r.map);
-      close();
-      renderHardwareArea(box);
-    }
-  };
-  d.addEventListener('cancel', ev => {
-    ev.preventDefault();
-    close();
-  });
-  draw();
-  d.showModal();
 }

@@ -1,6 +1,6 @@
 // Review fixes: a mandatory-stop DQ is not undone by penalty points, heats by total time with uneven heat counts, a token stint is a fresh car,
-// a failure keeps its rules when its level is gone, bad Arduino frames are dropped, fmtTime never prints "-0.000".
-const E = require('../renderer/engine.js'), Tw = require('../renderer/tyrewear.js'), Fl = require('../renderer/failures.js'), AB = require('../renderer/arduinobox.js'); require('../renderer/heats.js');
+// a failure keeps its rules when its level is gone, fmtTime never prints "-0.000".
+const E = require('../renderer/engine.js'), Tw = require('../renderer/tyrewear.js'), Fl = require('../renderer/failures.js'); require('../renderer/heats.js');
 let fails = 0;
 const ok = (name: string, cond: unknown) => { console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) fails++; };
 
@@ -64,15 +64,6 @@ const ok = (name: string, cond: unknown) => { console.log((cond ? 'ok   ' : 'FAI
   const none = Fl.clean({ on: true, list: [{ name: 'N', level: '', chance: 1, rules: saved.rules }] }, LV).list[0];
   ok('a failure set to no level does not use old saved rules', none.action === 'repair');
   ok('the form warns about a failure without its level', /Engine \(Critical\)/.test(Fl.lostText([saved], [{ name: 'Other' }])) && Fl.lostText([saved], LV) === '');
-}
-
-// 5. bad Arduino frames are dropped
-{
-  const L = AB.createLink({ now: () => 1000 }); L.setConnected(true); const ev: { type: string; lane?: number; at?: number; pit?: number; buffered?: boolean }[] = []; L.on((e: { type: string }) => ev.push(e));
-  L.feed(Buffer.from('[V 1.0.5 nano 8]200\n\r[B9 100][K12][B3][B2 x][P0+][P2][T9 50][K2][B1 50][P3+]A', 'latin1'));
-  const hits = ev.filter(e => e.type === 'hit'), btn = ev.filter(e => e.type === 'button'), pit = ev.filter(e => e.type === 'pit');
-  ok('bad B, K and P frames are dropped', hits.every(e => Number.isInteger(e.lane) && Number.isFinite(e.at)) && btn.length === 1 && btn[0].lane === 1 && pit.length === 1 && pit[0].pit === 2 && !ev.some(e => e.type === 'trap'));
-  ok('good frames still come through', hits.length === 2 && hits[0].buffered && hits[0].lane === 0 && hits[0].at === 950);
 }
 
 // 6. fmtTime never prints a minus before zero

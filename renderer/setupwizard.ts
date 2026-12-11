@@ -27,15 +27,13 @@ const SetupWizardLib = (function (root: any) {
     ['Broadcast', 'Everything, like TV: gaps, battles, pit stops and records.', 'Chris is three tenths behind Anna, and closing!']
   ];
   // (2.4.0) connect a port chosen in the guide: as the hardware page does
-  const USE_PORT = { trackmate: (p: unknown) => tmUsePort(p), arduino: (p: unknown) => abUsePort(p), ds: (p: unknown) => dscUsePort(p) };
+  const USE_PORT = { ds: (p: unknown) => dscUsePort(p) };
   const TEST_LAPS = 3;
   const HW_WORDS = {
     none: 'No hardware: you count laps with the keyboard, or let simulated cars drive.',
-    trackmate: 'A Trackmate interface on a USB port.',
-    arduino: 'An Arduino running the SlotForge sketch (lap sensors, pit sensors, lights and track power).',
     ds: 'A DS Electronics lap counter (DS-030, DS-200, DS-200b, DS-300 or DS-300 RC) on a serial or USB port.'
   };
-  const VIRTUAL = { trackmate: () => tmUseVirtual(), arduino: () => abUseVirtual(), ds: () => dscUseVirtual() }; // (the virtual box of each, for this app session)
+  const VIRTUAL = { ds: () => dscUseVirtual() }; // (the virtual box of each, for this app session)
 
   // settings; counts: { setups } -> show the guide on Home?
   function shouldShow(settings: SF.Settings | null | undefined, counts: { setups?: number } = {}) {
@@ -136,7 +134,7 @@ const SetupWizardLib = (function (root: any) {
     const hue = (i: number) => (typeof HomeStats !== 'undefined' && HomeStats.laneColor ? HomeStats.laneColor(null, i) : '') || '#98a0ab';
     const laneTile = (i: number) => `<i class="wz-lane" style="--c:${esc(hue(i))}" aria-hidden="true">${i + 1}</i>`;
     const ico = (id: string, size = 18) => (typeof Icons !== 'undefined' && Icons.has && Icons.has(id) ? Icons.svg(id, { size }) : '');
-    const HW_ICON = { none: 'car', trackmate: 'timing', arduino: 'bolt', ds: 'gauge' };
+    const HW_ICON = { none: 'car', ds: 'gauge' };
     const STEP_ICON = ['', 'pin', 'users', 'car', 'bolt', 'check', '', 'flag'];
     let body = '';
     if (step === 'welcome')
@@ -207,33 +205,21 @@ const SetupWizardLib = (function (root: any) {
         ([id, nm]) =>
           `<label class="wz-hwopt${id === chosen ? ' wz-on' : ''}"><input type="radio" name="wzhw" value="${id}"${id === chosen ? ' checked' : ''}><span class="wz-hwico">${ico((HW_ICON as Record<string, string>)[id] || 'timing', 20)}</span><span><b>${esc(nm)}</b><small>${esc((HW_WORDS as Record<string, string>)[id] || '')}</small></span></label>`
       ).join('')}</div>`;
-      const remembered = ({ trackmate: 'tmDevice', arduino: 'abDevice', ds: 'dsDevice' } as Record<string, string>)[chosen];
+      const remembered = ({ ds: 'dsDevice' } as Record<string, string>)[chosen];
       const port =
         !!(USE_PORT as Record<string, (p: unknown) => unknown>)[chosen] && typeof navigator !== 'undefined' && !!navigator.serial;
       const how =
-        chosen === 'trackmate'
+        chosen === 'ds'
           ? [
-              'Plug the Trackmate into a USB port and switch it on.',
-              'Choose its port: Windows lists it as USB Serial (COM3, COM4…).',
+              'Connect the DS lap counter by its serial or USB cable.',
+              'Choose its port: Windows lists it as a COM port.',
               'The guide sees it connect and goes on to the lanes.'
             ]
-          : chosen === 'arduino'
-            ? [
-                'Plug the Arduino into a USB port (the SlotForge sketch on it).',
-                'Choose its port: Windows lists it as USB Serial or Arduino (COM…).',
-                'The guide sees it connect and goes on to the lanes.'
-              ]
-            : chosen === 'ds'
-              ? [
-                  'Connect the DS lap counter by its serial or USB cable.',
-                  'Choose its port: Windows lists it as a COM port.',
-                  'The guide sees it connect and goes on to the lanes.'
-                ]
-              : [
-                  'Its pins, pit inputs and relays are set on its own page.',
-                  'The pill at the bottom of that page brings you back here.',
-                  'Then the guide goes on to the lanes.'
-                ];
+          : [
+              'Its settings are on its own page.',
+              'The pill at the bottom of that page brings you back here.',
+              'Then the guide goes on to the lanes.'
+            ];
       body =
         chosen === 'none' || showHwCards
           ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Choose one; you can change it at any time in App Settings, Timing Hardware.</p>${cards}

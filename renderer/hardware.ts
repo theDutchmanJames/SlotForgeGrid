@@ -1,4 +1,4 @@
-// Timing hardware connection (used by the Trackmate and the DS Electronics page): it connects to a USB device and shows exactly what the device sends,
+// Timing hardware connection (used by the DS Electronics page; SlotForge Digital adds the oXigen and Carrera links): it connects to a USB device and shows exactly what the device sends,
 // so the data format can be worked out. Works with a COM port (Web Serial) or a USB HID device (WebHID); Electron provides both.
 const HardwareLib = (function (root: any) {
   // any: the page's global object (window), given Hardware below
@@ -25,79 +25,8 @@ const HardwareLib = (function (root: any) {
     kind === 'serial'
       ? `${info && info.portName ? String(info.portName).slice(0, 80) : 'COM port'}${info && info.usbVendorId !== undefined ? ` (USB ${hex4(info.usbVendorId)}:${hex4(info.usbProductId)})` : ''}`
       : `USB HID ${info && info.productName ? info.productName + ' ' : ''}(${hex4(info && info.vendorId)}:${hex4(info && info.productId)})`;
-  // ---- what is known of the Trackmate serial protocol (9600 baud, 8N1; every command ends with a line feed) ----
-  // From the device: A..H = a car is over the sensor of lane 1..8 (repeated while it is there), W = the Trackcall button, digits + CR = a time, LF = a tick.
-  // To the device: A<n> number of lanes, C<0|1> sensors normally open/closed, D<n> debounce, I0, then S = start; R / E = track power on / off.
+  // a command line for a serial device: its text and a line feed, as bytes
   const cmd = (text: string) => Uint8Array.from(Array.from(text + '\n', c => c.charCodeAt(0)));
-  function trackmateInit({ lanes, closed, debounce }: { lanes?: unknown; closed?: unknown; debounce?: unknown }) {
-    const n = Math.max(1, Math.min(8, Math.round(Number(lanes)) || 2)),
-      d = Math.max(0, Math.min(9, Math.round(Number(debounce)) || 0));
-    return [cmd('A' + n), cmd('C' + (closed ? 1 : 0)), cmd('D' + d), cmd('I0'), cmd('S')];
-  }
-  // relayClosed: the relay is wired "normally closed" (R = power on); otherwise normally open (E = power on)
-  const trackmatePower = (on: boolean, relayClosed: boolean) => cmd(relayClosed ? (on ? 'R' : 'E') : on ? 'E' : 'R');
-  // a short explanation of received bytes for the log
-  function trackmateNote(bytes: number[]) {
-    const out: string[] = [];
-    Array.from(bytes).forEach(b => {
-      if (b >= 65 && b <= 72) out.push(`lane ${b - 64} sensor`);
-      else if (b === 87) out.push('Trackcall button');
-      else if (b === 10) out.push('LF');
-      else if (b === 13) out.push('CR');
-      else if (b >= 48 && b <= 57) out.push('digit ' + (b - 48));
-    });
-    return out.length ? '[' + out.join(', ') + ']' : '';
-  }
-  // Reads the byte stream of the Trackmate (which can arrive in any pieces) and gives whole messages:
-  // { type: 'lane', lane } for A..H, { type: 'call' } for W, { type: 'tick', ms } for "digits LF CR" (the device sends one every 200 ms), { type: 'other' }. Each has raw: the bytes of that message.
-  // (audit 2.2.5) What came before a CR, as clock ticks. A tick is "digits LF". When a CR got lost on the way, two ticks arrive as one ("200 LF 200 LF CR"):
-  // each counts, so the clock stays right. Anything that cannot be a clock step (no digits, more than 4 digits, over 5 s) is not a tick: counting it would
-  // jump the clock and make every sensor that is covered let go at once (a car on the pit sensor would leave and count a lap).
-  function ticksOf(cur: number[]): SF.TrackmateMessage[] {
-    const parts = [];
-    let digits = [],
-      raw = []; // (raw: the bytes as they came, for the monitor)
-    for (const b of cur) {
-      raw.push(b);
-      if (b === 10) {
-        if (digits.length) {
-          parts.push({ digits, raw });
-          digits = [];
-          raw = [];
-        }
-      } else digits.push(b);
-    }
-    if (digits.length) parts.push({ digits, raw });
-    else if (parts.length) parts[parts.length - 1].raw.push(...raw);
-    const text = (p: { digits: number[] }) => String.fromCharCode(...p.digits);
-    if (!parts.length || !parts.every(p => /^\d{1,4}$/.test(text(p)) && Number(text(p)) <= 5000))
-      return [{ type: 'other', raw: cur.concat(13) }];
-    parts[parts.length - 1].raw.push(13);
-    return parts.map(p => ({ type: 'tick', ms: Number(text(p)), raw: p.raw }));
-  }
-  function trackmateParser() {
-    let cur: number[] = [];
-    return {
-      feed(bytes: ArrayLike<number>) {
-        const out: SF.TrackmateMessage[] = [];
-        Array.from(bytes).forEach(b => {
-          if (b >= 65 && b <= 72) out.push({ type: 'lane', lane: b - 64, raw: [b] });
-          else if (b === 87) out.push({ type: 'call', raw: [b] });
-          else if ((b >= 48 && b <= 57) || b === 10) {
-            cur.push(b);
-            if (cur.length > 15) {
-              out.push({ type: 'other', raw: cur });
-              cur = [];
-            }
-          } else if (b === 13) {
-            out.push(...ticksOf(cur));
-            cur = [];
-          } else out.push({ type: 'other', raw: [b] });
-        });
-        return out;
-      }
-    };
-  }
   // ---- DS Electronics lap counters ----
   // (2.7.1) DS-030, DS-200, DS-200b, DS-300 and DS-300 RC race; the DS-0045 keeps passive capture only.
   // The models are those of Race Coordinator's DS setup screen.
@@ -228,33 +157,54 @@ const HardwareLib = (function (root: any) {
   };
   const dsFileName = (id?: string) => `ds-electronics-${DS_TYPES.some(t => t[0] === id) ? id : 'unit'}-log.txt`;
 
+  // Which lane each sensor (A, B...) counts for: a list where item n is the lane (0-based) of sensor n. Anything missing or wrong falls back to "sensor n = lane n".
+  function laneMap(saved: unknown, count = 8) {
+    const out = Array.from({ length: count }, (_, i) => i),
+      seen = new Set();
+    if (Array.isArray(saved) && saved.length) {
+      const ok =
+        saved.slice(0, count).every(v => Number.isInteger(v) && v >= 0 && v < count) &&
+        new Set(saved.slice(0, count)).size === Math.min(saved.length, count);
+      if (ok)
+        saved.slice(0, count).forEach((v, i) => {
+          out[i] = v;
+        });
+    }
+    out.forEach(v => seen.add(v));
+    if (seen.size !== count) return Array.from({ length: count }, (_, i) => i);
+    return out;
+  }
+  // give sensor `sensor` the lane `lane`; the sensor that had that lane gets the lane this one had (so no lane is ever used twice)
+  function swapLane(map: number[], sensor: number, lane: number) {
+    const m = map.slice(),
+      other = m.indexOf(lane);
+    if (other >= 0 && other !== sensor) m[other] = m[sensor];
+    m[sensor] = lane;
+    return m;
+  }
+
   // ---- which timing hardware the app uses: one at a time ----
-  // The setting timingHw is the choice. Before anything was chosen it follows what was set up: before the Arduino Nano existed the only hardware was the Trackmate, so that stays the answer,
-  // except when the virtual box is ticked, or a box is remembered and no Trackmate is.
+  // The setting timingHw is the choice. Before anything was chosen it is None (SlotForge Digital: no analogue Trackmate default).
   const TIMING = [
     ['none', 'None (keys or simulated cars)'],
-    ['trackmate', 'Trackmate Interface'],
-    ['arduino', 'Arduino Nano'],
     ['ds', 'DS Electronics (DS-030 to DS-300 RC)']
   ];
   // (SlotForge Digital: the analogue timing hardware is retired one by one; a saved choice of one of them means no hardware)
-  const RETIRED = ['phidget', 'mega', 'parallel', 'plugin'];
+  const RETIRED = ['phidget', 'mega', 'parallel', 'plugin', 'trackmate', 'arduino'];
   const timingChosen = (s: SF.Settings | null | undefined) => {
     s = s || {};
     // Removed hardware must not silently select another connected interface.
     if (RETIRED.includes(s.timingHw as string)) return 'none';
     if (TIMING.some(t => t[0] === s.timingHw)) return s.timingHw as string;
-    return s.abVirtual === true || (s.abDevice && !s.tmDevice) ? 'arduino' : 'trackmate';
+    return 'none';
   };
 
   const api = {
     TIMING,
     timingChosen,
-    trackmateParser,
+    laneMap,
+    swapLane,
     cmd,
-    trackmateInit,
-    trackmatePower,
-    trackmateNote,
     hex,
     ascii,
     hex4,

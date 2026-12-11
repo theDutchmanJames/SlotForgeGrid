@@ -1,5 +1,5 @@
 // The only bridge between the app window and the database.
-// It carries the database, the live race, the Trackmate permission list and the import, export and backup files.
+// It carries the database, the live race, the serial port permission list and the import, export and backup files.
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const thumbnailListeners = new Set();
 ipcRenderer.on('library:thumbnail-job', (_e, job) => thumbnailListeners.forEach(fn => fn(job)));

@@ -30,12 +30,10 @@ const src =
     'renderer/landing.js',
     'renderer/race.js',
     'renderer/liveview.js',
-    'renderer/hardwareui.js',
+    'renderer/hardwarepage.js',
     'renderer/hwdesk.js',
     'renderer/hwdeskview.js',
     'renderer/dsui.js',
-    'renderer/arduinoui.js',
-    'renderer/arduinobox.js',
     'renderer/transferui.js',
     'renderer/themeui.js',
     'renderer/audioedit.js',
@@ -231,8 +229,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     'Timing Hardware',
     'Import and Export',
     'Help',
-    'Trackmate Interface',
-    'Arduino',
     'DS Electronics',
     'oXigen Digital',
     'Race Setups',
@@ -273,50 +269,17 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       ]).length === 0
   );
   {
-    const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body),
-      names = ['Connect & use', 'None', 'Trackmate Interface', 'Arduino Nano', 'Use the virtual Nano', 'Start race'];
+    const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body);
     say(
-      '1.39.0 (2.4.0: Connect & use): the Timing hardware folder explains the choice on the Timing Hardware overview: its name and its options are the real ones (one at a time, green or red, the question at Start race)',
-      has(names).length === 0 &&
-        real(['Connect &amp; use', 'Counts the laps', 'Not connected · no laps are counted']).length === 0 &&
-        /one at a time/i.test(f('hardware')) &&
-        /red/.test(f('hardware')) &&
-        /start anyway/i.test(f('hardware')) &&
-        ['None', 'Trackmate Interface', 'Arduino Nano'].every((n, i) => require('../renderer/hardware.js').TIMING[i][1].startsWith(n))
+      'SlotForge Digital: the Timing hardware folder names the digital systems, None and the simulated cars, and the first choice of the list is None',
+      /oXigen/.test(f('hardware')) &&
+        /Carrera Digital/.test(f('hardware')) &&
+        f('hardware').includes('None') &&
+        f('hardware').includes('Simulated cars') &&
+        require('../renderer/hardware.js').TIMING[0][1].startsWith('None')
     );
   }
   const tiles = ['Race timing', 'Leaderboard', 'Race results', 'Driver stats', 'Database', 'Racing rules', 'Race Director', 'Tokens'];
-  {
-    const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body),
-      names = [
-        'Find the Nano',
-        'Connect',
-        'Use the virtual Nano',
-        'Download the Arduino sketch',
-        'Calibrate',
-        'Test the lights',
-        'Save to the Nano',
-        'Power on',
-        'Power off',
-        'Beep',
-        'Not used'
-      ];
-    say(
-      '1.37.0: the Arduino folder is right after Timing hardware, and names the buttons and choices of the Arduino page, which all exist there',
-      folders.findIndex((x: HelpTestFolder) => x.id === 'arduino') === folders.findIndex((x: HelpTestFolder) => x.id === 'hardware') + 1 &&
-        has(names).length === 0 &&
-        real(names).length === 0 &&
-        f('hardware').includes('Arduino')
-    );
-    say(
-      '...and the race setup folder it points to, and the 3 seconds and the lap rule are the real ones',
-      f('arduino').includes(schema.racesetups.groups.find((g: SF.SchemaGroupDef) => g.id === 'box').title) &&
-        /3 seconds/.test(f('arduino')) &&
-        /KEEPALIVE_TIMEOUT_MS\s+3000/.test(read('firmware/SlotForgeBox/settings.h')) &&
-        /BLACKOUT[^\n]*300/i.test(read('firmware/SlotForgeBox/settings.h')) &&
-        f('arduino').includes('300 ms')
-    );
-  }
   say(
     'the Live Race tiles the text names are the real ones, and it names all of them',
     real(tiles).length === 0 && has(tiles).length === 0
@@ -572,10 +535,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       text.includes('1 to 8 count a lap') &&
       text.includes('Shift + 1 to 8') &&
       text.includes('Ctrl + 1 to 8')
-  );
-  say(
-    'Trackmate help and hardware page cover sensor mapping and testing',
-    /sensor/i.test(read('renderer/hardwareui.js')) && /test/i.test(read('renderer/hardwareui.js')) && helpHas('Trackmate', 'sensor')
   );
   say(
     'the sessions of the Token Records are called stints, and the Results folders are the ones named',
@@ -1138,7 +1097,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     '1.17.0: the Home folder explains the lane colours, the start lights, the band with its lights and the cards on the right',
     home.includes('colour') &&
       home.includes('start lights') &&
-      home.includes('Trackmate') &&
+      home.includes('timing hardware') &&
       home.includes('audio set') &&
       home.includes('record to beat') &&
       home.includes('last race') &&

@@ -75,24 +75,16 @@ test('every timing interface reports a crossing in the same shape: lane from 0',
     const fs = new Set<(e: unknown) => void>();
     return { connected: true, on: (f: (e: unknown) => void) => (fs.add(f), () => fs.delete(f)), emit: (e: unknown) => fs.forEach(f => f(e)), count: () => fs.size };
   };
-  const g = { Trackmate: { link: link(), laneMap: (m?: number[]) => m || [0, 1] }, ArduinoBox: { link: link() }, DsTiming: { link: link() } };
+  const g = { DsTiming: { link: link() } };
   const seen: (string | number)[][] = [];
-  const offT = ST.source('trackmate', { tmLaneMap: [1, 0] }, g).listen((lane: number, at: number) => seen.push(['tm', lane, at]));
-  g.Trackmate.link.emit({ type: 'hit', lane: 0, at: 10 });
-  g.Trackmate.link.emit({ type: 'block', lane: 0, at: 11 }); // (not a crossing)
-  const offA = ST.source('arduino', {}, g).listen((lane: number, at: number) => seen.push(['ab', lane, at]));
-  g.ArduinoBox.link.emit({ type: 'hit', lane: 2, at: 20 });
   const offD = ST.source('ds', {}, g).listen((lane: number, at: number, ms: number) => seen.push(['ds', lane, at, ms]));
   g.DsTiming.link.emit({ kind: 'lap', lane: 3, at: 30, timeTicks: 51230 });
   g.DsTiming.link.emit({ kind: 'control', action: 'pause', at: 31 });
-  assert.deepEqual(seen, [
-    ['tm', 1, 10],
-    ['ab', 2, 20],
-    ['ds', 2, 30, 5123]
-  ]);
-  [offT, offA, offD].forEach(f => f());
-  assert.equal(g.Trackmate.link.count() + g.ArduinoBox.link.count() + g.DsTiming.link.count(), 0, 'closing stops listening');
+  assert.deepEqual(seen, [['ds', 2, 30, 5123]]);
+  offD();
+  assert.equal(g.DsTiming.link.count(), 0, 'closing stops listening');
   assert.equal(ST.source('none', {}, g), null, 'no hardware: nothing to test');
+  assert.equal(ST.source('trackmate', {}, g), null, 'retired analogue hardware: nothing to test');
 });
 
 // ---- the virtual DS box ----
@@ -204,17 +196,16 @@ test('DS, "do not count" (the standard): crossings during a pause are reported, 
 test('a plugged-in USB device: the remembered one connects, another remembered one is offered, a new one is asked about', () => {
   const ch340 = { usbVendorId: 0x1a86, usbProductId: 0x7523 },
     ftdi = { usbVendorId: 0x0403, usbProductId: 0x6001 };
-  const S = { tmDevice: { vid: 0x0403, pid: 0x6001 } };
-  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'trackmate', open: false }), { action: 'connect', hw: 'trackmate' });
-  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'trackmate', open: true }), { action: 'none' }, 'already connected');
-  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'trackmate', racing: true }), { action: 'none' }, 'never in the middle of a race');
-  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'ds', open: false }), { action: 'switch', hw: 'trackmate' });
-  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'ds', open: true }), { action: 'none' }, 'the hardware in use works: no question');
+  const S = { dsDevice: { vid: 0x0403, pid: 0x6001 } };
+  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'ds', open: false }), { action: 'connect', hw: 'ds' });
+  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'ds', open: true }), { action: 'none' }, 'already connected');
+  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'ds', racing: true }), { action: 'none' }, 'never in the middle of a race');
+  assert.deepEqual(HD.decide(S, ftdi, { chosen: 'none', open: false }), { action: 'switch', hw: 'ds' });
   assert.deepEqual(HD.decide(S, ch340, { chosen: 'ds' }), { action: 'ask', hw: null });
   assert.deepEqual(
     HD.decide(S, { usbVendorId: 0x2341, usbProductId: 0x43 }, { chosen: 'ds' }),
-    { action: 'ask', hw: 'arduino' },
-    'an Arduino says so'
+    { action: 'ask', hw: null },
+    'an Arduino board is not taken for timing hardware (SlotForge Digital has no Arduino box)'
   );
   assert.deepEqual(
     HD.decide({ hwIgnored: ['1A86:7523'] }, ch340, { chosen: 'ds' }),
@@ -228,12 +219,12 @@ test('a plugged-in USB device: the remembered one connects, another remembered o
 test('the Home card asks what a new device is, or offers the remembered one for races', () => {
   const ask = HD.homeHtml([{ key: '1A86:7523', info: { usbVendorId: 0x1a86, usbProductId: 0x7523 }, action: 'ask', hw: null }]);
   assert.match(ask, /A USB device was plugged in: CH340 USB serial \(1A86:7523\)/);
-  ['data-detect-use="trackmate"', 'data-detect-use="arduino"', 'data-detect-use="ds"', 'data-detect-later', 'data-detect-ignore'].forEach(
+  ['data-detect-use="ds"', 'data-detect-later', 'data-detect-ignore'].forEach(
     x => assert(ask.includes(x), x)
   );
-  const sw = HD.homeHtml([{ key: '0403:6001', info: { usbVendorId: 0x0403, usbProductId: 0x6001 }, action: 'switch', hw: 'trackmate' }]);
-  assert.match(sw, /Trackmate Interface is plugged in/); // (2.4.0: "The Trackmate is here", with why it asks)
-  assert(sw.includes('Use Trackmate Interface for races'));
+  const sw = HD.homeHtml([{ key: '0403:6001', info: { usbVendorId: 0x0403, usbProductId: 0x6001 }, action: 'switch', hw: 'ds' }]);
+  assert.match(sw, /DS Electronics is plugged in/);
+  assert(sw.includes('Use DS Electronics for races'));
 });
 
 // ---- the setup guide ----

@@ -111,7 +111,7 @@ const SoundLib = (function (root: any) {
         essential.has(c.id) ||
         (name !== 'Essential' &&
           (c.defaultOn !== false || ['penaltyconsequence', 'serviceearly', 'tyreunavailable', 'tyrefallback'].includes(c.id))) ||
-        (name === 'Broadcast' && !['trackmatelost', 'trackmateback'].includes(c.id));
+        name === 'Broadcast';
       if (!URGENT.includes(c.id) && name === 'Broadcast' && !(cc.cooldown > 0)) {
         cc.cooldown = 20;
         cc.coolFor = 'driver';

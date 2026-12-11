@@ -77,7 +77,7 @@ const HelpViewLib = (function (root: any) {
     ],
     ['widgets', 'Race screens & widgets', []],
     ['audio', 'Audio & appearance', ['audio', 'audiobooth', 'ambient', 'audioconditions', 'audiocategories', 'audioevents', 'look']],
-    ['hardware', 'Timing hardware', ['timingdesk', 'hardware', 'arduino', 'arduinoracelock', 'interfacepages']],
+    ['hardware', 'Timing hardware', ['timingdesk', 'hardware', 'interfacepages']],
     [
       'results',
       'Results & race control',
@@ -220,7 +220,7 @@ const HelpViewLib = (function (root: any) {
     systems: ['fuel', 'green', 'Fuel, tyres, weather, damage, penalties, safety car, classes, championships'],
     widgets: ['screen', 'yellow', 'Layouts, leaderboard rows, charts, widgets and their looks'],
     audio: ['say', 'purple', 'Calls, the commentary booth, sounds, themes and pictures'],
-    hardware: ['timing', 'red', 'The Timing Desk, Trackmate, DS, Arduino, the parallel port'],
+    hardware: ['timing', 'red', 'The Timing Desk and the timing hardware'],
     results: ['star', 'orange', 'The record book, starting a race, the race screen, the Race Director'],
     settings: ['database', 'teal', 'Drivers, cars, tracks, the Paddock, backups, import and export'],
     network: ['users', 'grey', 'The Live Race, phones and tablets, a second screen']
@@ -238,7 +238,6 @@ const HelpViewLib = (function (root: any) {
     fuel: ['servicestop', 'pushsave', 'calculations'],
     laphighlights: ['laphighlightbehaviour', 'widgetstatecolours', 'widgetappearance'],
     tyrewear: ['customtyres', 'tyretemperature', 'servicestop'],
-    hardware: ['arduino'],
     widgetcomposer: ['widgetfreecanvas', 'widgetcomposeroptions', 'widgetappearance']
   };
   function fuelExample(tank: string | number, burn: string | number, rate: string | number) {

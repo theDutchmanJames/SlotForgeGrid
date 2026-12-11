@@ -80,56 +80,6 @@ test('the checks: lanes, then the pit lane, the Track call button and the track 
   );
 });
 
-test('the source says what the hardware has: pit sensors, the call button, power and the lane map', () => {
-  const link = () => {
-    const subs = new Set<(e: unknown) => void>();
-    return {
-      connected: true,
-      power: null,
-      on: (f: (e: unknown) => void) => (subs.add(f), () => subs.delete(f)),
-      onStatus: () => () => {},
-      emit: (e: unknown) => subs.forEach(f => f(e))
-    };
-  };
-  const tm = link(),
-    ab: ReturnType<typeof link> & { map?: number[] } = link();
-  ab.map = [1, 0, 2, 3];
-  const g = {
-    Trackmate: {
-      link: tm,
-      laneMap: (m: unknown, n = 8) =>
-        Array.isArray(m) ? m.concat(Array.from({ length: n }, (_, i) => i).slice(m.length)) : Array.from({ length: n }, (_, i) => i),
-      swapLane: () => []
-    },
-    tmPower: async () => true,
-    ArduinoBox: { link: ab, C: { mainPower: (on: boolean) => [on ? 1 : 0] } },
-    abSend: async () => true
-  };
-  const t = ST.source('trackmate', { tmLaneMap: [1, 0] }, g);
-  assert.equal(t.map.key, 'tmLaneMap');
-  assert(t.power && t.pits && t.calls);
-  const got: (string | number)[][] = [];
-  t.listen((lane: number, _at: number, _ms: number | undefined, sensor: number) => got.push(['hit', lane, sensor]));
-  t.pits((lane: number) => got.push(['pit', lane]));
-  t.calls(() => got.push(['call']));
-  tm.emit({ type: 'hit', lane: 0, at: 1 });
-  tm.emit({ type: 'block', lane: 0, at: 2 });
-  tm.emit({ type: 'call', at: 3 });
-  assert.deepEqual(got, [['hit', 1, 0], ['pit', 1], ['call']], 'the Trackmate: its sensor, mapped to the lane');
-  const a = ST.source('arduino', {}, g);
-  assert.equal(a.map.key, 'abLaneMap');
-  const pits: number[] = [];
-  a.pits((l: number) => pits.push(l));
-  ab.emit({ type: 'pit', pit: 0, lane: 1, in: true });
-  ab.emit({ type: 'pit', pit: 0, lane: 1, in: false });
-  ab.emit({ type: 'pit', pit: 2, in: true });
-  // (2.4.0 review, Pit Lights) the lane the box gives the pit sensor (chosen in Lane Check), else sensor n = lane n, the same as the race
-  assert.deepEqual(pits, [1, 2], 'the Arduino Nano: a covered pit sensor, on its lane');
-  assert.equal(a.pitSensors.key, 'abPitMap');
-  const ds = ST.source('ds', {}, { DsTiming: { link: link() } });
-  assert(!ds.pits && !ds.calls && !ds.power && !ds.map, 'DS: the lanes only');
-});
-
 test('the panel is wired: Connect, Open Timing Hardware, Swap, Not now, the power switch, Done', () => {
   const s = code('renderer/sensortest.js');
   for (const k of ['data-lc-connect', 'data-lc-hw', 'data-lc-swap', 'data-lc-notnow', 'data-lc-power', 'data-stclose', 'data-lc-pill'])

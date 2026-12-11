@@ -104,29 +104,6 @@ test('an adjustment during the race is logged at the moment it was given', () =>
   assert.equal(r.events.filter((e: SF.RaceEvent) => e.type === 'adjusted').at(-1).t, 7000);
 });
 
-test('the Arduino gives a reinstated car its lane power back, and tells a rebooted box everything again', () => {
-  const B = require('../renderer/arduinobox.js'),
-    AR = require('../renderer/arduinorace.js');
-  const link = B.createLink({ now: () => 1000 }),
-    sent: string[] = [];
-  link.setConnected(true);
-  link.setSender((b: Uint8Array) => sent.push(String.fromCharCode(...b).trim()));
-  const cars: { lane: number; dq?: boolean; retired?: boolean }[] = [{ lane: 0 }, { lane: 1 }, { lane: 2 }];
-  const bound = AR.bind({ link, cars: () => cars, crossCar() {}, blockCar() {}, unblockCar() {}, actions: {}, trackcall() {}, phase: () => 'running', lights: () => 0, flag: () => '', setup: {}, keepalive: false });
-  cars[1].dq = cars[1].retired = true;
-  cars[2].retired = true;
-  bound.sync();
-  cars[1].dq = cars[1].retired = false; // (the Race Director takes the penalty point back)
-  bound.sync();
-  assert.ok(sent.includes('Q21'), 'lane 2 is powered again');
-  sent.length = 0;
-  link.feed(Buffer.from('[V 1.0.5 nano 8]\n'));
-  assert.ok(sent.includes('Q30'), 'the retired lane 3 stays off after a reboot');
-  assert.ok(sent.some(s => /^M/.test(s)), 'the track power is sent again');
-  assert.ok(sent.some(s => /^L/.test(s)), 'the lights are sent again');
-  bound.off();
-});
-
 test('two automatic backups in the same second keep each other', async () => {
   const A = require('../auto-backup.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-ab-'));
