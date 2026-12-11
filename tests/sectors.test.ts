@@ -35,7 +35,7 @@ const leader = (over: object = {}) => { const r = E.createRace({ type: 'race', l
   ok('a sector is called "Sector 2", with its name behind it when it has one', Ds.sectorLabel(SEC, 2) === 'Sector 2 · Hairpin' && Ds.sectorLabel(SEC, 3) === 'Sector 3' && Ds.sectorLabel(null, 1) === 'Sector 1' && Ds.sectorLabel({ count: 2 }, 2) === 'Sector 2');
   const t = schema.tracks, f = (k: string) => t.fields.find((x: { key: string }) => x.key === k);
   ok('the Track form has a group Sectors between the lanes and the lap time limits, with the number of sectors and the names', t.groups.map((g: { id: string }) => g.id).join() === 'basics,length,sectors,laps,extras' && f('sectors').group === 'sectors' && f('sectorNames').group === 'sectors'
-    && t.fields.map((x: { key: string }) => x.key).join().includes('laneLengths,sectors,sectorNames,targetLap,minLap'));
+    && t.fields.map((x: { key: string }) => x.key).join().includes('length,sectors,sectorNames,targetLap,minLap'));
   ok('...the number is a whole number from 0 to 12 that may stay empty, the names are text that may stay empty, and both say how it works', f('sectors').type === 'number' && f('sectors').min === 0 && f('sectors').max === 12 && f('sectors').step === 1 && f('sectors').optional === true && f('sectorNames').type === 'text' && f('sectorNames').optional === true
     && /Sector 1 starts at the timing line/.test(f('sectors').hint) && /later sector ranks higher/.test(f('sectors').hint) && /separated by commas/.test(f('sectorNames').hint)); }
 

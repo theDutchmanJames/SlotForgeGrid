@@ -20,13 +20,13 @@ test('reference pages preserve all choices and relevant metadata with JSON/SQLit
  }
  for(const reader of [repo,store]){const ids=[];let cursor=null;do{const p: RefTestPage=reader.referencePage('drivers',{cursor,limit:173});ids.push(...p.items.map(x=>x.id));cursor=p.next;}while(cursor);assert.deepEqual(ids,db.data.drivers.map((x: SF.Driver)=>x.id));}
  const refs=repo.referencePage('drivers');assert.ok(Buffer.byteLength(JSON.stringify(refs))<Buffer.byteLength(JSON.stringify(db.data.drivers))/100);
- assert.equal(store.referencePage('slotcars').items[0].paddock.archived,true);assert.deepEqual(store.referencePage('tracks').items[0].laneLengths,[20,21]);assert.equal(store.referencePage('drivers').items[0].virtualRivalSystem,'rival');
+ assert.equal(store.referencePage('slotcars').items[0].paddock.archived,true);assert.equal(store.referencePage('tracks').items[0].laneLengths,undefined,'SlotForge Digital: no lane lengths on a track page');assert.equal(store.referencePage('drivers').items[0].virtualRivalSystem,'rival');
 });
 test('selected details are complete and detached; stale selection, invalid entities and oversized requests fail closed',(t: import('node:test').TestContext)=>{
  const {db,repo,store}=fixture(t);
  for(const reader of [repo,store]){
   const rev=reader.referencePage('tracks').revision,full=reader.referenceDetails('tracks',['t'],rev);assert.deepEqual(full[0],db.data.tracks[0]);assert.deepEqual(reader.referenceDetails('tracks',['gone'],rev),[null]);
-  full[0].laneLengths[0]=999;assert.equal(reader.referencePage('tracks').items[0].laneLengths[0],20);
+  full[0].trackDesign.tuning.speed=999;assert.equal(reader.referenceDetails('tracks',['t'],rev)[0].trackDesign.tuning.speed,1);
   assert.throws(()=>reader.referencePage('sessions'),/Unsupported/);assert.throws(()=>reader.referencePage('drivers',{limit:201}),/Invalid/);assert.throws(()=>reader.referenceDetails('tracks',Array.from({length:33},(_,i)=>String(i)),rev),/Invalid/);
   assert.throws(()=>reader.referenceDetails('tracks',['t'],rev+'x'),{code:'CATALOGUE_CHANGED'});
  }

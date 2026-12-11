@@ -541,14 +541,14 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const keys = (e: string) => schema[e].fields.map((f: HelpTestSchemaField) => f.key);
   say(
     'the track, driver and slot car options the text names exist in the forms',
-    ['lanes', 'scale', 'surface', 'picture', 'length', 'laneModifier', 'laneLengths', 'minLap', 'maxLap'].every(k =>
+    ['lanes', 'scale', 'surface', 'picture', 'length', 'minLap', 'maxLap'].every(k =>
       keys('tracks').includes(k)
     ) &&
       ['nickname', 'callsign', 'dateOfBirth', 'flag', 'avatar'].every(k => keys('drivers').includes(k)) &&
       ['brand', 'manufacturer', 'model', 'scale', 'motor', 'tyres', 'gearing', 'weight', 'picture', 'extraPictures', 'lapsDriven'].every(
         k => keys('slotcars').includes(k)
       ) &&
-      ['number of lanes', 'track length', 'lane length modifier', 'minimum and maximum lap time', 'callsign'].every(w =>
+      ['number of lanes', 'track length', 'minimum and maximum lap time', 'callsign'].every(w =>
         text.toLowerCase().includes(w)
       )
   );

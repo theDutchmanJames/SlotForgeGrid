@@ -134,7 +134,10 @@ declare namespace SF {
 
   /** who drives in a lane (the race setup's entries, engine cfg.entries) */
   interface RaceEntry {
+    /** the slot of the car (SlotForge Digital: its place in the grid, 0 … 38; on an analogue track it was the physical lane) */
     lane: number;
+    /** (SlotForge Digital) the device key: an oXigen controller ID (1–39) or a Carrera car address (1–8), set by pairing */
+    address?: number;
     driverId?: string;
     driverName?: string;
     nickname?: string;

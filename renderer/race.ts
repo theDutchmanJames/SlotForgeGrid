@@ -67,6 +67,8 @@ function raceEntrants({
       asRace = enduOn && !!tm && mates.length >= 2; // (a team of two drivers or more swaps)
     return {
       ...(isRival(x) ? { virtualRival: true } : {}),
+      // (SlotForge Digital) the device key of the car: an oXigen controller ID or a Carrera car address, set when the controller is paired
+      ...(Number.isInteger(x.address) ? { address: x.address } : {}),
       raceClass: x.raceClass || '',
       driverId: x.driverId || '',
       ...carBits(x.carId),
@@ -1017,6 +1019,11 @@ async function renderRace() {
     ); // every lane of the track can be sold, with or without a driver
   else eng = mk(people.map((p: any, i: any) => ({ lane: i, ...(season ? { participant: i } : {}), ...p }))); // any: a participant (raceEntrants' people); any: its number. (a race of a championship: the car knows who it is, as in a heat race, for a leaderboard that counts over the rounds)
 
+  // ---- (SlotForge Digital) the one resolver from what the screen or a device names to the car (impact study §2) ----
+  // slotIndex: a slot (the entry's lane field: on a digital track the slot, not a physical lane) → the index of its car in the engine, or -1.
+  // addressIndex: a device key (an oXigen controller ID, a Carrera car address) → the index of the car paired with it, or -1.
+  const slotIndex = (slot: number) => eng.cars.findIndex((c: SF.Car) => c.lane === slot);
+  const addressIndex = (address: number) => eng.cars.findIndex((c: SF.Car) => c.address === address);
   const { base } = raceLetGoAndBase();
   // laps removed from the records (but kept in their session) do not count here
   if (inputs) {
@@ -2513,7 +2520,7 @@ async function renderRace() {
     else blockCar(i);
   };
   const crossLane = (lane: number) => {
-    const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+    const i = slotIndex(lane);
     if (i < 0) return;
     const c0 = eng.cars[i],
       before = c0.laps.length,
@@ -4532,7 +4539,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       }
     },
     pitRelease(lane: number, early: unknown) {
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && live.phase === 'running') {
         eng.pitRelease(i, now(), early === true);
         update();
@@ -4657,7 +4664,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
     // (2.5.2) Retire car: the Race Director takes the car on this lane out of the race (DNF); force: a phone has asked already
     async retire(lane: number, force?: unknown) {
       if (!['running', 'paused'].includes(live.phase) || tokens || eng.type !== 'race' || solo) return;
-      let i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      let i = slotIndex(lane);
       const c = eng.cars[i];
       if (!c || c.done || c.dq || c.virtualRival) return;
       const asked = live.raceId, // (follow-up audit: the race this question is about; a phone may start the next heat meanwhile)
@@ -4681,7 +4688,7 @@ Undo puts it back while the race runs.`,
     },
     unretire(lane: number) {
       if (!['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i < 0 || !eng.unretire(i, now())) return;
       checkpoint(true);
       update();
@@ -4689,7 +4696,7 @@ Undo puts it back while the race runs.`,
     penalty(lane: number, n = 1) {
       // penalty points for the car on this lane (a negative number takes points back)
       if (!['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i < 0 || !eng.addPoints(i, n, now())) return;
       if (eng.status === 'finished') engineFinished();
       else update();
@@ -4697,13 +4704,13 @@ Undo puts it back while the race runs.`,
     assign(lane: number, typeIndex: number) {
       // a special penalty (Drivethrough, Stop-and-Go...) for the car on this lane
       if (!['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.assign(i, typeIndex, now())) update();
     },
     call(lane: number) {
       // a call from a lane (its Call button, Ctrl + number or a hardware button): the yellow flag goes up and the Race Director decides
       if (!['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.call(i, now())) update();
     },
     callResolve(id: number, how: string, o?: SF.ResolveCallOptions) {
@@ -4718,7 +4725,7 @@ Undo puts it back while the race runs.`,
       // Balance of Power for the car on this lane (the buttons of the panel, or the Race Director page): hinder, help, off, auto or accept
       if (!eng.bop || !['hinder', 'help', 'off', 'auto', 'accept'].includes(how) || live.phase === 'finished' || live.phase === 'review')
         return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.bopPress(i, how, now())) update();
     },
     weather(state: string) {
@@ -4735,7 +4742,7 @@ Undo puts it back while the race runs.`,
     tyre(lane: number, code: string, save: unknown) {
       // the Race Director gives the car on this lane another tyre (the Tyre Change folder, or the Race Director page), in every race and until it is over; save: also on the Slotcar in the Database
       if (!['ready', 'countdown', 'running', 'paused', 'between'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.setTyre(i, code, now())) {
         if (save === true) saveTyreChoice(eng.cars[i].carId, eng.cars[i].tyreOwn);
         update();
@@ -4744,37 +4751,37 @@ Undo puts it back while the race runs.`,
     tyreNext(lane: number, code: string) {
       // the Race Director queues a tyre for the next pit stop of the car on this lane ('' = the same tyre); Tyre Wear only
       if (!eng.tyrewear || !['ready', 'countdown', 'running', 'paused', 'between'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.twQueue(i, code, now())) update();
     },
     swap(lane: number, to: unknown) {
       // Endurance Race: the team on this lane has swapped drivers (the Swap done button, or the Race Director page); to: the driver who steps in (only when the setup lets the Race Director choose)
       if (!eng.endurance || !['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.swap(i, now(), typeof to === 'string' && to ? to : undefined)) update();
     },
     damage(lane: number, n: number) {
       // the Race Director gives the car on this lane damage points (an incident of the Damage System, or +1), or takes them back (a negative number)
       if (!eng.damage || !['running', 'paused'].includes(live.phase) || !Number.isInteger(n) || n === 0) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.addDamage(i, n, now(), 'director')) update();
     },
     failure(lane: number, k: number) {
       // the Race Director gives the car on this lane a failure (k: its number in the list of the Damage System, or -1 for one at random)
       if (!eng.failures || !['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.giveFailure(i, Number.isInteger(k) ? k : -1, now())) update();
     },
     failureClear(lane: number) {
       // ... or clears the failure the car has (a car that a failure put out is back in the race)
       if (!eng.failures || !['running', 'paused'].includes(live.phase)) return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.clearFailure(i, now())) update();
     },
     pad(group: string, lane: number, amount: number) {
       // the adjust pads of the Race Director page (1.12.0): add (a positive amount) or take off (a negative one) penalty points, seconds of race time, laps or championship points for the car on this lane, during the race
       if (tokens || !['running', 'paused'].includes(live.phase) || !Number.isFinite(amount) || !amount) return false;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane),
+      const i = slotIndex(lane),
         car = eng.cars[i];
       if (!car) return false;
       if (group === 'points') {
@@ -4800,7 +4807,7 @@ Undo puts it back while the race runs.`,
     swapNext(lane: number, id: string) {
       // Endurance Race: the Race Director chooses who steps in next
       if (!eng.endurance || live.phase === 'finished' || live.phase === 'review') return;
-      const i = eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+      const i = slotIndex(lane);
       if (i >= 0 && eng.swapNext(i, id)) update();
     },
     yellow() {
@@ -4869,6 +4876,8 @@ Undo puts it back while the race runs.`,
     }
   };
   live.trackcall = trackcall;
+  live.slotIndex = slotIndex; // (SlotForge Digital: the device links of phase 3 find a car by its slot or its device address)
+  live.addressIndex = addressIndex;
   live.timingFault = timingFault; // (SlotForge Digital: the device links of phase 3 report a lost link here: a red flag and a manual restart)
   Review.bind(ui('review'), reviewCommand, () => update());
   Review.bind(ui('lapreview'), reviewCommand, () => update());
@@ -4988,7 +4997,7 @@ Undo puts it back while the race runs.`,
 
   // ---- Time Token Session: the lane controls, saving every stint, keeping the session across a restart ----
   const raceT = () => eng.elapsed(now()); // the race clock: the token clocks run on it, so a pause stops them
-  const carIndex = (lane: number) => eng.cars.findIndex((c: SF.Car) => c.lane === lane);
+  const carIndex = (lane: number) => slotIndex(lane);
   const STINT_END = {
     expired: 'The time ran out',
     cleared: 'The lane was switched off',

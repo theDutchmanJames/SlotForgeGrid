@@ -22,16 +22,6 @@ declare namespace SF {
     surface?: string;
     /** Track length (metres) */
     length?: Num;
-    /** Lane length modifier */
-    laneModifier?: "none" | "bends" | "measured";
-    /** The track length is that of */
-    outsideLane?: "last" | "first";
-    /** Distance between the lanes (millimetres, centre to centre) */
-    laneSpacing?: Num;
-    /** Full turns the track makes (left bends minus right bends) */
-    netTurns?: Num;
-    /** Length of every lane (metres), lane 1 first */
-    laneLengths?: string;
     /** Number of sectors */
     sectors?: Num;
     /** Names of the sectors (optional) */
@@ -188,10 +178,6 @@ declare namespace SF {
     laps?: Num;
     /** Distance of the race (metres) */
     distance?: Num;
-    /** The lanes drive */
-    distanceMode?: "same" | "laps" | "manual";
-    /** Distance of every lane (metres), lane 1 first */
-    laneDistances?: string;
     /** A distance that is not a whole number of laps */
     distanceRound?: "up" | "nearest";
     /** The race may take at most (minutes, 0 = no limit) */

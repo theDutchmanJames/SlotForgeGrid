@@ -198,7 +198,7 @@ const Help = (() => {
           note: 'Tracks, drivers and slot cars',
           body: `
         <ul>
-          <li><b>Tracks</b>: a name and the number of lanes are needed. The rest is optional: scale, surface, a picture and the <b>track length</b>. Type the length in (in feet if you chose feet), or let the calculator work it out from the pieces of your track. With a length, the Slotcar Speed widget can show speeds. A <b>lane length modifier</b>, or the length of every lane, gives each lane its own length. A <b>minimum and maximum lap time</b> lets the app ignore crossings that cannot be a real lap.</li>
+          <li><b>Tracks</b>: a name and the number of lanes are needed. The rest is optional: scale, surface, a picture and the <b>track length</b>. Type the length in (in feet if you chose feet), or let the calculator work it out from the pieces of your track. With a length, the Slotcar Speed widget can show speeds. A <b>minimum and maximum lap time</b> lets the app ignore crossings that cannot be a real lap.</li>
           <li><b>Drivers</b>: a name, and if you like a nickname, a three-letter callsign, a date of birth, a country flag and an avatar.</li>
           <li><b>Teams</b>: drivers who race together (see Teams, below).</li>
           <li><b>Slotcars</b>: a brand, manufacturer or model, scale, motor, tyres, gearing, weight and pictures. <b>Statistics</b>: a service interval (with a Reset button, and a <b>Service due</b> mark), mileage, wins, deslots and the best lap per track.</li>
@@ -219,7 +219,7 @@ const Help = (() => {
           <li>In the <b>List</b>, tick rows to set the class of cars, mark them serviced, archive them, or retire drivers.</li>
           <li><b>Import a club list</b> (Drivers) reads a CSV file: Name, Nickname, Callsign, Country. Names already there are skipped.</li>
           <li>The <b>car editor</b>: The car (livery colours, Can it race?), Motor and gearing (ratio, one motor turn and top speed worked out), In the race, Service (a meter and a log). Archive, Reload and Save history are under <b>More</b>.</li>
-          <li>The <b>track editor</b>: lanes as tiles, <b>Every lane</b> with its length and difference (a box per lane when Measured), a box per sector name. Driver and team editors show <b>On the record</b>.</li>
+          <li>The <b>track editor</b>: lanes as tiles, <b>Every lane</b> with its length and difference, a box per sector name. Driver and team editors show <b>On the record</b>.</li>
           <li><b>Delete</b> a driver with results offers <b>Retire</b> or <b>Merge</b> first; type the name to delete anyway.</li>
         </ul>`
         },
@@ -393,8 +393,8 @@ const Help = (() => {
           note: 'Race for a distance, not for laps or time',
           body: `
         <ul>
-          <li>A race, the heats of a heat-based race and an Endurance Race can be limited by a <b>distance</b>: choose it under <i>The race is over after</i> (or <i>Each heat is over after</i>). The laps follow from the length of each lane (Database, Tracks: the track length and the lane lengths). Home says when a track has none.</li>
-          <li><b>The lanes drive</b> the same distance (a shorter lane drives more laps), the same number of laps, or a distance you set for each lane. A car is only seen at the line, so it drives whole laps: on to the line after the distance, or to the nearest lap.</li>
+          <li>A race, the heats of a heat-based race and an Endurance Race can be limited by a <b>distance</b>: choose it under <i>The race is over after</i> (or <i>Each heat is over after</i>). The laps follow from the track length (Database, Tracks): a digital car changes lanes, so every car drives the same lap. Home says when a track has none.</li>
+          <li>A car is only seen at the line, so it drives whole laps: on to the line after the distance, or to the nearest lap.</li>
           <li>The first car to drive its distance wins. The others rank by the distance they drove, and a gap is the time between two cars at the same distance. <i>The race may take at most</i> is a safety net.</li>
           <li><b>Driver swaps by distance</b>: in an Endurance Race choose <i>Distance</i> for the swaps. A swap is due after so many metres (or feet), <i>at the line</i> or <i>anywhere on the track</i> (worked out between two crossings). <b>Driver Swap Timer</b> shows "Swap in 12 m"; <b>Driver Swap Signal</b> flashes "Alex → Sam" until the swap is made. The results give every driver's distance.</li>
           <li>The Layout Editor folder <b>Position and Progress</b> has Distance Driven, Distance To Go and Laps To Go. <i>Smoothly</i> counts between two crossings from the lap time; <i>exact</i> changes at the line. They work in any race with laps. The text widgets know {distance}, {distleft}, {lapstogo} and {racedistance}.</li>

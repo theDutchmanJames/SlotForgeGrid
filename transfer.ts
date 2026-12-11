@@ -455,6 +455,10 @@ function apply(
           delete row.saveKey;
         }
         if (e === 'tracks' && Object.hasOwn(row, 'trackDesign')) row.trackDesign = TrackDesign.validateSaved(row.trackDesign);
+        // (SlotForge Digital) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths
+        if (e === 'tracks') for (const k of ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths']) delete row[k];
+        // ...and a race setup without distances per lane (every car drives the same distance)
+        if (e === 'racesetups') for (const k of ['distanceMode', 'laneDistances']) delete row[k];
         const oldId = row.id;
         row.id = map[e][oldId] && !d[e].some((x: { id: string }) => x.id === map[e][oldId]) ? map[e][oldId] : crypto.randomUUID();
         map[e][oldId] = row.id;

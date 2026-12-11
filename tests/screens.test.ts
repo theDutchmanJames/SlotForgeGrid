@@ -447,100 +447,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const f = E('dlg').innerHTML,
       at = (k: string) => f.indexOf('data-key="' + k + '"');
     say(
-      'the track form has a Lane length modifier choice (None, Calculated from the bends, Measured), after the track length',
-      f.includes('id="f-laneModifier"') &&
-        ['None: every lane has the track length', 'Calculated from the bends', 'Measured: I enter the length of every lane'].every(t =>
-          f.includes(t)
-        ) &&
-        at('length') < at('laneModifier') &&
-        at('laneModifier') < at('outsideLane') &&
-        at('outsideLane') < at('laneSpacing') &&
-        at('laneSpacing') < at('netTurns') &&
-        at('netTurns') < at('laneLengths') &&
-        /value="none" selected/.test(f)
+      'SlotForge Digital: the track form has the track length and no lane length fields (a digital car changes lanes)',
+      at('length') >= 0 && ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths'].every(k => at(k) < 0)
     );
-    say(
-      '...the lane spacing hint says what the 6.3 means: the distance shorter, not 6.3 times shorter',
-      f.includes(
-        '2 \u00d7 \u03c0 (about 6.3) times this distance shorter for every full turn of the track: 100 mm gives 0.63 m shorter per lane on a loop'
-      ) && !f.includes('about 6.3 times this distance shorter: 100 mm gives 0.63 m per lane')
-    );
-    say(
-      '...the full turns field says that the angle counts, not the number of bends',
-      /id="f-netTurns" type="number" step="1" min="0"/.test(f) && f.includes('not how many there are') && f.includes('0 is a figure-eight')
-    );
-    say(
-      '...and a list for the measured length of every lane',
-      f.includes('id="f-laneLengths"') &&
-        f.includes('Length of every lane (metres), lane 1 first') &&
-        f.includes('for example 15.4, 15.8, 16.2')
-    );
-    const shown = (key: string, mod: string) => run(`isShown(state.schema.tracks.fields.find(f=>f.key==='${key}'), k=>({laneModifier:'${mod}'})[k])`);
-    say(
-      'which fields show: with None nothing more; Calculated shows the outside lane, spacing and full turns; Measured shows the list',
-      ['outsideLane', 'laneSpacing', 'netTurns', 'laneLengths'].every(k => !shown(k, 'none')) &&
-        ['outsideLane', 'laneSpacing', 'netTurns'].every(k => shown(k, 'bends')) &&
-        !shown('laneLengths', 'bends') &&
-        ['outsideLane', 'laneSpacing', 'netTurns'].every(k => !shown(k, 'measured')) &&
-        shown('laneLengths', 'measured')
-    );
-    run("openForm('tracks', {id:'old1', name:'Old oval', lanes:2, length:10, laneSpacing:100})");
-    await new Promise(r => setTimeout(r, 20));
-    const o: string = E('dlg').innerHTML;
-    say(
-      'a track saved before the modifier opens as Calculated with 1 turn (it was a loop), so saving it again changes nothing',
-      /<option value="bends" selected>/.test(o) && !/<option value="none" selected>/.test(o) && /id="f-netTurns"[^>]*value="1"/.test(o)
-    );
-    run("openForm('tracks', {id:'old2', name:'Old eight', lanes:2, length:10, trackShape:'figure8'})");
-    await new Promise(r => setTimeout(r, 20));
-    say("a track saved with 0.60.0's figure-eight shape opens as None", /<option value="none" selected>/.test(E('dlg').innerHTML));
-    run("openForm('tracks', {id:'old3', name:'Pick', lanes:3, length:16, laneModifier:'measured', laneLengths:'15.4, 15.8, 16.2'})");
-    await new Promise(r => setTimeout(r, 20));
-    say(
-      'a track with measured lengths opens as Measured, with its list',
-      /<option value="measured" selected>/.test(E('dlg').innerHTML) && E('dlg').innerHTML.includes('value="15.4, 15.8, 16.2"')
-    );
-    // saving: the number of measured lengths has to match the lanes
-    const prevAdd = api.add,
-      prevUpd = api.update,
-      got: EdSaved[] = [];
-    api.update = async (en: string, id: string, d: Record<string, unknown>) => {
-      got.push([en, id, d]);
-      return {};
-    };
-    const stand = ['f-name', 'f-lanes', 'f-laneModifier', 'f-length', 'f-laneLengths'],
-      keepVals = stand.map(id => document.getElementById(id).value);
-    {
-      const set = (id: string, v: string) => {
-        document.getElementById(id).value = v;
-      };
-      set('f-name', 'Pick');
-      set('f-lanes', '3');
-      set('f-laneModifier', 'measured');
-      set('f-length', '16');
-    } // (the stand-in for the window does not read the form's own values)
-    document.getElementById('f-laneLengths').value = '15.4, 15.8';
-    await document.getElementById('frm').onsubmit({ preventDefault() {} });
-    say(
-      'Measured with too few lengths is refused with a clear message, nothing is saved',
-      document.getElementById('err').textContent.includes('3 numbers above 0') &&
-        document.getElementById('err').textContent.includes('you entered 2') &&
-        got.length === 0
-    );
-    document.getElementById('f-laneLengths').value = '15.4, 15.8, x';
-    await document.getElementById('frm').onsubmit({ preventDefault() {} });
-    say('...a length that is not a number is refused too', got.length === 0 && document.getElementById('err').textContent.length > 0);
-    document.getElementById('f-laneLengths').value = '15.4, 15.8, 16.2';
-    await document.getElementById('frm').onsubmit({ preventDefault() {} });
-    say(
-      '...with one length per lane it is saved',
-      got.length === 1 && got[0][2].laneModifier === 'measured' && got[0][2].laneLengths === '15.4, 15.8, 16.2' && got[0][2].lanes === 3
-    );
-    api.update = prevUpd;
-    api.add = prevAdd;
-    stand.forEach((id, i) => {
-      document.getElementById(id).value = keepVals[i];
-    });
   }
   // 1.30.0: the Statistics folder of a slotcar: Service Interval, Laps Driven, Laps Since Last Interval with Reset, Last Serviced and the Mileage
   {
@@ -5735,17 +5644,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say('...while a form that is opened from the list does open the dialog', shown === 1 && dh().includes('<form'));
     delete E('dlg').open;
     delete E('dlg').showModal;
-    // a track saved before the lane length modifier existed shows what it always did (a loop), not an empty field
-    store.tracks.push({ id: 't2', name: 'Old track', lanes: 2 });
-    await run('render()');
-    E('dlg').innerHTML = '';
-    await E('subview').onclick(row('t2'));
-    await wait();
-    say(
-      '...the card of a track saved before the lane length modifier says so too (calculated from the bends, as a loop)',
-      dh().includes('<dt>Lane length modifier</dt><dd>Calculated from the bends')
-    );
-    store.tracks.pop();
     E('dlg').innerHTML = '';
     run("state.sub='tracks'");
     await run('render()');
@@ -6597,7 +6495,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 104
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 102
     ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6893,7 +6791,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 104 &&
+        sch.fields.length === 102 &&
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -7152,13 +7050,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'basics,length,sectors,laps,extras' && sch.groups.length === 5
     );
     say(
-      'the fields are grouped as designed: Basics (name, lanes, scale, surface), Length and lanes (the length and everything about the lane lengths), Lap time limits, Picture and notes',
+      'the fields are grouped as designed: Basics (name, lanes, scale, surface), Length (the track length; SlotForge Digital has no lane lengths), Lap time limits, Picture and notes',
       sch.fields.map(f => f.group + ':' + f.key).join() ===
-        'basics:name,basics:lanes,basics:scale,basics:surface,length:length,length:laneModifier,length:outsideLane,length:laneSpacing,length:netTurns,length:laneLengths,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
+        'basics:name,basics:lanes,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
     );
     say(
-      'every field is in its own group, once, and nowhere else (the 17 fields of a track; 2.4.0: the name is in the header of the sheet)',
-      sch.fields.length === 18 &&
+      'every field is in its own group, once, and nowhere else (the 13 fields of a track; 2.4.0: the name is in the header of the sheet)',
+      sch.fields.length === 13 &&
         sch.fields.every(k => {
           if (k.key === 'name')
             return (f.match(/id="f-name"/g) || []).length === 1 && f.indexOf('id="f-name"') < f.indexOf('class="rsbody"');
@@ -7184,41 +7082,19 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'the surface is with the other basics now (it was the last but two)',
       f.indexOf('data-key="surface"') > f.indexOf('data-key="scale"') && f.indexOf('data-key="surface"') < f.indexOf('data-key="length"')
     );
-    // the lane fields still come and go with the Lane length modifier, inside their group, which stays
+    // (SlotForge Digital: no lane length fields that come and go)
+    const setv = (id: string, v: string) => {
+      document.getElementById(id).value = v;
+    };
     const reg: Record<string, FormRegEl> = {};
     E('dlg').querySelector = (sel: string) => reg[sel] || (reg[sel] = { hidden: false });
     openForm_();
-    const setv = (id: string, v: string) => {
-        document.getElementById(id).value = v;
-      },
-      pick = (v: string) => {
-        setv('f-laneModifier', v);
-        E('dlg').onchange({ target: { tagName: 'SELECT', id: 'f-laneModifier', dataset: {}, type: 'select-one', value: v } });
-      };
-    const lanes = ['outsideLane', 'laneSpacing', 'netTurns', 'laneLengths'],
-      hid = (k: string) => reg['[data-key="' + k + '"]'].hidden;
-    pick('none');
-    say(
-      'with None the lane fields are hidden, and the group that holds them is not',
-      lanes.every(k => hid(k) === true) && reg['[data-fg="length"]'].hidden === false
-    );
-    pick('bends');
-    say(
-      'Calculated from the bends shows the outside lane, the spacing and the full turns',
-      hid('outsideLane') === false && hid('laneSpacing') === false && hid('netTurns') === false && hid('laneLengths') === true
-    );
-    pick('measured');
-    say(
-      'Measured shows the list of lane lengths',
-      hid('laneLengths') === false && hid('laneSpacing') === true && reg['[data-fg="length"]'].hidden === false
-    );
     say(
       'no group of the track form is ever hidden',
       ['basics', 'length', 'sectors', 'laps', 'extras'].every(
         g => !reg['[data-fg="' + g + '"]'] || reg['[data-fg="' + g + '"]'].hidden === false
       )
     );
-    pick('none'); // (the stand-in for the window keeps the value of a field, so put it back)
     E('dlg').querySelector = () => mk();
     E('dlg').querySelectorAll = () => [mk(), mk(), mk()];
     // the first field gets the cursor
@@ -11374,7 +11250,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...the list shows every field to start, as it always did',
       th(h).join() ===
-        'Name,Number of lanes,Scale,Track Surface,Track length (metres),Lane length modifier,The track length is that of,Distance between the lanes (millimetres, centre to centre),Full turns the track makes (left bends minus right bends),Length of every lane (metres), lane 1 first,Number of sectors,Names of the sectors (optional),Fuel reference lap time,Minimum lap time (seconds),Maximum lap time (seconds),Deslot time (seconds),Picture,Notes,'
+        'Name,Number of lanes,Scale,Track Surface,Track length (metres),Number of sectors,Names of the sectors (optional),Fuel reference lap time,Minimum lap time (seconds),Maximum lap time (seconds),Deslot time (seconds),Picture,Notes,'
     );
     const click = (el: SF.ScreenTestElement, attrs: Record<string, string>) => el.onclick({ target: { closest: (sel: string) => (sel === 'button' ? { dataset: attrs } : null) } });
     await click(sv, { viewbar: 'mgr:tracks' });
@@ -11388,12 +11264,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         h.includes('turn columns'.replace('turn', 'Turn'))
     );
     const tick = (vs: string, key: string, on: boolean) => sv.onchange({ target: { dataset: { vs, key }, checked: on } });
-    await tick('tracks/list', 'laneModifier', false);
+    await tick('tracks/list', 'scale', false);
     await tick('tracks/list', 'picture', false);
-    await tick('tracks/list', 'laneSpacing', false);
+    await tick('tracks/list', 'minLap', false);
     say(
       'columns can be turned off: they leave the list and stay in the form',
-      !th(sv.innerHTML).includes('Lane length modifier') &&
+      !th(sv.innerHTML).includes('Scale') &&
         !th(sv.innerHTML).includes('Picture') &&
         th(sv.innerHTML).includes('Notes') &&
         th(sv.innerHTML).length === th(h).length - 3
@@ -11401,7 +11277,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...and the choice is kept for the List view of Tracks',
       JSON.stringify(run('state.settings.viewSettings')) ===
-        '{"tracks":{"list":{"laneModifier":false,"picture":false,"laneSpacing":false}}}'
+        '{"tracks":{"list":{"scale":false,"picture":false,"minLap":false}}}'
     );
     // the grid has its own rows
     await click(sv, {}); // (a click on nothing that is a button we know)
@@ -11433,7 +11309,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the List choices are not touched',
-      JSON.stringify(run('state.settings.viewSettings.tracks.list')) === '{"laneModifier":false,"picture":false,"laneSpacing":false}'
+      JSON.stringify(run('state.settings.viewSettings.tracks.list')) === '{"scale":false,"picture":false,"minLap":false}'
     );
     await tick('tracks/grid', 'lanes', false);
     await tick('tracks/grid', 'surface', false);
@@ -14729,9 +14605,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       name: 'Basement',
       lanes: 3,
       length: 12.35,
-      laneModifier: 'measured',
-      laneLengths: '11.55, 12.08,12.5',
-      laneSpacing: 100,
       lengthPieces: [{ count: 50, mm: 247 }]
     }; // (numbers that do not come back when they go through feet and back: 11.55 m is 37.89 ft is 11.549 m, 100 mm is 3.94 in is 100.08 mm)
     const sch = run<DSchemaField[]>('state.schema.tracks.fields'),
@@ -14742,16 +14615,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       return c ? (c[0] === 'add' ? c[2] : c[3]) : null;
     };
     say(
-      '1.27.0: the schema marks the three fields that hold a length (the track length and the lane lengths in metres, the lane spacing in millimetres), each with its words for feet and inches',
-      fld('length').unit === 'm' &&
-        fld('laneLengths').unit === 'm' &&
-        fld('laneSpacing').unit === 'mm' &&
-        fld('length').labelFt === 'Track length (feet)' &&
-        fld('laneLengths').labelFt === 'Length of every lane (feet), lane 1 first' &&
-        /inches, centre to centre/.test(fld('laneSpacing').labelFt) &&
-        /50\.5, 51\.8, 53\.1/.test(fld('laneLengths').hintFt) &&
-        /4 inches/.test(fld('laneSpacing').hintFt) &&
-        sch.filter((f) => f.unit).length === 3
+      '1.27.0: the schema marks the field that holds a length (the track length in metres; SlotForge Digital has no lane lengths), with its words for feet',
+      fld('length').unit === 'm' && fld('length').labelFt === 'Track length (feet)' && sch.filter((f) => f.unit).length === 1
     );
     run("openForm('tracks', " + JSON.stringify(trk) + ')');
     await new Promise(r => setTimeout(r, 20));
@@ -14760,8 +14625,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'in metres the form is as it was: metres in the labels, the saved numbers, nothing to convert back',
       fm.includes('Track length (metres)') &&
         fm.includes('value="12.35"') &&
-        fm.includes('value="11.55, 12.08,12.5"') &&
-        fm.includes('value="100"') &&
         !fm.includes('data-du') &&
         !fm.includes('data-shown') &&
         fm.includes('> <span>metres</span>') &&
@@ -14777,26 +14640,16 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'with feet and miles the form asks for feet: the labels say feet and inches, and the numbers shown are the saved metres in feet (12.35 m is 40.52 ft, 100 mm is 3.94 in)',
       ff.includes('Track length (feet)') &&
         !ff.includes('Track length (metres)') &&
-        ff.includes('Length of every lane (feet), lane 1 first') &&
-        ff.includes('Distance between the lanes (inches, centre to centre)') &&
-        !ff.includes('millimetres, centre') &&
         ff.includes('<span>feet</span>') &&
         !ff.includes('<span>metres</span>')
     );
     say(
       '...the numbers: the length 40.52, the lanes 37.89, 39.63, 41.01 and the spacing 3.94, each with the text that is shown and the exact saved number behind it',
-      /id="f-length"[^>]*value="40.52" data-du="ft" data-shown="40.52" data-keep="12.35"/.test(ff) &&
-        /id="f-laneLengths"[^>]*value="37.89, 39.63, 41.01" data-du="ft" data-shown="37.89, 39.63, 41.01" data-keep="11.55, 12.08,12.5"/.test(
-          ff
-        ) &&
-        /id="f-laneSpacing"[^>]*value="3.94" data-du="ft" data-shown="3.94" data-keep="100"/.test(ff)
+      /id="f-length"[^>]*value="40.52" data-du="ft" data-shown="40.52" data-keep="12.35"/.test(ff)
     );
     say(
       '...the hints talk feet too, the calculator takes inches (247 mm is 9.72 in) and its total is in feet (12.35 m is 40.5 ft)',
-      ff.includes('50.5, 51.8, 53.1') &&
-        !ff.includes('for example 15.4, 15.8, 16.2') &&
-        ff.includes('4 inches gives about 2 feet shorter') &&
-        ff.includes('Length of one piece in inches') &&
+      ff.includes('Length of one piece in inches') &&
         /class="calc-mm"[^>]*value="9.72"/.test(ff) &&
         /<\/strong>|> in <button/.test(ff) &&
         ff.includes('<strong id="calc-total">40.5 ft</strong>')
@@ -14808,13 +14661,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         };
       el('name').value = 'Basement';
       el('lanes').value = '3';
-      el('laneModifier').value = 'measured';
       el('length').value = '40.52';
       at('length', '40.52', '12.35');
-      el('laneLengths').value = '37.89, 39.63, 41.01';
-      at('laneLengths', '37.89, 39.63, 41.01', '11.55, 12.08,12.5');
-      el('laneSpacing').value = '3.94';
-      at('laneSpacing', '3.94', '100');
     };
     setf();
     let n1 = calls.length;
@@ -14824,22 +14672,18 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'saving without touching a number gives back exactly what was saved (12.35, "11.55, 12.08,12.5" as it was written, 100, the pieces): the feet that are shown are rounded, the metres must not drift',
       g &&
         g.length === 12.35 &&
-        g.laneLengths === '11.55, 12.08,12.5' &&
-        g.laneSpacing === 100 &&
         JSON.stringify(g.lengthPieces) === '[{"count":50,"mm":247}]'
     );
     run("openForm('tracks', " + JSON.stringify(trk) + ')');
     await new Promise(r => setTimeout(r, 20));
     setf();
     document.getElementById('f-length').value = '50';
-    document.getElementById('f-laneLengths').value = '37.89, 40, 41.01';
-    document.getElementById('f-laneSpacing').value = '4';
     n1 = calls.length;
     await E('frm').onsubmit({ preventDefault() {} });
     const g2 = saved(n1);
     say(
       'a number that is changed is typed in feet and kept in metres: 50 ft is 15.24 m, 4 in is 101.6 mm, and of the lanes only the one that was changed (40 ft is 12.192 m): the others stay exactly as saved',
-      g2 && g2.length === 15.24 && g2.laneLengths === '11.55, 12.192, 12.5' && g2.laneSpacing === 101.6
+      g2 && g2.length === 15.24
     );
     say('...the pieces do not add up to the new length any more, so none are kept', g2 && JSON.stringify(g2.lengthPieces) === '[]');
     run("openForm('tracks', " + JSON.stringify({ ...trk, lengthPieces: [] }) + ')');
@@ -14872,18 +14716,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...and the track is saved with 12.192 m and the pieces behind it (60 x 203.2 mm), as they add up exactly',
       g3 && g3.length === 12.192 && JSON.stringify(g3.lengthPieces) === '[{"count":60,"mm":203.2}]'
-    );
-    say(
-      'a length that is not a number in the list of lanes is still refused when it is typed in feet',
-      await (async () => {
-        run("openForm('tracks', " + JSON.stringify(trk) + ')');
-        await new Promise(r => setTimeout(r, 20));
-        setf();
-        document.getElementById('f-laneLengths').value = '37.73, x, 41.01';
-        const n2 = calls.length;
-        await E('frm').onsubmit({ preventDefault() {} });
-        return !calls.slice(n2).some(c => c[1] === 'tracks') && /numbers separated by commas/.test(E('err').textContent);
-      })()
     );
     run("document.getElementById('dlg').close()");
     const C = (f: Record<string, string>, v: unknown) => run('cell(' + JSON.stringify(f) + ', ' + JSON.stringify(v) + ')');

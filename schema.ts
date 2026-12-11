@@ -125,75 +125,7 @@ module.exports = {
         type: 'tracklength',
         optional: true,
         optionalMark: false, // (2.4.0: the sheet says "Missing" when it is empty; "(optional)" beside it said the opposite)
-        hint: 'The length of every lane; with the Lane length modifier below, of the outside lane.'
-      },
-      {
-        key: 'laneModifier',
-        group: 'length',
-        label: 'Lane length modifier',
-        type: 'select',
-        default: 'none',
-        options: [
-          ['none', 'None: every lane has the track length'],
-          ['bends', 'Calculated from the bends (loop, or enter the full turns)'],
-          ['measured', 'Measured: I enter the length of every lane']
-        ],
-        optional: true,
-        hint: "The lanes of a track are not equally long. The speed uses the length of the car's own lane."
-      },
-      {
-        key: 'outsideLane',
-        group: 'length',
-        label: 'The track length is that of',
-        type: 'select',
-        default: 'last',
-        options: [
-          ['last', 'The last lane (the outside lane)'],
-          ['first', 'The first lane (the outside lane)']
-        ],
-        optional: true,
-        showIf: [{ laneModifier: ['bends'] }]
-      },
-      {
-        key: 'laneSpacing',
-        group: 'length',
-        label: 'Distance between the lanes (millimetres, centre to centre)',
-        labelFt: 'Distance between the lanes (inches, centre to centre)',
-        unit: 'mm',
-        type: 'number',
-        min: 0,
-        default: 100,
-        optional: true,
-        showIf: [{ laneModifier: ['bends'] }],
-        hint: 'Each lane further in is 2 \u00d7 \u03c0 (about 6.3) times this distance shorter for every full turn of the track: 100 mm gives 0.63 m shorter per lane on a loop.',
-        hintFt:
-          'Each lane further in is 2 \u00d7 \u03c0 (about 6.3) times this distance shorter for every full turn of the track: 4 inches gives about 2 feet shorter per lane on a loop.'
-      },
-      {
-        key: 'netTurns',
-        group: 'length',
-        label: 'Full turns the track makes (left bends minus right bends)',
-        type: 'number',
-        min: 0,
-        step: 1,
-        default: 1,
-        optional: true,
-        showIf: [{ laneModifier: ['bends'] }],
-        hint: 'It is the angle of the bends that counts, not how many there are: a circuit that does not cross itself is 1 turn, whatever the mix of left and right bends. 0 is a figure-eight (all lanes equally long), 2 is for instance two loops the same way round that cross over each other with a bridge.'
-      },
-      {
-        key: 'laneLengths',
-        group: 'length',
-        label: 'Length of every lane (metres), lane 1 first',
-        labelFt: 'Length of every lane (feet), lane 1 first',
-        unit: 'm',
-        type: 'numberlist',
-        default: '',
-        optional: true,
-        showIf: [{ laneModifier: ['measured'] }],
-        hint: 'One number per lane, separated by commas, with a dot for decimals: for example 15.4, 15.8, 16.2. Use this when the lanes swap sides, the spacing is not the same everywhere, or you measured them.',
-        hintFt:
-          'One number per lane, separated by commas, with a dot for decimals: for example 50.5, 51.8, 53.1. Use this when the lanes swap sides, the spacing is not the same everywhere, or you measured them.'
+        hint: 'The length of a lap. A digital car changes lanes, so every car drives this length (SlotForge Digital has no lane lengths).'
       },
       {
         key: 'sectors',
@@ -1015,33 +947,7 @@ module.exports = {
         default: 100,
         min: 1,
         showIf: DIST(),
-        hint: 'What every car drives (in a heat race: every heat). The laps follow from the length of the lane: a lane of 10 m drives 10 laps for 100 m. The race ends for a car at the line it crosses after it has driven the distance.'
-      },
-      {
-        key: 'distanceMode',
-        group: 'length',
-        label: 'The lanes drive',
-        type: 'select',
-        default: 'same',
-        showIf: DIST(),
-        options: [
-          ['same', 'The same distance (a shorter lane drives more laps)'],
-          ['laps', 'The same number of laps (from the distance and the track length)'],
-          ['manual', 'A distance I set for each lane']
-        ],
-        hint: 'The same distance: the fairest, because the lanes of a track are never exactly as long. The same number of laps: every lane drives the laps that the distance takes on a lane of the track length, so a longer lane drives a little further. A distance for each lane: you type them below.'
-      },
-      {
-        key: 'laneDistances',
-        group: 'length',
-        label: 'Distance of every lane (metres), lane 1 first',
-        labelFt: 'Distance of every lane (feet), lane 1 first',
-        unit: 'm',
-        type: 'numberlist',
-        default: '',
-        optional: true,
-        showIf: DIST({ distanceMode: ['manual'] }),
-        hint: 'For instance 100, 105, 110. A lane without a distance here drives the distance of the race above.'
+        hint: 'What every car drives (in a heat race: every heat). The laps follow from the track length: a track of 10 m drives 10 laps for 100 m. The race ends for a car at the line it crosses after it has driven the distance.'
       },
       {
         key: 'distanceRound',

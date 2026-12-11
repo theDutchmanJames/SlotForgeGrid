@@ -29,7 +29,8 @@ const DistanceLib = (function (root: any) {
     );
   }
 
-  const modeOf = (s: DistSetup): 'same' | 'laps' | 'manual' => (s && MODES.includes(s.distanceMode as string) ? s.distanceMode! : 'same');
+  const modeOf = (s: DistSetup): 'same' | 'laps' | 'manual' =>
+    s && MODES.includes(s.distanceMode as string) ? (s.distanceMode as 'same' | 'laps' | 'manual') : 'same';
   const roundOf = (s: DistSetup): 'up' | 'nearest' => (s && ROUNDS.includes(s.distanceRound as string) ? s.distanceRound! : 'up');
 
   // The length that is meant when it is said "the track": the length of the track (the outside lane), or without one the longest lane.

@@ -87,7 +87,7 @@ const SpeedLib = (function (root: any) {
   // short-lived "track shape" of version 0.60.0 keeps what that said (a figure-eight has equal lanes).
   const MODIFIERS = ['none', 'bends', 'measured'];
   function modifier(track: SpeedTrack): 'none' | 'bends' | 'measured' {
-    if (track && MODIFIERS.includes(track.laneModifier as string)) return track.laneModifier!;
+    if (track && MODIFIERS.includes(track.laneModifier as string)) return track.laneModifier as 'bends' | 'measured' | 'none'; // (a track from before SlotForge Digital; the field is gone from the form)
     return track && track.trackShape === 'figure8' ? 'none' : 'bends';
   }
   // How many full turns the track makes (left bends minus right bends): a loop makes 1, a figure-eight 0 (its left and right bends cancel out). It is the
