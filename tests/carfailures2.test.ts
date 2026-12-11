@@ -222,8 +222,8 @@ const outRace = (how = 'retire', o: FailRaceOptions = {}) => {
 // ---- the commands of the server ----
 { const S = require('../server.js');
   ok('the commands: give a failure (lane 0 to 15, a number of the list 0 to 99 or -1 for one at random) and clear one (a lane)', S.failureCommand({ type: 'failure', lane: 0, k: 2 }) && S.failureCommand({ type: 'failure', lane: 15, k: -1 }) && S.failureCommand({ type: 'failure', lane: 3, k: 99 }) && S.failureCommand({ type: 'failureclear', lane: 7 }));
-  ok('...a lane that is not a whole number from 0 to 15, a number that is not in range, or no number: refused', ![{ type: 'failure', lane: 16, k: 0 }, { type: 'failure', lane: -1, k: 0 }, { type: 'failure', lane: 1.5, k: 0 }, { type: 'failure', lane: '1', k: 0 }, { type: 'failure', lane: 1, k: -2 }, { type: 'failure', lane: 1, k: 100 }, { type: 'failure', lane: 1, k: 1.5 }, { type: 'failure', lane: 1 }, { type: 'failure', k: 1 },
-    { type: 'failureclear' }, { type: 'failureclear', lane: 16 }, { type: 'failureclear', lane: 'x' }].some(c => S.failureCommand(c)));
+  ok('...a lane that is not a whole number from 0 to 47, a number that is not in range, or no number: refused', ![{ type: 'failure', lane: 48, k: 0 }, { type: 'failure', lane: -1, k: 0 }, { type: 'failure', lane: 1.5, k: 0 }, { type: 'failure', lane: '1', k: 0 }, { type: 'failure', lane: 1, k: -2 }, { type: 'failure', lane: 1, k: 100 }, { type: 'failure', lane: 1, k: 1.5 }, { type: 'failure', lane: 1 }, { type: 'failure', k: 1 },
+    { type: 'failureclear' }, { type: 'failureclear', lane: 48 }, { type: 'failureclear', lane: 'x' }].some(c => S.failureCommand(c)));
   ok('...other commands pass this check (the other checks are theirs)', S.failureCommand({ type: 'damage', lane: 99 }) === true && S.failureCommand({ type: 'start' }) === true);
   ok('both are commands the Race Director page may send', /constCOMMANDS=\[[^\]]*'failure','failureclear'/.test(require('./source.cjs').flat(require('fs').readFileSync(__dirname + '/../server.js', 'utf8')))); }
 

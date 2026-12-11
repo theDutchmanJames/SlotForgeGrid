@@ -34,8 +34,8 @@ const driverName = (id: string) => (names as Record<string, string>)[id] || '', 
 
 // ---- lane colours ----
 ok('a lane takes the colour the layout gives it on the race screen', H.laneColor({ laneColors: [{ bg: '#112233' }, { bg: 'rgb(1, 2, 3)' }, { bg: 'hsl(10 50% 50%)' }] }, 0) === '#112233' && H.laneColor({ laneColors: [{ bg: '#112233' }, { bg: 'rgb(1, 2, 3)' }] }, 1) === 'rgb(1, 2, 3)');
-ok('...without a layout, or a colour for that lane, it is one of the eight colours', H.laneColor(null, 0) === H.PALETTE[0] && H.laneColor({ laneColors: [] }, 2) === H.PALETTE[2] && H.laneColor({ laneColors: [{ bg: '' }] }, 0) === H.PALETTE[0] && H.PALETTE.length === 8);
-ok('...the eight colours repeat for a ninth lane (a heat race can have more participants than lanes)', H.laneColor(null, 8) === H.PALETTE[0] && H.laneColor(null, 11) === H.PALETTE[3]);
+ok('...without a layout, or a colour for that lane, it is one of the eight colours', H.laneColor(null, 0) === H.PALETTE[0] && H.laneColor({ laneColors: [] }, 2) === H.PALETTE[2] && H.laneColor({ laneColors: [{ bg: '' }] }, 0) === H.PALETTE[0] && H.PALETTE.length === 20);
+ok('...SlotForge Digital: 20 colours, the first 8 as before; car 21 gets colour 1 again', H.laneColor(null, 8) === H.PALETTE[8] && H.laneColor(null, 20) === H.PALETTE[0] && H.PALETTE.slice(0, 8).join() === '#e5484d,#3b82f6,#f5c211,#3ecf8e,#a46bff,#ff7a3d,#22c5d6,#e879b9');
 ok('...text that is not a plain colour is never used (it goes into a style)', H.laneColor({ laneColors: [{ bg: 'red;background:url(x)' }, { bg: 'url(http://x)' }, { bg: '#fff"onclick="x' }, { bg: 5 }] }, 0) === H.PALETTE[0] && H.laneColor({ laneColors: [{}, { bg: 'url(http://x)' }] }, 1) === H.PALETTE[1] && H.laneColor({ laneColors: [{}, {}, { bg: '#fff"onclick="x' }] }, 2) === H.PALETTE[2] && H.laneColor({ laneColors: [{}, {}, {}, { bg: 5 }] }, 3) === H.PALETTE[3]);
 ok('...a number that is not a lane is lane 1', H.laneColor(null, NaN) === H.PALETTE[0] && H.laneColor(null, undefined) === H.PALETTE[0]);
 

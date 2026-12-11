@@ -142,7 +142,7 @@ for (const [name, K] of [['button', HTMLButtonElement_], ['input', HTMLInputElem
 // ---- the page loads it first ----
 { const html = fs.readFileSync(R + 'renderer/index.html', 'utf8'), tags = html.match(/<script src="[^"]+"><\/script>/g) || [];
   const at = (n: string) => tags.findIndex((t: string) => t.includes('"' + n + '"'));
-  say('index.html loads quiet.js, right after webapi.js and before every other script of the app', at('webapi.js') === 0 && at('quiet.js') === 1 && at('listnum.js') === 2); }
+  say('index.html loads quiet.js, right after webapi.js and before every other script of the app', at('webapi.js') === 0 && at('quiet.js') === 1 && at('cars.js') === 2 && at('listnum.js') === 3); }
 
 // ---- a widget whose text changes is not given the same colours again ----
 { const LiveCanvas = require(R + 'renderer/canvas.js');

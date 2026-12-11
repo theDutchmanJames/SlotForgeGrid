@@ -13,7 +13,16 @@ const RaceReportLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  const PALETTE = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899']; // (the lane colours of the app, HomeStats)
+  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
+    '#e5484d',
+    '#3b82f6',
+    '#f5c211',
+    '#3ecf8e',
+    '#a855f7',
+    '#f97316',
+    '#14b8a6',
+    '#ec4899'
+  ]); // (the colours of the app, HomeStats; 20 in SlotForge Digital)
   const laneColor = (n: number) => PALETTE[(Math.max(1, Math.round(Number(n) || 1)) - 1) % PALETTE.length]; // n: lane 1, 2 ...
   const t = (ms: number | null | undefined) => (Number.isFinite(ms) && ms! > 0 ? E.fmtTime(ms!) : '–');
   const s3 = (ms: number | null | undefined) => (Number.isFinite(ms) ? (ms! / 1000).toFixed(3) : '–');

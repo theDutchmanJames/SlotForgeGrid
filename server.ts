@@ -78,8 +78,9 @@ const COMMANDS = [
   'pitreleaseearly',
   'system'
 ];
-// The plain buttons of the Race Director page that carry something: a lane is a whole number from 0 to 15, a penalty a number of points, a call has an id and is answered with one word.
-const LANE = (l: any) => Number.isInteger(l) && l >= 0 && l <= 15; // any: wire data (a lane, checked here)
+// The plain buttons of the Race Director page that carry something: a slot (lane) is a whole number from 0 to 47, a penalty a number of points, a call has an id and is answered with one word.
+const MAX_SLOT = require('./renderer/cars').REMOTE_SLOTS - 1; // (SlotForge Digital: a car slot 0 … 47; was lane 0 … 15)
+const LANE = (l: any) => Number.isInteger(l) && l >= 0 && l <= MAX_SLOT; // any: wire data (a slot, checked here)
 function plainCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (c.type === 'system') return require('./renderer/racesystems').KEYS.includes(c.key) && typeof c.enabled === 'boolean';
@@ -91,20 +92,20 @@ function plainCommand(c: any) {
   if (c.type === 'callresolve') return Number.isInteger(c.id) && c.id >= 0 && typeof c.how === 'string' && c.how.length <= 30;
   return true;
 }
-// The commands of the Tokens page (Time Token Sessions) are checked here before they go to the race window: a lane is a whole number from 0 to 15,
+// The commands of the Tokens page (Time Token Sessions) are checked here before they go to the race window: a slot (lane) is a whole number from 0 to 47,
 // the minutes to add are a number above 0 and at most 1440 (a day), a driver is the id of a driver (or '' for a Guest).
 const TOKEN_COMMANDS = ['addtime', 'reducetime', 'undotime', 'endtime', 'cleartime', 'setdriver'];
 function tokenCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (!TOKEN_COMMANDS.includes(c.type)) return true;
-  if (!Number.isInteger(c.lane) || c.lane < 0 || c.lane > 15) return false;
+  if (!Number.isInteger(c.lane) || c.lane < 0 || c.lane > MAX_SLOT) return false;
   if (c.type === 'addtime' || c.type === 'reducetime')
     return typeof c.minutes === 'number' && Number.isFinite(c.minutes) && c.minutes > 0 && c.minutes <= 1440;
   if (c.type === 'setdriver') return typeof c.driverId === 'string' && c.driverId.length <= 80;
   return true;
 }
 
-// The command of Balance of Power: a lane is a whole number from 0 to 15, and what is pressed one of the five buttons of the lane controls.
+// The command of Balance of Power: a slot (lane) is a whole number from 0 to 47, and what is pressed one of the five buttons of the lane controls.
 const BOP_HOW = ['hinder', 'help', 'off', 'auto', 'accept'];
 const WX_STATES = ['dry', 'cloudy', 'wet', 'clearing'];
 // the Race Director sets the weather: one of the four states
@@ -113,7 +114,7 @@ function weatherCommand(c: any) {
   if (c.type !== 'weather') return true;
   return typeof c.state === 'string' && WX_STATES.includes(c.state);
 }
-// the Race Director gives a car another tyre (1.31.0, in every race since 1.32.0): a lane is a whole number from 0 to 15, the tyre one of the six (Hard, Medium, Soft, Supersoft, Intermediate, Wet; the race itself
+// the Race Director gives a car another tyre (1.31.0, in every race since 1.32.0): a slot (lane) is a whole number from 0 to 47, the tyre one of the six (Hard, Medium, Soft, Supersoft, Intermediate, Wet; the race itself
 // refuses Intermediate and Wet when the race has weather, because those come from the pit stops), and save (also change the Slotcar in the Database) true or false when it is there
 const TYRE_CODES = require('./renderer/weather').TYRES.map((t: SF.TyreDef) => t.code);
 function tyreCommand(c: any) {
@@ -122,47 +123,47 @@ function tyreCommand(c: any) {
   return (
     Number.isInteger(c.lane) &&
     c.lane >= 0 &&
-    c.lane <= 15 &&
+    c.lane <= MAX_SLOT &&
     typeof c.tyre === 'string' &&
     (TYRE_CODES.includes(c.tyre) || /^C_[A-F0-9]{16,32}$/.test(c.tyre)) &&
     (c.save === undefined || typeof c.save === 'boolean')
   ); // (save: the tyre is also kept on the Slotcar in the Database)
 }
-// the Race Director queues a tyre for the next stop of a car (Tyre Wear, 1.41.0): a lane from 0 to 15, and the tyre one of the six, or an empty text for "the same tyre"
+// the Race Director queues a tyre for the next stop of a car (Tyre Wear, 1.41.0): a slot (lane) from 0 to 47, and the tyre one of the six, or an empty text for "the same tyre"
 function tyreNextCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (c.type !== 'tyrenext') return true;
   return (
     Number.isInteger(c.lane) &&
     c.lane >= 0 &&
-    c.lane <= 15 &&
+    c.lane <= MAX_SLOT &&
     typeof c.tyre === 'string' &&
     (c.tyre === '' || TYRE_CODES.includes(c.tyre) || /^C_[A-F0-9]{16,32}$/.test(c.tyre))
   );
 }
-// The commands of an Endurance Race: a lane is a whole number from 0 to 15; the driver who steps in (swap) is the id of a driver, or left out; swapnext needs the id of the driver who is next.
+// The commands of an Endurance Race: a slot (lane) is a whole number from 0 to 47; the driver who steps in (swap) is the id of a driver, or left out; swapnext needs the id of the driver who is next.
 function swapCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (c.type !== 'swap' && c.type !== 'swapnext') return true;
-  if (!Number.isInteger(c.lane) || c.lane < 0 || c.lane > 15) return false;
+  if (!Number.isInteger(c.lane) || c.lane < 0 || c.lane > MAX_SLOT) return false;
   const id = c.type === 'swap' ? c.to : c.id;
   if (c.type === 'swap' && (id === undefined || id === null || id === '')) return true;
   return typeof id === 'string' && id.length > 0 && id.length <= 80;
 }
-// The command of the Damage System: a lane is a whole number from 0 to 15, and the damage points are a whole number from -20 to 20, not 0 (negative: taken back).
+// The command of the Damage System: a slot (lane) is a whole number from 0 to 47, and the damage points are a whole number from -20 to 20, not 0 (negative: taken back).
 function damageCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (c.type !== 'damage') return true;
-  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= 15 && Number.isInteger(c.n) && c.n >= -20 && c.n <= 20 && c.n !== 0;
+  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= MAX_SLOT && Number.isInteger(c.n) && c.n >= -20 && c.n <= 20 && c.n !== 0;
 }
-// The commands of Car Failures (1.44.0): a lane is a whole number from 0 to 15. 'failure' gives the car a failure: k is its number in the list of the Damage System (0 to 99), or -1 for a random one; 'failureclear' clears the failure of the car.
+// The commands of Car Failures (1.44.0): a slot (lane) is a whole number from 0 to 47. 'failure' gives the car a failure: k is its number in the list of the Damage System (0 to 99), or -1 for a random one; 'failureclear' clears the failure of the car.
 function failureCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
-  if (c.type === 'failureclear') return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= 15;
+  if (c.type === 'failureclear') return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= MAX_SLOT;
   if (c.type !== 'failure') return true;
-  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= 15 && Number.isInteger(c.k) && c.k >= -1 && c.k <= 99;
+  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= MAX_SLOT && Number.isInteger(c.k) && c.k >= -1 && c.k <= 99;
 }
-// The command of the adjust pads: a group, a lane (a whole number from 0 to 15) and an amount that is not 0 and not more than 100000 (seconds, laps or points; negative takes off); damage points are a whole number from -20 to 20, as the damage command.
+// The command of the adjust pads: a group, a slot (lane; a whole number from 0 to 47) and an amount that is not 0 and not more than 100000 (seconds, laps or points; negative takes off); damage points are a whole number from -20 to 20, as the damage command.
 const PAD_GROUPS = ['points', 'damage', 'time', 'laps', 'champ'];
 function padCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
@@ -172,7 +173,7 @@ function padCommand(c: any) {
     PAD_GROUPS.includes(c.group) &&
     Number.isInteger(c.lane) &&
     c.lane >= 0 &&
-    c.lane <= 15 &&
+    c.lane <= MAX_SLOT &&
     typeof c.amount === 'number' &&
     Number.isFinite(c.amount) &&
     c.amount !== 0 &&
@@ -183,7 +184,7 @@ function padCommand(c: any) {
 function bopCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
   if (c.type !== 'bop') return true;
-  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= 15 && typeof c.how === 'string' && BOP_HOW.includes(c.how);
+  return Number.isInteger(c.lane) && c.lane >= 0 && c.lane <= MAX_SLOT && typeof c.how === 'string' && BOP_HOW.includes(c.how);
 }
 // The corrections of the review (renderer/review.js apply, and the stints of a Time Token Session): only the known ones, each with only its own fields, all of the right kind.
 // A car, a lap, a penalty (k) and a stint (sid) are whole numbers from 0; time is in ms, above 0 and at most a day (an adjustment may also take off); the rest is left out.

@@ -18,7 +18,16 @@ const RaceOverLib = (function (root: any) {
   const s3 = (ms: number): string => (Number.isFinite(ms) ? (ms / 1000).toFixed(3) : '–');
   const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 0);
   const plural = (n: SF.Num, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
-  const PALETTE = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
+  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
+    '#e5484d',
+    '#3b82f6',
+    '#f5c211',
+    '#3ecf8e',
+    '#a855f7',
+    '#f97316',
+    '#14b8a6',
+    '#ec4899'
+  ]);
   const colorOf = (o: ROOptions | null | undefined, lane: number | null | undefined): string =>
     Number.isInteger(lane) && lane! >= 0 ? (o && o.laneColor ? o.laneColor(lane) : PALETTE[lane! % PALETTE.length]) : '';
   // the picture of a lane: the driver's own avatar, else the helmet of the lane (renderer/avatars, lanes 1-8)

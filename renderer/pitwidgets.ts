@@ -24,7 +24,13 @@ const PitWidgetsLib = (function (root: any) {
     label: 'Show lanes',
     type: 'select',
     default: 'all',
-    choices: [['all', 'All lanes'], ...Array.from({ length: 8 }, (_, i) => [String(i), 'Lane ' + (i + 1)])]
+    choices: [
+      ['all', 'All lanes'],
+      ...Array.from(
+        { length: ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS },
+        (_, i) => [String(i), 'Lane ' + (i + 1)]
+      )
+    ]
   };
   const options = (type: string) => [
     { ...lane },

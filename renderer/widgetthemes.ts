@@ -129,7 +129,7 @@ const WidgetThemesLib = (function (root: any) {
     }
   };
   const laneOf = (w: SF.Widget) =>
-    Number.isInteger(w.lane) && (w.lane as number) >= 0 && (w.lane as number) < 8 ? (w.lane as number) : null;
+    ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).isSlot(w.lane) ? (w.lane as number) : null;
   // the tokens of a themed widget, null for Classic
   function tokens(w: SF.Widget, l: SF.WidgetLayout | null | undefined): (Tokens & { page: string }) | null {
     const t = TOKENS[of(w, l)];

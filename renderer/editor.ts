@@ -945,6 +945,9 @@ const SET_KINDS = [
 const LIGHT_SLOTS = Widgets.LIGHT_ROWS.flatMap(([row, label]) =>
   Widgets.LIGHT_COLS.map(([n, col]) => [Widgets.lightKey(row, n), `${label}, ${col.toLowerCase()}`])
 );
+// (SlotForge Digital) the guidelines split the canvas into at most 20 columns, and a layout sets its own colours for the 20 colours of the palette
+const GUIDE_MAX = 20,
+  COLOUR_ROWS = Cars.PALETTE_SIZE;
 const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [String(i + 1), `Lane ${i + 1}`]);
 const COND_SLOTS = [
   ['tracktemp', 'Track temperature'],
@@ -2986,7 +2989,7 @@ function edPalette({
         return;
       }
       dlg.innerHTML = `<form id="gform"><h3>Guidelines</h3><p class="muted">Evenly spaced lines that widgets stick to. They only show in the editor.</p>
-      <div class="field"><label for="g-n">Number of lanes (2 to ${Widgets.LANES})</label><input id="g-n" type="number" min="2" max="${Widgets.LANES}" value="2"></div>
+      <div class="field"><label for="g-n">Number of lanes (2 to ${GUIDE_MAX})</label><input id="g-n" type="number" min="2" max="${GUIDE_MAX}" value="2"></div>
       <div class="field"><label><input type="radio" name="g-dir" id="g-dir-v" checked> Vertical lines (lanes side by side)</label>
         <label><input type="radio" name="g-dir" id="g-dir-h"> Horizontal lines (one row per lane)</label><label><input type="radio" name="g-dir" id="g-dir-b"> Both</label></div>
       <p class="error" id="gerr" role="alert"></p><div class="row"><button class="btn primary" type="submit">Place guidelines</button><button class="btn" type="button" id="g-cancel">Cancel</button></div></form>`;
@@ -2994,8 +2997,8 @@ function edPalette({
       $('gform').onsubmit = (ev: Event) => {
         ev.preventDefault();
         const n = Number($('g-n').value);
-        if (!Number.isInteger(n) || n < 2 || n > Widgets.LANES) {
-          $('gerr').textContent = `Please enter a number from 2 to ${Widgets.LANES}.`;
+        if (!Number.isInteger(n) || n < 2 || n > GUIDE_MAX) {
+          $('gerr').textContent = `Please enter a number from 2 to ${GUIDE_MAX}.`;
           return;
         }
         d.guides = Widgets.guidesFor(n, $('g-dir-h').checked ? 'horizontal' : $('g-dir-b').checked ? 'both' : 'vertical', U, Hh());
@@ -3017,12 +3020,12 @@ function edPalette({
         <td><input type="color" id="lc-b-${i}" value="${esc(c.bg || '#333333')}" aria-label="Lane ${i + 1} background colour"> <label><input type="checkbox" id="lc-bt-${i}" ${c.bg ? '' : 'checked'}> Theme</label></td></tr>`;
       };
       dlg.innerHTML = `<form id="lform"><h3>Lane colours</h3><p class="muted">Every widget of a lane uses these colours, unless the widget has its own.</p>
-      <table class="fields"><tr><th></th><th>Text</th><th>Background</th></tr>${Array.from({ length: Widgets.LANES }, (_, i) => row(i)).join('')}</table>
+      <table class="fields"><tr><th></th><th>Text</th><th>Background</th></tr>${Array.from({ length: COLOUR_ROWS }, (_, i) => row(i)).join('')}</table>
       <div class="row"><button class="btn primary" type="submit">Apply</button><button class="btn" type="button" id="l-cancel">Cancel</button></div></form>`;
       $('l-cancel').onclick = () => dlg.close();
       $('lform').onsubmit = (ev: Event) => {
         ev.preventDefault();
-        d.laneColors = Array.from({ length: Widgets.LANES }, (_, i) => ({
+        d.laneColors = Array.from({ length: COLOUR_ROWS }, (_, i) => ({
           text: $('lc-tt-' + i).checked ? '' : $('lc-t-' + i).value,
           bg: $('lc-bt-' + i).checked ? '' : $('lc-b-' + i).value
         }));

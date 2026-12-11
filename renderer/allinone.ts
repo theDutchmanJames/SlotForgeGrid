@@ -90,7 +90,11 @@ const AllInOneLib = (function (root: any) {
   }
   const lane = (v: unknown, fallback: number) => {
     const n = Number(v);
-    return Number.isInteger(n) && n >= 1 && n <= 8 ? n : fallback;
+    return Number.isInteger(n) &&
+      n >= 1 &&
+      n <= ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS
+      ? n
+      : fallback;
   };
   function options(type: string) {
     const d = DEFINITIONS.find(x => x[0] === type);

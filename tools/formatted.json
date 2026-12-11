@@ -127,6 +127,7 @@
     "renderer/gridslot.ts",
     "renderer/hardware.ts",
     "renderer/hardwarepage.ts",
+    "renderer/cars.ts",
     "renderer/heats.ts",
     "renderer/help.ts",
     "renderer/helpview.ts",

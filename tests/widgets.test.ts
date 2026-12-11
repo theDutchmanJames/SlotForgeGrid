@@ -69,7 +69,7 @@ ok('heightOf follows the proportions', Wd.heightOf({ ratioW: 16, ratioH: 9 }) ==
 
 // ---- batch A ----
 ok('grid is 5 units (finer than before)', Wd.GRID === 5);
-ok('lanes go up to 8', Wd.LANES === 8);
+ok('cars (slots) go up to 39 (SlotForge Digital: every oXigen controller)', Wd.LANES === 39);
 // guidelines
 let g = Wd.guidesFor(2, 'vertical', 1920, 1080);
 ok('2 lanes: one vertical line in the middle (960 of 1920)', g.v.length === 1 && g.v[0] === 960 && g.h.length === 0);
@@ -290,8 +290,8 @@ const step = Wd.stepFrom(Wd.bbox([a]), [{ ...cp[0], x: 260, y: 100 }]);
 ok('the step is what you moved the copy by', step.x === 160 && step.y === 0);
 cp = Wd.duplicateWidgets([{ ...a, lane: 3 }], step, W, H);
 ok('the next duplicate repeats that step on the next lane', cp[0].lane === 4 && cp[0].x === 260 && cp[0].y === 100);
-cp = Wd.duplicateWidgets([{ ...a, lane: 7 }], null, W, H);
-ok('lane 8 is the last lane', cp[0].lane === 7);
+cp = Wd.duplicateWidgets([{ ...a, lane: 38 }], null, W, H);
+ok('car 39 is the last car', cp[0].lane === 38);
 cp = Wd.duplicateWidgets([Wd.newWidget('clock', null, 10, 10)], null, W, H);
 ok('widgets without a lane duplicate without one', cp[0].lane === null);
 cp = Wd.duplicateWidgets([{ ...a, y: 520 }], null, W, H);

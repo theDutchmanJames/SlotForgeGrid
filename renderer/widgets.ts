@@ -4,7 +4,8 @@ const WidgetsLib = (function (root: any) {
   // any: the page's window (or Node's globalThis), read for the sibling modules by name
   const U = 1000; // a layout is always 1000 units wide; its height follows the proportions
   const GRID = 5; // grid size in units
-  const LANES = 8; // most lanes a layout can use
+  const LANES = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS; // most cars (slots) a layout can use (SlotForge Digital: 39, was 8 lanes)
+  const BUILT_IN_LANES = 8; // the built-in layouts show 8 cars (SlotForge Digital: the 20- and 39-car layouts come with the car screens)
   const MAG = 3; // how close (in units) another widget's edge pulls a moving widget (it was 8 before 1.46.1, wider than one grid step)
   const MIN = 5; // smallest widget size (one grid step: 0.5% of the width; it was 40 before 1.34.1)
 
@@ -2834,7 +2835,7 @@ const WidgetsLib = (function (root: any) {
     };
     add('info', 10, 10, 330, 60);
     add('flag', 350, 10, 200, 60);
-    for (let lane = 0; lane < LANES; lane++) {
+    for (let lane = 0; lane < BUILT_IN_LANES; lane++) {
       const y = 80 + lane * 52,
         h = 46;
       add('textlane', 10, y, 110, h, lane, { text: 'Lane {lane}' });

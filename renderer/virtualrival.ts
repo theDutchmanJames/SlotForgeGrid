@@ -160,7 +160,12 @@ const VirtualRivalLib = (function (root: any) {
       if (!e.grid) return [e];
       const row = entries.find((r: SF.RaceEntry) => r.driverId === e.driverId);
       if (row) return [{ ...e, lane: row.lane, participant: row.participant }];
-      return Number.isInteger(e.lane) && e.lane! >= 0 && e.lane! < 8 && !physical.some((r: SF.RaceEntry) => r.lane === e.lane) ? [e] : [];
+      return Number.isInteger(e.lane) &&
+        e.lane! >= 0 &&
+        e.lane! < ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS &&
+        !physical.some((r: SF.RaceEntry) => r.lane === e.lane)
+        ? [e]
+        : [];
     });
     return { entries: physical, virtualRivals };
   }
@@ -175,7 +180,13 @@ const VirtualRivalLib = (function (root: any) {
       carName: entry.profile.carName,
       carId: '',
       participant: entry.participant ?? 'rival:' + entry.driverId,
-      lane: entry.grid && Number.isInteger(entry.lane) && entry.lane! >= 0 && entry.lane! < 8 ? entry.lane! : -1 - i,
+      lane:
+        entry.grid &&
+        Number.isInteger(entry.lane) &&
+        entry.lane! >= 0 &&
+        entry.lane! < ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS
+          ? entry.lane!
+          : -1 - i,
       virtualRival: true,
       comparisonOnly: entry.profile.mode !== 'competitor',
       profile: entry.profile,

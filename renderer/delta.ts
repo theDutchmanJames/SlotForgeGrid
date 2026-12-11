@@ -5,7 +5,7 @@
 const DeltaLib = (function (root: any) {
   // any: the page's global object (window), given Delta below
   const E = typeof module !== 'undefined' ? require!('./engine.js') : root.RaceEngine;
-  const MAX_LANES = 8;
+  const MAX_LANES = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS; // (SlotForge Digital: every car slot, was 8 lanes)
   const esc = (x: string | null | undefined) =>
     String(x ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   const mean = (a: number[]) => a.reduce((x: number, y: number) => x + y, 0) / a.length;

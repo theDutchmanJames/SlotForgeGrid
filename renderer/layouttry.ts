@@ -14,10 +14,10 @@ const LayoutTry = (() => {
     ['finished', 'Finished']
   ];
   const STILL = new Set(['red', 'finished']); // (the race stands still: the clock does not go on)
-  // the lanes a layout shows: one more than its highest lane widget, 2 to 8
+  // the cars a layout shows: one more than its highest car widget, 2 to 20 (SlotForge Digital)
   const lanesOf = (d: SF.WidgetLayout) => {
     const per = (d.widgets || []).filter((w: SF.Widget) => typeof Widgets !== 'undefined' && Widgets.def(w.type)?.perLane);
-    return Math.max(2, Math.min(8, per.length ? Math.max(...per.map((w: SF.Widget) => (Number(w.lane) || 0) + 1)) : 4));
+    return Math.max(2, Math.min(20, per.length ? Math.max(...per.map((w: SF.Widget) => (Number(w.lane) || 0) + 1)) : 4));
   };
   // ---- the sample race ----
   function start(ed: SF.LayoutEditing, o: Partial<SF.LayoutTryPlay> = {}) {

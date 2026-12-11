@@ -18,7 +18,8 @@ const ChartWidgetsLib = (function (root: any) {
     ['average', 'Average lap'],
     ['median', 'Median lap']
   ];
-  const COLORS = ['#35a8cf', '#80b354', '#e7bb31', '#ae8ce6', '#e47766', '#5fcac3', '#e885b9', '#a9b8cb'];
+  const C = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
+  const COLORS = C.extend(['#35a8cf', '#80b354', '#e7bb31', '#ae8ce6', '#e47766', '#5fcac3', '#e885b9', '#a9b8cb']); // (SlotForge Digital: 20 series colours)
   const esc = (s: string | null | undefined) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -55,8 +56,8 @@ const ChartWidgetsLib = (function (root: any) {
         style === 'bars' ? 'best' : 'lap'
       ),
       drivers: choice(d.drivers, ['all', 'selected', 'one'], 'all'),
-      lanes: Array.isArray(d.lanes) ? [...new Set(d.lanes.filter((n: number) => Number.isInteger(n) && n >= 0 && n < 8))] : [0, 1, 2, 3],
-      lane: Math.round(num(d.lane, 0, 0, 7)),
+      lanes: Array.isArray(d.lanes) ? [...new Set(d.lanes.filter((n: number) => C.isSlot(n)))] : [0, 1, 2, 3],
+      lane: Math.round(num(d.lane, 0, 0, C.MAX_CARS - 1)),
       history: choice(String(d.history), ['10', '20', '50', '100', 'all'], '20'),
       aggregate: choice(d.aggregate, ['all', 'rolling'], 'all'),
       window: Math.round(num(d.window, 5, 2, 100)),

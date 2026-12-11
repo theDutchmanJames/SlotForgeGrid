@@ -2436,14 +2436,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   E('e-guides').onclick();
   say(
     'Guidelines button asks for the number of lanes and a direction',
-    E('dlg').innerHTML.includes('Number of lanes (2 to 8)') &&
+    E('dlg').innerHTML.includes('Number of lanes (2 to 20)') &&
       E('dlg').innerHTML.includes('Vertical lines') &&
       E('dlg').innerHTML.includes('Horizontal lines') &&
       E('dlg').innerHTML.includes('Both')
   );
-  document.getElementById('g-n').value = '9';
+  document.getElementById('g-n').value = '21';
   await E('gform').onsubmit({ preventDefault() {} });
-  say('more than 8 lanes is refused', E('gerr').textContent.includes('2 to 8') && run('state.editing.draft.guides.v.length') === 0);
+  say('more than 20 lanes is refused', E('gerr').textContent.includes('2 to 20') && run('state.editing.draft.guides.v.length') === 0);
   document.getElementById('g-n').value = '3';
   document.getElementById('g-dir-v').checked = true;
   document.getElementById('g-dir-h').checked = false;
@@ -2476,8 +2476,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   // ---- lane colours ----
   E('e-lanecolors').onclick();
   say(
-    'Lane colours lists 8 lanes with text and background colours',
-    (E('dlg').innerHTML.match(/Lane \d text colour/g) || []).length === 8 && E('dlg').innerHTML.includes('Theme')
+    'Lane colours lists the 20 colours of the palette with text and background colours',
+    (E('dlg').innerHTML.match(/Lane \d+ text colour/g) || []).length === 20 && E('dlg').innerHTML.includes('Theme')
   );
   document.getElementById('lc-t-0').value = '#ff0000';
   document.getElementById('lc-tt-0').checked = false;
@@ -2492,7 +2492,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await E('lform').onsubmit({ preventDefault() {} });
   say(
     'lane colours are kept on the layout',
-    run<unknown[]>('state.editing.draft.laneColors').length === 8 &&
+    run<unknown[]>('state.editing.draft.laneColors').length === 20 &&
       run('state.editing.draft.laneColors[0].text') === '#ff0000' &&
       run('state.editing.draft.laneColors[1].bg') === ''
   );

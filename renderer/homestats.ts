@@ -11,7 +11,16 @@ const HomeStatsLib = (function (root: any) {
   // ---- lane colours ----
   // The colour of a lane: the colour the layout of the race setup gives it on the race screen, else one of eight colours (a Trackmate has up to eight lanes).
   // A colour is only used when it is plain colour text (a hex colour, rgb() or hsl()), because it goes into a style.
-  const PALETTE = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a46bff', '#ff7a3d', '#22c5d6', '#e879b9'];
+  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
+    '#e5484d',
+    '#3b82f6',
+    '#f5c211',
+    '#3ecf8e',
+    '#a46bff',
+    '#ff7a3d',
+    '#22c5d6',
+    '#e879b9'
+  ]); // (SlotForge Digital: 20 colours, the first 8 as before)
   const SAFE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([0-9 ,.%/]+\))$/i;
   const laneColor = (layout: { laneColors?: { bg?: string }[] } | null | undefined, i: number) => {
     const c = layout && Array.isArray(layout.laneColors) && layout.laneColors[i] ? layout.laneColors[i].bg : '';

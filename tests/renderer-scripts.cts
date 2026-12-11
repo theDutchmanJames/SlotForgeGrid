@@ -7,8 +7,9 @@ const fs = require('node:fs'),
 const order = [...fs.readFileSync(path.join(__dirname, '..', 'renderer', 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(
   m => m[1]
 );
-// dialogs.js (the app's own confirm and alert) is loaded early by every page, so it comes first unless the list names it
-const ALWAYS = ['dialogs.js'];
+// cars.js (SlotForge Digital: the car capacity and colours) and dialogs.js (the app's own confirm and alert) are loaded early by every page,
+// so they come first unless the list names them
+const ALWAYS = ['cars.js', 'dialogs.js'];
 const expand = (list: string[]) => [
   ...ALWAYS.filter(f => order.includes(f) && !list.includes(f)),
   ...list.flatMap((f: string) => {

@@ -10,6 +10,7 @@ const GarageLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
+  // (the 8 colours of the helmet pictures avatars/Lane1-8.png: a driver's colour, not a car slot, so they stay 8 in SlotForge Digital)
   const LANES = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
   // the colours a car can be painted in when nothing is set: from the words of its livery, or one made from its name
   const WORDS = [

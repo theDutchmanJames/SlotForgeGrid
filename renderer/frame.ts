@@ -154,7 +154,8 @@ const FrameLib = (function (root: any) {
 
   // New settings are opt-in. Missing properties continue to resolve from the
   // original layout/widget settings, so opening an old layout never migrates it.
-  const PALETTE = ['#2f9fc5', '#76a747', '#e64d59', '#f0c329', '#ae82e8', '#f39436', '#e882b0', '#c4ccd8'];
+  const C = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
+  const PALETTE = C.extend(['#2f9fc5', '#76a747', '#e64d59', '#f0c329', '#ae82e8', '#f39436', '#e882b0', '#c4ccd8']); // (SlotForge Digital: 20 colours, the first 8 as before)
   const APP_CHOICES = {
     lapAppearance: ['both', 'surface', 'glow'],
     lapSource: ['event', 'lane'],
@@ -213,7 +214,7 @@ const FrameLib = (function (root: any) {
   function appearance(w: SF.FrameWidget = {}, l: SF.FrameLayout = {}) {
     const oldLane = laneStyle(w, l),
       oldOpacity = 100 - transparency(w, l),
-      bound = Number.isInteger(w.lane) && w.lane! >= 0 && w.lane! < 8;
+      bound = C.isSlot(w.lane);
     return {
       fill: 'solid',
       source: hex(w.bgColor) ? 'custom' : oldLane === 'full' && bound ? 'lane' : 'theme',
@@ -272,7 +273,7 @@ const FrameLib = (function (root: any) {
   }
   function laneColour(w: any, l?: SF.FrameLayout) {
     // any: a widget or nothing: Number.isInteger checks its lane before it is compared and read with
-    return Number.isInteger(w?.lane) && w.lane >= 0 && w.lane < 8 ? hex(l?.laneColors?.[w.lane]?.bg) || PALETTE[w.lane] : '';
+    return C.isSlot(w?.lane) ? hex(l?.laneColors?.[w.lane]?.bg) || C.colourAt(PALETTE, w.lane) : '';
   }
   function baseColour(w: SF.FrameWidget, l: SF.FrameLayout) {
     const a = appearance(w, l);
