@@ -96,7 +96,8 @@ function raceEntrants({
         : {})
     };
   });
-  const lanes = Math.max(1, Math.floor(Number(r.track.lanes)) || people.length);
+  // (SlotForge Digital) the grid: the cars that race at once (the track's "Cars that race at once", else its lanes), at most what the device can race
+  const lanes = Math.max(1, Cars.gridOf(r.track, typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0) || people.length);
   // Swap Seats (2.5.0): a heat race where every lane has its own car and the drivers move from car to car; the people have no car, the lane gives it
   const laneCars =
     heats && SwapSeats.on(setup) && Array.isArray(r.laneCars)

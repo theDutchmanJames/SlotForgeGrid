@@ -7050,13 +7050,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'basics,length,sectors,laps,extras' && sch.groups.length === 5
     );
     say(
-      'the fields are grouped as designed: Basics (name, lanes, scale, surface), Length (the track length; SlotForge Digital has no lane lengths), Lap time limits, Picture and notes',
+      'the fields are grouped as designed: Basics (name, lanes, the cars that race at once, scale, surface), Length (the track length; SlotForge Digital has no lane lengths), Lap time limits, Picture and notes',
       sch.fields.map(f => f.group + ':' + f.key).join() ===
-        'basics:name,basics:lanes,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
+        'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
     );
     say(
-      'every field is in its own group, once, and nowhere else (the 13 fields of a track; 2.4.0: the name is in the header of the sheet)',
-      sch.fields.length === 13 &&
+      'every field is in its own group, once, and nowhere else (the 14 fields of a track; 2.4.0: the name is in the header of the sheet)',
+      sch.fields.length === 14 &&
         sch.fields.every(k => {
           if (k.key === 'name')
             return (f.match(/id="f-name"/g) || []).length === 1 && f.indexOf('id="f-name"') < f.indexOf('class="rsbody"');
@@ -11250,7 +11250,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...the list shows every field to start, as it always did',
       th(h).join() ===
-        'Name,Number of lanes,Scale,Track Surface,Track length (metres),Number of sectors,Names of the sectors (optional),Fuel reference lap time,Minimum lap time (seconds),Maximum lap time (seconds),Deslot time (seconds),Picture,Notes,'
+        'Name,Number of lanes,Cars that race at once,Scale,Track Surface,Track length (metres),Number of sectors,Names of the sectors (optional),Fuel reference lap time,Minimum lap time (seconds),Maximum lap time (seconds),Deslot time (seconds),Picture,Notes,'
     );
     const click = (el: SF.ScreenTestElement, attrs: Record<string, string>) => el.onclick({ target: { closest: (sel: string) => (sel === 'button' ? { dataset: attrs } : null) } });
     await click(sv, { viewbar: 'mgr:tracks' });

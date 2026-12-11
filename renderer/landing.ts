@@ -219,7 +219,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     shoot = setup?.sessionType === 'shootout'; // (2.7.1: a Qualy Shootout takes any number of drivers, in groups when they are more than the lanes)
   const endu = !!(setup && setup.endurance),
     enduSingle = endu && !heats; // (an Endurance Race in one go: every lane is a team, with the driver who starts) // (a Time Token Session: the driver and car of a lane are optional, a lane without a driver is a Guest)
-  const lanes = Math.max(0, Math.floor(Number(track?.lanes)) || 0);
+  // (SlotForge Digital) the grid: the cars that race at once on this track, at most what the timing hardware can race
+  const lanes = Cars.gridOf(track, typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0);
   const known = (list: SF.RecordBase[], id?: string) => (list.some((x: SF.RecordBase) => x.id === id) ? id : '');
 
   // saved assignments for this setup, cleaned of anything that has since been deleted

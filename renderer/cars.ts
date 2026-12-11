@@ -31,10 +31,15 @@ const CarsLib = (function (root: any) {
   // from car 21 on a colour is repeated: the screens add a pattern (a stripe) and the car number
   const repeats = (slot: number) => Number.isInteger(slot) && slot >= PALETTE_SIZE;
   const isSlot = (slot: unknown): slot is number => Number.isInteger(slot) && (slot as number) >= 0 && (slot as number) < MAX_CARS;
+  // the grid of a race on this track: its "Cars that race at once", else its lanes; at most what the timing hardware can race (cap; 0: no device)
+  const gridOf = (track: { lanes?: unknown; cars?: unknown } | null | undefined, cap = 0) => {
+    const own = Math.floor(Number(track && track.cars)) || Math.floor(Number(track && track.lanes)) || 0;
+    return Math.max(0, Math.min(own, cap > 0 ? cap : MAX_CARS));
+  };
   // "Car 3" for slot 2
   const label = (slot: number) => 'Car ' + (Math.floor(Number(slot)) + 1);
 
-  const api = { MAX_CARS, CARRERA_CARS, REMOTE_SLOTS, EXTRA, PALETTE_SIZE, extend, colourAt, repeats, isSlot, label };
+  const api = { MAX_CARS, CARRERA_CARS, REMOTE_SLOTS, EXTRA, PALETTE_SIZE, extend, colourAt, repeats, isSlot, label, gridOf };
   root.Cars = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

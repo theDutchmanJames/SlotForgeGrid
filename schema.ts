@@ -114,6 +114,18 @@ module.exports = {
     fields: [
       { key: 'name', group: 'basics', label: 'Name', type: 'text' },
       { key: 'lanes', group: 'basics', label: 'Number of lanes', type: 'number', min: 1, step: 1 },
+      // (SlotForge Digital, impact study §2) the grid: how many cars race at once on this track, apart from its physical lanes
+      {
+        key: 'cars',
+        group: 'basics',
+        label: 'Cars that race at once',
+        type: 'number',
+        min: 1,
+        max: 39,
+        step: 1,
+        optional: true,
+        hint: 'A digital car changes lanes, so a race can have more cars than the track has lanes. Empty: as many cars as lanes. The timing hardware sets the most it can race: oXigen 39, Carrera 8 (6 cars, ghost and pace car).'
+      },
       { key: 'scale', group: 'basics', label: 'Scale', type: 'choice', options: ['1:24', '1:32', '1:43', 'HO'], allowOther: true },
       { key: 'surface', group: 'basics', label: 'Track Surface', type: 'text' },
       {

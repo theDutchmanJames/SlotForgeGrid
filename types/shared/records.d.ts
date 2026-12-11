@@ -16,6 +16,8 @@ declare namespace SF {
     name?: string;
     /** Number of lanes */
     lanes?: Num;
+    /** Cars that race at once */
+    cars?: Num;
     /** Scale */
     scale?: string;
     /** Track Surface */

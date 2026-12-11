@@ -63,7 +63,12 @@ const DevicesLib = (function (root: any) {
     }
     return { hardware: id, hardwareName: d ? d.name : '', connected: on };
   };
-  const api = { register, get, all, connectedNow, chipContext };
+  // the most cars the timing hardware in use can race (0: none chosen)
+  const capOf = (settings: SF.Settings | null | undefined) => {
+    const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
+    return d && d.cars ? d.cars() : 0;
+  };
+  const api = { register, get, all, connectedNow, chipContext, capOf };
   root.Devices = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
