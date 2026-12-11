@@ -373,6 +373,11 @@
     "renderer/database/sheets.ts",
     "renderer/findindex.ts",
     "renderer/layoutcheck.ts",
-    "tools/untyped.cts"
+    "tools/untyped.cts",
+    "renderer/oxigenprotocol.ts",
+    "renderer/oxigensim.ts",
+    "types/renderer/oxigen.d.ts",
+    "tests/oxigenprotocol.test.ts",
+    "tests/oxigensim.test.ts"
   ]
 }

@@ -337,4 +337,6 @@ module.exports = [
   ['auditfixes.test.js', 'node-test'],
   ['qol.test.js', 'node-test'],
   ['typescript.test.js', 'node-test'],
+  ['oxigenprotocol.test.js', 'node-test'],
+  ['oxigensim.test.js', 'node-test'],
 ];
