@@ -13,6 +13,9 @@
 // (SlotForge Digital, phase 4, impact study §11.2 and §11.8) More than 8 cars: TABLE MODE. A card is one row of a table (data-table): the place,
 // the car's roundel and driver, laps, last and best lap, the gap, the Lap / Pit / Call buttons (the race deck puts them in), the state, the pads
 // and the menus. The rows are in the order of the race, but they do not move while the mouse is over the table (a button never jumps away).
+// (SlotForge Digital) Above the table, the Filter Strip (carfilter.ts): the state with live counts, the classes of a multiclass race, a search for
+// a driver or a car number (the / key), the sort, and "Showing 6 of 24 cars · Clear". A car that leaves the filter stays 3 s, dimmed; the car
+// the Race Director picked stays; the filter is kept in the memory for the next heat (o.sessionKey: a new race starts at All).
 const LaneCards = (() => {
   const ORDER = ['points', 'time', 'laps', 'damage', 'champ']; // (the order on a card: the same as the drawing)
   const TITLE = { points: 'Penalty points', time: 'Race time', laps: 'Laps', damage: 'Damage points', champ: 'Championship points' };
@@ -23,7 +26,14 @@ const LaneCards = (() => {
   const TABLE_FROM = 9; // (from this many cars the cards are the rows of a table)
   const CarsM: typeof CarsLib | null =
     typeof module !== 'undefined' ? require!('./cars.js') : (globalThis as { Cars?: typeof CarsLib }).Cars || null;
+  let built = 0;
   const lapText = (ms: unknown) => (Number.isFinite(ms) && (ms as number) > 0 ? ((ms as number) / 1000).toFixed(3) : '–');
+  const CF = (
+    typeof module !== 'undefined' ? require!('./carfilter.js') : (globalThis as { CarFilter?: typeof CarFilterLib }).CarFilter
+  ) as typeof CarFilterLib | undefined;
+  const CCm = () =>
+    (typeof module !== 'undefined' ? require!('./carcontrol.js') : (globalThis as { CarControl?: typeof CarControlLib }).CarControl) as
+      typeof CarControlLib | undefined;
 
   // the setting: the cards are the standard, 'folders' brings the old folders back
   const on = (settings: SF.Settings | null | undefined) => !(settings && settings.directorView === 'folders');
@@ -82,7 +92,8 @@ const LaneCards = (() => {
       : [];
     // (table mode) the place, laps, last and best lap and the gap of every car, from the standings of the race
     const table = lanes.length >= TABLE_FROM,
-      places = new Map<SF.Car, { pos: number; gap: string }>();
+      places = new Map<SF.Car, { pos: number; gap: string }>(),
+      cc = table && CCm() && o.setup ? CCm()!.options(o.setup()) : null; // (car control: a car held below its top speed is Limited)
     if (table && typeof eng.standings === 'function')
       (eng.standings() as { pos: number; car: SF.Car; gap?: string }[]).forEach(x => places.set(x.car, { pos: x.pos, gap: x.gap || '' }));
     const rows = lanes.map((lane: number) => {
@@ -121,11 +132,36 @@ const LaneCards = (() => {
         });
       if (drow && (drow.points > 0 || drow.kind !== 'ok')) chips.push({ t: drow.chip, k: kindOf(drow.kind) });
       if (frow && frow.chip !== 'No failure') chips.push({ t: frow.chip, k: kindOf(frow.kind) });
+      // (SlotForge Digital) what the oXigen dongle reports (car.dev, devicefields.ts): a controller with a low battery or a lost link needs attention
+      if (c.dev && c.dev.kind === 'oxigen' && !c.retired && !c.dq) {
+        if (c.dev.link === 'off') chips.push({ t: 'Link lost', k: 'red' });
+        if (c.dev.low) chips.push({ t: 'Battery low', k: 'red' });
+      }
       const kind = chips.some(x => x.k === 'red') ? 'red' : chips.some(x => x.k === 'amber') ? 'amber' : 'ok';
       if (!chips.length) chips.push({ t: 'All clear', k: 'ok' });
+      // (table mode) what the Filter Strip knows of the car (carfilter.ts)
+      const fact = table
+        ? {
+            lane,
+            num: lane + 1,
+            addr: Number.isInteger(c.address) ? (c.address as number) : null,
+            name: c.driverName || `Car ${lane + 1}`,
+            team: (c as SF.Car & { teamName?: string }).teamName || '',
+            cls: (c as SF.Car & { className?: string }).className || '',
+            clsColor: (c as SF.Car & { classColor?: string }).classColor || '',
+            pos: place ? place.pos : 0,
+            best: Number.isFinite(c.best) ? (c.best as number) : null,
+            last: c.laps && c.laps.length ? c.laps[c.laps.length - 1] : null,
+            pit: c.blockAt !== null && c.blockAt !== undefined,
+            lim: !!(cc && cc.on && CCm()!.limitOf(c, cc).pct < 100),
+            att: kind !== 'ok',
+            ret: !!(c.retired || c.dq)
+          }
+        : null;
       return {
         lane,
         show: true,
+        fact,
         stats,
         who: c.driverName || `Car ${lane + 1}`,
         car: c.carName || '',
@@ -172,6 +208,7 @@ const LaneCards = (() => {
     return {
       racing,
       table,
+      limits: !!(cc && cc.on),
       groups,
       steps,
       incidents,
@@ -263,6 +300,9 @@ const LaneCards = (() => {
     if (mem.pop === undefined) mem.pop = null;
     if (!mem.log) mem.log = false;
     if (!mem.adj) mem.adj = {}; // (the lanes whose Adjust is open)
+    // (table mode) the Filter Strip: the filter, kept for the session (the next heat); a new race (o.sessionKey) starts at All
+    if (!mem.filter) mem.filter = CF ? CF.fresh() : { state: 'all', classes: [], q: '', sort: 'race' };
+    if (!mem.cf && CF) mem.cf = CF.memory();
     const hist = mem.hist,
       lanes = o.lanes,
       when = () => performance.now(),
@@ -278,6 +318,7 @@ const LaneCards = (() => {
       logKey: string | null = null,
       lastView: ReturnType<typeof view> | null = null;
     const cardOf = (lane: number | null) => cards.find(x => x.lane === lane);
+    const uid = ++built; // (the ids of the strip's fields, one set per table)
 
     function draw() {
       const s = S(),
@@ -321,6 +362,7 @@ const LaneCards = (() => {
             h('span', 'lc-th lc-th-acts', { text: 'Race Director' })
           ])
         );
+      if (table && CF) strip2();
       lanes.forEach((lane: number) => {
         const sb = h('button', 'lc-stripb', { type: 'button', 'data-lc-pick': lane, 'aria-pressed': 'false', hidden: true }),
           dot = h('i', 'lc-dot'),
@@ -452,7 +494,7 @@ const LaneCards = (() => {
         }
         cd.el = h('section', 'lc-card', { 'data-lc-lane': lane, 'data-kind': 'ok', 'data-sel': 'false', hidden: true }, [
           table ? cd.pos : null,
-          h('header', 'lc-head', null, [cd.num, cd.who, cd.car, cd.tyre]),
+          h('header', 'lc-head', null, [cd.num, cd.who, table ? (cd.cls = h('span', 'lc-cls', { hidden: true })) : null, cd.car, cd.tyre]),
           table ? cd.stats : null,
           cd.chips,
           cd.pads,
@@ -495,6 +537,204 @@ const LaneCards = (() => {
       logKey = null;
     }
 
+    // ---- (table mode) the Filter Strip (carfilter.ts): Show with live counts, the class chips, the search, the sort, the count and Clear ----
+    const MAG =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    function strip2() {
+      const f = mem.filter!,
+        st: Record<string, { b: HTMLButtonElement; n: HTMLElement }> = {};
+      const changed = () => {
+        // (what the person does in the strip applies at once, also with the mouse over the table)
+        mem.cfForce = true;
+        refresh();
+      };
+      const seg = h('span', 'cf-seg', { role: 'group', 'aria-label': 'Show' });
+      CF!.STATES.forEach(([k, t]) => {
+        const n = h('span', 'n', { text: '0' }),
+          b = h('button', 'btn', { type: 'button', 'data-cf-st': k, 'aria-pressed': String(k === f.state) }, [
+            h('span', null, { text: t }),
+            n
+          ]);
+        st[k] = { b, n };
+        seg.appendChild(b);
+      });
+      const q = h('input', null, {
+        type: 'search',
+        placeholder: 'Driver or car number',
+        'aria-label': 'Find a driver or a car number',
+        'data-cf-q': 1,
+        autocomplete: 'off'
+      });
+      q.value = f.q;
+      const mag = h('span', 'cf-mag', { 'aria-hidden': 'true' });
+      mag.innerHTML = MAG;
+      const field = h('span', 'cs-field', null, [mag, q, h('kbd', null, { text: '/', 'aria-hidden': 'true' })]);
+      const sort = h('select', 'sel', { id: 'cf-sort-' + uid, 'data-cf-sort': 1 });
+      CF!.SORTS.forEach(([k, t]) => {
+        const op = h('option', null, { value: k, text: t });
+        if (k === f.sort) op.selected = true;
+        sort.appendChild(op);
+      });
+      const clsBox = h('span', 'cf-classes'),
+        clsRow = h('span', 'cf-clsrow', { hidden: true }, [h('span', 'cf-lbl', { text: 'Class' }), clsBox, h('span', 'cf-sep')]),
+        count = h('span', 'cf-count', { role: 'status' }),
+        clear = btn('btn ghost sm', 'Clear', { 'data-cf-clear': 1, hidden: true });
+      const box2 = h('div', 'cf', { role: 'search', 'aria-label': 'Find a car' }, [
+        h('div', 'cf-row', null, [seg, h('span', 'cf-sp'), field]),
+        h('div', 'cf-row', null, [
+          clsRow,
+          h('label', 'cf-lbl', { for: 'cf-sort-' + uid, text: 'Sort' }),
+          sort,
+          h('span', 'cf-sp'),
+          count,
+          clear
+        ])
+      ]);
+      const empty = h('div', 'lc-empty', { hidden: true }, [
+        h('span', null, { text: 'No car matches. ' }),
+        btn('btn sm', 'Show all cars', { 'data-cf-clear': 1 })
+      ]);
+      ui.cf = { box: box2, st, q, sort, clsBox, clsRow, clsKey: '', count, clear, empty };
+      ui.cardsBox.appendChild(box2);
+      ui.cardsBox.appendChild(empty);
+      // (the clicks of the strip come through click() below, as every click of the cards; its fields have their own handlers)
+      clsBox.onchange = (ev: Event) => {
+        const i = ev.target as HTMLInputElement,
+          f = mem.filter!;
+        f.classes = i.checked ? [...new Set([...f.classes, i.value])] : f.classes.filter(x => x !== i.value);
+        changed();
+      };
+      sort.onchange = () => {
+        mem.filter!.sort = sort.value;
+        changed();
+      };
+      q.oninput = () => {
+        mem.filter!.q = q.value;
+        changed();
+      };
+      q.onkeydown = (ev: KeyboardEvent) => {
+        const f = mem.filter!;
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          q.value = '';
+          f.q = '';
+          changed();
+          q.blur();
+        } else if (ev.key === 'Enter') {
+          // one car found: it is picked (its row is marked and stays)
+          ev.preventDefault();
+          const v = lastView,
+            facts = v ? v.rows.flatMap(r => (r.fact ? [r.fact] : [])) : [],
+            lane = CF!.only(facts, f);
+          if (lane !== null) {
+            mem.pick = lane;
+            mem.cfPick = lane;
+            changed();
+          }
+        }
+      };
+    }
+    function clearFilter() {
+      const f = mem.filter!;
+      f.state = 'all';
+      f.classes = [];
+      f.q = '';
+      if (ui.cf) ui.cf.q.value = '';
+      mem.cfForce = true;
+      refresh();
+    }
+    // (table mode) the strip and the rows: which cars show, in which order. While the mouse is over the rows nothing moves or goes (only what
+    // the person changes in the strip applies at once)
+    function applyFilter(v: any) {
+      // any: the view of the cards (as in lists below)
+      const c = ui.cf;
+      if (!c || !CF) return;
+      const f = mem.filter!,
+        facts = v.rows.filter((r: { show: boolean; fact?: unknown }) => r.show && r.fact).map((r: { fact: unknown }) => r.fact),
+        n = CF.counts(facts);
+      CF.STATES.forEach(([k]) => {
+        const x = c.st[k];
+        set(x.n, String(n[k]));
+        flag(x.b, 'aria-pressed', k === f.state);
+        x.b.classList.toggle('zero', !n[k]);
+        x.b.hidden = k === 'lim' && !v.limits && f.state !== 'lim'; // (Limited only with car control on)
+      });
+      const cls = CF.classes(facts),
+        ck = JSON.stringify(cls.map(x => [x.key, x.color, x.n]));
+      if (ck !== c.clsKey) {
+        c.clsKey = ck;
+        c.clsBox.innerHTML = '';
+        cls.forEach(x => {
+          const i = h('input', null, { type: 'checkbox', value: x.key, 'aria-label': `Class ${x.name}` });
+          i.value = x.key;
+          i.checked = f.classes.includes(x.key);
+          const l = h('label', 'clchip', { style: `--mc:${/^[#\w(),.%\s-]{1,40}$/.test(x.color) ? x.color : 'var(--muted)'}` }, [
+            i,
+            h('span', null, { text: x.name }),
+            h('span', 'n', { text: String(x.n) })
+          ]);
+          c.clsBox.appendChild(l);
+        });
+      }
+      // (a chosen class: its chip is filled in its colour)
+      c.clsBox.querySelectorAll('.clchip').forEach((l: Element) => {
+        const i = l.querySelector('input') as HTMLInputElement | null;
+        l.classList.toggle('on', !!i && f.classes.includes(i.value));
+      });
+      c.clsRow.hidden = !cls.length;
+      if (!cls.length && f.classes.length) f.classes = [];
+      if (c.sort.value !== f.sort) c.sort.value = f.sort;
+      const pick = mem.pop ? mem.pop.lane : (mem.cfPick ?? null);
+      const hold = hovering() && !mem.cfForce;
+      mem.cfForce = false;
+      const res = CF.apply(facts, f, mem.cf!, o.now ? o.now() : when(), pick); // (a car that left the filter goes 3 s later on the screen's clock)
+      set(c.count, CF.countText(res.count, res.total, res.on));
+      c.box.classList.toggle('on', res.on);
+      c.clear.hidden = !res.on;
+      // (the strip sticks under the bars that stick at the top of the page: the race's control bar, Live Race's page bar)
+      if (typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.querySelectorAll) {
+        let top = 0;
+        document.querySelectorAll('.rc-bar, .lv-head').forEach((b: Element) => {
+          const cs = getComputedStyle(b);
+          if (cs.position === 'sticky' && (b as HTMLElement).offsetHeight)
+            top = Math.max(top, (parseFloat(cs.top) || 0) + (b as HTMLElement).offsetHeight);
+        });
+        const want = top ? Math.ceil(top) + 'px' : '';
+        if (c.box.style && c.box.style.top !== want) c.box.style.top = want;
+      }
+      if (hold && c.rows) {
+        // (held: the rows stay as they were drawn last)
+        c.rows.forEach((r: { lane: number; how: string }) => {
+          const cd = cardOf(r.lane);
+          if (cd && r.how === 'out') cd.el.hidden = true;
+        });
+        return;
+      }
+      c.rows = res.rows;
+      res.rows.forEach((r: { lane: number; how: string }, k: number) => {
+        const cd = cardOf(r.lane);
+        if (!cd) return;
+        if (r.how === 'out') cd.el.hidden = true;
+        const order = String(k + 1);
+        if (cd.el.style && cd.el.style.order !== order) cd.el.style.order = order;
+        cd.el.classList.toggle('leaving', r.how === 'leaving');
+        cd.el.classList.toggle('picked', r.how === 'pick');
+        const fct = facts.find((x: { lane: number }) => x.lane === r.lane);
+        if (fct) {
+          const html = CF!.marked(fct.name, f.q);
+          if (cd.whoHtml !== html) {
+            cd.whoHtml = html;
+            if (html.includes('<mark>')) cd.who.innerHTML = html;
+            else {
+              cd.who.textContent = '';
+              set(cd.who, fct.name);
+            }
+          }
+        }
+      });
+      c.empty.hidden = res.rows.some((r: { how: string }) => r.how !== 'out');
+    }
     // the texts that name the driver (labels for a screen reader, the titles of the pop-ups)
     function names(cd: any, who: string) {
       // any: a card (as in draw)
@@ -584,12 +824,24 @@ const LaneCards = (() => {
       const eng = getE(),
         v: any = view(opts()); // any: the view (as in lists above)
       lastView = v;
+      const sk = o.sessionKey ? o.sessionKey() : undefined;
+      if (sk !== undefined && mem.session !== sk) {
+        // (a new race: the Filter Strip starts at All)
+        if (mem.session !== undefined && CF) {
+          mem.filter = CF.fresh();
+          mem.cf = CF.memory();
+          mem.cfPick = null;
+          if (ui.cf) ui.cf.q.value = '';
+        }
+        mem.session = sk;
+      }
       const rk = o.raceKey ? o.raceKey() : '';
       if (mem.key !== rk) {
         mem.key = rk;
         mem.pick = null;
         mem.pop = null;
         mem.adj = {}; // (a new race or heat: Adjust starts closed)
+        mem.cfPick = null;
         hist.clear();
       }
       const shown = v.rows.filter((r: { show: boolean }) => r.show);
@@ -629,15 +881,25 @@ const LaneCards = (() => {
           set(cd.sLast, r.stats.last);
           set(cd.sBest, r.stats.best);
           set(cd.sGap, r.stats.gap);
-          // the order of the race, but not while the mouse is over the table (the row under it does not move away)
+          // the order of the race, but not while the mouse is over the table (the row under it does not move away). With the Filter Strip
+          // (carfilter.ts) the strip sets the order
           const order = String(r.stats.pos || 99);
-          if (cd.el.style && cd.el.style.order !== order && !hovering()) cd.el.style.order = order;
+          if (!ui.cf && cd.el.style && cd.el.style.order !== order && !hovering()) cd.el.style.order = order;
         }
         if (cd.named !== r.who) names(cd, r.who);
-        set(cd.who, r.who);
+        if (!ui.cf || !(cd.whoHtml || '').includes('<mark>')) set(cd.who, r.who); // (with a search, the strip writes the name with what it found marked)
         set(cd.car, r.car);
         set(sp.sw, r.who);
         flag(cd.el, 'data-kind', r.kind);
+        // (table mode, a multiclass race) the car's class as a small tag in its colour, as in the Filter Strip's class chips
+        if (cd.cls) {
+          const f = r.fact as { cls: string; clsColor: string } | null,
+            col = f && /^[#\w(),.%\s-]{1,40}$/.test(f.clsColor) ? f.clsColor : '';
+          cd.cls.hidden = !(f && f.cls);
+          set(cd.cls, f ? f.cls : '');
+          if (cd.cls.style && cd.cls.style.getPropertyValue && cd.cls.style.getPropertyValue('--mc') !== col)
+            cd.cls.style.setProperty('--mc', col);
+        }
         flag(cd.el, 'data-sel', r.lane === mem.pick);
         flag(sp.sb, 'aria-pressed', r.lane === mem.pick);
         flag(sp.dot, 'data-kind', r.kind);
@@ -725,6 +987,7 @@ const LaneCards = (() => {
         }
       });
       if (table) flag(ui.root, 'data-pads', padsWidth(v) ? '1' : '0'); // (no pads in this race: the column has no name either)
+      if (table) applyFilter(v);
       // the log
       if (v.log !== logKey) {
         logKey = v.log;
@@ -741,7 +1004,8 @@ const LaneCards = (() => {
     function hovering() {
       const b = ui && ui.cardsBox;
       try {
-        return !!mem.pop || !!(b && b.matches && b.matches(':hover'));
+        const sp = ui && ui.cf ? ui.cf.box : null; // (the Filter Strip is not the rows)
+        return !!mem.pop || !!(b && b.matches && b.matches(':hover') && !(sp && sp.matches(':hover')));
       } catch {
         return false;
       }
@@ -803,6 +1067,17 @@ const LaneCards = (() => {
     function click(t: HTMLElement | null) {
       if (!t || !t.closest) return;
       let b;
+      // (table mode) the Filter Strip: a state, Clear, Show all cars
+      if ((b = t.closest('[data-cf-st]'))) {
+        if (mem.filter) mem.filter.state = b.dataset.cfSt || 'all';
+        mem.cfForce = true;
+        unfocus(b);
+        return refresh();
+      }
+      if ((b = t.closest('[data-cf-clear]'))) {
+        unfocus(b);
+        return clearFilter();
+      }
       if ((b = t.closest('[data-lc-pick]'))) {
         mem.pick = Number(b.dataset.lcPick);
         mem.pop = null;
@@ -936,6 +1211,23 @@ const LaneCards = (() => {
       escape = (ev: KeyboardEvent) => {
         if (box.isConnected === false) return off();
         if (ev && ev.key === 'Escape' && mem.pop) closePop();
+        // (table mode) / puts the cursor in the Filter Strip's search, unless the person is typing somewhere
+        const tg = ev && (ev.target as HTMLElement | null);
+        if (
+          ev &&
+          ev.key === '/' &&
+          ui &&
+          ui.cf &&
+          !ev.ctrlKey &&
+          !ev.metaKey &&
+          !ev.altKey &&
+          !(tg && /^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) &&
+          !(tg && tg.isContentEditable) &&
+          ui.cf.box.offsetParent !== null
+        ) {
+          ev.preventDefault();
+          ui.cf.q.focus();
+        }
       };
       document.addEventListener('click', outside, true);
       document.addEventListener('keydown', escape);

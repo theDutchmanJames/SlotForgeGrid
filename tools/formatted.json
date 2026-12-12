@@ -411,6 +411,8 @@
     "renderer/ghostview.ts",
     "renderer/devicefields.ts",
     "tests/devicefields.test.ts",
+    "renderer/carfilter.ts",
+    "tests/carfilter.test.ts",
     "tests/pluginapi2.test.ts"
   ]
 }

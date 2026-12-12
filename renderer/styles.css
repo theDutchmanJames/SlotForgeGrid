@@ -8305,6 +8305,43 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .car-roundel::before{content:attr(data-car)}
 .car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
+/* (SlotForge Digital) the Filter Strip of the car table (carfilter.ts, lanecards.ts table mode): the state as a Gear Selector with live counts,
+   the classes as Toggle Chips in their colour, the search (/), the sort and "Showing x of y · Clear". Sticky over the rows */
+.lc .cf{grid-column:1 / -1;order:-2;position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:7px;margin:0 0 5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(6px)}
+.lc .cf.on{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.cf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cf-sp{flex:1}
+.cf-lbl{font:600 10px 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.cf-count{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.cf-sep{width:1px;align-self:stretch;background:var(--line);margin:2px}
+.cf-clsrow{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}.cf-clsrow[hidden]{display:none}
+.cf-classes{display:inline-flex;gap:6px;flex-wrap:wrap}
+.cf .cf-seg{display:inline-flex;flex-wrap:wrap;gap:2px;margin:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,var(--panel))}
+.cf .cf-seg>.btn{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;box-shadow:none}
+.cf .cf-seg>.btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.cf .cf-seg>.btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 12%,var(--panel));color:var(--ink);font-weight:600}
+.cf .cf-seg>.btn.zero{opacity:.5}.cf .cf-seg>.btn[hidden]{display:none}
+.cf .n{font:500 11px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--muted);padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cf .cf-seg>.btn[aria-pressed="true"] .n{color:var(--ink)}
+.cf .cs-field{position:relative;display:flex;align-items:center}
+.cf .cs-field>svg{position:absolute;left:9px;color:var(--muted);pointer-events:none}
+.cf .cs-field input{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;min-height:32px;width:220px;margin:0;padding:0 30px}
+.cf .cs-field kbd{position:absolute;right:7px;font:600 10.5px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--panel)}
+.cf select.sel{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;min-height:32px;width:auto;margin:0;padding:0 8px}
+.cf .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}.cf .btn.ghost:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cf .btn.sm,.lc-empty .btn.sm{min-height:28px;font-size:12.5px;padding:0 10px}
+.cf .clchip{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:28px;padding:0 11px 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12.5px;color:color-mix(in srgb,var(--ink) 80%,var(--muted));cursor:pointer;user-select:none}
+.cf .clchip input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.cf .clchip::before{content:'';width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mc);background:transparent}
+.cf .clchip.on{border-color:color-mix(in srgb,var(--mc) 55%,var(--line));background:color-mix(in srgb,var(--mc) 14%,var(--panel));color:var(--ink)}
+.cf .clchip.on::before{background:var(--mc)}
+.cf .clchip:focus-within{outline:2px solid #4c9aff;outline-offset:2px}
+.cf .clchip .n{background:none;padding:0}
+.lc .lc-empty{grid-column:1 / -1;order:9999;padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted);font-size:13.5px}
+.lc .lc-empty[hidden]{display:none}
+html .lc[data-table] .lc-cls{flex:none;padding:0 5px;border-radius:4px;font:700 9.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:color-mix(in srgb,var(--mc,var(--muted)) 22%,var(--panel));border:1px solid color-mix(in srgb,var(--mc,var(--muted)) 55%,var(--line))}
+html .lc[data-table] .lc-cls[hidden]{display:none}
+.lc .lc-who mark{background:color-mix(in srgb,#f5c211 45%,transparent);color:inherit;border-radius:2px;padding:0 1px}
 /* (SlotForge Digital) the ghost car (address 7, see-through and dashed) and the Carrera pace car (address 8, yellow): never classified */
 .car-roundel.ghost{background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;box-shadow:none;outline:.11em dashed color-mix(in srgb,currentColor 55%,transparent);outline-offset:-.11em;text-shadow:none}
 .car-roundel.pace{--car:#f5c211;background:#f5c211;color:#111418;box-shadow:0 0 0 1.5px #8a6d00;text-shadow:none}
@@ -8442,6 +8479,9 @@ html .result-rowfact strong{font:600 14px 'SF Roboto Mono',Consolas,monospace;wh
   html .lc[data-table] .lc-card[data-kind="amber"]{border-left-color:#f2b705}
   html .lc[data-table] .lc-card[data-kind="red"]{border-left-color:#e5484d}
   html .lc[data-table] .lc-card.trk-out{opacity:.6}
+  html .lc[data-table] .lc-card.leaving{opacity:.45;border-style:dashed}
+  html .lc[data-table] .lc-card.leaving .lc-who::after{content:' · left the filter';font-weight:400;color:var(--muted);font-size:11.5px}
+  html .lc[data-table] .lc-card.picked{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
   html .lc[data-table] .lc-thead{order:-1;min-height:22px;padding:0;border:0;background:none;font:600 9.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   html .lc[data-table] .lc-thead>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html .lc[data-table] :is(.lc-card,.lc-thead)>*{grid-row:1;min-width:0;padding:0 5px}

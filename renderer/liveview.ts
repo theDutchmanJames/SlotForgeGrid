@@ -937,6 +937,8 @@ const LiveView = (() => {
             },
             refresh: () => drawDirector($('lv-body'), false),
             raceKey: () => V.stat().raceId,
+            setup: () => V.stat().setup, // (SlotForge Digital: car control, for the Filter Strip's Limited)
+            sessionKey: () => V.stat().title, // (a new race: the Filter Strip starts at All)
             memory: cardsMem,
             bind: false
           })
