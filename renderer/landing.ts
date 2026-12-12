@@ -723,6 +723,35 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           `<div class="lane${id ? '' : ' need'}" data-lanecar-row="${l}" style="--c:${esc(laneHue(l))}"><strong class="hs-num" style="--on:${onLane(laneHue(l))}" title="Lane ${l + 1}"><span class="hs-vh">Lane ${l + 1}</span><span aria-hidden="true">${l + 1}</span></strong><div class="hs-fields">${sel2('car', `<select data-lanecar="${l}" aria-label="Car for lane ${l + 1}"${raceOn ? ' disabled' : ''}>${optionsOf('slotcars', cars, id, '(choose a car)')}</select>`)}<small class="muted hs-seat">Lane car</small></div><span class="hs-tick ${id ? 'ok' : 'warn'}" role="img" aria-label="${id ? 'Ready' : 'No car yet'}">${Icons.svg(id ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span></div>`
       )
       .join('')}</div>`;
+  // (SlotForge Digital, pairing.ts) the controller of every car of the grid: on its row when a row is a car (a race, a timed race, Solo, Time
+  // Tokens, an Endurance Race in one go), else one line with every car above the participants (heats, a Qualy Shootout). A Virtual Rival has none.
+  const pairOn = !display && typeof Pairing !== 'undefined' && !!Pairing.deviceIdOf(state.settings) && !!track && lanes > 0,
+    slotOfRow = (i: number) => (heats || shoot ? -1 : solo ? soloStart : i),
+    pairSlots = !pairOn
+      ? []
+      : heats || shoot
+        ? Array.from({ length: lanes }, (_, s) => s)
+        : rows.map((r: SF.HomeLaneRow, i: number) => (isRival(r) ? -1 : slotOfRow(i))).filter((s: number) => s >= 0),
+    pairRow = (i: number) =>
+      pairOn && slotOfRow(i) >= 0 && !isRival(rows[i])
+        ? Pairing.rowControl(state.settings, slotOfRow(i), { slots: pairSlots, disabled: raceOn })
+        : '';
+  if (pairOn)
+    Pairing.setNames(
+      heats || shoot
+        ? []
+        : Array.from({ length: lanes }, (_, s) => {
+            const r = solo ? (s === soloStart ? rows[0] : null) : rows[s],
+              d = r && !isRival(r) ? drivers.find((x: SF.Driver) => x.id === r.driverId) : null;
+            return d ? titleOf('drivers', d) : '';
+          })
+    );
+  const pairHtml = pairOn
+    ? `${heats || shoot ? `<div class="hs-sub"><span class="hs-label hs-muted">Controllers</span><span class="muted">The controller of every car. The participants move from car to car.</span></div>${Pairing.stripHtml(state.settings, lanes, raceOn)}` : ''}${Pairing.message() ? `<p class="hint2" role="status" id="hs-pairmsg">${esc(Pairing.message())}</p>` : ''}${(() => {
+        const w = Pairing.warnings(state.settings, pairSlots);
+        return w.length ? `<ul class="issues hs-pairwarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+      })()}`
+    : '';
   const rowHtml = (r: SF.HomeLaneRow, i: number) => {
     const gone = away(r),
       ready = rowOk.has(i) ? rowOk.get(i) : true, // (an away row is in no lamp, and has no message: it is never marked)
@@ -762,7 +791,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         : '') +
       (solo && lanes > 1
         ? `<span class="hs-solostart" role="group" aria-label="The lane the car starts on"><small>Starts on</small>${Array.from({ length: lanes }, (_, l) => `<button type="button" class="btn${l === soloStart ? ' on' : ''}" data-solo-lane="${l}" aria-pressed="${l === soloStart}" style="--c:${esc(laneHue(l))}"${raceOn ? ' disabled' : ''}>${l + 1}</button>`).join('')}</span>`
-        : '');
+        : '') +
+      pairRow(i);
     return `<div class="lane${rot ? ' rot' : ''}${gone ? ' away' : ''}${byTeam ? ' byteam' : ''}${withTeam && !byTeam ? ' threesel' : ''}${!ready ? ' need' : ''}" data-row="${i}" style="--c:${esc(laneHue(li))}">
       <strong class="hs-num" style="--on:${onLane(laneHue(li))}" title="${esc(who)}"><span class="hs-vh">${esc(who)}</span><span aria-hidden="true">${li + 1}</span></strong>
       <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}"${away(r) ? ' disabled' : ''}>${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}"${away(r) ? ' disabled' : ''}>${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
@@ -1112,7 +1142,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       }
       ${rotHtml}
       ${seats && track && lanes ? laneCarsHtml() : ''}
-      ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Lanes'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>` : ''}
+      ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Lanes'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
       ${(heats || shoot) && track && !rot ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
       ${mcHtml}${heatPlanHtml}${shootPlanHtml}
       ${tokens ? '<p class="hint2">A Time Token Session starts with every lane switched off. You add paid time to a lane on the race screen, and can change the driver there too. Here you can already put a driver and a car on a lane.</p>' : ''}
@@ -1285,6 +1315,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   hv.onchange = async (ev: any) => {
     // any: a change of any control of Home: an input, a select or a textarea, read by its kind
     if (sharedSelecting) return;
+    if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Digital: a car's controller)
     if (ev.target.dataset?.mcEntry !== undefined) {
       rows[Number(ev.target.dataset.mcEntry)].raceClass = ev.target.value;
       persist();
@@ -1451,6 +1482,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   };
   hv.onclick = async (ev: MouseEvent & { target: Element }) => {
     if (sharedSelecting) return;
+    if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => renderHome()))) return; // (SlotForge Digital: Pair, a virtual controller)
     const b = ev.target.closest('button');
     if (!b) return;
     // (2.4.0) the class of an entry, chosen in its lane; a car without that class label is taken off the lane (in a system with driver assignments)
@@ -2032,6 +2064,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         d.milestones = HomeStats.sortMilestones([...(d.milestones || []), ...carMs]);
       }
       if (key === 'champ') d.champ = lists.champ || null;
+      if ((key === 'controllers' || key === 'device') && typeof Pairing !== 'undefined') d.digital = Pairing.status(state.settings, lanes); // (SlotForge Digital)
       // the lanes of the grid: the colour of every driver, in lane order (the cards of the grid draw them)
       d.laneOf = {};
       rows.forEach((r: SF.HomeLaneRow, i: number) => {

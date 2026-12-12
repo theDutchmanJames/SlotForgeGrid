@@ -900,7 +900,7 @@ async function renderRace() {
       endurance: enduCfg,
       laneLengths: setup.endurance && setup.endurance.unit === 'distance' ? laneLens : null,
       rnd: state.rand || Math.random,
-      entries: psEntries(entries)
+      entries: psEntries(typeof Pairing !== 'undefined' ? Pairing.withAddresses(entries, state.settings) : entries) // (SlotForge Digital: every car gets the address paired with its slot)
     });
   const mk = (entries: SF.RaceEntry[]) =>
     paddockJournal && !tokenSession

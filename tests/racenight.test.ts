@@ -79,8 +79,9 @@ test('the setup guide shows for a fresh install until it is finished or skipped,
   assert.equal(WZ.shouldShow({ setupGuide: 'skipped' }, { setups: 0 }), false);
   assert.equal(WZ.shouldShow({ setupGuide: 'done' }, { setups: 0 }), false);
   assert.equal(WZ.shouldShow({ setupGuide: { step: 3 } }, { setups: 5 }), true, 'started again from App Settings');
+  // (SlotForge Digital: a guide of before version 3 at its timing hardware, step 4, is at the timing hardware still: now step 2)
   assert.deepEqual(WZ.progressOf({ setupGuide: { step: 4, trackId: 't', driverIds: ['a', '', 7], carIds: ['c'] } }), {
-    step: 4,
+    step: 2,
     trackId: 't',
     driverIds: ['a'],
     carIds: ['c']

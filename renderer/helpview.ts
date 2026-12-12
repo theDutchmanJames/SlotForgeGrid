@@ -77,7 +77,7 @@ const HelpViewLib = (function (root: any) {
     ],
     ['widgets', 'Race screens & widgets', []],
     ['audio', 'Audio & appearance', ['audio', 'audiobooth', 'ambient', 'audioconditions', 'audiocategories', 'audioevents', 'look']],
-    ['hardware', 'Timing hardware', ['timingdesk', 'hardware', 'oxigen', 'carrera']],
+    ['hardware', 'Timing hardware', ['timingdesk', 'hardware', 'oxigen', 'carrera', 'pairing']],
     [
       'results',
       'Results & race control',
