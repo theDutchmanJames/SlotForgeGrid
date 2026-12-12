@@ -7,8 +7,9 @@ const opts=(...ids: string[])=>({calls:Object.fromEntries(ids.map(id=>[id,{on:tr
 const watch=(r: SF.Race,o: object)=>{const a: SF.AnnouncerTestHandle=A.create(o);a.observe(r,{phase:'running',now:0});return (t: number,phase='running',extra={})=>a.observe(r,{phase,now:t,...extra});};
 const has=(es: SF.ObservedCall[],id: string)=>es.filter((e)=>e.call===id);
 test('new calls are unique, documented and quiet in new and old audio sets',()=>{
- assert.equal(C.definitions.length,42);assert.equal(new Set(A.CALLS.map((c: SF.AnnouncerTestCall)=>c.id)).size,A.CALLS.length);
- C.definitions.forEach(([id]: [string, ...unknown[]])=>{assert.equal(S.defaultSet().calls[id].on,false);assert.equal(S.choose({calls:{}},id,A.SAMPLE),null);});
+ // (SlotForge Digital: 42 + the 27 calls of the digital devices, product plan §6.2; the ones the plan wants heard are on by their sixth item)
+ assert.equal(C.definitions.length,69);assert.equal(new Set(A.CALLS.map((c: SF.AnnouncerTestCall)=>c.id)).size,A.CALLS.length);
+ C.definitions.forEach(([id,,,,,onByDefault]: [string, ...unknown[]])=>{assert.equal(S.defaultSet().calls[id].on,!!onByDefault);if(!onByDefault)assert.equal(S.choose({calls:{}},id,A.SAMPLE),null);});
  A.CALLS.forEach((c: SF.AnnouncerTestCall)=>c.lines.forEach((t: string)=>assert.deepEqual(C.inspect(t,c,A.SAMPLE),{unknown:[],missing:[]})));
 });
 test('normalisation preserves recordings, custom wording, conditions and settings',()=>{

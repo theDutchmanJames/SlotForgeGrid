@@ -1796,14 +1796,21 @@ async function renderRace() {
           .entries()
           .map((e: SF.RaceEntry) => ({
             lane: heat.isFinal() && !heat.picksDone() ? -1 : e.lane,
+            ...(Number.isInteger(e.address) && !(heat.isFinal() && !heat.picksDone()) ? { controller: e.address } : {}),
             name: e.asTeam && e.teamName ? `${e.teamName}${e.driverName ? ' with ' + e.driverName : ''}` : e.driverName || '',
             nickname: e.nickname || '',
             callsign: e.callsign || ''
           }))
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
       : [];
-  // the timing hardware the announcer is told about (its link lost / back calls): none until the digital links of phase 3
-  const audioHardware = (): { id: string; name: string; connected: boolean } | null => null;
+  // the timing hardware the announcer is told about: its link lost / back calls, and (SlotForge Digital) an oXigen dongle refused for old firmware
+  const audioHardware = (): SF.AudioHardware | null => {
+    if (typeof Devices === 'undefined') return null;
+    const c = Devices.chipContext(state.settings);
+    if (!c.hardwareName) return null;
+    const refused = c.hardware === 'oxigen' && typeof OxigenLink !== 'undefined' ? String(OxigenLink.link.error || '') : '';
+    return { id: c.hardware, name: c.hardwareName, connected: c.connected, firmwareOld: /firmware .*(too old|oXigen 3)/.test(refused) };
+  };
   const announce = () => {
     if (!audioSet || !live.ann) return;
     try {
@@ -1890,6 +1897,8 @@ async function renderRace() {
         car: c.carName || '',
         best: Number.isFinite(c.best) ? Announcer.speakTime(c.best!, audioSet.spokenDecimals) : '',
         driver: nameOf(c, audioSet.driverBy),
+        controller: Number.isInteger(c.address) && c.address! > 0 ? c.address : c.lane + 1,
+        carno: Number.isInteger(c.address) && c.address! > 0 ? c.address : c.lane + 1,
         lane: c.lane + 1,
         seconds: Math.round(tokens.warnMs / 1000)
       };
@@ -1918,6 +1927,8 @@ async function renderRace() {
             nickname: r.driverName || '',
             callsign: r.driverName || '',
             driver: nameOf(c && c.driverName === r.driverName ? c : { driverName: r.driverName }, audioSet.driverBy),
+            controller: c && Number.isInteger(c.address) && c.address! > 0 ? c.address : r.lane + 1,
+            carno: c && Number.isInteger(c.address) && c.address! > 0 ? c.address : r.lane + 1,
             lane: r.lane + 1
           },
           { driverId: r.driverId || '', place: null, time: null, gap: null }

@@ -396,8 +396,8 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
   // safety: a lane's call, no lap for a while
   { const mks = (o = {}) => { const e = mk2({ laps: 50 }, two), a = A.create({ lapLimit: 50, noLapSeconds: 20, ...o }); e.start(0); run(e, a, 0); return [e, a]; };
     let [e, a] = mks(); e.call(1, 500); let ev = run(e, a, 500);
-    ok('a call from a lane: the driver and the lane (after the yellow flag)', namesAll(ev) === 'yellowflag,lanecall' && ev[1].vars.driver === 'Sam' && ev[1].vars.lane === 2);
-    e.call(1, 600); ok('...once per call', of(run(e, a, 600), 'lanecall').length === 0);
+    ok('a call from a car: the driver and the controller (after the yellow flag; SlotForge Digital: the track call, and {lane} kept as the old name of {controller})', namesAll(ev) === 'yellowflag,trackcall' && ev[1].vars.driver === 'Sam' && ev[1].vars.controller === 2 && ev[1].vars.lane === 2);
+    e.call(1, 600); ok('...once per call', of(run(e, a, 600), 'trackcall').length === 0);
     [e, a] = mks(); e.cross(0, 5000); run(e, a, 5000);
     ok('no lap: not yet after 19.9 seconds', of(run(e, a, 19900), 'nolap').length === 0);
     ev = run(e, a, 20000); ok('...said after 20 seconds, for the car that has not crossed yet, with the driver, lane and seconds', of(ev, 'nolap').length === 1 && of(ev, 'nolap')[0].vars.driver === 'Sam' && of(ev, 'nolap')[0].vars.lane === 2 && of(ev, 'nolap')[0].vars.seconds === 20);
@@ -434,9 +434,9 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
   }
   // the lists of the calls
   { const n = A.CALLS.filter((c: SF.AnnouncerTestCall)=>!c.added).length, groups = [...new Set(A.CALLS.filter((c: SF.AnnouncerTestCall)=>!c.added).map((c: SF.AnnouncerTestCall) => c.group))];
-    ok('90 calls in 17 folders (SlotForge Digital: without the Trackmate lost and back; 1.59.0: the call Yellow flag soon in the Flags folder; 1.44.0: the Car Failures folder after Damage; 1.42.0: the Tyre wear folder after Weather; 1.10.0: the Damage folder after Endurance; 1.3.0: Balance of Power after Pit and fuel; 1.4.0: Weather after Balance of Power; 1.5.0: the conditions call; 1.7.0: the line-up; 1.9.0: the Endurance folder after Balance of Power), the Safety folder after the flags', n === 90 && groups.join() === 'Start,Positions,Race progress,Gaps and battles,Laps and records,Pit and fuel,Balance of Power,Endurance,Damage,Car Failures,Weather,Tyre wear,Penalties,Flags,Safety,Finish,Time tokens');
-    const set = Sound.defaultSet('x'), fresh = ['firstlap', 'nearrecord', 'fuelhalf', 'refuelled', 'penaltyserved', 'penaltyforgiven', 'penaltytime', 'lanecall', 'nolap', 'tokenadded', 'tokenfree'];
-    ok('the 11 new calls exist, have sentences, and are off in a new audio set', fresh.every(id => A.CALLS.some((c: SF.AnnouncerTestCall) => c.id === id) && set.calls[id].on === false && set.calls[id].lines.length > 0));
+    ok('89 calls in 17 folders (SlotForge Digital: without the Trackmate lost and back, and the lane call became the track call of the device calls (audiocalls.ts); 1.59.0: the call Yellow flag soon in the Flags folder; 1.44.0: the Car Failures folder after Damage; 1.42.0: the Tyre wear folder after Weather; 1.10.0: the Damage folder after Endurance; 1.3.0: Balance of Power after Pit and fuel; 1.4.0: Weather after Balance of Power; 1.5.0: the conditions call; 1.7.0: the line-up; 1.9.0: the Endurance folder after Balance of Power), the Safety folder after the flags', n === 89 && groups.join() === 'Start,Positions,Race progress,Gaps and battles,Laps and records,Pit and fuel,Balance of Power,Endurance,Damage,Car Failures,Weather,Tyre wear,Penalties,Flags,Safety,Finish,Time tokens');
+    const set = Sound.defaultSet('x'), fresh = ['firstlap', 'nearrecord', 'fuelhalf', 'refuelled', 'penaltyserved', 'penaltyforgiven', 'penaltytime', 'trackcall', 'nolap', 'tokenadded', 'tokenfree'];
+    ok('the 11 new calls (SlotForge Digital: the lane call is now the track call) exist, have sentences, and are off in a new audio set', fresh.every(id => A.CALLS.some((c: SF.AnnouncerTestCall) => c.id === id) && set.calls[id].on === false && set.calls[id].lines.length > 0));
     const old = { calls: { winner: { on: true, lines: [{ text: 'x', file: '' }] } } };
     ok('...a set from before stays quiet for them', fresh.every(id => Sound.choose(old, id, {}, () => 0) === null));
     ok('...a set that has one on says it, with the words filled in', Sound.say && Sound.choose({ calls: { nolap: { on: true, lines: [{ text: 'No lap from {driver} for {seconds} seconds', file: '' }] } } }, 'nolap', { driver: 'Sam', seconds: 20 }, () => 0).text === 'No lap from Sam for 20 seconds');
@@ -539,7 +539,7 @@ const mk2 = (o: Record<string, unknown> = {}, ents: SF.RaceEntry[] = one) => cre
   [e, a] = mky({ yellow: { target: 0, points: 1 } }); e.setFlag('yellow', 1000); ev = run(e, a, 1000);
   ok('...without a target there is only the yellow flag call, as before', ev.map((x: SF.ObservedCall) => x.call).join() === 'yellowflag');
   [e, a] = mky(); e.call(1, 1000); ev = run(e, a, 1000);
-  ok('a yellow flag that a lane\'s call raises says the target too', ev.map((x: SF.ObservedCall) => x.call).join() === 'yellowflag,yellowtarget,lanecall');
+  ok('a yellow flag that a car\'s call raises says the target too', ev.map((x: SF.ObservedCall) => x.call).join() === 'yellowflag,yellowtarget,trackcall');
   e.setFlag('yellow', 1500); ev = run(e, a, 1500); const green = ev.map((x: SF.ObservedCall) => x.call).join(); e.setFlag('yellow', 2000); ev = run(e, a, 2000);
   ok('...the green flag when it ends, and the target again with the next yellow flag', green === 'greenflag' && ev.map((x: SF.ObservedCall) => x.call).join() === 'yellowflag,yellowtarget');
   [e, a] = mky(); e.cross(0, 5000); run(e, a, 5000); e.setFlag('yellow', 6000); run(e, a, 6000); e.cross(0, 12000); ev = run(e, a, 12000);

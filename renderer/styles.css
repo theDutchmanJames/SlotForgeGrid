@@ -543,6 +543,7 @@ dialog:has(.formgrid) form{display:flex;flex-direction:column;max-height:calc(90
 :is(.audgroup,.ambsection,.helpfolder)[data-system="bop"]{--accent:#30c7a2}
 :is(.audgroup,.ambsection,.helpfolder)[data-system="tokens"]{--accent:#1fb5ad}
 :is(.audgroup,.ambsection,.helpfolder)[data-system="endurance"]{--accent:#a8693a}
+:is(.audgroup,.ambsection,.helpfolder)[data-system="controllers"]{--accent:#e0569b}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:14px 14px 2px}
 .fgrid .field.full{grid-column:1 / -1}
 .fgrid .field[hidden]{display:none}

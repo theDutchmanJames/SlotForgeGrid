@@ -19,7 +19,8 @@ const AUDIO_SYSTEM_TONE = {
   Penalties: 'penalty',
   Flags: 'safetycar',
   Safety: 'safetycar',
-  'Time tokens': 'tokens'
+  'Time tokens': 'tokens',
+  Controllers: 'controllers' // (SlotForge Digital: the tone "Controllers & Control Unit")
 };
 const audioSystemTone = (name: string) =>
   (AUDIO_SYSTEM_TONE as Record<string, string>)[name] || (AudioCalls.TONES as Record<string, string>)[name] || '';

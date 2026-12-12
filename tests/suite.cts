@@ -345,4 +345,5 @@ module.exports = [
   ['oxigensim.test.js', 'node-test'],
   ['oxigenlink.test.js', 'node-test'],
   ['oxigenrace.test.js', 'node-test'],
+  ['devicecalls.test.js', 'node-test'],
 ];
