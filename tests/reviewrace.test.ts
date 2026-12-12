@@ -267,3 +267,45 @@ test('a heat event keeps the incidents and the sector bests of every heat, added
   assert.ok(race.includes('...(o.incidents ? { incidents: o.incidents } : {})'), 'race.ts saves the incidents of the overall row');
   assert.ok(race.includes('...(o.sectors ? { sectors: o.sectors } : {})'), 'race.ts saves the sector bests of the overall row');
 });
+
+test('an Endurance Race by heats races teams, also for a setup saved with a lane rotation', () => {
+  const En = require('../renderer/endurance.js');
+  const base = { sessionType: 'endurance', enduranceBy: 'heats' };
+  assert.equal(En.effective(base).participants, 'teams');
+  assert.equal(En.effective({ ...base, rotation: 'old-rotation-id' }).participants, 'teams', 'a rotation setup from before lane rotations');
+});
+
+// (review finding 8, not reproduced: the engine's fuel is { on: false } whenever fuelOf gives null, so timing.ts has no tank and no fuel cell;
+// kept as a guard)
+test('the device fuel cell: with the fuel system switched off it shows no fuel, not 0 %', () => {
+  require('../renderer/carcontrol.js');
+  const Tm = require('../renderer/timing.js');
+  const LS = require('../renderer/liveshare.js');
+  const eng = E.createRace({
+    type: 'race',
+    laps: 50,
+    entries: [0, 1].map(i => ({ lane: i, driverId: 'd' + i, driverName: ['Alex', 'Sam'][i], address: i + 1 })),
+    fuel: { on: true, tank: 100, perLap: 2, rate: 1, pitHold: 2000 }
+  });
+  eng.start(0);
+  [0, 1].forEach(i => eng.cross(i, 100 + i));
+  [0, 1].forEach(i => eng.cross(i, 8100 + i * 300));
+  eng.cars.forEach((c: Rec) => (c.dev = { kind: 'carrera', fuel: null })); // (SlotForge fuel: the CU's own fuel is not used)
+  const draw = () => {
+    const S = LS.makeShared({
+      eng,
+      layout: { widgets: [] },
+      base: { personal: new Map(), track: Infinity, trackName: '' },
+      flash: new Map(),
+      bestBy: new Map(),
+      now: 9500,
+      phase: 'running',
+      setup: { sessionType: 'race' }
+    });
+    return Tm.content({ type: 'leaderboard', opt: { devFuel: true } }, S).html as string;
+  };
+  assert.match(draw(), /dv-fuel" title="Fuel 98 % \(SlotForge fuel\)"/, 'the fuel system on: the SlotForge fuel');
+  assert.equal(eng.setSystem('fuel', false, 9000), true);
+  assert.equal(eng.fuelOf(0, 9500), null, 'the fuel system off: no fuel');
+  assert.doesNotMatch(draw(), /SlotForge fuel/, 'no "0 %" fuel cell');
+});
