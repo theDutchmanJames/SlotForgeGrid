@@ -1,6 +1,6 @@
 // The cards of the Home tab (1.17.0, a grid of them since 1.25.0): the words and the markup of every card except Start a race (that one is part of landing.js, because it
 // is the form of the page). Pure: a card is made from figures that landing.js worked out with homestats.js, so it can be tested without a screen.
-// (2.4.0: also laneOf { driverId: { lane, color } }, laneColor(i), now, glanceWeeks, lanes, form, h2h, champ, heats, milestones for the new cards)
+// (2.4.0: also laneOf { driverId: { lane, color } }, laneColor(i), now, glanceWeeks, form, h2h, champ, heats, milestones for the new cards)
 // d = { fmtDate(iso), fmtShort(iso), trackName, rec, last, glance, recent, fastest, records, top, bests, rules, setupName, hasTrack, hasSetup, images }
 // (1.28.0: mileage = [{ name, picture, laps, distance }] for Car Mileage; Notes needs nothing.)
 // (1.34.0: service = [{ carId, name, picture, interval, since, left, over, due }], serviceTotal and serviceSet for Service Due; it needs no races, only cars.)
@@ -480,35 +480,6 @@ const HomeCardsLib = (function (root: any) {
   const laneHue = (d: SF.HomeCardData, i: number) => colorOf(typeof d.laneColor === 'function' ? d.laneColor(i) : '') || '#98a0ab';
   const laneChip = (d: SF.HomeCardData, i: number) => `<span class="hm-lane" style="--c:${esc(laneHue(d, i))}">${i + 1}</span>`;
 
-  // Lane balance: the best lap of every lane as a bar in its colour (the fastest the longest: a bar loses its length with every per cent it is slower)
-  const lanes = (d: SF.HomeCardData) => {
-    const list = d.lanes || [];
-    if (!d.hasTrack) return card('hm-lanes', 'Lane balance', '', '<p class="muted">This race setup has no track yet.</p>');
-    if (!list.length)
-      return card(
-        'hm-lanes',
-        'Lane balance',
-        d.trackName,
-        `<p class="muted">No lap has been driven on ${esc(d.trackName || 'this track')} yet.</p>`
-      );
-    const best = Math.min(...list.map(r => r.time)),
-      worst = Math.max(...list.map(r => r.time)),
-      fast = list.find(r => r.time === best);
-    const rows = list
-      .map(r => {
-        const w = Math.max(10, Math.round(100 - ((r.time - best) / best) * 100 * 4));
-        return `<div class="hm-lbrow">${laneChip(d, r.lane - 1)}<span class="hm-lbbar"><i style="--c:${esc(laneHue(d, r.lane - 1))};width:${w}%"></i></span><strong${r.time === best ? ' class="pb"' : ''}>${esc(r.text)}</strong></div>`;
-      })
-      .join('');
-    const laps = list.reduce((a: number, r) => a + r.laps, 0);
-    return card(
-      'hm-lanes',
-      'Lane balance',
-      `${list.length} ${list.length === 1 ? 'lane' : 'lanes'} · ${d.trackName}`,
-      `<div class="hm-lb${list.length > 4 ? ' tight' : ''}">${rows}</div><p class="hm-lbsum"><span>Fastest lane <b>${fast!.lane}</b></span><span>Spread <b>${secs(worst - best)} s</b></span><span>Laps <b>${esc(laps.toLocaleString('en-US'))}</b></span></p>`
-    );
-  };
-
   // Grid form: the drivers in the lanes, the places of their last races as squares in podium colours; a few drivers: the last ten and a line about their form
   const placeSq = (p: any) => `<i class="${p === 'dq' ? 'dq' : p <= 3 ? 'p' + p : ''}">${p === 'dq' ? 'DQ' : p}</i>`; // any: a place: a number, or 'dq' (compared with 3 when it is a number)
   const formLine = (f: NonNullable<SF.HomeCardData['form']>[number]) => {
@@ -830,8 +801,6 @@ const HomeCardsLib = (function (root: any) {
         return mileage(d, board);
       case 'service':
         return service(d, board);
-      case 'lanes':
-        return lanes(d);
       case 'form':
         return form(d);
       case 'h2h':
@@ -853,21 +822,7 @@ const HomeCardsLib = (function (root: any) {
     }
   }
   // Cards that have nothing to show before a race is saved: they give way to one friendly card.
-  const NEEDS_RACES = [
-    'record',
-    'last',
-    'glance',
-    'recent',
-    'fastest',
-    'records',
-    'top',
-    'bests',
-    'mileage',
-    'lanes',
-    'form',
-    'h2h',
-    'heats'
-  ];
+  const NEEDS_RACES = ['record', 'last', 'glance', 'recent', 'fastest', 'records', 'top', 'bests', 'mileage', 'form', 'h2h', 'heats'];
 
   const api = { html, empty, NEEDS_RACES, esc };
   root.HomeCards = api;

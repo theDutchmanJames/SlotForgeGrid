@@ -234,15 +234,8 @@ function summary(
         'year'
       );
   }
-  // (2.4.0) Lane balance: the best lap and the laps of every lane of the track
-  const lanes =
-    needed.has('lanes') && o.trackId
-      ? s
-          .statement('SELECT lane,MIN(time) time,COUNT(*) laps FROM home_laps WHERE trackId=? AND lane>=1 GROUP BY lane ORDER BY lane')
-          .all(o.trackId)
-      : [];
   const compact = [...new Set<SF.Lap>([...rec.values(), ...personal.values()])].sort((a, b) => order.get(a) - order.get(b));
-  return { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact, lanes };
+  return { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact };
 }
 module.exports = { upgrade, sync, stamp, summary };
 export type {}; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3)

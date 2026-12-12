@@ -1920,7 +1920,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
             .filter(Boolean);
       if (!summary || !Object.hasOwn(summary.cards, key)) {
         if (key === 'glance') d.glanceWeeks = HomeStats.racesPerWeek(sessions, now, 12);
-        else if (key === 'lanes') d.lanes = track ? HomeStats.laneBalance({ laps, trackId: track.id }) : [];
         else if (key === 'form')
           d.form = HomeStats.gridForm({ sessions, driverIds: gridIds, count: 10, driverName: dn }) as SF.HomeCardData['form'];
         // (form, h2h: homestats.ts, set r7, gives the drivers' ids as unknown until it is typed)

@@ -564,9 +564,9 @@ async function homeStatistics(
     // (still the same library: a small read with the token. 2.4.0, speed: it was a whole Home statistics read again, 2 to 5 s with a large history)
     await read(client, { kind: 'resultSessions', limit: 1, token });
   }
-  // (2.4.0) the new cards (Lane balance, Grid form, Head to head, Milestones, Heat standings) and the races a week of At a glance: from the sessions and laps
+  // (2.4.0) the new cards (Grid form, Head to head, Milestones, Heat standings) and the races a week of At a glance: from the sessions and laps
   // that are kept on this computer, as without a shared library
-  const LOCAL = ['lanes', 'form', 'h2h', 'milestones', 'heats'],
+  const LOCAL = ['form', 'h2h', 'milestones', 'heats'],
     local = o.boards.filter((b: { key: string }) => LOCAL.includes(b.key) || b.key === 'glance');
   if (local.length && typeof base.homeStatistics === 'function') {
     try {

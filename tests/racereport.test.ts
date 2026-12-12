@@ -56,18 +56,19 @@ test('the gap to the winner, in words: laps, seconds, points; and the best lap f
   assert.equal(RR.gapText({ sessionType: 'practice' }, [{ best: 5000 }, { best: 5123 }], 1), '+0.123 s');
 });
 
-test('page one: the race notes say the fastest lap with its lap and lane, the most consistent, the fastest lane and the offs', () => {
+test('page one: the race notes say the fastest lap with its lap and lane, the most consistent and the offs; no lane statistics (SlotForge Digital)', () => {
   const { session, laps } = race(),
     F = RR.facts(session, laps, null);
   assert.ok(F.fastest && F.fastest.name === 'Anna', 'Anna has the fastest lap');
   assert.ok(F.fastest.lane >= 1 && F.fastest.n >= 1);
   assert.equal(F.offTotal, 1);
-  assert.equal(F.lanes.length, 3);
+  assert.equal(F.lanes, undefined);
+  assert.equal(F.fastLane, undefined);
   const html = Report.sessionHtml({ session, laps, options: { laps: false } });
   assert.ok(html.includes('class="rp-head"') && html.includes('Club &lt;night&gt;') && !html.includes('Club <night>'), 'the head, safe');
   assert.ok(html.includes('class="rp-podium"') && html.includes('<small>Winner</small><b>Anna</b>'), 'the podium');
   assert.ok(html.includes('<h2 class="rp-h">Race notes</h2>') && html.includes('<small>Fastest lap</small>') && html.includes('<small>Offs</small>'), 'the race notes');
-  assert.ok(html.includes('<h2 class="rp-h">Laps per lane</h2>'), 'the laps per lane');
+  assert.ok(!html.includes('Laps per lane') && !html.includes('Fastest lane'), 'no laps per lane, no fastest lane');
   assert.ok(html.includes('<h2 class="rp-h">The race lap by lap</h2>') && html.includes('aria-label="The place of every driver after every lap"'), 'the race lap by lap');
   assert.ok(html.includes('<tr style="--c:#e5484d">'), 'a row of the classification has the colour of its lane');
 });
@@ -113,12 +114,12 @@ test('the shared text names the driver of the fastest lap by the car it was on w
   assert.ok(text.includes('Fastest lap: Bjorn, 4.000'), 'lap on car 2 (saved from 1) is Bjorn\'s (slot 1)');
 });
 
-test('a page for every driver: one page at most, the tiles, every lap on the chart, per lane, through the race, the lap sheet', () => {
+test('a page for every driver: one page at most, the tiles, every lap on the chart, through the race, the lap sheet (no per lane)', () => {
   const { session, laps } = race(),
     html = Report.sessionHtml({ session, laps, options: { laps: false } });
   assert.equal((html.match(/<section class="rp-dpage">/g) || []).length, 3, 'three drivers, three pages');
   assert.ok(/\.rp-dpage \{ break-before: page; page-break-before: always; height: 275mm; overflow: hidden;/.test(html), 'a driver page is one page and never more');
-  assert.ok(html.includes('Driver report · 1 of 3') && html.includes('<h2 class="rp-h">Every lap</h2>') && html.includes('<h2 class="rp-h">Per lane</h2>') && html.includes('<h2 class="rp-h">Through the race</h2>') && html.includes('<h2 class="rp-h">Lap sheet</h2>'));
+  assert.ok(html.includes('Driver report · 1 of 3') && html.includes('<h2 class="rp-h">Every lap</h2>') && !html.includes('<h2 class="rp-h">Per lane</h2>') && html.includes('<h2 class="rp-h">Through the race</h2>') && html.includes('<h2 class="rp-h">Lap sheet</h2>'));
   assert.ok(html.includes('class="rc-off"') && html.includes('class="rc-pit"') && html.includes('rc-best'), 'the chart marks the off, the pit stop and the best lap');
   assert.ok(html.includes('<h2 class="rp-h">Place lap by lap</h2>') && html.includes('<h2 class="rp-h">Gap to the leader</h2>'));
   assert.equal((html.match(/class="ls-c/g) || []).length, 90, 'the lap sheet has every lap of every driver');

@@ -4400,15 +4400,6 @@ html .hm-grid .hm-svg .arc{stroke:#3ecf8e}html .hm-grid .hm-svg.soon .arc{stroke
 html .hm-grid .hm-svg text{fill:var(--ink);font:600 13px 'SF Roboto Mono',Consolas,monospace}
 html .hm-grid .hm-svc .hm-carbtn:has(.hm-svg).hm-mrow:has(.due){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
 
-/* Lane balance */
-html .hm-grid .hm-lbrow{display:grid;grid-template-columns:24px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:4px 0}
-html .hm-grid .hm-lb.tight .hm-lbrow{padding:2px 0}
-html .hm-grid .hm-lbbar{position:relative;height:16px;border-radius:4px;background:var(--line);overflow:hidden}
-html .hm-grid .hm-lb.tight .hm-lbbar{height:12px}
-html .hm-grid .hm-lbbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--c) 75%,var(--panel))}
-html .hm-grid .hm-lbrow strong{text-align:right;font:500 12.5px 'SF Roboto Mono',Consolas,monospace}
-html .hm-grid .hm-lbsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:auto 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-html .hm-grid .hm-lbsum b{color:var(--ink);font:600 13px 'SF Roboto Mono',Consolas,monospace}
 
 /* Grid form */
 html .hm-grid .hm-gfrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
@@ -4475,7 +4466,7 @@ html .hm-grid .hm-msrow strong{display:block;font-weight:600}
 html .hm-grid .hm-msrow small{font-size:12px;color:var(--muted)}
 html .hm-grid .hm-msrow.hit strong{color:var(--hc-gold)}
 /* (Home Cards) lists that are drawn as towers, walls and briefs keep their own height (the grid does not stretch their rows) */
-html .hm-grid .hm-cell>.card>:is(.hm-tower,.hm-wall,.hm-brief,.hm-go2,.hm-gf,.hm-lb,.hm-hs,.hm-mx,.hm-log){flex:none!important}
+html .hm-grid .hm-cell>.card>:is(.hm-tower,.hm-wall,.hm-brief,.hm-go2,.hm-gf,.hm-hs,.hm-mx,.hm-log){flex:none!important}
 html .hm-grid .hm-cell>.card>.hm-tower>li,html .hm-grid .hm-cell>.card>.hm-log>li{flex:none!important;max-height:none}
 html .hm-grid .hm-wall .hm-time.sm{color:var(--ink)}
 html .hm-grid .hm-brief .hm-bi{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left}

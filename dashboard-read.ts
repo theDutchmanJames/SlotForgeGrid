@@ -3,21 +3,7 @@ import type { Database } from './db.ts';
 const Home = require('./renderer/homestats'),
   Stats = require('./renderer/stats'),
   H = require('./history-read');
-const CARDS = [
-  'record',
-  'glance',
-  'recent',
-  'fastest',
-  'records',
-  'top',
-  'mileage',
-  'bests',
-  'lanes',
-  'form',
-  'h2h',
-  'milestones',
-  'heats'
-]; // (2.4.0: Lane balance, Grid form, Head to head, Milestones, Heat standings)
+const CARDS = ['record', 'glance', 'recent', 'fastest', 'records', 'top', 'mileage', 'bests', 'form', 'h2h', 'milestones', 'heats']; // (2.4.0: Grid form, Head to head, Milestones, Heat standings)
 const SESSION = ['id', 'date', 'setupName', 'trackName', 'trackId', 'sessionType', 'resultBy', 'champ', 'shootout', 'standings']; // (2.7.1: shootout, a Qualy Shootout)
 const STANDING = [
   'pos',
@@ -114,7 +100,7 @@ function home(source: any, value: unknown) {
     carName: (id: string) => cars.get(id) || '',
     trackName: (id: string) => (tracks.has(id) ? tracks.get(id)!.name || '(unnamed)' : '(deleted)')
   };
-  const { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact, lanes } = source.homeSummary
+  const { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact } = source.homeSummary
     ? source.homeSummary(o, { last, dates, tracks, cars, now })
     : summarize(source, o, { last, dates, tracks, cars, now });
   const result = { last: Home.lastRace({ ...ctx, laps: lastLap ? [lastLap] : [] }), cards: {} };
@@ -147,8 +133,7 @@ function home(source: any, value: unknown) {
       };
       data.glanceWeeks = Home.racesPerWeek(sessions, now, 12); // (2.4.0: the bars of races a week)
     }
-    // (2.4.0) the new cards: from the laps of the lanes, or from the standings of the sessions
-    if (b.key === 'lanes') data.lanes = o.trackId ? Home.laneRows(lanes || []) : [];
+    // (2.4.0) the new cards: from the standings of the sessions
     if (b.key === 'form') data.form = Home.gridForm({ ...c, driverIds: o.driverIds, count: 10 }); // (the card has no count of its own: ten races, as on this computer; it shows five when the grid is big)
     if (b.key === 'h2h') data.h2h = Home.headToHead({ ...c, driverIds: o.driverIds });
     if (b.key === 'milestones') data.milestones = Home.milestones({ ...c, driverIds: o.driverIds, cars: [] });
@@ -188,7 +173,6 @@ function summarize(
     trackOrder = new Map<string, number>();
   let lastLap = null,
     valid = 0;
-  const laneBest = new Map<number, { lane: number; time: number; laps: number }>();
   const week = Home.weekStart(now).getTime(),
     year = Home.yearStart(now).getTime();
   const order = new WeakMap();
@@ -206,13 +190,6 @@ function summarize(
     if (!l.noTrackRecord && (needed.has('records') || (needed.has('record') && l.trackId === o.trackId))) best(rec, l.trackId, l);
     if (!l.noPersonalBest && l.trackId === o.trackId && (needed.has('record') || needed.has('bests'))) best(personal, l.driverId, l);
     if (l.invalid || l.tooSlow || l.late) continue;
-    if (needed.has('lanes') && l.trackId === o.trackId && Math.round(Number(l.lane)) >= 1) {
-      const k = Math.round(Number(l.lane)),
-        b = laneBest.get(k) || { lane: k, time: Infinity, laps: 0 };
-      b.laps++;
-      if (Number(l.time) < b.time) b.time = Number(l.time);
-      laneBest.set(k, b);
-    }
     if (last && l.sessionId === last.id && (!lastLap || Number(l.time) < Number(lastLap.time))) lastLap = l;
     if (needed.has('fastest') && l.trackId && l.driverId && Date.parse(l.date || dates.get(l.sessionId)) >= week)
       best(weekly, JSON.stringify([l.trackId, l.driverId]), l);
@@ -234,7 +211,7 @@ function summarize(
     }
   }
   const compact = [...new Set<SF.Lap>([...rec.values(), ...personal.values()])].sort((a, b) => order.get(a) - order.get(b));
-  return { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact, lanes: [...laneBest.values()] };
+  return { rec, personal, weekly, mile, distances, trackOrder, lastLap, valid, compact };
 }
 function navigation(source: any, o: { trackId?: unknown; champId?: unknown } | null | undefined) {
   // any: a store of races and laps (jsonSource below, or the SQLite one; its rows are read by field)
@@ -319,11 +296,7 @@ function jsonSource(db: Database) {
     const hit = summaryCache.get(db);
     const value = hit && hit.key === key ? hit.value : summarize(src, o, ctx);
     if (!hit || hit.key !== key) summaryCache.set(db, { key, value });
-    return {
-      ...value,
-      compact: value.compact.slice(),
-      lanes: value.lanes.map((x: { lane: number; time: number; laps: number }) => ({ ...x }))
-    }; // (the lists are copied: a card may sort them)
+    return { ...value, compact: value.compact.slice() }; // (the list is copied: a card may sort it)
   };
   return src;
 }

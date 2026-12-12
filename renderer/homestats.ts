@@ -573,32 +573,6 @@ const HomeStatsLib = (function (root: any) {
     });
     return out;
   }
-  // Lane balance: the best lap and the number of laps of every lane on a track. laps: the laps (a lap of a Time Token Session, an invalid, too slow or late lap does not count)
-  // -> [{ lane (1 is the first), time, text, laps }] by lane
-  function laneBalance(ctx: SF.HomeStatsContext) {
-    const by = new Map();
-    for (const l of ctx.laps || []) {
-      if (!racing(l) || !okTime(l) || l.invalid || l.tooSlow || l.late || l.trackId !== ctx.trackId) continue;
-      const lane = Math.round(Number(l.lane));
-      if (!(lane >= 1 && lane <= 64)) continue;
-      const b = by.get(lane) || { lane, time: Infinity, laps: 0 };
-      b.laps++;
-      if (Number(l.time) < b.time) b.time = Number(l.time);
-      by.set(lane, b);
-    }
-    return laneRows([...by.values()]);
-  }
-  // (the same rows from rows of { lane, time (best), laps } that a database worked out itself)
-  const laneRows = (rows: { lane?: unknown; time?: unknown; laps?: unknown }[] | null | undefined) =>
-    (rows || [])
-      .filter(r => r && Number(r.lane) >= 1 && Number.isFinite(Number(r.time)) && Number(r.time) > 0)
-      .map(r => ({
-        lane: Math.round(Number(r.lane)),
-        time: Number(r.time),
-        text: E.fmtTime(Number(r.time)),
-        laps: Math.max(0, Math.round(Number(r.laps)) || 0)
-      }))
-      .sort((a, b) => a.lane - b.lane);
   // the races of the drivers, the newest first: [{ date, standings }] of the session types that have a winner, a driver as himself (not in a team)
   const races = (sessions: SF.Session[] | null | undefined) =>
     (sessions || [])
@@ -740,8 +714,6 @@ const HomeStatsLib = (function (root: any) {
   const api = {
     heatStandings,
     racesPerWeek,
-    laneBalance,
-    laneRows,
     gridForm,
     headToHead,
     milestones,

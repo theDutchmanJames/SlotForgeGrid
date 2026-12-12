@@ -286,7 +286,6 @@ declare namespace SF {
     service?: { carId?: string; name: string; picture?: string; interval: number; since: number; left: number | null; over: number; due: boolean }[];
     serviceTotal?: number;
     serviceSet?: number;
-    lanes?: { lane: number; time: number; text: string; laps: number }[];
     form?: { driverId: string; name: string; places: (number | 'dq')[]; races: number; wins: number }[];
     h2h?: {
       ids: string[];

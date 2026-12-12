@@ -327,12 +327,6 @@ const HomeGridLib = (function (root: any) {
     },
     // 2.4.0: seven new cards
     {
-      key: 'lanes',
-      label: 'Lane balance',
-      note: 'The best lap of every lane on the track of the race setup: is every lane as fast?',
-      options: []
-    },
-    {
       key: 'form',
       label: 'Grid form',
       note: 'The drivers in the lanes, with the places of their last races',
