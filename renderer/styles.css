@@ -8525,3 +8525,12 @@ html .rc-bar .rc-pill.warn i{background:#e5484d}
 .rs-chip.rs-chip-cu .gantry.sm{padding:3px 5px;gap:3px}
 .rs-chip.rs-chip-cu .gantry.sm i{width:7px;height:7px}
 html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+/* (SlotForge Digital, docs/previews/circuit-artwork-cars.html A) the route the cars are drawn on, and the cars as dots */
+.track-design-dialog .td-routeq{margin:10px 0 6px}
+.track-design-dialog .td-routeq small{font-weight:400;font-size:12.5px;margin-left:8px;color:var(--muted)}
+.track-design-dialog .td-route{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.track-design-dialog .td-route .fu-card{padding:9px 11px 10px;gap:4px}
+.track-design-dialog .td-route .fu-ct{font-size:13.5px}
+.track-design-dialog .td-route svg{width:100%;height:46px;color:var(--ink)}
+.track-carnum{font:italic 700 12px 'SF Barlow Condensed','Bahnschrift',sans-serif;pointer-events:none}
+.chart-legend .chart-more{color:var(--muted)}

@@ -13,6 +13,7 @@
     let target = initial || null,
       doc: any = null, // any: imported file (a track design, TrackDesign.normalize)
       mapping: string[] = [],
+      carRoute = 'centre', // (SlotForge Digital: the route every car is drawn on, docs/previews/circuit-artwork-cars.html A)
       confirmed = false,
       png = '',
       busy = false,
@@ -49,6 +50,7 @@
       const restored = D.restoreMapping(doc, previous, count());
       mapping = restored.laneRoutes;
       confirmed = restored.confirmed;
+      carRoute = restored.carRoute;
     }
     async function loadRaw(raw: unknown) {
       if (busy) return;
@@ -74,23 +76,87 @@
         const p = await D.thumbnail(doc);
         if (seq !== previewRun || !dialog.isConnected) return;
         png = p;
-        const ready = D.configure(doc, mapping, true),
+        const ready = D.configure(doc, mapping, true, carRoute),
           rt = D.runtime(ready, mapping.length);
         if (rt?.error) throw Error(rt.error);
         sensorGuidance();
         const colors = ['#35a8cf', '#80b354', '#e7bb31', '#ae8ce6', '#e47766', '#5fcac3', '#e885b9', '#a9b8cb'];
-        box.innerHTML = `<svg viewBox="0 0 720 400" role="img" aria-label="Track design with lane numbers and direction arrows">${D.drawing(rt, 720, 400)}${mapping
+        // (SlotForge Digital) three cars on the route they are drawn on, two of them close together: the dots and how they make room
+        const demo = [
+            [2, 0.3, '#f5c211'],
+            [5, 0.33, '#ff7a3d'],
+            [0, 0.6, '#e5484d']
+          ] as [number, number, string][],
+          qs = demo.map(([, p]) => ({ ...D.point(rt, 0, p, 720, 400), p })),
+          spots = D.spreadDots(qs, 12);
+        box.innerHTML = `<svg viewBox="0 0 720 400" role="img" aria-label="Track design with lane numbers, direction arrows and the route the cars are drawn on">${D.drawing(rt, 720, 400)}${mapping
           .map((_, i) => {
-            const q = D.point(rt, i, 0.04, 720, 400);
+            const q = D.lanePoint(rt, i, 0.04, 720, 400);
             return `<g transform="translate(${q.x} ${q.y})"><path d="M-14 -7L0 0L-14 7" transform="rotate(${q.angle})" fill="none" stroke="${colors[i]}" stroke-width="4"/><circle r="10" fill="${colors[i]}"/><text y="4" text-anchor="middle" fill="#101820" font-size="12" font-weight="bold">${i + 1}</text></g>`;
           })
-          .join('')}</svg>`;
+          .join(
+            ''
+          )}${demo.map(([slot, , c], i) => `<g transform="translate(${spots[i].x} ${spots[i].y})">${D.dot(slot, c, 12)}</g>`).join('')}</svg>`;
+        drawRoutes(rt);
       } catch (e: unknown) {
         if (seq !== previewRun || !dialog.isConnected) return;
+        drawRoutes(null);
         box.innerHTML = png
           ? `<img src="${png}" alt="Imported track design"><p class="muted">${E((e as Error).message)}</p>`
           : `<p class="muted">${E((e as Error).message)}</p>`;
       }
+    }
+    // "Cars are drawn on": a picture card for the centre line and one for each mapped lane, the route of each card drawn in the accent
+    function drawRoutes(rt: any) {
+      // any: a track runtime (TrackDesign.runtime), drawn as it is; null: not drawable yet (no timing line): the cards without pictures
+      const box = dialog.querySelector('[data-car-routes]');
+      if (!box || !doc) return;
+      const lanes = doc.track.lanes || [];
+      // the centre line's own outline: the runtime of the choice 'centre' (the one shown when it is the choice)
+      let centre = rt && rt.car.id === 'centre' ? rt.car.path : '';
+      if (rt && !centre)
+        try {
+          const c = D.runtime(D.configure(doc, mapping, true, 'centre'), mapping.length);
+          centre = c && !c.error ? c.car.path : '';
+        } catch {
+          centre = '';
+        }
+      const b = rt ? rt.laneBounds : [0, 0, 1, 1],
+        pad = Math.max(b[2], b[3]) * 0.06,
+        road = (rt ? rt.plans : [])
+          .filter((p: { route: { id: string } }) => mapping.includes(p.route.id))
+          .map(
+            (p: { path: string }) =>
+              `<path d="${p.path}" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`
+          )
+          .join(''),
+        mini = (path: string) =>
+          !rt
+            ? ''
+            : `<svg viewBox="${b[0] - pad} ${b[1] - pad} ${b[2] + pad * 2} ${b[3] + pad * 2}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${road}${path ? `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3.5" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
+      const cards = [['centre', 'The centre line', 'Between the lanes', centre]].concat(
+        mapping
+          .filter(Boolean)
+          .map(id => [
+            id,
+            `Lane ${mapping.indexOf(id) + 1}`,
+            `${((lanes.find((l: { id: string }) => l.id === id) || {}).lengthMm / 1000).toFixed(3)} m`,
+            ((rt ? rt.plans : []).find((p: { route: { id: string } }) => p.route.id === id) || {}).path || ''
+          ])
+      );
+      box.innerHTML = cards
+        .map(
+          ([id, t, line, path]) =>
+            `<button type="button" class="fu-card${id === carRoute ? ' on' : ''}" aria-pressed="${id === carRoute}" data-car-route="${E(id)}"><span class="fu-ck" aria-hidden="true">${typeof Icons !== 'undefined' ? Icons.svg('check', { size: 14, stroke: 3 }) : '✓'}</span>${mini(path)}<span class="fu-ct"><b>${E(t)}</b></span><span class="fu-cd">${E(line)}</span></button>`
+        )
+        .join('');
+      box.querySelectorAll('[data-car-route]').forEach(
+        (el: HTMLElement) =>
+          (el.onclick = () => {
+            carRoute = el.dataset.carRoute || 'centre';
+            paint();
+          })
+      );
     }
     function sensorGuidance() {
       if (!doc) return;
@@ -129,9 +195,9 @@
               .join('')}</ul>`
           : '<p class="muted">Choose an export to see the track and its nominal lane lengths.</p>'
       }</div></details>
-      <details class="fgroup" id="td-mapping" open><summary><strong>Lanes & timing line</strong> <span class="muted">Which route is which lane, and where the lap sensor is</span></summary><div class="td-fields">${
+      <details class="fgroup" id="td-mapping" open><summary><strong>Lanes, cars & timing line</strong> <span class="muted">Which route is which lane, where the cars are drawn, and the lap sensor</span></summary><div class="td-fields">${
         doc
-          ? `${check('lanes', 'Use the design’s lane count')}<div class="td-lanes">${mapping.map((id, i) => `<label class="field">Timing lane ${i + 1}<select data-lane="${i}">${options([['', 'Not mapped'], ...lanes.map((l: { id: string; label: string; lengthMm: number }) => [l.id, `${l.label} · ${(l.lengthMm / 1000).toFixed(3)} m nominal`])], id)}</select></label>`).join('')}</div><div class="formgrid"><label class="field">Track section containing the lap sensor<select data-line>${options([['', 'Choose a track section'], ...roads.map((p: { id: string; definitionId: string }) => [p.id, `${defs.get(p.definitionId).name} · ${p.id}`])], doc.timing.startFinish?.pieceId || '')}</select></label><label class="field"><span data-position-label>Sensor position along the section (%)</span><input type="number" data-fraction min="0" max="100" step="any" value="${(doc.timing.startFinish?.fraction ?? 0.5) * 100}"></label><label class="field">Travel direction<select data-direction>${options(
+          ? `${check('lanes', 'Use the design’s lane count')}<div class="td-lanes">${mapping.map((id, i) => `<label class="field">Timing lane ${i + 1}<select data-lane="${i}">${options([['', 'Not mapped'], ...lanes.map((l: { id: string; label: string; lengthMm: number }) => [l.id, `${l.label} · ${(l.lengthMm / 1000).toFixed(3)} m nominal`])], id)}</select></label>`).join('')}</div><div class="fu-q td-routeq">Cars are drawn on <small>A digital car changes lanes: every car uses this one route</small></div><div class="td-route fu-cards" role="group" aria-label="Cars are drawn on" data-car-routes></div><div class="formgrid"><label class="field">Track section containing the lap sensor<select data-line>${options([['', 'Choose a track section'], ...roads.map((p: { id: string; definitionId: string }) => [p.id, `${defs.get(p.definitionId).name} · ${p.id}`])], doc.timing.startFinish?.pieceId || '')}</select></label><label class="field"><span data-position-label>Sensor position along the section (%)</span><input type="number" data-fraction min="0" max="100" step="any" value="${(doc.timing.startFinish?.fraction ?? 0.5) * 100}"></label><label class="field">Travel direction<select data-direction>${options(
               [
                 [1, 'Forward along the route'],
                 [-1, 'Reverse along the route']
@@ -262,7 +328,7 @@
           if (![...dialog.querySelectorAll('input[type=number]')].every(el => el.reportValidity()))
             throw Error('Check the highlighted values.');
           // Freeze the intended document, destination and copy choices across asynchronous I/O.
-          const saved = D.configure(doc, mapping, confirmed),
+          const saved = D.configure(doc, mapping, confirmed, carRoute),
             targetId = target?.id,
             copy = { ...choices };
           busy = true;

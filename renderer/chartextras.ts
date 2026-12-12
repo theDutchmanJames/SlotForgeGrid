@@ -88,10 +88,7 @@
         S.track?.trackDesign || d.trackDrawing === 'design'
           ? !design
             ? 'No imported design on ' + (S.track?.name || 'the selected race track') + ' — choose or import it in Database → Tracks'
-            : design.error ||
-              (!cars.every((c: SF.ChartCar) => design.config.laneRoutes[c.lane])
-                ? 'Some displayed drivers have no mapped design route'
-                : '')
+            : design.error || '' // (SlotForge Digital: every car is drawn on the design's cars' route, whatever its slot)
           : '';
       if (reason) design = null;
       return {
@@ -242,6 +239,8 @@
     const a = Math.PI / 2 + s / r;
     return { x: left + Math.cos(a) * r, y: cy + Math.sin(a) * r, angle: 180 + ((s / r) * 180) / Math.PI };
   }
+  // the radius of a car's dot on a design: smaller with many cars
+  const dotRadius = (n: number) => (n > 12 ? 9 : n > 8 ? 10 : 12);
   const text = (x: number, y: number, v: string | number, anchor = 'start', attrs = '') =>
     `<text x="${x}" y="${y}" text-anchor="${anchor}" ${attrs}>${esc(v)}</text>`;
   const line = (x1: number, y1: number, x2: number, y2: number, attrs = 'class="chart-grid"') =>
@@ -274,19 +273,31 @@
       });
     };
     if (d.style === 'track') {
-      if (H < 100 + n * 9 || w < 180 + n * 14) return empty('Enlarge Live Track or select fewer drivers');
+      // (SlotForge Digital) on a design every car is a dot on one route, so the nested ovals' size limit is only the fallback's
+      if (m.design ? w < 180 : H < 100 + n * 9 || w < 180 + n * 14) return empty('Enlarge Live Track or select fewer drivers');
       if (m.design) parts.push(Track.drawing(m.design, w, H, d.trackDrawing === 'design' ? null : series));
+      const r = dotRadius(n),
+        qs = series.map((s: SF.ChartSeries, i: number) =>
+          m.design ? Track.point(m.design, s.lane, m.track[i]?.preview?.p || 0, w, H, d.trackDrawing !== 'design') : null
+        ),
+        spread = m.design
+          ? Track.spreadDots(
+              qs.map((q: SF.TrackPose, i: number) => ({ ...q, p: m.track[i]?.preview?.p || 0 })),
+              r
+            )
+          : [];
       series.forEach((s: SF.ChartSeries, i: number) => {
         const g = geometry(w, H, i, n),
-          q = m.design
-            ? Track.point(m.design, s.lane, m.track[i]?.preview?.p || 0, w, H, d.trackDrawing !== 'design')
-            : point(g, m.track[i]?.preview?.p || 0, d.direction);
+          q = m.design ? spread[i] : point(g, m.track[i]?.preview?.p || 0, d.direction);
         if (!m.design)
           parts.push(
             `<path d="M${g.left} ${g.top}H${g.right}a${g.r} ${g.r} 0 0 1 0 ${g.r * 2}H${g.left}a${g.r} ${g.r} 0 0 1 0 ${-g.r * 2}" fill="none" stroke="${s.color}" stroke-opacity=".65" stroke-width="2"/>`
           );
+        // (SlotForge Digital, docs/previews/circuit-artwork-cars.html A) on a design a car is a dot in its roundel colour with its number
         parts.push(
-          `<g data-track-marker="${i}" transform="translate(${q.x} ${q.y}) rotate(${q.angle})">${m.design ? `<g data-track-body><rect x="-15" y="-5" width="21" height="10" rx="3" fill="${s.color}" stroke="var(--bg)" stroke-width="2"/></g><circle r="1.8" fill="white"/>` : `<rect x="-9" y="-5" width="18" height="10" rx="3" fill="${s.color}" stroke="var(--bg)" stroke-width="2"/>`}<title>${esc(s.name)} · waiting</title></g>`
+          m.design
+            ? `<g data-track-marker="${i}" transform="translate(${q.x} ${q.y})">${Track.dot(s.lane, s.color, r)}<title>${esc(s.name)} · waiting</title></g>`
+            : `<g data-track-marker="${i}" transform="translate(${q.x} ${q.y}) rotate(${q.angle})"><rect x="-9" y="-5" width="18" height="10" rx="3" fill="${s.color}" stroke="var(--bg)" stroke-width="2"/><title>${esc(s.name)} · waiting</title></g>`
         );
       });
       if (!m.design)
@@ -303,9 +314,8 @@
         );
       note =
         (m.design
-          ? d.trackDrawing === 'design'
-            ? 'Circuit artwork · '
-            : 'Coloured lanes · imported layout · '
+          ? (d.trackDrawing === 'design' ? 'Circuit artwork · ' : 'Coloured lanes · imported layout · ') +
+            (m.design.car.id === 'centre' ? 'cars on the centre line · ' : 'cars on one lane · ')
           : m.designNote
             ? 'Oval fallback: ' + m.designNote + ' · '
             : '') +
@@ -427,7 +437,19 @@
       });
       note = 'Race seconds · crossing order · excludes penalties / review / comparison rivals';
     }
-    return `<div class="race-chart chart-extra" role="group" aria-label="${esc(d.name)}"><svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(d.name)}"><title>${esc(d.name)}</title>${parts.join('')}</svg>${d.legend ? `<div class="chart-legend">${series.map((s: SF.ChartSeries, i: number) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${esc(s.name)}${s.dq ? ' · DQ' : ''}${d.style === 'track' ? ` <b data-track-status="${i}"></b>` : ''}</span>`).join('')}</div>` : ''}<div class="chart-note" title="${esc(note)}">${esc(note)}</div></div>`;
+    // (SlotForge Digital) with many dots on a design the legend keeps the first drivers; the rest are named on hover
+    const many = d.style === 'track' && m.design && n > 8 ? 6 : n;
+    return `<div class="race-chart chart-extra" role="group" aria-label="${esc(d.name)}"><svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(d.name)}"><title>${esc(d.name)}</title>${parts.join('')}</svg>${
+      d.legend
+        ? `<div class="chart-legend">${series
+            .slice(0, many)
+            .map(
+              (s: SF.ChartSeries, i: number) =>
+                `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${esc(s.name)}${s.dq ? ' · DQ' : ''}${d.style === 'track' ? ` <b data-track-status="${i}"></b>` : ''}</span>`
+            )
+            .join('')}${many < n ? `<span class="chart-more">+ ${n - many} more drivers (hover a dot for the name)</span>` : ''}</div>`
+        : ''
+    }<div class="chart-note" title="${esc(note)}">${esc(note)}</div></div>`;
   }
   // Reuses the existing shared LiveCanvas paint loop: no timer per chart.
   function update(node: any, m: any, S: SF.ChartExtraState) {
@@ -463,21 +485,30 @@
     const rect = node.el.getBoundingClientRect();
     if (rect.bottom < 0 || rect.right < 0 || rect.top > innerHeight || rect.left > innerWidth) return;
     const [, , w, h] = viewBox.split(' ').map(Number);
-    m.track.forEach((t: { lane: number; ms: number | null }, i: number) => {
-      const marker = node.val.querySelector(`[data-track-marker="${i}"]`);
-      if (!marker) return;
+    // every car first, then (on a design) the bunched dots pushed apart, then the markers
+    const now_ = m.track.map((t: { lane: number; ms: number | null }, i: number) => {
       const c = cars.find(c => c.lane === t.lane),
         v = progress(t, c, S, d),
         q = m.design
           ? Track.point(m.design, t.lane, v.p, w, h, d.trackDrawing !== 'design')
           : point(geometry(w, h, i, m.track.length), v.p, d.direction);
-      marker.setAttribute('transform', `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${q.angle.toFixed(1)})`);
-      const body = marker.querySelector('[data-track-body]');
-      if (body)
-        body.setAttribute(
-          'transform',
-          `rotate(${m.design ? Math.max(-1, Math.min(1, (q.curvature || 0) * 350)) * m.design.doc.profile.drift : 0})`
-        );
+      return { c, v, q };
+    });
+    const spread = m.design
+      ? Track.spreadDots(
+          now_.map((x: { q: SF.TrackPose; v: { p: number } }) => ({ ...x.q, p: x.v.p })),
+          dotRadius(m.track.length)
+        )
+      : null;
+    m.track.forEach((_t: { lane: number; ms: number | null }, i: number) => {
+      const marker = node.val.querySelector(`[data-track-marker="${i}"]`);
+      if (!marker) return;
+      const { c, v, q } = now_[i];
+      if (spread) {
+        // (a dot: no turn; a car in the pit lane is faint at the line)
+        marker.setAttribute('transform', `translate(${spread[i].x.toFixed(2)} ${spread[i].y.toFixed(2)})`);
+        marker.setAttribute('opacity', v.state === 'In pits' ? '0.45' : '1');
+      } else marker.setAttribute('transform', `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${q.angle.toFixed(1)})`);
       marker.querySelector('title').textContent = `${c?.driverName || 'Driver'} · ${v.state} · ${Math.round(v.p * 100)}%`;
       const label = node.val.querySelector(`[data-track-status="${i}"]`);
       if (label) label.textContent = v.state === 'Estimated' || v.state === 'Replay' ? `${Math.round(v.p * 100)}%` : v.state;
