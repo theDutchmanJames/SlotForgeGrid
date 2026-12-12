@@ -14,6 +14,8 @@ const FORMAT = 'slotforge-digital-export',
   FILE_VERSION = 1;
 const fromTiming = (bundle: { format?: unknown }) => TIMING_FORMATS.includes(bundle.format as string);
 // the order rows are added in on import (what is used comes before what uses it)
+// (SlotForge Digital, phase 6) no 'rotationsetups': lane rotations are gone. A file that still holds them imports without them (a kind that is
+// not in this list is never read), and a race setup's old `rotation` link is no longer followed.
 const ORDER = [
   'resourcesystems',
   'raceclasses',
@@ -32,7 +34,6 @@ const ORDER = [
   'weathersystems',
   'bopsystems',
   'tokensystems',
-  'rotationsetups',
   'imagesets',
   'audiosets',
   'chartdesigns',
@@ -163,7 +164,6 @@ function refsOf(entity: string, row: any) {
     field('bopSystem', 'bopsystems');
     field('tokenSystem', 'tokensystems');
     field('weather', 'weathersystems');
-    field('rotation', 'rotationsetups');
     field('audioSet', 'audiosets');
   }
   if (entity === 'audiosets')

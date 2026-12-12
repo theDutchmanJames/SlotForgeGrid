@@ -1,5 +1,5 @@
 'use strict';
-// 2.5.0 Swap Seats: a heat race where every lane has its own car and the drivers move from car to car (renderer/heats/swapseats.js, schema.js heatCars,
+// 2.5.0 Swap Seats: a heat race where every car slot has its own car and the drivers move from car to car (phase 6: a "lane" here is a car slot) (renderer/heats/swapseats.js, schema.js heatCars,
 // renderer/landing.js Lane cars, renderer/race.js seated, renderer/engine/heats.js the lane and car of every heat row, report.js and database/results.js).
 const test = require('node:test'),
   assert = require('node:assert/strict');
@@ -7,7 +7,7 @@ const SS = require('../renderer/heats/swapseats.js');
 const E = require('../renderer/engine.js');
 const { code, has } = require('./source.cjs');
 
-test('the setting: heats only, the cars stay on their lane', () => {
+test('the setting: heats only, every car slot keeps its car', () => {
   assert.equal(SS.on({ sessionType: 'heats', heatCars: 'lanes' }), true);
   assert.equal(SS.on({ sessionType: 'heats', heatCars: 'driver' }), false);
   assert.equal(SS.on({ sessionType: 'heats' }), false, 'a heat race of before brings its own cars');
@@ -21,14 +21,14 @@ test('the setting: heats only, the cars stay on their lane', () => {
   assert.deepEqual(f.showIf, [{ sessionType: ['heats'] }]);
 });
 
-test('the cars of the lanes: one for each lane, gone cars dropped, a lane without a car and a car on two lanes stop the start', () => {
+test('the cars of the slots: one for each car slot, gone cars dropped, a slot without a car and a car in two slots stop the start', () => {
   assert.deepEqual(
     SS.laneIds(['a', 'gone', 'c'], 4, (id: string) => id !== 'gone'),
     ['a', '', 'c', '']
   );
   assert.deepEqual(SS.laneIds(null, 2), ['', '']);
-  assert.deepEqual(SS.problems(['a', '', 'c', '']), ['Lanes 2, 4 need a car (Swap Seats).']);
-  assert.deepEqual(SS.problems(['a', 'a']), ['A car is on two lanes. Every lane needs its own car.']);
+  assert.deepEqual(SS.problems(['a', '', 'c', '']), ['Car slots 2, 4 need a car (Swap Seats).']);
+  assert.deepEqual(SS.problems(['a', 'a']), ['A car is in two car slots. Every car slot needs its own car.']);
   assert.deepEqual(SS.problems(['a', 'b']), []);
 });
 
@@ -77,7 +77,7 @@ test('a heat keeps the lane and the car each driver drove, and the saved race te
     ]
   );
   assert.equal(SS.drivenText(session, 1), 'All 2 cars');
-  assert.equal(SS.drivenText(session, 2), '1 of 2 cars (lane 2)');
+  assert.equal(SS.drivenText(session, 2), '1 of 2 cars (car 2)');
   assert.equal(SS.drivenText({ heatResults: H.results }, 1), '', 'no lane cars, no words');
   assert.deepEqual(
     [...SS.carTimes(H.results)],

@@ -389,7 +389,6 @@ const MainBar = (() => {
       tyrewear: 'tyrewearsystems',
       weather: 'weathersystems',
       pushsave: 'pushsavesystems',
-      rotation: 'rotationsetups',
       bop: 'bopsystems',
       tokens: 'tokensystems',
       virtualrivals: 'virtualrivalsystems',

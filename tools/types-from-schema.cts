@@ -33,7 +33,6 @@ const NAMES = {
   audiosets: 'AudioSet',
   customwidgets: 'CustomWidget',
   imagesets: 'ImageSet',
-  rotationsetups: 'RotationSetup',
   championships: 'Championship',
   chartdesigns: 'ChartDesign',
   rowdesigns: 'RowDesign',

@@ -17,7 +17,6 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
    await api.add('safetycarsystems',{name:'Club Safety Car',target:15,points:2,pitPercent:50});
    await api.add('penaltysystems',{name:'Club penalties',ruleMode:'custom',rules:[{from:3,time:5,laps:0,pit:10},{from:5,time:10,laps:1,pit:20}]});
    await api.add('championships',Champ.blank());
-   await api.add('rotationsetups',Rot.blank(4,4,'Club rotation'));
    state.tab='settings';state.settingsSub='calculations';await render();
    ck(document.querySelectorAll('[data-prefix]').length===2,'Both independent policies');
    input('[data-prefix="pushSave"] [data-policy="Benchmark"]','average');input('[data-prefix="pushSave"] [data-policy="Window"]',5);input('[data-prefix="pushSave"] [data-policy="Minimum"]',2);
@@ -73,8 +72,7 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
   win.setContentSize(600,950);await run(`document.querySelector('[data-calc-section="pits"]').click();`);await wait(100);await run(`document.querySelector('[data-lab="service"]').scrollIntoView({block:'start'});`);await capture('service-600.png');
   await run(`for(const el of document.querySelectorAll('.calc-content input,.calc-content select')){const b=el.getBoundingClientRect();ck(b.width>70&&b.left>=0&&b.right<=innerWidth,'Expanded fields fit at 600px');}document.querySelector('[data-calc-section="results"]').click();`);await wait(100);
   await run(`document.querySelector('[data-entity="championships"] [data-edit-record]').click();`);await wait(350);
-  await run(`ck(!!document.getElementById('ch-back'),'Real championship editor');document.getElementById('ch-back').click();state.tab='settings';state.settingsSub='calculations';await render();document.querySelector('[data-entity="rotationsetups"] [data-edit-record]').click();`);await wait(250);
-  await run(`ck(!!document.getElementById('ro-back'),'Real rotation editor');document.getElementById('ro-back').click();state.tab='settings';await render();document.querySelector('[data-calc-section="effects"]').click();`);await wait(150);
+  await run(`ck(!!document.getElementById('ch-back'),'Real championship editor');document.getElementById('ch-back').click();state.tab='settings';await render();document.querySelector('[data-calc-section="effects"]').click();`);await wait(150);
   await run(`input('[name="bopWindow"]',8);input('[name="bopMinLaps"]',4);await document.querySelector('.calc-bop').onsubmit({preventDefault(){}});ck(Bop.settingsOf(await api.getSettings()).window===8,'Same BoP settings');
    state.settings.theme='light';applyTheme();document.querySelector('[data-calc-section="pace"]').click();`);await wait(150);
   win.setContentSize(420,950);await run(`document.querySelector('.calc-head').scrollIntoView({block:'start'});`);
@@ -96,6 +94,6 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
    ck(live.engine().cfg.pushsave.benchmark==='average'&&live.engine().cfg.tyrewear.pace.benchmark==='last','Interrupted race resumes original policies');
    ck(live.engine().cfg.tyrewear.pace.response.combine==='pushsave'&&live.engine().cfg.calculations.estimates.fuelMethod==='median','Recovery keeps saved response and estimates');
    live.leave();live.alive=false;state.race=null;ck(qaErrors.length===0,qaErrors.join(';'));`);
-  console.log('CALCULATIONS ELECTRON PASSED: save/reopen, numerical previews, slider limits, nine themes, shared fuel and BoP edits, championship/rotation links, 1200/600/420px, actual race preparation/freeze/resume');clearTimeout(timeout);app.quit();
+  console.log('CALCULATIONS ELECTRON PASSED: save/reopen, numerical previews, slider limits, nine themes, shared fuel and BoP edits, championship links, 1200/600/420px, actual race preparation/freeze/resume');clearTimeout(timeout);app.quit();
  }catch(e){console.error(e);await capture('calculations-failure.png');app.exit(1);}
 });});require('../../main');

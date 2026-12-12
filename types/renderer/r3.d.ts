@@ -28,7 +28,7 @@ declare namespace SF {
     carId?: string;
     rivalProfileId?: string;
     teamId?: string;
-    /** not here today (a rotation) */
+    /** not here today (a rotation setup of before phase 6; no longer set, a saved row may still have it) */
     absent?: boolean;
     /** (the rows are changed by the name of a field) */
     [field: string]: unknown;

@@ -137,48 +137,13 @@ test('F12: the driver defaults of a new class follow it to its saved id', () => 
   assert(has(code('renderer/multiclassui.js'), 'd.driverClasses.forEach(a => { if (a.classId === old) a.classId = c.id;'));
 });
 
-test('F13: a number of heats that is not a whole number in range is said', () => {
-  const ro = code('renderer/rotationui.js');
-  assert(has(ro, "if (gen.plan === 'manual' && !whole(gen.heats, Rot.LIMITS.maxHeats))"));
-  assert(has(ro, "if (gen.plan === 'perdriver' && !whole(gen.each, 50))"));
-  const whole = (v: string | number, hi: number) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= hi && String(v).trim() !== '';
-  assert.deepEqual(
-    ['-3', '0', '', 'abc', '2.5', '999', '4', 4].map(v => whole(v, 200)),
-    [false, false, false, false, false, false, true, true]
-  );
-});
-
 test('F14: Calculations: a form saved with its own button is the new place of Undo', () => {
   const c = code('renderer/calculationsui.js');
   assert(has(c, 'if (/^Saved/.test(msg)) snap.set(f, fieldsOf(f).map(el => [el, el.value]));'));
 });
 
-test('F15: the championship, rotation and audio editors say when a save failed', () => {
-  for (const f of ['renderer/championshipui.js', 'renderer/rotationui.js', 'renderer/audioedit.js'])
+test('F15: the championship and audio editors say when a save failed (phase 6: the rotation editor is gone)', () => {
+  for (const f of ['renderer/championshipui.js', 'renderer/audioedit.js'])
     assert(/catch \(x\) \{\s*(say|msg)\('Could not save: '/.test(code(f)), f);
 });
 
-test('F16: a second attach lets go of the drag of the first (its timer stops)', () => {
-  (global as Record<string, unknown>).RotDrag = undefined;
-  const src = fs.readFileSync(path.join(root, 'renderer/rotationdrag.js'), 'utf8');
-  const timers = new Set();
-  const ctx = vm.createContext({
-    setInterval: () => {
-      const id = Symbol('t');
-      timers.add(id);
-      return id;
-    },
-    clearInterval: (id: unknown) => timers.delete(id),
-    setTimeout,
-    Math
-  });
-  vm.runInContext(src + '\n;this.RotDrag = RotDrag;', ctx);
-  const box: Record<string, (e: object) => void> = {};
-  const chip = { dataset: { pp: '0', short: 'P1' }, closest: () => chip };
-  ctx.RotDrag.attach(box, { d: { heats: [] }, find: () => null });
-  box.onpointerdown({ target: chip, pointerId: 1, clientX: 0, clientY: 0, button: 0 });
-  box.onpointermove({ pointerId: 1, clientX: 40, clientY: 0 });
-  assert.equal(timers.size, 1, 'the drag scrolls near the edges');
-  ctx.RotDrag.attach(box, { d: { heats: [] }, find: () => null });
-  assert.equal(timers.size, 0, 'the editor drawn again: the old drag is gone');
-});

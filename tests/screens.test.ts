@@ -275,7 +275,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'virtualrival.js',
   'engine.js',
   'heats.js',
-  'rotation.js',
+  
   'championship.js',
   'champpoints.js',
   'season.js',
@@ -324,9 +324,9 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'adjustui.js',
   'dirfolder.js',
   'penaltyui.js',
-  'rotationwords.js',
+  
   'championshipwords.js',
-  'rotationdrag.js',
+  
   'padui.js',
   'livegrid.js',
   'homegrid.js',
@@ -353,7 +353,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'tyreui.js',
   'pushsaveui.js',
   'virtualrivalui.js',
-  'rotationui.js',
+  
   'championshipui.js',
   'audiostudio.js',
   'audioedit.js',
@@ -6160,15 +6160,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         box().includes('There are 4 heats') &&
         box().includes('The driver with the most points over the heats wins.')
     );
-    run("state.refs.rotationsetups = [{ id: 'rot1', name: 'Club night' }]");
-    g('f-rotation').value = 'rot1';
-    typed('f-name', 'w');
-    say(
-      '...a heat race with a rotation setup names the rotation in the sentence (the name comes from the rotation setups)',
-      box().includes('The heats follow the rotation setup <b>Club night</b>.')
-    );
-    g('f-rotation').value = '';
-    run('state.refs.rotationsetups = []');
+    say('...(phase 6) a heat race has no rotation setup to choose any more', !box().includes('rotation') && run("state.schema.racesetups.fields.some(f => f.key === 'rotation')") === false);
     g('f-track').value = '';
     typed('f-name', 'x');
     say('...and a setup with no track is not ready any more', box().includes('Choose a track') && !box().includes('Ready to race'));
@@ -6494,8 +6486,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 107
-    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo)
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 104
+    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6790,7 +6782,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 107 &&
+        sch.fields.length === 104 && // (phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -12009,13 +12001,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         has(shown('endurance', { enduranceBy: 'laps' }), 'laps') &&
         !shown('endurance', { enduranceBy: 'laps' }).includes('duration') &&
         ['time', 'laps'].every((b) =>
-          ['heatPlan', 'heats', 'countBy', 'finals', 'breakSeconds', 'rotation', 'teamDriver'].every(
+          ['heatPlan', 'heats', 'countBy', 'finals', 'breakSeconds', 'teamDriver'].every(
             k => !shown('endurance', { enduranceBy: b }).includes(k)
           )
         )
     );
     say(
-      '...a heat-based Endurance Race asks the heat settings (the plan, the heats, how they add up, the finals, the break, the rotation, the driver of the team) and the length of a heat',
+      '...a heat-based Endurance Race asks the heat settings (the plan, the heats, how they add up, the finals, the break, the driver of the team) and the length of a heat',
       has(
         shown('endurance', { enduranceBy: 'heats' }),
         'heatBy',
@@ -12024,7 +12016,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         'countBy',
         'finals',
         'breakSeconds',
-        'rotation',
         'teamDriver'
       ) &&
         has(shown('endurance', { enduranceBy: 'heats', heatBy: 'laps' }), 'laps') &&
@@ -12153,9 +12144,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       const hs = (plan: string, extra?: Record<string, string>) => shown('heats', { heatPlan: plan, ...extra }),
         has = (list: string[], ...keys: string[]) => keys.every(k => list.includes(k));
       say(
-        '0.93.0: the heat plans are I choose, same number of heats, round robin and lane rotation',
+        '0.93.0: the heat plans are I choose, same number of heats and round robin (phase 6: lane rotation is gone)',
         run("state.schema.racesetups.fields.find(f=>f.key==='heatPlan').options.map(o=>o[0]).join()") ===
-          'manual,perdriver,roundrobin,rotation'
+          'manual,perdriver,roundrobin'
       );
       say(
         '...\"I choose\" asks how many heats and who races together; not the heats for every driver, nor the same number for everyone',
@@ -12171,14 +12162,6 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           !has(hs('roundrobin'), 'heats') &&
           !has(hs('roundrobin'), 'heatsEach') &&
           !has(hs('roundrobin'), 'heatSeeding')
-      );
-      say(
-        '...lane rotation asks nothing more (the plan follows from the track)',
-        !has(hs('rotation'), 'heats') &&
-          !has(hs('rotation'), 'heatsEach') &&
-          !has(hs('rotation'), 'heatEven') &&
-          !has(hs('rotation'), 'heatSeeding') &&
-          has(hs('rotation'), 'heatBy', 'heatPlan', 'resultBy')
       );
       say(
         '...none of them shows for a race that is not a heat race',
@@ -12261,7 +12244,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ['breakSeconds', 'breakAuto'].every(
           k =>
             hs({}).includes(k) &&
-            hs({ resultBy: 'points', heatPlan: 'rotation' }).includes(k) &&
+            hs({ resultBy: 'points', heatPlan: 'roundrobin' }).includes(k) &&
             !shown('race').includes(k) &&
             !shown('practice').includes(k) &&
             !shown('tokens').includes(k)
@@ -17645,10 +17628,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     let h = E('view').innerHTML;
     say(
-      'a heat race shows its plan on the Home tab: the number of heats, how long they are, a table of the heats by lane',
+      'a heat race shows its plan on the Home tab: the number of heats, how long they are, a table of the heats by car',
       h.includes('<h4>Heat plan</h4>') &&
         h.includes('2 heats, each 6 laps.') &&
-        h.includes('<th>Lane 1</th><th>Lane 2</th>') &&
+        h.includes('<th>Car 1</th><th>Car 2</th>') &&
         (h.match(/<tr><td>[12]<\/td>/g) || []).length >= 2
     );
     say(
@@ -17658,10 +17641,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         h.includes('do not race the same number of heats')
     );
     say(
-      '...a closed box says how often every driver races and in which lane, and there is a Shuffle again button',
+      '...a closed box says how often every driver races and with which car, and there is a Shuffle again button',
       h.includes('<details class="hplanes">') &&
         !/<details class="hplanes" open/.test(h) &&
-        h.includes('How often every driver races, and in which lane') &&
+        h.includes('How often every driver races, and with which car') &&
         h.includes('id="reshuffle"')
     );
     const seed1 = run<number>('state.settings.heatSeeds.hs1');
@@ -17779,20 +17762,17 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     };
     let h = await home({ heatPlan: 'perdriver', heatsEach: 3 }, 7);
     say(
-      'the plan "same number of heats": 7 drivers on 4 lanes with 3 heats each is 6 heats, everybody races 3, the lanes are even, no warning',
+      'the plan "same number of heats": 7 drivers, 4 cars in a heat, 3 heats each is 6 heats, everybody races 3, the cars are even, no warning',
       h.includes('6 heats, each 6 laps.') &&
         h.includes('Every driver races 3 heats.') &&
-        h.includes('The lanes are shared evenly.') &&
+        h.includes('The cars are shared evenly.') &&
         !h.includes('hpwarn')
     );
-    h = await home({ heatPlan: 'rotation' }, 7);
+    // (phase 6) "Every lane once" is gone: an old setup with it still opens, planned as "Same for every driver" (3 heats each), and Home says so
+    h = await home({ heatPlan: 'rotation' as SF.RaceSetup['heatPlan'] }, 7);
     say(
-      'lane rotation: 7 heats, everybody 4 heats, in every lane once, said in the preview, and the lane table shows 1 for everybody',
-      h.includes('7 heats, each 6 laps.') &&
-        h.includes('Every driver races 4 heats.') &&
-        h.includes('Every driver races once in every lane.') &&
-        !h.includes('hpwarn') &&
-        (h.match(/<td class="num">1<\/td>/g) || []).length >= 28
+      'an old setup with the plan "Every lane once": planned as the same number of heats for every driver, and a note says lane rotations are gone',
+      h.includes('6 heats, each 6 laps.') && h.includes('Every driver races 3 heats.') && h.includes('lane rotations are gone')
     );
     h = await home({ heatPlan: 'roundrobin' }, 7);
     say(
@@ -17882,9 +17862,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'a qualifying in which none of these drivers took part: a line says so, and they are shuffled',
       h.includes('None of these drivers took part in the latest qualifying, so they are shuffled.')
     );
-    h = await home({ heatPlan: 'rotation', heatSeeding: 'speed' }, 8);
+    h = await home({ heatPlan: 'roundrobin', heatSeeding: 'speed' }, 8);
     say(
-      'round robin and lane rotation do not use the seeding: no line about it',
+      'round robin does not use the seeding: no line about it',
       !h.includes('Seeded by') && !h.includes('no qualifying on this track') && !h.includes('None of these drivers')
     );
     h = await home({ heatPlan: 'manual' }, 8);
@@ -18001,10 +17981,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say('a result by laps has no bonus, so it is not in the line (the setting is ignored)', !h.includes('bonus'));
     h = await home({ finals: 'ab', finalMode: 'added', finalLaps: 12 });
     say(
-      '0.96.0: Home tells about the finals: who is in them, that the best-placed driver chooses a lane, how the finals count and how long a final is',
+      '0.96.0: Home tells about the finals: who is in them, that the best-placed driver takes Car 1, how the finals count and how long a final is',
       h.includes('Then a final A with the best') &&
         h.includes('after a final B with the next') &&
-        h.includes('the best-placed driver chooses a lane first') &&
+        h.includes('the best-placed driver takes Car 1') &&
         h.includes('What a driver scores in a final is added to the heat result.') &&
         h.includes('A final is 12 laps long.')
     );

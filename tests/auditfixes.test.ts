@@ -143,7 +143,7 @@ test('hardware: power off at the finish and in a pause; locks, debounce', () => 
   );
 });
 
-test('Home and Race Setup: hidden values not used, lane cars kept, wording, plan lanes, two teams, a deleted rotation, used by, a stale check', () => {
+test('Home and Race Setup: hidden values not used, lane cars kept, wording, plan lanes, two teams, an old rotation, used by, a stale check', () => {
   const SS = require('../renderer/heats/swapseats.js');
   assert.equal(SS.on({ sessionType: 'heats', heatCars: 'lanes' }), true);
   assert.equal(
@@ -151,7 +151,7 @@ test('Home and Race Setup: hidden values not used, lane cars kept, wording, plan
     false,
     'an Endurance Race of heats is no Swap Seats race'
   );
-  assert.deepEqual(SS.problems(['a', '', '', 'd'], new Set([0, 3])), [], 'lanes no heat uses need no car');
+  assert.deepEqual(SS.problems(['a', '', '', 'd'], new Set([0, 3])), [], 'car slots no heat uses need no car');
   assert.equal(SS.problems(['a', '', '', ''], new Set([0, 3])).length, 1);
   const So = require('../renderer/engine/solo.js');
   assert.equal(So.withoutSystems({ sessionType: 'tokens', fuelRules: 'f' }).fuelRules, '');
@@ -161,7 +161,7 @@ test('Home and Race Setup: hidden values not used, lane cars kept, wording, plan
   const L = code('renderer/landing.js');
   assert(has(L, 'next = SwapSeats.laneIds(nowCars, lanes);'), 'lane cars from the settings as they are now');
   assert(has(L, 'a driver in two teams is allowed'), 'a shared team driver is handled by the swaps, not refused');
-  assert(has(L, 'The rotation setup of this race setup was deleted'));
+  assert(has(L, 'lane rotations are gone: the heats are planned from its own heat settings'), 'phase 6: an old rotation setup is planned from the setup');
   assert(has(L, "kind: heats ? (byTeam ? 'teams' : seats ? 'seats' : 'heats') : solo ? 'solo' : '',"));
   const RC = require('../renderer/racecheck.js');
   const titles = (o: unknown) => RC.build(o).sections.find((x: { key: string }) => x.key === 'race').items.map((x: { title: string }) => x.title);

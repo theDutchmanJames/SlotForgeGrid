@@ -52,20 +52,17 @@ const P = people(3);
   {
     hf.record(fake([{ p: 0, laps: 5 }, { p: 1, laps: 4 }, { p: 2, laps: 3 }])); hf.record(fake([{ p: 0, laps: 5 }, { p: 1, laps: 4 }, { p: 2, laps: 3 }]));
     const l2 = H.listOf(hf, P, {}), f = l2[l2.length - 1];
-    ok('once the heats are raced the final lists its drivers, best first, without lanes until they have chosen', f.final === 'A' && f.state === 'next' && f.drivers.length === 3 && f.drivers.every((d: SF.HeatPlace) => d.lane === null) && f.drivers[0].name === 'Alex');
-    hf.pick(2); hf.pick(0);
-    const f2 = H.listOf(hf, P, {}).pop();
-    ok('...after the choices the drivers are in lane order, with their lanes (the last driver gets the last lane)', f2.drivers.map((d: HeatListDriver) => d.name + d.lane).join() === 'Sam0,Kim1,Alex2');
+    ok('once the heats are raced the final lists its drivers, best first, on car slots 0, 1, 2 (phase 6: no lanes to choose)', f.final === 'A' && f.state === 'next' && f.drivers.map((d: HeatListDriver) => d.name + d.lane).join() === 'Alex0,Sam1,Kim2');
     ok('a label is only for a heat, never for a final', H.listOf(hf, P, { labels: ['x', 'y', 'z'] }).pop().label === '');
   }
 }
 
 // ---- the text of a line-up ----
 { const l = H.listOf(make(), P, {});
-  ok('the line-up names every driver with the lane', H.lineupText(l[0]) === 'Alex in lane 1, Sam in lane 2 and Kim in lane 3');
-  ok('two drivers are joined with "and", one driver stands alone', H.lineupText({ drivers: [{ lane: 0, name: 'A' }, { lane: 1, name: 'B' }] }) === 'A in lane 1 and B in lane 2' && H.lineupText({ drivers: [{ lane: 3, name: 'A' }] }) === 'A in lane 4');
+  ok('the line-up names every driver with the car', H.lineupText(l[0]) === 'Alex in car 1, Sam in car 2 and Kim in car 3');
+  ok('two drivers are joined with "and", one driver stands alone', H.lineupText({ drivers: [{ lane: 0, name: 'A' }, { lane: 1, name: 'B' }] }) === 'A in car 1 and B in car 2' && H.lineupText({ drivers: [{ lane: 3, name: 'A' }] }) === 'A in car 4');
   ok('a driver without a lane is named alone, nobody gives an empty text', H.lineupText({ drivers: [{ lane: null, name: 'A' }, { lane: -1, name: 'B' }] }) === 'A and B' && H.lineupText({ drivers: [] }) === '' && H.lineupText(null) === '' && H.lineupText({}) === '');
-  ok('the way a driver is named can be chosen', H.lineupText(l[0], (d: HeatListDriver) => d.name.toUpperCase()) === 'ALEX in lane 1, SAM in lane 2 and KIM in lane 3');
+  ok('the way a driver is named can be chosen', H.lineupText(l[0], (d: HeatListDriver) => d.name.toUpperCase()) === 'ALEX in car 1, SAM in car 2 and KIM in car 3');
   ok('andList: none, one, two, three', H.andList([]) === '' && H.andList(['a']) === 'a' && H.andList(['a', 'b']) === 'a and b' && H.andList(['a', 'b', 'c']) === 'a, b and c');
 }
 

@@ -39,8 +39,7 @@ const TR_GROUPS: [string, string[]][] = [
       'raceclasses',
       'multiclasssystems',
       'virtualrivalsystems',
-      'resourcesystems',
-      'rotationsetups'
+      'resourcesystems'
     ]
   ],
   ['Championships', ['championships']],
@@ -69,7 +68,6 @@ const ORDER_DEPS = [
   'multiclasssystems',
   'virtualrivalsystems',
   'weathersystems',
-  'rotationsetups',
   'customwidgets',
   'racesetups',
   'championships',

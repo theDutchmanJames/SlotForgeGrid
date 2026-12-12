@@ -42,10 +42,9 @@ declare namespace SF {
     label: string;
     state: string;
   }
-  /** what the words of a Database form are told beside its values (database.ts openForm sayDraw): the chosen track, the rotation's name, the distance in words */
+  /** what the words of a Database form are told beside its values (database.ts openForm sayDraw): the chosen track, the distance in words */
   interface DbFormContext {
     track?: Track | null;
-    rotation?: string;
     dist?: (n: number) => string;
   }
   /** an input as a handler of a form reads it (database.ts onInput, widgetstudio.ts): its data- attributes are read by name, where the handler
@@ -562,31 +561,6 @@ declare namespace SF {
     /** (2026-12) the look the preview is shown in: a widget theme and its effects, for the preview only (the Layout Editor sets them for a placed widget) */
     look?: { theme?: string; trail?: boolean; wash?: boolean; outline?: boolean; glow?: boolean; slant?: string };
     overrides?: Record<string, string>;
-  }
-}
-// Rotation setups (rotation.ts)
-declare namespace SF {
-  /** a group of participants of a rotation, by number */
-  interface RotationGroup {
-    name: string;
-    members: number[];
-  }
-  /** a place of a rotation, by heat and lane (rotation.ts swap: one end of a drag or a pick) */
-  interface RotationSpot {
-    heat: number;
-    lane: number;
-  }
-  /** a rotation setup in its proper form (rotation.ts clean): every change of rotation.ts gives a new one */
-  interface RotationRec {
-    name: string;
-    note: string;
-    participants: number;
-    lanes: number;
-    names: string[];
-    groups: RotationGroup[];
-    heats: RotationHeat[];
-    participantsAre?: string;
-    trackId?: string;
   }
 }
 // The race shared with other windows (liveshare.ts, liveview.ts)

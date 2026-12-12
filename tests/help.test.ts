@@ -41,8 +41,7 @@ const src =
     'renderer/bopui.js',
     'renderer/weatherui.js',
     'renderer/review.js',
-    'renderer/widgets.js',
-    'renderer/rotationui.js'
+    'renderer/widgets.js'
   ]
     .map(read)
     .join('\n') +
@@ -150,32 +149,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         'up to 10 MB'
       )
     );
-    say(
-      '1.6.0: the help has a folder about rotation setups, right after the heat plan, and says what it does: the editor, groups, locking, the shuffles, the plans, the choice in the race setup, the tick on Home, the lanes and the names',
-      folders.findIndex((x: HelpTestFolder) => x.id === 'rotation') === folders.findIndex((x: HelpTestFolder) => x.id === 'heatplan') + 1 &&
-        [
-          'Rotation Setups',
-          'participants',
-          'lanes',
-          'swap',
-          'Groups',
-          'Lock',
-          'Shuffle the heat order',
-          'Shuffle the lanes',
-          'Even out the lanes',
-          'Start from a plan',
-          'Ctrl+Z',
-          'Rotation setup',
-          'Not here today',
-          'as many lanes as the rotation uses',
-          'Pick the drivers by name',
-          'Finals'
-        ].every(w => f('rotation').includes(w))
-    );
-    say(
-      '...the other folders point to it: Race Setup lists the tab, and Heat races says the settings that plan the heats are not used with a rotation',
-      f('setups').includes('Rotation Setups') && f('heatraces').includes('Rotation setup') && f('heatraces').includes('not used')
-    );
   }
   say(
     'every folder is short enough to read at a glance (under 1,400 characters of text)',
@@ -230,7 +203,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     'Help',
     'oXigen Digital',
     'Race Setups',
-    'Rotation Setups',
     'Fuel Systems',
     'Penalty Systems',
     'Time Tokens',
@@ -250,7 +222,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       has([
         'Timing Hardware',
         'Race Setups',
-        'Rotation Setups',
         'Fuel Systems',
         'Penalty Systems',
         'Time Tokens',
@@ -294,13 +265,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     'Share on my network',
     'End time now',
     'Undo',
-    'Clear',
-    'Shuffle the heat order',
-    'Shuffle the lanes',
-    'Even out the lanes',
-    'Start from a plan',
-    'Not here today',
-    'Pick the drivers by name'
+    'Clear'
   ];
   say(
     'the text names these buttons, and each exists on a screen',
@@ -425,12 +390,11 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     const f = (k: string) => schema.racesetups.fields.find((x: HelpTestSchemaField) => x.key === k),
       plans = f('heatPlan').options.map((o: string[]) => o[0]);
     say(
-      'the four ways to plan heats the Help names are the real choices, with the settings it names (same number of heats, lane rotation, seeding)',
-      plans.join() === 'manual,perdriver,roundrobin,rotation' &&
+      'the three ways to plan heats the Help names are the real choices, with the settings it names (same number of heats, seeding; phase 6: no lane rotation)',
+      plans.join() === 'manual,perdriver,roundrobin' &&
         [
           'every driver races the same number of heats',
           'round robin',
-          'lane rotation',
           'Give everyone the same number of heats',
           'Who races together',
           'latest qualifying',
@@ -488,8 +452,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         'Finals after the heats',
         'What the finals decide',
         'added to the heat result',
-        'Pick the rest at random',
-        'Clear choices',
+        'the best-placed driver Car 1',
         'next final',
         'final finished',
         '{final}'
@@ -498,8 +461,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         f('finalMode').label === 'What the finals decide' &&
         f('finalLaps').label.startsWith('Laps in a final') &&
         f('finalDuration').label.startsWith('Duration of a final') &&
-        read('renderer/race.js').includes('Pick the rest at random') &&
-        read('renderer/race.js').includes('Clear choices') &&
+        !read('renderer/race.js').includes('Pick the rest at random') &&
         !!require('../renderer/announcer.js').CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'nextfinal') &&
         !!require('../renderer/announcer.js').CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'finalend')
     );
@@ -728,8 +690,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body),
     schemaText = JSON.stringify(schema.racesetups.fields);
   say(
-    'the help has a Teams folder, right after the rotation setups, and tells: the Teams page and the order, a driver in more than one team, the lane on Home, the two widgets, {team}, teams as the participants, the three ways to choose a driver, and the result',
-    folders.findIndex((x: HelpTestFolder) => x.id === 'teams') === folders.findIndex((x: HelpTestFolder) => x.id === 'rotation') + 1 &&
+    'the help has a Teams folder, right after the heat plan, and tells: the Teams page and the order, a driver in more than one team, the lane on Home, the two widgets, {team}, teams as the participants, the three ways to choose a driver, and the result',
+    folders.findIndex((x: HelpTestFolder) => x.id === 'teams') === folders.findIndex((x: HelpTestFolder) => x.id === 'heatplan') + 1 &&
       [
         'Teams page',
         'in the order they take their turn',
@@ -747,18 +709,14 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       ].every(t => f('teams').includes(t))
   );
   say(
-    '...the settings it names are the real ones (the race setup form and the rotation editor)',
+    '...the settings it names are the real ones (the race setup form)',
     f('teams').includes('The heats are raced by') &&
       schemaText.includes('The heats are raced by') &&
-      f('teams').includes('The participants are') &&
-      src.includes('The participants are') &&
       schemaText.includes('Which driver of a team drives a heat')
   );
   say(
-    '...the Database help lists Teams, the rotation help says the participants can be teams, and the audio help names {team}',
-    /Teams<\/b>: drivers who race together|Teams: drivers who race together/.test(f('database')) &&
-      /teams when you set The participants are to Teams/.test(f('rotation')) &&
-      helpHas('{team}')
+    '...the Database help lists Teams, and the audio help names {team}',
+    /Teams<\/b>: drivers who race together|Teams: drivers who race together/.test(f('database')) && helpHas('{team}')
   );
   say(
     '...and every folder is still short enough',
@@ -1033,48 +991,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
 // ---- 1.14.0 ----
 {
   const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body);
-  say(
-    'the rotation help names the Size, naming a picked participant, the "⋯" menu of a heat, the Tools menu and the buttons that come with a warning',
-    ['Size', 'give it a name', '⋯', 'Tools menu', 'four plans', 'adds a heat for participants who race none'].every(w =>
-      f('rotation').includes(w)
-    )
-  );
-  say(
-    '...and the names it uses are on the editor page (Tools, the plan buttons, "Add a heat")',
-    (() => {
-      const ui = read('renderer/rotationui.js');
-      return (
-        ui.includes(' Tools</summary>') &&
-        ui.includes('Start from a plan') &&
-        ui.includes('Add a heat for them') &&
-        ui.includes("title: 'Size'")
-      );
-    })()
-  );
-  say(
-    '1.16.0: the rotation help says that you can drag (a participant onto a place, a place onto another place, a place back onto the participants, a heat by its grip), that a participant has a colour, and that clicking works too',
-    [
-      'drag a participant onto a place',
-      'or click a participant and then a place',
-      'Drag a place onto another',
-      'drag a place back onto the participants to empty it',
-      'a heat by its grip',
-      'Each participant has a colour'
-    ].every(w => f('rotation').includes(w))
-  );
-  say(
-    '...and the editor really has what it names: a grip on every heat, chips and places that carry a colour, and a drag file in the page',
-    (() => {
-      const ui = read('renderer/rotationui.js');
-      return (
-        ui.includes('class="ro-grip"') &&
-        ui.includes('data-hh=') &&
-        ui.includes('Rot.colorOf') &&
-        read('renderer/index.html').includes('rotationdrag.js') &&
-        read('renderer/rotationdrag.js').includes('onpointerdown')
-      );
-    })()
-  );
   say(
     '1.16.1: the audio help names the Voice report and says that the Natural voices of Narrator (Andrew HD) are not offered to other apps, and the editor has that button',
     helpHas('Voice report', 'voices available to the app', 'troubleshooting') && read('renderer/audioedit.js').includes('id="au-vreport"')
@@ -1403,28 +1319,17 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
 // ---- 1.45.0: the Race Setup sub-tabs as coloured buttons, and adding and taking out participants ----
 {
   const g = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body),
-    editor = read('renderer/editor.js'),
-    ui = read('renderer/rotationui.js');
+    editor = read('renderer/editor.js');
   say(
     'Race Setup help explains the side list of reusable systems (2.4.0)',
     g('setups').includes('race systems in the side list hold reusable rules') &&
       g('setups').includes('Race Setups bring together') &&
-      g('setups').includes('the Events: Rotation Setups and Championships') &&
+      g('setups').includes('the Events: Championships') &&
       editor.includes('aria-orientation="vertical"')
   );
   say(
-    '1.45.0: the Rotation setups help says the Size goes up to 64, that Add a participant adds one and that the × takes one out; the buttons are real',
-    ['up to 64 participants', 'Add a participant adds one', 'the × in the list of names takes one out'].every(w =>
-      g('rotation').includes(w)
-    ) &&
-      ui.includes('data-addp') &&
-      ui.includes('data-delp') &&
-      ui.includes('Add a ${w}</button>') &&
-      g('rotation').includes('Each participant has a colour')
-  );
-  say(
-    '...and both folders are still short',
-    ['setups', 'rotation'].every(id => g(id).length < 1400)
+    '...and the folder is still short',
+    g('setups').length < 1400
   );
 }
 {

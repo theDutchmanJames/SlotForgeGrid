@@ -76,7 +76,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     'tracks',
     'racesetups',
     'sessions',
-    'rotationsetups',
     'teams',
     'layouts',
     'audiosets',
@@ -148,7 +147,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       })
       .catch(() => {});
   if (api.homeSessions) referenceGroups.splice(entities.indexOf('sessions'), 0, { items: [], revision: null });
-  const [allDrivers, cars, tracks, setups, sessions, rotations, teams, layouts, audiosets, imagesets, champRaw] = referenceGroups.map(
+  const [allDrivers, cars, tracks, setups, sessions, teams, layouts, audiosets, imagesets, champRaw] = referenceGroups.map(
     (g: SF.HomeReferenceGroup) => g.items
   );
   const referenceRevision = (entity: (typeof entities)[number]) => referenceGroups[entities.indexOf(entity)]?.revision;
@@ -232,20 +231,17 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ), // (2.4.0 review: a driver who was retired since is taken off the lane)
     carId: VirtualRival.isDriver(r, allDrivers) ? '' : known(cars, r.carId),
     rivalProfileId: typeof r.rivalProfileId === 'string' ? r.rivalProfileId : '',
-    ...(known(teams, r.teamId) ? { teamId: r.teamId } : {}),
-    ...(r.absent === true ? { absent: true } : {})
-  }));
-  // a rotation setup (1.6.0) says how many participants there are: the rows follow it (rows that are too many stay, so that you choose which one goes)
-  const rotRec = heats && setup.rotation ? rotations.find((x: SF.RotationSetup) => x.id === setup.rotation) : null,
-    rot = rotRec ? Rot.clean(rotRec) : null;
-  // 1.8.0: the participants of a heat race can be teams (a team and a car; the drivers of the team take turns in the heats). The rotation says so, or the race setup when there is no rotation.
-  const byTeam = heats && (rot ? Rot.isTeams(rot) : setup.participants === 'teams');
+    ...(known(teams, r.teamId) ? { teamId: r.teamId } : {})
+  })); // (phase 6: a row is never "not here today" any more: that was for a rotation setup, which is gone)
+  // (SlotForge Digital, phase 6) a race setup saved with a rotation setup (setup.rotation, from before lane rotations were removed) still opens
+  // and runs: its heats are planned from its own heat settings, the nearest plan that is left, and Home says so (rotGone below)
+  // 1.8.0: the participants of a heat race can be teams (a team and a car; the drivers of the team take turns in the heats)
+  const byTeam = heats && setup.participants === 'teams';
   const withTeam = byTeam || enduSingle; // (the team is the participant: it has to be chosen)
-  // 2.5.0 Swap Seats: every lane has its own car, chosen here (the setting laneCars, by race setup); the participants have no car of their own
+  // 2.5.0 Swap Seats: every car slot has its own car, chosen here (the setting laneCars, by race setup); the participants have no car of their own
   const seats = heats && typeof SwapSeats !== 'undefined' && SwapSeats.on(setup);
-  // 2.5.2 Solo: one driver and one car, on any lane; the lane it starts on is kept by race setup (the setting soloLane)
-  const solo = typeof Solo !== 'undefined' && Solo.on(setup),
-    soloStart = solo ? Solo.laneOf((saved.soloLane || {})[setupId], lanes) : 0;
+  // 2.5.2 Solo; phase 6: single-car practice, one driver and one car on car slot 0 (Car 1)
+  const solo = typeof Solo !== 'undefined' && Solo.on(setup);
   const laneCarIds = seats
     ? SwapSeats.laneIds((saved.laneCars || {})[setupId], lanes, (id: string) => cars.some((c: SF.Slotcar) => c.id === id))
     : [];
@@ -258,7 +254,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const teamOf = (id?: string) => teams.find((t: SF.Team) => t.id === id) || null,
     membersOf = (t: SF.Team | null) =>
       (t && Array.isArray(t.drivers) ? t.drivers : []).map((id: string) => drivers.find((d: SF.Driver) => d.id === id)).filter(Boolean);
-  const wanted = rot ? rot.participants : heats || shoot ? Math.max(rows.length, 2) : solo ? 1 : lanes;
+  const wanted = heats || shoot ? Math.max(rows.length, 2) : solo ? 1 : lanes;
   while (rows.length < wanted) rows.push({ driverId: '', carId: '' });
   rows = rows.slice(0, heats || shoot ? rows.length : solo ? 1 : lanes);
 
@@ -286,11 +282,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     }
   }
   const winRow = qual ? rows.findIndex((r: SF.HomeLaneRow) => r.driverId === qual.driverId) : -1;
-
-  // a rotation: who is not here today, and what stops it from being raced here (the number of participants, the lanes of the track)
-  const absent = rot ? rows.map((r: SF.HomeLaneRow, i: number) => (r.absent ? i : -1)).filter((i: number) => i >= 0) : [],
-    here = rot ? rows.filter((r: SF.HomeLaneRow) => !r.absent) : rows;
-  const rotProblems = rot ? Rot.problems(rot, { rows: rows.length, trackLanes: lanes, here: here.length }) : [];
 
   const mc =
     !tokens && !solo && setup?.multiClass // (follow-up audit: Solo races no system, a multi-class value left on its setup included)
@@ -364,7 +355,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       linked = rivalProfiles.find((p: SF.VirtualRivalSystem) => p.id === driver?.virtualRivalSystem);
     return sel2(
       'racesetups',
-      `<select data-k="rivalProfileId" aria-label="Rival Setup for row ${i + 1}"${away(r) ? ' disabled' : ''}><option value="">${linked ? 'Driver default · ' + esc(linked.name) : 'Choose a Rival Setup'}</option>${rivalProfiles.map((p: SF.VirtualRivalSystem) => `<option value="${esc(p.id)}"${r.rivalProfileId === p.id ? ' selected' : ''}>${esc(p.name)}${p.trackId !== track?.id ? ' · different track' : ''}</option>`).join('')}</select>`
+      `<select data-k="rivalProfileId" aria-label="Rival Setup for row ${i + 1}"><option value="">${linked ? 'Driver default · ' + esc(linked.name) : 'Choose a Rival Setup'}</option>${rivalProfiles.map((p: SF.VirtualRivalSystem) => `<option value="${esc(p.id)}"${r.rivalProfileId === p.id ? ' selected' : ''}>${esc(p.name)}${p.trackId !== track?.id ? ' · different track' : ''}</option>`).join('')}</select>`
     );
   };
   // what is still missing before the race can start
@@ -395,10 +386,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     const swapProblem = Distance.swapProblem(setup, track, lanes);
     if (swapProblem && !/no length/.test(distProblem)) issues.push(swapProblem); // (1.35.1: so do driver swaps counted in distance)
     const label = (i: number) => (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') + (i + 1) : 'Car ' + (i + 1));
-    rotProblems.forEach(t => issues.push(t));
     if (byTeam)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
-        if (rot && r.absent) return;
         if (!r.teamId || (!seats && !r.carId)) rowMsg(i, label(i) + (seats ? ' needs a team.' : ' needs a team and a car.'));
         else if (!membersOf(teamOf(r.teamId)).length)
           issues.push(`The team ${titleOf('teams', teamOf(r.teamId))} has no drivers. Add them in Database > Teams.`);
@@ -419,7 +408,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       if (st.length !== new Set(st).size) issues.push('A driver starts for two teams. Choose another starting driver.');
     } else if (!tokens)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
-        if (rot && r.absent) return;
         if (isRival(r)) {
           if (!rivalFor(r))
             rowMsg(
@@ -433,9 +421,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     });
     if (!allowRival && rows.some(isRival))
       issues.push('Virtual drivers are available in individual races, not team or Time Token sessions.');
-    if (allowRival && !here.some((r: SF.HomeLaneRow) => r.driverId && !isRival(r))) issues.push('Choose at least one human driver.');
+    if (allowRival && !rows.some((r: SF.HomeLaneRow) => r.driverId && !isRival(r))) issues.push('Choose at least one human driver.');
     const dup = (key: string) => {
-      const ids = here.map((r: SF.HomeLaneRow) => r[key]).filter(Boolean);
+      const ids = rows.map((r: SF.HomeLaneRow) => r[key]).filter(Boolean);
       return ids.length !== new Set(ids).size;
     };
     if (withTeam) {
@@ -456,44 +444,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
 
   // a heat-based race: the plan of the heats, made before the race so that it can be looked at (and shuffled again). The seed makes the shuffle repeatable: the plan shown here is the plan that is raced.
   let heatPlan = null;
-  if (heats && track && lanes && rot && !rotProblems.length) {
-    // a rotation: the heats are the ones you drew; the participants who are not here are left out
-    const sf = Rot.scheduleFor(rot, absent),
-      count = sf.keep.length,
-      total = rot.heats.filter((h: { places: SF.HeatSlot[] }) => h.places.length).length;
-    const key = Heats.planKey({ count, lanes, setup, seed: 0, ranks: null, extra: Rot.signature(rot, absent) }),
-      edit = (saved.heatEdits || {})[setupId];
-    const edited = !!(edit && edit.key === key && Heats.fits(edit.schedule, count, lanes)); // a plan you changed by hand is kept as long as the rotation and who is here stay the same
-    const schedule = edited ? edit.schedule : sf.schedule,
-      notes = [`Rotation setup "${rot.name}": ${Rot.describe(rot)}.`];
-    const left = total - sf.schedule.length,
-      lone = sf.schedule.map((h, i) => (h.length === 1 ? i + 1 : 0)).filter(Boolean);
-    if (left > 0)
-      notes.push(
-        `${left === 1 ? 'One heat is' : left + ' heats are'} left out, because nobody who is here races in ${left === 1 ? 'it' : 'them'}.`
-      );
-    if (lone.length)
-      notes.push(
-        `${lone.length === 1 ? 'Heat ' : 'Heats '}${lone.join(', ')} ${lone.length === 1 ? 'has' : 'have'} one car only, because the others are not here.`
-      );
-    if (edited) notes.push('You changed this plan by hand. "Reset my changes" brings back the rotation.');
-    const names = sf.keep.map(p => {
-      const d = byTeam ? teamOf(rows[p].teamId) : drivers.find((x: SF.Driver) => x.id === rows[p].driverId);
-      return d ? titleOf(byTeam ? 'teams' : 'drivers', d) : Rot.nameOf(rot, p);
-    });
-    heatPlan = {
-      seed: 0,
-      key,
-      edited,
-      schedule,
-      names,
-      notes,
-      count,
-      labels: sf.labels,
-      rotation: true,
-      stats: Heats.stats(schedule, count, lanes)
-    };
-  } else if (heats && track && lanes && !rot && rows.length >= 2) {
+  if (heats && track && lanes && rows.length >= 2) {
     const seeds = { ...(saved.heatSeeds || {}) };
     let seed = seeds[setupId];
     if (!Number.isInteger(seed) || seed < 1) {
@@ -544,36 +495,41 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       const d = byTeam ? teamOf(r.teamId) : allDrivers.find((x: SF.Driver) => x.id === r.driverId);
       return d ? titleOf(byTeam ? 'teams' : 'drivers', d) : (byTeam ? 'Team ' : 'Participant ') + (i + 1);
     });
-    heatPlan = { seed, key, edited, schedule, names, notes, count: rows.length, stats: Heats.stats(schedule, rows.length, lanes) };
+    heatPlan = {
+      seed,
+      key,
+      edited,
+      schedule,
+      names,
+      notes,
+      count: rows.length,
+      stats: Heats.stats(schedule, rows.length, lanes),
+      labels: undefined as string[] | undefined
+    };
   }
   if (heatPlan && rows.some(isRival)) {
     if (mc?.heats === 'separate') issues.push('Virtual drivers require mixed-class heats.');
-    const active = rot ? here : rows;
-    if (heatPlan.schedule.some((h: SF.HeatSlot[]) => !h.some((e: SF.HeatSlot) => active[e.p] && !isRival(active[e.p]))))
+    if (heatPlan.schedule.some((h: SF.HeatSlot[]) => !h.some((e: SF.HeatSlot) => rows[e.p] && !isRival(rows[e.p]))))
       issues.push('Every heat needs at least one human driver. Adjust the heat plan.');
   }
   if (heatPlan && mc?.heats === 'separate') {
-    heatPlan.schedule = MultiClass.splitSchedule(heatPlan.schedule, rot ? mcRows.filter((r: SF.HomeLaneRow) => !r.absent) : mcRows, mc);
+    heatPlan.schedule = MultiClass.splitSchedule(heatPlan.schedule, mcRows, mc);
     heatPlan.labels = heatPlan.schedule.map(
-      (h: SF.HeatSlot[]) =>
-        mc.classes.find(
-          (c: SF.MultiClassProfileClass) => c.id === (rot ? mcRows.filter((r: SF.HomeLaneRow) => !r.absent) : mcRows)[h[0].p]?.raceClass
-        )?.name || ''
+      (h: SF.HeatSlot[]) => mc.classes.find((c: SF.MultiClassProfileClass) => c.id === mcRows[h[0].p]?.raceClass)?.name || ''
     );
     heatPlan.stats = Heats.stats(heatPlan.schedule, heatPlan.count, lanes);
-    heatPlan.notes.push('Class heats are separated while retaining every planned lane assignment.');
+    heatPlan.notes.push('Class heats are separated while keeping every planned car slot.');
   }
-  // (audit 2026-11) Swap Seats: a car on every lane the heat plan uses (checked here, now the plan is known)
+  // (audit 2026-11) Swap Seats: a car on every car slot the heat plan uses (checked here, now the plan is known)
   if (seats)
     issues.push(...SwapSeats.problems(laneCarIds, heatPlan ? new Set(heatPlan.schedule.flat().map((e: SF.HeatSlot) => e.lane)) : null));
-  // (2.7.1) a Qualy Shootout: who drives which lane in every round, and whether every driver drives every lane equally often
+  // (2.7.1) a Qualy Shootout: the car (and the group) of every driver in every round
   const shootPlanHtml = (() => {
     if (!shoot || !track || !lanes || rows.length < 1) return '';
     const minutes = Shootout.rounds(setup),
-      rotate = Shootout.rotates(setup),
-      plan = Shootout.plan(rows.length, lanes, minutes, rotate),
+      plan = Shootout.plan(rows.length, lanes, minutes),
       G = Shootout.groupsOf(rows.length, lanes),
-      w = Shootout.words(lanes, minutes, rotate),
+      w = Shootout.words(minutes),
       name = (i: number) => {
         const d = allDrivers.find((x: SF.Driver) => x.id === rows[i].driverId);
         return d ? titleOf('drivers', d) : 'Driver ' + (i + 1);
@@ -582,11 +538,11 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       for (let h = k * G; h < (k + 1) * G; h++) {
         const e = plan[h].find(x => x.p === p);
         if (e)
-          return `<td><span class="hl-lane" style="--c:${esc(laneHue(e.lane))}">Lane ${e.lane + 1}${G > 1 ? ` <span class="muted">· group ${(h % G) + 1}</span>` : ''}</span></td>`;
+          return `<td><span class="hl-lane" style="--c:${esc(laneHue(e.lane))}">${Cars.label(e.lane)}${G > 1 ? ` <span class="muted">· group ${(h % G) + 1}</span>` : ''}</span></td>`;
       }
       return '<td></td>';
     };
-    return `<div class="card heatplan" style="margin-top:12px"><h4>Rounds</h4><p class="hint2">${esc(w.short)}${G > 1 ? ` · ${G} groups a round` : ''}</p>${w.note ? `<p class="hint2 hpwarn">${esc(w.note)}</p>` : ''}
+    return `<div class="card heatplan" style="margin-top:12px"><h4>Rounds</h4><p class="hint2">${esc(w.short)}${G > 1 ? ` · ${G} groups a round` : ''}</p>
       <div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Driver</th>${minutes.map((m, k) => `<th>Round ${k + 1} <span class="muted">${esc(m)} min</span></th>`).join('')}</tr></thead><tbody>${rows
         .map((_r: SF.HomeLaneRow, i: number) => `<tr><td>${esc(name(i))}</td>${minutes.map((_m, k) => cell(i, k)).join('')}</tr>`)
         .join('')}</tbody></table></div></div>`;
@@ -598,8 +554,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           nm = (i: number) => esc(heatPlan.names[i]),
           sel = state.heatSel && state.heatSel.setupId === setupId ? state.heatSel : null; // (the place that is clicked first, when you are swapping two places)
         return `<div class="heatplan"><h4>Heat plan</h4>
-      ${[...Heats.summary({ stats: st, setup, names: heatPlan.names, custom: heatPlan.rotation, unit: Speed.distUnitOf(state.settings) }), ...heatPlan.notes].map(t => `<p class="hint2${/do not race the same|not shared evenly/.test(t) ? ' hpwarn' : ''}">${esc(t)}</p>`).join('')}
-      <div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Heat</th>${Array.from({ length: lanes }, (_, l) => `<th>Lane ${l + 1}</th>`).join('')}</tr></thead><tbody>${heatPlan.schedule
+      ${[...Heats.summary({ stats: st, setup, names: heatPlan.names, unit: Speed.distUnitOf(state.settings) }), ...heatPlan.notes].map(t => `<p class="hint2${/do not race the same|not shared evenly/.test(t) ? ' hpwarn' : ''}">${esc(t)}</p>`).join('')}
+      <div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Heat</th>${Array.from({ length: lanes }, (_, l) => `<th>${Cars.label(l)}</th>`).join('')}</tr></thead><tbody>${heatPlan.schedule
         .map(
           (h: SF.HeatSlot[], i: number) =>
             `<tr><td>${i + 1}${heatPlan.labels && heatPlan.labels[i] ? ` <span class="muted">${esc(heatPlan.labels[i])}</span>` : ''}</td>${Array.from(
@@ -614,10 +570,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         .join('')}</tbody></table></div>
       <p class="hint2">${sel ? 'Now click the place to swap it with.' : 'To change the plan, click a place and then another place: the two swap. A place with a dash is empty, so a driver can move there.'}</p>
       ${state.heatMsg ? `<p class="hint2 hpwarn" role="alert">${esc(state.heatMsg)}</p>` : ''}
-      <details class="hplanes"><summary>How often every driver races, and in which lane</summary><div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Driver</th><th>Heats</th>${Array.from({ length: lanes }, (_, l) => `<th>Lane ${l + 1}</th>`).join('')}</tr></thead><tbody>${st.per
+      <details class="hplanes"><summary>How often every driver races, and with which car</summary><div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Driver</th><th>Heats</th>${Array.from({ length: lanes }, (_, l) => `<th>${Cars.label(l)}</th>`).join('')}</tr></thead><tbody>${st.per
         .map((x, i) => `<tr><td>${nm(i)}</td><td class="num">${x.heats}</td>${x.lanes.map(n => `<td class="num">${n}</td>`).join('')}</tr>`)
         .join('')}</tbody></table></div></details>
-      <div class="row">${heatPlan.rotation ? '' : '<button class="btn" id="reshuffle" title="Make another plan with the same settings">Shuffle again</button>'}${heatPlan.edited ? ' <button class="btn" id="resetplan" title="Go back to the plan that was made, without your changes">Reset my changes</button>' : ''} <button class="btn" id="heatsheet" title="Make a PDF of the heat list, to print or pin up">Print the heat list</button> <span id="heatsheetmsg" class="muted" role="status"></span></div></div>`;
+      <div class="row"><button class="btn" id="reshuffle" title="Make another plan with the same settings">Shuffle again</button>${heatPlan.edited ? ' <button class="btn" id="resetplan" title="Go back to the plan that was made, without your changes">Reset my changes</button>' : ''} <button class="btn" id="heatsheet" title="Make a PDF of the heat list, to print or pin up">Print the heat list</button> <span id="heatsheetmsg" class="muted" role="status"></span></div></div>`;
       })();
 
   const typeLabel = rawSetup
@@ -641,7 +597,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     lanes ? `<span class="hs-chip">${lanes} lane${lanes === 1 ? '' : 's'}</span>` : '',
     classCounts
   ].join('');
-  const away = (r: SF.HomeLaneRow) => !!rot && r.absent === true; // (not here today: the places of this participant in the rotation stay empty)
   // a row: the team (only in a session with teams: the team is the participant, or the team of an Endurance Race), the driver (the drivers of the team when there is one) and the car
   // 1.55.0: a session of a championship lists the drivers of its roster first (those who have joined by this round); anybody else drives as a guest
   const driverOpts = (list: SF.Driver[], chosen: string | undefined, blank = '(choose)', taken: Map<unknown, unknown> | null = null) => {
@@ -694,7 +649,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     return m;
   };
   const teamSelect = (r: SF.HomeLaneRow, i: number) =>
-    `<select data-k="teamId" aria-label="Team for ${byTeam ? 'participant' : 'row'} ${i + 1}"${away(r) ? ' disabled' : ''}>${optionsOf('teams', teams, r.teamId, '(choose a team)')}</select>`;
+    `<select data-k="teamId" aria-label="Team for ${byTeam ? 'participant' : 'row'} ${i + 1}">${optionsOf('teams', teams, r.teamId, '(choose a team)')}</select>`;
   const driverList = (r: SF.HomeLaneRow) => {
     // the drivers a row can have: the members of its team, and the driver it has now (a stand-in who is not in the team stays visible)
     const t = r.teamId ? teamOf(r.teamId) : null;
@@ -707,26 +662,26 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const sel2 = (ico: string, html: string) =>
     `<div class="hs-sel${ico ? '' : ' hs-noico'}">${ico ? `<span class="hs-sico" aria-hidden="true">${Icons.svg(ico, { size: ico === 'car' ? 22 : 17 })}</span>` : ''}${html}<span class="hs-chev" aria-hidden="true">${Icons.svg('chevron', { size: 16, stroke: 2 })}</span></div>`;
   const onLane = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && typeof AdjustPad !== 'undefined' ? AdjustPad.textOn(c) : '#ffffff'); // (the number on a lane colour: dark or white, whichever reads better)
-  // Swap Seats: how many heats a participant races, and how many of the lane cars that makes (the plan on Home; a rotation counts the participants who are here)
+  // Swap Seats: how many heats a participant races, and how many of the cars that makes (the plan on Home)
   const seatNote = (i: number) => {
-    if (!seats || !heatPlan || rot) return '';
+    if (!seats || !heatPlan) return '';
     const mine = heatPlan.schedule.flat().filter((e: SF.HeatSlot) => e.p === i);
     if (!mine.length) return '';
     const k = new Set(mine.map((e: SF.HeatSlot) => e.lane)).size;
     return `<span class="muted hs-seat">${mine.length} ${mine.length === 1 ? 'heat' : 'heats'} · ${k === lanes ? `all ${lanes} cars` : `${k} of ${lanes} cars`}</span>`;
   };
-  // Swap Seats: the car of every lane, above the participants
+  // Swap Seats: the car of every car slot, above the participants
   const laneCarsHtml = () =>
-    `<div class="hs-sub hs-csub"><span class="hs-label hs-muted">Lane cars</span><span class="muted">The car on each lane for the whole race. The drivers swap seats.</span></div><div class="hs-lanes hs-cars" data-cols="${laneCols(lanes)}" role="group" aria-label="Lane cars">${laneCarIds
+    `<div class="hs-sub hs-csub"><span class="hs-label hs-muted">Cars</span><span class="muted">The car of each car slot (and its controller) for the whole race. The drivers swap seats.</span></div><div class="hs-lanes hs-cars" data-cols="${laneCols(lanes)}" role="group" aria-label="Cars of the car slots">${laneCarIds
       .map(
         (id, l) =>
-          `<div class="lane${id ? '' : ' need'}" data-lanecar-row="${l}" style="--c:${esc(laneHue(l))}"><strong class="hs-num" style="--on:${onLane(laneHue(l))}" title="Lane ${l + 1}"><span class="hs-vh">Lane ${l + 1}</span><span aria-hidden="true">${l + 1}</span></strong><div class="hs-fields">${sel2('car', `<select data-lanecar="${l}" aria-label="Car for lane ${l + 1}"${raceOn ? ' disabled' : ''}>${optionsOf('slotcars', cars, id, '(choose a car)')}</select>`)}<small class="muted hs-seat">Lane car</small></div><span class="hs-tick ${id ? 'ok' : 'warn'}" role="img" aria-label="${id ? 'Ready' : 'No car yet'}">${Icons.svg(id ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span></div>`
+          `<div class="lane${id ? '' : ' need'}" data-lanecar-row="${l}" style="--c:${esc(laneHue(l))}"><strong class="hs-num" style="--on:${onLane(laneHue(l))}" title="${Cars.label(l)}"><span class="hs-vh">${Cars.label(l)}</span><span aria-hidden="true">${l + 1}</span></strong><div class="hs-fields">${sel2('car', `<select data-lanecar="${l}" aria-label="Car for car slot ${l + 1}"${raceOn ? ' disabled' : ''}>${optionsOf('slotcars', cars, id, '(choose a car)')}</select>`)}<small class="muted hs-seat">Swap Seats car</small></div><span class="hs-tick ${id ? 'ok' : 'warn'}" role="img" aria-label="${id ? 'Ready' : 'No car yet'}">${Icons.svg(id ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span></div>`
       )
       .join('')}</div>`;
   // (SlotForge Digital, pairing.ts) the controller of every car of the grid: on its row when a row is a car (a race, a timed race, Solo, Time
   // Tokens, an Endurance Race in one go), else one line with every car above the participants (heats, a Qualy Shootout). A Virtual Rival has none.
   const pairOn = !display && typeof Pairing !== 'undefined' && !!Pairing.deviceIdOf(state.settings) && !!track && lanes > 0,
-    slotOfRow = (i: number) => (heats || shoot ? -1 : solo ? soloStart : i),
+    slotOfRow = (i: number) => (heats || shoot ? -1 : i),
     pairSlots = !pairOn
       ? []
       : heats || shoot
@@ -741,7 +696,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       heats || shoot
         ? []
         : Array.from({ length: lanes }, (_, s) => {
-            const r = solo ? (s === soloStart ? rows[0] : null) : rows[s],
+            const r = rows[s],
               d = r && !isRival(r) ? drivers.find((x: SF.Driver) => x.id === r.driverId) : null;
             return d ? titleOf('drivers', d) : '';
           })
@@ -753,12 +708,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       })()}`
     : '';
   const rowHtml = (r: SF.HomeLaneRow, i: number) => {
-    const gone = away(r),
-      ready = rowOk.has(i) ? rowOk.get(i) : true, // (an away row is in no lamp, and has no message: it is never marked)
-      who = solo
-        ? 'Solo, starts on lane ' + (soloStart + 1)
-        : (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') : 'Lane ') + (i + 1) + (rot && rot.names[i] ? ' · ' + rot.names[i] : ''),
-      li = solo ? soloStart : i; // (Solo: the number and colour of the lane the car starts on)
+    const ready = rowOk.has(i) ? rowOk.get(i) : true,
+      who = solo ? 'Solo, ' + Cars.label(0) : (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') : 'Car ') + (i + 1),
+      li = i;
     const note = [
       seatNote(i),
       classChoice(r, i),
@@ -781,34 +733,21 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ]
       .filter(Boolean)
       .join(' ');
-    const more =
-      (rot && rot.names[i] ? `<span class="muted hs-rname">${esc(rot.names[i])}</span>` : '') +
-      (rot
-        ? `<label class="lane-away"><input type="checkbox" data-absent="${i}"${away(r) ? ' checked' : ''} aria-label="${byTeam ? 'Team' : 'Participant'} ${i + 1} is not here today"> Not here today</label>`
-        : '') +
-      ((heats || shoot) && (rot ? rows.length > rot.participants : rows.length > 2)
-        ? `<button class="btn" data-remove="${i}">Remove</button>`
-        : '') +
-      (solo && lanes > 1
-        ? `<span class="hs-solostart" role="group" aria-label="The lane the car starts on"><small>Starts on</small>${Array.from({ length: lanes }, (_, l) => `<button type="button" class="btn${l === soloStart ? ' on' : ''}" data-solo-lane="${l}" aria-pressed="${l === soloStart}" style="--c:${esc(laneHue(l))}"${raceOn ? ' disabled' : ''}>${l + 1}</button>`).join('')}</span>`
-        : '') +
-      pairRow(i);
-    return `<div class="lane${rot ? ' rot' : ''}${gone ? ' away' : ''}${byTeam ? ' byteam' : ''}${withTeam && !byTeam ? ' threesel' : ''}${!ready ? ' need' : ''}" data-row="${i}" style="--c:${esc(laneHue(li))}">
+    const more = ((heats || shoot) && rows.length > 2 ? `<button class="btn" data-remove="${i}">Remove</button>` : '') + pairRow(i);
+    return `<div class="lane${byTeam ? ' byteam' : ''}${withTeam && !byTeam ? ' threesel' : ''}${!ready ? ' need' : ''}" data-row="${i}" style="--c:${esc(laneHue(li))}">
       <strong class="hs-num" style="--on:${onLane(laneHue(li))}" title="${esc(who)}"><span class="hs-vh">${esc(who)}</span><span aria-hidden="true">${li + 1}</span></strong>
-      <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}"${away(r) ? ' disabled' : ''}>${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}"${away(r) ? ' disabled' : ''}>${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
-      ${more || (!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined') ? `<div class="hs-more">${more}${!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined' ? `<button type="button" class="btn hs-paddock-pick" data-paddock-pick="${i}"${away(r) || raceOn ? ' disabled' : ''} title="Browse available slotcars">Browse cars</button>` : ''}</div>` : ''}
-      ${r.driverId && !gone && !byTeam ? `<span class="hs-avatar" aria-hidden="true" data-avatar-driver="${esc(r.driverId)}"><img src="${esc(homeAvatarCache.get(r.driverId) || (typeof Avatars !== 'undefined' ? Avatars.forLane(null, i) : ''))}" alt=""${homeAvatarCache.get(r.driverId) ? ' class="own"' : ''}></span>` : ''}
-      ${gone ? '<span class="hs-tick off" aria-hidden="true"></span>' : `<span class="hs-tick ${ready ? 'ok' : 'warn'}" role="img" aria-label="${ready ? 'Ready' : 'Not ready yet'}">${Icons.svg(ready ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span>`}
+      <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}">${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
+      ${more || (!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined') ? `<div class="hs-more">${more}${!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined' ? `<button type="button" class="btn hs-paddock-pick" data-paddock-pick="${i}"${raceOn ? ' disabled' : ''} title="Browse available slotcars">Browse cars</button>` : ''}</div>` : ''}
+      ${r.driverId && !byTeam ? `<span class="hs-avatar" aria-hidden="true" data-avatar-driver="${esc(r.driverId)}"><img src="${esc(homeAvatarCache.get(r.driverId) || (typeof Avatars !== 'undefined' ? Avatars.forLane(null, i) : ''))}" alt=""${homeAvatarCache.get(r.driverId) ? ' class="own"' : ''}></span>` : ''}
+      <span class="hs-tick ${ready ? 'ok' : 'warn'}" role="img" aria-label="${ready ? 'Ready' : 'Not ready yet'}">${Icons.svg(ready ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span>
       ${note ? `<div class="hs-note">${note}</div>` : ''}</div>`;
   };
-  // (audit 2026-11) the rotation setup of this race was deleted: the heats are planned from the settings instead, and Home says so
-  const rotGone = heats && setup.rotation && !rotRec;
-  const rotHtml = !rot
-    ? rotGone
-      ? '<p class="hint2 hpwarn" role="status">The rotation setup of this race setup was deleted, so the heats are planned from its own settings. Choose another rotation in Race Setup.</p>'
-      : ''
-    : `<p class="hint2">Rotation setup <strong>${esc(rot.name)}</strong>: ${esc(Rot.describe(rot))}. Tick "Not here today" for ${byTeam ? 'every team' : 'anybody'} that does not come: their places stay empty. ${rot.names.some(x => x.trim()) ? `<button class="btn" id="rotnames" title="Choose the ${byTeam ? 'team' : 'driver'} whose name is the name of a participant in the rotation (only for participants who have no ${byTeam ? 'team' : 'driver'} yet)">${byTeam ? 'Pick the teams by name' : 'Pick the drivers by name'}</button>` : ''}</p>
-      ${state.rotMsg && state.rotMsg.setupId === setupId ? `<p class="hint2" role="status">${esc(state.rotMsg.text)}</p>` : ''}`;
+  // (SlotForge Digital, phase 6) an old race setup that chose a rotation setup, or the plan "Every lane once": lane rotations are gone, so its heats
+  // are planned from its own settings (the plan "Every lane once" as "Same for every driver", Heats.optionsOf), and Home says so
+  const rotGone = heats && Heats.oldRotation(setup);
+  const rotHtml = rotGone
+    ? '<p class="hint2 hpwarn" role="status">This race setup was made with a lane rotation. A digital car changes lanes, so lane rotations are gone: the heats are planned from its own heat settings. Choose a heat plan in Race Setup to stop this note.</p>'
+    : '';
 
   const resumeHtml =
     !resume || !resume.race
@@ -934,13 +873,13 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ),
     shown = rows.map((r: SF.HomeLaneRow, i: number) => ({ r, i })).filter(x => !x.r.absent);
   const laneSub = solo
-    ? 'One driver and one car. Switch lane whenever you like.'
+    ? `One driver and one car, on ${Cars.label(0)}: practice on your own.`
     : tokens
-      ? 'A lane can have no driver (a Guest) and no car.'
+      ? 'A car can have no driver (a Guest) and no car chosen.'
       : shoot
-        ? `${rows.length} drivers take part on ${lanes} lanes${Shootout.groupsOf(rows.length, lanes) > 1 ? `: every round runs in ${Shootout.groupsOf(rows.length, lanes)} groups` : ''}. Pick who takes part.`
+        ? `${rows.length} drivers take part, ${lanes} ${lanes === 1 ? 'car' : 'cars'} at once${Shootout.groupsOf(rows.length, lanes) > 1 ? `: every round runs in ${Shootout.groupsOf(rows.length, lanes)} groups` : ''}. Pick who takes part.`
         : heats
-          ? `${rows.length} ${byTeam ? 'teams' : 'participants'} race on ${lanes} lanes. ${seats ? 'No car to choose: they drive the car of the lane.' : 'Pick who takes part.'}`
+          ? `${rows.length} ${byTeam ? 'teams' : 'participants'} race, ${lanes} ${lanes === 1 ? 'car' : 'cars'} in a heat. ${seats ? 'No car to choose: they drive the car of the car slot.' : 'Pick who takes part.'}`
           : enduSingle
             ? 'Every lane is a team with its starting driver.'
             : 'Choose a human driver and car, or a Virtual Rival and its replay.';
@@ -1143,7 +1082,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ${rotHtml}
       ${seats && track && lanes ? laneCarsHtml() : ''}
       ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Lanes'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
-      ${(heats || shoot) && track && !rot ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
+      ${(heats || shoot) && track ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
       ${mcHtml}${heatPlanHtml}${shootPlanHtml}
       ${tokens ? '<p class="hint2">A Time Token Session starts with every lane switched off. You add paid time to a lane on the race screen, and can change the driver there too. Here you can already put a driver and a car on a lane.</p>' : ''}
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
@@ -1340,7 +1279,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       persist();
       return;
     }
-    state.rotMsg = null;
     const t = ev.target,
       dd = t.dataset || {};
     hc.typing = false;
@@ -1401,15 +1339,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         });
       return;
     } // (2.4.0: a race setup is a normal race; a championship from the same list loads its next session)
-    if (ev.target.dataset && ev.target.dataset.absent !== undefined) {
-      const r = rows[Number(ev.target.dataset.absent)];
-      if (r) {
-        if (ev.target.checked) r.absent = true;
-        else delete r.absent;
-        persist();
-      }
-      return;
-    }
     if (ev.target.dataset && ev.target.dataset.lanecar !== undefined) {
       // Swap Seats: the car of a lane (a Paddock car is linked first, as for a driver)
       const l = Number(ev.target.dataset.lanecar);
@@ -1631,29 +1560,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       rows.push({ driverId: '', carId: '' });
       persist();
     }
-    if (b.id === 'rotnames' && rot) {
-      // the drivers whose names are the names of the participants (only participants who have no driver yet)
-      const what = byTeam ? 'team' : 'driver',
-        key = byTeam ? 'teamId' : 'driverId';
-      const m = byTeam
-          ? Rot.matchDrivers(rot, teams, (t: SF.Team) => [titleOf('teams', t), t.name])
-          : Rot.matchDrivers(rot, drivers, (d: SF.Driver) => [titleOf('drivers', d), d.name]),
-        taken = new Set(rows.map((r: SF.HomeLaneRow) => r[key]).filter(Boolean));
-      let n = 0;
-      m.picks.forEach((id, i) => {
-        if (id && rows[i] && !rows[i][key] && !taken.has(id)) {
-          rows[i][key] = id;
-          taken.add(id);
-          n++;
-        }
-      });
-      const said = [n ? `Picked ${n} ${n === 1 ? what : what + 's'} by name.` : `No ${what} was picked by name.`];
-      if (m.missing.length) said.push(`No ${what} is called ${m.missing.join(', ')}.`);
-      if (m.ambiguous.length) said.push(`More than one ${what} is called ${m.ambiguous.join(', ')}.`);
-      state.rotMsg = { setupId, text: said.join(' ') };
-      persist();
-      return;
-    }
     if (b.id === 'heatsheet' && heatPlan) {
       // the heat list as a PDF (a sheet with the driver of every lane and a place for the winner)
       const msg = document.getElementById('heatsheetmsg'),
@@ -1732,12 +1638,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       rows.splice(Number(b.dataset.remove), 1);
       persist();
     }
-    if (b.dataset && b.dataset.soloLane !== undefined) {
-      // Solo: the lane the car starts on, kept with the race setup
-      state.settings = await api.setSettings({ soloLane: { ...(state.settings.soloLane || {}), [setupId]: Number(b.dataset.soloLane) } });
-      renderHome();
-      return;
-    }
     if (b.id === 'gorace') {
       state.tab = 'race';
       render();
@@ -1761,7 +1661,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         track: resume.race.track,
         rows: resume.race.rows,
         ...(resume.race.laneCars ? { laneCars: resume.race.laneCars } : {}),
-        ...(Number.isInteger(resume.race.soloLane) ? { soloLane: resume.race.soloLane } : {}),
         ...(resume.race.byTeam ? { byTeam: true } : {}),
         ...(resume.race.schedule ? { schedule: resume.race.schedule, ...(resume.race.labels ? { labels: resume.race.labels } : {}) } : {}),
         ...(resume.race.champ ? { champ: resume.race.champ } : {}),
@@ -1807,7 +1706,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       if (typeof raceActive === 'function' && raceActive()) return; // (one race at a time: the one that is running is on the Race tab)
       if (!tokens && !(await timingReady(lanes))) return; // (the timing hardware that was chosen is not connected: asked, and the person may go and connect it)
       if (typeof raceActive === 'function' && raceActive()) return; // (the answer may come after another race was started)
-      let go = rot ? here : rows;
+      let go = rows;
       if (enduSingle) {
         // the driver who starts for every team: the one that was chosen, else the next of the team who is not starting for another team (or one picked by lot)
         const taken = new Set(rows.map((r: SF.HomeLaneRow) => r.driverId).filter(Boolean)),
@@ -1828,14 +1727,13 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           multiclass: mc,
           setup: rawSetup,
           track: fullTrack,
-          rows: (solo ? Solo.rows(go[0], lanes) : go).map((row: any) => ({
+          rows: (solo ? go.slice(0, 1) : go).map((row: any) => ({
             // any: a lane row made into an entry of the race (RacePageState.rows wants a lane, which the race page gives it)
             ...row,
             ...(seats ? { carId: '' } : {}),
             raceClass: MultiClass.resolve(row, mc, { cars, drivers, teams })
           })),
           ...(seats ? { laneCars: laneCarIds } : {}),
-          ...(solo ? { soloLane: soloStart } : {}),
           virtualRivals: rivalSelection.entries,
           ...(byTeam ? { byTeam: true } : {}),
           ...(heatPlan ? { schedule: heatPlan.schedule, ...(heatPlan.labels ? { labels: heatPlan.labels } : {}) } : {}),
@@ -2014,7 +1912,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         d.rules = HomeStats.rules(rawSetup, {
           typeLabel,
           distUnit: Speed.distUnitOf(state.settings),
-          rotation: rotRec ? rotRec.name || '' : '',
           penalty: nameIn(lists.penaltysystems, setup && setup.penaltySystem),
           damage: nameIn(lists.damagesystems, setup && setup.damageSystem),
           fuel: nameIn(lists.fuelrules, setup && setup.fuelRules),
@@ -2268,4 +2165,14 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       /* the chip stays as the setting says */
     }
   }
+}
+
+// (SlotForge Digital, phase 6) lane rotations are gone (rotation.ts, rotationui.ts and the Rotation Setups editor). editor.ts, which another part
+// of the work owns, still has the Race Setup tab "Rotation Setups" and reads these two names: until it drops that tab they stand in for the editor.
+// rotEd is never set (there is nothing to edit), and the tab only says that rotations are gone. Remove both with the tab.
+let rotEd: SF.DraftEditor | null = null;
+function renderRotations(box: HTMLElement | null) {
+  if (box)
+    box.innerHTML =
+      '<div class="card"><h3>Rotation setups</h3><p class="muted">A digital car changes lanes, so SlotForge Digital has no lane rotations. The heats of a race setup are planned from its heat settings (Race Setup › Heats); a race setup that used a rotation is planned that way too.</p></div>';
 }

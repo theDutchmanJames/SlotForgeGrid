@@ -645,7 +645,6 @@ function openForm(e: string, item?: any, preset?: any) {
       e === 'racesetups'
         ? {
             track: (state.refs.tracks || []).find(t => t.id === v.track) || null,
-            rotation: ((state.refs.rotationsetups || []).find(r => r.id === v.rotation) || {}).name || '',
             dist: (n: number) => Distance.text(n, dUnit())
           }
         : e === 'fuelrules'

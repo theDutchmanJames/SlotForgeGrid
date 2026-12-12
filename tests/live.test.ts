@@ -206,7 +206,7 @@ const appConsole = { ...console, expected: false, seen: 0, error: (...a: unknown
 for (const k of Object.keys(api)) { const f = api[k]; if (typeof f === 'function') api[k] = (...x: unknown[]) => { x.forEach(v => { if (typeof v !== 'function') structuredClone(v); }); return f(...x); }; }
 const ctx = vm.createContext({ document, api, console: appConsole, Intl, URL, Image: function () {}, confirm: () => true, alert() {}, setTimeout, clearTimeout, setInterval, clearInterval, performance });
 ctx.__ready = true; ctx.window = ctx; ctx.addEventListener = () => {}; ctx.removeEventListener = () => {};
-for (const f of require('./renderer-scripts.cjs').expand(['listnum.js', 'bop.js', 'weather.js', 'tyretemperature.js', 'tyrewear.js', 'safetycar.js', 'pushsave.js', 'racelimit.js', 'endurance.js', 'failures.js', 'damage.js', 'multiclass.js', 'virtualrival.js', 'engine.js', 'heats.js', 'rotation.js', 'championship.js', 'champpoints.js', 'season.js', 'tokens.js', 'speed.js', 'distance.js','stats.js','homestats.js','carstats.js','viewset.js','picture.js','uiscale.js','depth.js','theme.js','banner.js', 'icons.js', 'delta.js','avatars.js', 'picmemo.js', 'weatherwidgets.js', 'tyrewidgets.js', 'pacewidgets.js', 'boardorder.js', 'strategywidgets.js', 'pitwidgets.js', 'allinone.js', 'chartextras.js', 'chartwidgets.js', 'widgets.js', 'frame.js', 'laphighlights.js', 'widgetview.js', 'backdrop.js','audiocalls.js','announcer.js','sound.js', 'timing.js', 'rows.js', 'richtext.js', 'canvas.js', 'liveshare.js','widgetpreview.js', 'review.js', 'resultsview.js', 'adjustpad.js', 'adjustui.js', 'dirfolder.js', 'penaltyui.js', 'rotationwords.js', 'championshipwords.js', 'rotationdrag.js','padui.js','livegrid.js', 'homegrid.js', 'drivergrid.js', 'homecards.js', 'liveview.js', 'setupwords.js', 'systemwords.js', 'formui.js', 'railform.js', 'temperatureeditor.js', 'database.js', 'landing.js', 'race.js', 'undo.js', 'editordata.js', 'editor.js', 'charteditor.js','tokenui.js', 'bopui.js', 'weatherui.js', 'tyreui.js', 'pushsaveui.js', 'virtualrivalui.js', 'rotationui.js', 'championshipui.js', 'audiostudio.js','audioedit.js','widgetbuilder.js','transferui.js','themeui.js','hardware.js','hardwarepage.js', 'app.js'])) vm.runInContext(fs.readFileSync(R + 'renderer/' + f, 'utf8'), ctx, { filename: f });
+for (const f of require('./renderer-scripts.cjs').expand(['listnum.js', 'bop.js', 'weather.js', 'tyretemperature.js', 'tyrewear.js', 'safetycar.js', 'pushsave.js', 'racelimit.js', 'endurance.js', 'failures.js', 'damage.js', 'multiclass.js', 'virtualrival.js', 'engine.js', 'heats.js', 'championship.js', 'champpoints.js', 'season.js', 'tokens.js', 'speed.js', 'distance.js','stats.js','homestats.js','carstats.js','viewset.js','picture.js','uiscale.js','depth.js','theme.js','banner.js', 'icons.js', 'delta.js','avatars.js', 'picmemo.js', 'weatherwidgets.js', 'tyrewidgets.js', 'pacewidgets.js', 'boardorder.js', 'strategywidgets.js', 'pitwidgets.js', 'allinone.js', 'chartextras.js', 'chartwidgets.js', 'widgets.js', 'frame.js', 'laphighlights.js', 'widgetview.js', 'backdrop.js','audiocalls.js','announcer.js','sound.js', 'timing.js', 'rows.js', 'richtext.js', 'canvas.js', 'liveshare.js','widgetpreview.js', 'review.js', 'resultsview.js', 'adjustpad.js', 'adjustui.js', 'dirfolder.js', 'penaltyui.js', 'championshipwords.js', 'padui.js','livegrid.js', 'homegrid.js', 'drivergrid.js', 'homecards.js', 'liveview.js', 'setupwords.js', 'systemwords.js', 'formui.js', 'railform.js', 'temperatureeditor.js', 'database.js', 'landing.js', 'race.js', 'undo.js', 'editordata.js', 'editor.js', 'charteditor.js','tokenui.js', 'bopui.js', 'weatherui.js', 'tyreui.js', 'pushsaveui.js', 'virtualrivalui.js', 'championshipui.js', 'audiostudio.js','audioedit.js','widgetbuilder.js','transferui.js','themeui.js','hardware.js','hardwarepage.js', 'app.js'])) vm.runInContext(fs.readFileSync(R + 'renderer/' + f, 'utf8'), ctx, { filename: f });
 const run = <T = unknown>(s: string): T => vm.runInContext(s, ctx), E = (id: string) => document.getElementById(id);
 const say: (m: string, c: unknown, ...note: unknown[]) => void = (m, c) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -509,34 +509,22 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     while (phase() !== 'finished' && k++ < 8) { if (phase() === 'ready') key(' '); await until(() => ['finished'].includes(phase()), 12000); }
     say('with automatic start all three heats run by themselves, there is no break after the last heat, and the result is saved once', phase() === 'finished' && saved.length === 1 && saved[0][0].heatResults.length === 3 && run<number>('live.breakLeft') === 0);
   }
-  // 0.96.0: finals. 4 drivers on 2 lanes, 2 heats of 2 laps, then a final B and a final A of 3 laps; the drivers choose their lanes
+  // 0.96.0: finals. 4 drivers, 2 cars in a heat, 2 heats of 2 laps, then a final B and a final A of 3 laps; (phase 6) the drivers take the cars in the order of the heat result
   { saved.length = 0;
     const mkFin = (over: Record<string, unknown>) => openRace({ name: 'Finals', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'manual', heats: 2, resultBy: 'points', points: '10, 8, 6, 5', layout: '', finals: 'ab', finalLaps: 3, ...over }, store.tracks[0], rows(1, 2, 3, 4));
-    const infoText = () => node('info').val.innerHTML, msg = () => E('msg').textContent, pickBox = () => E('finalpick'), click = (fp: string, lane?: string) => pickBox().onclick({ target: { closest: () => ({ dataset: { fp, lane }, disabled: false }) } });
-    const lanesNow = () => run<string>("live.engine().cars.map(c => c.lane + ':' + c.driverName).join()");
+    const infoText = () => node('info').val.innerHTML, msg = () => E('msg').textContent;
     await mkFin({});
-    say('before the heats: no lane panel, the race info says Heat 1 of 2, and the title that is shared tells about the finals', pickBox().hidden === true && infoText().startsWith('Heat 1 of 2') && /2 heats, each 2 laps, then finals B and A of 3 laps/.test(sent.stat!.title));
+    say('before the heats: no lane panel, the race info says Heat 1 of 2, and the title that is shared tells about the finals', run('live.pickAction') === undefined && infoText().startsWith('Heat 1 of 2') && /2 heats, each 2 laps, then finals B and A of 3 laps/.test(sent.stat!.title));
     E('sim').checked = true; key(' '); await until(() => phase() === 'between');
-    say('after heat 1 the next race is heat 2, no lanes to choose (and pressing the lane buttons does nothing)', infoText().startsWith('Heat 2 of 2') && pickBox().hidden === true && msg() === 'Heat 1 finished. Press Space for the next heat.' && run("live.pickAction('lane', 0)") === false && run("live.pickAction('random')") === false && msg() === 'Heat 1 finished. Press Space for the next heat.');
+    say('after heat 1 the next race is heat 2', infoText().startsWith('Heat 2 of 2') && msg() === 'Heat 1 finished. Press Space for the next heat.');
     key(' '); await until(() => phase() === 'running'); await until(() => phase() === 'between');
-    say('after the last heat the final B is next: the start button says so, and it is not available before the lanes are chosen', node('start').val.innerHTML === 'Start final B' && node('start').val.disabled === true && infoText().startsWith('Final B'));
-    say('...the lane panel is there with the drivers of the final B in the order of the heat result, and the best-placed driver chooses first', pickBox().hidden === false && pickBox().innerHTML.includes('Final B: choose the lanes') && pickBox().innerHTML.includes('chooses a lane') && (pickBox().innerHTML.match(/data-fp="lane"/g) || []).length === 2);
-    say('...and the message says what to do', msg() === 'Heat 2 finished. Choose the lanes for Final B first, then press Space.');
+    say('after the last heat the final B is next: the start button says so, and it can start at once (no lanes to choose)', node('start').val.innerHTML === 'Start final B' && node('start').val.disabled === false && infoText().startsWith('Final B') && msg() === 'Heat 2 finished. Press Space for final B.');
+    say('...the drivers of the final B take Car 1 and Car 2 in the order of the heat result', new Set(run<number[]>("live.engine().cars.map(c => c.lane)")).size === 2 && run<number[]>("live.engine().cars.map(c => c.lane)").every((l: number) => l === 0 || l === 1));
     key(' ');
-    say('Space before the lanes are chosen does not start the final', phase() === 'between' && msg().includes('Choose the lanes for Final B first'));
-    lanesNow();
-    click('lane', '1');
-    say('the best-placed driver takes lane 2; the other driver gets the lane that is left (nothing to choose)', pickBox().innerHTML.includes('All lanes are chosen') && /^0:.+,1:.+$/.test(lanesNow()) && lanesNow() !== undefined && pickBox().innerHTML.includes('Lane 2: ') && pickBox().innerHTML.includes('Lane 1: '));
-    say('...now the final can start, and the start button is available', node('start').val.disabled === false && msg() === 'Heat 2 finished. Press Space for final B.');
-    click('clear');
-    say('Clear choices starts again', pickBox().innerHTML.includes('chooses a lane') && node('start').val.disabled === true);
-    click('random');
-    say('Pick the rest at random gives every driver a lane', pickBox().innerHTML.includes('All lanes are chosen') && new Set(run<number[]>("live.engine().cars.map(c => c.lane)")).size === 2);
-    key(' ');
-    say('the final B starts, with the laps of the final (3), and the lane panel is gone', phase() === 'countdown' && pickBox().hidden === true && infoText().startsWith('Final B') && infoText().includes('3 laps left'));
+    say('the final B starts, with the laps of the final (3)', phase() === 'countdown' && infoText().startsWith('Final B') && infoText().includes('3 laps left'));
     await until(() => phase() === 'running'); await until(() => phase() === 'between');
-    say('after the final B the final A is next and its lanes are to be chosen (the choices of the B final do not count)', node('start').val.innerHTML === 'Start final A' && pickBox().innerHTML.includes('Final A: choose the lanes') && node('start').val.disabled === true && msg() === 'Final B finished. Choose the lanes for Final A first, then press Space.');
-    click('lane', '0'); key(' ');
+    say('after the final B the final A is next, ready to start', node('start').val.innerHTML === 'Start final A' && node('start').val.disabled === false && msg() === 'Final B finished. Press Space for final A.');
+    key(' ');
     await until(() => phase() === 'running'); say('the final A runs with 3 laps', infoText().startsWith('Final A') && phase() === 'running');
     await until(() => phase() === 'finished'); await wait(60);
     const s = saved[0] && saved[0][0], laps = saved[0] ? saved[0][1] : [];
@@ -558,21 +546,17 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
       say(`a race by time with finals: after the heat the final A is next, and it lasts ${said}`, phase() === 'between' && node('info').val.innerHTML.startsWith('Final A') && node('info').val.innerHTML.includes(left));
       run('live.actions.stop(true)'); await wait(80);
     } }
-  // a final that waits for the lanes while the break runs out, even with automatic start
+  // a break before a final, with automatic start: (phase 6) the final no longer waits for lanes, it starts by itself when the break runs out
   { saved.length = 0;
     const mkFin = (over: Record<string, unknown>) => openRace({ name: 'Finals', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'manual', heats: 1, resultBy: 'laps', layout: '', finals: 'a', finalLaps: 0, breakSeconds: 40, breakAuto: 'yes', ...over }, store.tracks[0], rows(1, 2, 3));
     const msg = () => E('msg').textContent;
     await mkFin({});
     E('sim').checked = true; key(' '); await until(() => phase() === 'between');
-    say('a break before a final, with automatic start: the message asks for the lanes', /^Heat 1 finished\. Choose the lanes for Final A first, then press Space\.$/.test(msg()) && run<number>('live.breakLeft') > 0);
+    say('a break before a final, with automatic start: the message says the final starts by itself', /^Heat 1 finished\. Final A starts by itself in /.test(msg()) && run<number>('live.breakLeft') > 0);
     { await wait(200); const host = document.createElement('div'); await run<LiveTestFn>('LiveView.mount')(host, {}); run<LiveTestFn>('LiveView.go')('timing');
       say('the Live Race page says "next final A in ..." during that break', /Heat finished · next final A in [01]:\d\d/.test(E('lv-status').textContent)); }
     await until(() => run<number>('live.breakLeft') === 0, 4000); await wait(150);
-    say('...the break runs out and the final does not start by itself', phase() === 'between' && msg() === 'The break is over. Choose the lanes for Final A first, then press Space.');
-    E('finalpick').onclick({ target: { closest: () => ({ dataset: { fp: 'random' }, disabled: false }) } });
-    await wait(150);
-    say('...the lanes are chosen after the break: still no automatic start, the message says Space starts it', phase() === 'between' && msg() === 'The break is over. Press Space for final A.');
-    key(' '); say('...and Space starts the final, which is as long as a heat when no length is set for it (2 laps)', phase() === 'countdown' && node('info').val.innerHTML.startsWith('Final A') && node('info').val.innerHTML.includes('2 laps left'));
+    say('...the break runs out and the final starts by itself, as long as a heat when no length is set for it (2 laps)', ['countdown', 'running'].includes(phase()) && node('info').val.innerHTML.startsWith('Final A') && node('info').val.innerHTML.includes('2 laps left'));
     await until(() => phase() === 'running'); run('live.actions.stop(true)'); await wait(80);
     say('stopping in the final saves what was raced, as for a heat: the heat and the final are in the result', phase() === 'finished' && saved.length === 1 && saved[0][0].heatResults.length === 2 && saved[0][0].heatResults[1].final === 'A');
   }
@@ -580,7 +564,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   { saved.length = 0;
     await openRace({ name: 'Finals', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'roundrobin', resultBy: 'points', points: '10, 8, 6', layout: '', finals: 'a', finalMode: 'added' }, store.tracks[0], rows(1, 2, 3));
     E('sim').checked = true; let n = 0;
-    while (phase() !== 'finished' && n++ < 10) { if (phase() === 'between' && run<LiveTestFn>('live.pickAction')('random')) { /* the lanes of the final */ } key(' '); await until(() => ['between', 'finished'].includes(phase()), 12000); }
+    while (phase() !== 'finished' && n++ < 10) { key(' '); await until(() => ['between', 'finished'].includes(phase()), 12000); }
     await wait(60);
     const s = saved[0] && saved[0][0];
     say('added: 3 heats and a final A are saved (4 results)', saved.length === 1 && s.heatResults.length === 4 && s.heatResults[3].final === 'A' && s.finals!.finalMode === 'added');
@@ -1714,7 +1698,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     store.audiosets = [mkSet({ prerace: 'MARK go {heat}{final}', nextheat: 'MARK next {heat}', nextfinal: 'MARK next final {final}', heatend: 'MARK heat {heat} over', finalend: 'MARK final {final} over', finished: 'MARK all over' })];
     await openRace({ name: 'HF', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'manual', heats: 2, resultBy: 'laps', layout: '', audioSet: 'AU3', lightsMin: 0, lightsMax: 0, finals: 'ab' }, store.tracks[0], rows(1, 2, 3, 4));
     E('sim').checked = true; nh = 0;
-    while (phase() !== 'finished' && nh++ < 8) { if (phase() === 'between') run<LiveTestFn>('live.pickAction')('random'); key(' '); await until(() => !['between', 'ready'].includes(phase()), 5000); await until(() => ['between', 'finished'].includes(phase()), 30000); }
+    while (phase() !== 'finished' && nh++ < 8) { key(' '); await until(() => !['between', 'ready'].includes(phase()), 5000); await until(() => ['between', 'finished'].includes(phase()), 30000); }
     say('with finals: heat 1 over, next 2, heat 2 over (the race goes on), next final B, final B over, next final A, and only the final A ends the race ("all over"); the pre-race call names the heat or the final', marks().join(' | ') === 'MARK go 1 | MARK heat 1 over | MARK next 2 | MARK go 2 | MARK heat 2 over | MARK next final B | MARK go B | MARK final B over | MARK next final A | MARK go A | MARK all over', marks().join(' | '));
     // 1.7.0: the line-up of the next heat is read after the call that it is ready
     ctx.Sound.stop(); spoken.length = 0;

@@ -42,7 +42,10 @@ test('every page has an article that is there, and the article opens its page', 
   subs(app, 'const SETTINGS_TABS = [')
     .filter(s => s !== 'help')
     .forEach(s => assert(keys.has('settings/' + s), 'settings/' + s));
-  subs(editor, 'const SETUP_GROUPS = [').forEach(s => assert(keys.has('setup/' + s), 'setup/' + s));
+  // (phase 6) the Rotation Setups tab of editor.ts only says that lane rotations are gone (a stand-in in landing.ts) until editor.ts drops it: it has no article
+  subs(editor, 'const SETUP_GROUPS = [')
+    .filter(s => s !== 'rotation')
+    .forEach(s => assert(keys.has('setup/' + s), 'setup/' + s));
 });
 
 test('the Help home: the first race ticked from the figures, read lately, a tile per group', async () => {

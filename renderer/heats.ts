@@ -1,5 +1,8 @@
-// Heat-based races: the plan (which driver races in which heat and in which lane), as the Home tab shows it before the race, and what it
-// means for the drivers (how many heats each one gets, in which lanes). Pure: no screen in here. The engine (engine.js) builds the groups
+// Heat-based races: the plan (which driver races in which heat, and with which car), as the Home tab shows it before the race, and what it
+// means for the drivers (how many heats each one gets, with which cars). (SlotForge Digital, phase 6) A digital car changes lanes, so a heat
+// says who races, not in which lane: the `lane` of a place is its CAR SLOT (0 … cars in a heat − 1, "Car 1" …), the slot whose controller the
+// driver uses (pairing.ts). The capacity of a heat is the cars that race at once (Cars.gridOf of the track, capped by the device), passed in
+// as `lanes` for the callers' sake. Pure: no screen in here. The engine (engine.js) builds the groups
 // and runs the heats; this file chooses how, remembers the shuffle (a seed) and works the numbers out for the preview.
 // (TypeScript, phase 2) the heats, the race engine, the championship records and the options of the callers are typed when engine.js, race.js and
 // championshipui.js are converted: until then these functions take them untyped
@@ -26,12 +29,19 @@ const HeatsLib = (function (root: any) {
     return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
   };
   // The heat settings of a race setup, with a default for everything that is missing (a setup from an older version has no such field).
-  const PLANS = ['manual', 'perdriver', 'roundrobin', 'rotation'];
+  const PLANS = ['manual', 'perdriver', 'roundrobin'];
+  // (SlotForge Digital, phase 6) a race setup saved before lane rotations were removed: it chose a rotation setup (rotation) or the plan
+  // "Every lane once" (heatPlan 'rotation'). It still opens and runs, with the nearest plan that is left (see optionsOf); Home says so.
+  const oldRotation = (setup: unknown) => {
+    const s = (setup || {}) as { rotation?: unknown; heatPlan?: unknown };
+    return (typeof s.rotation === 'string' && s.rotation !== '') || s.heatPlan === 'rotation';
+  };
   function optionsOf(setup: any) {
     // any: a race setup or nothing; its fields are checked by value
     const s = setup || {};
     return {
-      plan: PLANS.includes(s.heatPlan) ? s.heatPlan : 'manual',
+      // ("Every lane once" raced every driver the same number of heats: its nearest plan is "Same for every driver", with heatsEach)
+      plan: PLANS.includes(s.heatPlan) ? s.heatPlan : s.heatPlan === 'rotation' ? 'perdriver' : 'manual',
       heats: whole(s.heats, 3, 1, 200),
       each: whole(s.heatsEach, 3, 1, 50), // (perdriver: the number of heats of every driver)
       even: s.heatEven === 'yes' || s.heatEven === true, // (roundrobin: the same number of heats for everyone)
@@ -119,7 +129,7 @@ const HeatsLib = (function (root: any) {
     return null;
   };
 
-  // Everyone races the same number of heats (the number the participants need is the same for all), in heats of the size of the track.
+  // Everyone races the same number of heats (the number the participants need is the same for all), in heats of the cars that race at once.
   function groupsPerDriver({
     count,
     lanes,
@@ -218,7 +228,7 @@ const HeatsLib = (function (root: any) {
   }
 
   // Colours the edges of a graph of drivers and heats with as many colours as the busiest driver or heat has edges, so that no driver and no heat has
-  // a colour twice. A colour is a lane: this gives every driver a lane of their own in every heat, and every heat a lane of its own for every driver.
+  // a colour twice. A colour is a car slot: this gives every driver a car of their own in every heat, and every heat a car of its own for every driver.
   // edges: [driver, heat] pairs (a driver is in a heat once). Gives the colour of every edge.
   function colourEdges(edges: number[][], drivers: number, heats: number, colours: number) {
     const U = Array.from({ length: drivers }, () => Array(colours).fill(-1)),
@@ -265,9 +275,10 @@ const HeatsLib = (function (root: any) {
     return edges.map(([u, v]: number[]) => U[u].indexOf(v));
   }
 
-  // The lane of every driver in every heat, so that every driver uses the lanes as evenly as can be: with at most as many heats as lanes, every lane at most once;
-  // with more heats, every lane the same number of times, give or take one. This always works out (it does not depend on luck), because the heats of a driver are
-  // taken in sets of as many heats as there are lanes, and every set can be coloured (see colourEdges).
+  // The car slot of every driver in every heat, so that every driver uses the cars (controllers) as evenly as can be: with at most as many heats as cars in a
+  // heat, every car at most once; with more heats, every car the same number of times, give or take one. Swap Seats needs this (the drivers rotate over the
+  // cars); in other heats it shares the controllers out. This always works out (it does not depend on luck), because the heats of a driver are taken in sets
+  // of as many heats as there are cars in a heat, and every set can be coloured (see colourEdges).
   function assignLanes(groups: number[][], lanes: number, rnd: () => number) {
     const seen = {},
       id = new Map(),
@@ -297,16 +308,7 @@ const HeatsLib = (function (root: any) {
     return groups.map((g: number[], h: number) => g.map((p: number) => ({ p, lane: lane.get(h + ':' + p) })));
   }
 
-  // Lane rotation: every driver races once in every lane. With at least as many drivers as lanes, there are as many heats as drivers, and everybody
-  // races as many heats as the track has lanes; with fewer drivers than lanes every heat has every driver, in as many heats as there are lanes.
-  // (This gives the groups; assignLanes then gives every driver every lane once.)
-  function rotation({ count, lanes, rnd }: { count: number; lanes: number; rnd: () => number }) {
-    return count >= lanes
-      ? tryGroups({ count, sizes: Array(count).fill(lanes), need: Array(count).fill(lanes), mode: 'random', ranks: null, rnd })
-      : Array.from({ length: lanes }, () => shuffle([...Array(count).keys()], rnd));
-  }
-
-  // The schedule of a setup for this many participants and lanes: one array per heat, each with { p: participant number, lane } entries.
+  // The schedule of a setup for this many participants and cars in a heat (lanes): one array per heat, each with { p: participant number, lane: car slot } entries.
   // ranks[p]: how well participant p did in the latest qualifying (0 is best, null or missing when unknown); it is used when the setup asks for seeding.
   function plan({
     count,
@@ -328,8 +330,7 @@ const HeatsLib = (function (root: any) {
       rnd = makeRng(seed),
       mode = o.seeding;
     let groups = null;
-    if (o.plan === 'rotation') groups = rotation({ count, lanes, rnd });
-    else if (o.plan === 'roundrobin') {
+    if (o.plan === 'roundrobin') {
       groups = E.buildSchedule({ count, lanes, plan: 'roundrobin', rnd }).map((h: SF.HeatPlace[]) => h.map((e: SF.HeatPlace) => e.p));
       if (o.even) groups = evenOut(groups, count, lanes, rnd);
     } else
@@ -342,7 +343,7 @@ const HeatsLib = (function (root: any) {
     return assignLanes(groups, lanes, rnd);
   }
 
-  // Is this a schedule that can be raced with these participants and lanes? (a saved plan that no longer fits is thrown away)
+  // Is this a schedule that can be raced with these participants and cars in a heat? (a saved plan that no longer fits is thrown away)
   function fits(schedule: unknown, count: number, lanes: number) {
     if (!Array.isArray(schedule) || !schedule.length) return false;
     return schedule.every(
@@ -357,7 +358,7 @@ const HeatsLib = (function (root: any) {
   }
 
   // A key for a plan: the same key means the same plan. A plan that was changed by hand is only kept for the key it was changed under, so it goes away when the
-  // number of participants or the lanes change, when the heat settings change, when the plan is shuffled again or when the qualifying that it was seeded by changes.
+  // number of participants or the cars in a heat change, when the heat settings change, when the plan is shuffled again or when the qualifying that it was seeded by changes.
   function planKey({
     count,
     lanes,
@@ -374,10 +375,10 @@ const HeatsLib = (function (root: any) {
     extra?: unknown;
   }) {
     const o = optionsOf(setup);
-    return JSON.stringify([count, lanes, o.plan, o.heats, o.each, o.even, o.seeding, seed, ranks || null, ...(extra ? [extra] : [])]); // (extra: what else the plan is made from, such as a rotation setup)
+    return JSON.stringify([count, lanes, o.plan, o.heats, o.each, o.even, o.seeding, seed, ranks || null, ...(extra ? [extra] : [])]); // (extra: what else the plan is made from)
   }
 
-  // Swaps two places of a plan: a and b are { heat, lane } (both counted from 0). A place can be empty: then the driver of the other place moves there.
+  // Swaps two places of a plan: a and b are { heat, lane: car slot } (both counted from 0). A place can be empty: then the driver of the other place moves there.
   // Gives { schedule } (the changed plan, as a new object) or { error } (a sentence for the person).
   function swap(
     schedule: { p: number; lane: number }[][],
@@ -419,9 +420,9 @@ const HeatsLib = (function (root: any) {
   }
 
   // What a schedule means for the participants.
-  //   per[p]: { heats, lanes: [times in lane 0, lane 1, ...], meets: number of other participants met at least once }
+  //   per[p]: { heats, lanes: [times with car slot 0, 1, ...], meets: number of other participants met at least once }
   //   minHeats, maxHeats: the fewest and the most heats a participant drives; equal: everybody drives the same number
-  //   laneSpread: the largest difference, for one participant, between the lane used most and the lane used least (of the lanes that participant could use)
+  //   laneSpread: the largest difference, for one participant, between the car used most and the car used least
   function stats(schedule: any, count: number, lanes: number) {
     // any: a schedule whose places all have p and a lane (SF.HeatPlace allows a null lane)
     const per = Array.from({ length: count }, () => ({ heats: 0, lanes: Array(lanes).fill(0), met: new Set() }));
@@ -450,7 +451,7 @@ const HeatsLib = (function (root: any) {
       equal: count ? Math.min(...counts) === Math.max(...counts) : true,
       laneSpread: spread,
       missingPairs: missing,
-      everyLaneOnce: count > 0 && per.every(x => x.lanes.every(n => n === 1)) // (every driver raced once in every lane)
+      everyLaneOnce: count > 0 && per.every(x => x.lanes.every(n => n === 1)) // (every driver drove every car once)
     };
   }
 
@@ -571,14 +572,14 @@ const HeatsLib = (function (root: any) {
     const f = E.finalsOf(setup),
       sizes = E.finalSizes(st.count, st.lanes, f.finals);
     if (f.finals === 'none') return [];
-    if (!sizes.length) return ['No finals: with one lane or one driver nobody can race against anybody.'];
+    if (!sizes.length) return ['No finals: with one car in a heat or one driver nobody can race against anybody.'];
     const lines = [];
     let first = `Then a final A with the best ${plural(sizes[0], 'driver')} of the heat result`;
     if (sizes.length === 2) first += `, after a final B with the next ${plural(sizes[1], 'driver')}`;
     else if (f.finals === 'ab')
       first +=
         st.count <= sizes[0] ? ' (all the drivers, so there is no final B)' : ' (only one driver is left over, so there is no final B)';
-    lines.push(first + '. In a final the best-placed driver chooses a lane first.');
+    lines.push(first + '. In a final the best-placed driver takes Car 1, the next one Car 2, and so on.');
     lines.push(
       f.finalMode === 'added'
         ? 'What a driver scores in a final is added to the heat result.'
@@ -608,7 +609,7 @@ const HeatsLib = (function (root: any) {
     custom?: unknown;
     unit?: string;
   }) {
-    // (custom: the heats come from a rotation setup, so there is no setting to advise about; unit: 'm' or 'ft' for a distance)
+    // (custom: the heats do not come from the plan settings, so there is no setting to advise about; unit: 'm' or 'ft' for a distance)
     const o = optionsOf(setup),
       sc = E.scoringOf(setup),
       lines = [];
@@ -619,7 +620,7 @@ const HeatsLib = (function (root: any) {
     lines.push(head + '.');
     if (o.by === 'time' && setup.compareBy === 'distance')
       lines.push(
-        'The cars of a heat are compared by the distance they drive (the laps times the length of the lane). With the same distance the shortest time wins.'
+        'The cars of a heat are compared by the distance they drive (the laps times the length of the track). With the same distance the shortest time wins.'
       ); // (1.64.0)
     if (st.equal) lines.push(st.count > 1 ? `Every driver races ${heatWord(st.maxHeats)}.` : '');
     else if (sc.countBy === 'average')
@@ -646,10 +647,10 @@ const HeatsLib = (function (root: any) {
         `The drivers do not race the same number of heats: ${st.minHeats} to ${st.maxHeats} (${few} race${few === 1 ? 's' : ''} ${st.minHeats}, ${most.length} race${most.length === 1 ? 's' : ''} ${st.maxHeats}). ${sc.byTime ? 'The overall result adds the heat times up, and a driver with more heats that count ranks above those with fewer (a total of fewer heats is not a faster time), so a driver with an extra heat has an advantage.' : 'The overall result adds the heats up, so a driver with an extra heat has an advantage.'}${fix}${fair}`
       );
     }
-    if (st.everyLaneOnce) lines.push('Every driver races once in every lane.');
+    if (st.everyLaneOnce) lines.push('Every driver drives every car once.');
     else if (st.laneSpread >= 2)
-      lines.push('The lanes are not shared evenly: some drivers race more often in one lane than in another (see the table below).');
-    else if (st.maxHeats >= 2 && st.lanes > 1) lines.push('The lanes are shared evenly.');
+      lines.push('The cars are not shared evenly: some drivers drive one car more often than another (see the table below).');
+    else if (st.maxHeats >= 2 && st.lanes > 1) lines.push('The cars are shared evenly.');
     if (sc.countBy === 'best' && !st.equal && st.minHeats < sc.bestHeats && countedHeats(st.minHeats, sc) !== countedHeats(st.maxHeats, sc))
       lines.push(
         `Some drivers race fewer than ${plural(sc.bestHeats, 'heat')} (${st.minHeats}): all their heats count, so they have fewer than the others.`
@@ -666,7 +667,7 @@ const HeatsLib = (function (root: any) {
 
   // ---- the heat list: every heat (and final) with its drivers, who won it, and what it gave ----
   // h: the heat race of the engine (schedule, results, idx, count, total, finalPlan, picks, raceName); people: the participants (driverName);
-  // opts: { live: a heat is racing now (otherwise the heat at idx is the next one), labels: the names of the heats of a rotation setup }.
+  // opts: { live: a heat is racing now (otherwise the heat at idx is the next one), labels: the names of the heats (Multi-Class heats) }.
   // state: done | current (racing now) | next (waits for Start) | later
   function listOf(
     h: any, // any: the engine's heat race (engine/heats.ts createHeatRace), or a plan shaped like one
@@ -688,17 +689,9 @@ const HeatsLib = (function (root: any) {
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
           .map((e: { p: number; lane: number }) => ({ p: e.p, lane: e.lane, name: nameOf(e.p) }));
       else if (h.finalPlan && h.finalPlan[i - h.count]) {
-        const f = h.finalPlan[i - h.count],
-          picks = (h.picks && h.picks[f.name]) || [];
-        drivers = f.drivers.map((p: number) => {
-          const k = picks.find((x: SF.HeatPlace) => x.p === p);
-          return { p, lane: k ? k.lane : null, name: nameOf(p) };
-        });
-        if (picks.length)
-          drivers.sort(
-            (a: SF.HeatListDriver, b: SF.HeatListDriver) =>
-              ((a.lane === null) as unknown as number) - ((b.lane === null) as unknown as number) || (a.lane as number) - (b.lane as number)
-          ); // (a boolean used as a number: the drivers without a lane go last; two of them: null - null is 0)
+        // (phase 6) the drivers of a final take the cars in the order of the heat result: the best Car 1 (engine/heats.ts entries)
+        const f = h.finalPlan[i - h.count];
+        drivers = f.drivers.map((p: number, k: number) => ({ p, lane: k, name: nameOf(p) }));
       }
       const res = h.results[i] || null,
         rows = res
@@ -749,11 +742,11 @@ const HeatsLib = (function (root: any) {
       }))
     }));
   const andList = (list: string[]) => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
-  // "Alex in lane 1, Sam in lane 2 and Kim in lane 3" (a driver without a lane yet is named alone); say: how a driver is named (a function of the driver)
+  // "Alex in car 1, Sam in car 2 and Kim in car 3" (a driver without a car slot yet is named alone); say: how a driver is named (a function of the driver)
   const lineupText = (entry: { drivers?: SF.HeatListDriver[] } | null | undefined, say?: ((d: SF.HeatListDriver) => string) | null) =>
     andList(
       ((entry && entry.drivers) || []).map(
-        (d: SF.HeatListDriver) => (say ? say(d) : d.name) + (Number.isInteger(d.lane) && d.lane! >= 0 ? ` in lane ${d.lane! + 1}` : '')
+        (d: SF.HeatListDriver) => (say ? say(d) : d.name) + (Number.isInteger(d.lane) && d.lane! >= 0 ? ` in car ${d.lane! + 1}` : '')
       )
     );
   // the figures of one finished heat for a driver: points and/or the heat time (what the result is counted by)
@@ -771,7 +764,7 @@ const HeatsLib = (function (root: any) {
   //   rule 'random': a driver of the team by lot; the drivers who have driven the fewest heats first, and not the same one twice in a row when there is a choice
   //   rule 'chosen': the Race Director chooses before the heat; what is not chosen follows the order
   // A driver can be in more than one team, and can not drive for two teams in the same heat: a driver who is taken is skipped.
-  //   o: { rosters: { p: [driver ids] }, heat: [p, ...] (the participants in this heat, in lane order), rule, history: { p: [driver ids of the heats before] }, chosen: { p: driver id }, rnd }
+  //   o: { rosters: { p: [driver ids] }, heat: [p, ...] (the participants in this heat, in car order), rule, history: { p: [driver ids of the heats before] }, chosen: { p: driver id }, rnd }
   // Gives { picks: { p: driver id }, clash: [p, ...] (participants that had no free driver: the first of the roster is used anyway), empty: [p, ...] (no drivers at all) }
   function driversForHeat(o: SF.HeatDriverPick) {
     const rosters = o.rosters || {},
@@ -857,7 +850,7 @@ const HeatsLib = (function (root: any) {
     colourEdges,
     evenOut,
     groupsByNeed,
-    rotation
+    oldRotation
   };
   root.Heats = api;
   if (typeof module !== 'undefined') module.exports = api;

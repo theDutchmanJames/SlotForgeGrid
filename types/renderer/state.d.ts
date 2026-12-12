@@ -33,8 +33,6 @@ declare namespace SF {
     heatSel?: { setupId: string; heat: number; lane: number } | null;
     champMsg?: string;
     heatMsg?: string;
-    /** a message about one race setup's rotation (landing.ts) */
-    rotMsg?: { setupId: string; text: string } | null;
     homeMsg?: string;
     homeMsgAt?: number;
     mobile?: boolean;

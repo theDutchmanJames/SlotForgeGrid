@@ -88,22 +88,6 @@ const tmp = () => new Database(path.join(fs.mkdtempSync(path.join(os.tmpdir(), '
   ok('the schedule can be asked for a participant who is not in the rosters at all (no drivers)', H.driversForHeat({ rosters: {}, heat: [5], rule: 'order' }).empty.join() === '5');
 }
 
-// ---- a rotation whose participants are teams ----
-{ const Rot = require('../renderer/rotation.js');
-  const rec = Rot.clean({ name: 'Endurance', participants: 4, lanes: 2, heats: [{ places: [{ p: 0, lane: 0 }, { p: 1, lane: 1 }] }, { places: [{ p: 2, lane: 0 }, { p: 3, lane: 1 }] }] });
-  ok('a rotation has drivers as its participants unless it says teams; the record stays as it was', !('participantsAre' in rec) && !Rot.isTeams(rec) && Rot.nameOf(rec, 0) === 'Participant 1' && Rot.shortOf(rec, 0) === 'P1' && Rot.describe(rec) === '4 participants, 2 lanes, 2 heats');
-  let res = Rot.setParticipantsAre(rec, 'teams');
-  ok('"Participants are Teams" changes the words (Team 1, T1, 4 teams) and nothing else', res.rec.participantsAre === 'teams' && Rot.isTeams(res.rec) && Rot.nameOf(res.rec, 0) === 'Team 1' && Rot.shortOf(res.rec, 3) === 'T4' && Rot.describe(res.rec) === '4 teams, 2 lanes, 2 heats' && JSON.stringify(res.rec.heats) === JSON.stringify(rec.heats));
-  ok('...the rotation that was changed is not touched (a new record is made), and a name is still the name', !('participantsAre' in rec) && Rot.nameOf(Rot.setName(res.rec, 1, 'Red').rec, 1) === 'Red');
-  ok('...back to drivers takes the mark away again', !('participantsAre' in Rot.setParticipantsAre(res.rec, 'drivers').rec) && JSON.stringify(Rot.setParticipantsAre(res.rec, 'drivers').rec) === JSON.stringify(rec));
-  ok('...it stays when the rotation is resized, cleaned or the places change', Rot.resize(res.rec, 6, 2).rec.participantsAre === 'teams' && Rot.clean(res.rec).participantsAre === 'teams' && Rot.shuffleLanes(res.rec, 3).rec.participantsAre === 'teams');
-  ok('...and anything but drivers or teams is refused', Rot.setParticipantsAre(rec, 'cars').error === 'The participants are drivers or teams.' && Rot.clean({ ...rec, participantsAre: 'drivers' }).participantsAre === undefined && Rot.clean({ ...rec, participantsAre: 'x' }).participantsAre === undefined);
-  const teamsList = [{ id: 'T1', name: 'Red' }, { id: 'T2', name: 'Blue' }, { id: 'T3', name: 'blue ' }];
-  const named = Rot.setName(Rot.setName(Rot.setName(res.rec, 0, 'red').rec, 1, 'Blue').rec, 2, 'Green').rec;
-  const m = Rot.matchDrivers(named, teamsList, (t: { name: string }) => [t.name]);
-  ok('the names of the participants can be matched with teams, just as with drivers (a name used by two teams is told as unclear)', m.picks[0] === 'T1' && m.picks[1] === '' && m.ambiguous.join() === 'Blue' && m.missing.join() === 'Green' && m.named === 3);
-}
-
 // ---- the Team Name and Team Picture widgets, and the team in a custom text ----
 { const { createRace } = require('../renderer/engine.js'), Tm = require('../renderer/timing.js'), Wd = require('../renderer/widgets.js');
   const people = [{ lane: 0, driverId: 'd1', carId: 'c1', driverName: 'Alex', carName: 'Car1', teamId: 'T1', teamName: 'Red <Bulls>', teamPicture: 'data:image/png;base64,RED' }, { lane: 1, driverId: 'd2', carId: 'c2', driverName: 'Sam', carName: 'Car2' }];

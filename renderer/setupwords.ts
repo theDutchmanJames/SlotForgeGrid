@@ -28,6 +28,9 @@ const SetupWordsLib = (function (root: any) {
   };
   const plural = (n: number | null, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const inOr = (v: any, list: string[], d: string) => (list.includes(v) ? v : d); // any: a setting's value, kept when it is one of the list
+  // (SlotForge Digital, phase 6) the heat plan; "Every lane once" (rotation) of an older setup is raced as "Same for every driver" (heats.ts optionsOf)
+  const planOf = (s: { heatPlan?: unknown }) =>
+    s.heatPlan === 'rotation' ? 'perdriver' : inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin'], 'manual');
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
   // the name of the kind of session for the eyebrow of a card and the first pill: a heat-based race and an Endurance Race are races
@@ -148,8 +151,7 @@ const SetupWordsLib = (function (root: any) {
     // any: the setup or the values of its form (every value may be text), read by name
     const one = nn ? nn[0] : 'driver',
       many = nn ? nn[1] : 'drivers';
-    if (s.rotation) return null; // (the rotation setup plans them: the caller names it)
-    const p = inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin', 'rotation'], 'manual'),
+    const p = planOf(s),
       n = pos(s.heats),
       e = pos(s.heatsEach);
     if (p === 'perdriver') return e ? `Every ${one} races ${plural(e, 'heat', 'heats')}.` : `Every ${one} races the same number of heats.`;
@@ -158,14 +160,13 @@ const SetupWordsLib = (function (root: any) {
         `Every ${one} meets every other ${one} (round robin).` +
         (s.heatEven === 'yes' ? ` Heats are added until everyone has raced as many as the busiest ${one}.` : '')
       );
-    if (p === 'rotation') return `Every ${one} races once in every lane.`;
     return n
       ? `There are ${plural(n, 'heat', 'heats')} and the ${many} are spread over them.`
       : `The ${many} are spread over a number of heats you choose.`;
   }
   const seedText = (s: any, nn: string[]) =>
     // any: the setup or the values of its form (every value may be text), read by name
-    s.rotation || !['manual', 'perdriver'].includes(inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin', 'rotation'], 'manual'))
+    !['manual', 'perdriver'].includes(planOf(s))
       ? ''
       : s.heatSeeding === 'mixed'
         ? `${cap((nn || ['driver', 'drivers'])[1])} are mixed fast and slow by the latest qualifying.`
@@ -201,7 +202,7 @@ const SetupWordsLib = (function (root: any) {
       : 'The drivers of a team swap in the pits every so often.';
   }
 
-  // The words for a setup. s: the setup (or the values of the form); ctx: { track: { name, lanes } | null, rotation: the name of the chosen rotation setup, dist: n => text of a distance }.
+  // The words for a setup. s: the setup (or the values of the form); ctx: { track: { name, lanes } | null, dist: n => text of a distance }.
   // -> { kind, format, limit, place, pills: [{ text, tone }], cardPills: [{ text, tone }], say: [{ t, b }], ends, wins, ready: { ok, text } }
   function describe(s: any, ctx: SF.SetupWordsContext | null | undefined) {
     // any: the setup or the values of its form (every value may be text), read by name
@@ -209,7 +210,6 @@ const SetupWordsLib = (function (root: any) {
     ctx = ctx || {};
     const c = {
       track: ctx.track || null,
-      rotation: ctx.rotation || '',
       dist: typeof ctx.dist === 'function' ? ctx.dist : (n: number) => `${n} m`
     };
     const t = inOr(
@@ -232,8 +232,7 @@ const SetupWordsLib = (function (root: any) {
       t === 'race' ? 'One race' : t === 'heats' ? 'Heats' : t === 'endurance' ? (heated ? 'Heats with driver swaps' : 'Driver swaps') : '';
     let limitPill = limit;
     if (heated && limit) {
-      const n =
-        !s.rotation && inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin', 'rotation'], 'manual') === 'manual' ? pos(s.heats) : null;
+      const n = planOf(s) === 'manual' ? pos(s.heats) : null;
       limitPill = n ? `${plural(n, 'heat', 'heats')} of ${limit}` : `${limit} per heat`;
     }
     const pills = [
@@ -264,20 +263,16 @@ const SetupWordsLib = (function (root: any) {
       add('A ');
       add('time token session', true);
       onPlace();
-      add('. It is not a race: each lane is switched on with paid time and turns red when the time is up.');
+      add('. It is not a race: each car is switched on with paid time and turns red when the time is up.');
       ends = 'Runs until you stop it.';
       wins = 'No winner: this is not a race.';
     } else if (t === 'solo') {
       add('A ');
       add('solo session', true);
       onPlace();
-      add(
-        '. Just you and one car, on any lane: Switch lane tells Timing which lane the car is on' +
-          (s.soloSwitch === 'auto' ? ', or it follows the car by itself' : '') +
-          '. It runs until you stop it.'
-      );
+      add('. Just you and one car: practice on your own. It runs until you stop it.');
       ends = 'Runs until you stop it.';
-      wins = 'No winner: your laps by car and lane.';
+      wins = 'No winner: your laps and your best lap.';
     } else if (t === 'practice') {
       add('A ');
       add('free practice', true);
@@ -326,13 +321,10 @@ const SetupWordsLib = (function (root: any) {
       add(swaps ? 'race in heats with driver swaps' : 'race in heats', true);
       onPlace();
       add('. ');
-      if (s.rotation) {
-        add('The heats follow the rotation setup ');
-        add(c.rotation || 'you chose', !!c.rotation);
-        add('. ');
-      } else if (plan) add(plan + ' ');
-      if (!s.rotation && t === 'heats' && s.participants === 'teams') add('The teams race, and the drivers of a team take turns. ');
-      if (t === 'heats' && s.heatCars === 'lanes') add('Swap Seats: every lane has its own car, and the drivers move from car to car. ');
+      if (plan) add(plan + ' ');
+      if (t === 'heats' && s.participants === 'teams') add('The teams race, and the drivers of a team take turns. ');
+      if (t === 'heats' && s.heatCars === 'lanes')
+        add('Swap Seats: every car slot has its own car, and the drivers move from car to car. ');
       if (seed) add(seed + ' ');
       if (swaps) add(swapText(s, c) + ' ');
       add('Each heat is over after ');
@@ -347,8 +339,7 @@ const SetupWordsLib = (function (root: any) {
         add(
           ` There is a break of ${plural(br, 'second', 'seconds')} between heats${s.breakAuto === 'yes' ? ', and then the start lights begin by themselves' : ''}.`
         );
-      const heatsN =
-        !s.rotation && inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin', 'rotation'], 'manual') === 'manual' ? pos(s.heats) : null;
+      const heatsN = planOf(s) === 'manual' ? pos(s.heats) : null;
       ends = `Each heat is over after ${limit || 'a set limit'}.${heatsN ? ` ${plural(heatsN, 'heat', 'heats')} in all.` : ''}`;
       wins = w.text;
     }
@@ -382,10 +373,10 @@ const SetupWordsLib = (function (root: any) {
       ['qualifying', 'Qualifying', 'Ranked by fastest lap. The result can seed the heats.'],
       ['shootout', 'Qualy Shootout', 'Qualifying in rounds. The fastest lap of all rounds counts.'],
       ['race', 'Race', 'Laps and time decide the winner.'],
-      ['heats', 'Heats', 'Turns on every lane, the heats added up.'],
+      ['heats', 'Heats', 'Drivers take turns in heats, the heats added up.'],
       ['endurance', 'Endurance', 'Teams swap drivers in the pits.'],
-      ['tokens', 'Time tokens', 'Not a race. You sell track time per lane.'],
-      ['solo', 'Solo', 'Just you and one car, on any lane you like.']
+      ['tokens', 'Time tokens', 'Not a race. You sell track time per car.'],
+      ['solo', 'Solo', 'Just you and one car: practice on your own.']
     ],
     formats: [
       ['one', 'One race', 'All cars start together and there is one result.'],
@@ -466,7 +457,7 @@ const SetupWordsLib = (function (root: any) {
   // The dot: green = filled in (Session, Heats and Ends and winner: what they need is there) or changed from the standard (all the others); an amber dot = something that is needed is missing;
   // an open ring = nothing changed from the standard. This file works out the notes and the dots from the values of the form and nothing else, so they can be tested on their own.
   //   s: the values of the form, by setting (every value may be text)
-  //   ctx: { track, rotation, dist (see describe), defaults: { setting: its standard value }, shown: setting => is it shown now? (a setting that is hidden counts for nothing) }
+  //   ctx: { track, dist (see describe), defaults: { setting: its standard value }, shown: setting => is it shown now? (a setting that is hidden counts for nothing) }
   //   -> { id: { rail, row, state: 'ok' | 'todo' | 'plain' } } for the sections session, heats, length, endurance, rules, service, screens and advanced
   const SYSTEMS = [
     ['fuelRules', 'Fuel', 'fuel system', 'fuel'],
@@ -486,8 +477,7 @@ const SetupWordsLib = (function (root: any) {
     ctx = ctx || {};
     const c = {
       dist: typeof ctx.dist === 'function' ? ctx.dist : (n: number) => `${n} m`,
-      track: ctx.track || null,
-      rotation: ctx.rotation || ''
+      track: ctx.track || null
     };
     const shown = typeof ctx.shown === 'function' ? ctx.shown : () => true,
       defs = ctx.defaults || {};
@@ -526,38 +516,31 @@ const SetupWordsLib = (function (root: any) {
     );
     // Heats: how they are planned and who races together
     {
-      const plan = inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin', 'rotation'], 'manual'),
+      const plan = planOf(s),
         n = pos(s.heats),
         e = pos(s.heatsEach),
-        br = pos(s.breakSeconds),
-        own = !s.rotation;
-      const planRail = !own
-        ? `Rotation: ${c.rotation || 'chosen'}`
-        : plan === 'perdriver'
+        br = pos(s.breakSeconds);
+      const planRail =
+        plan === 'perdriver'
           ? e
             ? `${e} each`
             : 'Same for every driver'
           : plan === 'roundrobin'
             ? 'Round robin'
-            : plan === 'rotation'
-              ? 'Every lane once'
-              : n
-                ? plural(n, 'heat', 'heats')
-                : 'Number of heats';
-      const planRow = !own
-        ? `rotation ${c.rotation || 'chosen'}`
-        : plan === 'perdriver'
+            : n
+              ? plural(n, 'heat', 'heats')
+              : 'Number of heats';
+      const planRow =
+        plan === 'perdriver'
           ? e
             ? `${plural(e, 'heat', 'heats')} for every driver`
             : 'the same for every driver'
           : plan === 'roundrobin'
             ? 'everyone meets everyone'
-            : plan === 'rotation'
-              ? 'every lane once'
-              : n
-                ? plural(n, 'heat', 'heats')
-                : 'a number of heats';
-      const seeded = own && (plan === 'manual' || plan === 'perdriver'),
+            : n
+              ? plural(n, 'heat', 'heats')
+              : 'a number of heats';
+      const seeded = plan === 'manual' || plan === 'perdriver',
         sd = inOr(s.heatSeeding, ['random', 'mixed', 'speed'], 'random');
       const seedRail = seeded
           ? ({ random: 'shuffled', mixed: 'mixed by qualifying', speed: 'fastest together' } as Record<string, string>)[sd]
@@ -565,39 +548,35 @@ const SetupWordsLib = (function (root: any) {
         seedRow = seeded
           ? ({ random: 'shuffled', mixed: 'mixed fast and slow', speed: 'fastest together, best heat last' } as Record<string, string>)[sd]
           : '';
-      const seats = s.sessionType === 'heats' && s.heatCars === 'lanes'; // (Swap Seats: the cars stay on their lane)
+      const seats = s.sessionType === 'heats' && s.heatCars === 'lanes'; // (Swap Seats: every car slot keeps its car)
       out.heats = heated
         ? make(
             cleanParts([planRail, seats ? 'Swap Seats' : '', seedRail]),
             cleanParts([
               planRow,
-              seats ? 'Swap Seats, the cars stay on their lane' : '',
+              seats ? 'Swap Seats, the drivers move from car to car' : '',
               seedRow,
               br ? `a break of ${plural(br, 'second', 'seconds')}` : ''
             ]),
-            own && ((plan === 'manual' && !n) || (plan === 'perdriver' && !e)) ? 'todo' : 'ok'
+            (plan === 'manual' && !n) || (plan === 'perdriver' && !e) ? 'todo' : 'ok'
           )
         : make([], [], 'plain');
     }
-    // (2.7.1) Rounds (a Qualy Shootout): how many, how long, and the lanes
+    // (2.7.1) Rounds (a Qualy Shootout): how many, how long, and the break (phase 6: no lanes to keep or rotate)
     {
       const mins = text(s.shootRounds === undefined || s.shootRounds === null ? '5, 5, 3' : s.shootRounds)
           .split(/[\s;,]+/)
           .map(x => Number(x.replace(',', '.')))
           .filter(x => Number.isFinite(x) && x > 0),
         total = Math.round(mins.reduce((t, m) => t + m, 0) * 10) / 10,
-        rot = s.shootLanes !== 'keep',
         br = pos(s.shootBreak);
       out.rounds =
         p.kind === 'shootout'
           ? make(
-              mins.length
-                ? [plural(mins.length, 'round', 'rounds'), `${total} min`, rot ? 'lanes rotate' : 'lanes kept']
-                : ['Set the rounds'],
+              mins.length ? [plural(mins.length, 'round', 'rounds'), `${total} min`] : ['Set the rounds'],
               mins.length
                 ? cleanParts([
                     `${plural(mins.length, 'round', 'rounds')} of ${mins.join(', ')} minutes`,
-                    rot ? 'the lanes rotate every round' : 'every driver keeps a lane',
                     br ? `a break of ${plural(br, 'second', 'seconds')}` : ''
                   ])
                 : ['no rounds set yet'],
