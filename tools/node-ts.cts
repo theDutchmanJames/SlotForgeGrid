@@ -3,7 +3,7 @@
 // NODE_OPTIONS, so every process it starts has it too (docs/typescript-plan.md). A file that became x.ts is still found as x.js: by require(), by reading
 // it, and (in Electron) by the page that loads <script src="x.js">. The package.json test scripts run through this.
 //   node tools/node-ts.cts --test tests/dashboard-read.test.js
-//   node tools/node-ts.cts --electron tools/qa/race-results-electron.cts
+//   node tools/node-ts.cts --electron tools/qa/plugin-guidance-electron.cts
 const { spawn } = require('node:child_process'),
   fs = require('node:fs'),
   path = require('node:path');

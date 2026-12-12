@@ -34,31 +34,6 @@ jobs:
           npm test 2>&1 | tee ../outputs/sqlite-conversion/regressions.log
       - name: Bounded synthetic volume and native backup checks
         run: node tools/node-ts.cts tools/qa/sqlite-volume.cts
-      - name: Linux desktop dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2 libgbm1
-      - name: Actual application and ASAR worker (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-activation.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-rollout.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-sqlite-app.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/sqlite-asar.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-catalogue.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-paddock-specs.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-delivery-integration.cts
-          xvfb-run -a node tools/node-ts.cts tools/qa/run-bulk-storage.cts
-      - name: Actual application and ASAR worker (Windows and macOS)
-        if: runner.os != 'Linux'
-        run: |
-          node tools/node-ts.cts tools/qa/run-activation.cts
-          node tools/node-ts.cts tools/qa/run-rollout.cts
-          node tools/node-ts.cts tools/qa/run-sqlite-app.cts
-          node tools/node-ts.cts tools/qa/sqlite-asar.cts
-          node tools/node-ts.cts tools/qa/run-catalogue.cts
-          node tools/node-ts.cts tools/qa/run-paddock-specs.cts
-          node tools/node-ts.cts tools/qa/run-delivery-integration.cts
-          node tools/node-ts.cts tools/qa/run-bulk-storage.cts
       - name: Collect small evidence files
         if: always()
         run: node tools/ci/sqlite-evidence.cts

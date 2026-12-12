@@ -60,3 +60,10 @@ test('a broken preload fails immediately instead of leaving the loading window w
  c.win.webContents.emit('preload-error',{},'preload.js',Error('QA preload'));await failed;
  assert.equal(c.ipcMain.listenerCount('startup:ready'),0);assert.equal(c.win.webContents.listenerCount('preload-error'),0);
 });
+
+test('a window closed before its first screen is ready ends the wait without touching its destroyed webContents',async()=>{
+ const c=screen(),wc=c.win.webContents;let destroyed=false;
+ Object.defineProperty(c.win,'webContents',{get(){if(destroyed)throw TypeError('Object has been destroyed');return wc;}});
+ const w=require('../startup-screen').waitForScreen(c);destroyed=true;c.win.emit('closed');await w.ready;
+ assert.equal(wc.listenerCount('render-process-gone'),0);assert.equal(wc.listenerCount('preload-error'),0);
+});

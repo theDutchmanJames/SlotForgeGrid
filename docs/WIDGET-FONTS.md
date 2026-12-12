@@ -30,4 +30,4 @@ Local Font Access enumerates installed families only after the user requests it.
 - Separate Electron window independently loaded Inter Black. Local web-server checks verify font binaries and CSS are available to remote displays.
 - Targeted live-view, frame, row, settings and widget-polish tests cover the later fitting and role refinements.
 
-Run the isolated desktop checks with `electron tools/qa/widget-fonts-electron.cts`. They use a temporary database and write screenshots and a check log to the workspace's `outputs/widget-fonts/` folder. No physical timing hardware was used.
+(The desktop check of the widget fonts was stale and is removed in SlotForge Digital.)

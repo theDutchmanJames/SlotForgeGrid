@@ -13,6 +13,8 @@ function waitForScreen({
   timeout?: number;
 }) {
   let finish: (error?: Error) => void;
+  // (kept from the start: once the window is closed, reading win.webContents throws "Object has been destroyed")
+  const wc = win.webContents;
   const ready = new Promise<void>((resolve, reject) => {
     let settled = false;
     const clean = () => {
@@ -20,8 +22,8 @@ function waitForScreen({
       ipcMain.removeListener('startup:ready', onReady);
       app.removeListener('before-quit', onQuit);
       win.removeListener('closed', onQuit);
-      win.webContents.removeListener('render-process-gone', onGone);
-      win.webContents.removeListener('preload-error', onPreloadError);
+      wc.removeListener('render-process-gone', onGone);
+      wc.removeListener('preload-error', onPreloadError);
     };
     finish = (error?: Error) => {
       if (settled) return;
@@ -30,18 +32,21 @@ function waitForScreen({
       error ? reject(error) : resolve();
     };
     const onReady = (event: import('electron').IpcMainEvent) => {
-      if (event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame) finish();
+      if (event.sender === wc && event.senderFrame === wc.mainFrame) finish();
     };
     const onQuit = () => finish();
     const onGone = () => finish(Error('The application screen stopped before it could open.'));
     const onPreloadError = (_event: import('electron').Event, _file: string, error: Error | null | undefined) =>
-      finish(Error('The application screen could not connect to Timing. ' + String(error?.message || error)));
-    const timer = setTimeout(() => finish(Error('The first screen is taking too long to open. Close Timing and try again.')), timeout);
+      finish(Error('The application screen could not connect to SlotForge Digital. ' + String(error?.message || error)));
+    const timer = setTimeout(
+      () => finish(Error('The first screen is taking too long to open. Close SlotForge Digital and try again.')),
+      timeout
+    );
     ipcMain.on('startup:ready', onReady);
     app.once('before-quit', onQuit);
     win.once('closed', onQuit);
-    win.webContents.once('render-process-gone', onGone);
-    win.webContents.once('preload-error', onPreloadError);
+    wc.once('render-process-gone', onGone);
+    wc.once('preload-error', onPreloadError);
   });
   return { ready, cancel: () => finish() };
 }

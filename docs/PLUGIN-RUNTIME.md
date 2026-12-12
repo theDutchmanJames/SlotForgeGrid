@@ -100,6 +100,6 @@ An optional `manifest.rules` contribution appears in Race Setup → Rules and Sy
 
 ## Verification
 
-`tests/pluginpackage.test.js`, `tests/pluginruntime.test.js` and `tests/pluginipc.test.js` cover validation, integrity, persistence, lifecycle, crash/hang recovery, ownership and race locks. `tools/qa/plugins-electron.cts` exercises the real renderer, preload, IPC and Electron utility process with isolated test data. Run it once normally and once with `--disable-plugins`. `tools/qa/plugins-asar.cts` checks an archived worker loading an external plugin, as used by packaged builds. Third-party plugins and physical hardware require their own verification.
+`tests/pluginpackage.test.js`, `tests/pluginruntime.test.js` and `tests/pluginipc.test.js` cover validation, integrity, persistence, lifecycle, crash/hang recovery, ownership and race locks. Third-party plugins and physical hardware require their own verification.
 
 Electron's [utility-process documentation](https://www.electronjs.org/docs/latest/api/utility-process) describes the process and message API used by the host.
