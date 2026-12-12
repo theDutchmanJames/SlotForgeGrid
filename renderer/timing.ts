@@ -11,6 +11,7 @@ const TimingLib = (function (root: any) {
   const Sp = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
   const Wd = typeof module !== 'undefined' ? require!('./widgets.js') : root.Widgets;
   const F = typeof module !== 'undefined' ? require!('./frame.js') : root.Frame;
+  const CarsM: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars; // (SlotForge Digital) the car roundel
   const themesModule = () => root.WidgetThemes || (typeof module !== 'undefined' ? require!('./widgetthemes.js') : null); // (2026-12: the leaderboard's theme, for its rows)
   const Tk = typeof module !== 'undefined' ? require!('./tokens.js') : root.Tokens;
   const Dl = typeof module !== 'undefined' ? require!('./delta.js') : root.Delta; // the Delta Timers (delta.js)
@@ -446,6 +447,7 @@ const TimingLib = (function (root: any) {
     'teamname',
     'teampicture',
     'lanecolor',
+    'carid',
     'bestlap',
     'avglap',
     'medlap',
@@ -1127,10 +1129,14 @@ const TimingLib = (function (root: any) {
         const base = widgetContent({ ...w, type: Dl.baseOf(type) }, S);
         return { ...base, html: Dl.wrap(base.html, res, opt) };
       }
-      case 'lanecolor': {
+      case 'lanecolor':
+      case 'carid': {
+        // (SlotForge Digital, phase 4) Car Identity: the car's number on its colour (renderer/cars.ts roundel), with the pattern from car 21. The
+        // Lane Colour widget of an older layout is dropped from the widget list and shows the same.
+        // (the colour: the layout's own for the car, else the app's car colours, the same as the race screen's)
         const lc = S.laneColorsOf ? S.laneColorsOf(c!.lane) : {};
-        return { html: '', ...(lc.bg && !w.bgColor && (!F || F.laneStyle(w, S.layout) === 'full') ? { bg: lc.bg } : {}) };
-      } // stripes use the shared frame; explicit widget backgrounds still win
+        return { html: `<span class="carid">${CarsM.roundel(c!.lane, (lc && lc.bg) || '')}</span>` };
+      }
       case 'nickname':
         return { html: esc(c!.nickname || c!.driverName) };
       case 'speed': {
@@ -1355,6 +1361,7 @@ const TimingLib = (function (root: any) {
               rc && opt.colTyres === true && ES.tyrewear ? Tyw.cellHtml(Tw.view(ES, [rc.lane], SS.now).rows[0], themeOfWidget(w, S)) : '–',
             pace: rc && opt.colPace === true && ES.pushSave ? Pw.rowHtml(ES.psInfo(rc), ES.pushSave, { look: 'cell' }).html : '–',
             gap: x.gap,
+            carColor: raw || lc.bg || '', // (the roundel: the layout's colour of the car, else the app's car colours)
             color: lc.color,
             bg: lc.bg,
             ...(laneMode !== 'full'

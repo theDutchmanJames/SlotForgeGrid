@@ -116,7 +116,8 @@
     "test:shared-thumbnails": "node tools/node-ts.cts --test tests/shared-thumbnails.test.js tests/shared-thumbnail-ui.test.js tests/shared-thumbnail-lifecycle.test.js",
     "test:shared-thumbnails:ui": "node tools/node-ts.cts tools/qa/run-shared-thumbnails.cts",
     "test:capture": "node tools/node-ts.cts --test tests/capture.test.js && node tools/node-ts.cts tests/hardware.test.js",
-    "test:devices:electron": "node tools/node-ts.cts --electron tools/qa/digital-devices-electron.cts"
+    "test:devices:electron": "node tools/node-ts.cts --electron tools/qa/digital-devices-electron.cts",
+    "test:cars:electron": "node tools/node-ts.cts --electron tools/qa/digital-cars-electron.cts"
   },
   "build": {
     "appId": "io.github.thedutchmanjames.slotforgedigital",

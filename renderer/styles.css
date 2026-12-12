@@ -6190,7 +6190,7 @@ html .ro-host .ro-ch h3{font:italic 700 22px/1 var(--ro-hb);text-transform:upper
 html .ro-ch small{margin-left:auto;color:var(--muted);font-size:12px;text-align:right}
 html .ro-mut{color:var(--muted)}
 html .ro-tower{display:flex;flex-direction:column;gap:4px;min-width:560px}
-html .ro-row{display:grid;grid-template-columns:40px 5px 40px minmax(0,1fr) 50px 90px 84px 72px;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+html .ro-row{display:grid;grid-template-columns:40px 30px 40px minmax(0,1fr) 50px 90px 84px 72px;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 html .ro-row.hd{background:none;padding:0 10px 4px}
 html .ro-row.hd span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 html .ro-row .r{text-align:right;font:500 14px var(--ro-mono)}
@@ -6333,7 +6333,7 @@ html .ro-tv .ro-card{padding:20px 24px;overflow:hidden}
 html .ro-tv .ro-ch h3{font-size:30px}
 html .ro-tv .ro-ch small{font-size:15px}
 html .ro-tv .ro-tower{min-width:0;gap:7px}
-html .ro-tv .ro-row{grid-template-columns:52px 6px 54px minmax(0,1fr) 64px 130px 120px 96px;padding:10px 14px;gap:16px}
+html .ro-tv .ro-row{grid-template-columns:52px 44px 54px minmax(0,1fr) 64px 130px 120px 96px;padding:10px 14px;gap:16px}
 html .ro-tv .ro-row.hd span{font-size:13px}
 html .ro-tv .ro-pos{width:48px;height:48px;font-size:32px;border-radius:11px}
 html .ro-tv .ro-pos.sm{width:40px;height:40px;font-size:26px}
@@ -6484,7 +6484,7 @@ html .rc-mon[data-fit] .rc-mb .canvas.live{width:100%!important}
 html .rc-mon[data-size="hide"] .rc-mb{display:none}
 html .rc-mon[data-size="hide"] :is(.rc-live,small){display:none}
 html .rc-tw{display:flex;flex-direction:column;gap:4px;padding:10px}
-html .rc-tr{display:grid;grid-template-columns:34px 5px minmax(0,1fr) auto 50px 64px 64px 84px;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+html .rc-tr{display:grid;grid-template-columns:34px 30px minmax(0,1fr) auto 50px 64px 64px 84px;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 html .rc-p{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:italic 700 20px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;background:color-mix(in srgb,var(--ink) 9%,var(--panel))}
 html .rc-p.p1{background:#d4a400;color:#1d1600}
 html .rc-p.p2{background:#c4ccd8;color:#15181d}
@@ -6510,7 +6510,7 @@ html:is([data-theme="light"],[data-theme="ocean"]) :is(.rc-v.fl){color:#7a3fd1}
   html .rc-bar .rc-ctl{grid-column:1/-1}
   html .rc-row,html .rc-row[data-size]{grid-template-columns:minmax(0,1fr)}
 }
-@media (max-width:700px){html .rc-tr{grid-template-columns:30px 5px minmax(0,1fr) 46px 64px}html .rc-tr>:nth-child(4),html .rc-tr>:nth-child(7){display:none}}
+@media (max-width:700px){html .rc-tr{grid-template-columns:30px 26px minmax(0,1fr) 46px 64px}html .rc-tr>:nth-child(4),html .rc-tr>:nth-child(7){display:none}}
 html .rc-bar .rc-in{grid-template-columns:minmax(280px,1fr) auto auto auto}
 html .rc-bar #tmstatus{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html .rc-mh .rc-live,html .rc-mh b{white-space:nowrap}
@@ -8394,3 +8394,185 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .mklogo>.flagimg{max-width:100%;max-height:100%}
 .mklogo.mk-light img{filter:brightness(0) invert(1)}.mklogo.mk-dark img{filter:brightness(0)}
 .mkname{font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;font-weight:700;font-style:italic;text-transform:uppercase;letter-spacing:.03em;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* ---- SlotForge Digital (phase 4): the car roundel, the car's number on its colour (renderer/cars.ts roundel). From car 21 the colour repeats:
+   diagonal stripes and a light ring tell the car apart from the one that has the same colour, and the number always names it. ---- */
+.car-roundel{--car:#2f9fc5;--car-ink:#fff;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:1.7em;height:1.7em;border-radius:50%;background:var(--car);color:var(--car-ink);font:italic 700 .95em/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);vertical-align:middle;overflow:hidden;white-space:nowrap;user-select:none}
+.car-roundel::before{content:attr(data-car)}
+.car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
+.car-roundel-sm{width:22px;height:22px;font-size:13px}
+.car-roundel-md{width:30px;height:30px;font-size:17px}
+.car-roundel-lg{width:44px;height:44px;font-size:24px}
+.carid{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;container-type:size}
+.carid>.car-roundel{width:min(94cqw,94cqh);height:min(94cqw,94cqh);font-size:min(52cqw,52cqh)}
+.lb td.lb-car{width:1.5em;padding-left:.15em;padding-right:.15em;text-align:center;line-height:1}
+.lb td.lb-car .car-roundel{width:1.3em;height:1.3em;font-size:.82em}
+/* the Live Race leaderboard with many cars: two tables side by side (places 1-20, 21 on); the roundel, not a stripe, carries the car's colour */
+html .lv-board.lv-board-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:start}
+html .lv-board.lv-board-two>table.lb{font-size:clamp(12px,1.55cqw,30px)}
+html .lv-board.lv-board-two>table.lb+table.lb{border-left:1px solid var(--line)}
+html .lv-board.lv-board-two.classic table.lb td{padding:.26em .55em}
+html .lv-board.classic table.lb td.lb-car .car-roundel{width:1.45em;height:1.45em;font-size:.85em}
+/* the order of the race (Race Control tower) with the car roundel; more than 8 cars: compact rows; more than 20: two columns of up to 20 */
+html .rc-car{display:grid;place-items:center;min-width:0}
+html .rc-car .car-roundel{width:28px;height:28px;font-size:16px}
+html .rc-tr .rc-strp{justify-self:center}
+html .rc-tw[data-many]{gap:2px;padding:8px}
+html .rc-tw[data-many] .rc-tr{grid-template-columns:26px 24px minmax(0,1fr) auto 34px 54px 54px 70px;gap:7px;padding:2px 8px;border-radius:7px;min-height:30px}
+html .rc-tw[data-many] .rc-p{width:24px;height:24px;font-size:16px;border-radius:6px}
+html .rc-tw[data-many] .rc-car .car-roundel{width:22px;height:22px;font-size:13px}
+html .rc-tw[data-many] .rc-n b{font-size:13.5px}
+html .rc-tw[data-many] .rc-n small{display:none}
+html .rc-tw[data-many] .rc-v{font-size:12.5px;display:flex;align-items:baseline;justify-content:flex-end;gap:3px}
+html .rc-tw[data-many] .rc-v small{display:none}
+html .rc-tw[data-many] .rc-v:nth-child(5)::after{content:'L';font:600 9px 'SF Inter',sans-serif;color:var(--muted)}
+html .rc-tw[data-many] .rc-g{font-size:11px;padding:1px 6px}
+html .rc-tw[data-many] .rc-chip{padding:1px 6px;font-size:10px}
+html .rc-tw[data-two]{display:grid;grid-auto-flow:column;grid-template-rows:repeat(20,auto);grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px}
+html .rc-tw[data-two] .rc-tr{grid-template-columns:24px 22px minmax(0,1fr) auto 30px 52px 62px}
+html .rc-tw[data-two] .rc-tr>.rc-v:nth-child(6){display:none}
+/* Race over with the car roundel (phase 4): more than 8 rows are compact; more than 20 stand in two columns, the card across the width */
+html .ro-row .ro-str{justify-self:center}
+html .ro-car{display:grid;place-items:center;min-width:0}
+html .ro-car .car-roundel{width:30px;height:30px;font-size:17px}
+html .ro-sub .car-roundel{width:1.5em;height:1.5em;font-size:.85em;margin:0 .1em;vertical-align:-.3em}
+html .ro-tower.ro-many{gap:3px}
+html .ro-tower.ro-many .ro-row:not(.hd){padding:3px 10px;border-radius:8px}
+html .ro-tower.ro-many .ro-pos{width:28px;height:28px;font-size:18px;border-radius:7px}
+html .ro-tower.ro-many .ro-av{width:28px;height:28px}
+html .ro-tower.ro-many .ro-car .car-roundel{width:24px;height:24px;font-size:14px}
+html .ro-tower.ro-many .ro-nm b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .ro-tower.ro-many .ro-nm small{display:none}
+html .ro-main.ro-wide{grid-template-columns:minmax(0,1fr)}
+html .ro-towers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;align-items:start}
+html .ro-towers .ro-tower{min-width:0}
+html .ro-towers .ro-row{grid-template-columns:30px 26px minmax(0,1fr) 40px 80px 84px 68px;gap:10px}
+html .ro-towers .ro-row>:nth-child(3){display:none}
+html .ro-tv .ro-tower.ro-many{gap:4px}
+html .ro-tv .ro-tower.ro-many .ro-row:not(.hd){padding:4px 14px}
+html .ro-tv .ro-tower.ro-many .ro-pos{width:36px;height:36px;font-size:24px}
+html .ro-tv .ro-tower.ro-many .ro-av{width:36px;height:36px}
+html .ro-tv .ro-tower.ro-many .ro-car .car-roundel{width:32px;height:32px;font-size:19px}
+html .ro-tv .ro-tower.ro-many .ro-nm b{font-size:20px}
+html .ro-tv .ro-tower.ro-many .ro-row .r{font-size:18px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row{grid-template-columns:40px 34px minmax(0,1fr) 48px 110px 110px 92px;gap:12px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row:not(.hd){padding:1px 12px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-tower.ro-many{gap:2px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-pos{width:27px;height:27px;font-size:19px;border-radius:6px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-car .car-roundel{width:25px;height:25px;font-size:15px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-nm b{font-size:17px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row:not(.hd) .r{font-size:16px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers :is(.ro-gap,.ro-best){font-size:14px;padding:1px 8px}
+html .ro-tv .ro-main.ro-wide>.ro-card+.ro-card{display:none}
+/* Results wall (phase 4): the car roundel before the slot car; a big field after the podium as compact rows in two columns */
+html .result-cardhead span>span.car-roundel.car-roundel,html .results-spotlight-head span>span.car-roundel.car-roundel{display:inline-grid;width:1.75em;height:1.75em;margin:0 .45em 0 0;font-size:11px;line-height:1;vertical-align:middle;color:var(--car-ink)}
+html .result-cardhead span>span.car-roundel[data-ring].car-roundel,html .results-spotlight-head span>span.car-roundel[data-ring].car-roundel{color:#fff}
+html .results-grid.results-many{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows,10),auto);gap:5px 18px}
+html .result-row{display:grid;grid-template-columns:40px 30px minmax(0,1fr) repeat(3,minmax(64px,auto));align-items:center;gap:10px;min-width:0;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+html .result-row.dq{opacity:.72}
+html .result-row .result-place{font:italic 700 20px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-align:center}
+html .result-row .car-roundel{width:28px;height:28px;font-size:15px}
+html .result-rowname{min-width:0;display:flex;flex-direction:column}
+html .result-rowname strong{font-size:16px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .result-rowname span{color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .result-rowfact{display:flex;flex-direction:column;align-items:flex-end;min-width:0}
+html .result-rowfact span{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+html .result-rowfact strong{font:600 14px 'SF Roboto Mono',Consolas,monospace;white-space:nowrap}
+@media(max-width:860px){html .results-grid.results-many{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none}html .result-row{grid-template-columns:34px 28px minmax(0,1fr) minmax(64px,auto)}html .result-row .result-rowfact:nth-of-type(n+2){display:none}}
+/* ---- the Race Director table (phase 4, impact study §11.2): more than 8 cars, a row for each car in the order of the race. One grid for all the
+   rows (subgrid), so the columns line up: place, car and driver, laps, last, best, gap, Lap / Pit / Call, the state, the pads, the menus. The facts
+   of a car (fuel, tyres, pace, weather) and its Balance of Power take a second line when the race has them. A phone keeps the cards. ---- */
+@media (min-width:761px){
+  html .lc[data-table] .lc-cards,html .rdeck .lc[data-table] .lc-cards{display:grid;grid-template-columns:26px minmax(118px,176px) repeat(4,auto) auto minmax(0,1fr) auto auto;gap:3px 0;align-items:stretch}
+  html .lc[data-table] :is(.lc-card,.lc-thead){grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center;row-gap:3px;min-height:34px;margin:0;padding:2px 0;box-sizing:border-box}
+  html .lc[data-table] .lc-card{gap:3px 0;border:1px solid var(--line);border-left:3px solid var(--c,var(--line));border-radius:7px;background:var(--panel)}
+  html .lc[data-table] .lc-card[hidden]{display:none}
+  html .lc[data-table] .lc-card[data-kind="amber"]{border-left-color:#f2b705}
+  html .lc[data-table] .lc-card[data-kind="red"]{border-left-color:#e5484d}
+  html .lc[data-table] .lc-card.trk-out{opacity:.6}
+  html .lc[data-table] .lc-thead{order:-1;min-height:22px;padding:0;border:0;background:none;font:600 9.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  html .lc[data-table] .lc-thead>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html .lc[data-table] :is(.lc-card,.lc-thead)>*{grid-row:1;min-width:0;padding:0 5px}
+  html .lc[data-table] .lc-pos{grid-column:1;text-align:center;font:italic 700 16px/1 "Barlow Condensed","Segoe UI",sans-serif}
+  html .lc[data-table] .lc-thead>.lc-th-pos{grid-column:1;text-align:center}
+  html .lc[data-table] .lc-thead>.lc-th-car{grid-column:2}
+  html .lc[data-table] .lc-thead>.lc-th-n{text-align:right}
+  html .lc[data-table] .lc-thead>.lc-th-laps{grid-column:3}
+  html .lc[data-table] .lc-thead>.lc-th-last{grid-column:4}
+  html .lc[data-table] .lc-thead>.lc-th-best{grid-column:5}
+  html .lc[data-table] .lc-thead>.lc-th-gap{grid-column:6}
+  html .lc[data-table] .lc-thead>.lc-th-trk{grid-column:7}
+  html .lc[data-table] .lc-thead>.lc-th-state{grid-column:8}
+  html .lc[data-table] .lc-thead>.lc-th-pads{grid-column:9}
+  html .lc[data-table] .lc-thead>.lc-th-acts{grid-column:10}
+  html .lc[data-table] .lc-head{grid-column:2;display:flex;align-items:center;gap:7px;min-height:0;flex-wrap:nowrap;margin:0;padding-bottom:0;border:0}
+  html .lc[data-table] .lc-rnd{width:auto;height:auto;background:none;border-radius:0;display:inline-grid}
+  html .lc[data-table] .lc-rnd .car-roundel{width:24px;height:24px;font-size:14px}
+  html .lc[data-table] .lc-who{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html .lc[data-table] :is(.lc-car,.lc-tyre){display:none}
+  html .lc[data-table] .lc-head .trk-ret{flex:none;margin:0}
+  html .lc[data-table] .lc-head .trk-more,html .lc[data-table] .lc-head .trk-undo{height:22px;min-height:0;padding:0 6px;font-size:11px}
+  html .lc[data-table] .lc-head .trk-dnf{font-size:10px}
+  html .lc[data-table] .lc-stats{display:contents}
+  html .lc[data-table] .lc-st{grid-row:1;padding:0 6px;text-align:right;font:500 12.5px "Roboto Mono",Consolas,monospace;white-space:nowrap}
+  html .lc[data-table] .lc-st-laps{grid-column:3}
+  html .lc[data-table] .lc-st-last{grid-column:4}
+  html .lc[data-table] .lc-st-best{grid-column:5}
+  html .lc[data-table] .lc-st-gap{grid-column:6;color:var(--muted)}
+  html .lc[data-table] .lc-card[data-pos="1"] .lc-st-gap{color:#3ecf8e}
+  html .lc[data-table] .lc-card .trk-card{grid-column:7}
+  html .lc[data-table] .lc-card .trk-card{display:flex;flex-direction:row;align-items:center;gap:4px;padding:0 5px;border:0;background:none;box-shadow:none}
+  html .lc[data-table] .lc-card .trk-head{display:none}
+  html .lc[data-table] .lc-card .trk-sub{display:contents}
+  /* (the Lap, Pit and Call buttons as icons: the row says which car; the name stays for a screen reader and in the tooltip) */
+  html .lc[data-table] .lc-card .trk-btn{min-height:0;width:34px;height:26px;padding:0;gap:0;font-size:0;border-width:1px;border-radius:6px;flex-direction:row}
+  html .lc[data-table] .lc-card .trk-btn::after{display:none}
+  html .lc[data-table] .lc-card .trk-btn::before{width:15px;height:15px}
+  html .lc[data-table] .lc-card .trk-lap{width:40px}
+  html .lc[data-table][data-pads="0"] .lc-thead .lc-th-pads{visibility:hidden}
+  @media (max-width:1180px){html .lc[data-table] .lc-thead>.lc-th-last{display:none}}
+  html .lc[data-table] .lc-chips{grid-column:8;display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden;min-height:0}
+  html .lc[data-table] .lc-card .lc-chip{flex:none;font-size:10.5px;padding:1px 7px;white-space:nowrap}
+  html .lc[data-table] .lc-card .lc-chip-ok{display:none}
+  html .lc[data-table] .lc-pads{grid-column:9;display:flex;flex-wrap:nowrap;gap:4px}
+  html .lc[data-table] .lc-pad{display:flex;align-items:center;gap:2px;width:auto;padding:0 2px 0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+  html .lc[data-table] .lc-pad[hidden]{display:none}
+  html .lc[data-table] .lc-pad .lc-padl{display:none}
+  html .lc[data-table] .lc-pad::before{font:600 9px "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:var(--muted)}
+  html .lc[data-table] .lc-pad[data-pad="points"]::before{content:'PEN'}
+  html .lc[data-table] .lc-pad[data-pad="damage"]::before{content:'DMG'}
+  html .lc[data-table] .lc-pad[data-pad="time"]::before{content:'TIME'}
+  html .lc[data-table] .lc-pad[data-pad="laps"]::before{content:'LAPS'}
+  html .lc[data-table] .lc-pad[data-pad="champ"]::before{content:'PTS'}
+  html .lc[data-table] .lc-padrow{gap:1px}
+  html .lc[data-table] .lc-padrow>:is(.lc-pm,.lc-pp){width:20px;height:22px;font-size:14px}
+  html .lc[data-table] .lc-padrow>.lc-val{height:22px;min-width:24px;padding:0 1px;font-size:12px}
+  html .lc[data-table] .lc-acts{grid-column:10;display:flex;flex-wrap:nowrap;gap:4px}
+  html .lc[data-table] .lc-acts[hidden]{display:block;visibility:hidden}
+  html .lc[data-table] .lc-act{flex:none;height:24px;padding:0 7px;font-size:11.5px;border-bottom-width:1px}
+  html .lc[data-table] .lc-st{padding:0 5px}
+  html .lc[data-table] :is(.lc-acts,.lc-pad) .lc-pop{left:auto;right:0}
+  html .lc[data-table] .rd-facts{grid-column:2 / -1;grid-row:2;display:flex;flex-wrap:wrap;gap:2px 16px;padding:0 5px 2px;border-top:0}
+  html .lc[data-table] .rd-fr{display:flex;align-items:center;gap:6px;min-height:22px;padding:0;border:0}
+  html .lc[data-table] .rd-fr[hidden]{display:none}
+  html .lc[data-table] .rd-bar{width:70px;flex:none}
+  html .lc[data-table] .rd-next{height:22px}
+  html .lc[data-table] .lc-bop{grid-column:2 / -1;grid-row:3;display:flex;align-items:center;gap:8px;padding:0 5px 2px}
+  html .lc[data-table] .lc-bop[hidden]{display:none}
+  html .lc[data-table] .lc-bop .lc-padl{margin:0}
+  html .lc[data-table] .lc-bop .lc-seg,html .lc[data-table] .lc-bop .lc-segb{height:24px;font-size:11.5px}
+}
+@media (min-width:761px) and (max-width:1180px){html .lc[data-table] .lc-st-last{display:none}}
+@media (min-width:1281px){html .rdeck[data-table]{grid-template-columns:minmax(0,1fr) 300px}}
+/* Race over, a field of more than 20 (two columns): the race story under the classification, not taller than it needs; on the second screen the
+   hero is smaller so the 20 rows of a column fit the 16:9 screen */
+html .ro-main.ro-wide .ro-svg{max-height:300px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-hin{padding:16px 48px 12px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-big{font-size:84px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-helm{width:210px;height:190px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-helm img{max-height:190px;max-width:200px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-place{width:64px;height:64px;font-size:46px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-chips{margin-top:8px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-main{margin-top:12px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-card{padding:12px 20px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-ch{margin-bottom:6px}
+html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row.hd{padding-bottom:0}

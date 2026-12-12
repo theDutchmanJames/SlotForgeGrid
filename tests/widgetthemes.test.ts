@@ -193,13 +193,13 @@ test('apply() keeps a mounted widget up to date: a resize changes the slant, no 
   assert.equal(WT.angleOf({ slantAngle: null }), 12, 'no angle is the standard one');
 });
 
-test("a theme's colours are tokens per part, and the Lane Colour widget is its lane colour", () => {
+test("a theme's colours are tokens per part; the dropped Lane Colour widget (it shows the car roundel) takes the panel of a row", () => {
   const e = { widgetTheme: 'endurance' };
   assert.equal(WT.tokens({ type: 'clock' }, e).panel, '#16304f');
   assert.equal(WT.tokens({ type: 'textrace' }, e).panel, '#0c1a2e', 'a column name');
   assert.equal(WT.tokens({ type: 'textrace', lane: 0 }, e).panel, '#f3f5f8', 'a text in a lane row');
   assert.equal(WT.tokens({ type: 'gap', lane: 0 }, e).ink, '#c0262d');
-  assert.equal(WT.tokens({ type: 'lanecolor', lane: 0 }, { ...e, laneColors: [{ bg: '#00ff00' }] }).panel, '#00ff00');
+  assert.equal(WT.tokens({ type: 'lanecolor', lane: 0 }, { ...e, laneColors: [{ bg: '#00ff00' }] }).panel, '#f3f5f8');
   assert.equal(WT.tokens({ type: 'clock' }, {}), null, 'Classic has none');
   const night = WT.tokens({ type: 'laptime', lane: 1 }, { widgetTheme: 'nightrace' });
   assert.equal(night.panelHex, '#141830', 'a see-through surface has a plain colour for the automatic text colour');

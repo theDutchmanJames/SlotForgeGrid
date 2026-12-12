@@ -116,7 +116,7 @@ test('a call as a decision: the lane in its colour, who called and when, Resume 
   assert.equal(RC.callsHtml([], {}), '');
 });
 
-test('the order as a timing tower: places in podium colours, the lane stripe, laps, last and best (the fastest in purple), the gap, chips', () => {
+test('the order as a timing tower: places in podium colours, the car roundel (SlotForge Digital), laps, last and best (the fastest in purple), the gap, chips', () => {
   const rows = [
     {
       pos: 1,
@@ -145,8 +145,16 @@ test('the order as a timing tower: places in podium colours, the lane stripe, la
   const html = RC.towerHtml(rows, { fastest: 5060 });
   assert.equal((html.match(/class="rc-tr"/g) || []).length, 2);
   assert.match(html, /rc-p p1" role="cell">1</);
-  assert.match(html, /<span class="rc-strp" aria-hidden="true"><\/span>/);
-  assert.match(html, /<b>Anna<\/b><small>car 1 · NSR<\/small>/);
+  assert.match(html, /<span class="rc-car" role="cell"><span class="car-roundel" data-car="1" style="--car:#e5484d;[^"]*" role="img" aria-label="Car 1" title="Car 1"><\/span><\/span>/);
+  assert.match(html, /<b>Anna<\/b><small>NSR<\/small>/);
+  assert.doesNotMatch(html, /data-many|data-two/, 'two cars: the rows as before');
+  // (SlotForge Digital) more than 8 cars: compact rows; more than 20: two columns; a row without a car keeps the stripe
+  const many = (n: number) => RC.towerHtml(Array.from({ length: n }, (_, i) => ({ pos: i + 1, name: 'D' + i, car: '', lane: i, color: '', laps: 1, last: 5000, best: 5000, gap: '', chips: [] })));
+  assert.match(many(9), /data-many="1"/);
+  assert.doesNotMatch(many(20), /data-two/);
+  assert.match(many(21), /data-many="1" data-two="1"/);
+  assert.equal((many(39).match(/data-ring="1"/g) || []).length, 19, 'cars 21-39 with the pattern');
+  assert.match(RC.towerHtml([{ ...rows[0], lane: null }]), /<span class="rc-strp" aria-hidden="true"><\/span>/);
   assert.match(html, /<span class="rc-chip call">Call<\/span>/);
   assert.match(html, /<span class="rc-chip pit">Pit<\/span>/);
   assert.match(html, /rc-v fl" role="cell">5\.060<small>best/);

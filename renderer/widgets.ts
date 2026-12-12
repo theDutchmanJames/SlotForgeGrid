@@ -4,8 +4,9 @@ const WidgetsLib = (function (root: any) {
   // any: the page's window (or Node's globalThis), read for the sibling modules by name
   const U = 1000; // a layout is always 1000 units wide; its height follows the proportions
   const GRID = 5; // grid size in units
-  const LANES = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS; // most cars (slots) a layout can use (SlotForge Digital: 39, was 8 lanes)
-  const BUILT_IN_LANES = 8; // the built-in layouts show 8 cars (SlotForge Digital: the 20- and 39-car layouts come with the car screens)
+  const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib; // (SlotForge Digital) cars, colours, the roundel
+  const LANES = CarsM.MAX_CARS; // most cars (slots) a layout can use (SlotForge Digital: 39, was 8 lanes)
+  const BUILT_IN_LANES = 8; // the rows of the built-in layout "Digital 8" (and the Time Token layout); more cars: "Digital 20" and "Digital 39"
   const MAG = 3; // how close (in units) another widget's edge pulls a moving widget (it was 8 before 1.46.1, wider than one grid step)
   const MIN = 5; // smallest widget size (one grid step: 0.5% of the width; it was 40 before 1.34.1)
 
@@ -1122,6 +1123,14 @@ const WidgetsLib = (function (root: any) {
         ['callsign', 'Callsign']
       ]
     },
+    {
+      key: 'colCar',
+      classic: true,
+      label: 'Car number (in the colour of the car)',
+      type: 'checkbox',
+      default: true,
+      hint: 'The car roundel: the number of the car on its colour. From car 21 a colour comes back, with stripes and a ring. With it on, a row has no lane stripe: the roundel carries the colour.'
+    },
     { key: 'colFlag', classic: true, label: 'Driver flag', type: 'checkbox', default: true },
     { key: 'colLaps', classic: true, label: 'Laps', type: 'checkbox', default: true },
     { key: 'colBest', classic: true, label: 'Best lap', type: 'checkbox', default: true },
@@ -1148,8 +1157,10 @@ const WidgetsLib = (function (root: any) {
   function leaderHtml(rows: SF.LeaderboardRow[], opt: SF.WidgetOptions) {
     const on = (k: string) => optOf(opt, k),
       by = on('driverBy');
+    const carCol = on('colCar') !== false && rows.some(r => Number.isInteger(r.lane));
     const cols = [
       ['Pos', 'pos', true],
+      ['', 'car', carCol],
       ['', 'flag', on('colFlag')],
       ['Driver', by, true],
       ['Callsign', 'callsign', on('colCallsign') && by !== 'callsign'],
@@ -1168,17 +1179,20 @@ const WidgetsLib = (function (root: any) {
         ? r.flag
           ? `<span class="fi fi-${esc(String(r.flag).toLowerCase())}"></span>`
           : ''
-        : k === 'tyres'
-          ? r.tyres || '–'
-          : k === 'pace'
-            ? r.pace || '–'
-            : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
+        : k === 'car'
+          ? CarsM.roundel(r.lane, r.carColor ? String(r.carColor) : '')
+          : k === 'tyres'
+            ? r.tyres || '–'
+            : k === 'pace'
+              ? r.pace || '–'
+              : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
     return `<table class="lb">${rows
       .map((r: SF.LeaderboardRow) => {
         const F = frameModule(),
-          stripe = F
-            ? F.laneStripe({ laneColorStyle: r.laneColorStyle, w: 1000, h: 70, transparency: r.laneTransparency }, null, cssVal(r.laneBg))
-            : { cls: '', css: '' },
+          stripe =
+            F && !carCol // (the roundel carries the car's colour: no stripe as well)
+              ? F.laneStripe({ laneColorStyle: r.laneColorStyle, w: 1000, h: 70, transparency: r.laneTransparency }, null, cssVal(r.laneBg))
+              : { cls: '', css: '' },
           style = `${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) + ';' : ''}${stripe.css}`;
         // Keep the classic markup byte-for-byte when no stripe was requested.
         if (!stripe.cls)
@@ -2086,7 +2100,10 @@ const WidgetsLib = (function (root: any) {
     T('callsign', 'Driver Callsign', 'Driver', { title: 'Callsign', perLane: true, w: 100 }),
     T('avatar', 'Driver Avatar', 'Driver', { title: 'Avatar', perLane: true, w: 80, h: 80, options: AVATAR_OPTIONS }),
     T('driverflag', 'Driver Flag', 'Driver', { title: 'Driver flag', perLane: true, w: 90 }),
-    T('lanecolor', 'Lane Colour', 'Driver', { title: 'Lane colour', perLane: true, w: 60 }),
+    // (SlotForge Digital, phase 4) Car Identity: the car's number on its colour, the one mark of a car on every screen. The Lane Colour widget is
+    // dropped: it is out of the list (hidden), and a layout that has one still loads and shows the car's roundel in its place (timing.ts).
+    T('carid', 'Car Identity', 'Driver', { title: 'Car', perLane: true, w: 60, h: 60, noTitle: true }),
+    T('lanecolor', 'Lane Colour', 'Driver', { title: 'Lane colour', perLane: true, w: 60, hidden: true, replacedBy: 'carid' }),
     // ---- Slotcar ----
     T('carpicture', 'Slotcar Picture', 'Slotcar', { title: 'Slotcar picture', perLane: true, w: 160, h: 100, options: CARPIC_OPTIONS }),
     T('makelogo', 'Car Make Logo', 'Slotcar', {
@@ -2557,6 +2574,7 @@ const WidgetsLib = (function (root: any) {
       'logo',
       'avatar',
       'driverflag',
+      'carid',
       'lanecolor',
       'carpicture',
       'makelogo',
@@ -2724,131 +2742,150 @@ const WidgetsLib = (function (root: any) {
     return { x: b.x - srcBox.x, y: b.y - srcBox.y };
   };
 
-  // (2026-12) The built-in layouts for a track of two and of three or four lanes, in the Night Race theme: the Race Overview and the start
-  // lights across the top, a Driver Dashboard per lane, for two lanes Head to Head under them. No race controls: the race window and the
-  // second screen leave them out (the Race Control bar has them), so the cards have the room.
-  function laneLayout(lanes: 2 | 4) {
-    const L: SF.WidgetLayout = {
-      id: 'default-' + lanes,
-      name: `Default layout, ${lanes === 2 ? 'two' : 'four'} lanes`,
-      ratioW: 16,
-      ratioH: 9,
-      widgets: [],
-      guides: { v: [], h: [] },
-      laneColors: [],
-      widgetTheme: 'nightrace'
-    };
-    const add = (type: string, x: number, y: number, w: number, h: number, lane?: number) => {
-      const g = newWidget(type, lane, x, y);
-      g.w = w;
-      g.h = h;
-      L.widgets.push(g);
-    };
-    add('aiorace', 10, 10, 770, lanes === 2 ? 100 : 90);
-    add('lights', 790, 10, 200, lanes === 2 ? 100 : 90);
-    if (lanes === 2) {
-      add('aiodriver', 10, 120, 485, 300, 0);
-      add('aiodriver', 505, 120, 485, 300, 1);
-      add('aiohead', 10, 430, 980, 122);
-    } else for (let lane = 0; lane < 4; lane++) add('aiodriver', lane % 2 ? 505 : 10, lane < 2 ? 108 : 334, 485, 218, lane);
-    return L;
-  }
   // the lanes of a track: a number, or (an older track) a list of its lanes
   const trackLanes = (track: { lanes?: unknown; laneCount?: unknown } | null | undefined) =>
     Array.isArray(track?.lanes) ? track!.lanes.length : Math.floor(Number(track?.lanes) || Number(track?.laneCount) || 0);
-  // The built-in layout: a header, one row per lane (up to eight) under a row with the names of the columns, and the race controls (which the race
-  // window and the second screen leave out: the Race Control bar has them, 2.4.0). With the lanes of the track (2026-12): a track of two lanes
-  // has the two-lane layout, of three or four the four-lane one; more lanes (or none known) the rows.
-  // (SlotForge Digital, impact study §11.3 and §11.8) the built-in layout for more than 8 cars: "Digital 20" is one leaderboard tower, "Digital 39"
-  // two towers side by side (places 1-20 and 21-39), with the race header and the controls as in the default layout
-  function manyLayout(lanes: number) {
-    const two = lanes > 20;
-    const L: SF.WidgetLayout = {
-      id: two ? 'digital39' : 'digital20',
-      name: two ? 'Digital 39' : 'Digital 20',
-      ratioW: 16,
-      ratioH: 9,
-      widgets: [],
-      guides: { v: [], h: [] },
-      laneColors: []
-    };
-    const add = (type: string, x: number, y: number, w: number, h: number, opt?: SF.WidgetOptions) => {
-      const g = newWidget(type, undefined, x, y);
+  // (SlotForge Digital, plan §7 "Built-in layouts", phase 4) The built-in layouts, chosen by the number of cars of the race (not the lanes):
+  //   "Carrera 6+2": Carrera Digital, six cars as rows, then the ghost car (car 7) and the pace car (car 8) as two slim rows;
+  //   "Digital 8":   up to 8 cars, a row each (the race header, a header row with the names of the columns, the controls);
+  //   "Digital 20":  9 to 20 cars, one leaderboard tower;
+  //   "Digital 39":  21 to 39 cars, two towers side by side (places 1-20 and 21-39).
+  // A row starts with the car's roundel (Car Identity). The race window and the second screen leave the controls out (the Race Control bar has them).
+  type LayoutAdd = (type: string, x: number, y: number, w: number, h: number, lane?: number, opt?: SF.WidgetOptions) => void;
+  function blank(id: string, name: string): [SF.WidgetLayout, LayoutAdd] {
+    const L: SF.WidgetLayout = { id, name, ratioW: 16, ratioH: 9, widgets: [], guides: { v: [], h: [] }, laneColors: [] };
+    const add: LayoutAdd = (type, x, y, w, h, lane, opt) => {
+      const g = newWidget(type, lane, x, y);
       g.w = w;
       g.h = h;
       if (opt) g.opt = { ...(g.opt || {}), ...opt };
       L.widgets.push(g);
     };
+    return [L, add];
+  }
+  const header = (add: LayoutAdd) => {
     add('clock', 10, 10, 200, 60);
     add('info', 220, 10, 330, 60);
     add('flag', 560, 10, 200, 60);
     add('lights', 770, 10, 220, 60);
-    if (two) {
-      add('leaderboard', 10, 78, 485, 404, { from: 1, to: 20 });
-      add('leaderboard', 505, 78, 485, 404, { from: 21, to: 0 });
-    } else add('leaderboard', 10, 78, 980, 404, { from: 1, to: 0 });
+  };
+  const controls = (add: LayoutAdd) => {
     add('start', 10, 490, 150, 62);
     add('pause', 170, 490, 170, 62);
     add('stop', 350, 490, 120, 62);
     add('yellow', 480, 490, 170, 62);
     add('red', 660, 490, 150, 62);
-    return L;
-  }
-  function defaultLayout(lanes?: number) {
-    if (lanes === 1 || lanes === 2) return laneLayout(2);
-    if (lanes === 3 || lanes === 4) return laneLayout(4);
-    if (Number(lanes) > 8) return manyLayout(Number(lanes));
-    const L: SF.WidgetLayout = {
-      id: 'default',
-      name: 'Default layout',
-      ratioW: 16,
-      ratioH: 9,
-      widgets: [],
-      guides: { v: [], h: [] },
-      laneColors: []
-    };
-    const add = (type: string, x: number, y: number, w: number, h: number, lane?: number) => {
-      const g = newWidget(type, lane, x, y);
-      g.w = w;
-      g.h = h;
-      L.widgets.push(g);
-    };
-    add('clock', 10, 10, 200, 60);
-    add('info', 220, 10, 330, 60);
-    add('flag', 560, 10, 200, 60);
-    add('lights', 770, 10, 220, 60);
-    // (2.4.0) eight lanes; the names of the columns once, as a header row, so a cell has no title of its own over its value
-    const COLS: [string, number, number, string][] = [
-      ['position', 30, 60, 'Pos'],
-      ['name', 95, 255, 'Driver'],
-      ['lap', 355, 95, 'Lap'],
-      ['laptime', 455, 135, 'Lap time'],
-      ['lastlap', 595, 135, 'Last lap'],
-      ['bestlap', 735, 135, 'Best lap'],
-      ['gap', 875, 115, 'Gap']
-    ];
-    COLS.forEach(([, x, w, text]) => {
-      add('textrace', x, 78, w, 22);
+  };
+  // the columns of a row of the rows layouts: [type, x, w, the name in the header row]
+  const ROW_COLS: [string, number, number, string][] = [
+    ['position', 50, 50, 'Pos'],
+    ['name', 105, 245, 'Driver'],
+    ['lap', 355, 95, 'Lap'],
+    ['laptime', 455, 135, 'Lap time'],
+    ['lastlap', 595, 135, 'Last lap'],
+    ['bestlap', 735, 135, 'Best lap'],
+    ['gap', 875, 115, 'Gap']
+  ];
+  // the names of the columns once, as a header row, so a cell has no title of its own over its value
+  const headerRow = (L: SF.WidgetLayout, add: LayoutAdd, cols: [string, number, number, string][], y = 78) =>
+    cols.forEach(([, x, w, text]) => {
+      add('textrace', x, y, w, 22);
       const g = L.widgets[L.widgets.length - 1];
       g.opt = { text };
       g.textSize = '9';
       g.textColor = '#98a0ab';
     });
-    for (let lane = 0; lane < 8; lane++) {
-      const y = 104 + lane * 47,
-        h = 43;
-      add('lanecolor', 10, y, 14, h, lane);
-      COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
-    }
+  const untitled = (L: SF.WidgetLayout) =>
     L.widgets.forEach((g: SF.Widget) => {
       if (g.lane !== null && g.lane !== undefined) g.showTitle = false;
     });
-    add('start', 10, 490, 150, 62);
-    add('pause', 170, 490, 170, 62);
-    add('stop', 350, 490, 120, 62);
-    add('yellow', 480, 490, 170, 62);
-    add('red', 660, 490, 150, 62);
+  // "Digital 8": eight rows, each the car's roundel and seven cells
+  function digital8Layout() {
+    const [L, add] = blank('digital8', 'Digital 8');
+    header(add);
+    headerRow(L, add, ROW_COLS);
+    for (let lane = 0; lane < BUILT_IN_LANES; lane++) {
+      const y = 104 + lane * 47,
+        h = 43;
+      add('carid', 10, y, 35, h, lane);
+      ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
+    }
+    untitled(L);
+    controls(add);
     return L;
+  }
+  // "Carrera 6+2": six cars in taller rows; the ghost car and the pace car (cars 7 and 8, which a Control Unit races by itself) as two slim rows
+  // that show only what they drive (no position or gap: they are not in the classification)
+  function carreraLayout() {
+    const [L, add] = blank('carrera62', 'Carrera 6+2');
+    header(add);
+    headerRow(L, add, ROW_COLS);
+    for (let lane = 0; lane < 6; lane++) {
+      const y = 104 + lane * 52,
+        h = 48;
+      add('carid', 10, y, 35, h, lane);
+      ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
+    }
+    [
+      [6, 'Ghost car'],
+      [7, 'Pace car']
+    ].forEach(([lane, text], k) => {
+      const y = 418 + k * 34,
+        h = 30;
+      add('carid', 15, y, 25, h, lane as number);
+      add('textlane', 50, y, 300, h, lane as number, { text: text + ' · {name}' });
+      add('lap', 355, y, 95, h, lane as number);
+      add('lastlap', 595, y, 135, h, lane as number);
+      add('bestlap', 735, y, 135, h, lane as number);
+    });
+    untitled(L);
+    controls(add);
+    return L;
+  }
+  // "Digital 20" (9-20 cars) is one leaderboard tower; "Digital 39" (21-39 cars) two towers side by side (places 1-20 and 21-39)
+  function manyLayout(lanes: number) {
+    const two = lanes > 20;
+    const [L, add] = blank(two ? 'digital39' : 'digital20', two ? 'Digital 39' : 'Digital 20');
+    header(add);
+    if (two) {
+      add('leaderboard', 10, 78, 485, 404, undefined, { from: 1, to: 20 });
+      add('leaderboard', 505, 78, 485, 404, undefined, { from: 21, to: 0 });
+    } else add('leaderboard', 10, 78, 980, 404, undefined, { from: 1, to: 0 });
+    controls(add);
+    return L;
+  }
+  // the built-in layouts, as the layout list offers them
+  const BUILT_INS = [
+    {
+      id: 'carrera62',
+      name: 'Carrera 6+2',
+      note: 'Used when a race setup has none, with Carrera Digital: six cars, the ghost car and the pace car',
+      make: carreraLayout
+    },
+    {
+      id: 'digital8',
+      name: 'Digital 8',
+      note: 'Used when a race setup has none, for up to 8 cars: a row for each car',
+      make: digital8Layout
+    },
+    {
+      id: 'digital20',
+      name: 'Digital 20',
+      note: 'Used when a race setup has none, for 9 to 20 cars: one leaderboard',
+      make: () => manyLayout(20)
+    },
+    {
+      id: 'digital39',
+      name: 'Digital 39',
+      note: 'Used when a race setup has none, for 21 to 39 cars: two leaderboards',
+      make: () => manyLayout(39)
+    }
+  ];
+  // the built-in layout of a race that has none of its own: by its number of cars; system: the timing hardware ('carrera': Carrera 6+2)
+  function defaultLayout(cars?: number, system?: string) {
+    if (system === 'carrera') return carreraLayout();
+    if (Number(cars) > 8) return manyLayout(Number(cars));
+    return digital8Layout();
   }
 
   // The built-in layout for a Time Token Session: a header, then one row per lane (up to eight): lane, driver, Token Clock, last lap, best lap; and the controls.
@@ -2904,7 +2941,6 @@ const WidgetsLib = (function (root: any) {
     ttScope,
     ttPenalties,
     tokenLayout,
-    laneLayout,
     trackLanes,
     cssVal,
     lightsHtml,
@@ -2998,7 +3034,10 @@ const WidgetsLib = (function (root: any) {
     scaleGroup,
     newWidget,
     defaultLayout,
-    manyLayout
+    manyLayout,
+    digital8Layout,
+    carreraLayout,
+    BUILT_INS
   };
   root.Widgets = api;
   if (typeof module !== 'undefined') module.exports = api;

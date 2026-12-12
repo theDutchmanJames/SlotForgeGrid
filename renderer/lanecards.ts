@@ -10,6 +10,9 @@
 //      refresh() (draw the page again; default: update), raceKey() (changes with the race or the heat: the picked lane and Undo start again), memory ({ hist, pick, pop, log, key }: kept by a page that builds the cards again),
 //      openTyre(lane) (default: open the Tyre Change folder), bind (default true: take the clicks) }
 // Built once; update() only changes what changed, so a button never moves under a finger (and what you type in "other" stays).
+// (SlotForge Digital, phase 4, impact study §11.2 and §11.8) More than 8 cars: TABLE MODE. A card is one row of a table (data-table): the place,
+// the car's roundel and driver, laps, last and best lap, the gap, the Lap / Pit / Call buttons (the race deck puts them in), the state, the pads
+// and the menus. The rows are in the order of the race, but they do not move while the mouse is over the table (a button never jumps away).
 const LaneCards = (() => {
   const ORDER = ['points', 'time', 'laps', 'damage', 'champ']; // (the order on a card: the same as the drawing)
   const TITLE = { points: 'Penalty points', time: 'Race time', laps: 'Laps', damage: 'Damage points', champ: 'Championship points' };
@@ -17,6 +20,10 @@ const LaneCards = (() => {
   // (2026-12 design review) the corrections the Race Director rarely needs fold away behind Adjust; a lane that was corrected keeps them in sight
   const QUIET = ['time', 'laps', 'champ'];
   const DRAWER_FROM = 3; // (from this many lanes the log is a drawer; with fewer it stands next to the cards)
+  const TABLE_FROM = 9; // (from this many cars the cards are the rows of a table)
+  const CarsM: typeof CarsLib | null =
+    typeof module !== 'undefined' ? require!('./cars.js') : (globalThis as { Cars?: typeof CarsLib }).Cars || null;
+  const lapText = (ms: unknown) => (Number.isFinite(ms) && (ms as number) > 0 ? ((ms as number) / 1000).toFixed(3) : '–');
 
   // the setting: the cards are the standard, 'folders' brings the old folders back
   const on = (settings: SF.Settings | null | undefined) => !(settings && settings.directorView === 'folders');
@@ -73,9 +80,25 @@ const LaneCards = (() => {
         ? dv.incidents.map((x: { name: string; points: number }) => ({ name: x.name, points: x.points }))
         : [{ name: '', points: 1 }]
       : [];
+    // (table mode) the place, laps, last and best lap and the gap of every car, from the standings of the race
+    const table = lanes.length >= TABLE_FROM,
+      places = new Map<SF.Car, { pos: number; gap: string }>();
+    if (table && typeof eng.standings === 'function')
+      (eng.standings() as { pos: number; car: SF.Car; gap?: string }[]).forEach(x => places.set(x.car, { pos: x.pos, gap: x.gap || '' }));
     const rows = lanes.map((lane: number) => {
       const c = eng.cars.find((x: SF.Car) => x.lane === lane);
       if (!c) return { lane, show: false };
+      const place = places.get(c),
+        nLaps = typeof eng.lapsOf === 'function' ? eng.lapsOf(c) : (c.laps || []).length,
+        stats = table
+          ? {
+              pos: place ? place.pos : 0,
+              laps: String(nLaps),
+              last: lapText(c.laps && c.laps.length ? c.laps[c.laps.length - 1] : null),
+              best: lapText(c.best),
+              gap: place ? (place.pos === 1 ? 'Leader' : place.gap || '–') : '–'
+            }
+          : null;
       const drow = dv.on ? dv.rows.find(r => r.lane === lane) || null : null,
         frow = fv.on ? fv.rows.find(r => r.lane === lane) || null : null,
         brow = bv.on ? bv.rows.find(r => r.lane === lane && r.show) || null : null;
@@ -103,6 +126,7 @@ const LaneCards = (() => {
       return {
         lane,
         show: true,
+        stats,
         who: c.driverName || `Car ${lane + 1}`,
         car: c.carName || '',
         kind,
@@ -147,6 +171,7 @@ const LaneCards = (() => {
     });
     return {
       racing,
+      table,
       groups,
       steps,
       incidents,
@@ -242,7 +267,8 @@ const LaneCards = (() => {
       lanes = o.lanes,
       when = () => performance.now(),
       send = o.send || {},
-      drawer = lanes.length >= DRAWER_FROM;
+      drawer = lanes.length >= DRAWER_FROM,
+      table = lanes.length >= TABLE_FROM;
     const refresh = () => (o.refresh ? o.refresh() : update());
     const opts = () => o;
     let sig = '',
@@ -279,6 +305,22 @@ const LaneCards = (() => {
       ui.wxSeg = h('div', 'lc-seg', { role: 'group', 'aria-label': 'Weather' });
       ui.wx.appendChild(ui.wxLabel);
       ui.wx.appendChild(ui.wxSeg);
+      // (table mode) the names of the columns, once, over the rows
+      if (table)
+        ui.cardsBox.appendChild(
+          h('div', 'lc-thead', { 'aria-hidden': 'true' }, [
+            h('span', 'lc-th lc-th-pos', { text: '#' }),
+            h('span', 'lc-th lc-th-car', { text: 'Car · driver' }),
+            h('span', 'lc-th lc-th-n lc-th-laps', { text: 'Laps' }),
+            h('span', 'lc-th lc-th-n lc-th-last', { text: 'Last' }),
+            h('span', 'lc-th lc-th-n lc-th-best', { text: 'Best' }),
+            h('span', 'lc-th lc-th-n lc-th-gap', { text: 'Gap' }),
+            h('span', 'lc-th lc-th-trk', { text: 'Lap · pit · call' }),
+            h('span', 'lc-th lc-th-state', { text: 'State' }),
+            h('span', 'lc-th lc-th-pads', { text: 'Pads' }),
+            h('span', 'lc-th lc-th-acts', { text: 'Race Director' })
+          ])
+        );
       lanes.forEach((lane: number) => {
         const sb = h('button', 'lc-stripb', { type: 'button', 'data-lc-pick': lane, 'aria-pressed': 'false', hidden: true }),
           dot = h('i', 'lc-dot'),
@@ -314,25 +356,25 @@ const LaneCards = (() => {
         });
         // the named penalties, the damage incidents and the failures: three buttons that open a pop-up
         cd.acts = h('div', 'lc-acts');
-        cd.penB = btn('lc-act lc-act-pen', 'Penalty ▾', {
+        cd.penB = btn('lc-act lc-act-pen', table ? 'Pen ▾' : 'Penalty ▾', {
           'data-lc-open': 'pen',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
           hidden: true
         });
-        cd.dmgB = btn('lc-act lc-act-dmg', 'Damage ▾', {
+        cd.dmgB = btn('lc-act lc-act-dmg', table ? 'Dmg ▾' : 'Damage ▾', {
           'data-lc-open': 'dmg',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
           hidden: true
         });
-        cd.failB = btn('lc-act lc-act-fail', 'Failure ▾', {
+        cd.failB = btn('lc-act lc-act-fail', table ? 'Fail ▾' : 'Failure ▾', {
           'data-lc-open': 'fail',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
           hidden: true
         });
-        cd.failClr = btn('lc-act lc-act-fail lc-act-clear', 'Clear ✕', {
+        cd.failClr = btn('lc-act lc-act-fail lc-act-clear', table ? 'Fix ✕' : 'Clear ✕', {
           'data-lc-failclear': 1,
           hidden: true,
           title: 'Clear the failure of this car'
@@ -394,8 +436,24 @@ const LaneCards = (() => {
           h('div', 'lc-padl', null, [h('span', null, { text: 'BALANCE OF POWER ' }), cd.bopSub]),
           seg
         ]);
+        cd.num = h('span', 'lc-num', { text: String(lane + 1) });
+        if (table && CarsM) {
+          // (table mode) the car is its roundel: the number on the car's colour
+          cd.num.className = 'lc-num lc-rnd';
+          cd.num.innerHTML = CarsM.roundel(lane, o.color ? o.color(lane) : '');
+        }
+        if (table) {
+          cd.pos = h('span', 'lc-pos', { text: '–' });
+          cd.sLaps = h('span', 'lc-st lc-st-laps');
+          cd.sLast = h('span', 'lc-st lc-st-last');
+          cd.sBest = h('span', 'lc-st lc-st-best');
+          cd.sGap = h('span', 'lc-st lc-st-gap');
+          cd.stats = h('div', 'lc-stats', null, [cd.sLaps, cd.sLast, cd.sBest, cd.sGap]);
+        }
         cd.el = h('section', 'lc-card', { 'data-lc-lane': lane, 'data-kind': 'ok', 'data-sel': 'false', hidden: true }, [
-          h('header', 'lc-head', null, [h('span', 'lc-num', { text: String(lane + 1) }), cd.who, cd.car, cd.tyre]),
+          table ? cd.pos : null,
+          h('header', 'lc-head', null, [cd.num, cd.who, cd.car, cd.tyre]),
+          table ? cd.stats : null,
           cd.chips,
           cd.pads,
           cd.acts,
@@ -415,6 +473,7 @@ const LaneCards = (() => {
           'data-lc-root': 1,
           'data-n': lanes.length,
           ...(lanes.length > 8 ? { 'data-many': 1 } : {}), // (SlotForge Digital: more than 8 cars wrap into rows of readable cards)
+          ...(table ? { 'data-table': 1 } : {}), // (...and on a screen wide enough they are the rows of a table)
           'data-log': drawer ? 'drawer' : 'docked',
           style: `--n:${lanes.length}`
         },
@@ -455,6 +514,7 @@ const LaneCards = (() => {
       cd.dmgB.setAttribute('aria-label', `Damage incidents for ${who}`);
       cd.failB.setAttribute('aria-label', `Give ${who} a failure`);
       cd.failClr.setAttribute('aria-label', `Clear the failure of ${who}`);
+      cd.adjB.setAttribute('aria-label', `Adjust the race time or the laps of ${who}`);
       cd.named = who;
     }
     // the lists in the pop-ups are made when the race gives them (the penalties of the system, the incidents, the failures): once
@@ -563,6 +623,16 @@ const LaneCards = (() => {
         cd.el.hidden = !r.show;
         sp.sb.hidden = !r.show;
         if (!r.show) return;
+        if (cd.stats && r.stats) {
+          set(cd.pos, r.stats.pos ? String(r.stats.pos) : '–');
+          set(cd.sLaps, r.stats.laps);
+          set(cd.sLast, r.stats.last);
+          set(cd.sBest, r.stats.best);
+          set(cd.sGap, r.stats.gap);
+          // the order of the race, but not while the mouse is over the table (the row under it does not move away)
+          const order = String(r.stats.pos || 99);
+          if (cd.el.style && cd.el.style.order !== order && !hovering()) cd.el.style.order = order;
+        }
         if (cd.named !== r.who) names(cd, r.who);
         set(cd.who, r.who);
         set(cd.car, r.car);
@@ -635,7 +705,7 @@ const LaneCards = (() => {
           adjOpen = !!mem.adj![cd.lane];
         cd.adjB.hidden = !quiet;
         if (quiet) {
-          set(cd.adjB, adjOpen ? 'Adjust ▴' : 'Adjust ▾');
+          set(cd.adjB, table ? (adjOpen ? 'Adj ▴' : 'Adj ▾') : adjOpen ? 'Adjust ▴' : 'Adjust ▾');
           cd.adjB.setAttribute('aria-expanded', String(adjOpen));
         }
         cd.acts.hidden =
@@ -654,6 +724,7 @@ const LaneCards = (() => {
           });
         }
       });
+      if (table) flag(ui.root, 'data-pads', padsWidth(v) ? '1' : '0'); // (no pads in this race: the column has no name either)
       // the log
       if (v.log !== logKey) {
         logKey = v.log;
@@ -665,6 +736,20 @@ const LaneCards = (() => {
       ui.root.setAttribute('data-logopen', String(open));
       flag(ui.logBtn, 'aria-expanded', open);
       set(ui.logBtn, `Log (${(v.log.match(/<li>/g) || []).length}) ${open ? '▾' : '▸'}`);
+    }
+    // (table mode) is the mouse over the rows? Then the order waits (a pop-up that is open waits too)
+    function hovering() {
+      const b = ui && ui.cardsBox;
+      try {
+        return !!mem.pop || !!(b && b.matches && b.matches(':hover'));
+      } catch {
+        return false;
+      }
+    }
+    // the width of the pads column of the table: the pads that are always shown (penalty points, damage), as many as the race has
+    function padsWidth(v: { groups: string[] }) {
+      const n = v.groups.filter(g => !QUIET.includes(g)).length;
+      return n ? n * 96 + (n - 1) * 4 : 0;
     }
     // which pop-up is open (one at a time, on one lane)
     function applyPop() {
@@ -882,5 +967,5 @@ const LaneCards = (() => {
     return true;
   }
 
-  return { on, view, build, reveal, valueText, padOff, ORDER, DRAWER_FROM };
+  return { on, view, build, reveal, valueText, padOff, ORDER, DRAWER_FROM, TABLE_FROM };
 })();

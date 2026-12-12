@@ -123,6 +123,20 @@ const ResultsView = (() => {
       : `<span class="result-avatar result-avatar-letter">${escText((c.driverName || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
   };
   const position = (x: { car: SF.Car; pos: number }) => `<b class="result-place">${x.car.dq ? 'DQ' : x.pos}</b>`;
+  // (SlotForge Digital, phase 4) the car: its roundel (number on its colour, a pattern from car 21); a valid colour of the layout, else the app's
+  const CarsM: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : globalThis.Cars;
+  const HEX = /^#[0-9a-f]{3,8}$/i;
+  const carColour = (layout: { laneColors?: { bg?: string }[] } | null | undefined, lane: number) => {
+    const bg = (layout && layout.laneColors && layout.laneColors[lane] && layout.laneColors[lane].bg) || '';
+    return HEX.test(bg) ? bg : ''; // (else the app's car colours: Cars.roundel)
+  };
+  const roundel = (c: SF.Car, layout: { laneColors?: { bg?: string }[] } | null | undefined) =>
+    c && !c.aggregate && !c.virtualRival && CarsM && CarsM.isSlot(c.lane) ? CarsM.roundel(c.lane, carColour(layout, c.lane)) : '';
+  // the line under the name: the slot car, and what the entry is when it is not a car of the race (a heat event, a virtual competitor)
+  const kindText = (c: SF.Car) =>
+    c.aggregate ? 'Heat event' : c.virtualRival ? (c.comparisonOnly ? 'Virtual · comparison' : 'Virtual competitor') : '';
+  // more than this many cards after the podium: compact rows in two columns instead (39 cars fit one screen)
+  const MANY = 8;
   // One zero-inclusive numeric scale for the axis and every bar. Negative
   // competition points extend left of zero instead of disappearing.
   function comparisonScale(values: any) {
@@ -171,7 +185,7 @@ const ResultsView = (() => {
         colour = /^#[0-9a-f]{3,8}$/i.test(lane.bg || '') ? lane.bg : '#4c9aff',
         facts = x.facts.filter(Boolean),
         featured = facts[0] || { key: 'laps', value: value(eng, c, 'laps', ctx, x) };
-      return `<article class="result-card${c.dq ? ' dq' : ''}" style="--lane-stripe:${escText(colour)}"><header class="result-cardhead"><span class="result-ident">${avatar(c)}${position(x)}</span><div><strong>${escText(c.driverName)}</strong>${MC ? MC.badge(x) : ''}<span>${escText(c.carName || 'No car selected')} · ${c.aggregate ? 'Heat event' : c.virtualRival ? (c.comparisonOnly ? 'Virtual · comparison' : 'Virtual competitor') : 'Car ' + (c.lane + 1)}</span></div></header><div class="result-summary"><div class="result-feature"><span>${escText(label(featured.key))}</span><strong>${escText(show(featured.key, featured.value, x))}</strong></div>${facts
+      return `<article class="result-card${c.dq ? ' dq' : ''}" style="--lane-stripe:${escText(colour)}"><header class="result-cardhead"><span class="result-ident">${avatar(c)}${position(x)}</span><div><strong>${escText(c.driverName)}</strong>${MC ? MC.badge(x) : ''}<span>${roundel(c, o.layout)}${escText(c.carName || 'No car selected')}${kindText(c) ? ' · ' + kindText(c) : ''}</span></div></header><div class="result-summary"><div class="result-feature"><span>${escText(label(featured.key))}</span><strong>${escText(show(featured.key, featured.value, x))}</strong></div>${facts
         .slice(1)
         .map(
           (f: { key: string; value: string | number | null }) =>
@@ -191,7 +205,7 @@ const ResultsView = (() => {
         facts = x.facts.filter(Boolean),
         primary = facts[0] || { key: 'laps', value: value(eng, c, 'laps', ctx, x) },
         tone = podiumTone(n);
-      return `<article class="results-spotlight results-spotlight-${tone}${featured ? ' results-spotlight-featured' : ''}" style="--lane-stripe:${escText(colour)}"><header class="results-spotlight-head"><span class="result-ident">${avatar(c)}${position(x)}</span><div><p>${placeWord(n)}</p><h2>${escText(c.driverName)}</h2>${MC ? MC.badge(x) : ''}<span>${escText(c.carName || 'No car selected')} · ${c.aggregate ? 'Heat event' : c.virtualRival ? (c.comparisonOnly ? 'Virtual · comparison' : 'Virtual competitor') : 'Car ' + (c.lane + 1)}</span></div></header><div class="results-spotlight-summary"><div class="result-feature"><span>${escText(label(primary.key))}</span><strong>${escText(show(primary.key, primary.value, x))}</strong></div>${facts
+      return `<article class="results-spotlight results-spotlight-${tone}${featured ? ' results-spotlight-featured' : ''}" style="--lane-stripe:${escText(colour)}"><header class="results-spotlight-head"><span class="result-ident">${avatar(c)}${position(x)}</span><div><p>${placeWord(n)}</p><h2>${escText(c.driverName)}</h2>${MC ? MC.badge(x) : ''}<span>${roundel(c, o.layout)}${escText(c.carName || 'No car selected')}${kindText(c) ? ' · ' + kindText(c) : ''}</span></div></header><div class="results-spotlight-summary"><div class="result-feature"><span>${escText(label(primary.key))}</span><strong>${escText(show(primary.key, primary.value, x))}</strong></div>${facts
         .slice(1)
         .map(
           (f: { key: string; value: string | number | null }) =>
@@ -236,10 +250,27 @@ const ResultsView = (() => {
           })
           .join('')}</div></section>`
       : '';
-    const countClass = cards.length ? ` results-count-${Math.min(cards.length, 8)}` : ' results-count-0',
+    // (SlotForge Digital) a big field: after the podium a compact row for every car, in two columns (the first half left)
+    const row = (x: any) => {
+      // any: a row of the standings, with its facts
+      const c = x.car,
+        facts = x.facts.filter(Boolean),
+        featured = facts[0] || { key: 'laps', value: value(eng, c, 'laps', ctx, x) };
+      return `<article class="result-row${c.dq ? ' dq' : ''}">${position(x)}${roundel(c, o.layout) || '<span></span>'}<div class="result-rowname"><strong>${escText(c.driverName)}</strong>${MC ? MC.badge(x) : ''}<span>${escText([c.carName, kindText(c), c.dq ? 'Disqualified' : c.retired ? 'Did not finish' : ''].filter(Boolean).join(' · '))}</span></div>${[
+        featured,
+        ...facts.slice(1, 3)
+      ]
+        .map(
+          (f: { key: string; value: string | number | null }) =>
+            `<div class="result-rowfact"><span>${escText(label(f.key))}</span><strong>${escText(show(f.key, f.value, x))}</strong></div>`
+        )
+        .join('')}</article>`;
+    };
+    const many = cards.length > MANY;
+    const countClass = many ? ' results-many' : cards.length ? ` results-count-${Math.min(cards.length, 8)}` : ' results-count-0',
       compareNote = opt.comparison === 'none' ? 'Comparison chart off' : `Comparing ${label(opt.comparison).toLowerCase()}`;
     const classRows = o.phase === 'finished' && o.heat?.classRows?.length ? o.heat.classRows : eng.classStandings?.() || [];
-    return `<section class="results-wall"><header class="results-head"><div><p class="eyebrow">${escText(phase)}</p><h2>Race results</h2><p class="muted">${escText(o.title || '')}</p></div><div class="results-compare-note">${escText(compareNote)}</div></header><div class="results-stage">${podiumHtml}${MC && eng.classStandings ? MC.resultsHtml(classRows, eng.multiclass, true) : ''}${classification}<div class="results-grid${countClass}">${cards.map(card).join('') || ''}</div>${chart || (rows.length ? '<p class="results-chart-off">Choose a comparison chart in Customization › Race Results.</p>' : '<p class="muted">No results yet.</p>')}</div></section>`;
+    return `<section class="results-wall"><header class="results-head"><div><p class="eyebrow">${escText(phase)}</p><h2>Race results</h2><p class="muted">${escText(o.title || '')}</p></div><div class="results-compare-note">${escText(compareNote)}</div></header><div class="results-stage">${podiumHtml}${MC && eng.classStandings ? MC.resultsHtml(classRows, eng.multiclass, true) : ''}${classification}<div class="results-grid${countClass}"${many ? ` style="--rows:${Math.ceil(cards.length / 2)}"` : ''}>${cards.map(many ? row : card).join('') || ''}</div>${chart || (rows.length ? '<p class="results-chart-off">Choose a comparison chart in Customization › Race Results.</p>' : '<p class="muted">No results yet.</p>')}</div></section>`;
   }
   const api = { comparisonScale, METRICS, COMPARE_METRICS, clean, label, value, html };
   if (typeof module !== 'undefined') module.exports = api;

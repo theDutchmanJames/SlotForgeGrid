@@ -50,6 +50,7 @@ interface LaneCardsTestApi {
   on(settings?: unknown): boolean;
   ORDER: string[];
   DRAWER_FROM: number;
+  TABLE_FROM: number;
   valueText(g: string, n: number): string;
   padOff(g: string, c: unknown, d: unknown, r: boolean): { plus: boolean; minus: boolean };
 }
@@ -120,7 +121,7 @@ function race(o: LaneCardsTestOptions = {}) {
 // one page of the cards: its own document, its own copy of the code, a race, and commands that work like the ones of the race window
 function world(o: LaneCardsTestOptions = {}) {
   const dom = new Dom(), box = dom.root(), eng = o.eng || race(o), lanes = Array.from({ length: o.lanes || 2 }, (_, i) => i);
-  const ctx = vm.createContext({ AdjustPad: Pad, Damage: Dm, Failures: Fl, Bop: Bp, Wx, SafetyCar, TyreWear, performance, console, document: dom.document, state: { settings: {} }, api: {} });
+  const ctx = vm.createContext({ AdjustPad: Pad, Damage: Dm, Failures: Fl, Bop: Bp, Wx, SafetyCar, TyreWear, Cars: require(R('cars.js')), performance, console, document: dom.document, state: { settings: {} }, api: {} });
   const { LaneCards, AdjustPanel } = vm.runInContext(SRC, ctx);
   const w = { dom, box, eng, lanes, LaneCards, AdjustPanel, phase: 'running', t: 1000, settings: o.settings || {}, key: 'r1', sent: [] as (string | number)[][], tyres: [] as number[], pen: o.pen !== false, champ: !!o.champ } as LaneCardsTestWorld; // (its cards and the ways to find things are added below)
   const idx = (lane: number) => eng.cars.findIndex((c: SF.Car) => c.lane === lane), now = () => w.t, live = () => ['running', 'paused'].includes(w.phase);
@@ -419,6 +420,26 @@ const chipTexts = (w: LaneCardsTestWorld, lane: number) => w.card(lane).querySel
 
   // a card of a car that is not in the race (no engine car), a race with no lanes: nothing breaks
   say('a race with no cars at all draws nothing and does not break', (() => { const x = world({ eng: RE.createRace({ type: 'race', laps: 5, entries: [], penalty: { on: false } }) }); return x.box.querySelectorAll('[data-lc-lane]').every(c => c.hidden); })());
+
+  // (SlotForge Digital, phase 4) more than 8 cars: the table mode. A row per car with its place, the car roundel, laps, last, best and gap; the
+  // rows in the order of the race; the same pads and menus as a card, with short names; 8 cars stay cards
+  { const eight = world({ lanes: 8 });
+    say('8 cars are cards: no table, no place, no stats', eight.box.querySelectorAll('[data-table]').length === 0 && eight.box.querySelectorAll('.lc-stats').length === 0 && (eight.cards.view() as unknown as { table: boolean }).table === false && eight.LaneCards.TABLE_FROM === 9);
+    const w = world({ lanes: 24 }), root = w.box.querySelector('[data-lc-root]');
+    for (let k = 1; k <= 3; k++) [...w.lanes].reverse().forEach(l => w.eng.cross(w.eng.cars.findIndex((c: SF.Car) => c.lane === l), 1000 + k * 5000 + (23 - l) * 10)); // (car 24 crosses first: it leads)
+    w.cards.update();
+    const v = w.cards.view() as unknown as { table: boolean; rows: { lane: number; stats: { pos: number; laps: string; last: string; best: string; gap: string } }[] };
+    const row = (lane: number) => v.rows.find(r => r.lane === lane)!;
+    say('24 cars: the table (data-table), a header row with the names of the columns, a row (card) per car', root.getAttribute('data-table') === '1' && w.box.querySelectorAll('.lc-thead').length === 1 && w.box.querySelectorAll('[data-lc-lane]').length === 24 && v.table === true);
+    say('...each row has its place, laps, last lap, best lap and gap, from the standings', row(23).stats.pos === 1 && row(23).stats.gap === 'Leader' && row(0).stats.pos === 24 && row(0).stats.laps === '3' && /^\d+\.\d{3}$/.test(row(0).stats.last) && /^\+/.test(row(0).stats.gap));
+    const card = w.card(23);
+    say('...drawn in the row: the place and the four figures', card.querySelector('.lc-pos').textContent === '1' && card.querySelector('.lc-st-laps').textContent === '3' && card.querySelector('.lc-st-gap').textContent === 'Leader');
+    say('...and the rows are in the order of the race (CSS order = the place)', card.style.order === '1' && w.card(0).style.order === '24');
+    say('...the car is its roundel: the number on its colour, with the pattern past car 20', /class="car-roundel" data-car="24"/.test(card.querySelector('.lc-num').innerHTML) && card.querySelector('.lc-num').innerHTML.includes('data-ring') && !w.card(3).querySelector('.lc-num').innerHTML.includes('data-ring'));
+    say('...the menus have short names in the row (Pen, Dmg, Fail, Adj), the full name for a screen reader', card.querySelector('.lc-act-pen').textContent === 'Pen ▾' && card.querySelector('.lc-act-dmg').textContent === 'Dmg ▾' && card.querySelector('.lc-act-fail').textContent === 'Fail ▾' && card.querySelector('.lc-act-adj').textContent === 'Adj ▾' && /Named penalties for/.test(card.querySelector('.lc-act-pen').getAttribute('aria-label') || ''));
+    say('...the pads column is named when the race has pads (penalty points, damage)', root.getAttribute('data-pads') === '1');
+    const before = w.car(5).points; w.click(w.plus(5, 'points'));
+    say('...and a pad of a row works as on a card', w.car(5).points === before + 1 && w.sentOf('pad').some(x => x[2] === 5)); }
 
   console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
 })();

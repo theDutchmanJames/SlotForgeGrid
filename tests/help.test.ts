@@ -1081,7 +1081,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   );
   say(
     'race help explains manually counting a lap without hardware',
-    f('screen').includes('1 to 8 count a lap for that lane without hardware')
+    f('screen').includes('1 to 8 count a lap for that car without hardware')
   );
   say(
     '...every folder is still short enough',

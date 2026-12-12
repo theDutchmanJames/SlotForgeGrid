@@ -349,3 +349,66 @@ test('2026-12: every theme of the results screen sets the colours the screen rea
   for (const cls of new Set([...css.matchAll(/\.(ro-[a-z]+)/g)].map(m => m[1]).filter((c: string) => !['ro-host', 'ro-tv', 'ro-screen'].includes(c))))
     assert.ok(src.includes(cls), `${cls} is a part of the screen`);
 });
+
+// (SlotForge Digital, phase 4) a big field: up to 39 cars. A race of n cars, every car with its lane (slot) and the same number of laps
+function field(n: number) {
+  const laps: { driverId: string; lapNumber: number; lane: number; time: number }[] = [];
+  const standings = Array.from({ length: n }, (_, i) => {
+    Array.from({ length: 5 }, (_, k) => laps.push({ driverId: 'd' + i, lapNumber: k + 1, lane: i + 1, time: 5000 + i * 10 }));
+    return { driverId: 'd' + i, driverName: 'Driver ' + (i + 1), carName: 'Car ' + (i + 1), lane: n - 1 - i, laps: 5, total: 25000 + i * 50, best: 5000 + i * 10, pos: i + 1 };
+  });
+  return { session: { id: 'big', sessionType: 'race', standings }, laps };
+}
+
+test('Race over shows the car roundel in the classification, not the word lane', () => {
+  const { session, laps } = race();
+  const html = RO.overHtml({ f: RO.figures(session, laps, {}), kicker: 'Chequered flag', laneColor: () => '#3b82f6' });
+  assert.match(html, /<span class="ro-car" role="cell"><span class="car-roundel" data-car="1"[^>]*><\/span><\/span>/);
+  assert.ok(!/· lane \d/.test(html), 'no "· lane n" under the name');
+});
+
+test('up to 20 cars: one column; more than 8 rows are compact', () => {
+  const f = RO.figures(field(20).session, field(20).laps, {}),
+    html = RO.overHtml({ f, kicker: '' });
+  assert.equal((html.match(/class="ro-tower/g) || []).length, 1);
+  assert.match(html, /class="ro-tower ro-many"/);
+  assert.ok(!html.includes('ro-towers') && !html.includes('ro-wide'));
+  assert.doesNotMatch(RO.overHtml({ f: RO.figures(race().session, race().laps, {}), kicker: '' }), /ro-many/, 'three cars: the rows as before');
+});
+
+test('more than 20 cars: the classification in two columns (places 1-20 and 21 on), across the width, the pattern from car 21', () => {
+  const { session, laps } = field(39),
+    f = RO.figures(session, laps, {}),
+    html = RO.overHtml({ f, kicker: '' });
+  assert.match(html, /<div class="ro-towers"><div class="ro-tower ro-many" role="table" aria-label="Classification, places 1 to 20">/);
+  assert.match(html, /aria-label="Classification, places 21 to 39"/);
+  assert.equal((html.match(/class="ro-row" role="row"/g) || []).length, 39, 'every car has its row');
+  assert.match(html, /class="ro-main ro-wide"/);
+  assert.equal((html.match(/data-ring="1"/g) || []).length >= 19, true, 'cars 21-39 have the pattern');
+});
+
+test('the photo finish of a big field shows the first 12 cars and says how many more', () => {
+  const { session, laps } = field(30),
+    f = RO.figures(session, laps, {});
+  const html = RO.overHtml({ f, kicker: '', photo: { lens: Array(39).fill(12), unit: 'm' } });
+  assert.equal((html.match(/class="ro-pfr/g) || []).length, 12);
+  assert.match(html, /and 18 more cars \(in the classification\)/);
+});
+
+test('the result card (share picture): the top 10, then "and N more"; each car with its number, the pattern past 20', () => {
+  const { session, laps } = field(39),
+    card = RO.shareCardHtml({ f: RO.figures(session, laps, {}), title: 'Big night' });
+  assert.equal((card.match(/<div class="r[ "]/g) || []).length, 10);
+  assert.match(card, /<div class="more"[^>]*>and 29 more<\/div>/);
+  assert.match(card, /<i class="c ring" style="background-color:[^"]*">39<\/i>/, 'car 39 (P1 here) has the pattern');
+  const small = RO.shareCardHtml({ f: RO.figures(race().session, race().laps, {}) });
+  assert.equal((small.match(/<div class="r[ "]/g) || []).length, 3);
+  assert.ok(!small.includes('class="more"'), 'a small field: no "more" line');
+});
+
+test('helmets past 8: car 9 on takes the helmets again (car 9 the one of car 1)', () => {
+  assert.equal(RO.pictureOf(null, 8), 'avatars/Lane1.png');
+  assert.equal(RO.pictureOf(null, 38), 'avatars/Lane7.png');
+  assert.equal(RO.pictureOf(null, 39), '');
+  assert.equal(RO.pictureOf({ avatar: 'x.png' }, 20), 'x.png');
+});

@@ -609,7 +609,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>The race screen shows the chosen timing layout; a different layout can go on a second screen. <b>Simulated cars</b> races without hardware.</li>
-          <li>Keys: <b>Space</b> starts, pauses and resumes. <b>Y</b> yellow flag, <b>R</b> red flag, <b>S</b> stop (it asks once). <b>1 to 8</b> count a lap for that lane without hardware, <b>Shift + 1 to 8</b> send it into the pit, <b>Ctrl + 1 to 8</b> make a call from it.</li>
+          <li>Keys: <b>Space</b> starts, pauses and resumes. <b>Y</b> yellow flag, <b>R</b> red flag, <b>S</b> stop (it asks once). <b>1 to 8</b> count a lap for that car without hardware, <b>Shift + 1 to 8</b> send it into the pit, <b>Ctrl + 1 to 8</b> make a call from it. More cars: see The car table.</li>
           <li><b>Full screen widgets</b> (or <b>F</b>) shows only the widgets, as large as the window allows. <b>Esc</b>, <b>F</b> or the <b>Exit full screen</b> button goes back.</li>
           <li>A race keeps running when you open another tab. A <b>Race</b> tab with a green dot takes you back to it. The keys above only work on the Race tab. Only one race can run at a time.</li>
           <li><b>Review laps</b> marks a lap invalid or deletes it during the race. After a race or heat <b>Director's Final Check</b> opens: review laps, disqualify, adjust race time, laps and championship points, then <b>Finalize</b>. <b>Your changes</b> lists every correction and what it did to the place (<b>Undo the last change</b>). A heat can be <b>run again</b>; <b>Delete the whole race</b> also deletes the heats already saved.</li>
@@ -647,14 +647,26 @@ const Help = (() => {
         },
         {
           id: 'lanecards',
-          title: 'Lane cards',
-          note: 'The Race Director, a card for each lane',
+          title: 'Car cards',
+          note: 'The Race Director, a card for each car',
           body: `
         <ul>
           <li>The Race Director (race screen and Race Director page) has a <b>card for each lane</b>: the driver and the car, a chip that says how the car is doing (<i>All clear</i>, <i>+5 s</i>, damage, a failure, <i>Disqualified</i>) and a pad for each of penalty points, time, laps, damage points and championship points that the race has. Two lanes: two cards with the log next to them. Three or four lanes: the log is a drawer (<b>Log</b>). A phone shows one lane: pick it above the card.</li>
           <li><b>[&minus;]</b> and <b>[+]</b> take off or add the <b>first (smallest) value</b> of the list of the pad: 1 point, 5 s, 1 lap, 1 damage point and 1 championship point as the standard. Click the number for the other values and a field for any other amount (<b>Give</b>, <b>Take back</b> or Enter). The lists: App Settings, Race Director (a race setup can have its own).</li>
           <li><b>Undo</b> takes the last press back. <b>Penalty</b> gives a special penalty (it costs points), <b>Damage</b> an incident, <b>Failure</b> a failure (chosen or <b>At random</b>, then <b>Give</b>; <b>Clear</b> takes it away). <b>Hinder</b>, <b>Off</b>, <b>Auto</b> and <b>Help</b> are Balance of Power; the tyre opens Tyre Change. The weather buttons are in the bar above.</li>
           <li>Everything works while the race runs or is paused, with the rules of the old folders. App Settings, Race Director, <b>Race Director view</b> brings the old folders back: <b>Adjust</b>, <b>Penalties</b>, <b>Balance of Power</b>, <b>Damage</b> and <b>Car Failures</b>.</li>
+        </ul>`
+        },
+        {
+          id: 'cartable',
+          title: 'The car table and car numbers',
+          note: 'More than 8 cars: a row for each car',
+          body: `
+        <ul>
+          <li><b>More than 8 cars</b>: the Race Director is a <b>table</b>. Each car is a row, in the order of the race: the place, the car (its number in its colour), the driver, laps, last lap, best lap and the gap, then the <b>Lap</b>, <b>Pit</b> and <b>Call</b> buttons (a stopwatch, a spanner and a megaphone), the state, the pads (<b>PEN</b> penalty points, <b>DMG</b> damage points) and the menus: <b>Adj</b> (race time and laps), <b>Pen</b>, <b>Dmg</b> and <b>Fail</b>. <b>⋯</b> next to the name retires the car. Fuel, tyres and Balance of Power take a second line when the race has them.</li>
+          <li>The rows keep still while the mouse is over the table or a menu is open, so a button never moves away from under the pointer. A phone keeps the cards.</li>
+          <li>Keys with more than 9 cars: type the <b>car number, then Enter</b> to count a lap (<i>Car 12_</i> shows while you type).</li>
+          <li><b>The car's number in its colour</b> (the car roundel) is how a car is shown everywhere: the car table, the order on the race screen, the Leaderboard, Race over, the results and Live Race. The first 20 cars each have a colour of their own; from car 21 a colour comes back <b>with stripes and a ring</b>, and the number always says which car it is. A layout's own car colours (Layout editor, Lane colours) are used when it has them.</li>
         </ul>`
         },
         {

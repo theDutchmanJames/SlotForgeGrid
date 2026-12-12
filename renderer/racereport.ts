@@ -212,7 +212,8 @@ const RaceReportLib = (function (root: any) {
         if (!pts.length) return '';
         const c = mono ? '#15181d' : driverColor(F.per[i].x, i),
           last = a.length - 1;
-        return `<polyline class="st-line" points="${pts.join(' ')}" style="stroke:${c}${mono && DASH[i % DASH.length] ? ';stroke-dasharray:' + DASH[i % DASH.length] : ''}"/><circle cx="${x(last).toFixed(1)}" cy="${y(a[last]).toFixed(1)}" r="2.6" style="fill:${c}"/><line class="st-tie" x1="${(x(last) + 3).toFixed(1)}" y1="${y(a[last]).toFixed(1)}" x2="${W - R + 4}" y2="${y(i + 1).toFixed(1)}" style="stroke:${c}"/><text class="st-name" x="${W - R + 7}" y="${(y(i + 1) + 3).toFixed(1)}">${i + 1}. ${esc(F.per[i].x.driverName)}</text>`;
+        // (SlotForge Digital) a big field: the first five drawn bold, the others thin, so the fight at the front can be read
+        return `<polyline class="st-line${S.n > 8 && i >= 5 ? ' st-thin' : ''}" points="${pts.join(' ')}" style="stroke:${c}${mono && DASH[i % DASH.length] ? ';stroke-dasharray:' + DASH[i % DASH.length] : ''}"/><circle cx="${x(last).toFixed(1)}" cy="${y(a[last]).toFixed(1)}" r="2.6" style="fill:${c}"/><line class="st-tie" x1="${(x(last) + 3).toFixed(1)}" y1="${y(a[last]).toFixed(1)}" x2="${W - R + 4}" y2="${y(i + 1).toFixed(1)}" style="stroke:${c}"/><text class="st-name" x="${W - R + 7}" y="${(y(i + 1) + 3).toFixed(1)}">${i + 1}. ${esc(F.per[i].x.driverName)}</text>`;
       })
       .join('');
     return `<svg class="rp-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="The place of every driver after every lap">${grid}${lines}${xl}</svg>`;
@@ -382,8 +383,11 @@ const RaceReportLib = (function (root: any) {
 
   const lapRace = (session: SF.Session) => !(['practice', 'qualifying'] as (string | undefined)[]).includes(session.sessionType);
   // ---- the parts of the pages ----
+  // the car's number on its colour (lane: car 1, 2 ...); from car 21 the colour comes back, with a ring (SlotForge Digital, phase 4)
   const disc = (lane: number, big?: boolean) =>
-    lane ? `<span class="ln${big ? ' ln-big' : ''}" style="--c:${laneColor(lane)}">${lane}</span>` : '';
+    lane
+      ? `<span class="ln${big ? ' ln-big' : ''}${lane > PALETTE.length ? ' ln-ring' : ''}" style="--c:${laneColor(lane)}">${lane}</span>`
+      : '';
   function head({
     session,
     label: _label,
@@ -638,6 +642,11 @@ const RaceReportLib = (function (root: any) {
       .rp-mut, .rp-none { color: var(--mut); } .rp-none { margin: 2pt 0; font-size: 8pt; }
       .ln { display: inline-grid; place-items: center; width: 11pt; height: 11pt; border-radius: 50%; background: var(--c); color: #fff; font: 700 7pt/1 "Segoe UI", Arial, sans-serif; vertical-align: -1.5pt; }
       .ln-big { width: 15pt; height: 15pt; font-size: 9pt; }
+      .ln-ring { box-shadow: inset 0 0 0 1.4pt #fff, 0 0 0 .6pt var(--c); background-image: repeating-linear-gradient(135deg, transparent 0 1.6pt, rgba(0,0,0,.35) 1.6pt 2.8pt); }
+      .st-line.st-thin { stroke-width: .8; opacity: .55; }
+      /* (SlotForge Digital) a classification of more than 20 cars: denser rows; it goes on over the next page with its header */
+      .rp-class table:has(tbody tr:nth-child(21)) td { padding: 2pt 5pt; font-size: 7.6pt; }
+      .rp-class table:has(tbody tr:nth-child(21)) td:first-child { font-size: 9.5pt; }
       /* the head of a page */
       .rp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14pt; padding: 0 0 7pt; border-top: 3pt solid var(--a); padding-top: 8pt; }
       .rp-hr { display: flex; align-items: center; gap: 10pt; }
