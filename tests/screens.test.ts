@@ -6311,23 +6311,22 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         note('race') === 'Race · heats'
     );
     changed('f-sessionType', 'race');
-    typed('f-startPower', 'off');
+    typed('f-carControl', 'on');
     say(
       'Advanced turns green when a part of it is changed from the standard, and says which',
-      dot('advanced') === 'rsdot ok' && note('advanced') === 'Timing hardware' && rowNote('advanced').includes('Changed: timing hardware.')
+      dot('advanced') === 'rsdot ok' && note('advanced') === 'Car control' && rowNote('advanced').includes('Changed: car control.')
     );
-    typed('f-startPower', 'on');
+    typed('f-carControl', 'off');
     changed('f-sessionType', 'tokens');
     say(
       '...a setting that is hidden counts for nothing: with a Time Token Session the yellow flag has nothing to show, so Advanced is an open ring again and names only what is left (Trackmate: the box and the pads are not for a Time Token Session either)',
       dot('advanced') === 'rsdot off' &&
-        note('advanced') === 'Timing hardware' &&
-        rowNote('advanced') === 'Timing hardware. Nothing changed.' &&
+        note('advanced') === 'Car control' &&
+        rowNote('advanced') === 'Car control. Nothing changed.' &&
         !rowNote('advanced').toLowerCase().includes('yellow') &&
         off('advanced') === false
     );
     changed('f-sessionType', 'race');
-    typed('f-startPower', 'on');
     // a row of the rail
     run("openForm('racesetups', null, { sessionType: 'race' })");
     IDS.forEach(id => {
@@ -6485,8 +6484,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 113
-    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings)
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 112
+    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6657,7 +6656,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           sv.dropWorst === 'no' &&
           sv.heatPlan === 'manual' &&
           sv.bop === 'off' &&
-          sv.startPower === 'on' &&
+          sv.carControl === 'off' &&
           sv.raceBy === 'laps' &&
           sv.endRule === 'all'
       );
@@ -6737,8 +6736,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'pb-add-points',
       'pb-drop-points',
       'f-distance',
-      'f-bop',
-      'f-startPower'
+      'f-bop'
     ].forEach(id => {
       delete els[id];
     });
@@ -6781,7 +6779,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 113 && // (phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings)
+        sch.fields.length === 112 && // (phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -12107,7 +12105,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       'a Time Token Session asks for a name, track, layouts, audio set and the Trackmate settings, and nothing about lights, laps, fuel or penalties',
-      tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,carControl,startPower,trackCallSummary'
+      tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,carControl,trackCallSummary'
     );
     say(
       '...a race still asks for all of them',

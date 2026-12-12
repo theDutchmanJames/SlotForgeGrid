@@ -528,7 +528,6 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       'layout',
       'layout2',
       'audioSet',
-      'startPower',
       'trackCallAction',
       'heatBy',
       'heatPlan',

@@ -616,7 +616,7 @@ module.exports = {
       {
         id: 'trackmate',
         title: 'Car control',
-        note: 'How the race systems slow the cars (oXigen), the ghost car SlotForge drives, and the track power at the start'
+        note: 'How the race systems slow the cars (oXigen), and the ghost car SlotForge drives'
       }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
@@ -1913,21 +1913,6 @@ module.exports = {
         ],
         showIf: [{ carControl: ['on'] }],
         hint: 'A car hindered by 8 % drives at 92 % of its top speed. Helped cars stay at full speed.'
-      },
-      {
-        key: 'startPower',
-        group: 'trackmate',
-        label: 'Track power when a race starts (Trackmate relay)',
-        ask: 'The track has power while the start lights count down',
-        ui: 'switch',
-        on: 'on',
-        type: 'select',
-        default: 'on',
-        options: [
-          ['on', 'On'],
-          ['off', 'Off']
-        ],
-        hint: 'Off: the power comes on when the lights go out.'
       },
       // (SlotForge Digital, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {

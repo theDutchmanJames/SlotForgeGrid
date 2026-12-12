@@ -342,8 +342,6 @@ declare namespace SF {
     ccFailure?: Num;
     /** Balance of Power, weather and tyres slow the car */
     ccBop?: "off" | "on";
-    /** Track power when a race starts (Trackmate relay) */
-    startPower?: "on" | "off";
     /** Ghost car */
     ghost?: "off" | "beat" | "pacer" | "smart";
     /** Ghost lap time (seconds) */

@@ -468,7 +468,7 @@ const SetupWordsLib = (function (root: any) {
     ['weather', 'Weather', 'weather system', 'weather'],
     ['pushSave', 'Push & Save', 'push and save system', 'pushsave']
   ];
-  const ADVANCED: [string, string, string, string[]][] = [['trackmate', 'Timing hardware', 'timing hardware', ['startPower']]];
+  const ADVANCED: [string, string, string, string[]][] = [['trackmate', 'Car control', 'car control', ['carControl', 'ghost']]];
   const text = (v?: string | number | null) => (v === undefined || v === null ? '' : String(v));
   const cleanParts = (list: string[]) => list.filter(Boolean);
   function rail(s: any, ctx: SF.SetupWordsContext | null | undefined) {
@@ -709,7 +709,7 @@ const SetupWordsLib = (function (root: any) {
           )
         : make(['Default layout', 'no audio'], ['default layout', 'no audio'], 'plain');
     }
-    // Advanced: the timing hardware (only when it has something to show now)
+    // Advanced: car control and the ghost car (only when it has something to show now)
     {
       const here = ADVANCED.filter(a => a[3].some(shown)),
         did = here.filter(a => changed(a[3]).length);

@@ -4426,7 +4426,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
     live.phase = 'countdown';
     live.lights = 0;
     ui('msg').textContent = '';
-    power(setup.startPower !== 'off');
+    power(true);
     ui('sim').disabled = true;
     update();
     runLights(goRunning);
