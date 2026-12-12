@@ -4047,6 +4047,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           : {}),
         ...(penCfg.on && live.extraBy.has(o.participant) ? { penaltyPoints: live.extraBy.get(o.participant).pen } : {}),
         ...(live.tyreBy.has(o.participant) ? { tyres: live.tyreBy.get(o.participant) } : {}),
+        ...(o.incidents ? { incidents: o.incidents } : {}), // (review: what the device saw in all the heats, added up)
+        ...(o.sectors ? { sectors: o.sectors } : {}), // (review: the best of each sector over the heats)
         ...(scoreCol
           ? {
               score: o.score,

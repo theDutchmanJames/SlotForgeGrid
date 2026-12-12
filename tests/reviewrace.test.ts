@@ -125,7 +125,7 @@ test('crash recovery: a new sector tracker starts from the restored sector bests
   t.cross(0, 2, 20900);
   assert.equal(t.car(0).best[0], 1900);
   const race = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'renderer', 'race.ts'), 'utf8');
-  assert.match(race, /createTracker\(\{ count: sec \? sec\.count : 0, bests: /, 'race.ts seeds the tracker from the cars (c.splits)');
+  assert.ok(race.includes('createTracker({ count: sec ? sec.count : 0, bests: '), 'race.ts seeds the tracker from the cars (c.splits)');
 });
 
 test('a dropped sub-minimum crossing: the next lap keeps the dropped part, and a rejected crossing is no sector time', () => {
@@ -207,4 +207,63 @@ test('a dropped sub-minimum crossing: the next lap keeps the dropped part, and a
     'the rejected crossing at 6.2 s went to the sector times'
   );
   b.off();
+});
+
+test('a heat event keeps the incidents and the sector bests of every heat, added up in the overall rows', () => {
+  const people = [0, 1].map(i => ({ driverId: 'd' + i, carId: 'c' + i, driverName: ['Alex', 'Sam'][i] }));
+  const schedule = [
+    [
+      { p: 0, lane: 0 },
+      { p: 1, lane: 1 }
+    ],
+    [
+      { p: 1, lane: 0 },
+      { p: 0, lane: 1 }
+    ]
+  ];
+  const H = E.createHeatRace({ participants: people, schedule, resultBy: 'laps', points: [], lanes: 2 });
+  const heat = (deslots: number, best: (number | null)[]) => {
+    const r = E.createRace({ type: 'race', laps: 3, entries: H.entries() });
+    r.start(0);
+    [0, 1].forEach(i => r.cross(i, 100 + i));
+    [0, 1].forEach(i => r.cross(i, 5100 + i * 300));
+    for (let k = 0; k < deslots; k++) r.logEvent('oxigen-off-track', 0, 3000 + k, { id: 1 }); // (car 0 of this heat)
+    r.cars[0].splits = { n: 3, cur: [null, null, null], last: null, best, theo: null, laps: 1 };
+    H.record(r);
+    return r.cars[0].participant;
+  };
+  const p1 = heat(2, [2000, 3000, 2500]),
+    p2 = heat(1, [1900, 3100, null]);
+  const rows = H.results.map((hr: Rec) => hr.rows.find((x: Rec) => x.participant === p1) || hr.rows.find((x: Rec) => x.participant === p2));
+  assert.deepEqual(rows[0].incidents, { deslots: 2 }, 'the incidents of the heat are in its row');
+  assert.deepEqual(rows[0].sectors, { best: [2000, 3000, 2500], theoretical: 7500 }, 'the sector bests of the heat are in its row');
+  const all = H.overall();
+  const o0 = all.find((o: Rec) => o.participant === p1),
+    o1 = all.find((o: Rec) => o.participant === p2);
+  assert.deepEqual(o0.incidents, { deslots: 2 });
+  assert.deepEqual(o1.incidents, { deslots: 1 });
+  assert.deepEqual(o0.sectors, { best: [2000, 3000, 2500], theoretical: 7500 });
+  assert.deepEqual(o1.sectors, { best: [1900, 3100, null], theoretical: null });
+  // two heats of the same driver: the incidents added up, the best of each sector
+  const H2 = E.createHeatRace({ participants: people, schedule, resultBy: 'laps', points: [], lanes: 2 });
+  for (const [n, b] of [
+    [2, [2000, 3000, 2500]],
+    [1, [1900, 3100, 2600]]
+  ] as [number, number[]][]) {
+    const r = E.createRace({ type: 'race', laps: 3, entries: H2.entries() });
+    r.start(0);
+    [0, 1].forEach(i => r.cross(i, 100 + i));
+    [0, 1].forEach(i => r.cross(i, 5100 + i * 300));
+    const i = r.cars.findIndex((c: Rec) => c.participant === 0);
+    for (let k = 0; k < n; k++) r.logEvent('oxigen-off-track', i, 3000 + k, { id: 1 });
+    r.cars[i].splits = { n: 3, cur: [null, null, null], last: null, best: b, theo: null, laps: 1 };
+    H2.record(r);
+  }
+  const a = H2.overall().find((o: Rec) => o.participant === 0);
+  assert.deepEqual(a.incidents, { deslots: 3 });
+  assert.deepEqual(a.sectors, { best: [1900, 3000, 2500], theoretical: 7400 });
+  // race.ts saves them in the overall rows
+  const race = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'renderer', 'race.ts'), 'utf8');
+  assert.ok(race.includes('...(o.incidents ? { incidents: o.incidents } : {})'), 'race.ts saves the incidents of the overall row');
+  assert.ok(race.includes('...(o.sectors ? { sectors: o.sectors } : {})'), 'race.ts saves the sector bests of the overall row');
 });
