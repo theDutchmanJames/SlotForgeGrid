@@ -2166,13 +2166,3 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     }
   }
 }
-
-// (SlotForge Digital, phase 6) lane rotations are gone (rotation.ts, rotationui.ts and the Rotation Setups editor). editor.ts, which another part
-// of the work owns, still has the Race Setup tab "Rotation Setups" and reads these two names: until it drops that tab they stand in for the editor.
-// rotEd is never set (there is nothing to edit), and the tab only says that rotations are gone. Remove both with the tab.
-let rotEd: SF.DraftEditor | null = null;
-function renderRotations(box: HTMLElement | null) {
-  if (box)
-    box.innerHTML =
-      '<div class="card"><h3>Rotation setups</h3><p class="muted">A digital car changes lanes, so SlotForge Digital has no lane rotations. The heats of a race setup are planned from its heat settings (Race Setup › Heats); a race setup that used a rotation is planned that way too.</p></div>';
-}

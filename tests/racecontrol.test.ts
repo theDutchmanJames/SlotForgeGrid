@@ -38,7 +38,6 @@ test('the state in words: ready, the lights, green, a track call, caution, red, 
     'red wins over the pause it makes'
   );
   assert.equal(s({ restarting: true, flag: 'red' }).key, 'countdown', 'lifting a red flag: the lights first');
-  assert.equal(s({ phase: 'between', picking: true }).sub, 'Choose the lanes of the final first.');
 });
 
 test('the controls: one main action for the state, the flags outlined (filled while out), Stop as red text, nothing the state cannot do', () => {
@@ -61,7 +60,7 @@ test('the controls: one main action for the state, the flags outlined (filled wh
   );
   assert.equal(acts(ctl({ phase: 'paused' })), 'pause! yellow- red stop');
   assert.equal(acts(ctl({ phase: 'countdown' })), 'start- yellow- red- stop-');
-  assert.equal(acts(ctl({ phase: 'between', picking: true }, { picking: true })), 'start!- stop');
+  assert.equal(acts(ctl({ phase: 'between' })), 'start! stop');
   assert.equal(ctl({}).find((b: RaceControlButton) => b.act === 'stop').cls, 'rc-stop');
   assert.deepEqual(
     ctl({}).map((b: RaceControlButton) => b.key),

@@ -22,7 +22,7 @@ const RaceControlLib = (function (root: any) {
   };
 
   // what the race is doing, in words: { key, kicker, title, sub } from what race.js knows
-  // o = { phase, flag, restarting, calls: [{ lane, name, at }], lapLine, leader, picking }
+  // o = { phase, flag, restarting, calls: [{ lane, name, at }], lapLine, leader }
   function stateOf(o: SF.RaceControlInput) {
     const call = (o.calls || [])[0],
       more = (o.calls || []).length > 1 ? ` (and ${(o.calls || []).length - 1} more)` : '';
@@ -54,17 +54,13 @@ const RaceControlLib = (function (root: any) {
         key: 'between',
         kicker: 'Break',
         title: o.rounds ? 'Between rounds' : 'Between heats',
-        sub: o.picking
-          ? 'Choose the lanes of the final first.'
-          : o.rounds
-            ? 'Start the next round when the drivers are ready.'
-            : 'Start the next heat when the drivers are ready.'
+        sub: o.rounds ? 'Start the next round when the drivers are ready.' : 'Start the next heat when the drivers are ready.'
       };
     return { key: 'done', kicker: 'Race over', title: 'Chequered flag', sub: '' };
   }
   // the controls for that state: one main action, the flags outlined in their colour (filled while out), Stop as red text
   // o.finish (2.7.1): a free practice, which has no limit: Finish practice ends it as finished, with the review and the results screen
-  function controlsOf(st: ReturnType<typeof stateOf>, o: { flag?: string; picking?: boolean; finish?: boolean } = {}) {
+  function controlsOf(st: ReturnType<typeof stateOf>, o: { flag?: string; finish?: boolean } = {}) {
     const k = st.key,
       b = (act: string, label: string, key: string, cls?: string | null, dis?: boolean) => ({
         act,
@@ -88,7 +84,7 @@ const RaceControlLib = (function (root: any) {
     if (k === 'countdown') return [b('start', 'Start', 'Space', '', true), ...flags(''), stop];
     if (k === 'red') return [b('red', 'Resume', 'R', 'primary'), ...flags('red'), stop];
     if (k === 'paused') return [b('pause', 'Resume', 'Space', 'primary'), ...flags(''), stop];
-    if (k === 'between') return [b('start', 'Start next', 'Space', 'primary', !!o.picking), stop];
+    if (k === 'between') return [b('start', 'Start next', 'Space', 'primary', false), stop];
     return [b('pause', 'Pause', 'Space'), ...flags(o.flag), stop];
   }
   // the bar: o = { state, clock, clockNote, race, controls, hw: { text, tone }, sim, tools (html of the Tools menu) }

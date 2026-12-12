@@ -37,8 +37,8 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
   }
   await run('document.querySelector(".system-icon").click()');await until('document.querySelector(".system-icon")?.getAttribute("aria-checked")==="false"');
   assert(await run('return (await api.list("racesetups")).some(r=>r.disabledSystems?.includes("fuel"))'));
-  await run('document.querySelector(".ssgroups details").open=true;document.querySelector("[data-id=rotation]").click()');await until('state.setupSub==="rotation"&&!!document.querySelector(".sscurrent")');
-  assert(await run('return document.querySelector(".sscurrent").textContent.includes("Rotation Setups")'));
+  await run('document.querySelector(".ssgroups details").open=true;document.querySelector("[data-id=championships]").click()');await until('state.setupSub==="championships"&&!!document.querySelector(".sscurrent")');
+  assert(await run('return document.querySelector(".sscurrent").textContent.includes("Championships")'));
   await run('document.querySelector("[data-id=setups]").click()');await until('!!document.querySelector(".system-icon")');
   for(const width of [2560,2000,1999,1600,1200,900,600,360]){
    win.setContentSize(width,900);await wait(100);assert(await run('return document.documentElement.scrollWidth<=innerWidth+1'),'setup width '+width);

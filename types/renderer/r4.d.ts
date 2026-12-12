@@ -662,7 +662,6 @@ declare namespace SF {
     restarting?: boolean;
     calls?: { lane: number; name?: string; at?: string }[];
     lapLine?: string;
-    picking?: boolean;
     /** (2.7.1) a Qualy Shootout: the break is between rounds */
     rounds?: boolean;
   }

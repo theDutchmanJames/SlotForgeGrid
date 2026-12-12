@@ -95,7 +95,6 @@ function unsavedDrafts() {
   add(typeof imgEd !== 'undefined' ? imgEd : null, 'Picture set');
   add(typeof wbEd !== 'undefined' ? wbEd : null, 'Widget');
   add(typeof chartEd !== 'undefined' ? chartEd : null, 'Chart');
-  add(typeof rotEd !== 'undefined' ? rotEd : null, 'Rotation setup');
   add(typeof chEd !== 'undefined' ? chEd : null, 'Championship');
   add(typeof resourceEditor !== 'undefined' ? resourceEditor : null, 'Resource System');
   add(typeof multiEditor !== 'undefined' ? multiEditor : null, 'Multi-Class System');
@@ -246,13 +245,7 @@ const SETUP_GROUPS: [string, string[][]][] = [
       ['pushsave', 'Push & Save Systems', 'pushsave', 'ps']
     ]
   ],
-  [
-    'Setups',
-    [
-      ['rotation', 'Rotation Setups', 'rotation', 'rot'],
-      ['championships', 'Championships', 'championship', 'ch']
-    ]
-  ],
+  ['Setups', [['championships', 'Championships', 'championship', 'ch']]],
   [
     'Extras',
     [
@@ -278,7 +271,7 @@ const SETUP_FIELD = {
   multiclass: 'multiClass',
   resources: 'resourceSystem'
 };
-const SETUP_BASIC = ['fuel', 'penalties', 'damage', 'rotation', 'championships'];
+const SETUP_BASIC = ['fuel', 'penalties', 'damage', 'championships'];
 const setupHidden = (settings = typeof state !== 'undefined' ? state.settings : {}) => {
   const all = SETUP_GROUPS.flatMap(g => g[1].map((t: string[]) => t[0]));
   return Array.isArray(settings && settings.setupHidden) ? settings.setupHidden!.filter((id: string) => all.includes(id)) : []; // (!: Array.isArray checked it just before)
@@ -324,7 +317,7 @@ const setupColorOf = (id?: string) => {
   const all = [SETUP_HERO, ...SETUP_GROUPS.flatMap(g => g[1])].find(t => t[0] === id);
   return all ? all[3] : 'race';
 };
-// (2.4.0) the sections as a side list: Race Setups first, then the race systems, the events (rotations, championships) and the rest, each under a small heading.
+// (2.4.0) the sections as a side list: Race Setups first, then the race systems, the events (championships) and the rest, each under a small heading.
 // The icons are plain; the one of the section that is open takes its colour (the colour of its folder on the race screen). A dot marks a system that a race setup
 // uses (used: the ids, filled in by renderSetup once the race setups are read). The buttons keep role "tab" and data-id, as every tab in the app does.
 const SETUP_HEADINGS = { Systems: 'Race systems', Setups: 'Events', Extras: 'More' };
@@ -386,11 +379,6 @@ const SETUP_NOTES = {
     'A weather system is a spell of rain with a forecast: when it starts, how long it lasts, the clouds before and the drying after.',
     'Cars change tyres in the pits and can get penalty points or be hindered if they do not.',
     'Choose one in a race setup (Rules and Systems).'
-  ],
-  rotation: [
-    'A rotation setup is a heat plan that you make yourself: which participant races in which heat and in which lane, and the order of the heats.',
-    'Without one, the heats are planned from the settings of the race setup, as before.',
-    'Choose one in a race setup for a Heat-based race (under Session).'
   ],
   championships: [
     'A championship is a series of rounds, with a roster of drivers.',
@@ -461,7 +449,6 @@ async function renderSetup() {
             .filter(([, field]) => (list || []).some(x => x && x[field]))
             .map(([id]) => id)
         );
-        if ((list || []).some(x => x && x.rotation)) used.add('rotation');
         if (used.size && strip.isConnected !== false && state.tab === 'setup') strip.innerHTML = setupTabsHtml(state.setupSub, used);
       })
       .catch(() => {});
@@ -481,13 +468,6 @@ async function renderSetup() {
     const here = () => state.tab === 'setup' && state.setupSub === sub && strip.isConnected !== false;
     const discard = async (ed: { dirty?: boolean }, message: string) =>
       !ed.dirty || ((await Dialog.confirm(message, { ok: 'Discard changes', cancel: 'Keep editing', danger: true })) && here());
-    // the rotation setup editor is closed by another tab: ask first when there are changes that are not saved
-    if (rotEd && id !== 'rotation') {
-      const ed = rotEd;
-      if (!(await discard(ed, 'Discard your unsaved changes to this rotation setup?')) || rotEd !== ed) return;
-      draftUndoEnd(rotEd);
-      rotEd = null;
-    }
     if (chEd && id !== 'championships') {
       const ed = chEd;
       if (!(await discard(ed, 'Discard your unsaved changes to this championship?')) || chEd !== ed) return;
@@ -539,10 +519,6 @@ async function renderSetup() {
   }
   if (sub === 'virtualrivals') {
     return renderVirtualRivals(document.getElementById('setupmgr'));
-  }
-  if (sub === 'rotation') {
-    manager = null;
-    return renderRotations(document.getElementById('setupmgr'));
   }
   if (sub === 'championships') {
     manager = null;

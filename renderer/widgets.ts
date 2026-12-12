@@ -1342,12 +1342,11 @@ const WidgetsLib = (function (root: any) {
       const body = line
         ? `<div class="nhw-d">${who.join(' · ')}</div>`
         : `<div class="nhw-d nhw-list">${who.map((w: string) => `<div>${w}</div>`).join('')}</div>`;
-      const note = k === 0 && heat.picking && i === idx ? '<div class="nhw-c">The lanes are picked before the start</div>' : '';
       const clock =
         k === 0 && phase === 'between' && left > 0 && nhOn(opt, 'countdown') !== false
           ? `<div class="nhw-c">Starts in ${clockSecs(left)}</div>`
           : '';
-      return `<div class="nhw-b">${head}${body}${clock}${note}</div>`;
+      return `<div class="nhw-b">${head}${body}${clock}</div>`;
     });
     return `<div class="nhw">${blocks.join('')}</div>`;
   }

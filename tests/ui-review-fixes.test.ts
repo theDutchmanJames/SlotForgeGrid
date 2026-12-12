@@ -63,9 +63,9 @@ group('Window close asks about unsaved editor drafts (static wiring and the guar
   assert.match(main, /'Quit without saving', 'Cancel'/); assert.match(main, /setTimeout\(\(\) => done\(\[\]\), 2000\)/);
   assert.match(pre, /onUnsavedQuery:/); assert.match(pre, /ipcRenderer\.send\('app:unsaved-reply', token, list\)/);
   assert.match(app, /api\.onUnsavedQuery\(/);
-  for (const n of ['state.editing', 'audEd', 'imgEd', 'wbEd', 'chartEd', 'rotEd', 'chEd', 'resourceEditor', 'multiEditor', 'rivalEditor']) assert.ok(ed.slice(ed.indexOf('function unsavedDrafts'), ed.indexOf('function editorLeave')).includes(n), 'unsavedDrafts checks ' + n);
+  for (const n of ['state.editing', 'audEd', 'imgEd', 'wbEd', 'chartEd', 'chEd', 'resourceEditor', 'multiEditor', 'rivalEditor']) assert.ok(ed.slice(ed.indexOf('function unsavedDrafts'), ed.indexOf('function editorLeave')).includes(n), 'unsavedDrafts checks ' + n);
   // the renderer side: which drafts are dirty
-  const ctx = vm.createContext({ state: { editing: { dirty: true } }, audEd: { dirty: true }, imgEd: null, wbEd: { dirty: false }, chartEd: null, rotEd: null, chEd: { dirty: true }, resourceEditor: null, multiEditor: null, rivalEditor: null });
+  const ctx = vm.createContext({ state: { editing: { dirty: true } }, audEd: { dirty: true }, imgEd: null, wbEd: { dirty: false }, chartEd: null, chEd: { dirty: true }, resourceEditor: null, multiEditor: null, rivalEditor: null });
   vm.runInContext(ed.slice(ed.indexOf('function unsavedDrafts'), ed.indexOf('function editorLeave')), ctx);
   assert.equal(vm.runInContext('JSON.stringify(unsavedDrafts())', ctx), JSON.stringify(['Layout editor', 'Audio set', 'Championship']));
   vm.runInContext('state.editing=null;audEd=null;chEd=null', ctx); assert.equal(vm.runInContext('unsavedDrafts().length', ctx), 0);

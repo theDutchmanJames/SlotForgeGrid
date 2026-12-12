@@ -71,7 +71,6 @@ declare namespace SF {
     list: HeatLiteEntry[];
     total?: number;
     final?: string;
-    picking?: boolean;
     breakLeft?: number;
     [field: string]: unknown;
   }

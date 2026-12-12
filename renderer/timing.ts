@@ -1821,7 +1821,7 @@ const TimingLib = (function (root: any) {
         return {
           html: S.phase === 'between' && S.heat ? (S.heat.final ? `Start final ${S.heat.final}` : `Start heat ${S.heat.idx + 1}`) : 'Start',
           button: true,
-          disabled: !(S.phase === 'ready' || S.phase === 'between') || !!S.calling || !!(S.heat && S.heat.picking)
+          disabled: !(S.phase === 'ready' || S.phase === 'between') || !!S.calling
         };
       case 'pause':
         return {
