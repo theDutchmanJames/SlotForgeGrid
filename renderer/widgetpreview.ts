@@ -69,9 +69,22 @@ const WidgetPreviewLib = (function (root: any) {
         ]
       }),
       entries,
-      // (SlotForge Digital, phase 7) the ghost widgets: a Beat the Ghost race with the Carrera ghost car 7 at 10.150 s a lap
+      // (SlotForge Digital, phase 7) the ghost widgets: a Beat the Ghost race with the Carrera ghost car 7 at 10.150 s a lap, taught at level 6;
+      // the track has laps of it at level 9 (ghost speed level: the advice is Good)
       ...(scenario === 'ghost'
-        ? { virtualRivals: [dep('virtualrival', 'VirtualRival').ghostEntry({ format: 'beat', lapMs: 10150, drive: 'cu', id: 6, safe: 8 })] }
+        ? {
+            virtualRivals: [
+              dep('virtualrival', 'VirtualRival').ghostEntry({
+                format: 'beat',
+                lapMs: 10150,
+                drive: 'cu',
+                id: 6,
+                safe: 8,
+                level: 6,
+                learned: [{ level: 9, laps: Array.from({ length: 8 }, () => 9460), n: 8, at: '' }]
+              })
+            ]
+          }
         : {})
     });
     eng.start(0);

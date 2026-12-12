@@ -287,8 +287,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         `return [...document.querySelectorAll('.lw-val > .gc, .lw-val > .gt, .lw-val > .yd')].map(x => x.textContent);`
       );
       console.log('  widgets:', JSON.stringify(cards).slice(0, 700));
-      assert.match(cards[0], /Pacer · Carrera ghost car \(7\)/, 'carrera: the ghost card');
-      assert.match(cards[0], /Speed: set on the Control Unit/, "carrera: its speed is the Control Unit's");
+      assert.match(cards[0], /Pacer · ghost car 7 · level \?/, 'carrera: the ghost card (no level in the setup)');
+      assert.match(cards[0], /Level \? · timing it|Level \? → /, 'carrera: the level to program (ghost speed level)');
       assert.match(cards[1], /Pace car.*Out.*Laps out\s*3/, 'carrera: the pace car is out');
       assert.match(cards[2], /Pacer · lap \d+.*Ghost car\s*target\s*8\.400/, 'carrera: the tower');
       const dv = await run(`return live.engine().cars.map(c => c.dev && c.dev.fuel);`);

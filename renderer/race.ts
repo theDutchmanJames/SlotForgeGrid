@@ -18,6 +18,9 @@ function raceGhostRival(setup: any, r: any): SF.VirtualRivalEntry[] {
   const id = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : 'none',
     dev = typeof Devices !== 'undefined' ? Devices.get(id) : null,
     g = VirtualRival.ghostOptions(setup, dev && dev.connected() ? id : null);
+  // (ghost speed level) the Carrera ghost car 7 takes what its laps taught on this track, so every screen can name the level (ghostlevel.ts)
+  const learned = g && g.drive === 'cu' && typeof GhostLevel !== 'undefined' ? GhostLevel.entryOf(state.settings, r?.track?.id) : null;
+  if (g && learned && learned.levels.length) g.learned = learned.levels;
   return g ? [VirtualRival.ghostEntry(g)] : [];
 }
 // the people of the race, and the settings of its systems
@@ -1150,7 +1153,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -2147,7 +2150,8 @@ async function renderRace() {
               tokens.closedList().filter((x: SF.TokenClosedStint) => x.laps.length),
               { failed: live.tkFailed }
             )
-          : Review.finishHtml(eng, {
+          : (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
+            Review.finishHtml(eng, {
               champ: champOf(),
               settings: state.settings,
               color: (l: number) => HomeStats.laneColor(layout, l),
@@ -3053,6 +3057,20 @@ async function renderRace() {
       pills = bar.querySelector('.rc-more');
     if (tm && pills) pills.insertBefore(tm, pills.firstChild);
     if (ui('calls') && ui('rcrow')) ui('rcrow').before(ui('calls')); // (a call that waits comes first, right under the bar)
+    if (ui('rcghost'))
+      ui('rcghost').onclick = (ev: MouseEvent & { target: Element }) => {
+        if (ev.target.closest && ev.target.closest('[data-ghosthow]')) ghostHowTo();
+      };
+    if (ui('finishreview'))
+      ui('finishreview').addEventListener('click', (ev: MouseEvent & { target: Element }) => {
+        if (!ev.target.closest) return;
+        if (ev.target.closest('[data-ghosthow]')) ghostHowTo();
+        else if (ev.target.closest('[data-ghostnot]')) {
+          live.ghostCardOff = true;
+          const c = ui('finishreview').querySelector('.gl-card');
+          if (c) c.remove();
+        }
+      });
     live.rc = { parts: {}, size: RaceControl.sizeOf(state.settings.raceMonitor) };
     rcMonitor();
     bar.onclick = (ev: MouseEvent & { target: Element }) => {
@@ -3073,6 +3091,62 @@ async function renderRace() {
         if (ev.target.closest && ev.target.closest('.rc-menu button')) det.open = false;
       });
     rcDraw();
+  }
+  // ---- (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car 7 in Race Control: a pill with its level and the level
+  // to program, one notice when the advice is ready or changes, and after the session a card that says what to program before the next one.
+  // The ghost can only be taught with the track to itself, so during a race the advice is for next time. What its clean laps taught is kept
+  // per track when the results are saved (settings.ghostLevels).
+  type GhostEng = Parameters<typeof GhostView.levelAdvice>[0];
+  const ghostAdvice = () =>
+    typeof GhostLevel !== 'undefined' && typeof GhostView !== 'undefined' && eng ? GhostView.levelAdvice(eng as unknown as GhostEng) : null;
+  function rcGhostPill() {
+    const a = ghostAdvice();
+    if (!a || !['running', 'paused', 'countdown'].includes(live.phase)) return '';
+    const l = GhostView.laps(eng as unknown as GhostEng);
+    return GhostLevel.pillHtml(a, l.length ? l[l.length - 1] : null);
+  }
+  function rcGhostDraw() {
+    const box = ui('rcghost');
+    if (!box) return;
+    const html =
+      live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '';
+    if (box.innerHTML !== html) box.innerHTML = html;
+    box.hidden = !html;
+  }
+  // the card after the session (the review): what to program before the next session
+  const ghostCard = () => {
+    const a = live.ghostCardOff ? null : ghostAdvice();
+    return a ? GhostLevel.cardHtml(a) : '';
+  };
+  async function ghostHowTo() {
+    const r = ghostAdvice();
+    const a = r ? r.advice : null,
+      level = a && a.kind === 'level' ? a.level : r && r.level !== null ? r.level : 8;
+    if (await GhostLevel.openHowTo(level)) {
+      live.ghostTaught = level;
+      ui('msg').textContent =
+        `Ghost car: taught at level ${level}. Enter it in the race setup (Car control › Ghost car) for the next session.`;
+      await ghostLearn(level);
+    }
+  }
+  // what the ghost's clean laps taught, kept per track (and the level it was taught at after the session, when "I've done it" said so)
+  async function ghostLearn(taught?: number) {
+    const g = eng && eng.ghost ? (eng.ghost as { settings?: SF.GhostSettings }).settings : null;
+    if (!g || g.drive !== 'cu' || typeof GhostLevel === 'undefined' || !api.setSettings || !r?.track?.id) return;
+    try {
+      const laps = live.ghostLearned ? [] : GhostLevel.cleanLaps(eng.events);
+      if (!laps.length && taught === undefined) return;
+      live.ghostLearned = true; // (a session's laps are kept once)
+      const known = g.level !== undefined && g.level !== null;
+      state.settings = await api.setSettings({
+        ghostLevels: GhostLevel.learn(state.settings.ghostLevels, r.track.id, laps, {
+          level: taught !== undefined ? taught : known ? g.level : null,
+          known: taught !== undefined ? true : known
+        })
+      });
+    } catch (x) {
+      /* the advice is a help only: the race is saved */
+    }
   }
   // the monitor: its head (the sizes, full screen) and its size; the size is remembered for the next race
   // (2026-12 design review) at S and M the race screen is drawn at a full width and shrunk as one picture, so it looks exactly like the second screen
@@ -3177,6 +3251,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     // (at most about seven times a second, unless the phase, the flag or the calls change: the clock does not need more, the race needs the time)
     const quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open).length}`,
       wall = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    rcGhostDraw();
     if (quick === live.rc.quick && wall - (live.rc.at || 0) < 140) return;
     live.rc.quick = quick;
     live.rc.at = wall;
@@ -3243,6 +3318,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       cp: cpPill(),
       device: devicePills(cuStart)
     });
+    const gp = rcGhostPill();
+    if (gp) P.pills = gp + P.pills; // (ghost speed level: the ghost car 7, its level and the level to program)
     bar.style.setProperty('--rc', (RaceControl.COLOR as Record<string, string>)[S.key] || RaceControl.COLOR.done);
     bar.dataset.state = S.key;
     ['state', 'clock', 'ctl', 'pills'].forEach(k => {
@@ -4219,6 +4296,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           /* the card on Home stays as it was */
         }
       } // (the next race is a normal race until a session is loaded again)
+      await ghostLearn();
       // (2.4.0) Race over: the result as a broadcast graphic, the championship with the points of this race awarded (Undo is there)
       if (typeof RaceOver !== 'undefined') roStart(session, savedId, laps).catch(() => roShow(''));
     } catch (x: unknown) {
@@ -4961,7 +5039,13 @@ Undo puts it back while the race runs.`,
         ghost: VirtualRival.ghostHook(
           () => eng,
           now,
-          (text: string) => (ui('msg').textContent = text)
+          (text: string) => (ui('msg').textContent = text),
+          // (ghost speed level) the notice of Race Control: said once, when the advice is ready or its level changes
+          (a: NonNullable<ReturnType<typeof GhostLevel.ofRace>>) => {
+            live.ghostNotice = GhostLevel.noticeHtml(a);
+            live.ghostNoticeOff = false;
+            rcGhostDraw();
+          }
         )
       });
       live.offDevice = () => {

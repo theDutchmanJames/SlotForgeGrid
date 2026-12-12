@@ -173,7 +173,7 @@ test('a ghost on a device: its laps come from the device, its speed follows them
   assert.equal(hook.lap(24000, 8000), null, 'no laps after the race');
   assert.ok(ghostEvents(r).includes('ghost-deslot') && ghostEvents(r).includes('ghost-ontrack'));
   // the Carrera ghost car (7): its speed is the Control Unit's, the race only advises
-  const c = race({ format: 'pacer', lapMs: 8000, drive: 'cu' });
+  const c = race({ format: 'pacer', lapMs: 8000, drive: 'cu', level: 6 });
   const said: string[] = [];
   const h7 = V.ghostHook(
     () => c,
@@ -181,9 +181,9 @@ test('a ghost on a device: its laps come from the device, its speed follows them
     (t: string) => said.push(t)
   );
   assert.equal(h7.address, 7);
-  for (const t of [1000, 10000, 19000, 28000]) h7.lap(t, 9000);
-  assert.equal(said.length, 1, 'every third lap at most');
-  assert.match(said[0], /laps in 9\.00 s, its target is 8\.00 s.*program it faster/);
+  for (const t of [1000, 10000, 19000, 28000, 37000, 46000, 55000]) h7.lap(t, 9000);
+  assert.equal(said.length, 1, 'once, when the advice is ready (ghost speed level: no repeat every 3 laps)');
+  assert.match(said[0], /level 6 laps in 9\.00 s, the target is 8\.00 s\. Program level 9 before the next session/);
   assert.equal(
     V.ghostHook(
       () => race({ drive: 'virtual' }),

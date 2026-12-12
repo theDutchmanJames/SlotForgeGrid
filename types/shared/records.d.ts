@@ -370,6 +370,12 @@ declare namespace SF {
     ghostSafe?: Num;
     /** Carrera: the ghost car */
     ghostCu?: "cu" | "throttle";
+    /** Ghost car speed now: level (as set on the Control Unit) */
+    ghostLevel?: Num;
+    /** Not sure */
+    ghostLevelKnown?: "on" | "off";
+    /** Advice for the ghost car */
+    ghostAdvice?: unknown;
     /** Carrera host throttle: address of the ghost (1-6) */
     ghostSlot?: Num;
     /** Carrera host throttle: safe throttle (1-15) */

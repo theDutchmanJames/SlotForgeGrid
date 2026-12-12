@@ -1413,14 +1413,13 @@ const Help = (() => {
           title: 'Ghost & pace car',
           note: 'A car SlotForge drives, and the Carrera pace car',
           body: `<ul>
-          <li>Race setup, <b>Car control</b>, <b>Ghost car</b> (Practice, Qualifying, Race, Solo). <b>Beat the Ghost</b>: each lap faster than the ghost beats it. <b>Pacer</b>: it laps at your lap time. <b>Smart ghost</b>: its pace follows the drivers' best lap, at most 5 % a lap.</li>
-          <li>It shows as <b>Ghost car</b>, never classified: no points, records or mileage. Not in heats, endurance or Time Token sessions.</li>
-          <li><b>oXigen:</b> a linked controller nobody holds. Its car drives at a speed SlotForge corrects each lap, never above the <b>safe speed</b>. It stands before the start, in a pause, under red and after a deslot.</li>
-          <li><b>Carrera ghost car (7):</b> its speed is programmed on the Control Unit. SlotForge times it and says when to program it faster or slower.</li>
-          <li><b>Carrera host throttle</b> (firmware 3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. If SlotForge goes quiet the car stops within a second. Untested on a real Control Unit: try it on a bench first.</li>
-          <li>No hardware: the ghost laps on the race clock.</li>
-          <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out and brings it in. It needs a pit lane.</li>
-          <li><b>Widgets</b> (Layout Editor, <b>Ghost and Pace Car</b>): <b>Ghost Car</b> (its state, target, last lap, speed; or the pace car, on oXigen the pace speed), <b>Ghost vs the Field</b> (best laps against the ghost, laps beaten) and <b>You vs the Ghost</b> (a car's last lap against it).</li>
+          <li>Race setup, <b>Car control</b>, <b>Ghost car</b> (Practice, Qualifying, Race, Solo). <b>Beat the Ghost</b>: each lap faster beats it. <b>Pacer</b>: it laps at your lap time. <b>Smart ghost</b>: it follows the drivers' best lap. Never classified; not in heats, endurance or Time Tokens.</li>
+          <li><b>oXigen:</b> a linked controller nobody holds, at a speed SlotForge corrects each lap, never above the <b>safe speed</b>.</li>
+          <li><b>Carrera ghost car (7):</b> taught on the Control Unit with a trigger of <b>15 steps</b>, its <b>level</b>. Enter it in <b>Ghost car speed now</b>, or <b>Not sure</b>. After <b>3 clean laps</b> the setup, the widget and Race Control name the level to program, and how sure (Rough, Fair, Good). Learned per track.</li>
+          <li><b>How to program it:</b> CODE twice, the lane button, wait for the blinking lights, hold the trigger at the level, the lane button again. <b>I've done it</b> enters the level.</li>
+          <li><b>Carrera host throttle</b> (3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. Untested: try it on a bench.</li>
+          <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out. It needs a pit lane.</li>
+          <li><b>Widgets:</b> <b>Ghost Car</b>, <b>Ghost vs the Field</b>, <b>You vs the Ghost</b>.</li>
         </ul>`
         },
         {

@@ -61,9 +61,15 @@ const VirtualRivalLib = (function (root: any) {
       pct: num(v?.pct, 100, 80, 150),
       drive,
       id: Math.floor(num(v?.id, cu ? 6 : 8, 1, cu ? 6 : 39)),
-      safe: Math.floor(num(v?.safe, cu ? 8 : 64, 1, cu ? 15 : 127))
+      safe: Math.floor(num(v?.safe, cu ? 8 : 64, 1, cu ? 15 : 127)),
+      // (ghost speed level) the Carrera ghost car 7: the trigger step it was taught at (missing: not known), and what its laps taught on this track
+      ...(drive === 'cu' && GL() && GL()!.levelOf(v?.level) !== null ? { level: GL()!.levelOf(v.level)! } : {}),
+      ...(drive === 'cu' && GL() && Array.isArray(v?.learned) && v.learned.length
+        ? { learned: GL()!.cleanEntry({ levels: v.learned }).levels }
+        : {})
     };
   }
+  const GL = () => (root.GhostLevel || (typeof module !== 'undefined' ? require!('./ghostlevel.js') : null)) as typeof GhostLevelLib | null;
   /** the ghost of a race setup as the race runs it (Solo, Endurance and a race by time already made what they are raced as), on the timing
    * device in use ('oxigen', 'carrera', or anything else: none). null: no ghost */
   function ghostOptions(setup: any, device?: string | null): SF.GhostSettings | null {
@@ -86,7 +92,8 @@ const VirtualRivalLib = (function (root: any) {
       pct: given(s.ghostPct),
       drive,
       id: given(drive === 'throttle' ? s.ghostSlot : s.ghostId),
-      safe: given(drive === 'throttle' ? s.ghostThrottle : s.ghostSafe)
+      safe: given(drive === 'throttle' ? s.ghostThrottle : s.ghostSafe),
+      level: s.ghostLevelKnown === 'off' ? null : given(s.ghostLevel) // (Not sure: no level)
     });
   }
   /** what drives the ghost, in words */
@@ -114,21 +121,33 @@ const VirtualRivalLib = (function (root: any) {
     };
   }
   /** what a device binding is given to drive the ghost of a race (SF.GhostHook; race.ts gives it as ctx.ghost): null when the race has no ghost
-   * on a device. On the Carrera ghost car (7) the speed is the Control Unit's: now and then the race says how far its laps are from the target */
-  function ghostHook(eng: () => any, now: () => number, notice: (text: string) => void): SF.GhostHook | null {
-    // any: the race engine (its ghost, ghostLap and ghostDeslot come from attach below)
+   * on a device. On the Carrera ghost car (7) the speed is the Control Unit's: the race names the level to program (ghostlevel.ts), once when
+   * the advice is ready (3 clean laps of this session at the level it has now) and again only when its level changes (advice: told the advice
+   * each time it is said) */
+  function ghostHook(
+    eng: () => any, // any: the race engine (its ghost, ghostLap and ghostDeslot come from attach below)
+    now: () => number,
+    notice: (text: string) => void,
+    advice?: (r: NonNullable<ReturnType<typeof GhostLevelLib.ofRace>>) => void
+  ): SF.GhostHook | null {
     const g = eng()?.ghost?.settings as SF.GhostSettings | undefined;
     if (!g || g.drive === 'virtual') return null;
-    let laps = 0;
+    let said = '';
     return {
       drive: g.drive,
       address: g.drive === 'cu' ? 7 : g.id,
       lap(at: number, measuredMs?: number) {
         const r = eng()?.ghostLap ? eng().ghostLap(at, measuredMs) : null;
-        if (r && g.drive === 'cu' && ++laps % 3 === 0 && Math.abs(r.lapMs - r.targetMs) > r.targetMs * 0.03)
-          notice(
-            `Ghost car: it laps in ${(r.lapMs / 1000).toFixed(2)} s, its target is ${(r.targetMs / 1000).toFixed(2)} s. Its speed is set on the Control Unit: program it ${r.lapMs > r.targetMs ? 'faster' : 'slower'}.`
-          );
+        const L = GL();
+        if (r && g.drive === 'cu' && L) {
+          const a = L.ofRace(g, eng()?.events, eng()?.ghost?.pace ? eng().ghost.pace() : r.targetMs),
+            k = L.keyOf(a);
+          if (a && k && k !== said && a.here >= L.MIN_LAPS) {
+            said = k;
+            if (advice) advice(a);
+            else notice(L.noticeText(a)); // (a screen that draws the notice itself says it there, not twice)
+          }
+        }
         return r;
       },
       speed: () => (eng()?.ghost ? eng().ghost.speed() : 0),
@@ -539,7 +558,12 @@ const VirtualRivalLib = (function (root: any) {
       c.best = c.best === null ? lapMs : Math.min(c.best, lapMs);
       if (G.drive !== 'cu') ghost.speed = nextSpeed(ghost.speed, lapMs, targetMs, G.safe);
       ghost.target = paceAfter(targetMs);
-      logGhost('ghost-lap', -1, t, { lapMs, targetMs, speed: G.drive === 'cu' ? null : ghost.speed });
+      logGhost('ghost-lap', -1, t, {
+        lapMs,
+        targetMs,
+        speed: G.drive === 'cu' ? null : ghost.speed,
+        ...(G.drive === 'cu' ? { level: G.level ?? null } : {}) // (the level it ran at, so its laps teach the level-to-lap relation; ghostlevel.ts)
+      });
       return { lapMs, targetMs };
     };
     // the ghost left the slot (it stands until it is back) or is back

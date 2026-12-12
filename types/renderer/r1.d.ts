@@ -252,7 +252,7 @@ declare namespace SF {
     icon?: (name: string) => string;
     picker?: { kinds: string[][]; icons?: Record<string, string>; swaps: string[] };
     parts?: SetupParts;
-    partner?: { f: FormUISetting; v?: number };
+    partner?: { f: FormUISetting; v?: number | string };
     unitWord?: string;
   }
 

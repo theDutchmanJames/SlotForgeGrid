@@ -2101,7 +2101,68 @@ module.exports = {
           ['throttle', 'A car under host throttle (firmware 3.38/3.39)']
         ],
         showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
-        hint: 'Address 7 laps at the speed it was programmed to on the Control Unit: SlotForge times it and says when to program it faster or slower. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (untested on a real Control Unit: try it on a bench first).'
+        hint: 'Address 7 laps at the speed it was taught on the Control Unit (a trigger step, 1-15): SlotForge times it and names the level to teach it. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (untested on a real Control Unit: try it on a bench first).'
+      },
+      // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the ghost car 7's speed as a level: the trigger step 1-15 it was taught at on
+      // the Control Unit (the PC cannot set it), and the advice for the ghost lap time (ghostlevel.ts; the level is remembered per track)
+      {
+        key: 'ghostLevel',
+        group: 'trackmate',
+        label: 'Ghost car speed now: level (as set on the Control Unit)',
+        type: 'number',
+        ui: 'ghostlevel',
+        with: 'ghostLevelKnown',
+        min: 1,
+        max: 15,
+        step: 1,
+        optional: true,
+        optionalMark: false,
+        showIf: ON_DEVICE(CU, [
+          {
+            sessionType: ['practice', 'qualifying', 'race', 'solo'],
+            ghost: ['beat', 'pacer', 'smart'],
+            ghostCar: ['device'],
+            ghostCu: ['cu', '']
+          }
+        ]),
+        hint: 'The trigger step it was taught at (1-15). Coding the ghost: CODE twice, the lane button of a controller, hold its trigger at the step, the lane button again.'
+      },
+      {
+        key: 'ghostLevelKnown',
+        group: 'trackmate',
+        label: 'Not sure',
+        type: 'select',
+        ui: 'with',
+        default: 'on',
+        options: [
+          ['on', 'Known'],
+          ['off', 'Not sure']
+        ],
+        showIf: ON_DEVICE(CU, [
+          {
+            sessionType: ['practice', 'qualifying', 'race', 'solo'],
+            ghost: ['beat', 'pacer', 'smart'],
+            ghostCar: ['device'],
+            ghostCu: ['cu', '']
+          }
+        ]),
+        hint: 'Not sure of the level: SlotForge says how many levels faster or slower to teach it.'
+      },
+      {
+        key: 'ghostAdvice',
+        group: 'trackmate',
+        label: 'Advice for the ghost car',
+        type: 'ghostadvice',
+        transient: true,
+        showIf: ON_DEVICE(CU, [
+          {
+            sessionType: ['practice', 'qualifying', 'race', 'solo'],
+            ghost: ['beat', 'pacer', 'smart'],
+            ghostCar: ['device'],
+            ghostCu: ['cu', '']
+          }
+        ]),
+        hint: 'The level to teach the ghost for the ghost lap time, from its clean laps on this track.'
       },
       {
         key: 'ghostSlot',

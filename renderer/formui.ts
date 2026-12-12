@@ -134,7 +134,7 @@ const FormUILib = (function (root: any) {
   function sentence(f: SF.FormUISetting, v: number | undefined, ctx: SF.FormUIContext) {
     const p = ctx.partner,
       w = Array.isArray(f.sentence) ? f.sentence : ['', '', '', ''];
-    const box = (g: { id: string; min?: number | string; label?: string }, val: number | undefined, unit: string) =>
+    const box = (g: { id: string; min?: number | string; label?: string }, val: number | string | undefined, unit: string) =>
       `<span class="inunit"><input id="f-${esc(g.id)}" type="number" step="any"${g.min !== undefined ? ` min="${esc(g.min)}"` : ''} value="${esc(val)}" aria-label="${esc(g.label)}">${unitSpan(unit, ctx)}</span>`;
     return wrap(
       f,
@@ -145,7 +145,18 @@ const FormUILib = (function (root: any) {
   // the second number of a sentence is drawn by the first one, and so is a number that sits in a table (`ui: 'cell'`, 1.74.0: the table draws it, see database.js)
   const partOf = () => '';
 
-  const CONTROLS = { seg, cards, switch: switchField, boxes, kind, sentence, with: partOf, cell: partOf };
+  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car's level now: a number 1-15 with "of 15", and its partner
+  // (`with`, a setting of two options: 'on' known, 'off' not sure) as the switch "Not sure" beside it, kept in a hidden select as every switch is
+  function ghostLevel(f: SF.FormUISetting, v: string | number | undefined, ctx: SF.FormUIContext) {
+    const p = ctx.partner,
+      unk = !!p && p.v === 'off';
+    const sw = p
+      ? `<span class="gl-unkf" data-key="${esc(p.f.id)}"><button type="button" role="switch" class="fu-sw${unk ? ' on' : ''}" aria-checked="${unk}" data-pick="${esc(p.f.id)}" data-on="off" data-off="on"><span class="fu-tg" aria-hidden="true"></span><span class="fu-swt">${esc(p.f.label)}</span></button>${hiddenSelect(p.f as SF.FormUISetting, unk ? 'off' : 'on')}</span>`
+      : '';
+    return `<div class="field full gl-field" data-key="${esc(f.id)}"><label for="f-${esc(f.id)}">${esc(ctx.label)}</label><div class="gl-lvf${unk ? ' unk' : ''}"><input id="f-${esc(f.id)}" type="number" min="1" max="15" step="1" value="${esc(unk ? '' : v)}" placeholder="${unk ? '?' : ''}"${unk ? ' disabled' : ''}><span class="of">of 15</span><span class="muted hint">the trigger step it was taught at</span>${sw}</div></div>`;
+  }
+
+  const CONTROLS = { seg, cards, switch: switchField, boxes, kind, sentence, with: partOf, cell: partOf, ghostlevel: ghostLevel };
   const has = (ui: string) => Object.prototype.hasOwnProperty.call(CONTROLS, ui);
   // the whole field: f the setting (with id), v its value, ctx { label, hint, icon(name) -> svg text, picker, parts }
   // a select that has no value (a setting from before the setting existed) holds its first option, as the form always did: the buttons show that one

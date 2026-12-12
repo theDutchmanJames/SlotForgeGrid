@@ -243,6 +243,10 @@ declare namespace SF {
     id: number;
     /** the safe ceiling: oXigen minimum speed (1-127), Carrera throttle (1-15). The ghost never goes faster */
     safe: number;
+    /** (ghost speed level) the Carrera ghost car 7: the trigger step 1-15 it was taught at on the Control Unit; missing: not known */
+    level?: number;
+    /** (ghost speed level) the Carrera ghost car 7: its clean laps per level learned on this track before the race (GhostLevel.entryOf) */
+    learned?: GhostLevelLaps[];
   }
   /** (phase 7) the ghost of a race as its results keep it (virtualrival.ts ghostSummary; a session's ghost) */
   interface GhostSummary {

@@ -16,6 +16,10 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
   // (SlotForge Digital) what the timing device in use does, in its words (DeviceWords.note): drawn again as the form changes (database.ts drawDeviceNotes)
   if (f.type === 'devicenote')
     return `<div class="field full dv-field" data-key="${f.id}"><div class="dv-box" id="${id}-dv">${deviceNoteHtml(f, (extra && extra.value) || (() => ''))}</div></div>`;
+  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the advice box of the ghost car, drawn again as the form changes (database.ts
+  // drawGhostAdvice); its level field is a control of formui.ts (ghostlevel)
+  if (f.type === 'ghostadvice')
+    return `<div class="field full gl-advfield" data-key="${f.id}"><div id="${id}" class="gl-advbox" aria-live="polite"></div></div>`;
   if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxcond') {
     // visual/transient fields
     const body =

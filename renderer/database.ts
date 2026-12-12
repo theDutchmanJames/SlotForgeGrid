@@ -511,6 +511,58 @@ function openForm(e: string, item?: any, preset?: any) {
       if (box && box.innerHTML !== html) box.innerHTML = html;
     });
   };
+  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car: its level now follows the "Not sure" switch, a setup without
+  // a level starts from the level it last ran at on this track, and the advice box names the level to teach it for the ghost lap time
+  let ghostTrack: string | null = null,
+    ghostAdvised: ReturnType<typeof GhostLevel.advise> | null = null;
+  const drawGhostAdvice = () => {
+    if (e !== 'racesetups' || typeof GhostLevel === 'undefined') return;
+    const box = byId('f-ghostAdvice'),
+      inp = byId('f-ghostLevel') as HTMLInputElement | null;
+    if (!box || !inp) return;
+    const trackId = getValue('track') || '',
+      track = (state.refs.tracks || []).find(x => x.id === trackId) || null,
+      entry = GhostLevel.entryOf(state.settings, trackId),
+      unk = getValue('ghostLevelKnown') === 'off';
+    if (ghostTrack !== trackId) {
+      if (!unk && inp.value === '' && entry && entry.known && entry.level !== null) inp.value = String(entry.level); // (once per track)
+      ghostTrack = trackId;
+    }
+    const lvf = inp.closest ? inp.closest('.gl-lvf') : null;
+    if (lvf) lvf.classList.toggle('unk', unk);
+    if (unk && inp.value !== '') {
+      inp.dataset.kept = inp.value;
+      inp.value = '';
+    } else if (!unk && inp.value === '' && inp.dataset.kept) {
+      inp.value = inp.dataset.kept;
+      delete inp.dataset.kept;
+    } else if (!unk) delete inp.dataset.kept;
+    inp.disabled = unk;
+    inp.placeholder = unk ? '?' : '';
+    dlg.querySelectorAll('[data-pick="ghostLevelKnown"]').forEach((b: Element) => {
+      b.classList.toggle('on', unk);
+      b.setAttribute('aria-checked', String(unk));
+    });
+    ghostAdvised = GhostLevel.advise({
+      levels: entry ? entry.levels : [],
+      now: unk ? null : GhostLevel.levelOf(inp.value),
+      target: Number(getValue('ghostLap')) * 1000,
+      unknown: entry && entry.unknown ? entry.unknown.laps : []
+    });
+    const html = GhostLevel.setupHtml(ghostAdvised, { track: track ? String(track.name || '') : '' });
+    if (box.innerHTML !== html) box.innerHTML = html;
+  };
+  // "How to program it": the steps on the Control Unit for the level advised; "I've done it" enters that level as the level now
+  const ghostHowTo = async () => {
+    const a = ghostAdvised,
+      level =
+        a && a.kind === 'level'
+          ? a.level
+          : a && a.kind === 'steps'
+            ? Math.max(1, Math.min(GhostLevel.MAX, 8))
+            : GhostLevel.levelOf(getValue('ghostLevel')) || 8;
+    if (await GhostLevel.openHowTo(level)) setValues({ ghostLevel: String(level), ghostLevelKnown: 'on' });
+  };
   const drawTrackCallSummary = () => {
     if (e !== 'racesetups') return;
     const box = byId('f-trackCallSummary-summary');
@@ -634,6 +686,7 @@ function openForm(e: string, item?: any, preset?: any) {
     drawQuickPicks();
     drawTrackCallSummary();
     drawDeviceNotes();
+    drawGhostAdvice();
     drawFuelTrackPreview();
     drawSafetyTrackPreview();
     const box = byId('rssay');
@@ -940,6 +993,10 @@ function openForm(e: string, item?: any, preset?: any) {
       return;
     }
     // (2.4.0, Setup Sheet) a track card, and the quick picks of the length (laps, minutes)
+    if (d.ghosthow !== undefined) {
+      ghostHowTo();
+      return;
+    }
     if (d.trackpick !== undefined) {
       setValues({ track: d.trackpick });
       return;
@@ -1470,6 +1527,7 @@ function openForm(e: string, item?: any, preset?: any) {
   };
   dlg.oninput = (ev: { target: SF.DataInput }) => {
     onInput(ev);
+    if (e === 'racesetups' && ev.target && ['f-ghostLevel', 'f-ghostLap'].includes(ev.target.id)) drawGhostAdvice(); // (the advice follows every key)
     if (sections && e !== 'racesetups') sayDraw();
   }; // (and a system's words follow every key that is typed, also in a table: the row is changed first)
   dlg.onchange = async (ev: { target: SF.DataInput }) => {

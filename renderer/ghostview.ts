@@ -150,16 +150,18 @@ const GhostViewLib = (function (root: any) {
     const v = ev ? Number(g.drive === 'oxigen' ? ev.speed : ev.throttle) || 0 : own !== null ? own : 0;
     return { value: v, max: g.drive === 'oxigen' ? 127 : 15, safe: g.safe, kind: g.drive };
   }
-  /** the Carrera ghost car 7: how far its last lap is from its target, as the race's notice says it (more than 3 %: program it faster or slower) */
-  function hint(eng: Eng | null | undefined) {
+  const GL = () => (root.GhostLevel || (typeof module !== 'undefined' ? require!('./ghostlevel.js') : null)) as typeof GhostLevelLib | null;
+  /** the Carrera ghost car 7: the level to program for its target (ghostlevel.ts), from its clean laps and what the track has learned; null for
+   * any other ghost */
+  function levelAdvice(eng: Eng | null | undefined) {
     const g = settings(eng),
-      l = lastOf(evs(eng), ['ghost-lap']);
-    if (!g || g.drive !== 'cu' || !l) return '';
-    const lap = Number(l.lapMs),
-      tgt = Number(l.targetMs);
-    if (!(lap > 0) || !(tgt > 0) || Math.abs(lap - tgt) <= tgt * 0.03) return '';
-    const pct = ((Math.abs(lap - tgt) / tgt) * 100).toFixed(1);
-    return lap > tgt ? `${pct} % slow: program it faster` : `${pct} % fast: program it slower`;
+      L = GL();
+    return g && g.drive === 'cu' && L ? L.ofRace(g, evs(eng), target(eng)) : null;
+  }
+  /** the Carrera ghost car 7: the advice in words (the widget's footer, the race's notice): '' while it is timed */
+  function hint(eng: Eng | null | undefined) {
+    const L = GL();
+    return L ? L.noticeText(levelAdvice(eng)) : '';
   }
   /** the pace car's lap times: the time between two of its crossings of the line (cu-pace, the Control Unit's clock) */
   function paceLaps(list: { type: string; cuMs?: unknown }[]) {
@@ -241,10 +243,18 @@ const GhostViewLib = (function (root: any) {
     desl: ['desl', 'Deslotted'],
     in: ['in', 'In']
   };
-  const card = (o: { roundel: string; name: string; sub: string; pill: [string, string]; nums: [string, string][]; foot: string }) =>
+  const card = (o: {
+    roundel: string;
+    name: string;
+    sub: string;
+    pill: [string, string];
+    nums: [string, string][];
+    foot: string;
+    lv?: boolean;
+  }) =>
     `<div class="gc"><div class="gc-head">${o.roundel}<div class="gc-name"><b>${esc(o.name)}</b><small>${esc(o.sub)}</small></div><span class="gw-pill ${o.pill[0]}">${esc(o.pill[1])}</span></div><div class="gc-nums">${o.nums
       .map(([k, v]) => `<div><span class="gw-k">${esc(k)}</span><span class="gw-n">${v}</span></div>`)
-      .join('')}</div><div class="gc-foot">${o.foot}</div></div>`;
+      .join('')}</div><div class="gc-foot${o.lv ? ' gc-lv' : ''}">${o.foot}</div></div>`;
   const none = (text: string) => `<div class="gc gc-none"><span>${esc(text)}</span></div>`;
   /** the Ghost car widget: its state, target, last lap and laps (or its gap to the leader), and what drives it */
   function ghostCardHtml(eng: any, now: number, opt: Record<string, unknown> = {}) {
@@ -258,11 +268,15 @@ const GhostViewLib = (function (root: any) {
       st = stateOf(eng);
     const lastLap = lastOf(evs(eng), ['ghost-lap']),
       aimed = lastLap ? Number(lastLap.targetMs) : tgt; // (the last lap against the target it aimed at)
-    const d = last !== null && aimed ? last - aimed : null;
     const third: [string, string] = opt.third === 'gap' ? ['Gap', esc(gapToLeader(eng).text)] : ['Laps', String(l.length)];
+    // (ghost speed level) the Carrera ghost car 7: its level; once there is advice the median of its laps at that level stands for its last lap
+    const lv = g.drive === 'cu' ? levelAdvice(eng) : null,
+      median = lv && lv.advice.kind !== 'none' && lv.advice.nowLap ? lv.advice.nowLap : null;
+    const shown = median !== null ? Math.round(median) : last,
+      dd = shown !== null && aimed ? shown - aimed : null;
     const drive =
       g.drive === 'cu'
-        ? 'Carrera ghost car (7)'
+        ? `ghost car 7 · level ${lv && lv.level !== null ? lv.level : '?'}`
         : g.drive === 'oxigen'
           ? 'controller ' + g.id
           : g.drive === 'throttle'
@@ -270,10 +284,8 @@ const GhostViewLib = (function (root: any) {
             : 'virtual, on the race clock';
     let foot = '';
     const sp = speed(eng);
-    if (g.drive === 'cu') {
-      const h = hint(eng);
-      foot = `<span>Speed: set on the Control Unit</span>${h ? `<span class="gc-hint">${esc(h)}</span>` : ''}`;
-    } else if (sp && sp.kind === 'oxigen') {
+    if (g.drive === 'cu') foot = GL() ? GL()!.footHtml(lv) : '<span>Speed: set on the Control Unit</span>';
+    else if (sp && sp.kind === 'oxigen') {
       const w = Math.round((sp.value / sp.max) * 1000) / 10,
         c = Math.round((sp.safe / sp.max) * 1000) / 10;
       foot = `<span class="gc-speed"><span class="gw-k">Speed</span><span class="gc-bar"><span style="width:${w}%"></span><i style="left:${c}%" title="Safe ceiling ${sp.safe}"></i></span><span class="gc-v">${sp.value}</span><span>/ ${sp.max} · ceiling ${sp.safe}</span></span>`;
@@ -287,10 +299,14 @@ const GhostViewLib = (function (root: any) {
       pill: PILL[st],
       nums: [
         ['Target', fmt(tgt)],
-        ['Last', fmt(last) + (d !== null ? ` <span class="gw-d ${d < 0 ? 'up' : 'down'}">${signed(d)}</span>` : '')],
+        [
+          median !== null ? 'Last (median)' : 'Last',
+          fmt(shown) + (dd !== null ? ` <span class="gw-d ${dd < 0 ? 'up' : 'down'}">${signed(dd)}</span>` : '')
+        ],
         third
       ],
-      foot
+      foot,
+      lv: g.drive === 'cu'
     });
   }
   /** the same widget for the pace car: the Carrera pace car (8) out or in, or the oXigen pace speed under yellow */
@@ -406,6 +422,7 @@ const GhostViewLib = (function (root: any) {
     gapToLeader,
     speed,
     hint,
+    levelAdvice,
     paceLaps,
     paceNow,
     oxPace,

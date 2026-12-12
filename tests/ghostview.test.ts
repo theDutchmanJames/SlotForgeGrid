@@ -70,15 +70,19 @@ test('the pace car: its laps from its crossings, out for how long, the leader la
 });
 
 test('the ghost: its pace now (a smart ghost follows the field), the hint for the Carrera ghost car 7, the speed it is driven at', () => {
-  const cu: Rec = { events: [], cfg: { virtualRivals: [V.ghostEntry({ format: 'pacer', lapMs: 8400, drive: 'cu' })] }, cars: [] };
+  const cu: Rec = { events: [], cfg: { virtualRivals: [V.ghostEntry({ format: 'pacer', lapMs: 8400, drive: 'cu', level: 6 })] }, cars: [] };
   assert.equal(GV.target(cu), 8400);
   assert.equal(GV.hint(cu), '', 'no lap yet');
-  cu.events.push(ev('ghost-lap', 8712, { lapMs: 8712, targetMs: 8400 }));
-  assert.equal(GV.hint(cu), '3.7 % slow: program it faster');
-  cu.events.push(ev('ghost-lap', 16800, { lapMs: 8088, targetMs: 8400 }));
-  assert.equal(GV.hint(cu), '3.7 % fast: program it slower');
-  cu.events.push(ev('ghost-lap', 25200, { lapMs: 8410, targetMs: 8400 }));
-  assert.equal(GV.hint(cu), '', 'within 3 %: nothing to say');
+  // (ghost speed level) the hint names the level to program once it has 3 clean laps (the first after the start does not count)
+  cu.events.push(ev('ghost-out', 0), ev('ghost-lap', 8712, { lapMs: 8712, targetMs: 8400, level: 6 }));
+  for (let k = 1; k <= 2; k++) cu.events.push(ev('ghost-lap', 8712 * (k + 1), { lapMs: 8712, targetMs: 8400, level: 6 }));
+  assert.equal(GV.hint(cu), '', 'two clean laps: still timing it');
+  cu.events.push(ev('ghost-lap', 8712 * 4, { lapMs: 8712, targetMs: 8400, level: 6 }));
+  assert.equal(
+    GV.hint(cu),
+    'Ghost car: level 6 laps in 8.71 s, the target is 8.40 s. Program level 7 before the next session: about 8.41 s.'
+  );
+  assert.equal(GV.levelAdvice(cu).advice.tier, 'rough');
   assert.equal(GV.speed(cu), null, 'the Control Unit knows its speed, SlotForge does not');
   const smart: Rec = {
     events: [ev('ghost-lap', 8000, { lapMs: 8000, targetMs: 8000 })],
@@ -138,7 +142,7 @@ test('the three widgets: a group of their own, each drawn as the preview (option
   const card = WP.content({ type: 'ghostcar', opt: {} }).html;
   assert.equal(
     strip(card),
-    'Ghost car Beat the Ghost · Carrera ghost car (7) On track Target 10.150 Last 10.490 +0.340 Laps 7 Speed: set on the Control Unit 3.3 % slow: program it faster'
+    'Ghost car Beat the Ghost · ghost car 7 · level 6 On track Target 10.150 Last (median) 10.490 +0.340 Laps 7 Level 6 → about 3.3 % slow Program 7'
   );
   assert.match(card, /car-roundel ghost" data-car="7"/);
   assert.match(card, /gw-d down">\+0.340/);
