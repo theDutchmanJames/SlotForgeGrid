@@ -41,11 +41,11 @@ test('embedded PNG headers have a bounded combined decode budget',()=>{
   ref.referenceImage=png(2048,4096);for(let n=0;n<5;n++)raw.definitions.push({...ref,id:'extra-'+n});
   assert.equal(D.normalize(raw).definitions.filter((d: {referenceImage?: string})=>d.referenceImage).length,4);
 });
-test('patch preserves measured lengths and record identity by default; nominal copy follows mapping',()=>{
+test('patch preserves the length and record identity by default; the nominal length is the mean of the mapped routes',()=>{
   const old={id:'track',name:'Measured',lanes:2,length:22,laneLengths:'21,22',laneModifier:'measured',picture:'old',targetLap:8,minLap:2};
   assert.deepEqual(Object.keys(D.patch(old,saved)),['trackDesign']);
   const patch=D.patch(old,D.configure(doc,[ids[1],ids[0]],true),{name:true,lengths:true});
-  assert.equal(patch.name,doc.title);assert.equal(patch.laneLengths.split(',')[0],String(Number((doc.track.lanes[1].lengthMm/1000).toFixed(6))));assert.equal(patch.laneLengthSource,'track-builder-nominal');
+  assert.equal(patch.name,doc.title);const mean=[ids[1],ids[0]].map(id=>doc.track.lanes.find((l: { id: string; lengthMm: number })=>l.id===id).lengthMm/1000);assert.equal(patch.length,Number((mean.reduce((a: number,b: number)=>a+b,0)/mean.length).toFixed(6)));assert(!('laneLengths'in patch));assert(!('laneModifier'in patch));assert.equal(patch.laneLengthSource,'track-builder-nominal');
   assert(!('id'in patch));assert(!('minLap'in patch));assert(!('targetLap'in patch));
 });
 test('profile uses cumulative travel time, wraps at the timing line, and reverses heading',()=>{

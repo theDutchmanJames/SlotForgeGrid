@@ -42,10 +42,7 @@ const BopSettings = (() => {
     );
     if (s.mode !== 'manual')
       say.push(
-        `The pace is its ${s.measure === 'average' ? 'average' : 'median'} lap over the last ${s.window} laps (at least ${s.minLaps}). It comes on at a difference of ${s.apply} s per lap and goes off below ${s.remove} s.`,
-        s.lanes
-          ? 'The pace is corrected for the length of the lanes when their lengths are available.'
-          : 'The pace is not corrected for the length of the lanes.'
+        `The pace is its ${s.measure === 'average' ? 'average' : 'median'} lap over the last ${s.window} laps (at least ${s.minLaps}). It comes on at a difference of ${s.apply} s per lap and goes off below ${s.remove} s.`
       );
     const changed = (keys: string[]) => (keys.some((k: string) => s[k] !== R.DEFAULTS[k]) ? 'ok' : 'plain');
     const entry = (t: string, state: string) => ({ rail: t, row: t, state });
@@ -79,7 +76,7 @@ const BopSettings = (() => {
           s.mode === 'manual'
             ? 'Not used in Manual mode'
             : `${s.measure === 'median' ? 'Median' : 'Average'} · ${s.window} laps · ${s.apply} s`,
-          s.mode === 'manual' ? 'plain' : changed(['measure', 'window', 'minLaps', 'apply', 'remove', 'lanes'])
+          s.mode === 'manual' ? 'plain' : changed(['measure', 'window', 'minLaps', 'apply', 'remove'])
         )
       },
       threshold: { off: (s.remove / (s.apply * 2)) * 100, hold: ((s.apply - s.remove) / (s.apply * 2)) * 100, on: 50 }
@@ -183,12 +180,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
         numberField('minLaps', 'minlaps', 'Laps needed before it can apply', 1, S.window, 1, 'laps') +
         numberField('apply', 'apply', 'Apply at a difference of (seconds per lap)', 0.01, 600, 0.05, 'seconds') +
         numberField('remove', 'remove', 'Remove below a difference of (seconds)', 0, S.apply, 0.05, 'seconds') +
-        '<div class="bop-threshold full" id="bop-threshold"></div><p class="muted hint full">The difference is between the pace of the fastest and the slowest car on the track. It comes on at the first number and goes off below the second, so it does not flicker on and off. Laps with a pit stop, invalid laps and laps taken out do not count.</p>' +
-        check(
-          'lanes',
-          'Correct for the length of the lanes',
-          'A car on a longer lane is not held back for being on it. Needs the lane lengths of the track (Database > Tracks).'
-        )
+        '<div class="bop-threshold full" id="bop-threshold"></div><p class="muted hint full">The difference is between the pace of the fastest and the slowest car on the track. It comes on at the first number and goes off below the second, so it does not flicker on and off. Laps with a pit stop, invalid laps and laps taken out do not count.</p>'
     )
   };
   const sections = [
@@ -307,7 +299,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
   el('bop-percent').onchange = (ev: SF.DomEventOn<HTMLInputElement>) =>
     save({ [K.percent]: cleaned(K.percent, 'percent', ev.target.value) });
   if (S.scale === 'scaled') number('bop-full', K.full, 'full');
-  ['use', 'rate', 'tank', 'lanes'].forEach(k => {
+  ['use', 'rate', 'tank'].forEach(k => {
     el('bop-' + k).onchange = (ev: SF.DomEventOn<HTMLInputElement>) => save({ [(K as Record<string, string>)[k]]: !!ev.target.checked });
   });
   number('bop-window', K.window, 'window');
@@ -333,7 +325,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
       (choices as Record<string, string[][]>)[ds.bopPick].some((x: string[]) => x[0] === ds.val)
     )
       return save({ [(K as Record<string, string>)[ds.bopPick]]: ds.val });
-    if (['use', 'rate', 'tank', 'lanes'].includes(ds.bopToggle))
+    if (['use', 'rate', 'tank'].includes(ds.bopToggle))
       return save({
         [(K as Record<string, string>)[ds.bopToggle]]: !(
           Bop.settingsOf(typeof Profiles !== 'undefined' ? Profiles.source('bop') : state.settings) as Record<string, unknown>

@@ -22,11 +22,9 @@ type BopConfig = {
   minLaps: number;
   apply: number;
   remove: number;
-  lanes: boolean;
   use: boolean;
   rate: boolean;
   tank: boolean;
-  laneFactors?: number[];
 };
 const BopLib = (function (root: typeof globalThis) {
   const MAXP = 90;
@@ -64,7 +62,6 @@ const BopLib = (function (root: typeof globalThis) {
     minLaps: 3,
     apply: 0.3,
     remove: 0.15,
-    lanes: true,
     use: true,
     rate: true,
     tank: false
@@ -97,13 +94,10 @@ const BopLib = (function (root: typeof globalThis) {
       minLaps: Math.min(window, Math.round(num(o.minLaps, DEFAULTS.minLaps, 1, 50))),
       apply,
       remove,
-      lanes: bool(o.lanes, DEFAULTS.lanes),
       use: bool(o.use, DEFAULTS.use),
       rate: bool(o.rate, DEFAULTS.rate),
       tank: bool(o.tank, DEFAULTS.tank)
     };
-    if (Array.isArray(o.laneFactors))
-      c.laneFactors = o.laneFactors.map((f: unknown) => (typeof f === 'number' && f > 0 && Number.isFinite(f) ? f : 1));
     return c;
   }
   // The settings page's values (the free-form settings of the app, bopMode, bopWho...) with their defaults
@@ -121,7 +115,6 @@ const BopLib = (function (root: typeof globalThis) {
       minLaps: s.bopMinLaps,
       apply: s.bopApply,
       remove: s.bopRemove,
-      lanes: s.bopLanes,
       use: s.bopUse,
       rate: s.bopRate,
       tank: s.bopTank
@@ -139,7 +132,6 @@ const BopLib = (function (root: typeof globalThis) {
     minLaps: 'bopMinLaps',
     apply: 'bopApply',
     remove: 'bopRemove',
-    lanes: 'bopLanes',
     use: 'bopUse',
     rate: 'bopRate',
     tank: 'bopTank'
@@ -152,15 +144,9 @@ const BopLib = (function (root: typeof globalThis) {
     return o;
   };
 
-  // What the engine gets: the settings, with how long every lane is compared with the others when lane lengths are to be corrected for (lengths: metres per lane, lane 1 first)
-  function engineConfig(settings: Record<string, unknown> | null | undefined, lengths: unknown[] | null | undefined) {
-    const c = settingsOf(settings),
-      L = Array.isArray(lengths) ? lengths.map(Number).filter(x => x > 0 && Number.isFinite(x)) : [];
-    if (c.lanes && L.length === (lengths || []).length && L.length > 1) {
-      const mean = L.reduce((a, b) => a + b, 0) / L.length;
-      c.laneFactors = L.map(x => Math.round((x / mean) * 1e6) / 1e6);
-    }
-    return c;
+  // What the engine gets: the settings (SlotForge Digital: a car changes lanes, so there are no lane lengths to correct for)
+  function engineConfig(settings: Record<string, unknown> | null | undefined) {
+    return settingsOf(settings);
   }
 
   // how much of the fuel rules a car gets: multipliers for the fuel used per lap, the refuelling speed and the size of the tank
@@ -202,7 +188,7 @@ const BopLib = (function (root: typeof globalThis) {
 
   // The pace of a car: the median or the average of its last laps that count (not too slow, not invalid, not taken out, not a lap with a pit stop), in ms.
   // null while the car has fewer of them than the settings ask for. laneFactor: how long its lane is compared with the others (1 = the same): the pace is divided by it.
-  function paceOf(car: BopCar, cfg: BopConfig, laneFactor?: number): number | null {
+  function paceOf(car: BopCar, cfg: BopConfig): number | null {
     const laps = (car && car.laps) || [],
       bad = (car && car.bad) || [],
       inv = (car && car.invalid) || [],
@@ -220,7 +206,7 @@ const BopLib = (function (root: typeof globalThis) {
         m = s.length >> 1;
       v = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     }
-    return v / (laneFactor! > 0 ? laneFactor : 1)!;
+    return v;
   }
 
   // Who gets how much. paces: one number per car (ms), null for a car that takes no part (no pace yet, finished, out). wasActive: was BoP on at the last look

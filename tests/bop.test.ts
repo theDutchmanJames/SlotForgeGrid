@@ -10,10 +10,10 @@ const near = (a: number, b: number, d = 1e-6) => Math.abs(a - b) < d;
 
 // ---- the settings ----
 { const D = B.settingsOf({});
-  ok('the standard settings: manual, fastest and slowest, 20%, median of the last 5 laps, from 0.3 s, fuel use and refuelling on, tank off', same(D, { mode: 'manual', who: 'both', grade: 'extremes', percent: 20, scale: 'fixed', full: 1, measure: 'median', window: 5, minLaps: 3, apply: 0.3, remove: 0.15, lanes: true, use: true, rate: true, tank: false }));
+  ok('the standard settings: manual, fastest and slowest, 20%, median of the last 5 laps, from 0.3 s, fuel use and refuelling on, tank off', same(D, { mode: 'manual', who: 'both', grade: 'extremes', percent: 20, scale: 'fixed', full: 1, measure: 'median', window: 5, minLaps: 3, apply: 0.3, remove: 0.15, use: true, rate: true, tank: false }));
   ok('nothing, or not an object, gives the standard settings', same(B.settingsOf(), D) && same(B.settingsOf(null), D) && same(B.clean(), D) && same(B.clean(undefined), D));
-  ok('the settings of the page have their own keys (bopMode, bopWho...) and travel as they are', same(B.settingsOf({ bopMode: 'auto', bopWho: 'hinder', bopGrade: 'graded', bopPercent: 35, bopScale: 'scaled', bopFull: 2, bopMeasure: 'average', bopWindow: 8, bopMinLaps: 4, bopApply: 0.5, bopRemove: 0.1, bopLanes: false, bopUse: false, bopRate: false, bopTank: true }),
-    { mode: 'auto', who: 'hinder', grade: 'graded', percent: 35, scale: 'scaled', full: 2, measure: 'average', window: 8, minLaps: 4, apply: 0.5, remove: 0.1, lanes: false, use: false, rate: false, tank: true }));
+  ok('the settings of the page have their own keys (bopMode, bopWho...) and travel as they are', same(B.settingsOf({ bopMode: 'auto', bopWho: 'hinder', bopGrade: 'graded', bopPercent: 35, bopScale: 'scaled', bopFull: 2, bopMeasure: 'average', bopWindow: 8, bopMinLaps: 4, bopApply: 0.5, bopRemove: 0.1, bopUse: false, bopRate: false, bopTank: true }),
+    { mode: 'auto', who: 'hinder', grade: 'graded', percent: 35, scale: 'scaled', full: 2, measure: 'average', window: 8, minLaps: 4, apply: 0.5, remove: 0.1, use: false, rate: false, tank: true }));
   ok('every setting has a key on the page, and the standard settings are written with those keys', same(Object.keys(B.KEYS).sort(), Object.keys(D).sort()) && same(B.settingsOf(B.standardSettings()), D) && Object.values<string>(B.KEYS).every(k => /^bop[A-Z]/.test(k)));
   ok('something that is not one of the choices becomes the standard choice', B.settingsOf({ bopMode: 'x', bopWho: 5, bopGrade: null, bopScale: {}, bopMeasure: 'mean' }).mode === 'manual' && B.settingsOf({ bopWho: 5 }).who === 'both' && B.settingsOf({ bopGrade: null }).grade === 'extremes' && B.settingsOf({ bopScale: {} }).scale === 'fixed' && B.settingsOf({ bopMeasure: 'mean' }).measure === 'median');
   ok('the percentage is a whole number from 1 to 90 (the most a car can get)', B.settingsOf({ bopPercent: 0 }).percent === 1 && B.settingsOf({ bopPercent: 95 }).percent === 90 && B.settingsOf({ bopPercent: 12.6 }).percent === 13 && B.settingsOf({ bopPercent: -5 }).percent === 1 && B.MAXP === 90);
@@ -21,16 +21,11 @@ const near = (a: number, b: number, d = 1e-6) => Math.abs(a - b) < d;
   ok('the difference that switches it on is 0.01 to 600 seconds, the full strength comes at 0.1 to 600', B.settingsOf({ bopApply: 0 }).apply === 0.01 && B.settingsOf({ bopApply: 9999 }).apply === 600 && B.settingsOf({ bopFull: 0 }).full === 0.1 && B.settingsOf({ bopFull: 9999 }).full === 600);
   ok('the window is 3 to 50 laps, and the laps it waits for are 1 to the window (never more laps than there are in the window)', B.settingsOf({ bopWindow: 1 }).window === 3 && B.settingsOf({ bopWindow: 99 }).window === 50 && B.settingsOf({ bopWindow: 4.4 }).window === 4 && B.settingsOf({ bopMinLaps: 0 }).minLaps === 1 && B.settingsOf({ bopWindow: 4, bopMinLaps: 20 }).minLaps === 4 && B.settingsOf({ bopMinLaps: 9 }).minLaps === 5);
   ok('it goes off at half of the difference that switches it on, unless it is set; it can never be more than that difference', B.settingsOf({ bopApply: 1 }).remove === 0.5 && B.settingsOf({ bopApply: 1, bopRemove: '' }).remove === 0.5 && B.settingsOf({ bopApply: 1, bopRemove: 0.2 }).remove === 0.2 && B.settingsOf({ bopApply: 1, bopRemove: 5 }).remove === 1 && B.settingsOf({ bopApply: 1, bopRemove: -1 }).remove === 0 && B.settingsOf({ bopApply: 1, bopRemove: 0 }).remove === 0 && B.settingsOf({ bopApply: 1, bopRemove: null }).remove === 0.5);
-  ok('the switches (lanes, fuel use, refuelling, tank) are true or false; text and numbers 1 and 0 are understood, anything else is the standard', B.settingsOf({ bopUse: 'false' }).use === false && B.settingsOf({ bopUse: 0 }).use === false && B.settingsOf({ bopTank: 'true' }).tank === true && B.settingsOf({ bopTank: 1 }).tank === true && B.settingsOf({ bopRate: 'maybe' }).rate === true && B.settingsOf({ bopTank: 'maybe' }).tank === false && B.settingsOf({ bopLanes: undefined }).lanes === true);
-  ok('lane factors are kept when they are numbers above zero (anything else counts as 1)', same(B.clean({ laneFactors: [1.1, 0, 'x', -2, 0.9, Infinity] }).laneFactors, [1.1, 1, 1, 1, 0.9, 1]) && B.clean({ laneFactors: 'x' }).laneFactors === undefined && B.clean({}).laneFactors === undefined);
+  ok('the switches (fuel use, refuelling, tank) are true or false; text and numbers 1 and 0 are understood, anything else is the standard', B.settingsOf({ bopUse: 'false' }).use === false && B.settingsOf({ bopUse: 0 }).use === false && B.settingsOf({ bopTank: 'true' }).tank === true && B.settingsOf({ bopTank: 1 }).tank === true && B.settingsOf({ bopRate: 'maybe' }).rate === true && B.settingsOf({ bopTank: 'maybe' }).tank === false);
   ok('the lists of choices are there for the page (each has a standard)', [B.MODES, B.WHO, B.GRADE, B.SCALE, B.MEASURE].every(l => l.length >= 2 && l.every((x: string[]) => x.length === 2)) && B.MODES[0][0] === 'manual' && B.WHO[0][0] === 'both' && B.GRADE[0][0] === 'extremes' && B.SCALE[0][0] === 'fixed' && B.MEASURE[0][0] === 'median'); }
 
-// ---- the lengths of the lanes ----
-{ const c = B.engineConfig({}, [10, 12, 14]);
-  ok('lane factors: the length of every lane compared with the average (10, 12, 14 m: 0.833, 1, 1.167)', c.laneFactors.length === 3 && near(c.laneFactors[0], 10 / 12, 1e-5) && near(c.laneFactors[1], 1, 1e-5) && near(c.laneFactors[2], 14 / 12, 1e-5));
-  ok('...none when the lanes are not to be corrected for, when there are no lengths, or when one is missing or wrong', B.engineConfig({ bopLanes: false }, [10, 12]).laneFactors === undefined && B.engineConfig({}, []).laneFactors === undefined && B.engineConfig({}).laneFactors === undefined && B.engineConfig({}, [10, 0]).laneFactors === undefined && B.engineConfig({}, [10]).laneFactors === undefined && B.engineConfig({}, [10, 'x']).laneFactors === undefined && B.engineConfig({}, 'x').laneFactors === undefined);
-  ok('...and the rest of the settings are the settings', B.engineConfig({ bopPercent: 40 }, [10, 12]).percent === 40 && B.engineConfig({ bopMode: 'auto' }).mode === 'auto'); }
-
+// ---- the lengths of the lanes (SlotForge Digital: none; a car changes lanes) ----
+ok('the engine gets the settings, with no lane factors and no lane switch', !('laneFactors' in B.engineConfig({ bopLanes: true })) && !('lanes' in B.engineConfig({})) && B.engineConfig({ bopPercent: 40 }).percent === 40 && B.engineConfig({ bopMode: 'auto' }).mode === 'auto');
 // ---- the fuel factors ----
 { const f = (p?: string | number, c?: unknown) => B.factors(p, c), S = B.settingsOf({});
   ok('hindered by 20%: 20% more fuel per lap, 20% slower refuelling, the tank stays (the tank is off)', same(f(-20, S), { use: 1.2, rate: 0.8, tank: 1 }));
@@ -52,7 +47,7 @@ const near = (a: number, b: number, d = 1e-6) => Math.abs(a - b) < d;
   ok('a lap that is too slow, invalid, taken out or with a pit stop does not count (it is skipped, the laps before it count)', B.paceOf(car([10000, 10000, 99000, 10000, 10000], { bad: [false, false, true] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { removed: [2] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { pitLaps: [2] }), S) === 10000);
   ok('...and they are not counted as laps that are missing: 4 good laps and one bad with minimum 5 is no pace, with minimum 4 it is', B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), { ...S, minLaps: 5 }) === null && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), { ...S, minLaps: 4 }) === 10000);
   ok('a lap that is not a number is skipped', B.paceOf(car([10000, NaN, 10000, 10000, null]), { ...S, minLaps: 3 }) === 10000 && B.paceOf(car([10000, NaN, 10000, null]), S) === null);
-  ok('a car of a longer lane is compared with the others by its lane: 11 s on a lane 10% longer is 10 s', near(B.paceOf(car([11000, 11000, 11000]), S, 1.1), 10000) && B.paceOf(car([10000, 10000, 10000]), S, 1) === 10000 && B.paceOf(car([10000, 10000, 10000]), S, 0) === 10000 && B.paceOf(car([10000, 10000, 10000]), S, undefined) === 10000 && B.paceOf(car([10000, 10000, 10000]), S, -2) === 10000);
+  ok('the pace is the lap time itself (SlotForge Digital: no lane correction)', B.paceOf(car([11000, 11000, 11000]), S) === 11000 && B.paceOf(car([10000, 10000, 10000]), S) === 10000);
   ok('a car without the lists (a car of an older message) has no laps and no pace', B.paceOf({}, S) === null && B.paceOf(null, S) === null && B.paceOf({ laps: [10000, 10000, 10000] }, S) === 10000); }
 
 // ---- who gets how much ----
@@ -181,10 +176,6 @@ const drive = (r: SF.Race, pace: number[], laps: number) => { const go = clock(r
   ok('the measure and the window of the settings are the ones used (the average of 3 laps)', r.cars[0].bop === -20); }
 { const r = race({ mode: 'auto', apply: 5 }); drive(r, [10000, 14500], 5);
   ok('a difference of 4.5 s is not enough when it switches on at 5 s', r.cars.every((c: SF.Car) => c.bop === 0) && r.bopActive === false && r.bopSpread === 4.5); }
-{ const r = race({ mode: 'auto', laneFactors: [1, 1.2] }); drive(r, [10000, 12000], 4);
-  ok('lanes of different length are compared by their length: 12 s on a lane that is 20% longer is as fast as 10 s (no difference, nothing happens)', r.cars.every((c: SF.Car) => c.bop === 0) && r.bopActive === false && near(r.bopSpread, 0, 1e-9)); }
-{ const r = race({ mode: 'auto', laneFactors: [1, 1.2] }); drive(r, [10000, 14400], 4);
-  ok('...and 14.4 s there is 12 s: the difference is 2 s', r.cars[0].bop === -20 && r.cars[1].bop === 20 && near(r.bopSpread, 2)); }
 { const r = race({ mode: 'auto', scale: 'scaled', full: 2 }); drive(r, [10000, 11000], 4);
   ok('scaled: a difference of 1 s with the full strength at 2 s is half the percentage (10)', r.cars[0].bop === -10 && r.cars[1].bop === 10); }
 
@@ -275,8 +266,6 @@ ok('what a percentage does, in words: hindered, helped, only what is switched on
 
 // ---- 1.3.0: found by the mutation check ----
 { const S = B.settingsOf({}), car = (laps: number[], x = {}) => ({ laps, bad: [], invalid: [], removed: [], pitLaps: [], ...x }), S5 = { ...S, minLaps: 5 }, laps = [10000, 10000, 50000, 10000, 10000];
-  ok('one lane length that is no good means no correction at all (not a correction with the lanes that are left)', B.engineConfig({}, [10, 0, 12]).laneFactors === undefined && B.engineConfig({}, [10, 'x', 12]).laneFactors === undefined && B.engineConfig({}, [10, 12, 14]).laneFactors !== undefined);
-  ok('the lane factors are rounded to six decimals (10, 11, 12 m: 0.909091, 1, 1.090909)', same(B.engineConfig({}, [10, 11, 12]).laneFactors, [0.909091, 1, 1.090909]));
   ok('each kind of lap that does not count is left out on its own: too slow, invalid, taken out, with a pit stop (5 laps, one of them 50 s, a pace needs 5)',
     B.paceOf(car(laps), S5) === 10000 && B.paceOf(car(laps, { bad: [false, false, true, false, false] }), S5) === null && B.paceOf(car(laps, { invalid: [2] }), S5) === null
     && B.paceOf(car(laps, { removed: [2] }), S5) === null && B.paceOf(car(laps, { pitLaps: [2] }), S5) === null && B.paceOf(car(laps, { bad: [false, false, true, false, false] }), S) === 10000);
@@ -319,7 +308,7 @@ ok('the tank of a helped car is exactly 110 litres, not 110.00000000000001', (()
   ok('the manual explanation describes Director control, and its automatic section is unused', manual.say.includes('Race Director presses Hinder or Help') && !manual.say.includes('comes on at') && manual.rail.auto.rail === 'Not used in Manual mode');
   ok('standard sections have open-ring dots', Object.values<{ state: string }>(manual.rail).every(x => x.state === 'plain'));
   const suggest = W.describe({ mode: 'suggest', who: 'hinder', grade: 'graded', scale: 'scaled', full: 2.5, measure: 'average', window: 8, minLaps: 4, apply: 1, remove: 0.2, lanes: false });
-  ok('suggest explains the acceptance, grading, scaled strength, lap sample and lane correction', ['Race Director accepts', 'Only hinder', 'Every car gets a share', '20% at 2.5 s', 'average lap over the last 8 laps (at least 4)', 'not corrected'].every(t => suggest.say.includes(t)) && suggest.rail.who.state === 'ok' && suggest.rail.auto.state === 'ok');
+  ok('suggest explains the acceptance, grading, scaled strength and lap sample', ['Race Director accepts', 'Only hinder', 'Every car gets a share', '20% at 2.5 s', 'average lap over the last 8 laps (at least 4)'].every(t => suggest.say.includes(t)) && suggest.rail.who.state === 'ok' && suggest.rail.auto.state === 'ok');
   const auto = W.describe({ mode: 'auto', who: 'help' });
   ok('automatic explains the override and only helping', auto.say.includes('overrule a lane') && auto.pills[1] === 'Only help the slowest');
   for (let mask = 0; mask < 8; mask++) {

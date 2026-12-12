@@ -22,7 +22,6 @@ const ProfilesLib = (function (root: any) {
     'bopMinLaps',
     'bopApply',
     'bopRemove',
-    'bopLanes',
     'bopUse',
     'bopRate',
     'bopTank'

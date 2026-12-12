@@ -344,14 +344,9 @@ ok('the avatar fills its widget (square frame, no rounding)', (() => { eng.cars[
   const SP = (type: string, lane: number, opt?: TimingWidgetOpt, over: TimingScreenPart = {}) => T.content({ type, lane, opt }, mkS(16000, { track, ...over }));
   const lastKmh = Sp.kmh(13, 5100), bestKmh = Sp.kmh(13, 5000), avgKmh = Sp.kmh(13, (5000 + 5200 + 5100) / 3);
   ok('speed (default): scaled, km/h, last lap', SP('speed', 0).html === `${(lastKmh * 32).toFixed(0)} km/h`);
-  { const lt = { length: 13, lanes: 2, scale: '1:32', laneModifier: 'bends' }, R = { mode: 'real' }, k = (x: TimingContent) => parseFloat(x.html);
-    const f0 = k(SP('speed', 0, R)), f1 = k(SP('speed', 1, R)), l0 = k(SP('speed', 0, R, { track: lt })), l1 = k(SP('speed', 1, R, { track: lt })), a = k(SP('speed', 0, R, { track: { ...lt, outsideLane: 'first' } }));
-    ok('speed uses the length of the car\'s own lane: the outside (last) lane keeps the entered length, the inner lane is shorter', l1 === f1 && l0 < f0 && a === f0);
-    ok('...and a larger lane spacing lowers the inner lane further', k(SP('speed', 0, R, { track: { ...lt, laneSpacing: 200 } })) < l0); }
   { const lt = { length: 13, lanes: 2, scale: '1:32', laneModifier: 'none' }, R = { mode: 'real' }, k = (x: TimingContent) => parseFloat(x.html);
-    ok('with no lane length modifier the speed uses the same length for every lane (the lap times only differ)', k(SP('speed', 0, R, { track: lt })) === k(SP('speed', 0, R)) && k(SP('speed', 1, R, { track: lt })) === k(SP('speed', 1, R)) && k(SP('speed', 0, R, { track: { ...lt, laneModifier: 'bends' } })) < k(SP('speed', 0, R, { track: lt })));
-    const m = { ...lt, laneModifier: 'measured', laneLengths: '12.5, 13' };
-    ok('with measured lane lengths the speed uses the length of the car\'s own lane', k(SP('speed', 0, R, { track: m })) < k(SP('speed', 0, R, { track: lt })) && k(SP('speed', 1, R, { track: m })) === k(SP('speed', 1, R, { track: lt })) && Math.abs(k(SP('speed', 0, R, { track: m })) - k(SP('speed', 0, R, { track: lt })) * 12.5 / 13) < 0.11); }
+    ok('SlotForge Digital: the speed uses the one track length for every car (the lap times only differ)', k(SP('speed', 0, R, { track: lt })) === k(SP('speed', 0, R)) && k(SP('speed', 1, R, { track: lt })) === k(SP('speed', 1, R)));
+    ok('...also on a track saved with bends or measured lane lengths by the analogue lap timer', [{ ...lt, laneModifier: 'bends', laneSpacing: 200, outsideLane: 'first' }, { ...lt, laneModifier: 'measured', laneLengths: '12.5, 13' }].every(t => k(SP('speed', 0, R, { track: t })) === k(SP('speed', 0, R, { track: lt })) && k(SP('speed', 1, R, { track: t })) === k(SP('speed', 1, R, { track: lt })))); }
   ok('real speed has one decimal', SP('speed', 0, { mode: 'real' }).html === `${lastKmh.toFixed(1)} km/h`);
   ok('miles per hour', SP('speed', 0, { mode: 'real', unit: 'mph' }).html === `${(lastKmh * 0.621371).toFixed(1)} mph`);
   ok('based on the best or the average lap', SP('speed', 0, { source: 'best', mode: 'real' }).html === `${bestKmh.toFixed(1)} km/h` && SP('speed', 0, { source: 'average', mode: 'real' }).html === `${avgKmh.toFixed(1)} km/h`);

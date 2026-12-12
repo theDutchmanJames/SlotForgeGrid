@@ -104,7 +104,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   { const page = E('setupmgr').innerHTML;
     say('the page starts with the standard settings: manual, both, extremes, 20%, fixed, median, 5 and 3 laps, 0.3 and 0.15 seconds', page.includes('<option value="manual" selected>') && page.includes('<option value="both" selected>') && page.includes('<option value="extremes" selected>') && page.includes('<option value="fixed" selected>') && page.includes('<option value="median" selected>')
       && page.includes('id="bop-percent" min="1" max="90" step="1" value="20"') && page.includes('id="bop-window" type="number" min="3" max="50" step="1" value="5"') && page.includes('id="bop-minlaps" type="number" min="1" max="5" step="1" value="3"') && page.includes('id="bop-apply" type="number" min="0.01" max="600" step="0.05" value="0.3"') && page.includes('id="bop-remove" type="number" min="0" max="0.3" step="0.05" value="0.15"'));
-    say('...fuel use, refuelling and the lane correction are on, the tank is off, and the slider has its number', page.includes('id="bop-use" checked') && page.includes('id="bop-rate" checked') && page.includes('id="bop-lanes" checked') && !page.includes('id="bop-tank" checked') && page.includes('<strong id="bop-percent-n">20%</strong>'));
+    say('...fuel use and refuelling are on, the tank is off, there is no lane correction, and the slider has its number', page.includes('id="bop-use" checked') && page.includes('id="bop-rate" checked') && !page.includes('id="bop-lanes"') && !page.includes('id="bop-tank" checked') && page.includes('<strong id="bop-percent-n">20%</strong>'));
     say('...every choice names what it does, and the three modes are there', ['Manual: the Race Director decides', 'Suggest: the app proposes, the Race Director accepts', 'Automatic: the app applies and removes it', 'Hinder the fastest car and help the slowest car', 'Only hinder the fastest car', 'Only help the slowest car', 'Only the fastest and the slowest car', 'Every car, by how far it is from the middle of the field', 'Median lap', 'Average lap'].every(t => page.includes(t)));
     say('...it says it needs a fuel system and is for fine-tuning, and has a way back to the standard settings', page.includes('It needs a Fuel System') && page.includes('fine-tunes') && page.includes('id="bop-reset"'));
     say('...with nothing about the full percentage while the strength is fixed; the example says what 20% does', !page.includes('id="bop-full"') && E('bop-example').textContent === 'At 20%, a hindered car uses 20% more fuel per lap and refuels 20% slower. A helped car gets the opposite.'); }
@@ -141,9 +141,8 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   await set('bop-remove', '9'); say('...and it can not be more than the difference where it comes on', settings().bopRemove === 2);
   await set('bop-remove', ''); say('...an empty field is half of it again', settings().bopRemove === 1);
   await set('bop-apply', '0'); say('...a difference of nothing is the smallest there is (0.01 second)', settings().bopApply === 0.01);
-  E('bop-lanes').onchange({ target: { checked: false } }); await wait(30); say('the correction for the length of the lanes can be switched off', settings().bopLanes === false);
   E('bop-reset').onclick(); await wait(60);
-  say('back to the standard settings: everything as it was at the start', same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})) && settings().bopMode === 'manual' && settings().bopPercent === 20 && settings().bopRemove === 0.15 && settings().bopLanes === true && settings().bopTank === false && E('bop-msg').textContent === 'Back to the standard settings.');
+  say('back to the standard settings: everything as it was at the start', same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})) && settings().bopMode === 'manual' && settings().bopPercent === 20 && settings().bopRemove === 0.15 && settings().bopLanes === undefined && settings().bopTank === false && E('bop-msg').textContent === 'Back to the standard settings.');
 
   // Board 11: exercise the visible controls as well as the stored fields.
   const clickSetting = (dataset: Record<string, string>) => E('setupmgr').onclick({ target: { closest: () => ({ dataset }) } });
@@ -173,7 +172,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   await clickSetting({ bopPick: 'mode', val: 'suggest' });
   say('a save after the failure works and clears the error', settings().bopMode === 'suggest' && E('rsready').textContent === 'Saved as you change it');
   await E('bop-reset').onclick();
-  say('the visible reset restores all fifteen original settings', Object.keys(Bop_().KEYS).length === 15 && same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})));
+  say('the visible reset restores all fourteen original settings', Object.keys(Bop_().KEYS).length === 14 && same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})));
   let releaseSave; const settingsBeforeLeave = settings();
   api.setSettings = patch => new Promise(resolve => { releaseSave = () => resolve({ ...settingsBeforeLeave, ...patch }); });
   const lateSave = clickSetting({ bopPick: 'mode', val: 'auto' }); await wait(5);
@@ -192,7 +191,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   run("state.settings = { theme: 'dark', bopMode: 'manual', bopPercent: 25, bopTank: true }");
   store.racesetups = [setupOn];
   await openRace(setupOn, store.tracks[0], rows(1, 2)); await wait(50);
-  say('a race with Balance of Power on, a fuel system and a race gets it from the settings of the page', eng().bop && eng().bop.mode === 'manual' && eng().bop.percent === 25 && eng().bop.tank === true && eng().bop.use === true && !eng().bop.laneFactors && eng().fuel.on === true);
+  say('a race with Balance of Power on, a fuel system and a race gets it from the settings of the page', eng().bop && eng().bop.mode === 'manual' && eng().bop.percent === 25 && eng().bop.tank === true && eng().bop.use === true && !('laneFactors' in eng().bop) && eng().fuel.on === true);
   say('...and its lane controls are on the page, with a row for each lane', !!run('live.bopPanel') && E('boppanel').hidden === false && /Balance of Power/.test(E('boppanel').innerHTML) && E('boppanel').innerHTML.includes('data-lane="0"') && E('boppanel').innerHTML.includes('data-lane="1"') && E('boppanel').innerHTML.includes('aria-label="Hinder car 1"'));
   { const off = { ...setupOn, bop: 'off' }; await openRace(off, store.tracks[0], rows(1, 2)); await wait(30);
     say('a race setup with Balance of Power off has none: no settings in the engine, no controls', eng().bop === null && !run('live.bopPanel'));
@@ -203,9 +202,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
     const timed = { ...setupOn, sessionType: 'timed', duration: 5 }; await openRace(timed, store.tracks[0], rows(1, 2)); await wait(30);
     say('...a timed race has it', eng().bop !== null && !!run('live.bopPanel')); }
   { const tr = { ...store.tracks[0], length: 10, laneModifier: 'measured', laneLengths: '9, 11' }; await openRace(setupOn, tr, rows(1, 2)); await wait(30);
-    say('the length of the lanes of the track is given to the engine, to compare the cars fairly (9 and 11 metres: 0.9 and 1.1)', JSON.stringify(eng().bop.laneFactors) === '[0.9,1.1]');
-    run("state.settings.bopLanes = false"); await openRace(setupOn, tr, rows(1, 2)); await wait(30);
-    say('...unless that is switched off', !eng().bop.laneFactors); run("state.settings.bopLanes = true"); }
+    say('SlotForge Digital: lane lengths saved on an old track are not given to the engine (a car changes lanes)', !('laneFactors' in eng().bop)); }
   await openRace(setupOn, store.tracks[0], rows(1, 2)); await wait(50);
   const car = (i: number) => eng().cars[i], lap = async () => { key('1'); key('2'); await wait(80); key('1'); key('2'); await wait(80); }; // two laps for each car
   say('before the start nothing has been given to anybody, and the buttons of the controls can be pressed (a hinder can be set before the start)', car(0).bop === 0 && car(1).bop === 0 && phase() === 'ready');

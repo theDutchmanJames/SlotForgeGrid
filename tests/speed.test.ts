@@ -11,41 +11,14 @@ ok('scale factors: 1:32, 1/24, 1:43, HO, N, with spaces and lower case', S.scale
 ok('unknown scales have no factor', S.scaleFactor('') === null && S.scaleFactor('big') === null && S.scaleFactor(undefined) === null && S.scaleFactor('1:0') === null);
 ok('miles per hour', near(S.toUnit(100, 'mph'), 62.1371) && S.toUnit(100, 'kmh') === 100 && S.toUnit(100) === 100);
 ok('older free-text lengths become metres (or nothing)', S.parseLength('12 m') === 12 && S.parseLength('12,5') === 12.5 && S.parseLength('long') === '' && S.parseLength(13) === 13 && S.parseLength(undefined) === '' && S.parseLength('') === '');
-const step = 2 * Math.PI * 0.1;
-// (SlotForge Digital) every car drives the one track length; the bends model is only used by a track that still asks for it
-const B = { laneModifier: 'bends' };
-ok('SlotForge Digital: a track without a lane modifier gives every car the one track length', [0, 1, 2].every(l => S.laneLength({ length: 20, lanes: 3 }, l) === 20) && S.laneLength({ length: 20, lanes: 2 }, 9) === 20);
-ok('lane length (bends): the outside lane (the last) keeps the entered length, each lane further in is 2 x pi x spacing shorter', near(S.laneLength({ ...B, length: 20, lanes: 3 }, 2), 20) && near(S.laneLength({ ...B, length: 20, lanes: 3 }, 1), 20 - step) && near(S.laneLength({ ...B, length: 20, lanes: 3 }, 0), 20 - 2 * step));
-ok('...or the first lane is the outside', near(S.laneLength({ ...B, length: 20, lanes: 3, outsideLane: 'first' }, 0), 20) && near(S.laneLength({ ...B, length: 20, lanes: 3, outsideLane: 'first' }, 2), 20 - 2 * step));
-ok('...with another spacing (105 mm)', near(S.laneLength({ ...B, length: 20, lanes: 2, laneSpacing: 105 }, 0), 20 - 2 * Math.PI * 0.105));
-ok('lane length: no length, no lanes, bad values', S.laneLength({ lanes: 2 }, 0) === null && S.laneLength({ length: 20 }, 0) === 20 && near(S.laneLength({ length: 20, lanes: 2 }, 9), 20) && S.laneLength({ length: 1, lanes: 8 }, 0) > 0);
-// the lane length modifier: none, calculated from the bends, measured
-ok('modifier: SlotForge Digital: a track without one (or with rubbish) has no lane differences', [{}, { laneModifier: 'x' }, { laneModifier: null }, undefined, null, { trackShape: 'loop' }, { trackShape: 'other' }].every(t => S.modifier(t) === 'none'));
-ok('modifier: the three choices', ['none', 'bends', 'measured'].every(m => S.modifier({ laneModifier: m }) === m));
-ok('modifier: a track saved with 0.60.0\'s "figure-eight" shape has no lane differences, its "other" shape is calculated', S.modifier({ trackShape: 'figure8' }) === 'none' && S.modifier({ laneModifier: 'bends', trackShape: 'figure8' }) === 'bends');
-ok('turns: an old track makes 1 full turn (a loop), whatever else it holds', [{}, undefined, null, { trackShape: 'loop', netTurns: 0 }, { netTurns: 0 }].every(t => S.turns(t) === 1));
-ok('turns: with the modifier on "bends" it is the whole number entered, from 0', S.turns({ laneModifier: 'bends', netTurns: 2 }) === 2 && S.turns({ laneModifier: 'bends', netTurns: 0 }) === 0 && S.turns({ laneModifier: 'bends', netTurns: '3' }) === 3 && S.turns({ laneModifier: 'bends', netTurns: 1.6 }) === 2);
-ok('turns: without a usable number it is 1', ['', null, undefined, 'x', -1, NaN].every(v => S.turns({ laneModifier: 'bends', netTurns: v }) === 1));
-ok('turns: a track saved with 0.60.0\'s "other" shape keeps its number', S.turns({ trackShape: 'other', netTurns: 2 }) === 2);
-// measured lengths
+// (SlotForge Digital) every car drives the one track length: a lane modifier, lane lengths and the bends of an old track are ignored
+ok('SlotForge Digital: every car drives the one track length', [0, 1, 2].every(l => S.laneLength({ length: 20, lanes: 3 }, l) === 20) && S.laneLength({ length: 20, lanes: 2 }, 9) === 20);
+ok('...also on a track saved with lane lengths or bends by the analogue lap timer', [0, 1, 2].every(l => S.laneLength({ length: 16, lanes: 3, laneModifier: 'measured', laneLengths: '15.4, 15.8, 16.2' }, l) === 16 && S.laneLength({ length: 16, lanes: 3, laneModifier: 'bends', laneSpacing: 100, outsideLane: 'first', netTurns: 2 }, l) === 16));
+ok('lane length: no length, no lanes, bad values', S.laneLength({ lanes: 2 }, 0) === null && S.laneLength({ length: 20 }, 0) === 20 && S.laneLength({ length: 1, lanes: 8 }, 0) === 1 && S.laneLength({ length: '', lanes: 3, laneModifier: 'measured', laneLengths: '15.4' }, 0) === null && S.laneLength(null, 0) === null);
+ok('modifier: always none', [{}, { laneModifier: 'x' }, { laneModifier: 'bends' }, { laneModifier: 'measured' }, undefined, null, { trackShape: 'other' }].every(t => S.modifier(t) === 'none') && S.turns === undefined && S.MODIFIERS === undefined);
+// measured lengths (a list of lengths, as the manual lane distances of a distance race use it)
 ok('measured lengths are read from a comma list', JSON.stringify(S.parseLaneLengths('15.4, 15.8,16.2')) === '[15.4,15.8,16.2]' && JSON.stringify(S.parseLaneLengths([1, '2', 3.5])) === '[1,2,3.5]');
 ok('...a comma at the end is not a place, a bad place is null, nothing is an empty list', JSON.stringify(S.parseLaneLengths('15.4,')) === '[15.4]' && JSON.stringify(S.parseLaneLengths('15.4,,16')) === '[15.4,null,16]' && JSON.stringify(S.parseLaneLengths('15.4, x, 0, -2')) === '[15.4,null,null,null]' && S.parseLaneLengths('').length === 0 && S.parseLaneLengths(undefined).length === 0 && S.parseLaneLengths(null).length === 0);
-const none = { length: 16, lanes: 8, laneSpacing: 100, laneModifier: 'none' };
-ok('none: every lane has the track length, whichever the outside lane is, and the spacing does not matter', [0, 1, 4, 7].every(l => S.laneLength(none, l) === 16 && S.laneLength({ ...none, outsideLane: 'first', laneSpacing: 500 }, l) === 16));
-ok('none: a track saved with 0.60.0\'s figure-eight shape is the same', [0, 7].every(l => S.laneLength({ length: 16, lanes: 8, trackShape: 'figure8' }, l) === 16));
-ok('none without a length: no speed', S.laneLength({ lanes: 8, laneModifier: 'none' }, 0) === null);
-const bends = { ...none, laneModifier: 'bends' };
-ok('bends, 1 turn (a loop) with 8 lanes: the inner lane is 7 steps of 0.628 m shorter than the outside lane', near(S.laneLength(bends, 0), 16 - 7 * step) && near(S.laneLength(bends, 7), 16) && S.laneLength({ length: 16, lanes: 8, laneSpacing: 100 }, 0) === 16);
-ok('bends, the outside lane can be the first', near(S.laneLength({ ...bends, outsideLane: 'first' }, 0), 16) && near(S.laneLength({ ...bends, outsideLane: 'first' }, 7), 16 - 7 * step));
-ok('bends, 2 turns: twice the difference per lane', near(S.laneLength({ ...bends, netTurns: 2 }, 5), 16 - 2 * 2 * step) && near(S.laneLength({ ...bends, netTurns: 2 }, 7), 16));
-ok('bends, 0 turns (a figure-eight): all lanes the same', S.laneLength({ ...bends, netTurns: 0 }, 0) === 16 && S.laneLength({ ...bends, netTurns: 0 }, 7) === 16);
-ok('bends, a lane length never goes to nothing or below', S.laneLength({ length: 1, lanes: 8, laneSpacing: 100, laneModifier: 'bends', netTurns: 9 }, 0) === 0.001);
-const meas = { length: 16, lanes: 3, laneModifier: 'measured', laneLengths: '15.4, 15.8, 16.2' };
-ok('measured: each lane has the length that was entered for it', S.laneLength(meas, 0) === 15.4 && S.laneLength(meas, 1) === 15.8 && S.laneLength(meas, 2) === 16.2);
-ok('measured: the track length is not needed, and not used for a lane that has its own', S.laneLength({ ...meas, length: '' }, 1) === 15.8 && S.laneLength({ ...meas, length: 99 }, 1) === 15.8);
-ok('measured: a lane without a length of its own has the track length, or nothing', S.laneLength({ ...meas, laneLengths: '15.4' }, 2) === 16 && S.laneLength({ ...meas, laneLengths: '15.4,,16' }, 1) === 16 && S.laneLength({ ...meas, laneLengths: '', length: '' }, 0) === null && S.laneLength({ ...meas, laneLengths: '15.4', length: '' }, 2) === null);
-ok('measured: it does not matter which lane is the outside lane, or the spacing', S.laneLength({ ...meas, outsideLane: 'first', laneSpacing: 300 }, 2) === 16.2);
-ok('measured: a lane number outside the track is the nearest lane', S.laneLength(meas, 9) === 16.2 && S.laneLength(meas, -3) === 15.4);
 // ---- 1.22.0: the speed unit of the tables ----
 ok('the units are km/h and mph, in that order, with words for a list', JSON.stringify(S.UNITS.map((u: string[]) => u[0])) === '["kmh","mph"]' && S.UNITS.every((u: string[]) => typeof u[1] === 'string' && u[1].length > 5));
 ok('unitOf: mph only when the setting says mph; anything else (nothing, km/h, a mistake, no settings) is km/h', S.unitOf({ speedUnit: 'mph' }) === 'mph' && S.unitOf({ speedUnit: 'kmh' }) === 'kmh' && S.unitOf({}) === 'kmh' && S.unitOf(null) === 'kmh' && S.unitOf({ speedUnit: 'MPH' }) === 'kmh' && S.unitOf({ speedUnit: 5 }) === 'kmh');

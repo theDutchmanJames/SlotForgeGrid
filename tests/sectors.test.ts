@@ -121,8 +121,9 @@ const leader = (over: object = {}) => { const r = E.createRace({ type: 'race', l
   ok('a race of a set time where two cars finished and one did not: only the car that did not finish gets a sector, the order of the others stays', done === 'true,true,false' && order(r) === 'Alex,Sam,Kim' && r.setSector(0, 2) === false && r.setSector(2, 3) === true && order(r) === 'Alex,Sam,Kim'); }
 
 // ---- a race by distance: the same distance, not the same laps ----
-{ const track = { lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 8' };
-  const cfg = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 50 }, track, 2);
+{ // (the engine still takes a length per lane in its distance config: a stand-in config with lanes of 10 m and 8 m tests that; a track has one length)
+  const cfg = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 50 }, { lanes: 2, length: 10 }, 2);
+  cfg.lanes[1] = { lane: 1, length: 8, asked: 50, laps: Ds.lapsFor(50, 8), distance: Ds.lapsFor(50, 8) * 8 };
   const people = [0, 1, 2].map(i => ({ lane: i % 2, driverId: 'd' + i, carId: 'c' + i, driverName: NAMES[i], carName: 'car' }));
   const r = E.createRace({ type: 'race', laps: 0, distance: cfg, endRule: 'leader', entries: people, sectors: SEC }); r.start(0);
   // Alex (lane 1, 10 m) 5 laps = 50 m at 50 s. Sam (lane 2, 8 m) 5 laps = 40 m crossed first; Kim (lane 1, 10 m) 4 laps = 40 m crossed after Sam

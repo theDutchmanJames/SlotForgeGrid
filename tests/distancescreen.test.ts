@@ -102,7 +102,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
 (async () => {
   await wait(50); ctx.__sent = sent;
-  const meas = { id: 'dt', name: 'Long track', lanes: 2, length: 10.5, laneModifier: 'measured', laneLengths: '10, 10.5' }; // lanes of 10 m and 10.5 m
+  const meas = { id: 'dt', name: 'Long track', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 10.5' }; // (SlotForge Digital) every lane is the track length, 10 m: the old lane lengths are ignored
   store.tracks = [meas, { id: 'dn', name: 'No length', lanes: 2 }];
   const wd = (id: string, type: string, lane: number | null, i: number, opt: Record<string, unknown> = {}) => ({ ...JSON.parse(run<string>(`JSON.stringify(Widgets.newWidget('${type}', ${lane}, 10, ${10 + 70 * i}))`)), id, opt });
   const layout = { ...JSON.parse(run<string>('JSON.stringify(Widgets.defaultLayout())')), id: 'DL', name: 'Distance layout' };
@@ -129,7 +129,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('...also when the lanes drive the same number of laps (they come from the track length)', hh.includes('The track has no length, so the laps for the distance cannot be worked out.'));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2, laneModifier: 'measured', laneLengths: ', 10' };
     hh = await home(dsetup(), store.tracks[1]);
-    say('a lane without a length is named', hh.includes('Lane 1 has no length, so the laps for the distance cannot be worked out. Add the lane lengths in the Database.'));
+    say('a track with only old lane lengths has no length either', hh.includes('The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.'));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2 };
     hh = await home(dsetup({ distance: 0 }), meas);
     say('a setup with no distance says so', hh.includes('This race setup has no distance. Add it in Race Setup.') && /id="start"[^>]*disabled/.test(hh));
@@ -146,20 +146,21 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
   saved.length = 0;
   await openRace(dsetup(), meas, rows(1, 2));
   say('the race screen names the race and its distance', html().includes('Race on Long track') && html().includes('52 m'));
-  say('every lane drives its own laps: lane 1 (10 m) 6 laps, lane 2 (10.5 m) 5 laps; the engine knows the distance settings', !!eng().distance && eng().distance!.mode === 'same' && eng().limitOf(eng().cars[0]) === 6 && eng().limitOf(eng().cars[1]) === 5 && eng().type === 'race');
-  say('before the start: nothing driven, the whole distance to go (60 m and 52.5 m), all the laps to go', show('dx0') === '0.0 m' && show('dx1') === '0.0 m' && show('dl0') === '60.0 m' && show('dl1') === '52.5 m' && show('lt0') === '6 laps to go' && show('lt1') === '5 laps to go');
+  say('every lane drives the laps of the track length: 6 laps of 10 m in both lanes; the engine knows the distance settings', !!eng().distance && eng().distance!.mode === 'same' && eng().limitOf(eng().cars[0]) === 6 && eng().limitOf(eng().cars[1]) === 6 && eng().type === 'race');
+  say('before the start: nothing driven, the whole distance to go (60 m), all the laps to go', show('dx0') === '0.0 m' && show('dx1') === '0.0 m' && show('dl0') === '60.0 m' && show('dl1') === '60.0 m' && show('lt0') === '6 laps to go' && show('lt1') === '6 laps to go');
   say('...the Race Laps and Race Info widgets know the laps of the leader\'s lane (lane 1 leads at the start: the laps of lane 1)', show('rl') === '1/6' && show('inf') === '6 laps left');
   key(' '); await until(() => phase() === 'running', 5000); await wait(60);
   await lapOn(0); await lapOn(1);
-  say('after a lap each: 10.0 m and 10.5 m driven, 50.0 m and 42.0 m to go, and the laps to go 5 and 4 (the smooth distance is a little further on)', show('dx0') === '10.0 m' && show('dx1') === '10.5 m' && show('dl0') === '50.0 m' && show('dl1') === '42.0 m' && show('lt0') === '5 laps to go' && show('lt1') === '4 laps to go'
+  say('after a lap each: 10.0 m driven, 50.0 m to go, and 5 laps to go (the smooth distance is a little further on)', show('dx0') === '10.0 m' && show('dx1') === '10.0 m' && show('dl0') === '50.0 m' && show('dl1') === '50.0 m' && show('lt0') === '5 laps to go' && show('lt1') === '5 laps to go'
     && parseFloat(show('ds0')) >= 10 && /^\d+ m$/.test(show('ds0')));
   for (let n = 0; n < 4; n++) { await lapOn(0); await lapOn(1); }
-  say('lane 2 has driven its 5 laps and has finished first (52.5 m), lane 1 still has a lap to drive (5 of 6)', eng().cars[1].done && !eng().cars[0].done && eng().cars[1].place === 1 && eng().cars[0].laps.length === 5);
-  say('...its widgets say so: nothing to go and finished; the other lane is on its last lap, 10 m to go', show('dl1') === '0.0 m' && show('lt1') === 'Finished' && show('dx1') === '52.5 m' && show('lt0') === 'Last lap' && show('dl0') === '10.0 m');
-  await lapOn(0); await until(() => phase() !== 'running', 5000); await wait(80);
-  say('the race is over when lane 1 has finished too, 60 m driven; the first to finish ranks first (lane 2)', eng().status === 'finished' && eng().cars[0].done && eng().standings()[0].index === 1 && eng().standings()[1].index === 0 && show('dx0') === '60.0 m' && show('lt0') === 'Finished');
+  say('after 5 laps each nobody has finished: both cars are on their last lap, 10 m to go', !eng().cars[0].done && !eng().cars[1].done && show('lt0') === 'Last lap' && show('lt1') === 'Last lap' && show('dl0') === '10.0 m' && show('dl1') === '10.0 m');
+  await lapOn(0); await wait(60);
+  say('lane 1 has driven its 6 laps and has finished first (60 m); its widgets say so, the other lane is still on its last lap', eng().cars[0].done && !eng().cars[1].done && eng().cars[0].place === 1 && show('dl0') === '0.0 m' && show('lt0') === 'Finished' && show('dx0') === '60.0 m' && show('lt1') === 'Last lap' && show('dl1') === '10.0 m');
+  await lapOn(1); await until(() => phase() !== 'running', 5000); await wait(80);
+  say('the race is over when lane 2 has finished too, 60 m driven; the first to finish ranks first (lane 1)', eng().status === 'finished' && eng().cars[1].done && eng().standings()[0].index === 0 && eng().standings()[1].index === 1 && show('dx1') === '60.0 m' && show('lt1') === 'Finished');
   await until(() => saved.length > 0, 5000);
-  say('what is saved: a race, lane 2\'s driver first with 5 laps, lane 1\'s driver second with 6 laps', saved.length === 1 && saved[0][0].sessionType === 'race' && saved[0][0].standings[0].driverId === 'd2' && saved[0][0].standings[0].laps === 5 && saved[0][0].standings[1].driverId === 'd1' && saved[0][0].standings[1].laps === 6);
+  say('what is saved: a race, lane 1\'s driver first and lane 2\'s driver second, both with 6 laps', saved.length === 1 && saved[0][0].sessionType === 'race' && saved[0][0].standings[0].driverId === 'd1' && saved[0][0].standings[0].laps === 6 && saved[0][0].standings[1].driverId === 'd2' && saved[0][0].standings[1].laps === 6);
   run('state.race = null; live = null');
 
   // ---------- 1.36.0: the Driver stats grid has the distance cells (they show when the lane has a length) and laps to go ----------
@@ -184,25 +185,25 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
   // ---------- heats by distance: the lane of the car in the heat decides its laps ----------
   await openRace({ ...dsetup(), sessionType: 'heats', heatBy: 'distance', heatPlan: 'manual', heats: 1, resultBy: 'time' }, meas, rows(1, 2));
-  say('a heat race by distance: the heat is a race by distance, every car with the laps of its lane (whichever lane the plan gives it: lane 1 6 laps, lane 2 5 laps), and the header says the distance of a heat', eng().type === 'race' && eng().cars.length === 2 && eng().cars.every((c: SF.Car) => eng().limitOf(c) === (c.lane === 0 ? 6 : 5)) && new Set(eng().cars.map((c: SF.Car) => c.lane)).size === 2 && html().includes('1 heats, each 52 m'));
+  say('a heat race by distance: the heat is a race by distance, every car with the laps of the track length (6 laps, whichever lane the plan gives it), and the header says the distance of a heat', eng().type === 'race' && eng().cars.length === 2 && eng().cars.every((c: SF.Car) => eng().limitOf(c) === 6) && new Set(eng().cars.map((c: SF.Car) => c.lane)).size === 2 && html().includes('1 heats, each 52 m'));
   run('state.race = null; live = null');
 
   // ---------- the final of a heat race by distance has a distance of its own ----------
   await openRace({ ...dsetup(), sessionType: 'heats', heatBy: 'distance', heatPlan: 'manual', heats: 1, finals: 'a', finalDistance: 30, resultBy: 'time' }, meas, rows(1, 2));
   const heatLimits = eng().cars.map((c: SF.Car) => [c.lane, eng().limitOf(c)]).sort((a: number[], b: number[]) => a[0] - b[0]);
-  say('the heat drives the distance of the setup (52 m: 6 laps on lane 1, 5 laps on lane 2)', same_(heatLimits, [[0, 6], [1, 5]]) && eng().distance!.distance === 52);
+  say('the heat drives the distance of the setup (52 m: 6 laps in both lanes)', same_(heatLimits, [[0, 6], [1, 6]]) && eng().distance!.distance === 52);
   key(' '); await until(() => phase() === 'running', 5000); await wait(60);
   for (let n = 0; n < 8; n++) for (const c of eng().cars) if (!c.done) { key(String(c.lane + 1)); await wait(60); }
   await until(() => phase() !== 'running', 5000); await wait(100);
   say('...and the race waits for the final when the heat is over', phase() === 'between');
-  say('the final A is a race by distance of its own length: 30 m, so 3 laps on lane 1 (30 m) and 3 laps on lane 2 (31.5 m)', (key(' '), await until(() => phase() === 'running', 5000), eng().distance!.distance === 30
+  say('the final A is a race by distance of its own length: 30 m, so 3 laps in both lanes', (key(' '), await until(() => phase() === 'running', 5000), eng().distance!.distance === 30
     && same_(eng().cars.map((c: SF.Car) => [c.lane, eng().limitOf(c)]).sort((a: number[], b: number[]) => a[0] - b[0]), [[0, 3], [1, 3]]) && same_(eng().distance!.lanes.map(l => l.asked), [30, 30])));
   run('state.race = null; live = null');
 
   // ---------- an Endurance Race by distance ----------
   store.teams = [{ id: 'T1', name: 'Red Bulls', drivers: ['d1', 'd2'] }, { id: 'T2', name: 'Blue Moons', drivers: ['d3', 'd4'] }];
   await openRace({ id: 'es1', name: 'Day race', sessionType: 'endurance', enduranceBy: 'distance', distance: 104, distanceMode: 'same', endRule: 'all', swapUnit: 'laps', swapMode: 'every', swapEvery: 5, layout: 'DL' }, meas, [{ teamId: 'T1', carId: 'c1', driverId: 'd1' }, { teamId: 'T2', carId: 'c2', driverId: 'd3' }]);
-  say('an Endurance Race set to a distance is a race by distance with swaps: 11 laps on lane 1 (110 m), 10 laps on lane 2 (105 m); the swap rules are there too', !!eng().distance && eng().limitOf(eng().cars[0]) === 11 && eng().limitOf(eng().cars[1]) === 10 && !!eng().endurance && eng().cars.every((c: SF.Car) => c.en) && html().includes('104 m'));
+  say('an Endurance Race set to a distance is a race by distance with swaps: 11 laps (110 m) in both lanes; the swap rules are there too', !!eng().distance && eng().limitOf(eng().cars[0]) === 11 && eng().limitOf(eng().cars[1]) === 11 && !!eng().endurance && eng().cars.every((c: SF.Car) => c.en) && html().includes('104 m'));
   run('state.race = null; live = null'); timers.forEach(clearInterval); // (a race that is not finished has its timer running)
 
   // ---------- an Endurance Race with the swaps counted in distance (1.35.1) ----------
@@ -233,11 +234,11 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
     const n0 = saved.length;
     await openRace(ssetup(), meas, [{ teamId: 'T1', carId: 'c1', driverId: 'd1' }, { teamId: 'T2', carId: 'c2', driverId: 'd3' }]);
-    say('the race has the swaps in distance: the rules are in metres, every car knows the length of its lane, and the race header says the swaps', eng().endurance!.unit === 'distance' && eng().endurance!.every === 20 && eng().endurance!.where === 'line' && same_(eng().cfg.laneLengths, [10, 10.5]) && eng().cars.every((c: SF.Car) => c.en) && html().includes('6 laps, a swap every 20 m at the line'));
+    say('the race has the swaps in distance: the rules are in metres, every car knows the length of its lane, and the race header says the swaps', eng().endurance!.unit === 'distance' && eng().endurance!.every === 20 && eng().endurance!.where === 'line' && same_(eng().cfg.laneLengths, [10, 10]) && eng().cars.every((c: SF.Car) => c.en) && html().includes('6 laps, a swap every 20 m at the line'));
     key(' '); await until(() => phase() === 'running', 5000); await wait(60);
     say('...nothing is driven, so the Swap Timer counts the whole 20 m and the Swap Signal is quiet', show('st0') === 'Swap in 20 m' && show('sg0') === '' && show('sg1') === '' && show('cd0').includes('Alex'));
     await lapOn(0); await lapOn(1);
-    say('after a lap each (10 m and 10.5 m): 10 m and 9.5 m to go', show('st0') === 'Swap in 10 m' && show('st1') === 'Swap in 9.5 m' && show('sg0') === '' && lookOf0(0).dist === 10 && lookOf0(1).dist === 10.5);
+    say('after a lap each (10 m): 10 m to go in both lanes', show('st0') === 'Swap in 10 m' && show('st1') === 'Swap in 10 m' && show('sg0') === '' && lookOf0(0).dist === 10 && lookOf0(1).dist === 10);
     await lapOn(0);
     say('after the second lap of lane 1 (20 m) the swap is due: the Swap Timer and the Swap Signal say so, with who comes out and who steps in, and the other lane is not touched', show('st0') === 'SWAP NOW' && show('sg0').includes('<b>SWAP</b>') && show('sg0').includes('Alex → Sam') && show('sg1') === '' && events('swapdue').length === 1 && events('swapdue')[0].car === 0 && events('swapdue')[0].why === 'interval');
     say('...nobody has been swapped yet: Alex is at the wheel, and the signal stays', eng().cars[0].driverName === 'Alex' && show('sg0').includes('SWAP'));
@@ -245,16 +246,16 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('Swap done: Sam is at the wheel, the stint of Alex was 20 m, the signal goes, and the next swap is 20 m further on', eng().cars[0].driverName === 'Sam' && events('swapdone')[0].stintM === 20 && show('sg0') === '' && show('st0') === 'Swap in 20 m' && show('cd0').includes('Sam'));
     for (let n = 0; n < 4; n++) await lapOn(0);
     say('...Sam drives the 4 laps left (40 m): his swap was due at 20 m again and is waiting for a button', show('sg0').includes('Sam → Alex') && lookOf0(0).stintM === 40);
-    await lapOn(1); await lapOn(1); // lane 2 has driven 3 laps (31.5 m): Kim swaps for Lee, who drives 2 laps (21 m), then Kim drives the last lap (10.5 m)
+    await lapOn(1); await lapOn(1); // lane 2 has driven 3 laps (30 m): Kim swaps for Lee, who drives 2 laps (20 m), then Kim drives the last lap (10 m)
     api.liveCommand({ type: 'swap', lane: 1 }); await wait(80);
     await lapOn(1); await lapOn(1);
-    say('...a stint of 2 laps of 10.5 m is 21 m, and the swap of the other lane was made at 31.5 m', eng().cars[1].driverName === 'Lee' && lookOf0(1).stintM === 21 && events('swapdone').filter((e: SF.RaceEvent) => e.car === 1)[0].stintM === 31.5);
+    say('...a stint of 2 laps of 10 m is 20 m, and the swap of the other lane was made at 30 m', eng().cars[1].driverName === 'Lee' && lookOf0(1).stintM === 20 && events('swapdone').filter((e: SF.RaceEvent) => e.car === 1)[0].stintM === 30);
     api.liveCommand({ type: 'swap', lane: 1 }); await wait(80);
     await lapOn(1);
     await until(() => phase() === 'finished', 5000); await wait(150);
     await until(() => saved.length > n0, 5000);
     const s2 = saved[n0] && saved[n0][0], red = s2 && s2.standings.find(x => x.teamId === 'T1'), blue = s2 && s2.standings.find(x => x.teamId === 'T2');
-    say('what is saved: Red Bulls have Alex with 20 m (2 laps) and Sam with 40 m (4 laps), the stints name their metres, and Blue Moons have Kim with 31.5 + 10.5 = 42 m (4 laps) and Lee with 21 m (2 laps)', !!red && red.drivers.map(d => d.driverId + ':' + d.laps + ':' + d.meters).join() === 'd1:2:20,d2:4:40' && red.stints.map(q => q.driverId + ':' + q.meters).join() === 'd1:20,d2:40' && blue!.drivers.map(d => d.driverId + ':' + d.laps + ':' + d.meters).join() === 'd3:4:42,d4:2:21' && blue!.stints.map(q => q.driverId + ':' + q.meters).join() === 'd3:31.5,d4:21,d3:10.5' && s2.setupName === 'Swap race');
+    say('what is saved: Red Bulls have Alex with 20 m (2 laps) and Sam with 40 m (4 laps), the stints name their metres, and Blue Moons have Kim with 30 + 10 = 40 m (4 laps) and Lee with 20 m (2 laps)', !!red && red.drivers.map(d => d.driverId + ':' + d.laps + ':' + d.meters).join() === 'd1:2:20,d2:4:40' && red.stints.map(q => q.driverId + ':' + q.meters).join() === 'd1:20,d2:40' && blue!.drivers.map(d => d.driverId + ':' + d.laps + ':' + d.meters).join() === 'd3:4:40,d4:2:20' && blue!.stints.map(q => q.driverId + ':' + q.meters).join() === 'd3:30,d4:20,d3:10' && s2.setupName === 'Swap race');
     run('state.race = null; live = null'); timers.forEach(clearInterval);
 
     // the distances in feet when App Settings say so: the header of the race and the Swap Timer
@@ -325,7 +326,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('on a track without a length the distance cannot be worked out: Home says so, with the way out, and the race can not start', hh.includes('The cars are compared by distance, so the lane lengths are needed. The track has no length. Add the track length in the Database.') && /id="start"[^>]*disabled/.test(hh));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2, laneModifier: 'measured', laneLengths: ', 10' };
     hh = await home(tsetup(), store.tracks[1]);
-    say('...a lane without a length is named', hh.includes('The cars are compared by distance, so the lane lengths are needed. Lane 1 has no length. Add the lane lengths in the Database.') && !hh.includes('driver swaps are counted'));
+    say('...a track with only old lane lengths has no length either', hh.includes('The cars are compared by distance, so the lane lengths are needed. The track has no length. Add the track length in the Database.') && !hh.includes('driver swaps are counted'));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2 };
     hh = await home(tsetup({ compareBy: 'laps' }), store.tracks[1]);
     say('a time race compared by laps on a track without a length is no problem (as before), and neither is an old setup without the setting', !hh.includes('has no length') && !/id="start"[^>]*disabled/.test(hh)
@@ -338,7 +339,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('...also when the setting says laps', hh.includes('2 heats, each 4 minutes') && !hh.includes('compared by the distance'));
     run('state.race = null; live = null');
 
-    // the race: lane 1 is 10 m, lane 2 is 10.5 m; both drive the same laps, lane 1 crosses the line first every time
+    // the race: both lanes are 10 m (the track length); both drive the same laps, lane 1 crosses the line first every time
     const drive = async () => {
       key(' '); await until(() => phase() === 'running', 5000); await wait(60);
       await lapOn(0); await lapOn(1); await lapOn(0); await lapOn(1);
@@ -348,11 +349,11 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     };
     saved.length = 0;
     await openRace({ id: 'rc1', name: 'Clock', sessionType: 'race', raceBy: 'time', duration: 0.05, compareBy: 'distance', layout: 'DL' }, meas, rows(1, 2));
-    say('a time race compared by distance: the engine knows the lane lengths (10 m and 10.5 m), and the race header says it', !!eng().compare && eng().compare!.by === 'distance' && eng().compare!.lanes.map(l => l.length).join() === '10,10.5' && html().includes('compared by distance'));
+    say('a time race compared by distance: the engine knows the lane lengths (the track length, 10 m), and the race header says it', !!eng().compare && eng().compare!.by === 'distance' && eng().compare!.lanes.map(l => l.length).join() === '10,10' && html().includes('compared by distance'));
     await drive();
     const ss = saved[0] && saved[0][0];
-    say('...three laps each (30 m and 31.5 m): lane 2 wins although lane 1 crossed the line first every time, and the session is saved as a Timed race compared by distance', !!ss && ss.sessionType === 'timed' && ss.compareBy === 'distance'
-      && ss.standings.map(x => x.driverId + ':' + x.laps).join() === 'd2:3,d1:3' && ss.standings[0].pos === 1);
+    say('...three laps each (30 m): with the same distance the lowest time wins (lane 1 crossed the line first every time), and the session is saved as a Timed race compared by distance', !!ss && ss.sessionType === 'timed' && ss.compareBy === 'distance'
+      && ss.standings.map(x => x.driverId + ':' + x.laps).join() === 'd1:3,d2:3' && ss.standings[0].pos === 1);
     run('state.race = null; live = null'); timers.forEach(clearInterval);
 
     saved.length = 0;
@@ -365,10 +366,10 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
     saved.length = 0;
     await openRace({ id: 'rc1', name: 'Clock', sessionType: 'heats', heatBy: 'time', duration: 0.05, compareBy: 'distance', heatPlan: 'manual', heats: 1, layout: 'DL' }, meas, rows(1, 2));
-    say('heats of a time compared by distance: the engine of the heat knows the lane lengths, and the header says it', !!eng().compare && eng().compare!.lanes.map(l => l.length).join() === '10,10.5' && html().includes('compared by distance'));
+    say('heats of a time compared by distance: the engine of the heat knows the lane lengths, and the header says it', !!eng().compare && eng().compare!.lanes.map(l => l.length).join() === '10,10' && html().includes('compared by distance'));
     await drive();
     const sh = saved[0] && saved[0][0];
-    say('...the heat is won by distance (lane 2), its row has the metres, and the saved session says it was compared by distance', !!sh && sh.compareBy === 'distance' && sh.heatResults![0].rows.map(r => r.pos + ':' + r.dist).join() === '1:31.5,2:30');
+    say('...the heat is compared by distance (30 m each), its rows have the metres, and the saved session says it was compared by distance', !!sh && sh.compareBy === 'distance' && sh.heatResults![0].rows.map(r => r.pos + ':' + r.dist).join() === '1:30,2:30');
     run('state.race = null; live = null'); timers.forEach(clearInterval);
     store.tracks[0] = meas;
   }
@@ -405,15 +406,15 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     const l1 = inLane(0), l2 = inLane(1);
     await drive();
     const ss = saved[0] && saved[0][0], o = ss && ss.standings;
-    say('...both drove 3 laps (30 m on lane 1, 31.5 m on lane 2): the driver of lane 2 wins on the distance, the result is in metres with the total time, and it is saved with the result of the heats', !!ss && o.map(x => x.driverId + ':' + x.laps).join() === l2 + ':3,' + l1 + ':3' && o[0].measure === 'distance' && o[0].score === 31.5 && o[1].score === 30 && Number.isFinite(o[0].timeAll) && ss.resultBy === 'laps' && ss.scoring.lapsFirst === true && ss.scoring.byDistance === true);
-    say('...and the overall table of the race screen shows it: 31.5 m and the time', /31\.5 m · \d/.test(E('overall').innerHTML) && /30\.0 m · \d/.test(E('overall').innerHTML));
+    say('...both drove 3 laps (30 m): with the same distance the driver of lane 1 wins on the time, the result is in metres with the total time, and it is saved with the result of the heats', !!ss && o.map(x => x.driverId + ':' + x.laps).join() === l1 + ':3,' + l2 + ':3' && o[0].measure === 'distance' && o[0].score === 30 && o[1].score === 30 && Number.isFinite(o[0].timeAll) && ss.resultBy === 'laps' && ss.scoring.lapsFirst === true && ss.scoring.byDistance === true);
+    say('...and the overall table of the race screen shows it: 30.0 m and the time', (E('overall').innerHTML.match(/30\.0 m · \d/g) || []).length === 2);
     run('state.race = null; live = null'); timers.forEach(clearInterval);
 
     // the same in feet: the table of the race screen follows the unit of App Settings
     run('state.settings.distanceUnit = "ft"'); saved.length = 0;
     await openRace(hsetup(), meas, rows(1, 2));
     await drive();
-    say('...and in feet when App Settings say so (103.3 ft and 98.4 ft)', /103\.3 ft · \d/.test(E('overall').innerHTML) && /98\.4 ft · \d/.test(E('overall').innerHTML) && !/ m · \d/.test(E('overall').innerHTML));
+    say('...and in feet when App Settings say so (98.4 ft each)', (E('overall').innerHTML.match(/98\.4 ft · \d/g) || []).length === 2 && !/ m · \d/.test(E('overall').innerHTML));
     run('state.settings.distanceUnit = "m"; state.race = null; live = null'); timers.forEach(clearInterval);
 
     saved.length = 0;
@@ -500,7 +501,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     store.rowdesigns.push({ ...Dz, id: 'rdd', name: 'Overall distance', widgets: ['name', 'distance'].map((t, i) => { const w = JSON.parse(run<string>(`JSON.stringify(Widgets.newWidget('${t}', 0, ${10 + i * 100}, 5))`)); w.w = 95; w.h = 60; w.showTitle = false; return w; }) });
     const lb = (id: string, opt: Record<string, unknown>) => ({ ...JSON.parse(run<string>("JSON.stringify(Widgets.newWidget('leaderboard', null, 10, 10))")), id, opt });
     store.layouts = [{ ...layout, id: 'OV', name: 'Overall boards', widgets: [lb('lbAll', { countOver: 'all' }), lb('lbRow', { countOver: 'all', design: 'rd' }), lb('lbHeat', {}), lb('lbRowHeat', { design: 'rd' }), lb('lbDist', { countOver: 'all', design: 'rdd' })] }];
-    const ptrack = { id: 'plain', name: 'Plain track', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 12' };
+    const ptrack = { id: 'plain', name: 'Plain track', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 12' }; // (the old lane lengths are ignored: every lane is 10 m)
     const oset = (over?: Record<string, unknown>): DistTestSetup => ({ id: 'hov', name: 'Overall heats', sessionType: 'heats', heatBy: 'laps', laps: 2, heatPlan: 'manual', heats: 2, resultBy: 'laps', layout: 'OV', ...over });
     const board = (id: string) => run<SF.ScreenTestLiveNode[]>('live.nodes').find(n => n.w.id === id)!.val.innerHTML;
     const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -521,10 +522,10 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('...the same drivers in a row design: place, name, laps, best lap, average lap, total time and the gap', /^1 \S+ 2 [\d.]+ [\d.]+ [\d.]+ 2 \S+ 2 [\d.]+ [\d.]+ [\d.]+ 3 \S+ 0 – – – \+2 laps$/.test(text(board('lbRow'))));
     say('...and the boards that are not set to count over all heats show the two cars of the heat only', !text(board('lbHeat')).includes(out1) && !text(board('lbRowHeat')).includes(out1));
     eng().adjust(1, { laps: 1 }); // (the Race Director gives the second car a lap in the review: 3 laps count)
-    const lens = [10, 12], exp = eng().cars.map((c: SF.Car, i: number) => (c.laps.length + (i === 1 ? 1 : 0)) * lens[c.lane]); // (the metres that count: the laps times the length of the lane each car drove in; the heat plan is drawn by chance, so the lanes are read from the cars)
+    const exp = eng().cars.map((c: SF.Car, i: number) => (c.laps.length + (i === 1 ? 1 : 0)) * 10); // (the metres that count: the laps times the track length)
     click('finalize', {}); await until(() => phase() === 'between', 5000); await wait(250);
     say('heat 1 is finalized: the next heat gets the roster and what heat 1 left behind (both drivers, with 2 laps and 3 laps (a lap was added in the review), 2 valid lap times each and their best lap)', sent.stat!.roster.length === 3 && sent.stat!.prior.length === 2 && sent.stat!.prior.map(x => x.laps).sort().join() === '2,3' && sent.stat!.prior.every(x => x.valid.length === 2 && x.best > 0 && x.pts === 0));
-    say('...what was left behind is rounded to milliseconds (the best lap and every lap time), and a heat by laps on a track with lane lengths has its metres (the laps that count times the length of the lane each car drove in)', sent.stat!.prior.every(x => x.best === Math.round(x.best * 1000) / 1000 && x.valid.every((t: number) => t === Math.round(t * 1000) / 1000)) && sent.stat!.prior.map(x => x.dist!).sort((a: number, b: number) => a - b).join() === [...exp].sort((a, b) => a - b).join() && exp[0] !== exp[1]);
+    say('...what was left behind is rounded to milliseconds (the best lap and every lap time), and a heat by laps on a track with a length has its metres (the laps that count times the track length)', sent.stat!.prior.every(x => x.best === Math.round(x.best * 1000) / 1000 && x.valid.every((t: number) => t === Math.round(t * 1000) / 1000)) && sent.stat!.prior.map(x => x.dist!).sort((a: number, b: number) => a - b).join() === [...exp].sort((a, b) => a - b).join() && exp[0] !== exp[1]);
     say('...the board between the heats is the one of the end of the heat: the same drivers in the same places with what they drove (the driver who did not race at the bottom, on the grid of heat 2 with nothing driven yet)', /^1 \S+ 3 [\d.]+ [\d.]+ [\d.]+ 2 \S+ 2 [\d.]+ [\d.]+ [\d.]+ \+1 lap 3 \S+ 0 \u2013 \u2013 0\.000 \+3 laps$/.test(text(board('lbRow'))));
     say('...a board with the distance adds up the metres of the two who raced (the car with the lap added first), nothing yet for the one who did not', new RegExp('^\\S+ ' + exp[1] + ' m \\S+ ' + exp[0] + ' m \\S+ 0 m$').test(text(board('lbDist'))));
     say('...the lap times that count are what the average and the median are made of: they are those of the cars of heat 1, in milliseconds', (() => { const m = new Map(sent.stat!.prior.map((x): [number, number[]] => [x.p, x.valid])); return [...m.values()].every(v => v.every(t => t > 0 && t < 5000)); })());
@@ -538,13 +539,13 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('another screen draws the same overall board from what the live link carries, classic and row design', viewerBoard({ countOver: 'all' }) === board('lbAll') && noTotal(text(viewerBoard({ countOver: 'all', design: 'rd' }))) === noTotal(text(board('lbRow'))));
     say('...and without the setting it draws the heat only, as before', viewerBoard({}) === board('lbHeat'));
     run('state.race = null; live = null'); timers.forEach(clearInterval);
-    // heats of a time that compare by distance: the order counts metres (the car on the longer lane is ahead with fewer laps), and says so
+    // heats of a time that compare by distance: the order counts metres, and says so
     saved.length = 0;
     await openRace(oset({ id: 'hdt', name: 'Overall distance heats', heatBy: 'time', duration: 0.1, compareBy: 'distance', resultByTime: 'lapstime', resultBy: 'laps' }), { id: 'two', name: 'Two lengths', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 14' }, rows(1, 2, 3));
     key(' '); await until(() => phase() === 'running', 5000); await wait(60);
     const pOf = (lane: number) => eng().cars.find((c: SF.Car) => c.lane === lane)!.participant;
     await lapOn(0); await lapOn(0); await lapOn(0); await lapOn(0); await lapOn(1); await lapOn(1); await lapOn(1); await wait(150);
-    say('heats of a time that compare by distance: the order is in metres (42 m on the lane of 14 m before 40 m on the lane of 10 m, though it has fewer laps), and the gap is told in metres', sent.dyn!.heat.ovBy === 'distance' && sent.dyn!.heat.order[0][0] === pOf(1) && sent.dyn!.heat.order[0][1] === 42 && sent.dyn!.heat.order[1][0] === pOf(0) && sent.dyn!.heat.order[1][1] === 40);
+    say('heats of a time that compare by distance: the order is in metres (40 m before 30 m; the old lane lengths of the track are ignored), and the gap is told in metres', sent.dyn!.heat.ovBy === 'distance' && sent.dyn!.heat.order[0][0] === pOf(0) && sent.dyn!.heat.order[0][1] === 40 && sent.dyn!.heat.order[1][0] === pOf(1) && sent.dyn!.heat.order[1][1] === 30);
     run('state.race = null; live = null'); timers.forEach(clearInterval);
 
     // heats scored by points on a track without lane lengths: the order counts the points of the heats that are done only (not the heat that is next), and no metres are told

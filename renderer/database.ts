@@ -78,16 +78,12 @@ function openForm(e: string, item?: any, preset?: any) {
                     ? CarStats.lapsDriven(item)
                     : e === 'slotcars' && f.key === 'servicesDone'
                       ? CarStats.servicesOf(item)
-                      : e === 'tracks' && f.key === 'laneModifier'
-                        ? Speed.modifier(item)
-                        : e === 'tracks' && f.key === 'netTurns' && item.netTurns === undefined
-                          ? f.default
-                          : e === 'damagesystems' &&
-                              f.type === 'number' &&
-                              (item[f.key] === undefined || item[f.key] === '') &&
-                              typeof Damage !== 'undefined'
-                            ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
-                            : item[f.key]
+                      : e === 'damagesystems' &&
+                          f.type === 'number' &&
+                          (item[f.key] === undefined || item[f.key] === '') &&
+                          typeof Damage !== 'undefined'
+                        ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
+                        : item[f.key]
         : preset && !f.custom && preset[f.key] !== undefined
           ? preset[f.key]
           : f.default;
@@ -1699,19 +1695,6 @@ function openForm(e: string, item?: any, preset?: any) {
         built.lapsSinceService = 0;
         built.serviceDate = serviceReset;
         built.servicesDone = CarStats.servicesOf(item) + 1;
-      }
-    }
-    if (e === 'tracks' && built.laneModifier === 'measured') {
-      // one length for every lane
-      const list = String(built.laneLengths || '')
-          .split(',')
-          .map((x: string) => x.trim())
-          .filter((x: string, i, a) => x !== '' || i < a.length - 1),
-        n = Number(built.lanes);
-      if (list.length !== n || list.some((x: string) => !(Number(x) > 0))) {
-        byId('err').textContent =
-          `Please enter the length of every lane: ${n} numbers above 0, separated by commas (you entered ${list.filter((x: string) => Number(x) > 0).length}).`;
-        return;
       }
     }
     if (

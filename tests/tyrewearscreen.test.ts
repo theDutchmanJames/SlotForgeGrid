@@ -249,7 +249,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     say('...a Time Token Session never has it', eng().tyrewear === null);
     const dist = { ...setupTw, id: 's-d' }; store.tyrewearsystems = [{ ...rec, unit: 'distance' }]; store.tracks[0].laneLengths = '12, 15'; store.tracks[0].laneModifier = 'measured'; store.tracks[0].length = 12;
     await openRace(dist, store.tracks[0], rows(1, 2)); await wait(30);
-    say('...a system that counts per distance gets the length of every lane of the track', eng().tyrewear.unit === 'distance' && eng().tyrewear.laneLen.join() === '12,15');
+    say('...a system that counts per distance gets the track length for every lane (SlotForge Digital: lane lengths an old track kept are ignored)', eng().tyrewear.unit === 'distance' && eng().tyrewear.laneLen.join() === '12,12');
     store.tyrewearsystems = [rec]; delete store.tracks[0].laneLengths; delete store.tracks[0].laneModifier; delete store.tracks[0].length; }
 
   // ---------- a race: laps wear the tyres, the folder follows, the other windows get it ----------

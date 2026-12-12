@@ -5,6 +5,11 @@ import type { SharedLibraryClient } from './shared-library-client.ts';
 const H = require('./history-read'),
   Stats = require('./renderer/stats'),
   C = require('./catalogue-read');
+// the one length of a track (SlotForge Digital: a car changes lanes) from the lane lengths another app shared: their mean, or '' when there are none
+const meanLength = (list: unknown[]) => {
+  const ok = (list || []).map(Number).filter(n => Number.isFinite(n) && n > 0);
+  return ok.length ? Math.round((ok.reduce((a, b) => a + b, 0) / ok.length) * 1e6) / 1e6 : '';
+};
 const scoped = (source: string, id: string | undefined, own: string) =>
   !id ? id : source === own ? id : 'shared:' + JSON.stringify([source, id]);
 function identity(id: string, own: string) {
@@ -175,7 +180,7 @@ async function detail(
     laps = structuredClone(original.value.laps || []);
     const lengths = original.value.session.paddockJournal?.lanes;
     if (Array.isArray(lengths))
-      tracks = [{ id: session.trackId, name: session.trackName, lanes: lengths.length, laneModifier: 'measured', laneLengths: lengths }];
+      tracks = [{ id: session.trackId, name: session.trackName, lanes: lengths.length, length: meanLength(lengths) }]; // (SlotForge Digital: one track length)
     if ((session.sessionType === 'tokens') !== (pool === 'tokens')) return null;
     // Native evidence retains all Timing-specific race systems, classifications,
     // penalties, dates and optional fields; never round-trip it through rich DTOs.
@@ -209,11 +214,7 @@ async function detail(
         id: race.track.id,
         name: race.track.name,
         lanes: laneCount,
-        laneModifier: 'measured',
-        laneLengths: Array.from(
-          { length: laneCount },
-          (_, i) => race.track.lanes.find((l: { lane: number; lengthM?: number }) => l.lane === i + 1)?.lengthM ?? null
-        )
+        length: meanLength((race.track.lanes || []).map((l: { lengthM?: number }) => l.lengthM))
       }
     ];
     for (const p of race.participants) {

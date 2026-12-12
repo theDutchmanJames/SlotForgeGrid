@@ -27,20 +27,21 @@ ok('...or the nearest lap (9.52 laps is 10, 9.4 laps is 9, half a lap goes up), 
 ok('...no laps without a distance or a length', Ds.lapsFor(0, 10) === 0 && Ds.lapsFor(100, 0) === 0 && Ds.lapsFor('', 10) === 0 && Ds.lapsFor(100, null) === 0 && Ds.lapsFor(-5, 10) === 0);
 
 // ---- the distance of every lane ----
+// (SlotForge Digital) a car changes lanes, so every lane is the track length: the lane lengths an old track holds are ignored
 const measured = { length: 10.5, lanes: 3, laneModifier: 'measured', laneLengths: '10, 10.25, 10.5' };
 const same = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, measured, 3);
-ok('the same distance: every lane is asked for it, and drives the laps its length makes up (10, 10 and 10 laps for 100 m)', same.mode === 'same' && same.lanes.length === 3 && same.lanes.every((l: DistanceLane) => l.asked === 100) && same.lanes.map((l: DistanceLane) => l.laps).join() === '10,10,10'
-  && same.lanes.map((l: DistanceLane) => l.length).join() === '10,10.25,10.5' && near(same.lanes[1].distance, 102.5) && near(same.lanes[2].distance, 105) && same.max === 0 && same.round === 'up' && same.distance === 100);
+ok('the same distance: every lane is asked for it, and drives the laps the track length makes up (10 laps of 10.5 m for 100 m)', same.mode === 'same' && same.lanes.length === 3 && same.lanes.every((l: DistanceLane) => l.asked === 100) && same.lanes.map((l: DistanceLane) => l.laps).join() === '10,10,10'
+  && same.lanes.map((l: DistanceLane) => l.length).join() === '10.5,10.5,10.5' && near(same.lanes[1].distance, 105) && near(same.lanes[2].distance, 105) && same.max === 0 && same.round === 'up' && same.distance === 100);
 const longer = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 130 }, measured, 3);
-ok('...a shorter lane can drive more laps than a longer one (130 m on lanes of 10, 10.25 and 10.5 m: 13, 13 and 13 laps; 120 m: 12, 12 and 12; 125 m: 13, 13 and 12)', longer.lanes.map((l: DistanceLane) => l.laps).join() === '13,13,13' && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 120 }, measured, 3).lanes.map((l: DistanceLane) => l.laps).join() === '12,12,12'
-  && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 125 }, measured, 3).lanes.map((l: DistanceLane) => l.laps).join() === '13,13,12');
+ok('...every lane drives the same laps (130 m on 10.5 m: 13; 120 m: 12; 125 m: 12)', longer.lanes.map((l: DistanceLane) => l.laps).join() === '13,13,13' && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 120 }, measured, 3).lanes.map((l: DistanceLane) => l.laps).join() === '12,12,12'
+  && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 125 }, measured, 3).lanes.map((l: DistanceLane) => l.laps).join() === '12,12,12');
 const wide = { length: 20, lanes: 2, laneModifier: 'measured', laneLengths: '19, 20' };
-ok('...lanes of 19 m and 20 m drive 6 laps (114 m) and 5 laps (100 m) for 100 m', Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, wide, 2).lanes.map((l: DistanceLane) => l.laps).join() === '6,5');
+ok('...a track of 20 m drives 5 laps in every lane for 100 m', Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, wide, 2).lanes.map((l: DistanceLane) => l.laps).join() === '5,5');
 const bigger = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, { length: 12, lanes: 2, laneModifier: 'measured', laneLengths: '11, 12' }, 2);
-ok('...the lanes of 11 m and 12 m drive 10 and 9 laps for 100 m (110 m and 108 m)', bigger.lanes.map((l: DistanceLane) => l.laps).join() === '10,9' && near(bigger.lanes[0].distance, 110) && near(bigger.lanes[1].distance, 108));
+ok('...a track of 12 m: 9 laps (108 m) in every lane for 100 m', bigger.lanes.map((l: DistanceLane) => l.laps).join() === '9,9' && near(bigger.lanes[0].distance, 108) && near(bigger.lanes[1].distance, 108));
 const laps = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'laps' }, { length: 12, lanes: 2, laneModifier: 'measured', laneLengths: '11, 12' }, 2);
-ok('the same number of laps: the laps the distance takes on the track length (9 laps of 12 m), the same in every lane, so the lanes drive 99 m and 108 m', laps.mode === 'laps' && laps.lanes.map((l: DistanceLane) => l.laps).join() === '9,9' && near(laps.lanes[0].distance, 99) && near(laps.lanes[1].distance, 108) && near(laps.lanes[0].asked, 99));
-ok('...the track length is the outside lane (the one that was entered); a track without one uses its longest lane', Ds.reference({ length: 12, lanes: 2 }, 2) === 12 && Ds.reference({ lanes: 2, laneModifier: 'measured', laneLengths: '11, 12.5' }, 2) === 12.5 && Ds.reference({ lanes: 2 }, 2) === 0 && Ds.reference(null, 2) === 0);
+ok('the same number of laps: the laps the distance takes on the track length (9 laps of 12 m), the same in every lane (108 m)', laps.mode === 'laps' && laps.lanes.map((l: DistanceLane) => l.laps).join() === '9,9' && near(laps.lanes[0].distance, 108) && near(laps.lanes[1].distance, 108) && near(laps.lanes[0].asked, 108));
+ok('...the track length is the length of the track; a track without one has none (its old lane lengths do not count)', Ds.reference({ length: 12, lanes: 2 }, 2) === 12 && Ds.reference({ lanes: 2, laneModifier: 'measured', laneLengths: '11, 12.5' }, 2) === 0 && Ds.reference({ lanes: 2 }, 2) === 0 && Ds.reference(null, 2) === 0);
 const man = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'manual', laneDistances: '90, 120' }, { length: 10, lanes: 3, laneModifier: 'none' }, 3);
 ok('a distance for each lane: lane 1 drives 90 m, lane 2 120 m, and a lane without one drives the distance of the race', man.mode === 'manual' && man.lanes.map((l: DistanceLane) => l.laps).join() === '9,12,10' && man.lanes.map((l: DistanceLane) => l.asked).join() === '90,120,100');
 ok('...a distance list as numbers, and an empty or a nonsense place falls back to the race distance', Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 50, distanceMode: 'manual', laneDistances: [30, null, 'x'] }, { length: 10, lanes: 3, laneModifier: 'none' }, 3).lanes.map((l: DistanceLane) => l.laps).join() === '3,5,5'
@@ -48,7 +49,7 @@ ok('...a distance list as numbers, and an empty or a nonsense place falls back t
 ok('the nearest lap: 105 m on 10 m lanes is 11 laps up and 11 nearest (10.5 goes up), 104 m is 11 and 10; the lanes then drive a little less or more than asked', Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 104, distanceRound: 'nearest' }, { length: 10, lanes: 1, laneModifier: 'none' }, 1).lanes[0].laps === 10
   && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 104 }, { length: 10, lanes: 1, laneModifier: 'none' }, 1).lanes[0].laps === 11 && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 104, distanceRound: 'nearest' }, { length: 10, lanes: 1, laneModifier: 'none' }, 1).round === 'nearest'
   && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 104, distanceRound: 'rubbish' }, { length: 10, lanes: 1, laneModifier: 'none' }, 1).round === 'up');
-ok('a lane with no length cannot be worked out: no laps (the race has no limit for it), and the other lanes are fine', (() => { const c = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2); return c.lanes[0].laps === 0 && c.lanes[0].length === 0 && c.lanes[0].distance === 0 && c.lanes[1].laps === 10; })());
+ok('a track with no length cannot be worked out: no laps in any lane (the race has no limit), whatever lane lengths it holds', (() => { const c = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2); return c.lanes.every((l: DistanceLane) => l.laps === 0 && l.length === 0 && l.distance === 0); })());
 ok('the longest time: minutes as asked, 0 without one; nothing for a race that is not by distance', Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMax: 12 }, measured, 3).max === 12 && same.max === 0 && Ds.config({ sessionType: 'race', laps: 10 }, measured, 3) === null);
 ok('...a heat race and an Endurance Race are worked out in the same way', Ds.config({ sessionType: 'heats', heatBy: 'distance', distance: 100 }, measured, 3).lanes.length === 3 && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, ofType: 'endurance' }, measured, 3).lanes[0].laps === 10);
 ok('laps of a lane: from the config, the nearest lane for a number that is too big, 0 without a config', Ds.lapsOfLane(man, 0) === 9 && Ds.lapsOfLane(man, 1) === 12 && Ds.lapsOfLane(man, 9) === 10 && Ds.lapsOfLane(null, 0) === 0 && Ds.lapsOfLane({}, 0) === 0);
@@ -57,7 +58,7 @@ ok('laps of a lane: from the config, the nearest lane for a number that is too b
 const dist = { sessionType: 'race', raceBy: 'distance', distance: 100 };
 ok('no problem for a track with lane lengths, nor for a race that is not by distance', Ds.problem(dist, measured, 3) === '' && Ds.problem({ sessionType: 'race', laps: 10 }, { lanes: 2 }, 2) === '' && Ds.problem(dist, null, 2) === '');
 ok('a track without a length: the laps cannot be worked out (the same distance, the same laps)', /no length/.test(Ds.problem(dist, { lanes: 2 }, 2)) && /Database/.test(Ds.problem(dist, { lanes: 2 }, 2)) && /no length/.test(Ds.problem({ ...dist, distanceMode: 'laps' }, { lanes: 2 }, 2)));
-ok('...a lane without a length is named (lane 1, or lanes 1 and 3)', /^Lane 1 has no length/.test(Ds.problem(dist, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2)) && /^Lanes 1, 3 have no length/.test(Ds.problem(dist, { lanes: 3, laneModifier: 'measured', laneLengths: ', 10,' }, 3)));
+ok('...a track with only lane lengths of its own has no length either', /^The track has no length/.test(Ds.problem(dist, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2)));
 ok('...no distance: the setup has none', /no distance/.test(Ds.problem({ ...dist, distance: 0 }, measured, 3)) && /no distance/.test(Ds.problem({ ...dist, distance: '' }, measured, 3)) && /no distance/.test(Ds.problem({ sessionType: 'race', raceBy: 'distance' }, null, 3)));
 
 // ---- the distance of a car ----
@@ -80,7 +81,19 @@ ok('smooth is the default; exact only when the widget says so', Ds.smoothOn({}) 
 
 // ---- the race engine ----
 const people = [0, 1, 2].map(i => ({ lane: i, driverId: 'd' + i, carId: 'c' + i, driverName: ['Alex', 'Sam', 'Kim'][i], nickname: '', carName: 'car' }));
-const cfgFor = (setup: object, track?: object, lanes?: number) => Ds.config({ sessionType: 'race', raceBy: 'distance', ...setup }, track || measured, lanes || 3);
+// (the engine still takes a length per lane in its distance config: a stand-in config with lanes of 10, 10.25 and 10.5 m tests that)
+const perLane = (setup: object, lens: number[]) => {
+  const c = Ds.config(setup, { length: 1, lanes: lens.length }, lens.length);
+  if (!c) return c;
+  const ref = Math.max(...lens.filter(v => v > 0));
+  c.lanes = c.lanes.map((x: DistanceLane, l: number) => {
+    const length = lens[l] > 0 ? lens[l] : 0,
+      n = c.mode === 'laps' ? Ds.lapsFor(c.distance, ref, c.round) : Ds.lapsFor(x.asked, length, c.round);
+    return { lane: l, length, asked: c.mode === 'laps' ? (length ? n * length : 0) : x.asked, laps: length && n ? n : 0, distance: length && n ? n * length : 0 };
+  });
+  return c;
+};
+const cfgFor = (setup: object, track?: object, lanes?: number) => (track ? Ds.config({ sessionType: 'race', raceBy: 'distance', ...setup }, track, lanes || 3) : perLane({ sessionType: 'race', raceBy: 'distance', ...setup }, [10, 10.25, 10.5]));
 const mk = (setup: object, over: object = {}, entries: SF.RaceEntry[] = people) => { const e = E.createRace({ type: 'race', laps: 0, distance: cfgFor(setup), endRule: 'all', entries, ...over }); e.start(0); return e; };
 // lane 1: 5 s a lap, lane 2: 5.2 s, lane 3: 5.5 s
 const drive = (e: SF.Race, ms: number[], upTo: number) => { for (let n = 1; n <= upTo; n++) ms.forEach((m: number, i: number) => { if (!e.cars[i].done) e.cross(i, Math.round(n * m)); }); };
@@ -167,7 +180,7 @@ const drive = (e: SF.Race, ms: number[], upTo: number) => { for (let n = 1; n <=
 }
 
 // ---- the widgets ----
-const trackM = { length: 10.5, lanes: 3, laneModifier: 'measured', laneLengths: '10, 10.25, 10.5' };
+const trackM = { length: 10, lanes: 3 };
 const mkS = (eng: SF.Race, now: number, over: object = {}) => { const st = eng.standings(); return { eng, now, phase: 'running', lights: 0, setup: { sessionType: 'race', raceBy: 'distance', distance: 52 }, heat: null, track: trackM, distUnit: 'm',
   carByLane: (l: number) => eng.cars.find((c: SF.Car) => c.lane === l) || null, rowOf: (c: SF.Car) => st.find((r) => r.car === c), flashOf: () => null, personalBest: () => Infinity, standings: () => st, ...over }; };
 const W = (eng: SF.Race, now: number, type: string, lane: number, opt?: object, over?: object) => Tm.content({ type, lane, opt: opt || {} }, mkS(eng, now, over));
@@ -245,10 +258,10 @@ const An = require('../renderer/announcer.js');
 ok('heats with a time or with nothing said are not limited by a distance (only heats by distance are)', !Ds.isOn({ sessionType: 'heats', heatBy: 'time', distance: 100 }) && !Ds.isOn({ sessionType: 'heats', distance: 100 }) && !Ds.isOn({ sessionType: 'endurance', enduranceBy: 'heats', heatBy: 'time' }));
 {
   const odd = { length: 12, lanes: 2, laneModifier: 'measured', laneLengths: '11, 13' };
-  ok('the track length is the length of the track when it is given, not the longest lane (12 m with lanes of 11 m and 13 m)', Ds.reference(odd, 2) === 12 && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'laps' }, odd, 2).lanes.map((l: DistanceLane) => l.laps).join() === '9,9');
+  ok('the track length is the length of the track (12 m; the old lane lengths of 11 m and 13 m do not count)', Ds.reference(odd, 2) === 12 && Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'laps' }, odd, 2).lanes.map((l: DistanceLane) => l.laps).join() === '9,9');
 }
 {
-  const c = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'laps' }, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2);
+  const c = perLane({ sessionType: 'race', raceBy: 'distance', distance: 100, distanceMode: 'laps' }, [0, 10]);
   ok('the same number of laps with a lane that has no length: that lane has no laps or distance of its own (the other lane has 10 laps)', c.lanes[0].length === 0 && c.lanes[0].laps === 0 && c.lanes[0].distance === 0 && c.lanes[0].asked === 0 && c.lanes[1].laps === 10 && c.lanes[1].distance === 100);
 }
 ok('the same number of laps is no problem on a track with a length, and is one without', Ds.problem({ ...dist, distanceMode: 'laps' }, measured, 3) === '' && /no length/.test(Ds.problem({ ...dist, distanceMode: 'laps' }, { lanes: 2 }, 2)));
@@ -258,8 +271,7 @@ ok('the lap time to expect looks at the last three laps (not two)', near(Ds.expe
 
 {
   // a lane without a length: the race drives the laps of the other lanes for it
-  const noLen = { lanes: 3, laneModifier: 'measured', laneLengths: '10, , 10.5' };
-  const e = E.createRace({ type: 'race', laps: 0, distance: Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 52 }, noLen, 3), endRule: 'all', entries: people }); e.start(0);
+  const e = E.createRace({ type: 'race', laps: 0, distance: perLane({ sessionType: 'race', raceBy: 'distance', distance: 52 }, [10, 0, 10.5]), endRule: 'all', entries: people }); e.start(0);
   ok('a lane without a length drives as many laps as the longest of the others (6), so the race does not go on for ever', e.limitOf(e.cars[0]) === 6 && e.limitOf(e.cars[1]) === 6 && e.limitOf(e.cars[2]) === 5);
 }
 {

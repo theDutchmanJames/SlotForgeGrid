@@ -41,7 +41,7 @@ for(const name of examples)test(name+': import, save/reopen, tuning and both app
   const rt=D.runtime(reopened,n);assert(!rt.error,rt.error);assert.equal(D.runtime(reopened,n),rt,'cached between frames');
   const patch=D.patch({id:'keep',name:'Measured',lanes:n,length:20,laneLengths:'20'},reopened);
   assert.deepEqual(Object.keys(patch),['trackDesign']);
-  const nominal=D.patch(null,reopened,{lengths:true});assert.equal(nominal.laneLengths.split(',').length,n);
+  const nominal=D.patch(null,reopened,{lengths:true});assert.ok(nominal.length>0);assert.equal(nominal.laneLengths,undefined);
   const cars=Array.from({length:n},(_,lane)=>({lane,driverName:'Driver '+lane,laps:[10000],bad:[],started:true}));
   const S={track:{lanes:n,trackDesign:reopened},eng:{cars,rivals:[],status:'running',lapElapsed:()=>2500},layout:{},now:2500};
   for(const pace of ['profile','last','median','average','track']){

@@ -164,7 +164,7 @@ const at = (e: DistSwapRace, t: number) => e.enLook(0, t), was = (e: DistSwapRac
   // a distance race that is not given the lane lengths for the swaps uses the lanes of the race
   const eff = En.effective({ sessionType: 'endurance', enduranceBy: 'distance', distance: 100, swapUnit: 'distance', swapMode: 'every', swapEveryDist: 25, swapConfirm: 'button' });
   const e = E.createRace({ type: 'race', laps: 0, distance: Ds.config(eff, track, 2), endurance: { ...eff.endurance, disp: 'm' }, endRule: 'all', entries: [{ lane: 0, driverId: 'a', carId: 'c1', driverName: 'Alex', roster, teamName: 'Red', teamId: 'T1' }] }); e.start(0); run(e, 10500);
-  ok('without lane lengths of its own the swaps use the lanes of the distance race (10 m a lap on lane 1)', at(e, 10500).dist === 20 && e.enOdo(e.cars[0], 10500) === 20);
+  ok('without lane lengths of its own the swaps use the lanes of the distance race (10.5 m a lap: the track length, in every lane)', at(e, 10500).dist === 21 && e.enOdo(e.cars[0], 10500) === 21);
 }
 {
   // a car that has finished has driven its distance, whatever the clock does while the other cars race on
@@ -232,8 +232,8 @@ const keys = (vals: Record<string, string>) => raceSchema.fields.filter((f: SF.S
 // ---- Home, the lists and the results ----
 {
   const s = { ...base, sessionType: 'endurance' };
-  ok('Home warns about a lane with no length when the swaps are counted in distance (and about nothing else)', Ds.swapProblem(s, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2) === 'The driver swaps are counted in distance, so the lane lengths are needed. Lane 1 has no length. Add the lane lengths in the Database.'
-    && Ds.swapProblem(s, { lanes: 3, laneModifier: 'measured', laneLengths: ', 10, ' }, 3).includes('Lanes 1, 3 have no length') && Ds.swapProblem(s, { lanes: 2 }, 2).includes('The track has no length. Add the track length in the Database.')
+  ok('Home warns about a track with no length when the swaps are counted in distance (and about nothing else; old lane lengths do not count)', Ds.swapProblem(s, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2).includes('The track has no length. Add the track length in the Database.')
+    && Ds.swapProblem(s, { lanes: 2 }, 2).includes('The track has no length. Add the track length in the Database.')
     && Ds.swapProblem(En.effective({ ...s, enduranceBy: 'laps', laps: 8 }), { lanes: 2 }, 2).includes('The track has no length') && Ds.swapProblem({ ...En.effective(s), swapUnit: 'laps' }, { lanes: 2 }, 2) === '' && Ds.swapProblem(s, track, 2) === '' && Ds.swapProblem({ ...s, swapUnit: 'laps' }, { lanes: 2 }, 2) === '' && Ds.swapProblem({ sessionType: 'race' }, { lanes: 2 }, 2) === '' && Ds.swapProblem(s, null, 2) === '' && Ds.swapProblem(null, track, 2) === '');
   const rule = (setup: Record<string, unknown>, unit: string) => (Hs.rules(setup, { typeLabel: 'Endurance Race', distUnit: unit }).find((x: string[]) => x[0] === 'Driver swaps') || [])[1];
   ok('the rules on Home say the swaps: every 50 m at the line, anywhere, fixed distances, free; in feet when the unit says feet', rule(s, 'm') === 'Every 50 m, at the line' && rule({ ...s, swapWhere: 'anywhere' }, 'm') === 'Every 50 m, anywhere on the track' && rule({ ...s, swapMode: 'moments', swapMomentsDist: '100, 250' }, 'm') === 'At 100 m, 250 m, at the line'

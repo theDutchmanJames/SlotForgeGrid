@@ -123,9 +123,7 @@
       );
       if (lengths.length !== n || lengths.some(v => !Number.isFinite(v) || v <= 0))
         throw Error('Nominal lengths need a closed route mapped to every timing lane.');
-      out.laneModifier = 'measured';
-      out.laneLengths = lengths.map(v => Number(v.toFixed(6))).join(', ');
-      out.length = Number(Math.max(...lengths).toFixed(6));
+      out.length = Number((lengths.reduce((a, b) => a + b, 0) / lengths.length).toFixed(6)); // (SlotForge Digital: a car changes lanes, so the track has one length: the mean of its routes)
       out.laneLengthSource = 'track-builder-nominal';
     }
     if (options.picture && /^data:image\/png;base64,/.test(options.png || '')) {

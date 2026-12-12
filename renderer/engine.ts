@@ -1263,7 +1263,7 @@ const RaceEngineLib = (function (root: any) {
     function bopEval(t: number) {
       if (!systemOn('bop')) return;
       if (!BP || !systemOn('fuel') || BP.mode === 'manual' || R.status !== 'running' || R.flag) return;
-      const paces = R.cars.map((c: SF.Car) => (c.done || c.retired || c.dq ? null : B.paceOf(c, BP, (BP.laneFactors || [])[c.lane]))),
+      const paces = R.cars.map((c: SF.Car) => (c.done || c.retired || c.dq ? null : B.paceOf(c, BP))),
         p = B.plan(paces, BP, R.bopActive);
       R.bopActive = p.active;
       R.bopSpread = p.spread;

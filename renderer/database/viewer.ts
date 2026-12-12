@@ -5,12 +5,7 @@
 function openView(e: string, item: any) {
   // any: a record of the database (a slotcar, a track or a driver), its fields read by the schema's keys
   const s = state.schema[e];
-  const getv = (k: string) =>
-    e === 'tracks' && k === 'laneModifier'
-      ? Speed.modifier(item)
-      : e === 'slotcars' && k === 'servicesDone'
-        ? CarStats.servicesOf(item)
-        : item[k]; // (a track saved before the lane length modifier shows what it always did)
+  const getv = (k: string) => (e === 'slotcars' && k === 'servicesDone' ? CarStats.servicesOf(item) : item[k]);
   const filled = (v?: unknown) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length);
   const named = (s.title || []).length === 1; // (a name is the title of the card already; brand, manufacturer and model are three facts, so they stay in the list)
   const rows = [

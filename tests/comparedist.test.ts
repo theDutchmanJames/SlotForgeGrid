@@ -26,17 +26,16 @@ ok('a race by a distance is no time race: it has its own sums', !Ds.isOn({ sessi
 const track = { length: 12, lanes: 3, laneModifier: 'measured', laneLengths: '10, 12, 8' };
 const tsetup = { sessionType: 'race', raceBy: 'time', duration: 0.5, ...by };
 { const c = Ds.compare(tsetup, track, 3);
-  ok('the lanes of a race compared by distance: the length of every lane in metres, lane 1 first', c && c.by === 'distance' && c.lanes.length === 3 && c.lanes.map((l: CompareDistLane) => l.length).join() === '10,12,8' && c.lanes.map((l: CompareDistLane) => l.lane).join() === '0,1,2');
+  ok('the lanes of a race compared by distance: every lane has the track length in metres (old lane lengths do not count), lane 1 first', c && c.by === 'distance' && c.lanes.length === 3 && c.lanes.map((l: CompareDistLane) => l.length).join() === '12,12,12' && c.lanes.map((l: CompareDistLane) => l.lane).join() === '0,1,2');
   ok('...nothing for a race compared by laps, and nothing for a race that is not limited by a time', Ds.compare({ ...tsetup, compareBy: 'laps' }, track, 3) === null && Ds.compare({ sessionType: 'race', raceBy: 'laps', ...by }, track, 3) === null && Ds.compare(null, track, 3) === null);
   ok('...a lane with no length has length 0 (the engine then compares by laps), also without a track; the lanes are at least one', Ds.compare(tsetup, { lanes: 2 }, 2).lanes.every((l: CompareDistLane) => l.length === 0) && Ds.compare(tsetup, null, 2).lanes.length === 2 && Ds.compare(tsetup, track, 0).lanes.length === 1
-    && Ds.compare(tsetup, { lanes: 3, laneModifier: 'measured', laneLengths: ', 12, 8' }, 3).lanes.map((l: CompareDistLane) => l.length).join() === '0,12,8'); }
+    && Ds.compare(tsetup, { lanes: 3, laneModifier: 'measured', laneLengths: ', 12, 8' }, 3).lanes.map((l: CompareDistLane) => l.length).join() === '0,0,0'); }
 
 // ---- what stops a race compared by distance ----
 ok('no problem for a track with the lane lengths, nor for a time race compared by laps, nor for any other race', Ds.problem(tsetup, track, 3) === '' && Ds.problem({ ...tsetup, compareBy: 'laps' }, { lanes: 2 }, 2) === '' && Ds.problem({ sessionType: 'race', raceBy: 'time' }, { lanes: 2 }, 2) === ''
   && Ds.problem({ sessionType: 'race', raceBy: 'laps', laps: 5 }, { lanes: 2 }, 2) === '');
 ok('a track without a length: the distance cannot be worked out, and the sentence says "no length" (Home does not add the swap sentence to it), and where to add it', /no length/.test(Ds.problem(tsetup, { lanes: 2 }, 2)) && /track length in the Database/.test(Ds.problem(tsetup, { lanes: 2 }, 2)) && /compared by distance/.test(Ds.problem(tsetup, { lanes: 2 }, 2)));
-ok('...a lane without a length is named (lane 1, or lanes 1 and 3)', /^The cars are compared by distance, so the lane lengths are needed\. Lane 1 has no length/.test(Ds.problem(tsetup, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2))
-  && /Lanes 1, 3 have no length/.test(Ds.problem(tsetup, { lanes: 3, laneModifier: 'measured', laneLengths: ', 10' }, 3)) && /lane lengths in the Database/.test(Ds.problem(tsetup, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2)));
+ok('...a track with only old lane lengths has no length either', /The track has no length/.test(Ds.problem(tsetup, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2)));
 ok('...no track chosen yet: no sentence about the lanes (Home says the track is missing)', Ds.problem(tsetup, null, 2) === '' && Ds.compareProblem(tsetup, undefined, 2) === '');
 ok('...a race by a distance keeps its own sentences', /no distance/.test(Ds.problem({ sessionType: 'race', raceBy: 'distance', distance: 0 }, track, 3)) && /no length/.test(Ds.problem({ sessionType: 'race', raceBy: 'distance', distance: 100 }, { lanes: 2 }, 2)));
 

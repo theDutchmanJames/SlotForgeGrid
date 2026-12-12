@@ -52,10 +52,10 @@ ok('...the longest a distance race may last is said when it is set, and not when
   for (let n = 1; n <= 4; n++) timed.cross(0, n * 5000); for (let n = 1; n <= 5; n++) timed.cross(1, n * 4000); for (let n = 1; n <= 5; n++) timed.cross(2, n * 4100);
   ok('a race of time: the engine ranks the car with the most laps first, and with equal laps the shortest total time (Sam, Kim, Alex), as the sentence says', timed.standings().map((r: SF.RaceStanding) => r.car.driverName).join() === 'Sam,Kim,Alex' && /most laps wins; with equal laps, the shortest total time/.test(d({ sessionType: 'race', raceBy: 'time', duration: 1 }).wins));
   // a race of distance: the first car to drive the distance wins
-  const lens = { lanes: 3, laneModifier: 'measured', laneLengths: '10, 10.25, 10.5', length: 10.25 };
+  const lens = { lanes: 3, length: 10.25 };
   const dist = E.createRace({ type: 'race', laps: 0, endRule: 'all', entries: people, distance: Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 52 }, lens, 3) }); dist.start(0);
   for (let n = 1; n <= 6; n++) [5000, 5200, 5500].forEach((m, i) => { if (!dist.cars[i].done) dist.cross(i, Math.round(n * m)); });
-  ok('a race of distance: the engine ranks the car that drove the distance first (Kim, 5 laps of 10.5 m, at 27.5 s), as the sentence says', dist.standings()[0].car.driverName === 'Kim' && d({ sessionType: 'race', raceBy: 'distance', distance: 52 }).wins === 'The first car to drive the distance wins.'); }
+  ok('a race of distance: the engine ranks the car that drove the distance first (Alex, 6 laps of 10.25 m, at 30 s), as the sentence says', dist.standings()[0].car.driverName === 'Alex' && d({ sessionType: 'race', raceBy: 'distance', distance: 52 }).wins === 'The first car to drive the distance wins.'); }
 
 // ---- heats ----
 { const h = { sessionType: 'heats', heatBy: 'laps', laps: 8, heats: 3, heatPlan: 'manual', resultBy: 'points' }, r = d(h);

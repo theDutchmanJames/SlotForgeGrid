@@ -20,48 +20,40 @@ const oval = {
   outsideLane: 'last'
 };
 
-test('the lane strip: every lane worked out from the bends, the difference to the longest, the sentence', () => {
+test('the lane strip: every lane has the track length (SlotForge Digital: the bends and lane lengths of an old track are ignored), the sentence', () => {
   const { rows, top, low } = S.laneRows(oval);
   assert.deepEqual(
     rows.map((r: { lane: number; len: number; from: string }) => [r.lane, Math.round(r.len * 100) / 100, r.from]),
     [
-      [0, 22.62, 'worked out'],
-      [1, 23.24, 'worked out'],
-      [2, 23.87, 'worked out'],
+      [0, 24.5, 'the track length'],
+      [1, 24.5, 'the track length'],
+      [2, 24.5, 'the track length'],
       [3, 24.5, 'the track length']
     ]
   );
-  assert.equal(Math.round((top - low) * 100) / 100, 1.88);
-  assert.equal(S.laneSay(oval), 'Lane 1 is 1.88 m shorter than lane 4: over a 20-lap race a car in lane 1 drives 37.70 m less.');
+  assert.equal(top - low, 0);
+  assert.equal(S.laneSay(oval), 'Every lane is 24.50 m.');
   assert.equal(S.laneSay({ ...oval, laneModifier: 'none' }), 'Every lane is 24.50 m.');
   assert.equal(S.laneSay({ lanes: 2 }), 'Give the track a length to get speeds and distances.');
   const measured = S.laneRows({ ...oval, laneModifier: 'measured', laneLengths: '22.4, , 23.9' });
-  assert.deepEqual(
-    measured.rows.map((r: { len: number; from: string }) => [r.len, r.from]),
-    [
-      [22.4, 'measured'],
-      [24.5, 'the track length'],
-      [23.9, 'measured'],
-      [24.5, 'the track length']
-    ]
-  );
+  assert(measured.rows.every((r: { len: number; from: string }) => r.len === 24.5 && r.from === 'the track length'));
   const html = S.stripHtml({ ...oval, laneModifier: 'measured' }, {}, ['22.4', '23.1']);
-  assert(html.includes('data-ts-lane="0" value="22.4"') && html.includes('data-ts-lane="3" value=""'), 'measured: a box per lane');
-  assert(S.stripHtml(oval, {}).includes('22.62 m<small>worked out</small>'));
+  assert(!html.includes('data-ts-lane'), 'no box per lane: a track has one length');
+  assert(S.stripHtml(oval, {}).includes('24.50 m<small>the track length</small>'));
 });
 
 test('the header and the rail of a track, a driver and a team', () => {
   const d = S.describe('tracks', { ...oval, sectors: 3 }, {});
   assert.deepEqual(
     d.pills.map((p: { text: string }) => p.text),
-    ['4 lanes', '1:32', '22.62 m – 24.50 m', '3 sectors']
+    ['4 lanes', '1:32', '24.50 m', '3 sectors']
   );
   assert.deepEqual(d.ready, { ok: true, text: 'Ready to race' });
   assert.deepEqual(S.describe('tracks', { name: 'X', lanes: 2 }, {}).ready, { ok: false, text: 'Length not set' });
   const r = S.rail('tracks', { ...oval, sectors: 3, sectorNames: 'Start, Hairpin', minLap: 2, deslotTime: 5 }, {});
   assert.equal(r.sectors.rail, '3 sectors · 2 named');
   assert.equal(r.laps.rail, 'min 2 s · deslot 5 s');
-  assert.equal(r.length.rail, '22.62 m – 24.50 m');
+  assert.equal(r.length.rail, '24.50 m every lane');
   const dr = S.describe(
     'drivers',
     { name: 'Anna', callsign: 'ann', flag: 'NL', retired: 'retired' },

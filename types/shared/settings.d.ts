@@ -48,7 +48,6 @@ declare namespace SF {
     tokenWarnColor?: string;
     tokenOutColor?: string;
     // Balance of Power on the adjust pad
-    bopLanes?: boolean;
     bopMode?: string;
     bopPercent?: number;
     bopTank?: boolean;

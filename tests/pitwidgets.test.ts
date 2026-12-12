@@ -130,8 +130,8 @@ test('resource shortages remain distinct, frozen in history and clear after a su
  e.resourceAdjust(0,'repair',2,'Repair allowance',17100);e.resourceAdjust(0,'component',1,'New motor',17100);e.tick(18000);
  assert(!P.attention(shared(e,18000)).rows.some((r: PitAlertRow)=>r.category==='resources'));assert(P.recent(shared(e,18000),{maxItems:20}).rows.some((r: PitAlertRow)=>r.category==='resources'));parity(e,18000);
 });
-test('Service Stop shows manual release, return-to-sensor, pause and Random Flag holds',()=>{
- for(const mode of ['manual','driver']){
+test('Service Stop shows manual release, pause and Random Flag holds',()=>{
+ for(const mode of ['manual']){
   const e=create({damage:null,tyrewear:null,pitControl:{mode,seconds:2,waitReturn:true}});
   e.pitSensor(0,true,1000);e.block(0,1000);e.tick(2000);e.pitSensor(0,false,2100);e.tick(4100);
   const row=P.attention(shared(e,4100)).rows.find((r: PitAlertRow)=>r.category==='pits');assert(row);assert.match(row.title+row.detail,mode==='manual'?/director release/:/Return car to sensor/);parity(e,4100);

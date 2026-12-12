@@ -82,20 +82,10 @@ const SpeedLib = (function (root: any) {
       .match(/\d+(?:\.\d+)?/);
     return m ? Number(m[0]) : '';
   }
-  // The Lane length modifier of a track: 'none' (every lane has the track length), 'bends' (the lanes differ because of the bends: calculated) or 'measured'
-  // (the length of every lane was entered). A track saved before the modifier existed is calculated as a loop, as it always was; a track saved with the
-  // short-lived "track shape" of version 0.60.0 keeps what that said (a figure-eight has equal lanes).
-  const MODIFIERS = ['none', 'bends', 'measured'];
-  function modifier(track: SpeedTrack): 'none' | 'bends' | 'measured' {
-    if (track && MODIFIERS.includes(track.laneModifier as string)) return track.laneModifier as 'bends' | 'measured' | 'none'; // (a track from before SlotForge Digital; the field is gone from the form)
-    return 'none'; // (SlotForge Digital: a digital car changes lanes, so every car drives the one length of the track)
-  }
-  // How many full turns the track makes (left bends minus right bends): a loop makes 1, a figure-eight 0 (its left and right bends cancel out). It is the
-  // whole number that was entered, from 0; without a usable number it is 1.
-  function turns(track: SpeedTrack): number {
-    if (!track || (!MODIFIERS.includes(track.laneModifier as string) && track.trackShape !== 'other')) return 1; // an old track: a loop
-    const n = Math.round(Number(track.netTurns));
-    return track.netTurns !== '' && track.netTurns !== null && track.netTurns !== undefined && Number.isFinite(n) && n >= 0 ? n : 1;
+  // The Lane length modifier of a track: SlotForge Digital has none. A digital car changes lanes, so every car drives the one length of the track; the
+  // modifier, the lane lengths and the bends of a track saved by the analogue lap timer are ignored.
+  function modifier(_track?: SpeedTrack): 'none' {
+    return 'none';
   }
   // The measured lengths: "15.4, 15.8, 16.2" (or a list of numbers) gives [15.4, 15.8, 16.2]; a place that is not a number above 0 is null.
   function parseLaneLengths(v: unknown): (number | null)[] {
@@ -107,33 +97,15 @@ const SpeedLib = (function (root: any) {
       })
       .filter((x, i, a) => !(x === null && i === a.length - 1 && String(parts[i]).trim() === '')); // a comma at the end is not a place
   }
-  // The length of one lane (lane: 0 = lane 1).
-  //  - none: every lane has the track length.
-  //  - measured: the length that was entered for that lane (a lane without one has the track length, if there is one).
-  //  - bends: the track length is that of the outside lane (the last lane, or the first). Every lane further in is shorter by the lane spacing times the angle
-  //    the track turns (2 x pi per full turn), whatever the shape of the bends (the lanes run side by side, only the bends differ): on a loop 2 x pi x the
-  //    spacing, on a figure-eight nothing (every lane is the inside lane in one loop and the outside lane in the other).
-  function laneLength(track: SpeedTrack, lane: number): number | null {
-    const len = Number(track && track.length),
-      mod = modifier(track),
-      lanes = Math.max(1, Math.round(Number(track && track.lanes)) || 1);
-    const l = Math.max(0, Math.min(lanes - 1, Math.round(Number(lane)) || 0));
-    if (mod === 'measured') {
-      const own = parseLaneLengths(track!.laneLengths)[l];
-      if (own! > 0) return own;
-    }
-    if (!(len > 0)) return null;
-    if (mod !== 'bends') return len;
-    const sp = Number(track!.laneSpacing) > 0 ? Number(track!.laneSpacing) : 100,
-      steps = track!.outsideLane === 'first' ? l : lanes - 1 - l;
-    return Math.max(0.001, len - (steps * 2 * Math.PI * turns(track) * sp) / 1000);
+  // The length of one lane (lane: 0 = lane 1): the track length, the same for every lane (modifier above).
+  function laneLength(track: SpeedTrack, _lane?: number): number | null {
+    const len = Number(track && track.length);
+    return len > 0 ? len : null;
   }
   const api = {
     laneLength,
     modifier,
-    turns,
     parseLaneLengths,
-    MODIFIERS,
     lengthFromPieces,
     kmh,
     scaleFactor,

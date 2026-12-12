@@ -57,7 +57,7 @@ test('the schema: two profile kinds, and a race setup chooses one', () => {
 test('the race uses the profile of its setup; the profiles travel with Import and Export, content packs and the race read', () => {
   const race = code('renderer/race.js');
   assert(has(race, 'bopSource: (setup.bopSystem && find(bopProfiles || [], setup.bopSystem)) || null,'));
-  assert(has(race, 'bopSource || state.settings,'));
+  assert(has(race, 'Bop.engineConfig(bopSource || state.settings)'));
   assert(has(race, 'Tokens.settingsOf(tokenSource || state.settings)'));
   assert(has(code('transfer.js'), "field('bopSystem', 'bopsystems');"));
   assert(has(code('transfer.js'), "field('tokenSystem', 'tokensystems');"));

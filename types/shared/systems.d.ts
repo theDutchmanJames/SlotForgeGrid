@@ -71,11 +71,9 @@ declare namespace SF {
     minLaps: number;
     apply: number;
     remove: number;
-    lanes: boolean;
     use: boolean;
     rate: boolean;
     tank: boolean;
-    laneFactors?: number[];
   }
   /** the Damage System (damage.ts clean) */
   interface DamageSettings {
