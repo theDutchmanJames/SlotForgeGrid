@@ -45,3 +45,15 @@ test('the rows of a big token session do not overlap', () => {
         if (a !== b) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${n} cars: rows apart`);
   }
 });
+
+test('a chart and the Live Track draw every car in its own colour, the colour of its roundel', () => {
+  const CW = require('../renderer/chartwidgets.js');
+  const cars = [0, 8, 1, 9, 20].map(l => ({ lane: l, driverName: 'D' + (l + 1), laps: [9000, 9100], bad: [] }));
+  for (const style of ['line', 'track']) {
+    const m = CW.model({ style }, { eng: { cars }, layout: { laneColors: [] } });
+    for (const s of m.series) assert.equal(s.color, Cars.colourAt(Cars.APP, s.lane), `${style}: car ${s.lane + 1} as its roundel`);
+    assert.notEqual(m.series.find((s: Rec) => s.lane === 8).color, m.series.find((s: Rec) => s.lane === 0).color, 'car 9 is not car 1');
+  }
+  const m = CW.model({ style: 'line' }, { eng: { cars }, layout: { laneColors: [{ bg: '#123456' }] } });
+  assert.equal(m.series.find((s: Rec) => s.lane === 0).color, '#123456', "the layout's colour of the car first");
+});

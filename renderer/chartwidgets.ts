@@ -19,7 +19,6 @@ const ChartWidgetsLib = (function (root: any) {
     ['median', 'Median lap']
   ];
   const C = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
-  const COLORS = C.extend(['#35a8cf', '#80b354', '#e7bb31', '#ae8ce6', '#e47766', '#5fcac3', '#e885b9', '#a9b8cb']); // (SlotForge Digital: 20 series colours)
   const esc = (s: string | null | undefined) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -190,7 +189,7 @@ const ChartWidgetsLib = (function (root: any) {
       return {
         lane: c.lane,
         name: c.driverName || `Car ${c.lane + 1}`,
-        color: /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(color || '') ? color : COLORS[((c.lane % 8) + 8) % 8],
+        color: /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(color || '') ? color : C.colourAt(C.APP, c.lane), // (the car's colour: the layout's, else the app's, as its roundel)
         reference,
         latest,
         points,
