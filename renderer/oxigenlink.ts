@@ -564,7 +564,8 @@ const OxigenLinkLib = (function (root: any) {
     const opts = () => options(getOptions());
     let power = true,
       raced = false,
-      stopped = false;
+      stopped = false,
+      paceOn = false;
     const held: { i: number; id: number; laps: number; measuredMs: number | null; at: number }[] = [];
     const counts: SF.OxigenRaceCounts = { held: 0, dropped: 0, added: 0, missed: 0 };
     const unpaired = new Set<number>(),
@@ -735,9 +736,36 @@ const OxigenLinkLib = (function (root: any) {
         ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
         if (!lowBattery.has(e.id)) say(`the battery of controller ${e.id} is low.`);
         lowBattery.add(e.id);
+      } else if (e.type === 'battery-ok') {
+        // (the all-clear: a fresh battery, or the flag fell back; Live Race takes the LOW mark off)
+        if (lowBattery.has(e.id) || i >= 0) ctx.log('oxigen-battery-ok', i, { id: e.id });
+        lowBattery.delete(e.id);
       } else if (e.type === 'glitch' || e.type === 'rebaseline')
         ctx.log('oxigen-' + e.type, i, { id: e.id, value: e.value ?? null, reason: e.reason || '' });
+      if (e.type === 'online' || e.type === 'offline' || e.type === 'battery-low' || e.type === 'battery-ok') devices();
     });
+    // (SlotForge Digital) what the dongle knows of each car of the race (link.cars()) goes on the car as car.dev, which the second screens get
+    // with the other car fields (liveshare.ts): the link (on, off after 15 s without a record, '' never seen), the whole seconds since its last
+    // record and the battery-low flag. oXigen has no battery level and no signal strength: only these
+    function devices() {
+      const e = eng();
+      if (!e || !Array.isArray(e.cars)) return;
+      const rows = link.cars ? link.cars() : [],
+        t = ctx.now();
+      e.cars.forEach((c: SF.Car, i: number) => {
+        if (!c) return;
+        let r: SF.OxigenCarRow | undefined;
+        for (const x of rows) if (indexOf(x.id) === i) r = x;
+        const dev: SF.CarDevice = {
+          kind: 'oxigen',
+          link: !r || r.lastSeenAt === null ? '' : r.online ? 'on' : 'off',
+          ago: r && r.lastSeenAt !== null ? Math.max(0, Math.floor((t - r.lastSeenAt) / 1000)) : null,
+          low: !!r && (r.batteryLow || lowBattery.has(r.id))
+        };
+        const was = c.dev;
+        if (!was || was.kind !== dev.kind || was.link !== dev.link || was.ago !== dev.ago || was.low !== dev.low) c.dev = dev;
+      });
+    }
     const offStatus = link.onStatus((on: boolean) => {
       if (stopped) return;
       if (!on) {
@@ -758,6 +786,12 @@ const OxigenLinkLib = (function (root: any) {
       else if (!RACING.includes(phase)) raced = false;
       const race = stateFor(phase, flag, power, raced);
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
+      // (SlotForge Digital) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
+      if ((race === 'flag') !== paceOn) {
+        paceOn = race === 'flag';
+        ctx.log('oxigen-pace', -1, { on: paceOn, speed: o.paceSpeed });
+      }
+      devices();
       limitCars(RACING.includes(phase));
       minLapCars(RACING.includes(phase));
       ghostSpeed(RACING.includes(phase));

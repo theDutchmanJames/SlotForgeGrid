@@ -35,6 +35,8 @@ declare namespace SF {
     note?(text: string): void;
     /** the dongle's firmware, once it answered the version question (4.15: major 4, minor 15) */
     version?: { major: number; minor: number; text: string } | null;
+    /** (SlotForge Digital) every car the dongle has reported: its link, battery flag and last record (the race puts them on the cars, car.dev) */
+    cars?(): OxigenCarRow[];
   }
   /** one car as the link knows it (the Cars table of the page) */
   interface OxigenCarRow {

@@ -408,6 +408,13 @@
     "tests/incidents.test.ts",
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
+    "renderer/ghostview.ts",
+    "renderer/devicefields.ts",
+    "tests/devicefields.test.ts",
+    "renderer/carfilter.ts",
+    "tests/carfilter.test.ts",
+    "tests/ghostview.test.ts",
+    "tools/qa/device-ui-shots-electron.cts",
     "tests/pluginapi2.test.ts"
   ]
 }

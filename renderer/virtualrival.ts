@@ -463,11 +463,14 @@ const VirtualRivalLib = (function (root: any) {
       ghost.beaten.set(i, b);
       b.driven++;
       const valid = lap > 0 && !(c.bad || [])[n] && !(c.invalid || []).includes(n) && !(c.pitLaps || []).includes(n);
-      if (valid && pace > 0 && lap < pace) {
+      const won = valid && pace > 0 && lap < pace;
+      if (won) {
         b.laps++;
         if (!b.streak) logGhost('ghost-beaten', i, t, { lapMs: lap, ghostMs: pace, laps: b.laps });
         b.streak = true;
       } else b.streak = false;
+      // (SlotForge Digital) on the car too, so every screen has it (liveshare.ts): beaten of driven, and the last 20 laps as 1 (beaten) and 0
+      c.ghostBeat = { laps: b.laps, driven: b.driven, recent: ((c.ghostBeat ? c.ghostBeat.recent : '') + (won ? '1' : '0')).slice(-20) };
     };
     R.start = (t: number): false | void => {
       if (start(t) === false) return false;

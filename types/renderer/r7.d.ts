@@ -404,6 +404,13 @@ declare namespace SF {
     pop?: { lane: number | null; key: string } | null;
     log?: boolean;
     key?: unknown;
+    /** (SlotForge Digital, table mode) the Filter Strip (carfilter.ts): the filter, kept for the session; its memory between updates; the car the
+     * search picked; a change by the person that applies at once (also with the mouse over the rows); the session it belongs to */
+    filter?: { state: string; classes: string[]; q: string; sort: string };
+    cf?: { key: string; shown: Set<number>; leaving: Map<number, number> };
+    cfPick?: number | null;
+    cfForce?: boolean;
+    session?: unknown;
   }
   /** what the race page and the Race Director page give the lane cards (lanecards.ts view and build; see its header) */
   interface LaneCardsOptions {
@@ -434,6 +441,10 @@ declare namespace SF {
     bind?: boolean;
     /** (SlotForge Digital) the colour of a car, for its roundel (else the app's palette) */
     color?(lane: number): string;
+    /** (SlotForge Digital) the race setup: car control (a Limited car in the Filter Strip) */
+    setup?(): Record<string, unknown> | null | undefined;
+    /** (SlotForge Digital) changes with a new race (not with a heat): the Filter Strip starts at All again */
+    sessionKey?(): unknown;
   }
   /** a pad of a lane card as the view gives it: the number, its text, and which buttons do not work now (lanecards.ts view) */
   interface LaneCardPad {

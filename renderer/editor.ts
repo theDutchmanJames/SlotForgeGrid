@@ -4137,6 +4137,7 @@ function renderEditor() {
     'Position and Progress',
     'Multi-Class',
     'Lap Times and Records',
+    'Ghost and Pace Car',
     'Pit Stops',
     'Delta Timers',
     'Tyres',

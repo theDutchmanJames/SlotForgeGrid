@@ -158,7 +158,9 @@ const WidgetsLib = (function (root: any) {
     ['lapstogo', 'Laps to go (a dash in a race with no laps or distance)'],
     ['nextdriver', 'Next driver of the team (Endurance Race)'],
     ['swap', 'Time to the next driver swap (Endurance Race)'],
-    ['stint', 'How long the driver has been at the wheel (Endurance Race)']
+    ['stint', 'How long the driver has been at the wheel (Endurance Race)'],
+    ['ghostdelta', "Last lap minus the ghost car's pace (−0.212: faster; a dash without a ghost)"],
+    ['ghostbeaten', 'Laps that beat the ghost car, of the laps driven (9/13)']
   ];
   const TEXT_RACE_VARS = [
     ['clock', 'Race clock (counting up)'],
@@ -177,6 +179,12 @@ const WidgetsLib = (function (root: any) {
     ['trackrecord', 'Track record lap'],
     ['trackrecordby', 'Track record driver'],
     ['yellowtarget', 'Yellow flag target lap time (empty when there is none)'],
+    ['ghosttarget', "The ghost car's pace now (a dash without a ghost)"],
+    ['ghostlast', "The ghost car's last lap"],
+    ['ghostlaps', "The ghost car's laps"],
+    ['ghostgap', "The ghost car's gap to the leader (+1 lap, +0.512)"],
+    ['ghoststate', 'The ghost car: On track, Stands, Deslotted or In'],
+    ['pacecar', 'Pace car out (Carrera) or Pace speed (oXigen under yellow); empty when not'],
     ['weather', 'Weather now (Dry, Cloudy, Wet, Clearing; a dash without a weather system)'],
     ['nextweather', 'The next change of the weather and when (Rain in 3 laps; empty when there is none)'],
     ['tracktemp', 'Track temperature (30 \u00B0C)'],
@@ -1024,6 +1032,9 @@ const WidgetsLib = (function (root: any) {
       .slice(0, 3)
       .toUpperCase();
   const RECORD_OPTIONS = [{ key: 'showName', label: 'Show who set it', type: 'checkbox', default: true }];
+  const DEVICE_SWITCHES: [string, string, string][] = (
+    (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib
+  ).SWITCHES;
   const LEADER_OPTIONS = [
     { key: 'design', label: 'Row design', type: 'rowdesign', default: '' },
     {
@@ -1147,7 +1158,17 @@ const WidgetsLib = (function (root: any) {
       label: 'Pace: PUSH, NORMAL or SAVE (a race with a Push and Save System)',
       type: 'checkbox',
       default: false
-    }
+    },
+    // (SlotForge Digital) the device columns (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about each car. Live
+    // Race shows them under Board · Device, and hides a switch of a device that is not in use
+    ...DEVICE_SWITCHES.map(([key, label, device]: [string, string, string]) => ({
+      key,
+      classic: true,
+      device,
+      label,
+      type: 'checkbox',
+      default: false
+    }))
   ];
   const optOf = (o: SF.WidgetOptions | null | undefined, key: string) => {
     const d = LEADER_OPTIONS.find(x => x.key === key);
@@ -1174,19 +1195,33 @@ const WidgetsLib = (function (root: any) {
       ['Pace', 'pace', on('colPace')],
       ['Gap', 'gap', on('colGap')]
     ].filter(c => c[2]);
+    // (SlotForge Digital) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
+    // and the row keeps only the place, the car, the driver and the gap
+    const dv = Array.isArray(opt.dvCols) ? (opt.dvCols as string[]) : [];
+    if (dv.length && opt.devMode === 'phone')
+      cols.splice(0, cols.length, ...cols.filter(c => ['pos', 'car', by, 'gap'].includes(c[1] as string)));
+    dv.forEach(k => cols.push(['', 'dv_' + k, true]));
+    const td = (r: SF.LeaderboardRow, k: string) =>
+      k.startsWith('dv_')
+        ? `<td class="lb-dv${k === 'dv_' + dv[0] ? ' dv-first' : ''}" data-th="${esc(String(opt['dvHead_' + k.slice(3)] ?? ''))}">${r[k] ?? ''}</td>`
+        : `<td class="lb-${k}"${k === 'pos' && r.special ? ' title="Not classified"' : ''}>${cell(r, k)}</td>`;
     const cell = (r: SF.LeaderboardRow, k: string) =>
       k === 'flag'
         ? r.flag
           ? `<span class="fi fi-${esc(String(r.flag).toLowerCase())}"></span>`
           : ''
         : k === 'car'
-          ? CarsM.roundel(r.lane, r.carColor ? String(r.carColor) : '')
-          : k === 'tyres'
-            ? r.tyres || '–'
-            : k === 'pace'
-              ? r.pace || '–'
-              : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
-    return `<table class="lb">${rows
+          ? r.roundel
+            ? String(r.roundel)
+            : CarsM.roundel(r.lane, r.carColor ? String(r.carColor) : '')
+          : r.nameHtml && k === by
+            ? String(r.nameHtml) // (a ghost or pace car row: its words come made, devicefields.ts)
+            : k === 'tyres'
+              ? r.tyres || '–'
+              : k === 'pace'
+                ? r.pace || '–'
+                : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
+    return `<table class="lb${dv.length ? ' lb-dv-on' : ''}">${rows
       .map((r: SF.LeaderboardRow) => {
         const F = frameModule(),
           stripe =
@@ -1195,9 +1230,10 @@ const WidgetsLib = (function (root: any) {
               : { cls: '', css: '' },
           style = `${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) + ';' : ''}${stripe.css}`;
         // Keep the classic markup byte-for-byte when no stripe was requested.
+        const rc = r.rowCls ? String(r.rowCls) : ''; // (the device columns: a retired car, a ghost or pace car row)
         if (!stripe.cls)
-          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => `<td class="lb-${c[1]}">${cell(r, c[1])}</td>`).join('')}</tr>`;
-        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${stripe.cls.trim()}" style="${style}">${cols.map(c => `<td class="lb-${c[1]}">${cell(r, c[1])}</td>`).join('')}</tr>`;
+          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${rc ? ` class="${rc}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
+        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${(stripe.cls.trim() + ' ' + rc).trim()}" style="${style}">${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
       })
       .join('')}</table>`;
   }
@@ -2056,6 +2092,31 @@ const WidgetsLib = (function (root: any) {
     }
   ];
 
+  // (SlotForge Digital, phase 7) the ghost car and pace car widgets (ghostview.ts; design preview "Ghost car and pace car widgets", option A)
+  const GHOSTCAR_OPTIONS = [
+    {
+      key: 'car',
+      label: 'Car',
+      type: 'select',
+      default: 'ghost',
+      choices: [
+        ['ghost', 'Ghost car'],
+        ['pace', 'Pace car (Carrera 8; on oXigen the pace speed under yellow)']
+      ]
+    },
+    {
+      key: 'third',
+      label: 'Third figure',
+      type: 'select',
+      default: 'laps',
+      show: (o: SF.WidgetOptions) => String(o.car ?? '') !== 'pace',
+      choices: [
+        ['laps', 'Laps of the ghost'],
+        ['gap', 'Gap to the leader']
+      ]
+    }
+  ];
+  const GHOSTFIELD_OPTIONS = [{ key: 'rows', label: 'Cars shown (by best lap)', type: 'number', default: 6, min: 1, max: 39, step: 1 }];
   // (SlotForge Digital, phase 7) Sector times: a car's splits from the Carrera Check Lanes (timing.ts sectorTimesHtml)
   const SECTOR_OPTIONS = [
     {
@@ -2206,6 +2267,24 @@ const WidgetsLib = (function (root: any) {
       textSize: 22,
       options: SECTOR_OPTIONS
     }), // (phase 7: from the Carrera Check Lanes)
+    // ---- Ghost and Pace Car (phase 7: the ghost car, the Carrera pace car and the oXigen pace speed; ghostview.ts) ----
+    T('ghostcar', 'Ghost Car', 'Ghost and Pace Car', { title: 'Ghost car', w: 270, h: 150, textSize: 10, options: GHOSTCAR_OPTIONS }),
+    T('ghostfield', 'Ghost vs the Field', 'Ghost and Pace Car', {
+      title: 'Ghost vs the field',
+      w: 320,
+      h: 225,
+      textSize: 10,
+      options: GHOSTFIELD_OPTIONS
+    }),
+    // (You vs the Ghost names its car in its own title, "Car 3 vs ghost", as the preview: the widget's own title is off)
+    T('ghostdelta', 'You vs the Ghost', 'Ghost and Pace Car', {
+      title: 'vs ghost',
+      perLane: true,
+      w: 185,
+      h: 110,
+      textSize: 10,
+      noTitle: true
+    }),
     // ---- Delta Timers ----
     // Delta Timers: the ordinary widget's time on the left and, on the right, a green (faster) or red (slower) badge with the difference (see delta.js)
     ...Object.keys(Dl.KINDS).map(type => {
@@ -2617,6 +2696,7 @@ const WidgetsLib = (function (root: any) {
       'imagerace'
     ],
     chart: ['racechart'],
+    ghost: ['ghostcar', 'ghostfield', 'ghostdelta'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],
     pitcontrol: ['needsattention', 'recentevents']
   };
@@ -2716,7 +2796,11 @@ const WidgetsLib = (function (root: any) {
   const alignClassOf = (w: SF.Widget) =>
     (titleAlignOf(w) === 'left' ? '' : titleAlignOf(w) === 'center' ? ' ta-c' : ' ta-r') +
     (valueAlignOf(w) === 'center' ? '' : valueAlignOf(w) === 'left' ? ' va-l' : ' va-r');
-  const titleOf = (w: SF.Widget) => (w.title && w.title.trim()) || def(w.type).title || def(w.type).label;
+  const titleOf = (w: SF.Widget) =>
+    (w.title && w.title.trim()) ||
+    (w.type === 'ghostcar' && String(w.opt?.car ?? '') === 'pace' ? 'Pace car' : '') ||
+    def(w.type).title ||
+    def(w.type).label;
   const showTitleOf = (w: SF.Widget) => w.showTitle !== false && !def(w.type).button;
   // dir: 'vertical' | 'horizontal' | 'both'; count lanes give count - 1 evenly spaced lines
   function guidesFor(count: number, dir: string, W: number, H: number) {

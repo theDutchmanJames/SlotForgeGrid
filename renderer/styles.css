@@ -8296,6 +8296,159 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .car-roundel::before{content:attr(data-car)}
 .car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
+/* (SlotForge Digital, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
+   'ghost': not fitted). 1 em is the widget's text; the title sits on top, so the blocks start under it */
+.lw-val>:is(.gc,.gt,.yd){--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
+.gw-pill{--gw-ok:#3ecf8e;--gw-amber:#f0b04a;--gw-red:#ff6b70;display:inline-flex;align-items:center;gap:.45em;padding:.15em .75em;border-radius:999px;border:1px solid var(--line);font:700 .8em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.gw-pill::before{content:'';width:.6em;height:.6em;border-radius:50%;background:currentColor}
+.gw-pill.on{color:var(--gw-ok);border-color:color-mix(in srgb,var(--gw-ok) 45%,var(--line));background:color-mix(in srgb,var(--gw-ok) 13%,var(--panel))}
+.gw-pill.stand{color:var(--gw-amber);border-color:color-mix(in srgb,#f0a020 45%,var(--line));background:color-mix(in srgb,#f0a020 13%,var(--panel))}
+.gw-pill.desl{color:var(--gw-red);border-color:color-mix(in srgb,#e5484d 50%,var(--line));background:color-mix(in srgb,#e5484d 13%,var(--panel))}
+.gw-pill.in{color:var(--muted)}
+.gw-pill.out{color:#111418;border-color:#f5c211;background:#f5c211}
+.gw-k{font:600 .74em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gw-n{font:600 1.3em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:.35em;white-space:nowrap}
+.gw-d{--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;--gw-purple:#c79bff;font:600 .62em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;padding:.08em .45em;border-radius:999px;white-space:nowrap}
+.gw-d.up{background:color-mix(in srgb,var(--gw-faster) 18%,transparent);color:var(--gw-faster)}
+.gw-d.down{background:color-mix(in srgb,var(--gw-slower) 18%,transparent);color:var(--gw-slower)}
+.gw-d.best{background:color-mix(in srgb,#b57aff 20%,transparent);color:var(--gw-purple)}
+html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:#17804f;--gw-amber:#9a5b00;--gw-red:#b4232a;--gw-faster:#17804f;--gw-slower:#c0262d;--gw-purple:#7c4dff}
+/* 1 · the Ghost car card (also the pace car) */
+.gc{display:flex;flex-direction:column;gap:.7em;padding:2.2em 1em .85em;box-sizing:border-box}
+.gc-head{display:flex;align-items:center;gap:.7em;min-width:0}
+.gc-head .car-roundel{font-size:1.6em}
+.gc-name{min-width:0;flex:1}
+.gc-name b{display:block;font:italic 700 1.6em/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.gc-name small{display:block;margin-top:.25em;font-size:.85em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gc-nums>div{padding:.5em .6em;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:.2em;min-width:0;overflow:hidden}
+.gc-nums>div:first-child{border-left:0;padding-left:0}
+.gc-foot{display:flex;align-items:center;gap:.7em;font-size:.88em;color:var(--muted);min-height:1.5em;white-space:nowrap;overflow:hidden}
+.gc-foot>span:only-child{white-space:normal;line-height:1.25}
+.gc-speed{flex:1;display:flex;align-items:center;gap:.6em;min-width:0}
+.gc-v{color:var(--ink);font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.gc-bar{position:relative;flex:1;height:.6em;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.gc-bar>span{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--ink);opacity:.75}
+.gc-bar>i{position:absolute;top:-.15em;bottom:-.15em;width:2px;background:#f0b04a}
+.gc-seg{display:flex;gap:2px;flex:1}
+.gc-seg>i{flex:1;height:.7em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.gc-seg>i.on{background:color-mix(in srgb,var(--ink) 75%,transparent)}
+.gc-hint{margin-left:auto;color:#f0b04a;font-weight:600}
+html[data-theme="light"] .gc-hint{color:#9a5b00}
+.gc.gc-none{display:grid;place-items:center;color:var(--muted);font-size:.95em;text-align:center}
+/* 2 · Ghost vs the field: a timing tower */
+.gt{display:flex;flex-direction:column;gap:.22em;padding:2.05em .75em .75em;box-sizing:border-box;overflow:hidden}
+.gt-row{display:grid;grid-template-columns:1.5em 1.9em minmax(0,1fr) 4.6em 4.9em 3.5em;align-items:center;gap:.6em;padding:.3em .6em;border-radius:.5em;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.gt-row.hd{background:none;padding-top:0;padding-bottom:0}
+.gt-row.hd>span{font:600 .7em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
+.gt-row.hd>span:nth-child(3){text-align:left;overflow:hidden;text-overflow:ellipsis}
+.gt-row.ghost{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 35%,var(--line))}
+.gt-row .p{font:italic 700 1.1em 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--muted);text-align:right}
+.gt-row .car-roundel{font-size:1.05em}
+.gt-row>b{text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt-tg{color:var(--muted);font-weight:400}
+.gt-row .t{font:500 .96em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right}
+.gt-row .c{text-align:right}
+.gt-row .c .gw-d{font-size:.88em}
+.gt-row .bt{font:600 .88em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right;color:var(--muted)}
+.gt-row .bt b{color:var(--ink)}
+.gt-row.beat{box-shadow:inset 3px 0 0 var(--gw-faster,#3ecf8e)}
+/* 3 · You vs the ghost: the delta, a bar per lap, the laps beaten */
+.yd{position:relative;display:grid;grid-template-rows:1fr auto;gap:.3em;padding:2em .9em .75em;box-sizing:border-box;text-align:center}
+.yd>.yd-title{position:absolute;left:.9em;right:.9em;top:.45em;font-size:1.2em;font-weight:400;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.yd-big{display:flex;align-items:center;justify-content:center;font:700 3.2em/1 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+.yd-big.up{color:var(--gw-faster,#3ecf8e)}.yd-big.down{color:var(--gw-slower,#ff6b6b)}
+.yd-foot{display:flex;justify-content:center;gap:.9em;margin-top:.45em;font-size:.88em;color:var(--muted);align-items:center}
+.yd-foot b{color:var(--ink);font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.yd-beat{display:flex;gap:2px;justify-content:center;min-height:.9em}
+.yd-beat i{width:.5em;height:.9em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.yd-beat i.y{background:var(--gw-faster,#3ecf8e)}
+.yd .gw-none{color:var(--muted)}
+/* (SlotForge Digital) the Filter Strip of the car table (carfilter.ts, lanecards.ts table mode): the state as a Gear Selector with live counts,
+   the classes as Toggle Chips in their colour, the search (/), the sort and "Showing x of y · Clear". Sticky over the rows */
+.lc .cf{grid-column:1 / -1;order:-2;position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:7px;margin:0 0 5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(6px)}
+.lc .cf.on{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.cf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cf-sp{flex:1}
+.cf-lbl{font:600 10px 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.cf-count{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.cf-sep{width:1px;align-self:stretch;background:var(--line);margin:2px}
+.cf-clsrow{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}.cf-clsrow[hidden]{display:none}
+.cf-classes{display:inline-flex;gap:6px;flex-wrap:wrap}
+.cf .cf-seg{display:inline-flex;flex-wrap:wrap;gap:2px;margin:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,var(--panel))}
+.cf .cf-seg>.btn{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;box-shadow:none}
+.cf .cf-seg>.btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.cf .cf-seg>.btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 12%,var(--panel));color:var(--ink);font-weight:600}
+.cf .cf-seg>.btn.zero{opacity:.5}.cf .cf-seg>.btn[hidden]{display:none}
+.cf .n{font:500 11px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--muted);padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cf .cf-seg>.btn[aria-pressed="true"] .n{color:var(--ink)}
+.cf .cs-field{position:relative;display:flex;align-items:center}
+.cf .cs-field>svg{position:absolute;left:9px;color:var(--muted);pointer-events:none}
+.cf .cs-field input{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;min-height:32px;width:220px;margin:0;padding:0 30px}
+.cf .cs-field kbd{position:absolute;right:7px;font:600 10.5px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--panel)}
+.cf select.sel{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;min-height:32px;width:auto;margin:0;padding:0 8px}
+.cf .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}.cf .btn.ghost:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cf .btn.sm,.lc-empty .btn.sm{min-height:28px;font-size:12.5px;padding:0 10px}
+.cf .clchip{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:28px;padding:0 11px 0 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12.5px;color:color-mix(in srgb,var(--ink) 80%,var(--muted));cursor:pointer;user-select:none}
+.cf .clchip input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.cf .clchip::before{content:'';width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mc);background:transparent}
+.cf .clchip.on{border-color:color-mix(in srgb,var(--mc) 55%,var(--line));background:color-mix(in srgb,var(--mc) 14%,var(--panel));color:var(--ink)}
+.cf .clchip.on::before{background:var(--mc)}
+.cf .clchip:focus-within{outline:2px solid #4c9aff;outline-offset:2px}
+.cf .clchip .n{background:none;padding:0}
+.lc .lc-empty{grid-column:1 / -1;order:9999;padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted);font-size:13.5px}
+.lc .lc-empty[hidden]{display:none}
+html .lc[data-table] .lc-cls{flex:none;padding:0 5px;border-radius:4px;font:700 9.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:color-mix(in srgb,var(--mc,var(--muted)) 22%,var(--panel));border:1px solid color-mix(in srgb,var(--mc,var(--muted)) 55%,var(--line))}
+html .lc[data-table] .lc-cls[hidden]{display:none}
+.lc .lc-who mark{background:color-mix(in srgb,#f5c211 45%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+/* (SlotForge Digital) the ghost car (address 7, see-through and dashed) and the Carrera pace car (address 8, yellow): never classified */
+.car-roundel.ghost{background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;box-shadow:none;outline:.11em dashed color-mix(in srgb,currentColor 55%,transparent);outline-offset:-.11em;text-shadow:none}
+.car-roundel.pace{--car:#f5c211;background:#f5c211;color:#111418;box-shadow:0 0 0 1.5px #8a6d00;text-shadow:none}
+/* (SlotForge Digital) the device columns of the classic leaderboard (devicefields.ts): one small mark per field, a thin rule before them */
+.lb td.lb-dv,.lb th.lb-dv{text-align:center;width:1%;padding-left:.45em;padding-right:.45em;white-space:nowrap}
+.lb .dv-first{border-left:1px solid var(--line)}
+.lb.lb-dv-on td:is(.lb-name,.lb-nickname,.lb-callsign){max-width:0;overflow:hidden;text-overflow:ellipsis} /* (the device marks keep their room; a long name ends in …) */
+.dv-id{display:inline-block;min-width:2.1em;padding:.05em .35em;border:1px solid var(--line);border-radius:.35em;font:500 .78em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--muted);text-align:center;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.dv-id.swap{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.dv-link{--dv-ok:#3ecf8e;--dv-red:#ff6b70;display:inline-flex;align-items:center;gap:.3em;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dv-link i{width:.62em;height:.62em;border-radius:50%;background:var(--dv-ok);box-shadow:0 0 0 .18em color-mix(in srgb,var(--dv-ok) 22%,transparent)}
+.dv-link.off{color:var(--dv-red)}
+.dv-link.off i{background:transparent;box-shadow:inset 0 0 0 .14em var(--dv-red)}
+.dv-batt{display:inline-flex;align-items:center;gap:.3em;font-size:.72em;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.dv-batt svg{width:1.6em;height:.9em}
+.dv-batt.ok{opacity:.55}
+.dv-batt.low{color:#ff6b70}
+.dv-pit{display:inline-block;padding:.08em .5em;border-radius:.35em;background:#f08a24;color:#1c1204;font:700 .7em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em}
+.dv-lim{display:inline-flex;align-items:baseline;gap:.25em;padding:.05em .45em;border-radius:999px;border:1px solid color-mix(in srgb,#f2b705 55%,var(--line));background:color-mix(in srgb,#f2b705 16%,var(--panel));font:600 .74em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;color:var(--ink)}
+.dv-lim small{font:600 .82em 'Segoe UI',system-ui,sans-serif;color:var(--muted);letter-spacing:.02em}
+.dv-lim.stop{border-color:color-mix(in srgb,#e5484d 55%,var(--line));background:color-mix(in srgb,#e5484d 16%,var(--panel))}
+.dv-dash{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.dv-fuel{display:inline-flex;align-items:center;gap:.35em;font:600 .74em 'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.dv-fuel .bar{position:relative;width:3.4em;height:.5em;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.dv-fuel .bar>span{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,#3ecf8e,var(--fc,#3ecf8e))}
+.dv-fuel.low{color:#ff6b70}
+.dv-tag{display:inline-block;padding:.05em .45em;border-radius:.35em;font:700 .68em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted)}
+.dv-tag.out{border-color:color-mix(in srgb,#f5c211 60%,var(--line));background:color-mix(in srgb,#f5c211 18%,var(--panel));color:var(--ink)}
+.dv-tag.ghost{border-style:dashed;color:var(--ink)}
+.dv-tag.desl{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:#ff6b70}
+.dv-marks{display:inline-flex;gap:.35em;align-items:center;justify-content:flex-start;min-width:7.5em}
+.dv-marks .dv-lim small{display:none}
+.dv-sub{color:var(--muted);font-size:.85em;font-weight:400}
+.lb tr.out td{opacity:.55}.lb tr.out td.lb-gap{opacity:1}
+.lb tr.special td{background:color-mix(in srgb,var(--ink) 3.5%,transparent);font-size:.86em}
+.lb tr.special td.lb-name{font-weight:500}
+.lb tr.firstspecial td{border-top:1px dashed var(--line)}
+.lb tr.special td.lb-pos{color:var(--muted)}
+html .lv-board.classic table.lb tbody tr.special:first-child{background:none}
+html[data-theme="light"] :is(.dv-link,.dv-batt.low,.dv-fuel.low,.dv-tag.desl){--dv-ok:#17804f;--dv-red:#b4232a}
+html[data-theme="light"] :is(.dv-batt.low,.dv-fuel.low,.dv-tag.desl){color:#b4232a}
+/* the phone: the Device cell keeps its marks small and to the right */
+html .lv-board.classic table.lb td.lb-dv .dv-marks{min-width:0}
+@media (max-width:600px){html .lv-board.classic table.lb td.lb-dv{text-align:right}html .lv-board.classic table.lb td.lb-dv .dv-lim small,html .lv-board.classic table.lb td.lb-dv .dv-batt span{display:none}}
+/* Live Race, Customize: the device switches of a board */
+.lv-devopts{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.lv-devkick{display:block;font:700 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lv-devnote{font-size:12.5px;margin:6px 0 0}
 .car-roundel-md{width:30px;height:30px;font-size:17px}
 .car-roundel-lg{width:44px;height:44px;font-size:24px}
 .carid{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;container-type:size}
@@ -8385,6 +8538,9 @@ html .result-rowfact strong{font:600 14px 'SF Roboto Mono',Consolas,monospace;wh
   html .lc[data-table] .lc-card[data-kind="amber"]{border-left-color:#f2b705}
   html .lc[data-table] .lc-card[data-kind="red"]{border-left-color:#e5484d}
   html .lc[data-table] .lc-card.trk-out{opacity:.6}
+  html .lc[data-table] .lc-card.leaving{opacity:.45;border-style:dashed}
+  html .lc[data-table] .lc-card.leaving .lc-who::after{content:' · left the filter';font-weight:400;color:var(--muted);font-size:11.5px}
+  html .lc[data-table] .lc-card.picked{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
   html .lc[data-table] .lc-thead{order:-1;min-height:22px;padding:0;border:0;background:none;font:600 9.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   html .lc[data-table] .lc-thead>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html .lc[data-table] :is(.lc-card,.lc-thead)>*{grid-row:1;min-width:0;padding:0 5px}

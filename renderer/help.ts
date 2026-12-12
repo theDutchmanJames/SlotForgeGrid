@@ -654,6 +654,7 @@ const Help = (() => {
         <ul>
           <li><b>More than 8 cars</b>: the Race Director is a <b>table</b>. Each car is a row, in the order of the race: the place, the car (its number in its colour), the driver, laps, last lap, best lap and the gap, then the <b>Lap</b>, <b>Pit</b> and <b>Call</b> buttons (a stopwatch, a spanner and a megaphone), the state, the pads (<b>PEN</b> penalty points, <b>DMG</b> damage points) and the menus: <b>Adj</b> (race time and laps), <b>Pen</b>, <b>Dmg</b> and <b>Fail</b>. <b>⋯</b> next to the name retires the car. Fuel, tyres and Balance of Power take a second line when the race has them.</li>
           <li>The rows keep still while the mouse is over the table or a menu is open, so a button never moves away from under the pointer. A phone keeps the cards.</li>
+          <li>The <b>filter strip</b> finds a car by state (with counts), class, driver or number (<b>/</b>) and sorts the table; a car that leaves the filter fades over 3 s.</li>
           <li>Keys with more than 9 cars: type the <b>car number, then Enter</b> to count a lap (<i>Car 12_</i> shows while you type).</li>
           <li><b>The car's number in its colour</b> (the car roundel) is how a car is shown everywhere: the car table, the order on the race screen, the Leaderboard, Race over, the results and Live Race. The first 20 cars each have a colour of their own; from car 21 a colour comes back <b>with stripes and a ring</b>, and the number always says which car it is. A layout's own car colours (Layout editor, Lane colours) are used when it has them.</li>
         </ul>`
@@ -1304,6 +1305,21 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'devicefields',
+          title: 'Device fields',
+          note: 'What the dongle or the Control Unit says per car',
+          body: `
+        <ul>
+          <li>On the <b>Leaderboard</b> page of Live Race, a classic table can show what the timing device reports about each car. Open <b>Customize</b>, pick the board, and switch them on under <b>Device</b>. A switch for a device that is not in use is hidden.</li>
+          <li><b>Ctrl / Addr</b>: the controller ID (oXigen) or the car's address (Carrera), outlined when it was paired by hand.</li>
+          <li><b>Link</b> and <b>Batt</b> (oXigen): a green dot while the controller sends, <b>Off</b> after 15 s of silence, <b>LOW</b> when its battery says so. oXigen sends no signal strength and no battery level.</li>
+          <li><b>Pit</b>: the car is in the pit lane. <b>Limit</b> (oXigen, car control on): the speed the car is held at, with the reason.</li>
+          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 15, when the race uses it; else SlotForge's fuel.</li>
+          <li><b>Ghost car and pace car rows</b>: the ghost car and the Carrera pace car as slim rows under the field, never classified.</li>
+          <li>Above 20 cars (two tables) and on a phone the columns fold into the ID and one <b>Device</b> cell that shows only what is wrong.</li>
+        </ul>`
+        },
+        {
           id: 'network',
           title: 'Phones and tablets',
           note: 'Watch and control from the wifi',
@@ -1404,6 +1420,7 @@ const Help = (() => {
           <li><b>Carrera host throttle</b> (firmware 3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. If SlotForge goes quiet the car stops within a second. Untested on a real Control Unit: try it on a bench first.</li>
           <li>No hardware: the ghost laps on the race clock.</li>
           <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out and brings it in. It needs a pit lane.</li>
+          <li><b>Widgets</b> (Layout Editor, <b>Ghost and Pace Car</b>): <b>Ghost Car</b> (its state, target, last lap, speed; or the pace car, on oXigen the pace speed), <b>Ghost vs the Field</b> (best laps against the ghost, laps beaten) and <b>You vs the Ghost</b> (a car's last lap against it).</li>
         </ul>`
         },
         {

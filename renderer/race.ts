@@ -5565,6 +5565,7 @@ Undo puts it back while the race runs.`,
       penaltyTypes: () => (penCfg && penCfg.types) || [],
       champ: () => !!(heats && setup.resultBy === 'points'),
       color: (l: number) => HomeStats.laneColor(layout, l), // (SlotForge Digital: the car roundel of the table mode)
+      setup: () => setup, // (SlotForge Digital: car control, for the Filter Strip's Limited)
       refresh: () => update(),
       raceKey: () => eng,
       send: {
