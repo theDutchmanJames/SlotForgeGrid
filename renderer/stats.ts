@@ -43,7 +43,10 @@ const StatsLib = (function (root: any) {
       label: 'Controller incidents',
       on: true,
       note: 'only with a digital timing device: deslots, resets, link drops, speed limits …'
-    }
+    },
+    // (SlotForge Digital) the sector bests a result saved (Standing.sectors, renderer/sectortimes.ts: the Carrera Check Lanes)
+    { key: 'sectors', label: 'Best sectors', on: true, note: 'only when the race had sector times: the best time in every sector' },
+    { key: 'theoretical', label: 'Theoretical best lap', on: true, note: 'only when the race had sector times: the best sectors added up' }
   ];
   // A stint of a Time Token Session (one driver, one lane, one paid time)
   const STINT_COLUMNS = [
@@ -76,7 +79,21 @@ const StatsLib = (function (root: any) {
     { key: 'date', label: 'Set on', on: true }
   ];
   // the columns that are worked out from the laps and the saved figures (the rest the screen already had)
-  const FIGURE_KEYS = ['avg', 'median', 'spread', 'speed', 'scalespeed', 'distance', 'pits', 'pittime', 'penalty', 'tyres', 'incidents'];
+  const FIGURE_KEYS = [
+    'avg',
+    'median',
+    'spread',
+    'speed',
+    'scalespeed',
+    'distance',
+    'pits',
+    'pittime',
+    'penalty',
+    'tyres',
+    'incidents',
+    'sectors',
+    'theoretical'
+  ];
 
   // A session that was raced in heats: a heat-based race, or an Endurance Race that was raced heat by heat (1.9.0; its heats are saved the same way)
   const heated = (session: { sessionType?: string; heatResults?: unknown } | null | undefined) =>
@@ -274,6 +291,7 @@ const StatsLib = (function (root: any) {
         penalty: x.penaltyPoints,
         tyres: x.tyres && x.tyres.last ? x.tyres.last : undefined,
         ...(x.incidents ? { incidents: x.incidents } : {}),
+        ...(sectorsOf(x) ? { sectors: sectorsOf(x) } : {}),
         ...(tyre?.custom ? { tyreName: tyre.name } : {})
       };
     });
@@ -299,6 +317,17 @@ const StatsLib = (function (root: any) {
   const fmtDist = (m: number | null | undefined, distUnit?: string) => (m === null || m === undefined ? dash : Sp.distText(m, distUnit));
   const fmtSpread = (ms: number) => (ms === null || ms === undefined ? dash : '±' + (ms / 1000).toFixed(3) + ' s');
   const fmtMs = (ms: number) => (ms === null || ms === undefined ? dash : E.fmtTime(Math.round(ms)));
+  // (SlotForge Digital) the sector bests of a row of the standings as saved (Standing.sectors), checked: null when it has no sector time at all
+  function sectorsOf(x: { sectors?: unknown } | null | undefined): SF.StandingSectors | null {
+    const v = x && (x.sectors as SF.StandingSectors | undefined);
+    if (!v || !Array.isArray(v.best)) return null;
+    const best = v.best.map((ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? ms : null));
+    if (!best.some(ms => ms !== null)) return null;
+    const theo = v.theoretical;
+    return { best, theoretical: typeof theo === 'number' && Number.isFinite(theo) && theo > 0 ? theo : null };
+  }
+  // the best sectors in words: "S1 2.345 · S2 3.456 · S3 –"
+  const sectorsWords = (sec: SF.StandingSectors) => sec.best.map((ms, k) => `S${k + 1} ${ms === null ? dash : fmtMs(ms)}`).join(' · ');
   // The value of one of the worked-out columns for one row (fig = a row of forSession); undefined when there is nothing for it
   function valueOf(key: string, fig: any) {
     // any: a row of forSession's figures, read by the key of a column
@@ -321,6 +350,10 @@ const StatsLib = (function (root: any) {
         return fig.tyres;
       case 'incidents':
         return fig.incidents && Inc && Inc.words(fig.incidents) ? Inc.words(fig.incidents) : undefined;
+      case 'sectors':
+        return fig.sectors ? sectorsWords(fig.sectors) : undefined;
+      case 'theoretical':
+        return fig.sectors && fig.sectors.theoretical !== null ? fig.sectors.theoretical : undefined;
       default:
         return undefined;
     }
@@ -332,6 +365,7 @@ const StatsLib = (function (root: any) {
     switch (key) {
       case 'avg':
       case 'median':
+      case 'theoretical':
         return fmtMs(v);
       case 'spread':
         return fmtSpread(v);
