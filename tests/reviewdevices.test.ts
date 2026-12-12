@@ -236,3 +236,69 @@ test('Carrera: the pace car state is taken only when T1 is acknowledged; a reset
   assert.equal(b.paceOut(), false, 'a reset of the CU: the pace car is in');
   b.off();
 });
+
+test('Carrera link: a late reply to a request that was given up is not taken as the answer to the next one', async () => {
+  const CL = require('../renderer/carreralink.js');
+  let ctrl: Rec;
+  let auto = true;
+  const writes: string[] = [];
+  const status = CP.cuStatus({ fuel: [0, 0, 0, 0, 0, 0, 0, 0], start: 0, mode: 0, pitMask: 0, display: 6, extra: 0 }) + '$';
+  const answer = (t: string) => ctrl.enqueue(CP.text(t));
+  const port: Rec = {
+    async open() {
+      port.readable = new ReadableStream({
+        start(c) {
+          ctrl = c;
+        }
+      });
+      port.writable = new WritableStream({
+        write(chunk) {
+          const t = CP.toText(chunk);
+          writes.push(t);
+          if (!auto) return;
+          if (t === '"0$') setTimeout(() => answer(CP.cuVersion('5339') + '$'), 2);
+          else if (t === '"?$') setTimeout(() => answer(status), 2);
+          else setTimeout(() => answer(t[1] + '$'), 2);
+        }
+      });
+    },
+    async close() {},
+    getInfo: () => ({})
+  };
+  const link = CL.createLink({ replyMs: 100, watchdogMs: 5000, idleMs: 30 });
+  try {
+    assert.equal(await link.open(port, { name: 'fake' }), true);
+    await sleep(100);
+    auto = false; // (the CU goes slow: the poll in flight is given up)
+    await sleep(150);
+    let res: boolean | string = 'pending';
+    link.send({ cmd: 'press', key: 1 }).then((v: boolean) => (res = v));
+    for (let k = 0; k < 100 && writes[writes.length - 1] !== '"T11$'; k++) await sleep(5);
+    assert.equal(writes[writes.length - 1], '"T11$', 'PACE CAR is in flight');
+    answer(status); // the late status of the poll that was given up
+    await sleep(5);
+    assert.equal(res, 'pending', 'a status is no answer to T: PACE CAR still waits for its acknowledgement');
+    assert.equal(link.counts.late, 1, 'the late reply is counted');
+    answer('T$');
+    await sleep(5);
+    assert.equal(res, true, 'the acknowledgement of T answers it');
+    // a version request is answered by a version, a poll by a status or a timer record, an acknowledgement by its own letter
+    auto = true;
+    await sleep(60);
+    const before = link.counts.late;
+    let r2: boolean | string = 'pending';
+    auto = false;
+    link.send({ cmd: 'reset' }).then((v: boolean) => (r2 = v));
+    for (let k = 0; k < 100 && writes[writes.length - 1] !== '"=101$'; k++) await sleep(5);
+    assert.equal(writes[writes.length - 1], '"=101$');
+    answer('T$'); // (an acknowledgement with the wrong letter)
+    await sleep(5);
+    assert.equal(r2, 'pending', 'the acknowledgement of another command is no answer to =');
+    assert.equal(link.counts.late, before + 1);
+    answer('=$');
+    await sleep(5);
+    assert.equal(r2, true);
+  } finally {
+    await link.close();
+  }
+});
