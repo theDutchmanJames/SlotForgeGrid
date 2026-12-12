@@ -334,13 +334,25 @@ test('the device calls: urgent where they cannot wait, in the Essential preset, 
     assert.equal(C.category(call(id)), 'Controllers & Control Unit', id)
   );
   assert.equal(C.TONES['Controllers & Control Unit'], 'controllers');
-  ['ontrack', 'lapmissed', 'lanelock', 'laneunlock', 'ghostout', 'ghostin', 'ghostbeaten', 'paired'].forEach(id =>
+  ['ontrack', 'lapmissed', 'ghostout', 'ghostin', 'ghostbeaten'].forEach(id =>
     assert.equal(S.defaultSet().calls[id].on, false, id + ' is off in a new set')
   );
   ['speedlimit', 'speedfree'].forEach(id =>
     assert.equal(S.defaultSet().calls[id].on, true, id + ' is on in a new set (it speaks only when a race has Car control on)')
   );
   assert.ok(!call('lanecall'), 'the lane call became the track call');
+});
+
+test('calls nothing can make are not in the audio set editor: the oXigen lane-change lock and the pairing have no source yet', () => {
+  ['lanelock', 'laneunlock', 'paired'].forEach(id => {
+    assert.ok(!A.CALLS.some((c: Rec) => c.id === id), id + ' is not a call of the editor');
+    assert.equal(S.defaultSet().calls[id], undefined, id + ' is not in a new set');
+  });
+  assert.deepEqual(
+    A.catalogue.WAITING.map((d: Rec) => d[0]),
+    ['lanelock', 'laneunlock', 'paired'],
+    'kept aside until the device reports them'
+  );
 });
 
 test('a set from before: the lane call and the lane sentences become the track call and the controller / car number', () => {

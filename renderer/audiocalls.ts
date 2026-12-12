@@ -257,8 +257,8 @@ const AudioCallsLib = (function (root: any) {
       'The oXigen dongle firmware is too old',
       true
     ],
-    // speedlimit/speedfree: the car-control limits (carcontrol.ts; oxigenlink.ts logs 'carcontrol-limit' { pct, why }). No source yet: lanelock/laneunlock: the oXigen lane-change lock
-    // ('oxigen-lanelock' { locked }); paired: the pairing screen ('oxigen-paired'). ghost*: the ghost car of the ghost formats (virtualrival.ts logs
+    // speedlimit/speedfree: the car-control limits (carcontrol.ts; oxigenlink.ts logs 'carcontrol-limit' { pct, why }). (The oXigen lane-change lock
+    // and the pairing have no source yet: WAITING, below.) ghost*: the ghost car of the ghost formats (virtualrival.ts logs
     // 'ghost-out' at the start, 'ghost-in' when the race is over and 'ghost-beaten' when a driver's run of laps faster than the ghost begins).
     [
       'speedlimit',
@@ -269,11 +269,15 @@ const AudioCallsLib = (function (root: any) {
       true
     ],
     ['speedfree', CTRL, 'Full speed again (oXigen)', ['driver', 'controller'], '{driver}, full speed again', true],
-    ['lanelock', CTRL, 'Lane changes locked (oXigen)', [], 'Lane changes locked'],
-    ['laneunlock', CTRL, 'Lane changes free again (oXigen)', [], 'Lane changes are free again'],
     ['ghostout', CTRL, 'The ghost car goes out', [], 'The ghost car is on track'],
     ['ghostin', CTRL, 'The ghost car comes in', [], 'The ghost car is in'],
-    ['ghostbeaten', CTRL, 'A driver beats the ghost car', ['driver', 'controller'], '{driver} beat the ghost!'],
+    ['ghostbeaten', CTRL, 'A driver beats the ghost car', ['driver', 'controller'], '{driver} beat the ghost!']
+  ];
+  // Calls that nothing can make yet: kept out of the audio sets and the audio set editor until the device reports them (lanelock/laneunlock:
+  // the oXigen lane-change lock, 'oxigen-lanelock' { locked }; paired: the pairing screen, 'oxigen-paired'). Move one into definitions with its source.
+  const WAITING: typeof definitions = [
+    ['lanelock', CTRL, 'Lane changes locked (oXigen)', [], 'Lane changes locked'],
+    ['laneunlock', CTRL, 'Lane changes free again (oXigen)', [], 'Lane changes are free again'],
     [
       'paired',
       CTRL,
@@ -1139,6 +1143,7 @@ const AudioCallsLib = (function (root: any) {
     SETTINGS,
     cleanSettings,
     definitions,
+    WAITING,
     VALUES,
     GLOBAL,
     DRIVER,
