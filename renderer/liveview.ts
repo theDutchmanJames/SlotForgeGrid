@@ -1024,8 +1024,13 @@ const LiveView = (() => {
     // notice says it again: the pace car is out and the track keeps its power
     const cu = st.cfg.device === 'carrera',
       label = (b: HTMLButtonElement, text: string, cmd: string) => {
-        const html = cu && cmd !== 'resume' ? `${esc(text)}<small>${DeviceWords.directorSub(cmd)}</small>` : esc(text);
-        b.classList.toggle('two', cu && cmd !== 'resume');
+        const two = cu && cmd !== 'resume';
+        if (b.classList) b.classList.toggle('two', two);
+        if (!two) {
+          if (b.textContent !== text) b.textContent = text;
+          return;
+        }
+        const html = `${esc(text)}<small>${DeviceWords.directorSub(cmd)}</small>`;
         if (b.innerHTML !== html) b.innerHTML = html;
       };
     set('[data-cmd="pause"]', b => {
