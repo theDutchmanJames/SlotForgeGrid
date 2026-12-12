@@ -257,17 +257,17 @@ const AudioCallsLib = (function (root: any) {
       'The oXigen dongle firmware is too old',
       true
     ],
-    // No source yet: these are emitted once their features exist. speedlimit/speedfree: the oXigen speed limits of penalties, BoP, damage,
-    // failures, weather, yellow and fuel (oxigenlink.ts, as 'oxigen-speed' { limit, reason }); lanelock/laneunlock: the oXigen lane-change lock
+    // speedlimit/speedfree: the car-control limits (carcontrol.ts; oxigenlink.ts logs 'carcontrol-limit' { pct, why }). No source yet: lanelock/laneunlock: the oXigen lane-change lock
     // ('oxigen-lanelock' { locked }); ghost*: the ghost car of the ghost formats (address 7 on Carrera); paired: the pairing screen ('oxigen-paired').
     [
       'speedlimit',
       CTRL,
       'Speed limited (oXigen)',
       ['driver', 'controller', 'limit', 'reason'],
-      '{driver}, speed limited to {limit} percent. {reason}'
+      '{driver}, speed limited to {limit} percent. {reason}',
+      true
     ],
-    ['speedfree', CTRL, 'Full speed again (oXigen)', ['driver', 'controller'], '{driver}, full speed again'],
+    ['speedfree', CTRL, 'Full speed again (oXigen)', ['driver', 'controller'], '{driver}, full speed again', true],
     ['lanelock', CTRL, 'Lane changes locked (oXigen)', [], 'Lane changes locked'],
     ['laneunlock', CTRL, 'Lane changes free again (oXigen)', [], 'Lane changes are free again'],
     ['ghostout', CTRL, 'The ghost car goes out', [], 'The ghost car is on track'],
@@ -281,6 +281,13 @@ const AudioCallsLib = (function (root: any) {
       'Controller {controller} paired for {driver}'
     ]
   ];
+  // the reasons of a speed limit, as the speedlimit call says them
+  const SPEED_WHY: Record<string, string> = {
+    fuel: 'Empty tank',
+    damage: 'Damage',
+    failure: 'A failure',
+    bop: 'Balance of Power'
+  };
   const GROUPS = {
     Start: 'Start & session',
     Positions: 'Positions & battles',
@@ -733,6 +740,18 @@ const AudioCallsLib = (function (root: any) {
               if (live) emit('ontrack', v());
             }
             return;
+          // (car control, carcontrol.ts through oxigenlink.ts) a car's top speed changed: limited, with its reasons, or free again
+          case 'carcontrol-limit': {
+            if (!c || !live) return;
+            const pct = Number(x.pct);
+            if (!(pct >= 0)) return;
+            if (pct >= 100) emit('speedfree', v());
+            else if (pct > 0) {
+              const why = (Array.isArray(x.why) ? x.why : []).map((s: string) => SPEED_WHY[s] || '').filter(Boolean);
+              emit('speedlimit', { ...v(), limit: pct, reason: why.length ? why.join(' and ') + '.' : '' });
+            }
+            return;
+          }
           case 'oxigen-missed':
             if (c && live) emit('lapmissed', { ...v(), missedlaps: Math.max(1, (Number(x.step) || 2) - 1) });
             return;
@@ -779,7 +798,7 @@ const AudioCallsLib = (function (root: any) {
       for (; cursor < e.events.length; cursor++) {
         const x = e.events[cursor],
           c = e.cars[x.car];
-        if (typeof x.type === 'string' && (x.type.startsWith('oxigen-') || x.type.startsWith('cu-'))) {
+        if (typeof x.type === 'string' && (x.type.startsWith('oxigen-') || x.type.startsWith('cu-') || x.type === 'carcontrol-limit')) {
           device(x, c);
           continue;
         }

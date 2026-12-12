@@ -326,8 +326,11 @@ test('the device calls: urgent where they cannot wait, in the Essential preset, 
     assert.equal(C.category(call(id)), 'Controllers & Control Unit', id)
   );
   assert.equal(C.TONES['Controllers & Control Unit'], 'controllers');
-  ['ontrack', 'lapmissed', 'speedlimit', 'speedfree', 'lanelock', 'laneunlock', 'ghostout', 'ghostin', 'ghostbeaten', 'paired'].forEach(
-    id => assert.equal(S.defaultSet().calls[id].on, false, id + ' is off in a new set')
+  ['ontrack', 'lapmissed', 'lanelock', 'laneunlock', 'ghostout', 'ghostin', 'ghostbeaten', 'paired'].forEach(id =>
+    assert.equal(S.defaultSet().calls[id].on, false, id + ' is off in a new set')
+  );
+  ['speedlimit', 'speedfree'].forEach(id =>
+    assert.equal(S.defaultSet().calls[id].on, true, id + ' is on in a new set (it speaks only when a race has Car control on)')
   );
   assert.ok(!call('lanecall'), 'the lane call became the track call');
 });
@@ -346,4 +349,23 @@ test('a set from before: the lane call and the lane sentences become the track c
   assert.equal(d.calls.tokenout.lines[0].text, 'Time is up on car {carno}');
   // a sentence of its own with {lane} still works: {lane} is the controller
   assert.equal(S.choose(d, 'trackcall', { driver: 'Sam', controller: 2, lane: 2 }, () => 0.9).text, 'Help Sam in lane 2');
+});
+
+test('oXigen, car control: a car slowed by an empty tank is said with its limit and reason, and its full speed again', () => {
+  const r = screen([
+      { lane: 0, driverId: 'a', driverName: 'Alex', address: 5 },
+      { lane: 1, driverId: 's', driverName: 'Sam' }
+    ]),
+    link = { ...oxLink(), carCommand: () => true };
+  r.ctx.setup = { carControl: 'on' };
+  const b = OL.bindRace(link, r.ctx, () => ({}));
+  r.start();
+  b.sync();
+  assert.deepEqual(r.calls(), []);
+  r.eng.cars[0].outOfFuel = true;
+  b.sync();
+  assert.deepEqual(r.calls(), ['speedlimit: Alex, speed limited to 30 percent. Empty tank.']);
+  r.eng.cars[0].outOfFuel = false;
+  b.sync();
+  assert.deepEqual(r.calls(), ['speedfree: Alex, full speed again']);
 });
