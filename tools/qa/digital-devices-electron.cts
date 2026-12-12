@@ -114,6 +114,17 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         const phase = await run(`return live.phase;`);
         assert(laps >= 4, id + ': laps arrived in the race (' + laps + ' laps, phase ' + phase + ')');
         assert(await run(`return live.engine().cars.some(c => c.laps.some(ms => ms > 1000 && ms < 30000));`), id + ': the lap times are believable');
+        if (id === 'carrera') {
+          // (phase 7) the position tower of the virtual Control Unit shows the race: the leader's lap and a position for every car
+          let tower: { lap: number | null; positions: Record<string, number> } = { lap: null, positions: {} };
+          for (let t = 0; t < 40 && !(tower.lap && Object.keys(tower.positions).length === 4); t++) {
+            await wait(250);
+            tower = await run(`return CarreraUi.sim.tower;`);
+          }
+          assert(tower.lap && tower.lap > 0, id + ': the lap display shows the leader lap (' + JSON.stringify(tower) + ')');
+          assert.deepEqual(Object.values(tower.positions).sort(), [1, 2, 3, 4], id + ': the tower shows P1-P4');
+          assert.match(await run(`return CarreraUi.programBlocked();`), /A race is on/, id + ': no car programming during a race');
+        }
         // the race ends as a race does: stopped, reviewed and saved (so it is not open any more)
         await run(`live.actions.stop(true);`);
         for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
@@ -121,6 +132,14 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         for (let i = 0; i < 100 && (await run(`return !!live && live.alive && ['review','running','paused'].includes(live.phase);`)); i++) await wait(50);
         await wait(500);
         await run(`if (live && live.leave) { live.leave(); live.alive = false; } state.race = null; state.tab = 'settings'; state.settingsSub = 'hardware'; state.hwSub = '${id}'; await render();`);
+        if (id === 'carrera') {
+          // (phase 7) out of the race a car can be programmed: the virtual Control Unit takes speed, brake and tank for car 2
+          assert.equal(await run(`return CarreraUi.programBlocked();`), '', id + ': programming allowed out of a race');
+          const res = await run(`return await CarreraUi.program(2, { speed: 12, brake: 7, tank: 9 });`);
+          assert(res.ok, id + ': programmed (' + JSON.stringify(res) + ')');
+          assert.deepEqual(await run(`return CarreraUi.sim.programmed[2];`), { speed: 12, brake: 7, tank: 9 }, id + ': the virtual CU recorded it');
+          assert.deepEqual(await run(`return CarreraUi.sim.violations;`), [], id + ': nothing off the allow-list');
+        }
         await run(`await Devices.get('${id}').close();`);
         await wait(800);
         assert(!(await run(`return Devices.get('${id}').connected();`)), id + ': disconnected');

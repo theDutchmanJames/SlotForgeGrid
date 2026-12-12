@@ -3,7 +3,8 @@
 // runs the start light (1, 2-6 a second each, 7, 0; a false start 8 then 9), the pit mask and fuel, and drives cars 1-6 (and the ghost
 // car 7 and pace car 8, if given) with noisy lap times. Any firmware string (5321, 5331, 5336, 5337, 5339, 8xxx): 3.36 has the
 // duplicate-time bug, 3.37 on sends the 18-character status, hardware 8 ignores J. It logs every command it is sent and marks the ones
-// outside Timing's allow-list. Pure apart from asPort(), which imitates a Web Serial port: the page drives it with tick() and write(bytes);
+// outside Timing's allow-list. The J words it takes are kept: the speed, brake and tank each car was programmed to (programmed; the tank of
+// cars 5/6 is ignored from 3.36) and what the position tower shows (tower: the positions, the leader's lap, the "finished" lights). Pure apart from asPort(), which imitates a Web Serial port: the page drives it with tick() and write(bytes);
 // what the CU sends comes out of onData(cb).
 const CarreraSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -59,6 +60,11 @@ const CarreraSimLib = (function (root: any) {
       lastInput: 0,
       log: [] as LogEntry[],
       words: [] as { word: number; address: number; value: number; repeat: number }[],
+      // the speed, brake and tank each car (address 1-6) was programmed to; the tank words the 3.36 bug threw away
+      programmed: {} as Record<number, Partial<Record<SF.CarreraSetting, number>>>,
+      ignored: [] as { address: number; setting: SF.CarreraSetting; value: number }[],
+      tower: { positions: {}, lap: null, finished: [] } as SF.CarreraSimTower,
+      lapHigh: 0,
       cars: (o.cars || DEFAULT_CARS).map(c => ({ ...c, next: null, leg: 0, pitUntil: 0, refuelAt: 0, last: -1e9 }) as Car)
     };
     const subs = new Set<(b: Uint8Array) => void>();
@@ -81,6 +87,12 @@ const CarreraSimLib = (function (root: any) {
         if (cmd[0] === 'J' && cmd.length === 6 && v(4) === 1) {
           const b = v(1) | (v(2) << 4);
           return P.encode({ cmd: 'word', word: (b & 31) as 6, address: b >> 5, value: v(3) }) === cmd;
+        }
+        // car programming (the Garage): words 0/1/2, cars 0-5, repeat 2
+        if (cmd[0] === 'J' && cmd.length === 6 && v(4) === 2) {
+          const b = v(1) | (v(2) << 4),
+            setting = (['speed', 'brake', 'tank'] as SF.CarreraSetting[])[b & 31];
+          return !!setting && P.encode({ cmd: 'program', setting, address: b >> 5, value: v(3) }) === cmd;
         }
       } catch {
         return false;
@@ -163,6 +175,7 @@ const CarreraSimLib = (function (root: any) {
             st.mask = 0;
             st.paceCar = false;
             refuel();
+            clearTower(); // (the CU's own 6/0/9 at the first START press)
           } else if (st.start === 1) {
             st.start = 2;
             st.stepAt = clock() + 1000;
@@ -177,8 +190,31 @@ const CarreraSimLib = (function (root: any) {
         st.pitMask = 0; // (a clock reset clears the pit flags)
       } else if (letter === 'J' && info().words) {
         const b = v(0) | (v(1) << 4);
-        st.words.push({ word: b & 31, address: b >> 5, value: v(2), repeat: v(3) });
+        word(b & 31, b >> 5, v(2), v(3));
       }
+    }
+    // a J word on the rails: the cars and the position tower take it (Heß S2). (The real CU only passes it on: it keeps nothing of it)
+    function word(w: number, address: number, value: number, repeat: number) {
+      st.words.push({ word: w, address, value, repeat });
+      const car = address + 1;
+      if (w <= 2 && address <= 5) {
+        // car programming: the car keeps it in its chip. The pace car goes back to the pits [P, FW]; from 3.36 the tank of cars 5/6 is not set
+        const setting = (['speed', 'brake', 'tank'] as SF.CarreraSetting[])[w];
+        st.paceCar = false;
+        if (setting === 'tank' && !P.tankWorks(address, info())) {
+          st.ignored.push({ address: car, setting, value });
+          return;
+        }
+        st.programmed[car] = { ...(st.programmed[car] || {}), [setting]: value };
+      } else if (w === 6 && value === 9 && address === 0) clearTower();
+      else if (w === 6 && value >= 1 && value <= 8) st.tower.positions[car] = value;
+      else if (w === 7 && value === 1 && !st.tower.finished.includes(car)) st.tower.finished.push(car);
+      else if (w === 17 && address === 7) st.lapHigh = value;
+      else if (w === 18 && address === 7) st.tower.lap = st.lapHigh * 16 + value; // (the low nibble shows it)
+    }
+    function clearTower() {
+      st.tower = { positions: {}, lap: null, finished: [] };
+      st.lapHigh = 0;
     }
     // serial: '"' + letter; the CU echoes the letter at once. ? and 0 are answered at once; J, T, : and = take their parameters up to '$',
     // which the CU answers with '$'. An unknown letter gets '#' (no '$')
@@ -438,8 +474,21 @@ const CarreraSimLib = (function (root: any) {
       get violations() {
         return st.log.filter(l => !l.allowed);
       },
+      // every J word that reached the rails
       get words() {
         return st.words.slice();
+      },
+      // what each car (address 1-6) was programmed to, from the J words 0/1/2 (a copy)
+      get programmed() {
+        return JSON.parse(JSON.stringify(st.programmed)) as Record<number, Partial<Record<SF.CarreraSetting, number>>>;
+      },
+      // programming the car did not take (the tank of cars 5/6 from firmware 3.36)
+      get ignored() {
+        return st.ignored.slice();
+      },
+      // what the position tower shows (a copy)
+      get tower(): SF.CarreraSimTower {
+        return { positions: { ...st.tower.positions }, lap: st.tower.lap, finished: st.tower.finished.slice() };
       }
     };
     return sim;

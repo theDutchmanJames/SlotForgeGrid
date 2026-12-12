@@ -1359,6 +1359,8 @@ const Help = (() => {
           <li><b>The Control Unit runs the start lights:</b> the race follows them and starts at its GO. A false start is shown; the Control Unit does not say which car it was.</li>
           <li>Every crossing has the time of the Control Unit's own clock. If the app could not ask for a while, laps may have been lost in the Control Unit's memory: the race screen says so.</li>
           <li><b>Fuel:</b> choose in the race setup whether the Control Unit's fuel or SlotForge's own fuel counts. The app warns before the start when the Control Unit's fuel mode does not match.</li>
+          <li>The race's positions and lap go to the <b>Position Tower</b> (an option under Race).</li>
+          <li><b>Program car (Carrera)</b>, in a car's More menu in the Garage, writes speed, brake and tank to its chip <b>for good</b>: one car on the track.</li>
           <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
         </ul>`
         },

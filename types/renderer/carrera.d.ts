@@ -3,7 +3,9 @@
 declare namespace SF {
   /** the link to the CU: the PC-Unit 30349 (serial, 19200 8N1) or AppConnect 30369 (Bluetooth LE) */
   type CarreraTransport = 'serial' | 'ble';
-  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, car programming, C, B, I) */
+  /** what car programming sets on a car's chip: J word 0, 1 or 2 */
+  type CarreraSetting = 'speed' | 'brake' | 'tank';
+  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, other words, C, B, I) */
   type CarreraCommand =
     | { cmd: 'version' }
     | { cmd: 'poll' }
@@ -14,7 +16,9 @@ declare namespace SF {
     /** sets the CU clock to 0 (=101) */
     | { cmd: 'reset' }
     /** a programming word, display words only: 6 position tower, 7 finished, 17/18 lap display. address is 0-based (0-7) */
-    | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number };
+    | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number }
+    /** car programming (J words 0/1/2, repeat 2): the Garage only, never a race. It changes the car's chip. address is 0-based (0-5), value 0-15 */
+    | { cmd: 'program'; setting: CarreraSetting; address: number; value: number };
   /** what a frame from the CU is (renderer/carreraprotocol.ts decode) */
   type CarreraFrame =
     | { kind: 'version'; raw: string; version: string; hardware: number; firmware: number }
@@ -103,6 +107,15 @@ declare namespace SF {
     | { type: 'version'; info: CarreraVersionInfo }
     | { type: 'unknown-command' }
     | { type: 'link-error'; reason: string; raw: string };
+  /** what the fake CU did with the J words it was sent: the programming per car address (1-6) and what the position tower shows */
+  interface CarreraSimTower {
+    /** the position shown per car address (1-8) */
+    positions: Record<number, number>;
+    /** the leader's lap shown (null: cleared or never set); the high nibble waits for the low one */
+    lap: number | null;
+    /** the car addresses (1-8) whose "finished" light blinks */
+    finished: number[];
+  }
   /** a car of the fake CU: its address (1-8), its lap and how much it varies (ms) */
   interface CarreraSimCar {
     address: number;

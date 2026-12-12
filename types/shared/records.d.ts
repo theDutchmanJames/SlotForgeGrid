@@ -74,6 +74,14 @@ declare namespace SF {
     gearing?: string;
     /** Weight */
     weight?: string;
+    /** Carrera speed (programmed, 0-15) */
+    carreraSpeed?: Num;
+    /** Carrera brake (programmed, 0-15) */
+    carreraBrake?: Num;
+    /** Carrera tank (programmed, 0-15) */
+    carreraTank?: Num;
+    /** Carrera programmed */
+    carreraProgrammed?: string;
     /** Main picture */
     picture?: string;
     /** More pictures (chassis, parts list…) */
