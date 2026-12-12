@@ -174,6 +174,17 @@ const started = (o?: DamageRaceOptions) => { const R = mk(o); R.start(0); R.cars
   ok('...also when the others were out already', R.status === 'finished'); }
 
 // ---- the deslot ----
+// (SlotForge Digital) a device that says when a car leaves the slot (oXigen): those are the deslots, not slow laps
+{ const R = RE.createRace({ type: 'timed', duration: 600, laps: 0, minLap: 800, deviceDeslots: true, damage: Dm.clean(rec({}), 25), entries: [entry(0), entry(1)] });
+  ok('device deslots: no damage before the start', R.deslot(0, SEC) === false && R.cars[0].dmg === 0);
+  R.start(0); R.cars.forEach((c: SF.Car) => { c.started = true; });
+  R.cross(0, 60 * SEC);
+  ok('device deslots: a lap slower than the deslot time is no deslot', R.cars[0].dmg === 0);
+  ok('...the device\'s deslot is: 1 damage point, logged as a deslot', R.deslot(0, 61 * SEC) === true && R.cars[0].dmg === 1 && types(R, 'damage')[0].why === 'deslot');
+  R.block(0, 70 * SEC);
+  ok('...a car in the pits has no deslot', R.deslot(0, 71 * SEC) === false && R.cars[0].dmg === 1);
+  const N = RE.createRace({ type: 'timed', duration: 600, laps: 0, minLap: 800, deviceDeslots: true, damage: Dm.clean(rec({ deslotPoints: 0 }), 0), entries: [entry(0)] }); N.start(0);
+  ok('...no points for a deslot: nothing', N.deslot(0, SEC) === false && N.cars[0].dmg === 0); }
 { const R = started({ deslot: 25 }); drive(R, 0, 0, 90 * SEC, 20 * SEC);
   ok('a lap that is not slower than the deslot time gives no damage', R.cars[0].dmg === 0 && R.cars[0].laps.length === 4);
   R.cross(0, 80 * SEC + 25 * SEC);

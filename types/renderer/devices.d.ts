@@ -22,6 +22,8 @@ declare namespace SF {
     icon?: (size: number) => string;
     /** its Diagnostics sections on its page */
     diag?: string[];
+    /** it tells when a car leaves the slot (oXigen "car on track"): the race counts those deslots, not slow laps (DeviceRaceContext.deslot) */
+    deslots?: boolean;
     connected(): boolean;
     connect(force?: boolean): Promise<unknown> | unknown;
     close(): Promise<unknown> | unknown;
@@ -52,6 +54,8 @@ declare namespace SF {
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
     /** the track's minimum lap time in ms (0: none), for a device that can hold a shorter lap itself (the oXigen dongle, firmware 4.15+) */
     minLapMs?(): number;
+    /** car i left the slot at time at (performance.now()): a deslot for the Damage System */
+    deslot?(i: number, at: number): void;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own) */

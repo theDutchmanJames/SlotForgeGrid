@@ -730,6 +730,7 @@ const OxigenLinkLib = (function (root: any) {
         ghostSpeed(RACING.includes(phase));
       } else if (e.type === 'off-track' || e.type === 'on-track') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
+        if (i >= 0 && e.type === 'off-track' && phase === 'running' && ctx.deslot) ctx.deslot(i, e.atMs); // (the Damage System's deslot points)
       } else if (e.type === 'battery-low') {
         ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
         if (!lowBattery.has(e.id)) say(`the battery of controller ${e.id} is low.`);

@@ -193,7 +193,7 @@ module.exports = {
         type: 'number',
         min: 0,
         optional: true,
-        hint: 'A lap slower than this counts as a deslot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots.'
+        hint: 'Carrera, or laps counted by hand: a lap slower than this counts as a deslot. oXigen does not need it: the car says when it leaves the slot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots from slow laps.'
       },
       { key: 'picture', group: 'extras', label: 'Picture', type: 'image', optional: true },
       { key: 'notes', group: 'extras', label: 'Notes', type: 'longtext', optional: true }
@@ -2375,7 +2375,7 @@ module.exports = {
         suffix: 'points',
         min: 0,
         default: 1,
-        hint: 'A lap slower than the deslot time of the track (Tracks > Lap time limits) gives this many damage points. 0 = none.'
+        hint: 'A deslot gives this many damage points: with oXigen when the car leaves the slot, otherwise a lap slower than the deslot time of the track (Tracks > Lap time limits). 0 = none.'
       },
       { key: 'levels', group: 'levels', label: 'Levels', type: 'damagelevels', optional: true },
       { key: 'incidents', group: 'incidents', label: 'Incidents', type: 'damageincidents', optional: true },

@@ -363,6 +363,7 @@ Devices.register({
   usb: [{ vid: 0x1fee, pid: 0x0002, likely: true, name: 'Slot.it oXigen dongle' }],
   icon: (size: number) => HwDesk.ICON.oxigen(size),
   diag: ['monitor'],
+  deslots: true, // (the cars say when they leave the slot: race.ts deviceDeslots)
   connected: () => oxLink().connected,
   connect: () => oxConnect(),
   close: () => oxClose(),

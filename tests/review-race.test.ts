@@ -105,3 +105,9 @@ test('with a device the engine keeps only its 800 ms floor; the track minimum go
   assert(has(c, 'minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,'));
   assert(has(c, 'minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),'));
 });
+
+test('oXigen deslots: the device tells the race, and the engine counts them instead of slow laps', () => {
+  const c = race();
+  assert(has(c, 'deviceDeslots = deviceLaps && !!timingDevice.deslots;'));
+  assert(has(c, 'if (eng.deslot(i, Math.min(at, now()))) update();'));
+});

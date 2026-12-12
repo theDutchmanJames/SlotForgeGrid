@@ -994,7 +994,7 @@ const RaceEngineLib = (function (root: any) {
       c.resumed = false; // too slow to be a real lap time: it counts as a lap, but is left out of best laps and averages
       if (fuelShort && F.empty === 'warn' && P.fuelPoints > 0) R.addPoints(R.cars.indexOf(c), P.fuelPoints, t); // a car that carries on with an empty tank gets the points of the penalty system for every such lap
       if (pitLap) c.pitLaps.push(c.laps.length);
-      const deslot = DM && DM.deslotMs > 0 && dt > DM.deslotMs && !pitLap && !wasResumed && !c.dmgOut; // (a lap with a stop in the pits, or the first lap after a resume, is slow for other reasons)
+      const deslot = !cfg.deviceDeslots && DM && DM.deslotMs > 0 && dt > DM.deslotMs && !pitLap && !wasResumed && !c.dmgOut; // (a lap with a stop in the pits, or the first lap after a resume, is slow for other reasons; a device that says when a car leaves the slot counts those instead: R.deslot)
       const wasRedInterrupted = !!c.redInterrupted;
       if (c.redInterrupted) {
         c.invalid.push(c.laps.length);
@@ -2221,6 +2221,13 @@ const RaceEngineLib = (function (root: any) {
         log('failurelate', i, t, { name: c.fail.name, points: added ? DM.latePoints : 0, lap: c.laps.length, due: c.fail.due });
       }
     }
+    // (SlotForge Digital) the device saw car i leave the slot (oXigen "car on track"): the deslot points of the Damage System, as a slow lap gives them without such a device
+    R.deslot = (i: number, t: number) => {
+      const c = R.cars[i];
+      if (R.status !== 'running' || !c || !DM || !(DM.deslotPoints > 0) || !systemOn('damage')) return false;
+      if (c.done || c.dmgOut || c.failOut || c.blockAt !== null) return false;
+      return R.addDamage(i, DM.deslotPoints, t, 'deslot');
+    };
     // Adds (or with a negative n takes back) damage points to car i. A hit is made more or less by the damage factor of the car (a fragile car); points that are taken back are not. A level that is reached for
     // the first time is logged, and its deadline is worked out. Gives true when the damage changed.
     R.addDamage = (i: number, n: number, t: number, why?: string) => {

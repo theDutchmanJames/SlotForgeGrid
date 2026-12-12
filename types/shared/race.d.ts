@@ -522,6 +522,8 @@ declare namespace SF {
     psRef(c: Car): { ms: number; src: string };
     psInfo(c: Car): PushSaveInfo | null;
     addDamage(i: number, n: number, t: number, why?: string): boolean;
+    /** (SlotForge Digital) the device saw car i leave the slot: the Damage System's deslot points (cfg.deviceDeslots: instead of a slow lap) */
+    deslot(i: number, t: number): boolean;
     damageOf(i: number, t: number): DamageView | null;
     damageNoteOf(i: number): unknown;
     failureOf(i: number, t: number): FailureView | null;
