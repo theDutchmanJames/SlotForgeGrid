@@ -152,6 +152,8 @@
     "tests/qualgrid.test.ts",
     "tests/ghost.test.ts",
     "tests/carslots.test.ts",
+    "bluetooth-pick.ts",
+    "tests/bluetoothpick.test.ts",
     "tests/ghostlevel.test.ts",
     "types/renderer/carrera-settings.d.ts",
     "renderer/carrerable.ts",

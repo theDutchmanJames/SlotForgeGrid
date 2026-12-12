@@ -330,37 +330,15 @@ async function createWindow() {
     }
   );
   // (phase 7) Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts): navigator.bluetooth.requestDevice asks for devices named
-  // Control_Unit. Chromium scans and fires this event again with every device it finds; the scan is given a moment after the first one, then
-  // the only one is taken by itself, several are offered in the app's own picker (as the COM ports are), and none cancels the request
-  let scan: {
-    callback: (id: string) => void;
-    list: Electron.BluetoothDevice[];
-    settle: NodeJS.Timeout | null;
-    limit: NodeJS.Timeout;
-  } | null = null;
-  const scanDone = () => {
-    const s = scan;
-    if (!s) return;
-    scan = null;
-    if (s.settle) clearTimeout(s.settle);
-    clearTimeout(s.limit);
-    if (s.list.length === 1) s.callback(s.list[0].deviceId);
-    else if (!s.list.length) s.callback('');
-    else
-      ask(
-        'bluetooth',
-        s.list.map((d: Electron.BluetoothDevice) => ({ portId: d.deviceId, displayName: `${d.deviceName} (Bluetooth ${d.deviceId})` })),
-        s.callback
-      );
-  };
+  // Control_Unit, and Chromium fires this event again with every device it finds until the callback is answered. bluetooth-pick.ts keeps the one
+  // request until it is answered: two or more units open the app's own picker once (as the COM ports do), one unit is taken when the scan is over
+  // or after 15 s, none cancels the request
+  const btPicker = require('./bluetooth-pick').createBluetoothPicker({ ask });
   win.webContents.on(
     'select-bluetooth-device',
     (event: Electron.Event, devices: Electron.BluetoothDevice[], callback: (deviceId: string) => void) => {
       event.preventDefault();
-      if (!scan) scan = { callback, list: [], settle: null, limit: setTimeout(scanDone, 15000) };
-      scan.callback = callback;
-      scan.list = devices.filter((d: Electron.BluetoothDevice) => d.deviceName === 'Control_Unit');
-      if (scan.list.length && !scan.settle) scan.settle = setTimeout(scanDone, 2000);
+      btPicker.onEvent(devices, callback);
     }
   );
   ipcMain.removeAllListeners('hw:chosen');
