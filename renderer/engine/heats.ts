@@ -21,7 +21,8 @@ const RaceEngineHeatsLib = (function (root: any) {
   };
   const pairKey = (a: number, b: number) => (a < b ? a + '-' + b : b + '-' + a);
 
-  // Returns one array per heat; each holds { p: participant number, lane } entries.
+  // Returns one array per heat; each holds { p: participant number, lane: car slot } entries. (SlotForge Digital, phase 6) `lanes` is the number of
+  // cars that race at once (Cars.gridOf), and a place's `lane` is its car slot (the controller the driver uses), not a physical lane.
   // plan 'manual': `heats` heats, taking the next group from a shuffled order and wrapping around.
   // plan 'roundrobin': as many heats as it takes for every pair of participants to share a heat.
   function buildSchedule({
@@ -38,14 +39,14 @@ const RaceEngineHeatsLib = (function (root: any) {
     rnd?: () => number;
   }) {
     count = Math.max(0, Math.floor(Number(count)) || 0);
-    lanes = Math.max(1, Math.floor(Number(lanes)) || 1); // whole numbers only: a track saved with 0 or 2.5 lanes must not break the schedule
+    lanes = Math.max(1, Math.floor(Number(lanes)) || 1); // whole numbers only: a track saved with 0 or 2.5 cars must not break the schedule
     const k = Math.min(lanes, count);
     const order = shuffle([...Array(count).keys()], rnd);
     const groups = [];
     if (plan === 'roundrobin') {
       if (count <= lanes) groups.push(order);
       else if (k < 2)
-        order.forEach(i => groups.push([i])); // one lane: nobody meets anybody, so every driver gets one heat on their own (the pairing below would never finish)
+        order.forEach(i => groups.push([i])); // one car in a heat: nobody meets anybody, so every driver gets one heat on their own (the pairing below would never finish)
       else {
         const uncovered = new Set();
         for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) uncovered.add(pairKey(a, b));
@@ -88,7 +89,7 @@ const RaceEngineHeatsLib = (function (root: any) {
         groups.push(g);
       }
     }
-    // spread the lanes: each driver takes the lane they have used least so far
+    // spread the car slots: each driver takes the car they have used least so far
     const use = Array.from({ length: count }, () => Array(lanes).fill(0));
     return groups.map((g, h) => {
       const free = [...Array(lanes).keys()];
@@ -142,8 +143,8 @@ const RaceEngineHeatsLib = (function (root: any) {
     const s = src || {};
     return { finals: s.finals === 'a' || s.finals === 'ab' ? s.finals : 'none', finalMode: s.finalMode === 'added' ? 'added' : 'places' };
   }
-  // How many drivers race in each final: [A] or [A, B]. A final holds as many drivers as the track has lanes (or all drivers, when there are fewer).
-  // The B final is the next group, and only when at least two drivers are left for it. With one lane nobody can race against anybody, so there are no finals.
+  // How many drivers race in each final: [A] or [A, B]. A final holds as many drivers as race at once (the cars in a heat; all drivers, when there are fewer).
+  // The B final is the next group, and only when at least two drivers are left for it. With one car nobody can race against anybody, so there are no finals.
   function finalSizes(count: number | string | null | undefined, lanes: number | string | null | undefined, finals: string) {
     count = Math.max(0, Math.floor(Number(count)) || 0);
     lanes = Math.max(1, Math.floor(Number(lanes)) || 1);
@@ -155,7 +156,7 @@ const RaceEngineHeatsLib = (function (root: any) {
     return out;
   }
 
-  // cfg: { participants: [{driverId, carId, driverName, carName}], schedule, resultBy: laps|points, points: [10, 8, ...], lanes, rnd, and the settings of scoringOf and finalsOf }
+  // cfg: { participants: [{driverId, carId, driverName, carName}], schedule, resultBy: laps|points, points: [10, 8, ...], lanes (cars in a heat), rnd, and the settings of scoringOf and finalsOf }
   function createHeatRace(cfg: any) {
     // any: the heat config (race.ts): participants, schedule and the settings of the setup, read by name
     if (cfg.multiclass?.pointsMode === 'class')
@@ -179,8 +180,7 @@ const RaceEngineHeatsLib = (function (root: any) {
         schedule.reduce((m: number, h: SF.HeatSlot[]) => h.reduce((n: number, e: SF.HeatSlot) => Math.max(n, e.lane + 1), m), 1)
     );
     const sizes = finalSizes(participants.filter((p: SF.RaceEntry) => !p.virtualRival).length, lanes, fin.finals),
-      names = sizes.length === 2 ? ['B', 'A'] : sizes.length === 1 ? ['A'] : [],
-      rnd = cfg.rnd || Math.random;
+      names = sizes.length === 2 ? ['B', 'A'] : sizes.length === 1 ? ['A'] : [];
     const H: any = {
       // any: the event of heats: its state and its methods, added below
       // (the event of heats: its state and its methods, added below)
@@ -192,14 +192,13 @@ const RaceEngineHeatsLib = (function (root: any) {
       lanes,
       scoring: sc,
       finals: fin,
-      finalPlan: null,
-      picks: {}
+      finalPlan: null
     };
     H.hasNext = () => H.idx < H.total;
-    // A heat race that was interrupted (1.24.0): the state of the heats as plain data, and back. snapshot() holds what changes while the heats are raced: the schedule (to see that it is the same race), the heats that are done, the finals and the lanes chosen for them.
+    // A heat race that was interrupted (1.24.0): the state of the heats as plain data, and back. snapshot() holds what changes while the heats are raced: the schedule (to see that it is the same race), the heats that are done and the finals.
+    // (phase 6: the lane picks of a final are gone; a snapshot from before keeps its `picks`, which are not read)
     // restore(snap) puts it into a heat race that was made with the same settings; it says false (and changes nothing) when the schedule, the number of races or the finals do not fit.
-    H.snapshot = () =>
-      JSON.parse(JSON.stringify({ v: 1, schedule: H.schedule, idx: H.idx, results: H.results, finalPlan: H.finalPlan, picks: H.picks }));
+    H.snapshot = () => JSON.parse(JSON.stringify({ v: 1, schedule: H.schedule, idx: H.idx, results: H.results, finalPlan: H.finalPlan }));
     H.restore = (snap: any) => {
       // any: a saved snapshot (parsed JSON), checked here
       if (
@@ -228,13 +227,11 @@ const RaceEngineHeatsLib = (function (root: any) {
         )
           return false;
       } else if (plan !== null && plan !== undefined && !Array.isArray(plan)) return false;
-      if (snap.picks !== undefined && (snap.picks === null || typeof snap.picks !== 'object' || Array.isArray(snap.picks))) return false;
       const x = JSON.parse(JSON.stringify(snap));
       H.idx = x.idx;
       H.results.length = 0;
       H.results.push(...x.results);
       H.finalPlan = Array.isArray(x.finalPlan) ? x.finalPlan : null;
-      H.picks = x.picks || {};
       return true;
     };
     // the finals are known when the last heat is recorded: the best of the heat result race the A final, the next ones the B final (the drivers of a final are listed best first)
@@ -249,22 +246,13 @@ const RaceEngineHeatsLib = (function (root: any) {
           ]
         : [{ name: 'A', drivers: a }];
     };
-    // the final that is next, with the lanes its drivers have chosen so far: { name, drivers, picks: [{p, lane}], next: who chooses now (null when all have), free: the free lanes }
+    // the final that is next: { name, drivers (best first) }, or null between the heats
     H.finalNow = () => {
       if (H.idx < H.count || H.idx >= H.total || !H.finalPlan) return null;
-      const f = H.finalPlan[H.idx - H.count],
-        picks = H.picks[f.name] || [],
-        taken = picks.map((x: SF.HeatSlot) => x.lane);
-      const left = f.drivers.filter((p: number) => !picks.some((x: SF.HeatSlot) => x.p === p));
-      return {
-        name: f.name,
-        drivers: f.drivers,
-        picks,
-        next: left.length ? left[0] : null,
-        free: [...Array(lanes).keys()].filter(l => !taken.includes(l))
-      };
+      const f = H.finalPlan[H.idx - H.count];
+      return { name: f.name, drivers: f.drivers };
     };
-    // (2.7.1) a Qualy Shootout (cfg.rounds: { groups }): its heats are rounds, "Round 2" (or "Round 2, group 1" with more drivers than lanes)
+    // (2.7.1) a Qualy Shootout (cfg.rounds: { groups }): its heats are rounds, "Round 2" (or "Round 2, group 1" with more drivers than cars in a heat)
     const R = cfg.rounds && Number(cfg.rounds.groups) >= 1 ? Math.floor(Number(cfg.rounds.groups)) : 0;
     H.rounds = R ? { groups: R } : null;
     H.raceName = (i: number) =>
@@ -276,53 +264,11 @@ const RaceEngineHeatsLib = (function (root: any) {
           ? 'Final ' + names[i - H.count]
           : '';
     H.isFinal = () => H.idx >= H.count && H.idx < H.total;
-    H.picksDone = () => {
-      const f = H.finalNow();
-      return !f || f.next === null;
-    };
-    // the best-placed driver who has not chosen yet takes a free lane. The last driver gets the last free lane by himself: that is no choice.
-    H.pick = (lane: any) => {
-      // any: a lane: a number, or text from a button (anything else is no lane), checked here
-      const f = H.finalNow();
-      if (!f) return { error: 'There is no final to choose lanes for.' };
-      if (f.next === null) return { error: 'All lanes of this final are chosen.' };
-      if (typeof lane === 'string' && lane.trim() !== '') lane = Number(lane); // (a lane from a button comes as text; nothing, null or true is no lane)
-      if (!Number.isInteger(lane) || lane < 0 || lane >= lanes) return { error: 'That lane does not exist.' };
-      if (!f.free.includes(lane)) return { error: 'That lane is taken.' };
-      const list = (H.picks[f.name] = f.picks.concat([{ p: f.next, lane }])),
-        rest = f.drivers.filter((p: number) => !list.some((x: SF.HeatSlot) => x.p === p));
-      if (rest.length === 1 && f.free.length === 2) list.push({ p: rest[0], lane: f.free.find((l: number) => l !== lane) });
-      return { ok: true };
-    };
-    // the drivers who have not chosen yet get the free lanes by lot
-    H.randomRest = () => {
-      const f = H.finalNow();
-      if (!f || f.next === null) return false;
-      const free = f.free.slice();
-      for (let i = free.length - 1; i > 0; i--) {
-        const j = Math.floor(rnd() * (i + 1));
-        [free[i], free[j]] = [free[j], free[i]];
-      }
-      H.picks[f.name] = f.picks.concat(
-        f.drivers.filter((p: number) => !f.picks.some((x: SF.HeatSlot) => x.p === p)).map((p: number, n: number) => ({ p, lane: free[n] }))
-      );
-      return true;
-    };
-    H.clearPicks = () => {
-      const f = H.finalNow();
-      if (f) H.picks[f.name] = [];
-    };
     H.entries = () => {
       const f = H.finalNow();
       if (!f) return schedule[H.idx].map(({ p, lane }: SF.HeatSlot) => ({ lane, participant: p, ...participants[p] }));
-      // (lanes not chosen yet are given out in the order of the heat result, only to show a full grid: the race does not start before every driver has chosen)
-      const free = f.free.slice(),
-        all = f.picks.concat(
-          f.drivers.filter((p: number) => !f.picks.some((x: SF.HeatSlot) => x.p === p)).map((p: number) => ({ p, lane: free.shift() }))
-        );
-      return all
-        .sort((a: SF.HeatSlot, b: SF.HeatSlot) => a.lane - b.lane)
-        .map(({ p, lane }: SF.HeatSlot) => ({ lane, participant: p, ...participants[p] }));
+      // (phase 6) a final: the drivers take the car slots in the order of the heat result, the best Car 1 (no lanes to choose on a digital track)
+      return f.drivers.map((p: number, lane: number) => ({ lane, participant: p, ...participants[p] }));
     };
     const build = (race: any) => {
       // any: an engine race, or a stand-in of a test (its methods are checked before use)
@@ -348,7 +294,7 @@ const RaceEngineHeatsLib = (function (root: any) {
           pos: r.pos,
           ...(r.car.seat
             ? { lane: r.car.lane, carId: r.car.carId || '', carName: r.car.carName || '', driverName: r.car.driverName || '' }
-            : {}), // (2.5.0 Swap Seats: the car of the lane this participant drove in this heat)
+            : {}), // (2.5.0 Swap Seats: the car slot this participant drove in this heat, and its car)
           laps: race.lapsOf ? race.lapsOf(r.car) : r.car.laps.length,
           total:
             race.timeOf && Number.isFinite(race.timeOf(r.car))

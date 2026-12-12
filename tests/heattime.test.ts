@@ -128,13 +128,13 @@ const twoHeats = (cfg: object, e2: { estimate?: number | null } = {}) => {
   const mkF = (fm: string) => { const h = make(3, { finals: 'a', finalMode: fm, lanes: 2 }, sch); h.record(fake([{ p: 0, laps: 3, fin: true, time: 30000, best: 9000 }, { p: 1, laps: 3, fin: true, time: 31000, best: 9100 }, { p: 2, laps: 3, fin: true, time: 40000, best: 9500 }])); return h; };
   const added = mkF('added');
   ok('the final A is raced by the two best of the heat result (D0, D1)', added.finalPlan[0].name === 'A' && same(added.finalPlan[0].drivers, [0, 1]));
-  added.pick(0); added.pick(1); added.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 3, fin: true, time: 26000 }]));
+  added.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 3, fin: true, time: 26000 }]));
   const oa = added.overall();
   ok('"added": the time of the final is added to the time of the heats (D0 30 + 26 = 56.000, D1 31 + 25 = 56.000... D1 31.000 + 25.000 = 56.000, equal: the fastest lap decides); D2 is not in the final', oa[0].finalName === 'A' && oa[0].score === 56000 && oa[1].score === 56000 && oa[0].participant === 0 && oa[2].participant === 2 && oa[2].score === 40000 && oa[0].finalTime === 26000 && oa[0].heatScore === 30000);
   const places = mkF('places');
-  places.pick(0); places.pick(1); places.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 3, fin: true, time: 26000 }]));
+  places.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 3, fin: true, time: 26000 }]));
   ok('"places": the final decides the places (D1 won it), whatever the heat times were', order(places) === '1,0,2' && places.overall()[0].score === 31000);
-  const unf = mkF('added'); unf.pick(0); unf.pick(1); unf.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 1, time: 9000 }]));
+  const unf = mkF('added'); unf.record(fake([{ p: 1, laps: 3, fin: true, time: 25000 }, { p: 0, laps: 1, time: 9000 }]));
   const ou = unf.overall();
   ok('"added" with a final that D0 did not finish: that counts as a heat not finished (it has the time of the heats, 30.000, and 1 not finished), and ranks below D1', ou[0].participant === 1 && ou[1].participant === 0 && ou[1].incomplete === 1 && ou[1].finalTime === null && ou[1].score === 30000);
 }

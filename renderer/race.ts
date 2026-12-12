@@ -398,10 +398,6 @@ function raceButtonsAndKeys({ actions, crossLane, lanes, layout, togglePit, ui, 
       return;
     }
     const k = String(ev.key).toLowerCase();
-    if (k === 'tab' && live.soloSwitch) {
-      ev.preventDefault();
-      return live.soloSwitch(); // (2.5.2 Solo: Tab switches the lane the car is on)
-    }
     if (k === 'y') return actions.yellow();
     if (k === 'r') return actions.red();
     if (k === 's') return actions.stop(); // still asks "Stop the race now?"
@@ -613,7 +609,7 @@ async function renderRace() {
     ),
     solo = !!setup.solo,
     heats = setup.sessionType === 'heats',
-    shootout = heats && setup.ofType === 'shootout' ? (setup.shootout as { minutes: number[]; rotate: boolean }) : null,
+    shootout = heats && setup.ofType === 'shootout' ? (setup.shootout as { minutes: number[] }) : null,
     tokenSession = setup.sessionType === 'tokens'; // (a Time Token Session: lanes are switched on with paid time, see tokens.js)
   const storageRunId =
     r.resume?.race?.storageRunId ||
@@ -753,7 +749,7 @@ async function renderRace() {
     try {
       paddockJournal = await api.paddockPrepare([
         ...new Set(carRows.filter((x: Partial<SF.RaceEntry>) => !isRival(x)).map((x: Partial<SF.RaceEntry>) => x.carId))
-      ]); // (Solo: the same car on every lane, once)
+      ]); // (each car once)
       if (paddockJournal.timingSettings)
         for (const [id, binding] of Object.entries<any>(paddockJournal.timingSettings)) {
           // any: wire data (Paddock's timing settings)
@@ -1007,7 +1003,7 @@ async function renderRace() {
   };
   if (heats) {
     const schedule = shootout
-      ? Shootout.plan(people.length, lanes, shootout.minutes, shootout.rotate) // (2.7.1: the rounds, every round a heat for every group)
+      ? Shootout.plan(people.length, lanes, shootout.minutes) // (2.7.1: the rounds, every round a heat for every group)
       : Heats.fits(r.schedule, people.length, lanes)
         ? r.schedule
         : Heats.plan({ count: people.length, lanes, setup, seed: Heats.newSeed() }); // (the plan from the Home tab, when there is one that fits)
@@ -1114,9 +1110,9 @@ async function renderRace() {
     : `, then ${heat.total - heat.count === 2 ? 'finals B and A' : 'a final A'}${setup.heatBy === 'time' ? (Number(setup.finalDuration) > 0 ? ` of ${setup.finalDuration} minutes` : '') : setup.heatBy === 'distance' ? (Number(setup.finalDistance) > 0 ? ` of ${Distance.text(Number(setup.finalDistance), dUnit)}` : '') : Number(setup.finalLaps) > 0 ? ` of ${setup.finalLaps} laps` : ''}`;
   const byDist = Distance.compareOn(setup) ? ', compared by distance' : ''; // (1.64.0: a time race whose cars are ranked by the distance they drove)
   const limit = tokenSession
-    ? 'paid time per lane'
+    ? 'paid time per car'
     : shootout
-      ? `Qualy Shootout: ${shootout.minutes.length} ${shootout.minutes.length === 1 ? 'round' : 'rounds'} of ${shootout.minutes.join(', ')} minutes, the fastest lap counts${shootout.rotate ? ', the lanes rotate' : ''}`
+      ? `Qualy Shootout: ${shootout.minutes.length} ${shootout.minutes.length === 1 ? 'round' : 'rounds'} of ${shootout.minutes.join(', ')} minutes, the fastest lap counts`
       : heats
         ? `${heat.count} heats, each ${setup.heatBy === 'time' ? setup.duration + ' minutes' + byDist : setup.heatBy === 'distance' ? Distance.lengthText(setup, dUnit) : setup.laps + ' laps'}${finalsNote}`
         : setup.sessionType === 'race'
@@ -1143,7 +1139,6 @@ async function renderRace() {
       <button class="btn" id="audio-summary" hidden>Announce summary</button><button class="btn" id="fsbtn" type="button" title="Show only the widgets, as large as the window allows (F). Esc closes it.">Full screen widgets</button><button class="btn" id="lapsbtn" aria-expanded="false" hidden title="Check the laps while the race goes on: mark a lap invalid or take it out of the records">Review laps</button><span id="msg" class="muted" role="status"></span><button class="btn danger stopbtn" id="stopbtn">Stop race</button><button class="btn" id="back">Back to Home</button></div>
     <p id="perfline" class="muted perfline" hidden role="status" aria-label="Performance"></p><div id="perfvis" class="perfvis" hidden aria-hidden="true"></div>
     <div id="calls" class="card calls" hidden></div>
-    <div id="finalpick" class="card" hidden></div>
     <div id="teampick" class="card" hidden></div>
     ${heats ? '<section id="heatnext" class="hn" aria-label="The heat that is next" hidden></section>' : ''}
     <div class="rt-folders">
@@ -1201,10 +1196,9 @@ async function renderRace() {
     msgEl = ui('msg'); // (read on every refresh and share: found once)
 
   // ---- build the page from the layout (once); widgets for lanes the track does not have are left out ----
-  // (2.5.2 Solo) the lane the car is on: widgets marked Followed show it (the race screen is built again when it changes)
+  // (2.5.2 Solo; phase 6: single-car practice) the one car is car slot 0: widgets marked Followed show it
   live.solo = solo;
-  live.soloLane = solo ? Solo.laneOf(r.resume?.race?.soloLane ?? r.soloLane, lanes) : null;
-  live.soloLast = -1; // (the entry that crossed last: a crossing on another lane starts a new lap)
+  live.soloLane = solo ? Solo.SLOT : null;
   live.soloLayout = solo ? () => Solo.layout(layout, live.soloLane) : null;
   const buildCanvas = () => {
     const lay = live.soloLayout ? live.soloLayout() : layout;
@@ -1214,34 +1208,14 @@ async function renderRace() {
     });
   };
   buildCanvas(); // (2.4.0: with Race Control the bar has the controls: the race screen leaves its own out, as the second screen does)
-  // the Solo bar on the race page: the lane the car is on, and Switch lane (the Track Call button and Tab do the same)
-  let soloMsgT: ReturnType<typeof setTimeout> | null = null;
-  const drawSoloBar: (said?: string) => void = said => {
+  // the Solo bar on the race page: the car, its driver and its car (phase 6: no lane to switch, a digital car changes lanes by itself)
+  const drawSoloBar = () => {
     const el = ui('solobar');
     if (!el) return;
-    const c = eng.cars.find((x: SF.Car) => x.lane === live.soloLane) || eng.cars[0] || {};
-    el.style.setProperty('--c', HomeStats.laneColor(layout, live.soloLane));
-    el.innerHTML = `<span class="solo-lane"><i>${live.soloLane + 1}</i>On lane ${live.soloLane + 1}</span><span class="muted">${esc(c.driverName || '')}${c.carName ? ' · ' + esc(c.carName) : ''}</span>${lanes > 1 ? '<button type="button" class="btn" id="soloswitch">Switch lane <kbd>Tab</kbd></button>' : ''}<span class="solo-msg" role="status">${said ? esc(said) : ''}</span>`;
-    if (ui('soloswitch'))
-      ui('soloswitch').onclick = (ev: MouseEvent & { currentTarget: HTMLElement }) => {
-        if (ev.currentTarget && ev.currentTarget.blur) ev.currentTarget.blur();
-        live.soloSwitch();
-      };
-    clearTimeout(soloMsgT as ReturnType<typeof setTimeout>); // (null too: it clears nothing)
-    if (said) soloMsgT = setTimeout(() => drawSoloBar(), 3000);
+    const c = eng.cars[0] || {};
+    el.style.setProperty('--c', HomeStats.laneColor(layout, Solo.SLOT));
+    el.innerHTML = `<span class="solo-lane"><i>${Solo.SLOT + 1}</i>${esc(Cars.label(Solo.SLOT))}</span><span class="muted">${esc(c.driverName || '')}${c.carName ? ' · ' + esc(c.carName) : ''}</span>`;
   };
-  function soloSet(lane: number) {
-    if (!solo || lane === live.soloLane) return;
-    live.soloLane = lane;
-    // (audit 2026-11) only a layout with Followed widgets is built again
-    if ((layout.widgets || []).some((w: SF.Widget) => w && w.follow)) {
-      buildCanvas();
-      if (live.fsView && live.fsView.relayout) live.fsView.relayout(live.soloLayout());
-    }
-    drawSoloBar('Now on lane ' + (lane + 1));
-    update();
-  }
-  live.soloSwitch = solo && lanes > 1 ? () => soloSet(Solo.next(live.soloLane, lanes)) : null;
   if (solo) drawSoloBar();
   // the Performance line (App Settings > General > Performance, 1.60.0): a small line under the buttons with the frames a second, the time of a screen update and the CPU of the app, when it is switched on
   const syncPerfLine = () => {
@@ -1555,15 +1529,14 @@ async function renderRace() {
         base: annBase()
       });
   // the race that is racing, or the next one while the race waits between two races. final: 'A' or 'B' when that race is a final (and also after the last final, when it is over);
-  // total: the number of races with the finals; picking: the lanes of the final are not all chosen; breakLeft: the seconds of the break that are left
+  // total: the number of races with the finals; breakLeft: the seconds of the break that are left
   const finalAt = () => {
     const i = Math.min(heat.idx, heat.total - 1);
     return i >= heat.count ? heat.raceName(i).slice(6) : '';
   };
-  // the heat list for the other screens, made again only when a heat is finished or the lanes of a final change
+  // the heat list for the other screens, made again only when a heat is finished
   const heatListLite = () => {
-    const k =
-      heat.results.length + ':' + heat.idx + ':' + Object.values<unknown[]>(heat.picks).reduce((n, x: unknown[]) => n + x.length, 0);
+    const k = heat.results.length + ':' + heat.idx;
     if (live.hlKey !== k) {
       live.hlKey = k;
       live.hlLite = Heats.listLite(Heats.listOf(heat, people, { labels: r.labels }));
@@ -1785,18 +1758,17 @@ async function renderRace() {
           ...(heat.results.length ? { before: heatBefore() } : {}),
           ...(finalsOn ? { total: heat.total } : {}),
           ...(finalsOn && finalAt() ? { final: finalAt() } : {}),
-          ...(live.phase === 'between' && !heat.picksDone() ? { picking: true } : {}),
           ...(live.breakLeft > 0 ? { breakLeft: live.breakLeft } : {})
         }
       : null;
-  // the drivers of the heat that is next, for the announcer to read out (with the lanes they race in)
+  // the drivers of the heat that is next, for the announcer to read out (with the car slot, and its controller, of each)
   const lineupNow = () =>
     heats && heat.hasNext()
       ? heat
           .entries()
           .map((e: SF.RaceEntry) => ({
-            lane: heat.isFinal() && !heat.picksDone() ? -1 : e.lane,
-            ...(Number.isInteger(e.address) && !(heat.isFinal() && !heat.picksDone()) ? { controller: e.address } : {}),
+            lane: e.lane,
+            ...(Number.isInteger(e.address) ? { controller: e.address } : {}),
             name: e.asTeam && e.teamName ? `${e.teamName}${e.driverName ? ' with ' + e.driverName : ''}` : e.driverName || '',
             nickname: e.nickname || '',
             callsign: e.callsign || ''
@@ -2169,7 +2141,6 @@ async function renderRace() {
     }
     ph('review');
     drawLapReview();
-    drawFinalPick();
     drawTeamPick();
     ph('lap review');
     live.lapBtns.forEach((x: { lane: number; b: HTMLButtonElement }) => {
@@ -2379,7 +2350,7 @@ async function renderRace() {
       .join('');
   };
 
-  // the heat list: every heat with its drivers by lane, how it went and what it gave. The heat that is racing (or is next) is marked. Only drawn again when something in it changed.
+  // the heat list: every heat with its drivers by car slot ("Car 1: Alex"), how it went and what it gave. The heat that is racing (or is next) is marked. Only drawn again when something in it changed.
   const heatListOf = () =>
     Heats.listOf(heat, people, { live: ['countdown', 'running', 'paused', 'review'].includes(live.phase), labels: r.labels }).map(
       (x: SF.HeatListEntry, k) => {
@@ -2411,7 +2382,7 @@ async function renderRace() {
     const STATE = { done: 'Done', current: 'Racing now', next: 'Next', later: '' },
       tmOn = !!heat.scoring.byTime;
     ui('heatlist').innerHTML =
-      `<table class="fields hl"><thead><tr><th>${shootout ? 'Round' : 'Heat'}</th><th>Drivers by lane</th><th>${shootout ? 'Fastest' : 'Winner'}</th><th>${shootout ? 'Best laps' : byPts ? 'Points' : tmOn ? 'Times' : 'Laps'}</th>${byPts || tmOn ? '<th>Laps</th>' : ''}</tr></thead><tbody>${list
+      `<table class="fields hl"><thead><tr><th>${shootout ? 'Round' : 'Heat'}</th><th>Drivers by car</th><th>${shootout ? 'Fastest' : 'Winner'}</th><th>${shootout ? 'Best laps' : byPts ? 'Points' : tmOn ? 'Times' : 'Laps'}</th>${byPts || tmOn ? '<th>Laps</th>' : ''}</tr></thead><tbody>${list
         .map(x => {
           const lanes =
             x.drivers
@@ -2430,7 +2401,7 @@ async function renderRace() {
         })
         .join('')}</tbody></table>`;
   };
-  // (2.4.0, SlotForgeRestyle.md "Heat Board") the heat that is next, on top while the race waits for it: its name, its drivers by lane, and Start
+  // (2.4.0, SlotForgeRestyle.md "Heat Board") the heat that is next, on top while the race waits for it: its name, its drivers by car slot, and Start
   // Swap Seats (2.5.0): the car of the lane stays, the driver changes: the car, who gets in, and who drove it in the heat before
   const seatOf = (d: SF.HeatListDriver) => {
     const car = Number.isInteger(d.lane) && laneCars![d.lane!] ? laneCars![d.lane!].carName : '',
@@ -2445,15 +2416,7 @@ async function renderRace() {
     const box = ui('heatnext');
     if (!heats || !box) return;
     const nx = ['ready', 'between'].includes(live.phase) ? heatListOf().find(x => x.state === 'next') : null,
-      key = nx
-        ? JSON.stringify([
-            live.phase,
-            nx.name,
-            nx.again,
-            nx.drivers.map(d => [d.p, d.lane, d.name]),
-            live.phase === 'between' && !heat.picksDone()
-          ])
-        : '';
+      key = nx ? JSON.stringify([live.phase, nx.name, nx.again, nx.drivers.map(d => [d.p, d.lane, d.name])]) : '';
     if (key === live.heatNextKey) return;
     live.heatNextKey = key;
     box.hidden = !nx;
@@ -2469,8 +2432,8 @@ async function renderRace() {
           d =>
             `<span class="hn-lane${laneCars ? ' seat' : ''}"${Number.isInteger(d.lane) ? ` style="--c:${esc(HomeStats.laneColor(layout, d.lane!))}"` : ''}><i>${Number.isInteger(d.lane) ? d.lane! + 1 : '–'}</i>${laneCars ? seatText(d) : esc(d.name)}</span>`
         )
-        .join('') || '<span class="muted">The lanes are chosen below.</span>'
-    }</div><div class="hn-go">${live.phase === 'between' && !heat.picksDone() ? '<span class="muted">Choose the lanes of the final first.</span>' : `<button type="button" class="btn primary" data-hn="start">Start ${esc(nx.name.replace(/^Heat/, 'heat').replace(/^Final/, 'final'))}</button><span class="muted"><kbd>Space</kbd> starts it too</span>`}</div>`;
+        .join('') || '<span class="muted">No drivers.</span>'
+    }</div><div class="hn-go"><button type="button" class="btn primary" data-hn="start">Start ${esc(nx.name.replace(/^Heat/, 'heat').replace(/^Final/, 'final'))}</button><span class="muted"><kbd>Space</kbd> starts it too</span></div>`;
   };
   if (heats && ui('heatnext'))
     ui('heatnext').onclick = (ev: MouseEvent & { target: Element }) => {
@@ -2507,12 +2470,6 @@ async function renderRace() {
   // held: the crossing of a Trackmate sensor, which is also where a car stops for the pits: the tyres that are due are judged when it is known whether the car stays (engine.js, wxFlush)
   const crossCar = (i: number, at?: number, held?: boolean, measurement?: SF.CrossOptions) => {
     if (live.phase !== 'running') return;
-    if (solo && live.soloLast !== i) {
-      // (2.5.2 Solo) the car is on another lane now: its first crossing there only starts a lap, so a lap never runs across a switch
-      if (live.soloLast >= 0) eng.cars[i].started = false;
-      live.soloLast = i;
-      if (Solo.auto(setup) && eng.cars[i].lane !== live.soloLane) soloSet(eng.cars[i].lane);
-    }
     const c = eng.cars[i],
       tAt = at !== undefined ? at : now();
     const tokenT = tokens ? eng.elapsed(tAt) : 0,
@@ -2712,13 +2669,12 @@ async function renderRace() {
     update();
   };
   // The break between two races: a countdown (when the race setup has a break), and then either the lights start by themselves or the race waits for Start.
-  // Space (Start) at any moment ends the break and starts the next race; Stop ends the race. Before a final the race also waits until the drivers have chosen their lanes.
+  // Space (Start) at any moment ends the break and starts the next race; Stop ends the race. (Phase 6: a final no longer waits for lane choices: its drivers take the cars in the order of the heat result.)
   const lc = (n: string) =>
     n
       .replace(/^Heat/, 'heat')
       .replace(/^Final/, 'final')
       .replace(/^Round/, 'round'); // "Heat 2" -> "heat 2", "Final A" -> "final A" (inside a sentence)
-  const picking = () => live.phase === 'between' && !heat.picksDone();
   const betweenMsg = () => {
     if (live.rerunAt === heat.idx) {
       const again = heat.raceName(heat.idx);
@@ -2727,9 +2683,7 @@ async function renderRace() {
     }
     const done = heat.raceName(heat.idx - 1),
       next = heat.raceName(heat.idx),
-      isFinal = heat.isFinal(),
-      over = brk.seconds > 0 && live.breakLeft <= 0;
-    if (picking()) return `${over ? 'The break is over' : done + ' finished'}. Choose the lanes for ${next} first, then press Space.`;
+      isFinal = heat.isFinal();
     if (!brk.seconds) return `${done} finished. Press Space for ${isFinal ? lc(next) : shootout ? lc(next) : 'the next heat'}.`;
     if (live.breakLeft > 0)
       return `${done} finished. ${next} starts ${brk.auto ? 'by itself' : 'when you press Space'} in ${Heats.clock(live.breakLeft)}${brk.auto ? ' (Space starts it now)' : ' or after the break'}.`;
@@ -2757,7 +2711,7 @@ async function renderRace() {
         if (l === live.breakLeft) return;
         if (l === 0 && dialogOpen()) return; // (audit 2026-11: the heat does not start by itself under an open question, such as "Stop the race now?")
         live.breakLeft = l;
-        const go = l === 0 && brk.auto && heat.picksDone(); // (a final waits for the lanes: the race does not start by itself with a lane not chosen)
+        const go = l === 0 && brk.auto;
         ui('msg').textContent = go ? `${heat.raceName(heat.idx)} is starting.` : betweenMsg();
         update();
         if (l === 0) {
@@ -2769,13 +2723,11 @@ async function renderRace() {
       100 / Math.min(speed, 10)
     );
   }
-  // ---- before a final: the drivers choose their lanes, the best-placed driver first ----
-  // The race is built again after every choice, so the grid, the widgets and the other screens always show the lanes as chosen so far.
+  // the next race built again (a team's driver was chosen), so the grid, the widgets and the other screens show who drives
   const regrid = () => {
     eng = mk(seated(heat.entries()));
     live.ann = mkAnn();
     live.flash = new Map();
-    live.fpKey = null;
     live.tpKey = null;
     try {
       live.ann.observe(eng, { phase: live.phase === 'between' ? 'between' : live.phase, now: now(), heat: heatInfo() });
@@ -2785,54 +2737,6 @@ async function renderRace() {
     shareStatic(true); // (follow-up audit: the same heat: a phone command on its way still counts)
     if (live.phase === 'between') ui('msg').textContent = betweenMsg();
     update();
-  };
-  const pickAction = (what: unknown, lane: unknown) => {
-    if (!heats || live.phase !== 'between' || !heat.isFinal()) return false;
-    if (what === 'lane') {
-      const res = heat.pick(lane);
-      if (res.error) {
-        ui('msg').textContent = res.error;
-        return false;
-      }
-    } else if (what === 'random') {
-      if (!heat.randomRest()) return false;
-    } else if (what === 'clear') heat.clearPicks();
-    else return false;
-    live.cpAt = undefined;
-    regrid();
-    return true; // (the lanes that are chosen are kept at once)
-  };
-  live.pickAction = pickAction; // (for the automated tests)
-  const drawFinalPick = () => {
-    const box = ui('finalpick'),
-      f = heats && live.phase === 'between' ? heat.finalNow() : null;
-    if (!f) {
-      if (live.fpKey !== null) {
-        box.innerHTML = '';
-        live.fpKey = null;
-      }
-      box.hidden = true;
-      return;
-    }
-    const key = JSON.stringify([f.name, f.picks, f.next]);
-    box.hidden = false;
-    if (key === live.fpKey) return; // (only when something changed: a button never changes under a finger)
-    live.fpKey = key;
-    const who = (p: number) => esc(people[p].driverName),
-      done = f.next === null;
-    const grid = [...Array(lanes).keys()].map(l => {
-      const x: { p: number; lane: number | null } | undefined = f.picks.find((k: { p: number; lane: number | null }) => k.lane === l);
-      return { l, x };
-    });
-    box.innerHTML = `<strong>Final ${f.name}: choose the lanes</strong>
-      <p class="hint2">The best-placed driver of the heat result chooses first. The drivers of this final, best first: ${f.drivers.map((p: number, i: number) => `${i + 1}. ${who(p)}`).join(' · ')}.</p>
-      ${done ? '<p><strong>All lanes are chosen.</strong> Press Space (or Start) for the final, or change the choices.</p>' : `<p><strong>${who(f.next)}</strong> chooses a lane:</p>`}
-      <p class="fp-lanes">${grid.map(({ l, x }) => (x ? `<button class="btn fp-lane" style="--c:${esc(HomeStats.laneColor(layout, l))}" disabled data-fp="taken">Lane ${l + 1}: ${who(x.p)}</button>` : `<button class="btn fp-lane" style="--c:${esc(HomeStats.laneColor(layout, l))}" data-fp="lane" data-lane="${l}"${done ? ' disabled' : ''}>Lane ${l + 1}</button>`)).join(' ')}</p>
-      <p><button class="btn" data-fp="random"${done ? ' disabled' : ''}>Pick the rest at random</button> <button class="btn" data-fp="clear"${f.picks.length ? '' : ' disabled'}>Clear choices</button></p>`;
-  };
-  ui('finalpick').onclick = (ev: MouseEvent & { target: Element }) => {
-    const b = ev.target.closest && ev.target.closest('[data-fp]');
-    if (b && !b.disabled) pickAction(b.dataset.fp, b.dataset.lane);
   };
   // ---- teams as participants: who drives the next heat (when the Race Director chooses), and a warning when a team has no free driver ----
   const drawTeamPick = () => {
@@ -3269,7 +3173,6 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       restarting: !!live.restarting,
       calls,
       lapLine,
-      picking: heats && live.phase === 'between' && !heat.picksDone(),
       rounds: !!shootout
     });
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
@@ -3279,7 +3182,6 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       clockNote: limitLaps ? `${left} ${left === 1 ? 'lap' : 'laps'} to go` : String(limitFull || ''),
       controls: RaceControl.controlsOf(S, {
         flag: eng.flag,
-        picking: heats && live.phase === 'between' && !heat.picksDone(),
         finish: !tokens && !heats && setup.sessionType === 'practice' // (2.7.1: a free practice has no limit; Finish practice ends it with the results)
       }),
       sim: !!(ui('sim') && ui('sim').checked),
@@ -3339,17 +3241,17 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
   };
   function roShow(which: string) {
     live.roShown = which || '';
-    if (which !== 'break') roPark(); // (2.4.0 review: the lane picks of a final and who drives go back to the race page, where they can be seen)
+    if (which !== 'break') roPark(); // (2.4.0 review: who drives goes back to the race page, where they can be seen)
     if (ui('raceover')) ui('raceover').hidden = which !== 'over';
     if (ui('racebreak')) ui('racebreak').hidden = which !== 'break';
     if (!live.reviewShown) ui('raceactive').hidden = !!which;
     if (ui('robackbreak')) ui('robackbreak').hidden = !(live.phase === 'between' && !which);
     if (which && typeof scrollTo === 'function') scrollTo(0, 0);
   }
-  // the final lane picks and who drives (teams) are cards of the race page: during the break they are shown on the break screen, and go back after
+  // who drives (teams) is a card of the race page: during the break it is shown on the break screen, and goes back after
   const roPark = () => {
     const at = ui('heatnext');
-    ['finalpick', 'teampick'].forEach(id => {
+    ['teampick'].forEach(id => {
       const el = ui(id);
       if (el && at && el.parentElement !== at.parentElement) at.parentElement.insertBefore(el, at);
     });
@@ -3447,18 +3349,12 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       fastest
     };
   }
-  // the break between two heats (drawn again when the next heat, its lanes or the picks of a final change)
+  // the break between two heats (drawn again when the next heat or its drivers change)
   function roBreak(force?: boolean) {
     if (!heats || !ui('racebreak')) return;
     const list = heatListOf(),
       nx = list.find(x => x.state === 'next'),
-      key = JSON.stringify([
-        heat.idx,
-        heat.picksDone(),
-        live.rerunAt,
-        (live.reruns[heat.idx] || []).length,
-        nx ? nx.drivers.map(d => [d.p, d.lane]) : 0
-      ]);
+      key = JSON.stringify([heat.idx, live.rerunAt, (live.reruns[heat.idx] || []).length, nx ? nx.drivers.map(d => [d.p, d.lane]) : 0]);
     if (!force && key === live.roBreakKey) return;
     live.roBreakKey = key;
     const done = list.filter(x => x.state === 'done'),
@@ -3480,7 +3376,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           total: totals.get(d.p)
         }))
       },
-      startable: !picking(),
+      startable: true,
       startNote: betweenMsg(),
       picks: true,
       track: list,
@@ -3532,7 +3428,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       })
     );
     const picksBox = ui('ro-picks');
-    if (picksBox) ['finalpick', 'teampick'].forEach(id => ui(id) && picksBox.appendChild(ui(id)));
+    if (picksBox) ['teampick'].forEach(id => ui(id) && picksBox.appendChild(ui(id)));
   }
   // the championship after this race: the points awarded at once (Finalize is the final check), the standings before and after, the next round
   async function roChamp(id: string, award: boolean) {
@@ -3744,7 +3640,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     s.standings = (session.standings || []).map((x: any) => {
       // any: a saved standings row (its participant may be missing)
       const car = !heats
-          ? (solo && eng.cars.find((c: SF.Car) => c.driverId === x.driverId && eng.lapsOf(c) === x.laps && c.best === x.best)) || // (audit 2026-11, Solo: every lane has the same driver and car)
+          ? (solo && eng.cars.find((c: SF.Car) => c.driverId === x.driverId && eng.lapsOf(c) === x.laps && c.best === x.best)) || // (audit 2026-11, Solo: one driver and car)
             eng.cars.find((c: SF.Car) => c.driverId === x.driverId && c.carId === x.carId)
           : null,
         p = heats ? people[x.participant] : car;
@@ -4070,7 +3966,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(x.car.teamId ? { teamId: x.car.teamId, teamName: x.car.teamName } : {}),
         driverName: x.car.driverName,
         carName: x.car.carName,
-        ...(!solo && Number.isInteger(x.car.lane) && x.car.lane >= 0 ? { lane: x.car.lane } : {}), // (2.5.4: the lane, from 0, for a driver's page; Solo changes lanes)
+        ...(!solo && Number.isInteger(x.car.lane) && x.car.lane >= 0 ? { lane: x.car.lane } : {}), // (2.5.4: the car slot, from 0, for a driver's page)
         laps: eng.lapsOf(x.car),
         best: x.car.best,
         total: x.car.total,
@@ -4138,9 +4034,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       audioSetId: setup.audioSet || '',
       setupName: setup.name,
       sessionType: shootout ? 'qualifying' : setup.ofType || setup.sessionType, // (2.7.1: a Qualy Shootout is saved as a qualifying, so pole, the lane choice, the championships and the records take it as one)
-      ...(shootout
-        ? { shootout: { minutes: shootout.minutes.slice(), rotate: shootout.rotate, groups: heat.rounds ? heat.rounds.groups : 1 } }
-        : {}),
+      ...(shootout ? { shootout: { minutes: shootout.minutes.slice(), groups: heat.rounds ? heat.rounds.groups : 1 } } : {}),
       trackId: r!.track.id,
       trackName: r!.track.name,
       date,
@@ -4236,9 +4130,9 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       if (api.saveResume && !(await checkpoint(true))) throw Error('Recovery could not be saved. Retry saving before finalizing.');
       live.cpOff = true;
       if (solo) {
-        // (2.5.2 Solo) a lane the car never drove on has no row
+        // (2.5.2 Solo) the one car's laps
         session.solo = true;
-        session.soloTable = Solo.table(eng.cars); // (by lane and car, for the results)
+        session.soloTable = Solo.table(eng.cars); // (by car, for the results)
         session.standings = session.standings.filter((x: SF.Standing) => Number(x.laps) > 0);
       }
       const savedId = await api.saveSession(session, laps);
@@ -4624,10 +4518,6 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
         ui('sim').disabled = true;
         return goRunning();
       } // a Time Token Session has no start lights: it opens at once
-      if (picking()) {
-        ui('msg').textContent = betweenMsg();
-        return;
-      } // (a final does not start before every driver has chosen a lane)
       if (live.phase === 'between') {
         stopBreak();
         live.flash = new Map();
@@ -4911,7 +4801,6 @@ Undo puts it back while the race runs.`,
     const pressAt = performance.now();
     if (speed === 1 && pressAt - callLast < 120) return; // (the automated tests run faster, with their own press timing)
     callLast = pressAt;
-    if (live.soloSwitch) return live.soloSwitch(); // (2.5.2 Solo: the call button switches the lane the car is on; no flag, no power cut)
     const mode = trackCall.action,
       t = now();
     if (mode === 'power') {
@@ -5695,7 +5584,7 @@ Undo puts it back while the race runs.`,
         live.phase,
         eng.status,
         eng.flag,
-        heats ? heat.idx + ':' + Object.values<unknown[]>(heat.picks).reduce((n, x) => n + x.length, 0) : '',
+        heats ? String(heat.idx) : '',
         eng.cars.reduce((n: number, c: SF.Car) => n + c.laps.length + c.points + (c.en ? c.en.swaps : 0) + (c.blockAt !== null ? 1 : 0), 0)
       ].join('|');
     if (
@@ -5740,7 +5629,6 @@ Undo puts it back while the race runs.`,
             track: lean(r!.track),
             rows: r!.rows,
             ...(laneCars ? { laneCars: r!.laneCars } : {}),
-            ...(solo ? { soloLane: live.soloLane } : {}),
             ...(r!.champ ? { champ: r!.champ } : {}),
             ...(byTeam ? { byTeam: true } : {}),
             ...(heats ? { schedule: heat.schedule, ...(r!.labels ? { labels: r!.labels } : {}) } : {})
@@ -5850,7 +5738,6 @@ Undo puts it back while the race runs.`,
     eng = mk(seated(heat.entries()));
     live.ann = mkAnn();
     live.flash = new Map();
-    live.fpKey = null;
     live.tpKey = null;
     live.breakLeft = 0;
     if (snap.eng) return true;

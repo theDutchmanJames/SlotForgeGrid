@@ -1,4 +1,4 @@
-// Finals after the heats (0.96.0): a final A or finals B and A, the lanes the finalists choose, and the two ways the finals count.
+// Finals after the heats (0.96.0): a final A or finals B and A, the car slots of the finalists (phase 6: by the heat result, no lanes to choose), and the two ways the finals count.
 const E = require('../renderer/engine.js');
 let fails = 0;
 /** A row of the finished race the test makes up (fake below): the participant, his laps and his best lap (ms). */
@@ -47,7 +47,7 @@ ok('a, ab and added are taken over; anything else is mended', E.finalsOf({ final
   ok('the result rows know of no final', H.overall().every((o: FinalsOverallRow) => o.finalName === null && o.finalPos === null && o.finalLaps === null && o.finalPoints === null));
   ok('the order is the heat result (0 2 4 1 5 3)', order(H) === '0,2,4,1,5,3');
   ok('the names of the races: Heat 1 to Heat 3, and nothing after', H.raceName(0) === 'Heat 1' && H.raceName(2) === 'Heat 3' && H.raceName(3) === '');
-  ok('there are no lanes to choose', H.pick(0).error && H.picksDone() && H.randomRest() === false);
+  ok('(phase 6) there are no lanes to choose: no pick, picksDone, randomRest or clearPicks', H.pick === undefined && H.picksDone === undefined && H.randomRest === undefined && H.clearPicks === undefined);
   const A = heatsDone({ finals: 'ab' }, 6, 4), a = make({ finals: 'ab' });
   ok('the first heats do not know the finals yet (they are decided by the heat result), but the count of races is known from the start', a.total === 5 && a.count === 3 && a.finalPlan === null && a.finalNow() === null && A.total === 5);
 }
@@ -60,41 +60,18 @@ ok('a, ab and added are taken over; anything else is mended', E.finalsOf({ final
   ok('after the last heat the final B (5 and 3) comes first, then the final A (0, 2, 4, 1; best first)', JSON.stringify(a.finalPlan) === JSON.stringify([{ name: 'B', drivers: [5, 3] }, { name: 'A', drivers: [0, 2, 4, 1] }]));
   ok('the next race is a final: B', a.isFinal() && a.hasNext() && a.raceName(a.idx) === 'Final B' && a.raceName(4) === 'Final A' && a.raceName(5) === '');
   const f = a.finalNow();
-  ok('finalNow tells who chooses first (the best-placed driver of that final) and which lanes are free', f.name === 'B' && f.next === 5 && f.picks.length === 0 && JSON.stringify(f.free) === '[0,1,2,3]' && JSON.stringify(f.drivers) === '[5,3]');
+  ok('finalNow tells the final and its drivers, best first', f.name === 'B' && JSON.stringify(f.drivers) === '[5,3]' && JSON.stringify(Object.keys(f)) === '["name","drivers"]');
   const only = heatsDone({ finals: 'a' }, 6, 4);
   ok('with only a final A there are four drivers in it, and the other two do not race again', JSON.stringify(only.finalPlan) === JSON.stringify([{ name: 'A', drivers: [0, 2, 4, 1] }]) && only.total === 4 && only.raceName(3) === 'Final A');
 }
 
-// ---- choosing lanes ----
+// ---- the car slots of a final (phase 6): the drivers take the cars in the order of the heat result ----
 { const a = heatsDone({ finals: 'ab' }, 6, 4);
-  ok('lane -1 and lane 4 (of 4) do not exist: the message says so', a.pick(-1).error === 'That lane does not exist.' && a.pick(4).error === 'That lane does not exist.' && a.pick(3.5).error === 'That lane does not exist.');
-  ok('a lane that does not exist, or no lane, is refused', a.pick(-1).error && a.pick(4).error && a.pick(1.5).error && a.pick('x').error && a.pick(undefined).error && a.pick(null).error && a.pick('').error && a.pick(' ').error && a.pick(true).error && a.finalNow().picks.length === 0);
-  const txt = heatsDone({ finals: 'ab' }, 6, 4);
-  ok('a lane from a button comes as text: "2" is lane 2', txt.pick('2').ok && txt.finalNow().picks[0].lane === 2);
-  ok('the best-placed driver (5) takes lane 3', a.pick(3).ok && a.finalNow().next === 3 && JSON.stringify(a.finalNow().picks) === '[{"p":5,"lane":3}]');
-  ok('a lane that is taken is refused, the choice is still with the same driver', a.pick(3).error === 'That lane is taken.' && a.finalNow().next === 3);
-  ok('before everybody has chosen the picks are not done; the grid shows a full row with the lanes not chosen yet given out in order', !a.picksDone() && JSON.stringify(a.entries().map((e: FinalsEntry) => [e.participant, e.lane])) === '[[3,0],[5,3]]');
-  ok('the second driver chooses lane 1; both have chosen', a.pick(1).ok && a.picksDone() && a.finalNow().next === null && a.pick(0).error === 'All lanes of this final are chosen.');
-  ok('the grid is ordered by lane and has the names of the drivers', JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant, e.driverName])) === '[[1,3,"D3"],[3,5,"D5"]]');
+  ok('the final B: the best-placed driver (5) has Car 1, the next (3) Car 2, with their names', JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant, e.driverName])) === '[[0,5,"D5"],[1,3,"D3"]]');
   a.record(fake([{ p: 5 }, { p: 3 }]));
-  ok('then the final A: nobody has chosen yet (the choices of the final B are its own)', a.finalNow().name === 'A' && a.finalNow().picks.length === 0 && a.finalNow().next === 0 && !a.picksDone());
-  a.pick(3); a.pick(0); a.pick(2);
-  ok('when only one lane is left for the last driver, that is no choice: he gets it', a.picksDone() && JSON.stringify(a.finalNow().picks) === '[{"p":0,"lane":3},{"p":2,"lane":0},{"p":4,"lane":2},{"p":1,"lane":1}]');
-  ok('the grid of the A final is in lane order: 2 on lane 0, 1 on lane 1, 4 on lane 2, 0 on lane 3', JSON.stringify(a.entries().map((e: FinalsEntry) => e.participant)) === '[2,1,4,0]');
-  a.clearPicks();
-  ok('Clear picks starts again', a.finalNow().picks.length === 0 && a.finalNow().next === 0 && !a.picksDone());
-  a.pick(1);
-  ok('the drivers who did not choose get the free lanes by lot: nobody twice, the choice kept', a.randomRest() === true && a.picksDone() && (l => l.length === 4 && new Set(l.map((x: SF.HeatSlot) => x.lane)).size === 4 && l[0].p === 0 && l[0].lane === 1 && l.every((x: SF.HeatSlot) => x.lane >= 0 && x.lane < 4))(a.finalNow().picks));
-  ok('drawing again when everybody has chosen does nothing', a.randomRest() === false);
-  const b = heatsDone({ finals: 'ab', rnd: () => 0.999 }, 6, 4), c = heatsDone({ finals: 'ab', rnd: () => 0 }, 6, 4);
-  b.randomRest(); c.randomRest();
-  ok('the lot depends on the random numbers (so the two draws differ), and each is a complete grid', JSON.stringify(b.entries().map((e: FinalsEntry) => e.lane)) !== JSON.stringify(c.entries().map((e: FinalsEntry) => e.lane)) && b.entries().length === 2 && c.entries().length === 2);
-  // a final on a track with more lanes than drivers: the last driver still has a choice
+  ok('then the final A: 0, 2, 4, 1 on car slots 0 to 3', a.finalNow().name === 'A' && JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant])) === '[[0,0],[1,2],[2,4],[3,1]]');
   const w = heatsDone({ finals: 'a' }, 3, 6, [[0, 1, 2]]);
-  w.pick(5); w.pick(4);
-  ok('with 3 drivers on 6 lanes the third driver still chooses among 4 lanes (nothing is forced)', !w.picksDone() && w.finalNow().next === 2 && w.finalNow().free.length === 4);
-  w.pick(0);
-  ok('and then everybody has chosen', w.picksDone());
+  ok('with 3 drivers and 6 cars in a heat, the final has the first three car slots', JSON.stringify(w.entries().map((e: FinalsEntry) => e.lane)) === '[0,1,2]');
 }
 
 // ---- the results of the finals ----
@@ -104,7 +81,7 @@ ok('a, ab and added are taken over; anything else is mended', E.finalsOf({ final
   ok('the heats have no final field', a.results.slice(0, 3).every((r: SF.HeatResult) => r.final === undefined) && a.results[3].final === 'B');
   const ra = a.record(fake([{ p: 1 }, { p: 2 }, { p: 4 }, { p: 0 }]));
   ok('the final A: heat number 5, points 10 8 6 5, and now nothing is left', ra.heat === 5 && ra.final === 'A' && ra.rows.map((r: SF.HeatResultRow) => r.points).join() === '10,8,6,5' && !a.hasNext() && !a.isFinal());
-  ok('...there is no final to choose lanes for any more (and nothing breaks asking)', a.finalNow() === null && a.picksDone() === true && a.pick(0).error === 'There is no final to choose lanes for.' && a.randomRest() === false && a.raceName(a.idx) === '' && (a.clearPicks(), true));
+  ok('...there is no final any more (and nothing breaks asking)', a.finalNow() === null && a.raceName(a.idx) === '');
 }
 
 // ---- the finals decide the places ----
