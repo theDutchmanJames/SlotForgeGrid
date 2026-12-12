@@ -92,7 +92,7 @@ async function run(backend: string){
  await timing.run("document.querySelector('[data-central-refresh]').click()");await until(timing,"document.querySelector('.central-history').textContent.includes('Cached copy')");
  assert.equal(await timing.run("return document.querySelectorAll('.central-session').length"),1);await timing.shot('offline-history');
  assert.deepEqual(await timing.run('return qaErrors'),[]);await timing.quit();
- if(backend==='sqlite')assert.deepEqual(fs.readFileSync(path.join(root,'timing-appdata/slotforge-timing/slotforge-timing.json')),fs.readFileSync(path.join(root,'timing-original.json')));
+ if(backend==='sqlite')assert.deepEqual(fs.readFileSync(path.join(root,'timing-appdata/slotforge-digital/slotforge-timing.json')),fs.readFileSync(path.join(root,'timing-original.json')));
  const result={passed:true,backend,root,session,statuses,checks:['two independent desktop apps and normal startup','real local discovery and HTTP','1800-lap resumable submission','pending evidence excludes central history','owner Review IPC and actual worker','lost owner acknowledgement and retry','restart both apps before polling','approved receipt plus central lap reads','owner rejection and Timing cancellation','three local sessions, one accepted central session','original session and every lap unchanged','offline accepted history cache','no renderer errors',...(backend==='sqlite'?['original SQLite migration JSON preserved']:[])]};
  fs.writeFileSync(path.join(root,'result.json'),JSON.stringify(result,null,2));console.log(backend+': passed');return result;
 }

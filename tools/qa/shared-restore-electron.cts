@@ -1,6 +1,6 @@
 'use strict';
 const {app,dialog}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
-const plan=JSON.parse(fs.readFileSync(process.env.SF_RESTORE_QA_PLAN));assert(plan.passed&&path.dirname(plan.isolated)===os.tmpdir()&&path.basename(plan.isolated).startsWith('sf-engine-'));assert.equal(plan.profile,path.join(plan.isolated,'slotforge-timing'));
+const plan=JSON.parse(fs.readFileSync(process.env.SF_RESTORE_QA_PLAN));assert(plan.passed&&path.dirname(plan.isolated)===os.tmpdir()&&path.basename(plan.isolated).startsWith('sf-engine-'));assert.equal(plan.profile,path.join(plan.isolated,'slotforge-digital'));
 app.setPath('appData',plan.isolated);process.env.LOCALAPPDATA=path.join(plan.isolated,'local-app-data');app.disableHardwareAcceleration();require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(plan.out,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(t: string,m: string)=>{console.error(t,m);app.exit(1);};
 const engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;engine.open=(options: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...options,sharedRoot:plan.sharedRoot});assert.equal(require('../../shared-library-activation').enabled,true);
 let done=false;const timeout=setTimeout(()=>app.exit(2),110000),wait=(ms: number)=>new Promise(r=>setTimeout(r,ms));

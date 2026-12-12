@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),os=require('os'),repo=path.resolve(__dirname,'../..'),req=require('module').createRequire(path.join(repo,'package.json'));
 const {app,dialog}=req('electron'),out=path.resolve(__dirname,'../../../outputs/widget-fit-implementation');fs.mkdirSync(out,{recursive:true});
 const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-widget-review-'));app.setPath('appData',isolated);process.env.LOCALAPPDATA=path.join(isolated,'local');app.disableHardwareAcceleration();
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);new(req('./db'))(path.join(profile,'slotforge-timing.json')).saveNow();fs.writeFileSync(path.join(profile,'storage-conversion-prompt.json'),JSON.stringify({version:1,choice:'keep'}));
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);new(req('./db'))(path.join(profile,'slotforge-timing.json')).saveNow();fs.writeFileSync(path.join(profile,'storage-conversion-prompt.json'),JSON.stringify({version:1,choice:'keep'}));
 const lib=req('./vendor/slotforge-library/index.cjs'),open=lib.open;lib.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot:path.join(isolated,'shared'),legacyProfiles:[profile]});
 req('./tools/qa/qa-completion.cts').preventRelaunch(app);req('./tools/qa/file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(t: string,m: string)=>{console.error(t,m);app.exit(1);};
 const wait=(ms: number)=>new Promise(r=>setTimeout(r,ms));let done=false;setTimeout(()=>app.exit(2),70000).unref();

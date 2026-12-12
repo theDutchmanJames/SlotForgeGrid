@@ -53,7 +53,7 @@ if(role==='paddock'){
  threads.Worker=class extends Worker{constructor(file: string | URL,options?: import('node:worker_threads').WorkerOptions){super(['src/domain-worker.cjs','src/domain-worker.cts'].map(n=>path.join(source,n)).includes(path.resolve(String(file)))?path.join(source,'tests/support/historical-approval-worker.cjs'):file,options);}};
  require(path.join(source,'src/main.cjs'));
 }else{
- const actual=path.join(appData,'slotforge-timing');fs.mkdirSync(actual,{recursive:true});
+ const actual=path.join(appData,'slotforge-digital');fs.mkdirSync(actual,{recursive:true});
  const file=path.join(actual,'slotforge-timing.json');
  if(!fs.existsSync(file)){
   const Database=require('../../db'),db=new Database(file);db.saveNow();

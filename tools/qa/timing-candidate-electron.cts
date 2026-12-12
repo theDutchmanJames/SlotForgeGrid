@@ -10,7 +10,7 @@ dialog.showErrorBox=(title: string,message: string)=>{console.error(title,messag
 const manifest=JSON.parse(fs.readFileSync(path.join(parent,'candidate-manifest.json'))),archive=path.join(parent,'dist/win-unpacked/resources/app.asar');
 const archiveBytes=()=>require('original-fs').readFileSync(archive);
 assert.equal(manifest.archive,archive);assert.equal(manifest.archiveSha256,crypto.createHash('sha256').update(archiveBytes()).digest('hex'));
-const profile=path.join(out,'appdata');fs.mkdirSync(profile);app.setPath('appData',profile);app.setPath('userData',path.join(profile,'slotforge-timing'));
+const profile=path.join(out,'appdata');fs.mkdirSync(profile);app.setPath('appData',profile);app.setPath('userData',path.join(profile,'slotforge-digital'));
 process.env.LOCALAPPDATA=path.join(out,'private-discovery');delete process.env.SF_UI_QA_LOCAL_LIBRARY;delete process.env.PORTABLE_EXECUTABLE_DIR;
 app.setAsDefaultProtocolClient=()=>false;app.removeAsDefaultProtocolClient=()=>false;app.disableHardwareAcceleration();
 require('./qa-completion.cts').preventRelaunch(app);
@@ -35,7 +35,7 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
    await wait(450);fs.writeFileSync(path.join(out,'results.png'),(await win.webContents.capturePage()).toPNG());
    await win.webContents.executeJavaScript(`(async()=>{state.sub='slotcars';await render();await PaddockUI.open(api);})()`);
    await wait(450);fs.writeFileSync(path.join(out,'connection.png'),(await win.webContents.capturePage()).toPNG());
-   assert.equal(errors.length,0);assert.equal(app.getPath('userData'),path.join(profile,'slotforge-timing'));
+   assert.equal(errors.length,0);assert.equal(app.getPath('userData'),path.join(profile,'slotforge-digital'));
    assert.equal(crypto.createHash('sha256').update(archiveBytes()).digest('hex'),manifest.archiveSha256);
    fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,version:'2.2.0',archiveSha256:manifest.archiveSha256,packagedCode:true,installedExecutable:false,jointQualification:false,status,errors,profile:app.getPath('userData')},null,2));
    require('./qa-completion.cts').complete();clearTimeout(timer);app.quit();

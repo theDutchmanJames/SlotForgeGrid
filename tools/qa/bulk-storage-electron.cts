@@ -5,8 +5,8 @@ const profile=fs.mkdtempSync(path.join(out,'profile-'));app.setPath('appData',pr
 require('./qa-completion.cts').preventRelaunch(app);
 // This harness tests JSON's in-process restore/reload. Fresh installs now default
 // to SQLite, whose restart path belongs to activation-electron.cts instead.
-fs.mkdirSync(path.join(profile,'slotforge-timing'));
-const seed=new(require('../../db'))(path.join(profile,'slotforge-timing','slotforge-timing.json'));seed.saveNow();
+fs.mkdirSync(path.join(profile,'slotforge-digital'));
+const seed=new(require('../../db'))(path.join(profile,'slotforge-digital','slotforge-timing.json'));seed.saveNow();
 const originalMessageBox=dialog.showMessageBox.bind(dialog);
 dialog.showMessageBox=(...args: any[])=>args.at(-1)?.title==='Upgrade database storage'?Promise.resolve({response:2}):originalMessageBox(...args); // any: forwarded unchanged
 require('./file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));

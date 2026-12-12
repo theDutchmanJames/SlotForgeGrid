@@ -100,7 +100,6 @@
     "test:multiclass-roster:electron": "node tools/node-ts.cts --electron tools/qa/multiclass-roster-electron.cts",
     "test:widget-scaling:electron": "node tools/node-ts.cts --electron tools/qa/widget-scaling-electron.cts",
     "test:settings-pages:electron": "node tools/node-ts.cts --electron tools/qa/settings-pages-electron.cts",
-    "test:postreview:electron": "node tools/node-ts.cts --electron tools/qa/post-review-repairs.cts",
     "test:widget-preview:electron": "node tools/node-ts.cts --electron tools/qa/widget-preview-electron.cts && node tools/node-ts.cts --electron tools/qa/widget-surface-electron.cts",
     "test:tyre-styles": "node tools/node-ts.cts tests/tyrestyles.test.js",
     "test:tyre-repairs:electron": "node tools/node-ts.cts --electron tools/qa/tyre-repairs-electron.cts",

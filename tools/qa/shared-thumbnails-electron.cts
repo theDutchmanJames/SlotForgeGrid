@@ -4,7 +4,7 @@ const sqlite=process.env.SF_THUMBNAIL_QA_SQLITE==='1';
 const out=path.resolve(__dirname,'../../../outputs/shared-thumbnails/'+(sqlite?'ui-sqlite':'ui'));fs.mkdirSync(out,{recursive:true});
 const isolated=fs.mkdtempSync(path.join(out,'profile-'));app.setPath('appData',isolated);process.env.LOCALAPPDATA=path.join(isolated,'local');app.disableHardwareAcceleration();
 require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);
 const image=nativeImage.createFromPath(path.resolve(__dirname,'../../build/icon.png')).resize({width:1600}).toDataURL();
 const db=new(require('../../db'))(path.join(profile,'slotforge-timing.json'));db.data.paddock={sourceId:'thumbnail-ui'};db.data.settings.dbView='grid';
 db.data.slotcars=Array.from({length:60},(_,n)=>({id:'qa-car-'+n,brand:'SlotForge',model:'Touring car '+String(n).padStart(2,'0'),picture:image,extraPictures:[image],tyreCompound:'M',damageFactor:1.1,lapsSinceService:0}));db.saveNow();

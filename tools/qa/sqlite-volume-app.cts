@@ -10,7 +10,7 @@ if(!process.versions.electron){
 }else{
  const dir=process.env.SF_SQLITE_VOLUME_APP;if(!dir)throw Error('Use the isolated volume launcher.');
  const {app,ipcMain}=require('electron'),out=path.join(dir,'appdata'),profile=path.join(dir,'profile');fs.mkdirSync(out,{recursive:true});
- const link=path.join(out,'slotforge-timing');if(!fs.existsSync(link))fs.symlinkSync(profile,link,process.platform==='win32'?'junction':'dir');assert.equal(fs.realpathSync(link),fs.realpathSync(profile));
+ const link=path.join(out,'slotforge-digital');if(!fs.existsSync(link))fs.symlinkSync(profile,link,process.platform==='win32'?'junction':'dir');assert.equal(fs.realpathSync(link),fs.realpathSync(profile));
  app.setPath('appData',out);app.disableHardwareAcceleration();require('./file-diagnostics.cts')(path.join(dir,'app.log'),()=>app.exit(1));
  const wait=(ms: number)=>new Promise(r=>setTimeout(r,ms));let done=false;const start=Date.now(),timer=setTimeout(()=>app.exit(2),110000);
  app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=>{win.hide();win.webContents.on('did-finish-load',async()=>{if(done||!win.webContents.getURL().endsWith('index.html'))return;done=true;

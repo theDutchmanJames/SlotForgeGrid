@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
 const out=path.resolve(__dirname,'../../../outputs/sqlite-conversion/activation-ui');fs.mkdirSync(out,{recursive:true});const base=fs.mkdtempSync(path.join(out,'run-'));
-const appData=path.join(base,'appdata'),profile=path.join(appData,'slotforge-timing');fs.mkdirSync(profile,{recursive:true});
+const appData=path.join(base,'appdata'),profile=path.join(appData,'slotforge-digital');fs.mkdirSync(profile,{recursive:true});
 const D=require('../../db'),db=new D(path.join(profile,'slotforge-timing.json'));db.saveNow();const original=fs.readFileSync(db.file);
 const env: NodeJS.ProcessEnv={...process.env,SF_ACTIVATION_QA:base};delete env.ELECTRON_RUN_AS_NODE;
 for(const stage of ['activate','race','finalize','verify','restored','native-restored']){

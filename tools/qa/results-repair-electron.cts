@@ -4,7 +4,7 @@ const backend=process.env.SF_RESULTS_BACKEND||'json',out=path.resolve(__dirname,
 const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-results-repair-'));app.setPath('appData',isolated);app.disableHardwareAcceleration();process.env.LOCALAPPDATA=path.join(isolated,'local');
 const sharedRoot=path.join(isolated,'shared'),engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;engine.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot});
 require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(isolated,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(t: string,m: string)=>{console.error(t,m);app.exit(1);};
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);
 const db=new(require('../../db'))(path.join(profile,'slotforge-timing.json'));db.data.paddock={sourceId:'results-native',connection:null,withdrawals:[]};
 db.data.slotcars=[{id:'car-a',brand:'NSR',model:'Corvette C.08R',scale:'1:32'},{id:'car-b',brand:'AvantSlot',model:'Aston Martin Vantage V12',scale:'1:32'}];
 db.data.drivers=[{id:'driver-a',name:'Bjorn'},{id:'driver-b',name:'James'}];db.data.tracks=[{id:'track',name:'Slotrace Circuit',lanes:2,length:25,laneModifier:'none'}];

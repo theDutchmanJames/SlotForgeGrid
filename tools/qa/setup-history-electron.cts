@@ -2,7 +2,7 @@
 const {app,dialog}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const backend=process.env.SF_SETUP_HISTORY_BACKEND||'json',out=path.resolve(__dirname,'../../../outputs/setup-history-review',backend);fs.mkdirSync(out,{recursive:true});
 const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-setup-history-ui-'));app.setPath('appData',isolated);process.env.LOCALAPPDATA=path.join(isolated,'local');app.disableHardwareAcceleration();
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);const engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;engine.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot:path.join(isolated,'shared'),legacyProfiles:[profile]});
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);const engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;engine.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot:path.join(isolated,'shared'),legacyProfiles:[profile]});
 require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(title: string,message: string)=>{console.error(title,message);app.exit(1);};
 const db=new(require('../../db'))(path.join(profile,'slotforge-timing.json'));require('../../tests/fixtures/setup-history.cjs')(db,{unrelated:12,lapCount:1200});
 // The unit fixture deliberately mixes one token lap into a racing session to

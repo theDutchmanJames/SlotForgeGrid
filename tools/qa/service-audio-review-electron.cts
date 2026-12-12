@@ -3,7 +3,7 @@
 const {app,dialog}=require('electron'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const out=path.resolve(__dirname,'../../../outputs/post-221-audio-review');fs.mkdirSync(out,{recursive:true});
 const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-audio-review-'));app.setPath('appData',isolated);process.env.LOCALAPPDATA=path.join(isolated,'local');app.disableHardwareAcceleration();
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);new(require('../../db'))(path.join(profile,'slotforge-timing.json')).saveNow();
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);new(require('../../db'))(path.join(profile,'slotforge-timing.json')).saveNow();
 fs.writeFileSync(path.join(profile,'storage-conversion-prompt.json'),JSON.stringify({version:1,choice:'keep'}));
 const lib=require('../../vendor/slotforge-library/index.cjs'),open=lib.open;lib.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot:path.join(isolated,'shared'),legacyProfiles:[profile]});
 const completion=require('./qa-completion.cts');completion.preventRelaunch(app);require('./file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(t: string,m: string)=>{console.error(t,m);app.exit(1);};

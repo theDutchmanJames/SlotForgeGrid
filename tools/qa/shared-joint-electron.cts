@@ -8,7 +8,7 @@ if(!process.env.SF_JOINT_ROOT||!process.env.SF_JOINT_EXCHANGE||!fs.existsSync(pa
 const permit=JSON.parse(fs.readFileSync(path.join(root,'joint-qa-permission.json'),'utf8'));
 assert.equal(permit.disposable,true);assert.equal(permit.allowTimingWrites,true);
 fs.mkdirSync(exchange); // Reject reuse: a stale go file must not start writes.
-const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-joint-')),profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);
+const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-joint-')),profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);
 app.setPath('appData',isolated);process.env.LOCALAPPDATA=path.join(isolated,'local-app-data');app.disableHardwareAcceleration();
 const engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;
 engine.open=(options: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...options,sharedRoot:root,legacyProfiles:[]});

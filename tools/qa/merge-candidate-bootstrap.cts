@@ -8,7 +8,7 @@ assert(run.startsWith(path.join(packageRoot,'runs')+path.sep));assert(fs.existsS
 const config=JSON.parse(fs.readFileSync(path.join(run,'run.json'))),control=path.join(run,'control');
 for(const key of ['appData','localAppData'])assert(typeof config[key]==='string'&&path.resolve(config[key]).startsWith(packageRoot+path.sep));
 for(const dir of [config.appData,config.localAppData,control])fs.mkdirSync(dir,{recursive:true});
-app.setPath('appData',config.appData);app.setPath('userData',path.join(config.appData,'slotforge-timing'));process.env.APPDATA=config.appData;process.env.LOCALAPPDATA=config.localAppData;delete process.env.PORTABLE_EXECUTABLE_DIR;
+app.setPath('appData',config.appData);app.setPath('userData',path.join(config.appData,'slotforge-digital'));process.env.APPDATA=config.appData;process.env.LOCALAPPDATA=config.localAppData;delete process.env.PORTABLE_EXECUTABLE_DIR;
 app.setAsDefaultProtocolClient=()=>false;app.removeAsDefaultProtocolClient=()=>false;app.relaunch=()=>{throw Error('Unexpected QA relaunch');};app.disableHardwareAcceleration();
 const errors: Electron.RenderProcessGoneDetails[]=[];let mainWindow: Electron.BrowserWindow | undefined,seen='',busy=false;
 function fatal(e: unknown){fs.appendFileSync(path.join(control,'fatal.log'),String((e as Error).stack||e)+'\n');app.exit(1);}

@@ -6,7 +6,7 @@ const isolated=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'sf-engine-'
 const sharedRoot=path.join(isolated,'shared');fs.mkdirSync(sharedRoot);
 const engine=require('../../vendor/slotforge-library/index.cjs'),engineOpen=engine.open;engine.open=(options: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>engineOpen({...options,sharedRoot});
 require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(isolated,'diagnostics.log'),()=>app.exit(1));dialog.showErrorBox=(title: string,message: string)=>{console.error(title,message);app.exit(1);};
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);
 const db=new(require('../../db'))(path.join(profile,'slotforge-timing.json'));db.data.paddock={sourceId:'native-timing',connection:null,withdrawals:[]};db.data.slotcars=[{id:'original-car',brand:'NSR',manufacturer:'Aston Martin',model:'Original GT3',damageFactor:1.3}];db.saveNow();
 db.data.drivers=[{id:'legacy-driver',name:'James'}];db.data.tracks=[{id:'legacy-track',name:'Club circuit',lanes:2,length:25}];
 db.data.sessions=[{id:'old-session',sessionType:'qualifying',setupName:'Original race history',trackId:'legacy-track',trackName:'Club circuit',date:'2026-10-25T12:34:56.789Z',standings:[{carId:'original-car',driverId:'legacy-driver',driverName:'James',laps:3,best:6795,pos:1}]}];

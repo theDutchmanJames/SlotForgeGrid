@@ -15,7 +15,7 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
   for(const theme of [...themes,'custom-dark','custom-light']){
    await run(`state.settings.theme=${JSON.stringify(theme.startsWith('custom')?'custom':theme)};state.settings.customColors=${JSON.stringify(theme==='custom-light'?{bg:'#f2f5f3',panel:'#ffffff',ink:'#15251c',muted:'#52675a',line:'#bccbbf',accent:'#397352'}:{bg:'#141522',panel:'#23243a',ink:'#f5edff',muted:'#b0acc9',line:'#41435e',accent:'#bb9be8'})};applyTheme();`);
    for(const [page,_sub,bar]of [['custom','widgets','customtabs'],['settings','hardware','settingstabs'],['setup','fuel','setuptabs'],['database','tracks','subtabs']]){
-    await run(`state.tab='${page}';state.customSub='widgets';state.settingsSub='hardware';state.hwSub='trackmate';state.setupSub='fuel';state.sub='tracks';await render();scrollTo(0,0);`);
+    await run(`state.tab='${page}';state.customSub='widgets';state.settingsSub='hardware';state.hwSub='overview';state.setupSub='fuel';state.sub='tracks';await render();scrollTo(0,0);`);
     await wait(40);
     const stats=await run(`
      const tabs=[...document.querySelectorAll('#${bar} .tab,#${bar} .sstab')];
@@ -47,7 +47,7 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
   assert(await run(`return document.activeElement.matches('#qa-choices button')&&getComputedStyle(document.activeElement).outlineStyle==='solid';`),'keyboard focus');
   await run(`document.getElementById('qa-choices').remove();`);
   for(const page of ['custom','settings','setup','database']){
-   win.setContentSize(420,900);await run(`state.tab='${page}';state.settingsSub='hardware';state.hwSub='trackmate';state.customSub='widgets';await render();scrollTo(0,0);`);await wait(80);
+   win.setContentSize(420,900);await run(`state.tab='${page}';state.settingsSub='hardware';state.hwSub='overview';state.customSub='widgets';await render();scrollTo(0,0);`);await wait(80);
    assert(await run(`return [...document.querySelectorAll('.sub[role="tablist"],.setupstrip')].every(bar=>[...bar.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;}));`),'narrow tabs '+page);
    fs.writeFileSync(path.join(out,'420-'+page+'.png'),(await win.webContents.capturePage()).toPNG());
   }

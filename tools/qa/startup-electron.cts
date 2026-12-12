@@ -15,7 +15,7 @@ runtime.open=async(...args: unknown[])=>{started=true;directory=args[0];assert.o
 const rollout=fromApp("storage-rollout"),rolloutStartup=rollout.startup;
 rollout.startup=async(...args: unknown[])=>{if(mode.startsWith('large-')){started=true;assert.ok(feedback?.isVisible());await gate;}const result=await rolloutStartup(...args);if(mode==='large-json')finished=true;return result;};
 if(mode.startsWith('large-')){
- const dir=path.join(profile,'slotforge-timing');fs.mkdirSync(dir,{recursive:true});const db=new(fromApp("db"))(path.join(dir,'slotforge-timing.json'));
+ const dir=path.join(profile,'slotforge-digital');fs.mkdirSync(dir,{recursive:true});const db=new(fromApp("db"))(path.join(dir,'slotforge-timing.json'));
  db.data.drivers=Array.from({length:2000},(_,i)=>({id:'qa-driver-'+i,name:'QA Driver '+i}));
  db.data.sessions=[{id:'qa-session',name:'QA history',sessionType:'race',date:'2026-11-01T12:00:00Z',standings:[]}];
  db.data.laps=Array.from({length:20000},(_,i)=>({id:'qa-lap-'+i,sessionId:'qa-session',driverId:'qa-driver-0',time:5000+i%100,date:'2026-11-01T12:00:00Z'}));db.save();

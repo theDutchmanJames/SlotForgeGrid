@@ -7,7 +7,7 @@ const isolated=fs.mkdtempSync(path.join(os.tmpdir(),'sf-history-nav-'));app.setP
 const engine=require('../../vendor/slotforge-library/index.cjs'),open=engine.open;engine.open=(o: import('../../vendor/slotforge-library/index.cjs').OpenOptions)=>open({...o,sharedRoot:path.join(isolated,'shared'),legacyProfiles:[profile]});
 require('./qa-completion.cts').preventRelaunch(app);require('./file-diagnostics.cts')(path.join(out,'diagnostics.log'),()=>app.exit(1));
 dialog.showErrorBox=(title: string,message: string)=>{console.error(title,message);app.exit(1);};
-const profile=path.join(isolated,'slotforge-timing');fs.mkdirSync(profile);
+const profile=path.join(isolated,'slotforge-digital');fs.mkdirSync(profile);
 const db=new(require('../../db'))(path.join(profile,'slotforge-timing.json'));db.data.paddock={sourceId:'history-nav'};
 db.data.slotcars=[{id:'car',brand:'NSR',model:'Corvette',scale:'1:32'}];db.data.drivers=[{id:'driver',name:'James'}];
 db.data.tracks=Array.from({length:43},(_,i)=>({id:'track-'+i,name:'Club Circuit '+String(i+1).padStart(2,'0'),lanes:2,length:25}));

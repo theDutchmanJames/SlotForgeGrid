@@ -6,7 +6,7 @@ function launch(base: string,stage: string){
  if(result.error||result.status!==0)throw result.error||Error(stage+' exited '+result.status+'; evidence: '+base);
  assert(fs.readFileSync(path.join(base,stage+'.log'),'utf8').includes('ROLLOUT '+stage+' PASS'));
 }
-const fresh=fs.mkdtempSync(path.join(out,'fresh-'));fs.mkdirSync(path.join(fresh,'appdata'));launch(fresh,'fresh');launch(fresh,'reopen');assert(!fs.existsSync(path.join(fresh,'appdata','slotforge-timing','slotforge-timing.json')));
-const existing=fs.mkdtempSync(path.join(out,'existing-')),p=path.join(existing,'appdata','slotforge-timing');fs.mkdirSync(p,{recursive:true});const db=new(require('../../db'))(path.join(p,'slotforge-timing.json'));db.data.drivers=[{id:'original',name:'Original JSON driver'}];db.saveNow();const bytes=fs.readFileSync(db.file);
+const fresh=fs.mkdtempSync(path.join(out,'fresh-'));fs.mkdirSync(path.join(fresh,'appdata'));launch(fresh,'fresh');launch(fresh,'reopen');assert(!fs.existsSync(path.join(fresh,'appdata','slotforge-digital','slotforge-timing.json')));
+const existing=fs.mkdtempSync(path.join(out,'existing-')),p=path.join(existing,'appdata','slotforge-digital');fs.mkdirSync(p,{recursive:true});const db=new(require('../../db'))(path.join(p,'slotforge-timing.json'));db.data.drivers=[{id:'original',name:'Original JSON driver'}];db.saveNow();const bytes=fs.readFileSync(db.file);
 launch(existing,'later');launch(existing,'deferred');fs.unlinkSync(path.join(p,'storage-conversion-prompt.json'));launch(existing,'keep');launch(existing,'deferred');fs.unlinkSync(path.join(p,'storage-conversion-prompt.json'));launch(existing,'convert');launch(existing,'converted');assert.deepEqual(fs.readFileSync(db.file),bytes);
 console.log('FRESH / REOPEN / REMIND / KEEP / CONVERT PASS: '+fresh+' ; '+existing);

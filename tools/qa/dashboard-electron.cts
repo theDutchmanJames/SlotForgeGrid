@@ -4,8 +4,8 @@ const out=path.resolve(__dirname,'../../../outputs/sqlite-conversion/dashboard-u
 const profile=fs.mkdtempSync(path.join(out,'profile-'));app.setPath('appData',profile);app.disableHardwareAcceleration();
 require('./file-diagnostics.cts')(path.join(profile,'diagnostics.log'),()=>app.exit(1));
 const Database=require('../../db'),Repository=require('../../data-repository'),D=require('../../renderer/trackdesign');
-fs.mkdirSync(path.join(profile,'slotforge-timing'),{recursive:true});
-const seed=new Database(path.join(profile,'slotforge-timing','slotforge-timing.json'));
+fs.mkdirSync(path.join(profile,'slotforge-digital'),{recursive:true});
+const seed=new Database(path.join(profile,'slotforge-digital','slotforge-timing.json'));
 const picture=nativeImage.createFromPath(path.resolve(__dirname,'../../build/icon.png')).resize({width:64}).toDataURL();
 const design=D.normalize(JSON.parse(fs.readFileSync(path.join(__dirname,'../../tests/fixtures/trackbuilder/01-two-lane.slotforge.json'),'utf8'))),savedDesign=D.configure(design,design.track.lanes.map((l: {id: string})=>l.id),true);
 seed.data.drivers=Array.from({length:205},(_,i)=>({id:'d'+i,name:'Driver '+i,driverType:'human',avatar:picture}));
