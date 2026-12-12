@@ -4,7 +4,8 @@
 // and the race timer (which stands still in a pause). Imaginary cars lap with a little noise. A test or the page can inject what happens on
 // a real track: a lap, the pit lane, a reset, a track call, a low battery, a controller going offline, missed laps, a corrupt record.
 // Pure apart from asPort(): tick(now) moves the cars, write(bytes) takes the PC's frames, onData(cb) gets the bytes; asPort() makes it look
-// like a Web Serial port (VID 1FEE, PID 0002).
+// like a Web Serial port (VID 1FEE, PID 0002). (Phase 7) a car marked ghost has no driver: it drives at the minimum speed it is sent (command 3)
+// and stands at 0 or at a top speed of 0, as a real car on an untouched controller does.
 const OxigenSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof OxigenProtocolLib = typeof module !== 'undefined' ? require!('./oxigenprotocol.js') : root.OxigenProtocol;
@@ -71,7 +72,10 @@ const OxigenSimLib = (function (root: any) {
       return () => listeners.delete(f);
     };
     S.car = (id: number) => S.cars.find(c => c.id === id);
-    const lapMs = (c: SF.OxigenSimCar) => Math.max(1500, Math.round(c.lapMs + (rnd() * 2 - 1) * c.noise));
+    // (phase 7) a ghost's minimum speed (0-127) from the commands it was sent; 0 when its top speed is 0
+    const ghostSpeed = (c: SF.OxigenSimCar) => (S.commands[`${c.id}:2`] === 0 ? 0 : ((Number(S.commands[`${c.id}:3`]) || 0) & 0x3f) * 2);
+    const lapMs = (c: SF.OxigenSimCar) =>
+      Math.max(1500, Math.round((c.ghost ? (c.lapMs * 64) / Math.max(1, ghostSpeed(c)) : c.lapMs) + (rnd() * 2 - 1) * c.noise));
     const moving = (s: SF.OxigenRaceState) => MOVING.includes(s);
     // one record of a car as the dongle sends it (with the XOR byte of dongles 4.01/4.10a in crc mode)
     function recordOf(c: SF.OxigenSimCar, t: number) {
@@ -196,6 +200,11 @@ const OxigenSimLib = (function (root: any) {
         const s = lastT;
         if (moving(S.state)) S.timerCs = (S.timerCs + 1) % (S.layout === 'v3' ? P.WRAP_V3 : P.WRAP_V4);
         S.cars.forEach(c => {
+          // (phase 7) a ghost drives only at a minimum speed above 0
+          if (c.ghost && moving(S.state)) {
+            if (!ghostSpeed(c)) c.next = null;
+            else if (c.next === null) c.next = s + lapMs(c);
+          }
           if (c.next !== null && s >= c.next) cross(c, s);
         });
         if (S.synced && !o.yellow && o.activated !== false) {

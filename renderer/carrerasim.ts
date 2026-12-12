@@ -3,7 +3,9 @@
 // runs the start light (1, 2-6 a second each, 7, 0; a false start 8 then 9), the pit mask and fuel, and drives cars 1-6 (and the ghost
 // car 7 and pace car 8, if given) with noisy lap times. Any firmware string (5321, 5331, 5336, 5337, 5339, 8xxx): 3.36 has the
 // duplicate-time bug, 3.37 on sends the 18-character status, hardware 8 ignores J. It logs every command it is sent and marks the ones
-// outside Timing's allow-list. Pure apart from asPort(), which imitates a Web Serial port: the page drives it with tick() and write(bytes);
+// outside Timing's allow-list. (Phase 7) the ghost car 7 laps at the speed it was programmed to on the CU (programGhost), and a driver
+// address under host throttle (C, firmware 3.38/3.39) laps at the throttle it is given, stands when held (P), and goes back to its controller
+// 750 ms after the last frame (an address without a controller then stands). Pure apart from asPort(), which imitates a Web Serial port: the page drives it with tick() and write(bytes);
 // what the CU sends comes out of onData(cb).
 const CarreraSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -13,6 +15,9 @@ const CarreraSimLib = (function (root: any) {
   type Crossing = Event & { at: number; masked: boolean; lost: boolean; debounced: boolean };
   type LogEntry = { at: number; text: string; allowed: boolean; checksumOk: boolean };
   type Car = SF.CarreraSimCar & { next: number | null; leg: number; pitUntil: number; refuelAt: number; last: number };
+  // (phase 7) the lap of a car at a speed or throttle level (1-15): 7.5 s at 8, 4 s at 15 (an imagined track)
+  const levelLapMs = (level: number, base = 60000) => Math.round(base / Math.max(1, Math.min(15, level)));
+  const HOST_MS = 750; // a C frame holds an address this long
 
   function createSim(
     o: {
@@ -33,6 +38,8 @@ const CarreraSimLib = (function (root: any) {
       pitCountsLap?: boolean;
       /** the CU sleeps after this long without a key or a car (0 = never) */
       sleepAfterMs?: number;
+      /** (phase 7) the lap at speed or throttle level 1; level n laps in levelMs / n (an imagined track: 60 s, so 7.5 s at 8) */
+      levelMs?: number;
     } = {}
   ) {
     const clock = o.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now())),
@@ -59,6 +66,8 @@ const CarreraSimLib = (function (root: any) {
       lastInput: 0,
       log: [] as LogEntry[],
       words: [] as { word: number; address: number; value: number; repeat: number }[],
+      // (phase 7) host throttle per driver address 1-6 (C): null = its controller drives, 0 = held, 1-15; until: when the frame runs out
+      host: Array.from({ length: 6 }, () => ({ value: null as number | null, until: 0, lane: false })),
       cars: (o.cars || DEFAULT_CARS).map(c => ({ ...c, next: null, leg: 0, pitUntil: 0, refuelAt: 0, last: -1e9 }) as Car)
     };
     const subs = new Set<(b: Uint8Array) => void>();
@@ -75,6 +84,8 @@ const CarreraSimLib = (function (root: any) {
     // ---- the allow-list, as the CU would see it: what Timing may send ----
     function allowed(cmd: string) {
       if (cmd === '0' || cmd === '?' || cmd === '=101' || cmd === 'T11' || cmd === 'T22') return true;
+      if (cmd[0] === 'C')
+        return cmd.length === 14 && /^C([0-?P][01]){6}[0-?]$/.test(cmd) && P.checksum(cmd.slice(1, -1)) === cmd[cmd.length - 1];
       const v = (i: number) => cmd.charCodeAt(i) & 15;
       try {
         if (cmd[0] === ':' && cmd.length === 4) return P.encode({ cmd: 'mask', mask: v(1) | (v(2) << 4) }) === cmd;
@@ -175,6 +186,13 @@ const CarreraSimLib = (function (root: any) {
       else if (letter === '=') {
         resetClock();
         st.pitMask = 0; // (a clock reset clears the pit flags)
+      } else if (letter === 'C') {
+        // (phase 7) host throttle: per driver address a throttle character ('0' its controller, 'P' held, '1'-'?' 1-15) and a lane character
+        for (let k = 0; k < 6; k++) {
+          const ch = params[2 * k];
+          if (ch === undefined) break;
+          st.host[k] = { value: ch === '0' ? null : ch === 'P' ? 0 : v(2 * k), until: clock() + HOST_MS, lane: params[2 * k + 1] === '1' };
+        }
       } else if (letter === 'J' && info().words) {
         const b = v(0) | (v(1) << 4);
         st.words.push({ word: b & 31, address: b >> 5, value: v(2), repeat: v(3) });
@@ -198,7 +216,7 @@ const CarreraSimLib = (function (root: any) {
           execute(ch, '');
           send(ch === '?' ? pollReply() + '$' : P.cuVersion(version) + '$');
           phase = 'idle';
-        } else if ('JT:='.includes(ch)) {
+        } else if ('JT:='.includes(ch) || (ch === 'C' && info().throttle)) {
           send(ch);
           phase = 'params';
         } else {
@@ -224,7 +242,7 @@ const CarreraSimLib = (function (root: any) {
         execute('0', '');
         const v = P.cuVersion(version);
         send((o.bleVersionLetter ? v : v.slice(1)) + '$');
-      } else if (l && 'JT:='.includes(l)) {
+      } else if (l && ('JT:='.includes(l) || (l === 'C' && info().throttle))) {
         execute(l, cmd.slice(1));
         send(l);
       } else {
@@ -271,7 +289,11 @@ const CarreraSimLib = (function (root: any) {
       } else if (st.start === 8 && now >= st.stepAt) st.start = 9;
       const sectors = o.checkLanes ? [2, 3, 1] : [1];
       for (const c of st.cars) {
-        const drives = st.start === 0 && (c.address !== 8 || st.paceCar);
+        // (phase 7) a driver address under host throttle drives at that throttle (held: it stands); after the frame ran out its controller drives
+        const host = c.address <= 6 ? st.host[c.address - 1] : null,
+          held = !!host && host.value !== null && now < host.until,
+          lapMs = held ? (host.value ? levelLapMs(host.value, o.levelMs) : 0) : c.lapMs;
+        const drives = st.start === 0 && (c.address !== 8 || st.paceCar) && (held ? lapMs > 0 : c.address > 6 || c.controller !== false);
         if (!drives) {
           c.next = null;
           continue;
@@ -282,7 +304,7 @@ const CarreraSimLib = (function (root: any) {
           st.pitMask &= ~(1 << (c.address - 1));
           c.next = null;
         }
-        const legMs = () => (c.lapMs + (rnd() - 0.5) * 2 * c.noise) / sectors.length;
+        const legMs = () => (lapMs + (rnd() - 0.5) * 2 * c.noise) / sectors.length;
         if (c.next === null) c.next = now + legMs();
         if (now < c.next) continue;
         const sector = sectors[c.leg % sectors.length];
@@ -405,6 +427,28 @@ const CarreraSimLib = (function (root: any) {
       stall(ms: number) {
         st.stalledUntil = clock() + ms;
       },
+      // (phase 7) a car programmed as the ghost car (address 7) on the CU, at this speed (1-15); null takes it off the track. The CU's ghost has no
+      // PC command for its speed: this is the person at the track
+      programGhost(level: number | null) {
+        st.cars = st.cars.filter(c => c.address !== 7);
+        if (level !== null && level > 0)
+          st.cars.push({
+            address: 7,
+            lapMs: levelLapMs(level, o.levelMs),
+            noise: 60,
+            next: null,
+            leg: 0,
+            pitUntil: 0,
+            refuelAt: 0,
+            last: -1e9
+          });
+      },
+      // (phase 7) what the host throttle holds now: per driver address null (its controller), 0 (held) or 1-15
+      get host() {
+        const t = clock();
+        return st.host.map(h => (t < h.until ? h.value : null));
+      },
+      levelLapMs: (level: number) => levelLapMs(level, o.levelMs),
       setVersion(v: string) {
         version = v;
       },

@@ -3,7 +3,7 @@
 declare namespace SF {
   /** the link to the CU: the PC-Unit 30349 (serial, 19200 8N1) or AppConnect 30369 (Bluetooth LE) */
   type CarreraTransport = 'serial' | 'ble';
-  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, car programming, C, B, I) */
+  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, car programming, B, I) */
   type CarreraCommand =
     | { cmd: 'version' }
     | { cmd: 'poll' }
@@ -14,7 +14,10 @@ declare namespace SF {
     /** sets the CU clock to 0 (=101) */
     | { cmd: 'reset' }
     /** a programming word, display words only: 6 position tower, 7 finished, 17/18 lap display. address is 0-based (0-7) */
-    | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number };
+    | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number }
+    /** (phase 7, the smart ghost only) host throttle for the driver addresses 1-6 (C, firmware 3.38/3.39): per address null = its controller
+     * drives, 0 = held still, 1-15 = throttle; lane: a lane-change press. Each frame lasts about 750 ms, then the address is its controller's again */
+    | { cmd: 'throttle'; slots: (number | null)[]; lane?: boolean[] };
   /** what a frame from the CU is (renderer/carreraprotocol.ts decode) */
   type CarreraFrame =
     | { kind: 'version'; raw: string; version: string; hardware: number; firmware: number }
@@ -54,6 +57,8 @@ declare namespace SF {
     words: boolean;
     /** the status has 18 characters (seen from 3.37) */
     longStatus: boolean;
+    /** (phase 7) host throttle (C) for the smart ghost: firmware 3.38/3.39 */
+    throttle: boolean;
   }
   /** a framer: bytes or notifications in, whole frames out (without the '$') */
   interface CarreraFramer {
@@ -108,5 +113,7 @@ declare namespace SF {
     address: number;
     lapMs: number;
     noise: number;
+    /** (phase 7) false: no controller is plugged in for this address: it drives only under host throttle (C) */
+    controller?: boolean;
   }
 }

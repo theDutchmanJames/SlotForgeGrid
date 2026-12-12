@@ -212,6 +212,8 @@ declare namespace SF {
     id: number;
     lapMs: number;
     noise: number;
+    /** (phase 7) a car without a driver: it drives at the minimum speed it is sent (lapMs at minimum speed 64), and stands at 0 */
+    ghost?: boolean;
   }
   interface OxigenSimOptions {
     /** how many cars (IDs 1..n), or each car */

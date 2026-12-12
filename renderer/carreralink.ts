@@ -198,6 +198,10 @@ const CarreraLinkLib = (function (root: any) {
         note(`not sent: ${P.encode(cmd)} (hardware ${vi.hardware} ignores J words)`);
         return Promise.resolve(false);
       }
+      if (cmd.cmd === 'throttle' && (!vi || !vi.throttle)) {
+        note(`not sent: ${P.encode(cmd)} (host throttle needs firmware 3.38 or 3.39)`); // (phase 7: the smart ghost)
+        return Promise.resolve(false);
+      }
       return new Promise<boolean>(res => {
         const at = now();
         const same = key ? queue.find(q => q.key === key) : undefined;
