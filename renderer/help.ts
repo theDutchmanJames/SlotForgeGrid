@@ -299,7 +299,7 @@ const Help = (() => {
           <li><b>Database › Statistics</b> shows <b>Drivers</b>, <b>Cars</b> and <b>Tracks</b>. On top, <b>the club</b>: races, laps, distance, who won most, the car raced most and the busiest track. Search a name and choose the order; a card opens its page.</li>
           <li>A <b>driver</b>'s page is the one of the Record Book: figures, form, highlights, cars, tracks, head to head and every race.</li>
           <li>A <b>car</b>'s page: races, wins, podiums, the average place, laps and distance, its best lap, the distance since its last service, its form, the drivers who raced it and its best lap on every track against the record.</li>
-          <li>A <b>track</b>'s page: the record and how it fell, the average lap, the fastest drivers, the cars and the <b>lanes</b>: each lane's average lap against the others, with a verdict when one lane is clearly slower (worth a look at the braid or the guide slot). Lanes need 5 clean laps to be compared.</li>
+          <li>A <b>track</b>'s page: the record and how it fell, the average lap, the fastest drivers and the cars. There are no lane statistics: a digital car changes lanes, so a lap belongs to a car, not to a lane.</li>
           <li>Pit laps, red-flag laps and laps marked too slow count as laps driven but not in the averages and records. <b>Time Token Sessions are not counted</b>: they keep their own Token Records.</li>
           <li><b>Statistics</b> on the card of a slotcar, driver or track, and a driver's name in the Record Book, open these pages.</li>
         </ul>`

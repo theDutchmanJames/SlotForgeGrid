@@ -26,14 +26,6 @@ interface ClubTestRow {
   s: SF.Session;
   x: SF.Standing;
 }
-/** A lane of a track (ClubStats.track lanes). */
-interface ClubTestLane {
-  lane: number;
-  laps: number;
-  races: number;
-  wins: number;
-  best: number;
-}
 /** A car of a track (ClubStats.track cars). */
 interface ClubTestCar {
   carId: string;
@@ -151,19 +143,7 @@ test("a track: its record and how it fell, the record's history without a lap ta
     ],
     'a lap out of the track records still counts for the driver'
   );
-  assert.deepEqual(
-    x.lanes.map((l: ClubTestLane) => [l.lane, l.laps, l.races, l.wins]),
-    [
-      [1, 7, 3, 1],
-      [2, 7, 3, 2]
-    ]
-  );
-  assert.equal(x.lanes[0].best, 5800);
-  assert.equal(x.verdict.known, true);
-  assert.equal(x.verdict.quick, 1);
-  assert.equal(x.verdict.slow, 2);
-  assert.ok(x.verdict.spread > 0.015 && !x.verdict.fair, 'lane 2 is about 2.5% slower');
-  assert.ok(x.verdict.shares[0] < 0 && x.verdict.shares[1] > 0);
+  assert.equal(x.lanes, undefined, 'SlotForge Digital: no lane statistics (the lane of a lap is its car slot)');
   assert.equal(x.drivers, 2);
   assert.deepEqual(
     x.cars.map((c: ClubTestCar) => [c.carId, c.races, c.wins, c.best]),
@@ -182,21 +162,7 @@ test("a track: its record and how it fell, the record's history without a lap ta
   assert.equal(rec.record!.time, 5000, "the Record Book's record wins");
 });
 
-test('the lanes: a verdict only with at least two lanes of five clean laps; close lanes are fair', () => {
-  assert.equal(
-    C.laneVerdict([
-      { lane: 1, laps: 9, avg: 6000 },
-      { lane: 2, laps: 4, avg: 7000 }
-    ]).known,
-    false
-  );
-  const v = C.laneVerdict([
-    { lane: 1, laps: 5, avg: 6000 },
-    { lane: 2, laps: 5, avg: 6030 },
-    { lane: 3, laps: 0, avg: 0 }
-  ]);
-  assert.deepEqual([v.known, v.quick, v.slow, v.fair], [true, 1, 2, true]);
-  assert.equal(v.shares[2], 0);
+test('a lap that counts, and a clean lap', () => {
   assert.ok(
     C.lapOk({ time: 5 } as SF.LapFields) &&
       !C.lapOk({ time: 5, token: true } as SF.LapFields) &&
@@ -257,15 +223,7 @@ test('(2.6.1 review) a heat race (no lane) is not a win from Lane 1; a track wit
       date: '2026-11-02T20:00:00Z'
     } as SF.LapFields);
   const x = C.track(ss, many, { id: 'tH', lanes: 2 }, {});
-  assert.deepEqual(
-    x.lanes.map((l: ClubTestLane) => [l.lane, l.races, l.wins]),
-    [
-      [1, 0, 0],
-      [2, 1, 1]
-    ],
-    'the heat race has no lane: no win for Lane 1'
-  );
-  assert.equal(x.lanes[0].best, 5000, 'the best of 100,000 laps, without Math.min(...)');
+  assert.equal(x.record!.time, 5000, 'the best of 200,000 laps, without Math.min(...)');
   assert.equal(x.cleanLaps.length, 200000);
   // the same lists: prepared once (the car of every card); a list that grew: prepared again
   const a1 = C.car(ss, many, 'c1', {}),

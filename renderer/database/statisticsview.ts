@@ -423,7 +423,6 @@ async function renderStatistics(box: HTMLElement) {
       [
         ['overview', 'Overview', null],
         ['fastest', 'Fastest', x.fastest.length],
-        ['lanes', 'Lanes', x.lanes.length],
         ['cars', 'Cars', x.cars.length],
         ['races', 'Every race', x.races]
       ],
@@ -448,33 +447,6 @@ async function renderStatistics(box: HTMLElement) {
           `<span class="${i ? '' : 'now'}">${helmet(l.driverId)}<b>${esc(nameOfDriver(l.driverId))}</b><em>${esc(lap(l.time))}</em><small>${esc(day(l.date || ''))} · ${esc(carName(l.carId))}</small></span>`
       )
       .join('')}</div></section>`;
-    const v = x.verdict,
-      LC =
-        typeof Garage !== 'undefined' && Garage.LANES
-          ? Garage.LANES
-          : ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a46bff', '#ff7a3d', '#22c5d6', '#e879b9'];
-    const lanes = `<section class="st-box">${head('Lanes', 'is every lane as quick?')}${
-      v.known
-        ? `<p class="st-verdict${v.fair ? '' : ' warn'}"><b>Lane ${v.quick}</b> is the quickest: ${(Math.abs(v.shares[(v.quick as number) - 1]) * 100).toFixed(1)}% under the average lap. ${
-            v.fair
-              ? 'The lanes are close: a fair track.'
-              : `The lanes differ by ${(v.spread * 100).toFixed(1)}%: worth a look at the braid or the guide slot of lane ${v.slow}.`
-          }</p>`
-        : '<p class="st-verdict">Not enough laps yet to compare the lanes (5 clean laps on at least two lanes).</p>'
-    }<div class="st-lns">${x.lanes
-      .map((l, i) => {
-        const d = v.shares[i] * 100;
-        return `<div class="st-ln"><span class="no" style="--c:${esc(LC[i % LC.length])}">${l.lane}</span><span class="st-lbar">${
-          v.known && l.laps >= 5
-            ? `<span style="left:${d < 0 ? 50 + Math.max(-48, d * 8) : 50}%;width:${Math.min(48, Math.abs(d) * 8)}%" class="${d < 0 ? 'q' : 's'}"></span>`
-            : ''
-        }</span><span class="m">${esc(lap(l.avg))}</span><span class="d ${d < 0 ? 'q' : 's'}">${v.known && l.laps >= 5 ? (d < 0 ? '' : '+') + d.toFixed(1) + '%' : ''}</span><small>${plural(l.wins, 'win', 'wins')} · ${plural(
-          l.laps,
-          'lap',
-          'laps'
-        )} · best ${esc(lap(l.best))}</small></div>`;
-      })
-      .join('')}</div><div class="st-legend"><span>◂ quicker than the average lap</span><span>slower ▸</span></div></section>`;
     const fastest = `<section class="st-box">${head('Fastest drivers', "each driver's best lap here")}${
       x.fastest.length
         ? `<div class="st-tower">${(stView.tab === 'fastest' ? x.fastest : x.fastest.slice(0, 10))
@@ -504,13 +476,11 @@ async function renderStatistics(box: HTMLElement) {
     const body =
       stView.tab === 'fastest'
         ? fastest
-        : stView.tab === 'lanes'
-          ? lanes
-          : stView.tab === 'cars'
-            ? carsBox
-            : stView.tab === 'races'
-              ? `<section class="st-box">${head('Every race', 'newest first')}${racesList(x.rows, 'both')}</section>`
-              : tiles + `<div class="st-two">${hist}${lanes}</div><div class="st-two">${fastest}${carsBox}</div>`;
+        : stView.tab === 'cars'
+          ? carsBox
+          : stView.tab === 'races'
+            ? `<section class="st-box">${head('Every race', 'newest first')}${racesList(x.rows, 'both')}</section>`
+            : tiles + `${hist}<div class="st-two">${fastest}${carsBox}</div>`; // (SlotForge Digital: no Lanes box; a digital car changes lanes)
     box.innerHTML = `<div class="st">${backBar(backText('Statistics · Tracks'))}${hero}${tabs}${body}</div>`;
     rbDriverPics(box, garage.revision);
   }

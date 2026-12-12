@@ -66,3 +66,17 @@ test("the Live Race Director's car table takes the layout's car colours", () => 
   const opts = src.slice(at, src.indexOf(flat('bind: false'), at));
   assert.ok(opts.includes(flat('color: l => HomeStats.laneColor(st.layout, l)')), 'its roundels in the colours of the layout');
 });
+
+test('the track page and the help say nothing of lane statistics: a digital car changes lanes, its slot is no lane', () => {
+  const { code } = require('./source.cts');
+  const C = require('../renderer/clubstats.js');
+  const x = C.track([], [], { id: 't1', lanes: 2 }, {});
+  assert.equal(x.verdict, undefined, 'no lane verdict');
+  assert.equal(x.lanes, undefined, 'no lanes of laps');
+  assert.equal(C.laneVerdict, undefined);
+  const page = code('renderer/database/statisticsview.js');
+  assert.ok(!page.includes('is every lane as quick?') && !page.includes('braid or the guide slot'), 'no Lanes box');
+  assert.ok(!page.includes("['lanes', 'Lanes'"), 'no Lanes tab');
+  const help = code('renderer/help.js');
+  assert.ok(!help.includes('braid or the guide slot') && !help.includes("each lane's average lap"), 'the help does not promise it');
+});

@@ -67,9 +67,6 @@ const ClubStatsLib = (function (root: any) {
     }
     return p;
   }
-  // the fewest and the most of a long list (Math.min(...list) throws past about 120,000 values)
-  const lowest = (a: number[]) => a.reduce((x, y) => (y < x ? y : x), Infinity);
-  const highest = (a: number[]) => a.reduce((x, y) => (y > x ? y : x), -Infinity);
   const rowsOf = (sessions: SF.Session[], pick: (x: SF.Standing, s: SF.Session) => boolean): Row[] =>
     sessions.flatMap(s => (s.standings || []).filter(x => x && pick(x, s)).map(x => ({ s, x })));
   // the metres of a lap: lenOf(trackId, lane from 0 or null) (Speed.laneLength through the page), else nothing
@@ -178,8 +175,8 @@ const ClubStatsLib = (function (root: any) {
   }
 
   // ---------------------------------------------------------------- a track
-  // for its card and its page: races, laps and distance, the average lap, the record (the Record Book's) and its history, the fastest drivers, the lanes,
-  // the cars, the drivers, every race
+  // for its card and its page: races, laps and distance, the average lap, the record (the Record Book's) and its history, the fastest drivers,
+  // the cars (SlotForge Digital: no lanes; a digital car changes lanes, and the lane of a lap is its car slot), the drivers, every race
   function track(
     sessions: SF.Session[] | null | undefined,
     laps: SF.LapFields[] | null | undefined,
@@ -209,20 +206,6 @@ const ClubStatsLib = (function (root: any) {
         const b = pb.get(l.driverId!);
         if (!b || l.time < b.time) pb.set(l.driverId!, l);
       });
-    // the lanes: the clean laps of each, their average and best, and the races won from it (standings count lanes from 0, laps from 1)
-    const n = Math.max(1, Math.min(8, Math.round(Number(t.lanes)) || Math.max(0, highest(mine.map(l => Number(l.lane) || 0))) || 1));
-    const lanes = Array.from({ length: n }, (_, i) => {
-      const ll = fair.filter(l => Number(l.lane) === i + 1),
-        rr = rows.filter(r => Number.isInteger(r.x.lane) && r.x.lane === i && isRace(r.s)); // (a heat race and Solo save no lane)
-      return {
-        lane: i + 1,
-        laps: ll.length,
-        races: rr.length,
-        wins: rr.filter(r => place(r.x) === 1).length,
-        avg: avg(ll.map(l => l.time)),
-        best: ll.length ? lowest(ll.map(l => l.time)) : 0
-      };
-    });
     const cars = new Map<string, { carId: string; races: number; wins: number; best: number }>();
     rows.forEach(({ s, x }) => {
       const k = x.carId || '';
@@ -244,8 +227,6 @@ const ClubStatsLib = (function (root: any) {
       first: ss.length ? ss[0] : null,
       last: ss.length ? ss[ss.length - 1] : null,
       fastest: [...pb.values()].sort((a, b) => a.time - b.time),
-      lanes,
-      verdict: laneVerdict(lanes),
       cars: [...cars.values()].sort((a, b) => (a.best || 1e12) - (b.best || 1e12)),
       drivers: new Set(rows.map(r => r.x.driverId).filter(Boolean)).size,
       rows: rows.slice().reverse(),
@@ -254,26 +235,7 @@ const ClubStatsLib = (function (root: any) {
       cleanLaps: fair
     };
   }
-  // Is every lane as quick? Each lane's average lap against the average of the lanes that have laps (a share, -0.039 is 3.9 % quicker), the quickest and
-  // the slowest, and how far apart they are. Fewer than 2 lanes with at least 5 laps each say nothing yet.
-  function laneVerdict(lanes: { lane: number; laps: number; avg: number }[]) {
-    const known = lanes.filter(l => l.laps >= 5 && l.avg > 0);
-    if (known.length < 2) return { known: false, mean: 0, quick: null, slow: null, spread: 0, shares: lanes.map(() => 0), fair: true };
-    const mean = avg(known.map(l => l.avg)),
-      quick = known.reduce((a, b) => (b.avg < a.avg ? b : a)),
-      slow = known.reduce((a, b) => (b.avg > a.avg ? b : a)),
-      spread = (slow.avg - quick.avg) / mean;
-    return {
-      known: true,
-      mean,
-      quick: quick.lane,
-      slow: slow.lane,
-      spread,
-      shares: lanes.map(l => (l.laps >= 5 && l.avg > 0 ? l.avg / mean - 1 : 0)),
-      fair: spread < 0.015
-    };
-  }
-  const api = { RACING, club, car, track, laneVerdict, lapOk, clean };
+  const api = { RACING, club, car, track, lapOk, clean };
   root.ClubStats = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
