@@ -126,7 +126,7 @@ const WidgetsLib = (function (root: any) {
     ['callsign', 'Callsign'],
     ['team', 'Team name'],
     ['car', 'Slotcar'],
-    ['lane', 'Lane number'],
+    ['lane', 'Car number'],
     ['position', 'Position'],
     ['lap', 'Current lap'],
     ['laps', 'Laps completed'],

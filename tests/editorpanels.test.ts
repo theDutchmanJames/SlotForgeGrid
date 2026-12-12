@@ -19,7 +19,7 @@ test('the head of the settings: the lane as eight buttons that set the hidden La
   assert.ok(has(E, '<header class="ed-insp"><span class="insp-k">${kindLine}</span>'));
   assert.ok(has(E, 'data-lanebtn="${l}" aria-pressed="${l === lane && follow !== true}"'));
   assert.ok(has(E, 'data-lanebtn="follow"'), '2.5.2: and Followed, for a Solo session');
-  assert.ok(has(E, '<div class="field insp-lanefield" hidden><label for="s-lane">Lane</label><select id="s-lane">'));
+  assert.ok(has(E, '<div class="field insp-lanefield" hidden><label for="s-lane">Car</label><select id="s-lane">'));
   assert.ok(has(E, 'pick.value = b.dataset.lanebtn;'));
   assert.ok(has(E, 'side.onchange({ target: pick });'));
   assert.ok(has(E, "row ? 'Row cell'"), 'the Leaderboard Editor names a row cell');

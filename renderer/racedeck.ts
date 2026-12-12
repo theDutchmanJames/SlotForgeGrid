@@ -214,7 +214,7 @@ const RaceDeckLib = (function (root: any) {
         f.bar.appendChild(f.barIn);
         f.tyText = el('span', 'rd-num');
         f.next = el('select', 'rd-next');
-        f.next.setAttribute('aria-label', `Tyre for the next stop of lane ${lane + 1}`);
+        f.next.setAttribute('aria-label', `Tyre for the next stop of car ${lane + 1}`);
         ['', ...Wx.TYRES.map((t: SF.TyreDef) => t.code)].forEach(c => {
           const op = el('option', null, c ? Wx.tyreName(c) : 'Same');
           op.value = c;

@@ -327,8 +327,8 @@ const ReportLib = (function (root: any) {
             .join(', ')
         : '';
     const anyResult = list.some((x: SF.HeatListEntry) => x.rows.length);
-    // (2.4.0) the heat list in the look of the race report: landscape, the lanes with their disc, a row per heat (the heat in Barlow), a line to write the winner on
-    const table = `<table class="hs"><thead><tr><th>Heat</th>${Array.from({ length: n }, (_, l) => `<th>Lane ${l + 1}</th>`).join('')}<th>${anyResult ? 'Result' : 'Winner'}</th></tr></thead><tbody>${list
+    // (2.4.0) the heat list in the look of the race report: landscape, the cars (SlotForge Digital: car slots, not lanes) with their disc, a row per heat (the heat in Barlow), a line to write the winner on
+    const table = `<table class="hs"><thead><tr><th>Heat</th>${Array.from({ length: n }, (_, l) => `<th>Car ${l + 1}</th>`).join('')}<th>${anyResult ? 'Result' : 'Winner'}</th></tr></thead><tbody>${list
       .map(
         (x: SF.HeatListEntry) =>
           `<tr><td class="h">${esc(x.name)}${x.label ? `<br><span style="font-weight:normal">${esc(x.label)}</span>` : ''}</td>${unplaced(x).length === x.drivers.length && x.drivers.length ? `<td colspan="${n}">${esc(HT.andList(x.drivers.map((d: SF.HeatPlace) => d.name)))} (lanes are chosen before the final)</td>` : drivers(x)}<td class="win">${result(x)}</td></tr>`
@@ -352,7 +352,7 @@ const ReportLib = (function (root: any) {
       mono,
       landscape: true,
       extra,
-      body: `<main>${RR.head({ session: RR.today(), kicker: 'Heat list', title, sub: esc(subtitle || ''), right: RR.mark })}${table}<footer class="rp-foot"><span>Made with SlotForge Digital</span><span>${list.length} ${list.length === 1 ? 'heat' : 'heats'} · ${n} ${n === 1 ? 'lane' : 'lanes'}</span></footer></main>`
+      body: `<main>${RR.head({ session: RR.today(), kicker: 'Heat list', title, sub: esc(subtitle || ''), right: RR.mark })}${table}<footer class="rp-foot"><span>Made with SlotForge Digital</span><span>${list.length} ${list.length === 1 ? 'heat' : 'heats'} · ${n} ${n === 1 ? 'car' : 'cars'}</span></footer></main>`
     });
   }
 

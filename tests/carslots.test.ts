@@ -80,3 +80,24 @@ test('the track page and the help say nothing of lane statistics: a digital car 
   const help = code('renderer/help.js');
   assert.ok(!help.includes('braid or the guide slot') && !help.includes("each lane's average lap"), 'the help does not promise it');
 });
+
+test('a car slot is called a car, not a lane', () => {
+  const { code, has } = require('./source.cts');
+  const live = code('renderer/liveview.js');
+  assert.ok(
+    !live.includes('>Lane ${lane + 1}</span>') && has(live, '>${esc(Cars.label(lane))}</span>'),
+    'the driver card of the Live view'
+  );
+  assert.ok(!live.includes('Remember my lane on this device') && live.includes('Remember my car on this device'), 'the grid tool');
+  assert.ok(!live.includes(', lane ${cur.lane + 1}.'), 'the grid tool says the car');
+  assert.ok(has(code('renderer/editor.js'), '>${esc(Cars.label(l))}</option>'), 'the inspector of a widget');
+  assert.ok(code('renderer/racedeck.js').includes('Tyre for the next stop of car ${lane + 1}'), 'the tyre box');
+  assert.equal(W.TEXT_LANE_VARS.find((v: string[]) => v[0] === 'lane')[1], 'Car number', 'the {lane} of a text widget');
+  const R = require('../renderer/report.js');
+  const sheet = R.heatSheetHtml({
+    title: 'T',
+    list: [{ name: 'Heat 1', label: '', drivers: [{ lane: 0, name: 'A' }], rows: [] }],
+    lanes: 2
+  });
+  assert.ok(sheet.includes('<th>Car 1</th><th>Car 2</th>') && sheet.includes('2 cars') && !sheet.includes('2 lanes'), 'the heat list');
+});

@@ -94,7 +94,7 @@ const P = people(3);
 // ---- the sheet ----
 { const l = H.planList(sched3, ['Alex', 'Sam', 'Kim'], ['A', '', '']);
   const html = R.heatSheetHtml({ title: 'Club <night>', subtitle: 'Living room · 3 heats', list: l, lanes: 3 });
-  ok('the sheet has the title and subtitle (made safe), a column for every lane and a place for the winner', html.includes('<h1>Club &lt;night&gt;</h1>') && html.includes('Living room · 3 heats') && html.includes('<th>Lane 1</th><th>Lane 2</th><th>Lane 3</th>') && !html.includes('<th>Lane 4</th>') && html.includes('<th>Winner</th>') && !html.includes('<th>Result</th>'));
+  ok('the sheet has the title and subtitle (made safe), a column for every lane and a place for the winner', html.includes('<h1>Club &lt;night&gt;</h1>') && html.includes('Living room · 3 heats') && html.includes('<th>Car 1</th><th>Car 2</th><th>Car 3</th>') && !html.includes('<th>Car 4</th>') && html.includes('<th>Winner</th>') && !html.includes('<th>Result</th>'));
   ok('...a row per heat with the driver of every lane in the lane column, and the label under the name of the heat', (html.match(/<tr><td class="h">/g) || []).length === 3 && html.includes('<td class="h">Heat 1<br>') && html.includes('A</span>') && html.includes('<td>Alex</td><td>Sam</td><td>Kim</td>') && html.includes('<td>Kim</td><td>Alex</td><td>Sam</td>'));
   ok('...it is a page for the printer: landscape A4, a heat is not cut in two', html.includes('A4 landscape') && html.includes('page-break-inside: avoid'));
   const h = make(); h.record(fake([{ p: 1, laps: 5 }, { p: 0, laps: 5 }, { p: 2, laps: 4 }]));
@@ -103,7 +103,7 @@ const P = people(3);
   ok('...without the points the places only', R.heatSheetHtml({ title: 'T', list: H.listOf(h, P, {}), lanes: 3 }).includes('1. Sam, 2. Alex, 3. Kim'));
   const fl = R.heatSheetHtml({ title: 'T', list: [{ n: 1, name: 'Final A', label: '', drivers: [{ lane: null, name: 'Alex' }, { lane: null, name: 'Sam' }], rows: [] }], lanes: 2 });
   ok('a final whose lanes are not chosen lists its drivers in one cell', fl.includes('colspan="2">Alex and Sam (lanes are chosen before the final)'));
-  ok('the number of lanes follows the plan when it is not given', R.heatSheetHtml({ title: 'T', list: l }).includes('<th>Lane 3</th>') && !R.heatSheetHtml({ title: 'T', list: l }).includes('<th>Lane 4</th>'));
+  ok('the number of lanes follows the plan when it is not given', R.heatSheetHtml({ title: 'T', list: l }).includes('<th>Car 3</th>') && !R.heatSheetHtml({ title: 'T', list: l }).includes('<th>Car 4</th>'));
   ok('a heat with one driver in the first lane is a heat, not a final waiting for its lanes', R.heatSheetHtml({ title: 'T', list: H.planList([[{ p: 0, lane: 0 }]], ['Alex']), lanes: 2 }).includes('<td>Alex</td><td>&ndash;</td>') && !R.heatSheetHtml({ title: 'T', list: H.planList([[{ p: 0, lane: 0 }]], ['Alex']), lanes: 2 }).includes('colspan'));
   ok('an empty place is a dash', R.heatSheetHtml({ title: 'T', list: H.planList([[{ p: 0, lane: 1 }]], ['Alex']), lanes: 2 }).includes('<td>&ndash;</td><td>Alex</td>'));
 }

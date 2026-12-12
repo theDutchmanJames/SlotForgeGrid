@@ -1311,7 +1311,7 @@ const LiveView = (() => {
     return `<div class="lv-gridtool"><p class="muted">${note}</p>
       <div class="field"><span class="lbl" id="dg-gridlabel">Grid size</span><div class="lv-gridpick" style="grid-template-columns:repeat(${D.MAXC},28px)" role="group" aria-labelledby="dg-gridlabel">${squares}</div><output id="dg-gridsize">${D.sizeText(g)}</output><div class="muted">Up to ${D.MAXC} columns and ${D.MAXR} rows, on every device.</div></div>
       <div class="field"><span class="lbl">Cells (pick one to change what it shows)</span><div class="lv-gridmap lv-dgmap" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))">${map}</div></div>${one}
-      <div class="field"><label class="inline"><input type="checkbox" data-dgremember="1"${D.rememberOn(state.settings) ? ' checked' : ''}> Remember my lane on this device</label>${cur ? `<div class="muted">Now: ${esc(cur.driverName)}, lane ${cur.lane + 1}. A lane that is not in the race is skipped: the first lane shows.</div>` : ''}</div>
+      <div class="field"><label class="inline"><input type="checkbox" data-dgremember="1"${D.rememberOn(state.settings) ? ' checked' : ''}> Remember my car on this device</label>${cur ? `<div class="muted">Now: ${esc(cur.driverName)}, ${esc(Cars.label(cur.lane))}. A car that is not in the race is skipped: the first car shows.</div>` : ''}</div>
       <div class="row"><button type="button" class="btn" data-dgreset="1"${own ? '' : ' disabled'}>${web ? "Use the computer's layout again" : 'Use the standard layout again'}</button></div>
       <p class="muted">${web ? "Drops this device's own layout and follows the computer again." : 'Goes back to the standard layout. Devices without a layout of their own follow it.'}</p></div>`;
   };
@@ -1359,7 +1359,7 @@ const LiveView = (() => {
         size = x.w >= 2 && x.h >= 2 ? ' big' : x.w === 1 ? ' small' : '';
       return `<div class="lv-dg lv-stat${size}${d.list ? ' list' : ''}" data-cell="${esc(x.key)}" style="${pos}${paint}">${x.label ? `<span${r.bg ? '' : ' class="muted"'}>${esc(d.label)}</span>` : ''}${d.list ? `<div class="lv-laps">${r.html || '<span class="muted">No laps yet</span>'}</div>` : `<strong>${r.html}</strong>`}</div>`;
     };
-    el.innerHTML = `<div class="lv-who">${html('avatar')}<div><div class="lv-big">${html('name')} ${html('driverflag')}</div><div class="muted">${esc(c ? c.carName : '')}${c ? ` · <span class="lv-wholane" style="--c:${esc(HomeStats.laneColor(st.layout, lane))}">Lane ${lane + 1}</span>` : ''}</div></div>${html('carpicture')}</div>
+    el.innerHTML = `<div class="lv-who">${html('avatar')}<div><div class="lv-big">${html('name')} ${html('driverflag')}</div><div class="muted">${esc(c ? c.carName : '')}${c ? ` · <span class="lv-wholane" style="--c:${esc(HomeStats.laneColor(st.layout, lane))}">${esc(Cars.label(lane))}</span>` : ''}</div></div>${html('carpicture')}</div>
       ${L.cells.length ? `<div class="lv-dgrid" style="grid-template-columns:repeat(${L.cols},minmax(0,1fr))">${L.cells.map(one).join('')}</div>` : `<p class="muted lv-empty">${g.boards.length ? 'Nothing in the grid has anything to show in this race.' : 'Nothing in the grid yet. Open Customize and pick a number for a cell.'}</p>`}`;
   }
   function drawDriver(body: HTMLElement, fresh: boolean) {

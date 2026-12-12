@@ -218,7 +218,7 @@ const HomeCardsLib = (function (root: any) {
             : rec && Number(rec.time) > 0
               ? `<span class="hm-tsc">+${((b.time! - rec.time) / 1000).toFixed(3)} to the record</span>`
               : '';
-      return `<div class="hm-tsx s${i}">${pic ? `<span class="hm-fnh" data-avatar-driver="${esc(b.driverId)}"><img src="${esc(pic)}" alt=""></span>` : `<span class="hm-fnh none">${esc(initials(b.name))}</span>`}<strong>${esc(b.name)}</strong>${l ? `<small class="ln">Lane ${esc(l.lane)}</small>` : ''}<b class="t${ok(b) && b.time === fast ? ' fast' : ''}${ok(b) ? '' : ' none'}">${esc(ok(b) ? b.text : '–')}</b>${ok(b) && (b.car || day) ? `<small class="cd">${b.car ? `<span>${esc(b.car)}</span>` : ''}${day ? `<span>set ${esc(day)}</span>` : ''}</small>` : ''}${chip}</div>`;
+      return `<div class="hm-tsx s${i}">${pic ? `<span class="hm-fnh" data-avatar-driver="${esc(b.driverId)}"><img src="${esc(pic)}" alt=""></span>` : `<span class="hm-fnh none">${esc(initials(b.name))}</span>`}<strong>${esc(b.name)}</strong>${l ? `<small class="ln">Car ${esc(l.lane)}</small>` : ''}<b class="t${ok(b) && b.time === fast ? ' fast' : ''}${ok(b) ? '' : ' none'}">${esc(ok(b) ? b.text : '–')}</b>${ok(b) && (b.car || day) ? `<small class="cd">${b.car ? `<span>${esc(b.car)}</span>` : ''}${day ? `<span>set ${esc(day)}</span>` : ''}</small>` : ''}${chip}</div>`;
     };
     const gap =
       fast !== null && x.time !== y.time
@@ -534,7 +534,7 @@ const HomeCardsLib = (function (root: any) {
       const side = (i: number) => {
         const l = d.laneOf && d.laneOf[h.ids[i]],
           pic = d.avatarOf ? d.avatarOf(h.ids[i]) : '';
-        return `<div class="hm-fns s${i}">${pic ? `<span class="hm-fnh" data-avatar-driver="${esc(h.ids[i])}"><img src="${esc(pic)}" alt=""></span>` : `<span class="hm-fnh none">${esc(initials(h.names[i]))}</span>`}<strong>${esc(h.names[i])}</strong>${l ? `<small>Lane ${esc(l.lane)}</small>` : ''}</div>`;
+        return `<div class="hm-fns s${i}">${pic ? `<span class="hm-fnh" data-avatar-driver="${esc(h.ids[i])}"><img src="${esc(pic)}" alt=""></span>` : `<span class="hm-fnh none">${esc(initials(h.names[i]))}</span>`}<strong>${esc(h.names[i])}</strong>${l ? `<small>Car ${esc(l.lane)}</small>` : ''}</div>`;
       };
       const say = a === b ? 'All square' : `${esc(h.names[a > b ? 0 : 1])} leads`;
       // a row of the tape: the value of each, the bar of each as a share of the larger (a time: the faster is the whole bar)
