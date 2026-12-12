@@ -287,7 +287,8 @@ const AudioCallsLib = (function (root: any) {
     fuel: 'Empty tank',
     damage: 'Damage',
     failure: 'A failure',
-    bop: 'Balance of Power'
+    bop: 'Balance of Power',
+    rule: 'Race rules'
   };
   const GROUPS = {
     Start: 'Start & session',

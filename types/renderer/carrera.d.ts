@@ -18,7 +18,7 @@ declare namespace SF {
     /** a programming word, display words only: 6 position tower, 7 finished, 17/18 lap display. address is 0-based (0-7) */
     | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number }
     /** car programming (J words 0/1/2, repeat 2): the Garage only, never a race. It changes the car's chip. address is 0-based (0-5), value 0-15 */
-    | { cmd: 'program'; setting: CarreraSetting; address: number; value: number };
+    | { cmd: 'program'; setting: CarreraSetting; address: number; value: number }
     /** (phase 7, the smart ghost only) host throttle for the driver addresses 1-6 (C, firmware 3.38/3.39): per address null = its controller
      * drives, 0 = held still, 1-15 = throttle; lane: a lane-change press. Each frame lasts about 750 ms, then the address is its controller's again */
     | { cmd: 'throttle'; slots: (number | null)[]; lane?: boolean[] };
