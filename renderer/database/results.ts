@@ -559,7 +559,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
         s.standings.map((x: SF.Standing, i: number) => `<tr>${cols.map(c => `<td>${cellOf(c.key, x, i)}</td>`).join('')}</tr>`).join('') +
         '</table></div>' +
         (s.soloTable && typeof Solo !== 'undefined'
-          ? '<h4>By lane and car</h4>' +
+          ? '<h4>By car</h4>' +
             Solo.tableHtml(
               s.soloTable,
               esc,

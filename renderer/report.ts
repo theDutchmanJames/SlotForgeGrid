@@ -8,7 +8,7 @@ const ReportLib = (function (root: any) {
   const ST = typeof module !== 'undefined' ? require!('./stats.js') : root.Stats;
   const IC = typeof module !== 'undefined' ? require!('./icons.js') : root.Icons;
   const VR = typeof module !== 'undefined' ? require!('./virtualrival.js') : root.VirtualRival;
-  const SO = typeof module !== 'undefined' ? require!('./engine/solo.js') : root.Solo; // (2.5.2: Solo, by lane and car)
+  const SO = typeof module !== 'undefined' ? require!('./engine/solo.js') : root.Solo; // (2.5.2: Solo, by car)
   const SS = typeof module !== 'undefined' ? require!('./heats/swapseats.js') : root.SwapSeats; // (2.5.0: Swap Seats, the cars of the lanes)
   const RR = typeof module !== 'undefined' ? require!('./racereport.js') : root.RaceReport; // (2.4.0: the look of the race report on paper)
   const esc = (s: string | number | null | undefined) =>
@@ -146,7 +146,7 @@ const ReportLib = (function (root: any) {
           (SS && SS.cars(session).length ? '<h2>Lane cars</h2>' + SS.carsTable(session, esc, (ms: number) => E.fmtTime(ms)) : '');
     const soloSheet =
       session.solo && session.soloTable && SO
-        ? '<h2>By lane and car</h2>' +
+        ? '<h2>By car</h2>' +
           SO.tableHtml(
             session.soloTable,
             esc,
