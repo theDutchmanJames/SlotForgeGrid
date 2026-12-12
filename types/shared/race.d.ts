@@ -641,7 +641,7 @@ declare namespace SF {
     fuelLaps: number | null;
   }
 
-  /** a place in a heat: a participant (p) in a lane, as heats.ts and rotation.ts read it. It covers both a schedule's place ({ p, lane }, both
+  /** a place in a heat: a participant (p) in a lane, as heats.ts reads it (phase 6: lane is the car slot). It covers both a schedule's place ({ p, lane }, both
    * always there: SF.HeatSlot, as the stored schedules settings.heatEdits and state.race.schedule hold it) and a driver of a heat list
    * ({ p?, lane: number | null, name }). */
   interface HeatPlace {
@@ -649,18 +649,11 @@ declare namespace SF {
     p?: number;
     name?: string;
   }
-  /** a place in a heat of a schedule: participant p (from 0) on lane (from 0) (heats.ts plan, rotation.ts scheduleFor) */
+  /** a place in a heat of a schedule: participant p (from 0) on car slot `lane` (from 0) (heats.ts plan) */
   interface HeatSlot {
     p: number;
     lane: number;
   }
-  /** a heat of a rotation (rotation.ts clean): its label, whether it is locked, its places */
-  interface RotationHeat {
-    label: string;
-    locked: boolean;
-    places: HeatSlot[];
-  }
-
   /** a call of the announcer (announcer.ts CALLS, and the ones audiocalls.ts extend adds): its words, and the values they may use */
   interface AnnouncerCall {
     id: string;

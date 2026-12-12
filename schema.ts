@@ -551,7 +551,7 @@ module.exports = {
     groups: [
       { id: 'session', title: 'Session', note: 'Name, kind of session and track', open: true, bare: true },
       { id: 'length', title: 'Length', note: 'When the race is over, and who wins', open: true },
-      { id: 'rounds', title: 'Rounds', note: 'How many rounds, how long each is, and who drives which lane', open: true },
+      { id: 'rounds', title: 'Rounds', note: 'How many rounds, how long each is, and the break between them', open: true },
       { id: 'heats', title: 'Heats', note: 'Who races, how the heats are planned and when they start', open: true },
       { id: 'scoring', title: 'Points and finals', note: 'How the heats are added up, and the finals after them', open: true },
       { id: 'lights', title: 'Start lights', note: 'All five on, then out after a random wait between these two times', open: true },
@@ -587,7 +587,7 @@ module.exports = {
       {
         id: 'rounds',
         title: 'Rounds',
-        ask: 'How many rounds, how long is each, and who drives which lane?',
+        ask: 'How many rounds, how long is each, and how long is the break?',
         icon: 'layers',
         open: true,
         groups: ['rounds']
@@ -650,20 +650,6 @@ module.exports = {
         hint: "One box for each round, the first round first: 5, 5, 3 is three rounds, the last one of three minutes. Use + and - to add or take away a round (up to 10). Each round is a timed qualifying: a car finishes the lap it is on when the time is up. Each driver's fastest lap of all rounds counts."
       },
       {
-        key: 'shootLanes',
-        group: 'rounds',
-        label: 'Lanes',
-        ui: 'seg',
-        type: 'select',
-        default: 'rotate',
-        options: [
-          ['keep', 'Every driver keeps a lane'],
-          ['rotate', 'Lanes rotate every round']
-        ],
-        showIf: [{ sessionType: ['shootout'] }],
-        hint: 'Rotate: every round the drivers move one lane on, so on 2 lanes every driver drives each lane equally often with 2, 4 or 6 rounds. With more drivers than lanes, every round runs in groups (6 drivers on 2 lanes: 3 groups a round).'
-      },
-      {
         key: 'shootBreak',
         group: 'rounds',
         label: 'Break between rounds (seconds)',
@@ -671,7 +657,7 @@ module.exports = {
         default: 120,
         min: 0,
         showIf: [{ sessionType: ['shootout'] }],
-        hint: 'After a round the race screen shows the next round, its lanes and the times so far, and counts down. 0 is no break timer: the next round waits until you press Start. Start (or Space) always starts the next round at once.'
+        hint: 'After a round the race screen shows the next round, its drivers and the times so far, and counts down. 0 is no break timer: the next round waits until you press Start. Start (or Space) always starts the next round at once.'
       },
       {
         key: 'shootBreakAuto',
@@ -729,30 +715,6 @@ module.exports = {
         hint: 'The time buttons, the warning and the colours of the token clocks. Make profiles under Race Setup > Time Tokens; the Club default is used when none is chosen.'
       },
       {
-        key: 'soloSwitch',
-        group: 'session',
-        label: 'Which lane the car is on',
-        ui: 'seg',
-        type: 'select',
-        default: 'button',
-        options: [
-          ['button', 'Switch lane button'],
-          ['auto', 'By itself']
-        ],
-        showIf: [{ sessionType: ['solo'] }],
-        hint: 'Solo: one driver and one car, on any lane. Switch lane button: you press it when you move the car (the Track Call button, Tab, or Switch lane on the race page). By itself: the lane whose sensor sees the car (the button still works). A lap never runs across a switch: the first crossing on the new lane starts a new lap.'
-      },
-      {
-        key: 'rotation',
-        group: 'heats',
-        label: 'Rotation setup',
-        type: 'ref',
-        ref: 'rotationsetups',
-        blank: 'None: plan the heats from the settings below',
-        showIf: HEATED(),
-        hint: 'A heat plan that you made yourself in Race Setup > Rotation Setups: which participant races in which heat and in which lane. With one chosen, the settings that plan the heats (up to "Who races together") are not used. Everything about how the result is counted still is.'
-      },
-      {
         key: 'participants',
         group: 'heats',
         label: 'The heats are raced by',
@@ -763,8 +725,8 @@ module.exports = {
           ['drivers', 'Drivers'],
           ['teams', 'Teams']
         ],
-        showIf: [{ sessionType: ['heats'], rotation: [''] }],
-        hint: 'Teams are made under Database > Teams. On Home you choose a team and a car for every team, and the drivers of a team take turns, one driver in every heat. With a rotation setup the rotation says whether the participants are drivers or teams.'
+        showIf: [{ sessionType: ['heats'] }],
+        hint: 'Teams are made under Database > Teams. On Home you choose a team and a car for every team, and the drivers of a team take turns, one driver in every heat.'
       },
       {
         key: 'heatCars',
@@ -774,15 +736,15 @@ module.exports = {
         type: 'select',
         default: 'driver',
         options: [
-          ['driver', 'Every driver brings a car', 'Each driver races their own car, on every lane.'],
+          ['driver', 'Every driver brings a car', 'Each driver races their own car in every heat.'],
           [
             'lanes',
             'Swap Seats',
-            'Each lane has its own car, and it stays there. The drivers move from lane to lane, so they drive every car.'
+            'Each car slot (controller) has its own car. The drivers move from car to car over the heats, so they drive every car.'
           ]
         ],
         showIf: [{ sessionType: ['heats'] }],
-        hint: 'Swap Seats: you choose the car of every lane on Home, and the drivers have no car of their own. With "Every lane once" every driver drives every car once. Not with a Multi-Class System or virtual rivals.'
+        hint: 'Swap Seats: you choose the car of every car slot on Home, and the drivers have no car of their own. The heat plan shares the cars out as evenly as it can: with as many heats per driver as there are cars in a heat, every driver drives every car once. Not with a Multi-Class System or virtual rivals.'
       },
       {
         key: 'teamDriver',
@@ -809,10 +771,9 @@ module.exports = {
         options: [
           ['manual', 'A number I choose', 'You set how many heats there are.'],
           ['perdriver', 'Same for every driver', 'You set how many heats each driver races.'],
-          ['roundrobin', 'Everyone meets everyone', 'Round robin: every pair of drivers races together.'],
-          ['rotation', 'Every lane once', 'Every driver races once in every lane.']
+          ['roundrobin', 'Everyone meets everyone', 'Round robin: every pair of drivers races together.']
         ],
-        showIf: HEATED({ rotation: [''] }),
+        showIf: HEATED(),
         hint: 'The plan is shown on the Home tab before you start, and that is the plan that is raced.'
       },
       {
@@ -821,7 +782,7 @@ module.exports = {
         label: 'Number of heats',
         type: 'number',
         default: 3,
-        showIf: HEATED({ rotation: [''], heatPlan: ['manual'] }),
+        showIf: HEATED({ heatPlan: ['manual'] }),
         hint: 'The drivers are spread over the heats, so every driver races about the same number of heats: if the heats do not divide evenly over the drivers, some drivers race one heat more (the Home tab shows who).'
       },
       {
@@ -831,8 +792,8 @@ module.exports = {
         type: 'number',
         default: 3,
         min: 1,
-        showIf: HEATED({ rotation: [''], heatPlan: ['perdriver'] }),
-        hint: 'Every driver races exactly this many heats. The number of heats follows: with 7 drivers on 4 lanes and 3 heats each there are 6 heats (21 places), some of them with one car fewer.'
+        showIf: HEATED({ heatPlan: ['perdriver'] }),
+        hint: 'Every driver races exactly this many heats. The number of heats follows: with 7 drivers, 4 cars in a heat and 3 heats each there are 6 heats (21 places), some of them with one car fewer.'
       },
       {
         key: 'heatEven',
@@ -846,7 +807,7 @@ module.exports = {
           ['no', 'No'],
           ['yes', 'Yes']
         ],
-        showIf: HEATED({ rotation: [''], heatPlan: ['roundrobin'] }),
+        showIf: HEATED({ heatPlan: ['roundrobin'] }),
         hint: 'Off: the fewest heats that make every pair meet. A round robin often gives some drivers one heat more than others, and the overall result adds the heats up. On adds a few heats until everyone has raced as many as the busiest driver.'
       },
       {
@@ -862,8 +823,8 @@ module.exports = {
           ['mixed', 'Mixed fast and slow'],
           ['speed', 'Fastest together, best heat last']
         ],
-        showIf: HEATED({ rotation: [''], heatPlan: ['manual', 'perdriver'] }),
-        hint: 'Mixed fast and slow and Fastest together use the latest qualifying on this track (Home tells you when there is none: then the drivers are shuffled). Drivers who did not take part come last. Round robin and lane rotation always shuffle.'
+        showIf: HEATED({ heatPlan: ['manual', 'perdriver'] }),
+        hint: 'Mixed fast and slow and Fastest together use the latest qualifying on this track (Home tells you when there is none: then the drivers are shuffled). Drivers who did not take part come last. Round robin always shuffles.'
       },
       {
         key: 'breakSeconds',
@@ -1177,7 +1138,7 @@ module.exports = {
           ['ab', 'A and B final']
         ],
         showIf: HEATED(),
-        hint: 'None: the heats are the race. After the last heat the best drivers race a final, with as many drivers as the track has lanes. A B final is the next group and is raced before the A final. The best-placed driver chooses a lane first. Who is in a final is only known after the heats, so the Home tab shows a note and no names.'
+        hint: 'None: the heats are the race. After the last heat the best drivers race a final, with as many drivers as race at once on the track (its cars in a heat). A B final is the next group and is raced before the A final. The best-placed driver takes Car 1, the next Car 2 and so on. Who is in a final is only known after the heats, so the Home tab shows a note and no names.'
       },
       {
         key: 'finalMode',
@@ -1190,7 +1151,7 @@ module.exports = {
           ['added', 'The result of the final is added to the heat result']
         ],
         showIf: HEATED({ finals: ['a', 'ab'] }),
-        hint: 'The first: the final A decides places 1 to 4 (or as many as the track has lanes), the B final the places after them, the others follow in the order of the heats. The second: what a driver scores in the final (laps, or points from the same list as a heat) is added to the result of the heats. It is not averaged and never dropped. In both cases the drivers of the A final stay above the drivers of the B final.'
+        hint: 'The first: the final A decides places 1 to 4 (or as many as the cars in a heat), the B final the places after them, the others follow in the order of the heats. The second: what a driver scores in the final (laps, or points from the same list as a heat) is added to the result of the heats. It is not averaged and never dropped. In both cases the drivers of the A final stay above the drivers of the B final.'
       },
       {
         key: 'finalLaps',
@@ -3774,8 +3735,6 @@ module.exports = {
   audiosets: { label: 'Audio set', plural: 'Audio sets', title: ['name'], internal: true, fields: [] },
   customwidgets: { label: 'Custom widget', plural: 'Custom widgets', title: ['name'], internal: true, fields: [] },
   imagesets: { label: 'Image set', plural: 'Image sets', title: ['name'], internal: true, fields: [] },
-  // Rotation setups (1.6.0): a heat plan made by hand, in Race Setup > Rotation Setups, and chosen in a race setup (see rotation.js).
-  rotationsetups: { label: 'Rotation setup', plural: 'Rotation setups', title: ['name'], internal: true, fields: [] },
   // Championships (1.55.0): rounds with their sessions, and a roster of drivers, made in Race Setup > Championships (see championship.js). A session that counts for one carries the tag of it (session.champ).
   championships: { label: 'Championship', plural: 'Championships', title: ['name'], internal: true, fields: [] },
   // Leaderboard row designs, built in Customization > Leaderboard Editor.

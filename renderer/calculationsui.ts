@@ -49,7 +49,6 @@ const CalculationPage = (() => {
     'penaltysystems',
     'racesetups',
     'championships',
-    'rotationsetups',
     'tracks'
   ];
   const formula = (title: string, equation: string, text: string, worked?: string) =>
@@ -508,9 +507,9 @@ const CalculationPage = (() => {
       ${formula('Multi-Class scoring', 'class position = rank among eligible entries in the same class\nclass points = class position table + eligible class bonuses\noverall points and class points are separate totals', 'Each class reuses the heat or championship rules for ties, dropped results, sprint shares and team allocation. Choose a table override in Race Setup > Multi-Class Systems.')}
       ${formula('Virtual Rival replay', 'replay lap = recorded lap × 100 ÷ replay speed (%)\nreplay progress = elapsed race clock', 'Pauses and red flags freeze replay. Invalid source laps are excluded; pit laps are optional. Replayed service time is not charged a second time. Change speed and sequence in Race Setup > Virtual Rival Systems.')}
       ${formula('Plugin race rules', 'consumption = built-in amount × frozen plugin factor\neffective time += valid-lap rule time\ncompetition points += eligible plugin bonus', 'Optional: choose one rule plugin in Race Setup → Rules and Systems. Configure it under App Settings → Plugins. Its bounded program is frozen before racing, stored with results and never changes raw lap times. Fuel/tyre factors are limited to 0–10; disabled systems stay disabled. No plugin worker is called during timing.')}
-      ${formula('Heat points', 'heat position → selected points table\naggregate = selected heat results under the heat scoring rule', 'Heat Setup controls which results count, tie ordering, finals and points. Race Results displays the points supplied by that competition; absent points are shown as unavailable, not invented as zero.')}${recordControl('racesetups', refs)}${recordControl('rotationsetups', refs)}
+      ${formula('Heat points', 'heat position → selected points table\naggregate = selected heat results under the heat scoring rule', 'Heat Setup controls which results count, tie ordering, finals and points. Race Results displays the points supplied by that competition; absent points are shown as unavailable, not invented as zero.')}${recordControl('racesetups', refs)}
       ${formula('Championship points', 'session score = rounded share of position points and eligible bonuses\nstanding = sum of kept round scores', 'Sprint share and rounding, fastest-lap eligibility, pole and start bonuses, guest scoring, team contribution, dropped results and tie order are configured in the Championship. Dropped results remove the lowest scores, with earlier equal scores dropped first; at least one decided result remains.', 'Scores 10, 6, 8 with one dropped result → 18 points before other rounds.')}${recordControl('championships', refs)}
-      ${formula('Time Tokens and endurance', 'token balance = purchased time − elapsed chargeable time', 'A token lane counts laps while paid time remains. Endurance tracks stint time or distance and applies configured missing-swap consequences. The corresponding setup editors retain these rules; normal fuel and tyre systems do not run in a Time Token session.')}${routeButton('setup', 'tokens', 'Edit Time Token rules')}`;
+      ${formula('Time Tokens and endurance', 'token balance = purchased time − elapsed chargeable time', 'A token car counts laps while paid time remains. Endurance tracks stint time or distance and applies configured missing-swap consequences. The corresponding setup editors retain these rules; normal fuel and tyre systems do not run in a Time Token session.')}${routeButton('setup', 'tokens', 'Edit Time Token rules')}`;
   }
   function bopControls() {
     const c = Bop.settingsOf(state.settings);
@@ -717,14 +716,14 @@ const CalculationPage = (() => {
         render(box);
       };
       const edit = async (item: SF.RecordBase | null | undefined) => {
-        if (e === 'championships' || e === 'rotationsetups') {
+        if (e === 'championships') {
           state.tab = 'setup';
-          state.setupSub = e === 'championships' ? 'championships' : 'rotation';
+          state.setupSub = 'championships';
           await window.render();
           const host = document.getElementById('setupmgr');
           const button = item
             ? [...host.querySelectorAll('[data-edit]')].find(b => b.dataset.edit === item.id)
-            : host.querySelector(e === 'championships' ? '#newch' : '#newrot');
+            : host.querySelector('#newch');
           if (button) button.click();
           return;
         }

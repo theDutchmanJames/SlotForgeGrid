@@ -264,7 +264,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'virtualrival.js',
   'engine.js',
   'heats.js',
-  'rotation.js',
+  
   'championship.js',
   'champpoints.js',
   'season.js',
@@ -313,9 +313,9 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'adjustui.js',
   'dirfolder.js',
   'penaltyui.js',
-  'rotationwords.js',
+  
   'championshipwords.js',
-  'rotationdrag.js',
+  
   'padui.js',
   'livegrid.js',
   'homegrid.js',
@@ -343,7 +343,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'tyreui.js',
   'pushsaveui.js',
   'virtualrivalui.js',
-  'rotationui.js',
+  
   'championshipui.js',
   'audiostudio.js',
   'audioedit.js',

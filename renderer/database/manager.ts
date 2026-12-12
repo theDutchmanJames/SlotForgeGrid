@@ -294,7 +294,6 @@ async function mountManagerPage(box: any, e: SF.Entity) {
           .sort((a: SF.RaceSetup, b: SF.RaceSetup) => setupRank(a) - setupRank(b));
   const rsCtx = (i: SF.RaceSetup) => ({
     track: (state.refs.tracks || []).find((t: SF.Track) => t.id === i.track) || null,
-    rotation: ((state.refs.rotationsetups || []).find((r: SF.RotationSetup) => r.id === i.rotation) || {}).name || '',
     dist: (n: number) => Distance.text(n, dUnit())
   });
   const rsCard = (i: any) => {

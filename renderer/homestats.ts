@@ -374,7 +374,7 @@ const HomeStatsLib = (function (root: any) {
   }
 
   // ---- the rules of a race setup ----
-  // names: { typeLabel, rotation, penalty, damage, fuel, weather, safetyCar, pushSave, tyreWear, tyreWearHere } the words for the session type and for the rule sets the setup points at ('' = it points at none, or at one that is gone)
+  // names: { typeLabel, penalty, damage, fuel, weather, safetyCar, pushSave, tyreWear, tyreWearHere } the words for the session type and for the rule sets the setup points at ('' = it points at none, or at one that is gone)
   // -> [[label, text]]. Only what applies to the kind of session: a free practice has no weather, a Time Token Session no penalties.
   function rules(setup: Partial<SF.RaceSetup> | null | undefined, names?: Record<string, string | boolean | undefined>) {
     if (!setup) return [];
@@ -402,15 +402,14 @@ const HomeStatsLib = (function (root: any) {
     else if (heated) {
       const each =
         setup.heatBy === 'time' ? plural(mins, 'minute', 'minutes') : setup.heatBy === 'distance' ? dist() : plural(laps, 'lap', 'laps');
-      length = setup.rotation
-        ? `${n.rotation ? 'Rotation "' + n.rotation + '"' : 'A rotation setup'}, heats of ${each}`
-        : setup.heatPlan === 'perdriver'
+      // (phase 6) "Every lane once" of an older setup is raced as "Same for every driver" (heats.ts optionsOf)
+      const plan = (setup.heatPlan as string) === 'rotation' ? 'perdriver' : setup.heatPlan;
+      length =
+        plan === 'perdriver'
           ? `${plural(num(setup.heatsEach, 3), 'heat', 'heats')} for every driver, each ${each}`
-          : setup.heatPlan === 'roundrobin'
+          : plan === 'roundrobin'
             ? `Round robin, heats of ${each}`
-            : setup.heatPlan === 'rotation'
-              ? `Lane rotation, heats of ${each}`
-              : `${plural(num(setup.heats, 3), 'heat', 'heats')} of ${each}`;
+            : `${plural(num(setup.heats, 3), 'heat', 'heats')} of ${each}`;
     } else length = 'As long as you like';
     out.push(['Length', length]);
     if (heated && (setup.finals === 'a' || setup.finals === 'ab'))

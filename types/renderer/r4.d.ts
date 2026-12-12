@@ -653,35 +653,6 @@ declare namespace SF {
     heat: number;
   }
 }
-// Dragging in the Rotation Editor (rotationdrag.ts)
-declare namespace SF {
-  /** what a drag picks up: a participant (chip), a place with a participant, or a heat by its grip (rotationdrag.ts sourceOf) */
-  type RotDragFrom = { kind: 'chip'; p: number } | { kind: 'cell'; heat: number; lane: number } | { kind: 'heat'; heat: number };
-  /** where a drag can drop: a place, the row of participants, or a heat (rotationdrag.ts targetOf) */
-  type RotDragTo = { kind: 'cell'; heat: number; lane: number } | { kind: 'tray' } | { kind: 'heat'; heat: number };
-  /** what is picked up, with the element, the participant and what the ghost shows (rotationdrag.ts sourceOf) */
-  interface RotDragSource {
-    el: HTMLElement;
-    from: RotDragFrom;
-    p: number | null;
-    text: string;
-    color: string;
-  }
-  /** what is under the pointer, and its element (rotationdrag.ts targetOf) */
-  interface RotDragTarget {
-    to: RotDragTo;
-    el: HTMLElement;
-  }
-  /** the rotation being edited, as a drag reads it: the places of every heat (rotationdrag.ts plan; RotationRec: types/renderer/r7.d.ts) */
-  type RotDragRotation = RotationRec;
-  /** what the Rotation Editor gives a drag: the rotation, where the pointer is, what a drop does, and what happens after (rotationdrag.ts attach) */
-  interface RotDragOptions {
-    d: RotDragRotation | (() => RotDragRotation);
-    find?: (x: number, y: number) => Element | null;
-    drop?: (from: RotDragFrom, to: RotDragTo) => boolean;
-    end?: (changed: boolean) => void;
-  }
-}
 /// Race Control, the bar of the race window (racecontrol.ts)
 declare namespace SF {
   /** what the race knows that the bar says in words: the phase, the flag, the calls that wait (racecontrol.ts stateOf, race.ts) */

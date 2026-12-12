@@ -301,26 +301,23 @@ ok('penalty systems can be added and removed', db.list('penaltysystems').length 
   );
 }
 {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slt-')), 'db.json'),
-    w = new Database(f); // 1.6.0: rotation setups
-  const rot = w.add('rotationsetups', { name: 'Club night', participants: 8, lanes: 4, heats: [] }),
-    setup = w.add('racesetups', { name: 'Heats', sessionType: 'heats', rotation: rot.id }),
-    other = w.add('racesetups', { name: 'Other', rotation: 'x' });
-  ok(
-    'rotation setups can be added, and are kept in the file',
-    w.list('rotationsetups').length === 1 &&
-      new Database(f).list('rotationsetups')[0].name === 'Club night' &&
-      new Database(f).list('rotationsetups')[0].participants === 8
-  );
-  w.update('rotationsetups', rot.id, { name: 'Friday' });
-  ok('...and changed', new Database(f).list('rotationsetups')[0].name === 'Friday');
-  w.remove('rotationsetups', rot.id);
-  ok(
-    'deleting a rotation setup clears it from the race setups that use it (and leaves the others alone)',
-    w.list('rotationsetups').length === 0 &&
-      w.list('racesetups').find((r: SF.RaceSetup) => r.id === setup.id).rotation === '' &&
-      w.list('racesetups').find((r: SF.RaceSetup) => r.id === other.id).rotation === 'x'
-  );
+  // (phase 6) rotation setups are gone: a file that still holds them opens, and its race setups (with their old rotation link) are kept
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'slt-')), 'db.json');
+  const w0 = new Database(f);
+  w0.add('racesetups', { name: 'Heats', sessionType: 'heats', heatPlan: 'rotation', rotation: 'r1' });
+  const raw = JSON.parse(fs.readFileSync(f, 'utf8'));
+  raw.rotationsetups = [{ id: 'r1', name: 'Club night', participants: 8, lanes: 4, heats: [] }];
+  fs.writeFileSync(f, JSON.stringify(raw));
+  const w = new Database(f),
+    rs = w.list('racesetups')[0];
+  ok('a file with rotation setups still opens; its race setup is kept as it was', rs.name === 'Heats' && rs.rotation === 'r1' && rs.heatPlan === 'rotation');
+  let refused = false;
+  try {
+    w.list('rotationsetups' as SF.Entity);
+  } catch {
+    refused = true;
+  }
+  ok('...and rotation setups are no kind of item any more', refused);
 }
 // 1.30.0: the statistics of a slotcar: Laps Driven and Laps Since Last Interval are counted when a session is saved, and follow when laps are removed
 {

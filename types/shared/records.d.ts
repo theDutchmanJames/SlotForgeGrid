@@ -134,8 +134,6 @@ declare namespace SF {
     name?: string;
     /** Minutes of each round */
     shootRounds?: string;
-    /** Lanes */
-    shootLanes?: "keep" | "rotate";
     /** Break between rounds (seconds) */
     shootBreak?: Num;
     /** The start lights begin by themselves when the break is over */
@@ -146,10 +144,6 @@ declare namespace SF {
     track?: string;
     /** Time Token profile */
     tokenSystem?: string;
-    /** Which lane the car is on */
-    soloSwitch?: "button" | "auto";
-    /** Rotation setup */
-    rotation?: string;
     /** The heats are raced by */
     participants?: "drivers" | "teams";
     /** The cars */
@@ -157,7 +151,7 @@ declare namespace SF {
     /** Which driver of a team drives a heat */
     teamDriver?: "order" | "random" | "chosen";
     /** How the heats are planned */
-    heatPlan?: "manual" | "perdriver" | "roundrobin" | "rotation";
+    heatPlan?: "manual" | "perdriver" | "roundrobin";
     /** Number of heats */
     heats?: Num;
     /** Heats per driver */
@@ -748,12 +742,6 @@ declare namespace SF {
     name?: string;
   }
 
-  /** Rotation setup (rotationsetups) */
-  interface RotationSetup extends RecordBase {
-    /** Name */
-    name?: string;
-  }
-
   /** Championship (championships) */
   interface Championship extends RecordBase {
     /** Name */
@@ -804,7 +792,6 @@ declare namespace SF {
     audiosets: AudioSet;
     customwidgets: CustomWidget;
     imagesets: ImageSet;
-    rotationsetups: RotationSetup;
     championships: Championship;
     chartdesigns: ChartDesign;
     rowdesigns: RowDesign;
