@@ -4107,6 +4107,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           : {}),
         ...(eng.tyreNoteOf(eng.cars.indexOf(x.car)) ? { tyreNote: eng.tyreNoteOf(eng.cars.indexOf(x.car)) } : {}), // (what Balance of Power and the tyres did to the car, in words)
         ...(hasPits(x.car) ? pitFigures(x.car) : {}),
+        ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Digital: what the device saw)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }
           : eng.penMs(x.car)

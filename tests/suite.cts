@@ -348,5 +348,6 @@ module.exports = [
   ['pairing.test.js', 'node-test'],
   ['oxigenrace.test.js', 'node-test'],
   ['carcontrol.test.js', 'node-test'],
+  ['incidents.test.js', 'node-test'],
   ['devicecalls.test.js', 'node-test'],
 ];

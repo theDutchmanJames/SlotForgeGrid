@@ -404,6 +404,8 @@
     "tests/oxigenrace.test.ts",
     "tests/carcontrol.test.ts",
     "renderer/carcontrol.ts",
-    "tests/devicecalls.test.ts"
+    "tests/devicecalls.test.ts",
+    "renderer/incidents.ts",
+    "tests/incidents.test.ts"
   ]
 }

@@ -7,7 +7,24 @@ declare namespace SF {
   type SessionType = 'practice' | 'qualifying' | 'race' | 'timed' | 'heats' | 'endurance' | 'tokens' | 'solo';
 
   /** a row of the standings of a session: a driver (or a team) and their car */
+  /** (SlotForge Digital) what the timing device saw happen to a car in a race (renderer/incidents.ts); only the counts above 0 */
+  interface CarIncidents {
+    deslots?: number;
+    resets?: number;
+    linkLost?: number;
+    battery?: number;
+    missed?: number;
+    pitLane?: number;
+    trackCalls?: number;
+    /** how often car control slowed the car, and the lowest top speed (%) it got */
+    limited?: number;
+    lowest?: number;
+    /** records the device sent that were left out (glitches, duplicates) */
+    filtered?: number;
+  }
   interface Standing {
+    /** (SlotForge Digital) the device incidents of this car in this race */
+    incidents?: CarIncidents;
     /** the place (1 = first); a number, or the text of one in an older result */
     pos?: Num | null;
     driverId?: string;

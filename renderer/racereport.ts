@@ -750,6 +750,26 @@ const RaceReportLib = (function (root: any) {
 
   // ---- the other prints (2.4.0, SlotForgeRestyle.md "Race Report PDF"): the heat list, the standings, the racing rules, the QR code of Live Race ----
   // the same page: the style sheet of the race report, Colour or Monochrome, portrait or landscape, and the print's own rules (extra)
+  // (SlotForge Digital, plan §7) the "Controller incidents" page: per car what the timing device saw (deslots, resets, link drops, battery,
+  // missed laps, pit-lane visits, track calls, speed limits, filtered records). Only the kinds that happened are columns; '' when nothing did.
+  function incidentsPage(session: SF.Session, rows: SF.Standing[], o: { device?: string } = {}) {
+    const I: typeof IncidentsLib = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents;
+    const list = (rows || []).filter(x => x && !x.virtual && x.incidents);
+    if (!list.length) return '';
+    const cols = I.columns(list.map(x => x.incidents)),
+      num = (v: unknown) => (Number(v) > 0 ? String(v) : '·');
+    return `<section class="page2 rp-incidents"><span class="rp-k">${esc(o.device || 'Timing device')}</span><h1>Controller incidents</h1><p class="meta">${esc(session.setupName || 'Race')}: what the timing device saw happen to each car. Speed limits come from Car control (the lowest top speed in brackets).</p><table class="rp-tbl"><thead><tr><th>Pos</th><th>Driver</th>${cols.map(([, title]) => `<th class="r">${esc(title)}</th>`).join('')}</tr></thead><tbody>${list
+      .map(
+        x =>
+          `<tr><td>${esc(String(x.pos ?? ''))}</td><td>${esc(x.driverName || '')}</td>${cols
+            .map(
+              ([k]) =>
+                `<td class="r">${num(x.incidents![k])}${k === 'limited' && x.incidents!.lowest !== undefined ? ` (${x.incidents!.lowest} %)` : ''}</td>`
+            )
+            .join('')}</tr>`
+      )
+      .join('')}</tbody></table></section>`;
+  }
   function printDoc({
     title,
     mono,
@@ -799,6 +819,7 @@ const RaceReportLib = (function (root: any) {
     notes,
     lanesGrid,
     driverPage,
+    incidentsPage,
     css,
     defs,
     laneColor
