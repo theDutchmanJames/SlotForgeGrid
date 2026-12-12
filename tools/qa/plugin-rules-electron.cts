@@ -9,7 +9,7 @@ app.on('browser-window-created',(_: Electron.Event,win: Electron.BrowserWindow)=
  const shot=async (name: string)=>{await wait(250);fs.writeFileSync(path.join(out,name+'.png'),(await win.webContents.capturePage()).toPNG());};
  try{
   win.setMinimumSize(0,0);win.setContentSize(1440,1000);win.showInactive();await wait(500);
-  await run(`window.confirm=()=>true;window.qaAlerts=[];window.alert=s=>qaAlerts.push(s);window.qaErrors=[];addEventListener('error',e=>qaErrors.push(e.message));addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)));window.ck=(v,m)=>{if(!v)throw Error(m)};
+  await run(`window.confirm=()=>true;window.qaAlerts=[];window.alert=s=>qaAlerts.push(s);Dialog.alert=async s=>{qaAlerts.push(String(s));};Dialog.confirm=async()=>true;window.qaErrors=[];addEventListener('error',e=>qaErrors.push(e.message));addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)));window.ck=(v,m)=>{if(!v)throw Error(m)};
     window.qaPlugin=await api.pluginsOpen();await api.pluginsInstall();await api.pluginsStart(qaPlugin.manifest.id,qaPlugin.digest,true);
     window.qaTrack=await api.add('tracks',{name:'Club Raceway',lanes:2,minLap:0,length:15});
     window.qaSetup=await api.add('racesetups',{name:'Club Challenge',sessionType:'race',track:qaTrack.id,laps:20,firstLap:'count',lightsMin:0,lightsMax:0});
