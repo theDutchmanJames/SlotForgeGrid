@@ -570,7 +570,11 @@ module.exports = {
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
       { id: 'screens', title: 'Screen and sound', note: 'Timing Page layouts and the Audio Set' },
-      { id: 'trackmate', title: 'Car control', note: 'How the race systems slow the cars (oXigen), and the track power at the start' }
+      {
+        id: 'trackmate',
+        title: 'Car control',
+        note: 'How the race systems slow the cars (oXigen), the ghost car SlotForge drives, and the track power at the start'
+      }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
     // timing hardware and the SlotForge box). ask: what the section answers, shown while it is open; icon: the picture on its row; open: open when the form opens;
@@ -628,7 +632,7 @@ module.exports = {
       {
         id: 'advanced',
         title: 'Car control',
-        ask: 'Do damage, failures, an empty tank and Balance of Power slow the cars themselves?',
+        ask: 'Do damage, failures, an empty tank and Balance of Power slow the cars themselves? Is there a ghost car?',
         icon: 'sliders',
         optional: true,
         groups: ['trackmate']
@@ -1882,6 +1886,135 @@ module.exports = {
           ['off', 'Off']
         ],
         hint: 'Off: the power comes on when the lights go out.'
+      },
+      // (SlotForge Digital, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
+      {
+        key: 'ghost',
+        group: 'trackmate',
+        label: 'Ghost car',
+        ask: 'A car without a driver laps with the field',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'None'],
+          ['beat', 'Beat the Ghost'],
+          ['pacer', 'Pacer'],
+          ['smart', 'Smart ghost']
+        ],
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'] }],
+        hint: 'Beat the Ghost: every lap faster than the ghost beats it, and is counted. Pacer: the ghost laps at a set pace for the field to follow. Smart ghost: its pace follows the best lap of the drivers, a little each lap. The ghost is never classified and earns no points or records. Not in heats, endurance or Time Token sessions.'
+      },
+      {
+        key: 'ghostLap',
+        group: 'trackmate',
+        label: 'Ghost lap time (seconds)',
+        type: 'number',
+        min: 1,
+        max: 600,
+        step: 0.1,
+        default: 8,
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'] }],
+        hint: 'The pace of the ghost. A smart ghost starts at it, until a driver has a best lap.'
+      },
+      {
+        key: 'ghostPct',
+        group: 'trackmate',
+        label: 'Smart ghost: its lap as a share of the best lap (%)',
+        type: 'number',
+        min: 80,
+        max: 150,
+        step: 0.5,
+        default: 100,
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['smart'] }],
+        hint: '100: as fast as the best lap so far, so only a new best beats it. 102: 2 % slower. It changes by at most 5 % a lap.'
+      },
+      {
+        key: 'ghostCar',
+        group: 'trackmate',
+        label: 'What drives the ghost',
+        type: 'select',
+        default: 'device',
+        options: [
+          ['device', 'A real car on the timing hardware'],
+          ['virtual', 'Virtual (no car on the track)']
+        ],
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'] }],
+        hint: 'A real car: on oXigen the car of the controller below, at a speed SlotForge sets lap by lap; on Carrera the ghost car (address 7), or a car under host throttle. Without timing hardware the ghost is virtual: it laps on the race clock.'
+      },
+      {
+        key: 'ghostId',
+        group: 'trackmate',
+        label: 'oXigen: controller of the ghost car (1-39)',
+        type: 'number',
+        min: 1,
+        max: 39,
+        step: 1,
+        default: 8,
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
+        hint: 'Linked and switched on, with nobody holding it: the car drives itself at the minimum speed SlotForge sends. Its laps never count for a driver.'
+      },
+      {
+        key: 'ghostSafe',
+        group: 'trackmate',
+        label: 'oXigen: safe speed of the ghost (1-127)',
+        type: 'number',
+        min: 1,
+        max: 127,
+        step: 1,
+        default: 64,
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
+        hint: 'The ghost never drives faster than this: choose a speed it takes every corner at. It starts at 60 % of it and is corrected after each lap towards the ghost lap time. The dongle keeps the last speed it was sent, so this ceiling is the safety net.'
+      },
+      {
+        key: 'ghostCu',
+        group: 'trackmate',
+        label: 'Carrera: the ghost car',
+        type: 'select',
+        default: 'cu',
+        options: [
+          ['cu', 'The ghost car (address 7), its speed set on the Control Unit'],
+          ['throttle', 'A car under host throttle (firmware 3.38/3.39)']
+        ],
+        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
+        hint: 'Address 7 laps at the speed it was programmed to on the Control Unit: SlotForge times it and says when to program it faster or slower. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (untested on a real Control Unit: try it on a bench first).'
+      },
+      {
+        key: 'ghostSlot',
+        group: 'trackmate',
+        label: 'Carrera host throttle: address of the ghost (1-6)',
+        type: 'number',
+        min: 1,
+        max: 6,
+        step: 1,
+        default: 6,
+        showIf: [
+          {
+            sessionType: ['practice', 'qualifying', 'race', 'solo'],
+            ghost: ['beat', 'pacer', 'smart'],
+            ghostCar: ['device'],
+            ghostCu: ['throttle']
+          }
+        ],
+        hint: 'Unplug the controller of this address: while the ghost drives it is ignored. Without SlotForge the car stops within a second.'
+      },
+      {
+        key: 'ghostThrottle',
+        group: 'trackmate',
+        label: 'Carrera host throttle: safe throttle (1-15)',
+        type: 'number',
+        min: 1,
+        max: 15,
+        step: 1,
+        default: 8,
+        showIf: [
+          {
+            sessionType: ['practice', 'qualifying', 'race', 'solo'],
+            ghost: ['beat', 'pacer', 'smart'],
+            ghostCar: ['device'],
+            ghostCu: ['throttle']
+          }
+        ],
+        hint: 'The ghost never gets more throttle than this: choose one it takes every corner at.'
       },
       {
         key: 'trackCallSummary',

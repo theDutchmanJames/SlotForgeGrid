@@ -59,6 +59,8 @@ declare namespace SF {
     log(kind: string, i: number, data: Record<string, unknown>): void;
     actions: any; // any: the race screen's actions (start, pause, stop, yellow, red, ...), called by name
     now(): number;
+    /** (phase 7) the ghost car the device drives, when the race has one on this device */
+    ghost?: GhostHook | null;
   }
   /** a device bound to a race */
   interface DeviceBinding {

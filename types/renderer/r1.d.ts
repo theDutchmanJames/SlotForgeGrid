@@ -53,6 +53,8 @@ declare namespace SF {
   interface RaceScreenEngine extends Race {
     /** Virtual Rivals: the rivals' cars (virtualrival.ts attach) */
     rivals?: Car[];
+    /** (phase 7) the ghost car's format, pace and the laps the drivers beat it on (virtualrival.ts attach); null: no ghost */
+    ghostSummary?(): GhostSummary | null;
     /** Multi-Class: the standings per class (multiclass.ts attach) */
     classStandings?(): RaceClassStanding[];
     /** the standings as the screens show them (multiclass.ts, virtualrival.ts) */

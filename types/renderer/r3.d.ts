@@ -216,7 +216,48 @@ declare namespace SF {
     /** 'competitor' or 'comparison' */
     mode: string;
     canFinish: boolean;
+    /** (phase 7) the ghost car: its settings, when this rival is the ghost and not a replay (virtualrival.ts ghostOptions) */
+    ghost?: GhostSettings;
   };
+  /** (phase 7) the ghost car of a race (impact study §13; virtualrival.ts ghostOptions, from the Ghost car settings of the race setup) */
+  interface GhostSettings {
+    /** 'beat' Beat the Ghost, 'pacer' the ghost laps at a set pace for the field, 'smart' its pace follows the drivers' best lap */
+    format: 'beat' | 'pacer' | 'smart';
+    /** the target lap (ms): the ghost's pace (beat, pacer), and its first pace before a driver has a best lap (smart) */
+    lapMs: number;
+    /** smart: the ghost's lap as a percentage of the best lap of the drivers (100 = the same, 102 = 2 % slower) */
+    pct: number;
+    /** what drives it: 'virtual' (no car: laps on the race clock), 'oxigen' (a controller's car at a minimum speed SlotForge sets),
+     * 'cu' (the Carrera ghost car, address 7, at the speed set on the Control Unit) or 'throttle' (a Carrera driver address under host throttle, C) */
+    drive: 'virtual' | 'oxigen' | 'cu' | 'throttle';
+    /** oXigen: the controller ID of the ghost; Carrera throttle: the driver address (1-6) */
+    id: number;
+    /** the safe ceiling: oXigen minimum speed (1-127), Carrera throttle (1-15). The ghost never goes faster */
+    safe: number;
+  }
+  /** (phase 7) the ghost of a race as its results keep it (virtualrival.ts ghostSummary; a session's ghost) */
+  interface GhostSummary {
+    format: GhostSettings['format'];
+    drive: GhostSettings['drive'];
+    lapMs: number;
+    pct: number;
+    laps: number;
+    best: number | null;
+    beaten: { driverId: string; driverName: string; laps: number; driven: number }[];
+  }
+  /** (phase 7) what a device binding is given to drive the ghost (race.ts; oxigenlink.ts, carrerarace.ts) */
+  interface GhostHook {
+    /** how the ghost is driven (GhostSettings drive, never 'virtual' here) */
+    drive: 'oxigen' | 'cu' | 'throttle';
+    /** its device address: an oXigen controller ID, the Carrera ghost car 7, or a Carrera driver address 1-6 */
+    address: number;
+    /** it crossed the line (host time; the lap time the device measured): its lap, and the target it is driven to */
+    lap(at: number, measuredMs?: number): { lapMs: number; targetMs: number } | null;
+    /** the speed it should drive at now (oXigen minimum speed 0-127, Carrera throttle 0-15); 0: it stands */
+    speed(): number;
+    /** it left the slot (true) or is back on the track */
+    deslot(off: boolean): void;
+  }
   /** a virtual rival of a race (virtualrival.ts entries): its driver and its Rival Setup; grid: it has a lane of the grid (bindGrid) */
   interface VirtualRivalEntry {
     driverId: string;
@@ -249,6 +290,8 @@ declare namespace SF {
     done: boolean;
     dq: boolean;
     retired: boolean;
+    /** (phase 7) this rival is the ghost car */
+    ghost?: boolean;
   }
 
   /** a car in the standings with the virtual rivals (virtualrival.ts classify): a car of the race, or a rival */

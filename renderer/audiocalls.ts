@@ -258,7 +258,8 @@ const AudioCallsLib = (function (root: any) {
       true
     ],
     // speedlimit/speedfree: the car-control limits (carcontrol.ts; oxigenlink.ts logs 'carcontrol-limit' { pct, why }). No source yet: lanelock/laneunlock: the oXigen lane-change lock
-    // ('oxigen-lanelock' { locked }); ghost*: the ghost car of the ghost formats (address 7 on Carrera); paired: the pairing screen ('oxigen-paired').
+    // ('oxigen-lanelock' { locked }); paired: the pairing screen ('oxigen-paired'). ghost*: the ghost car of the ghost formats (virtualrival.ts logs
+    // 'ghost-out' at the start, 'ghost-in' when the race is over and 'ghost-beaten' when a driver's run of laps faster than the ghost begins).
     [
       'speedlimit',
       CTRL,
@@ -768,6 +769,16 @@ const AudioCallsLib = (function (root: any) {
           case 'cu-pace-car':
             if (live) emit(x.out ? 'paceout' : 'pacein', {});
             return;
+          // (phase 7) the ghost car (virtualrival.ts)
+          case 'ghost-out':
+            if (live) emit('ghostout', {});
+            return;
+          case 'ghost-in':
+            emit('ghostin', {}); // (the race is over: said in the review too)
+            return;
+          case 'ghost-beaten':
+            if (c && live) emit('ghostbeaten', v());
+            return;
           case 'cu-false-start':
             if (!['review', 'finished'].includes(ctx.phase)) emit('falsestart', c ? v() : {});
             return;
@@ -798,7 +809,10 @@ const AudioCallsLib = (function (root: any) {
       for (; cursor < e.events.length; cursor++) {
         const x = e.events[cursor],
           c = e.cars[x.car];
-        if (typeof x.type === 'string' && (x.type.startsWith('oxigen-') || x.type.startsWith('cu-') || x.type === 'carcontrol-limit')) {
+        if (
+          typeof x.type === 'string' &&
+          (x.type.startsWith('oxigen-') || x.type.startsWith('cu-') || x.type.startsWith('ghost-') || x.type === 'carcontrol-limit')
+        ) {
           device(x, c);
           continue;
         }

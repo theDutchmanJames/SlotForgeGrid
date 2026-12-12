@@ -15,6 +15,11 @@
 //   key (T1) under a yellow flag, a red flag, a pause or the power off, with "stop the cars" on the screen for a red flag or a pause
 // - finished: the "finished" light of the position tower (J word 7) for every car that has finished, once (coalesced per car)
 // - suspect laps, a full ring of 8, a repeat or a crossing out of order: logged and said, never silent. A lost link while racing → ctx.timingFault
+// - (phase 7) the ghost car (ctx.ghost, impact study §13): the ghost car 7 laps at the speed programmed on the CU, its laps go to the race's ghost.
+//   Or the smart ghost on a driver address (1-6) under host throttle (C, firmware 3.38/3.39 only): a C frame every 250 ms while the race counts
+//   down, runs or is paused, the throttle the race asks for (held at 0 when it must stand: the lights, a pause, a red flag, a deslot). The CU
+//   gives the address back to its controller 750 ms after the last frame, so a silent SlotForge stops the ghost; leaving the race hands it back
+//   at once. The controller of that address is ignored while the frames come
 const CarreraRaceLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   /** what bind needs of the link (carreralink.ts; the tests give a stand-in) */
@@ -94,7 +99,12 @@ const CarreraRaceLib = (function (root: any) {
         return null;
       }
     };
+    // (phase 7) the ghost's address: 7, or the driver address of the smart ghost; it is never a car of the race
+    const ghost = ctx.ghost || null,
+      ghostAddress = ghost ? ghost.address : null,
+      hostThrottle = !!ghost && ghost.drive === 'throttle';
     const carOf = (address: number) => {
+      if (address === ghostAddress) return -1;
       const a = ctx.addressIndex(address);
       if (a >= 0) return a;
       if (address < 1 || address > 6) return -1;
@@ -164,6 +174,15 @@ const CarreraRaceLib = (function (root: any) {
     };
     function crossing(e: Extract<SF.CarreraEvent, { type: 'crossing' }>) {
       if (e.sector !== 1) return; // (Check Lanes: sector times are for a later phase; the lap is the finish line)
+      if (ghost && e.address === ghostAddress) {
+        const at = toHost(e),
+          fresh = carSeq.get(e.address) !== runSeq;
+        carSeq.set(e.address, runSeq);
+        const measured = e.lapMs !== null && !e.spansEpoch && !fresh && !e.suspect ? e.lapMs : undefined;
+        log('ghost', -1, { address: e.address, cuMs: e.cuMs, lapMs: measured ?? null });
+        if (ctx.phase() === 'running') ghost.lap(at, measured);
+        return;
+      }
       const i = e.car === 'driver' ? carOf(e.address) : ctx.addressIndex(e.address);
       if (i < 0) {
         if (e.car !== 'driver') log(e.car, -1, { address: e.address, cuMs: e.cuMs });
@@ -361,9 +380,49 @@ const CarreraRaceLib = (function (root: any) {
       powerOff = !on;
       sync();
     }
+    // ---- (phase 7) the smart ghost: host throttle on its driver address ----
+    let throttleSaid = false,
+      beatTimer: ReturnType<typeof setInterval> | null = null,
+      lastThrottle: number | null = null;
+    const frame = (value: number | null) => ({
+      cmd: 'throttle' as const,
+      slots: Array.from({ length: 6 }, (_, k) => (k + 1 === ghostAddress ? value : null))
+    });
+    // one C frame: the throttle the race asks for while it counts down, runs or is paused (0: held still), nothing otherwise (the CU gives
+    // the address back by itself). Firmware below 3.38 is said once, and nothing is sent
+    function heartbeat() {
+      if (stopped || !hostThrottle || !ghost || !link.connected || !link.versionInfo) return;
+      if (!link.versionInfo.throttle) {
+        if (!throttleSaid) {
+          throttleSaid = true;
+          log('ghost-no-throttle', -1, { version: link.versionInfo.version });
+          say(
+            `the smart ghost needs host throttle, which this Control Unit (firmware ${link.versionInfo.version}) does not have: 3.38 or 3.39 is needed. The ghost does not drive.`
+          );
+        }
+        return;
+      }
+      if (!['countdown', 'running', 'paused'].includes(ctx.phase())) {
+        lastThrottle = null;
+        return;
+      }
+      const v = Math.max(0, Math.min(15, Math.round(ghost.speed()) || 0));
+      if (v !== lastThrottle) log('ghost-throttle', -1, { address: ghostAddress, throttle: v });
+      lastThrottle = v;
+      void link.send(frame(v), 'C');
+    }
+    if (hostThrottle && typeof setInterval !== 'undefined') {
+      beatTimer = setInterval(heartbeat, 250);
+      const t = beatTimer as unknown as { unref?: () => void };
+      if (typeof t.unref === 'function') t.unref(); // (Node: a test that forgets off() still ends)
+    }
     function off() {
       if (stopped) return;
+      if (hostThrottle && link.connected && link.versionInfo && link.versionInfo.throttle && lastThrottle !== null)
+        void link.send({ cmd: 'throttle', slots: [null, null, null, null, null, null] }, 'C'); // (the address is its controller's again at once)
       stopped = true;
+      if (beatTimer) clearInterval(beatTimer);
+      beatTimer = null;
       offEvent();
       offStatus();
       lightsRun = null;
@@ -371,8 +430,13 @@ const CarreraRaceLib = (function (root: any) {
       paceOn = false;
     }
     const ready = () => link.connected && !!link.versionInfo;
+    // (phase 7) a car of the race paired with the ghost's address loses its laps to the ghost: said at once
+    if (ghostAddress !== null && ctx.addressIndex(ghostAddress) >= 0)
+      say(
+        `address ${ghostAddress} drives the ghost car in this race, but a car of the race is paired with it too: its laps go to the ghost.`
+      );
     sync();
-    return { off, sync, power, ready, startLights };
+    return { off, sync, power, ready, startLights, heartbeat };
   }
   const api = { bind, lightsOf, fuelWarning, NAME };
   root.CarreraRace = api;

@@ -569,8 +569,12 @@ const OxigenLinkLib = (function (root: any) {
     const counts: SF.OxigenRaceCounts = { held: 0, dropped: 0, added: 0, missed: 0 };
     const unpaired = new Set<number>(),
       lowBattery = new Set<number>();
+    // (phase 7) the ghost car: a controller whose car drives at the minimum speed the race sets (ctx.ghost); it is never a car of the race
+    const ghost = ctx.ghost && ctx.ghost.drive === 'oxigen' ? ctx.ghost : null;
+    let ghostSent: number | null = null;
     // (pairing.ts) a car that has an address of its own (it was paired) never takes the laps of the controller with its slot's default ID
     const indexOf = (id: number) => {
+      if (ghost && id === ghost.address) return -1;
       const i = ctx.addressIndex(id);
       if (i >= 0) return i;
       const j = ctx.slotIndex(id - 1),
@@ -663,6 +667,10 @@ const OxigenLinkLib = (function (root: any) {
       }
     }
     function lap(e: SF.OxigenEvent) {
+      if (ghost && e.id === ghost.address) {
+        if (ctx.phase() === 'running') ghost.lap(e.atMs, e.lapMs && e.lapMs > 0 ? e.lapMs : undefined);
+        return;
+      }
       const i = indexOf(e.id);
       if (i < 0) {
         if (!unpaired.has(e.id)) {
@@ -717,6 +725,9 @@ const OxigenLinkLib = (function (root: any) {
       } else if (e.type === 'reset' || e.type === 'link') {
         ctx.log('oxigen-' + e.type, i, { id: e.id });
         if (i >= 0 && RACING.includes(phase) && e.type === 'reset') say(`controller ${e.id} was reset; its next lap has no lap time.`);
+      } else if (ghost && e.id === ghost.address && (e.type === 'off-track' || e.type === 'on-track')) {
+        ghost.deslot(e.type === 'off-track'); // (it stands until it is back: ghostSpeed below)
+        ghostSpeed(RACING.includes(phase));
       } else if (e.type === 'off-track' || e.type === 'on-track') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
       } else if (e.type === 'battery-low') {
@@ -747,6 +758,7 @@ const OxigenLinkLib = (function (root: any) {
       const race = stateFor(phase, flag, power, raced);
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
       limitCars(RACING.includes(phase));
+      ghostSpeed(RACING.includes(phase));
       if (phase === 'running' && flag !== 'red' && power) release(true);
       else if (!RACING.includes(phase) && held.length) release(false); // (the race ended in the pause)
     }
@@ -762,6 +774,7 @@ const OxigenLinkLib = (function (root: any) {
       const paired = new Set<number>();
       if (cc && cc.on) for (let id = 1; id <= P.MAX_ID; id++) if (ctx.addressIndex(id) >= 0) paired.add(ctx.addressIndex(id));
       for (let id = 1; id <= P.MAX_ID; id++) {
+        if (ghost && id === ghost.address) continue; // (the ghost's speed is ghostSpeed's)
         const direct = cc && cc.on ? ctx.addressIndex(id) : -1,
           i = direct >= 0 ? direct : cc && cc.on && !paired.has(indexOf(id)) ? indexOf(id) : -1,
           lim = i >= 0 ? CC.limitOf(e.cars[i], cc!) : null,
@@ -774,6 +787,21 @@ const OxigenLinkLib = (function (root: any) {
         if (i >= 0 && lim)
           ctx.log('carcontrol-limit', i, { id, pct: lim.pct, why: lim.why.map(w => w.src), was: Math.round((was / 255) * 100) });
       }
+    }
+    // (phase 7) the ghost's minimum speed (it drives itself at it) and its top speed (0 when it must stand: never in the lights, a pause, a red flag
+    // or after a deslot), sent when they change. The dongle keeps the last one: the race never asks more than the ghost's safe speed
+    if (ghost && ctx.addressIndex(ghost.address) >= 0)
+      say(
+        `controller ${ghost.address} drives the ghost car in this race, but a car of the race is paired with it too: its laps go to the ghost.`
+      );
+    function ghostSpeed(racing: boolean) {
+      if (!ghost || !link.carCommand) return;
+      const v = racing ? Math.max(0, Math.min(127, Math.round(ghost.speed()) || 0)) : 0;
+      if (v === ghostSent) return;
+      if (!link.carCommand(ghost.address, 'minSpeed', P.minSpeedValue(v))) return;
+      link.carCommand(ghost.address, 'maxSpeed', v > 0 ? 255 : 0);
+      ctx.log('ghost-speed', -1, { id: ghost.address, speed: v });
+      ghostSent = v;
     }
     sync();
     return {
@@ -791,6 +819,8 @@ const OxigenLinkLib = (function (root: any) {
         offStatus();
         held.length = 0;
         limitCars(false); // (every car at full speed again)
+        if (ghost && ghostSent !== null && link.carCommand && link.carCommand(ghost.address, 'minSpeed', 0))
+          link.carCommand(ghost.address, 'maxSpeed', 255); // (the ghost stands; its controller drives its car again)
         link.setState({ race: opts().idle === 'free' ? 'free' : 'stop' }); // (no race: the cars stop, or drive freely if asked for)
       }
     };
