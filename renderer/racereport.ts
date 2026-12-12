@@ -13,17 +13,19 @@ const RaceReportLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
-    '#e5484d',
-    '#3b82f6',
-    '#f5c211',
-    '#3ecf8e',
-    '#a855f7',
-    '#f97316',
-    '#14b8a6',
-    '#ec4899'
-  ]); // (the colours of the app, HomeStats; 20 in SlotForge Digital)
+  const C = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
+  const PALETTE = C.extend(['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899']); // (the colours of the app, HomeStats; 20 in SlotForge Digital)
   const laneColor = (n: number) => PALETTE[(Math.max(1, Math.round(Number(n) || 1)) - 1) % PALETTE.length]; // n: lane 1, 2 ...
+  // (SlotForge Digital) the car of a row of the classification: its slot (Standing.lane, from 0), as the results screens name it (Cars: "Car 3",
+  // the roundel number 3). A Time Token session saves it from 1; a heat race and Solo save none. null: no car
+  function carSlot(session: SF.Session | null | undefined, x: SF.Standing | null | undefined) {
+    if (!x || x.virtual || x.lane === null || x.lane === undefined || (x.lane as unknown) === '') return null;
+    const v = Number(x.lane),
+      slot = session && session.sessionType === 'tokens' ? v - 1 : v;
+    return C.isSlot(slot) ? slot : null;
+  }
+  // the colour of a car (slot from 0), as Race over colours it
+  const carColor = (slot: number) => C.colourAt(PALETTE, slot);
   const t = (ms: number | null | undefined) => (Number.isFinite(ms) && ms! > 0 ? E.fmtTime(ms!) : '–');
   const s3 = (ms: number | null | undefined) => (Number.isFinite(ms) ? (ms! / 1000).toFixed(3) : '–');
   const ico = (name: string, size = 12) => (IC && IC.svg ? IC.svg(name, { size, stroke: 1.8 }) : '');
@@ -185,9 +187,12 @@ const RaceReportLib = (function (root: any) {
     return { K, pos, gap, n: F.per.length, led: pos.map(a => a.filter((v: number) => v === 1).length) };
   }
   const DASH = ['', '5 2.5', '1.6 2.2', '7 2.5 1.6 2.5', '3 3', '9 3', '1.6 4', '5 2 5 6'];
-  const driverColor = (x: SF.Standing, i: number) => (Math.round(Number(x.lane)) > 0 ? laneColor(x.lane!) : PALETTE[i % PALETTE.length]);
+  const driverColor = (session: SF.Session, x: SF.Standing, i: number) => {
+    const slot = carSlot(session, x);
+    return slot === null ? PALETTE[i % PALETTE.length] : carColor(slot);
+  };
   // page one: a line for every driver, the place after every lap (first on top), the name at the end
-  function storyChart(S: SF.ReportStory, F: ReturnType<typeof facts>, mono: boolean) {
+  function storyChart(session: SF.Session, S: SF.ReportStory, F: ReturnType<typeof facts>, mono: boolean) {
     const W = 760,
       rowH = Math.max(13, Math.min(22, 150 / S.n)),
       T = 8,
@@ -210,7 +215,7 @@ const RaceReportLib = (function (root: any) {
       .map((a: number[], i: number) => {
         const pts = a.map((r: number, k: number) => (r ? `${x(k).toFixed(1)},${y(r).toFixed(1)}` : '')).filter(Boolean);
         if (!pts.length) return '';
-        const c = mono ? '#15181d' : driverColor(F.per[i].x, i),
+        const c = mono ? '#15181d' : driverColor(session, F.per[i].x, i),
           last = a.length - 1;
         // (SlotForge Digital) a big field: the first five drawn bold, the others thin, so the fight at the front can be read
         return `<polyline class="st-line${S.n > 8 && i >= 5 ? ' st-thin' : ''}" points="${pts.join(' ')}" style="stroke:${c}${mono && DASH[i % DASH.length] ? ';stroke-dasharray:' + DASH[i % DASH.length] : ''}"/><circle cx="${x(last).toFixed(1)}" cy="${y(a[last]).toFixed(1)}" r="2.6" style="fill:${c}"/><line class="st-tie" x1="${(x(last) + 3).toFixed(1)}" y1="${y(a[last]).toFixed(1)}" x2="${W - R + 4}" y2="${y(i + 1).toFixed(1)}" style="stroke:${c}"/><text class="st-name" x="${W - R + 7}" y="${(y(i + 1) + 3).toFixed(1)}">${i + 1}. ${esc(F.per[i].x.driverName)}</text>`;
@@ -225,7 +230,7 @@ const RaceReportLib = (function (root: any) {
       .map((p, i: number) => ({ name: p.x.driverName, n: S.led[i] }))
       .filter(z => z.n)
       .sort((a, b) => b.n - a.n);
-    return `<section class="rp-section rp-story"><div class="dp-bh"><h2 class="rp-h">The race lap by lap</h2><span class="dp-legend">Led: ${leaders.map(z => `${esc(z.name)} ${z.n} ${z.n === 1 ? 'lap' : 'laps'}`).join(' · ')}</span></div>${storyChart(S, F, mono)}</section>`;
+    return `<section class="rp-section rp-story"><div class="dp-bh"><h2 class="rp-h">The race lap by lap</h2><span class="dp-legend">Led: ${leaders.map(z => `${esc(z.name)} ${z.n} ${z.n === 1 ? 'lap' : 'laps'}`).join(' · ')}</span></div>${storyChart(session, S, F, mono)}</section>`;
   }
   // a driver page: the place after every lap, and the gap to the leader (seconds), as two small charts
   function miniPlace(S: SF.ReportStory, i: number, mono: boolean) {
@@ -388,6 +393,11 @@ const RaceReportLib = (function (root: any) {
     lane
       ? `<span class="ln${big ? ' ln-big' : ''}${lane > PALETTE.length ? ' ln-ring' : ''}" style="--c:${laneColor(lane)}">${lane}</span>`
       : '';
+  // (SlotForge Digital) the roundel of a car (slot from 0) on paper: its number on its colour, named by its label ("Car 3") as on the results screens
+  const carDisc = (slot: number | null, big?: boolean) =>
+    slot === null || !C.isSlot(slot)
+      ? ''
+      : `<span class="ln${big ? ' ln-big' : ''}${C.repeats(slot) ? ' ln-ring' : ''}" style="--c:${carColor(slot)}" role="img" aria-label="${esc(C.label(slot))}" title="${esc(C.label(slot))}">${slot + 1}</span>`;
   function head({
     session,
     label: _label,
@@ -417,7 +427,7 @@ const RaceReportLib = (function (root: any) {
     const top = rows.slice(0, 3);
     if (!top.length) return '';
     const card = (x: SF.Standing, i: number) =>
-      `<div class="pd pd${i + 1}"><span class="pd-pl">${esc(x.pos ?? i + 1)}</span><div class="pd-w"><small>${i ? (i === 1 ? 'Second' : 'Third') : lapRace(session) ? 'Winner' : 'Fastest'}</small><b>${esc(x.driverName)}</b><span>${esc(x.carName || '')}</span></div><div class="pd-f"><b>${esc(x.laps ?? '–')}<small> laps</small></b><span>${i ? esc(gapText(session, rows, i)) || '&nbsp;' : 'Best ' + esc(t(x.best))}</span></div></div>`;
+      `<div class="pd pd${i + 1}"><span class="pd-pl">${esc(x.pos ?? i + 1)}</span><div class="pd-w"><small>${i ? (i === 1 ? 'Second' : 'Third') : lapRace(session) ? 'Winner' : 'Fastest'}</small><b>${esc(x.driverName)}</b><span>${carDisc(carSlot(session, x))}${carSlot(session, x) !== null && x.carName ? ' ' : ''}${esc(x.carName || '')}</span></div><div class="pd-f"><b>${esc(x.laps ?? '–')}<small> laps</small></b><span>${i ? esc(gapText(session, rows, i)) || '&nbsp;' : 'Best ' + esc(t(x.best))}</span></div></div>`;
     return `<section class="rp-podium">${[top[1], top[0], top[2]].map((x, k) => (x ? card(x, [1, 0, 2][k]) : '<div></div>')).join('')}</section>`;
   }
   function notes(F: ReturnType<typeof facts>, rows: any, session: SF.Session) {
@@ -534,7 +544,8 @@ const RaceReportLib = (function (root: any) {
       offs = list.filter(l => l.off),
       pits = list.filter(l => l.pit),
       bestLap = best3[0],
-      mainLane = lanes.length === 1 ? lanes[0].lane : Math.round(Number(x.lane)) || 0,
+      // the car of the row (its slot from 0); else the car of its laps when they were all on one (a lap saves its car from 1)
+      mainCar = carSlot(session, x) ?? (lanes.length === 1 && lanes[0].lane > 0 ? lanes[0].lane - 1 : null),
       S = F.story === undefined ? (F.story = story(session, F)) : F.story;
     const tile = (k: string, v: string, s: string, cls = '') =>
       `<div class="dt${cls}"><small>${esc(k)}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
@@ -584,7 +595,7 @@ const RaceReportLib = (function (root: any) {
     const place = x.pos ?? i + 1;
     return `<section class="rp-dpage">
       <header class="dp-head${place <= 3 ? ' dp-p' + place : ''}"><span class="dp-pos"><small>${place <= 3 ? ['Winner', 'Second', 'Third'][place - 1] : 'Place'}</small><b>${esc(place)}</b></span>
-        <div class="dp-who"><span class="rp-k">Driver report · ${i + 1} of ${count}</span><h1>${esc(x.driverName)}</h1><p class="rp-meta">${esc(x.carName || '')}${x.teamName ? ' · ' + esc(x.teamName) : ''}${mainLane ? ` · ${disc(mainLane)} lane ${mainLane}` : lanes.length > 1 ? ` · lanes ${lanes.map(l => disc(l.lane)).join(' ')}` : ''}</p></div>
+        <div class="dp-who"><span class="rp-k">Driver report · ${i + 1} of ${count}</span><h1>${esc(x.driverName)}</h1><p class="rp-meta">${esc(x.carName || '')}${x.teamName ? ' · ' + esc(x.teamName) : ''}${mainCar !== null ? ` · ${carDisc(mainCar)} ${esc(C.label(mainCar))}` : lanes.length > 1 ? ` · cars ${lanes.map(l => carDisc(l.lane - 1)).join(' ')}` : ''}</p></div>
         <div class="dp-race"><b>${esc(raceTitle)}</b><span>${esc(session.trackName || '')}</span></div></header>
       <div class="dp-tiles">${tiles}</div>
       <section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Every lap</h2><span class="dp-legend"><i class="lg-best"></i>best lap<i class="lg-med"></i>median<i class="lg-off"></i>off<i class="lg-pit"></i>pit stop<i class="lg-lane"></i>lane</span></div>${chart(list, { h: list.length > 150 ? 190 : 210 })}</section>
@@ -838,6 +849,9 @@ const RaceReportLib = (function (root: any) {
     podium,
     notes,
     lanesGrid,
+    carSlot,
+    carColor,
+    carDisc,
     driverPage,
     incidentsPage,
     sectorsPage,

@@ -25,7 +25,7 @@ function race() {
   });
   const total = (id: string) => laps.filter(l => l.driverId === id).reduce((a, l) => a + l.time, 0);
   const standings = names
-    .map((n, d) => ({ driverId: 'd' + d, driverName: n, carName: 'Car ' + n, lane: d + 1, laps: 30, total: total('d' + d), best: Math.min(...laps.filter(l => l.driverId === 'd' + d && !l.invalid && !l.pit).map(l => l.time)) }))
+    .map((n, d) => ({ driverId: 'd' + d, driverName: n, carName: 'Car ' + n, lane: d, laps: 30, total: total('d' + d), best: Math.min(...laps.filter(l => l.driverId === 'd' + d && !l.invalid && !l.pit).map(l => l.time)) }))
     .sort((a, b) => a.total - b.total)
     .map((x, i) => ({ ...x, pos: i + 1 }));
   return { session: { id: 's1', setupName: 'Club <night>', sessionType: 'race', trackName: 'Oval', date: '2026-11-19T19:00:00Z', endedBy: 'laps', standings }, laps };
@@ -70,6 +70,47 @@ test('page one: the race notes say the fastest lap with its lap and lane, the mo
   assert.ok(html.includes('<h2 class="rp-h">Laps per lane</h2>'), 'the laps per lane');
   assert.ok(html.includes('<h2 class="rp-h">The race lap by lap</h2>') && html.includes('aria-label="The place of every driver after every lap"'), 'the race lap by lap');
   assert.ok(html.includes('<tr style="--c:#e5484d">'), 'a row of the classification has the colour of its lane');
+});
+
+test('the classification shows the cars as the results screens do: the roundel number and label of the slot (Cars), not the slot itself', () => {
+  const { session, laps } = race(),
+    html = Report.sessionHtml({ session, laps, options: { laps: false } }),
+    cls = html.split('<section class="rp-class">')[1].split('</section>')[0];
+  // Anna races car slot 0: "Car 1", roundel 1, the first colour; Bjorn slot 1: "Car 2"; Chris slot 2: "Car 3"
+  assert.ok(cls.includes('<tr style="--c:#e5484d">') && cls.includes('<tr style="--c:#3b82f6">') && cls.includes('<tr style="--c:#f5c211">'), 'every row has the colour of its car, slot 0 too');
+  assert.ok(cls.includes('aria-label="Car 1" title="Car 1">1</span> ') && cls.includes('aria-label="Car 2" title="Car 2">2</span> ') && cls.includes('aria-label="Car 3" title="Car 3">3</span> '), 'every row has its car roundel');
+  assert.ok(!/>0<\/span>/.test(cls), 'no car is numbered 0 (the slot)');
+  const podium = html.split('class="rp-podium"')[1].split('</section>')[0];
+  assert.ok(podium.includes('title="Car 1">1</span> Car Anna'), 'the podium names the car with its roundel');
+  assert.ok(/Driver report · 1 of 3<\/span><h1>Anna<\/h1><p class="rp-meta">Car Anna · <span class="ln"[^>]*title="Car 1">1<\/span> Car 1<\/p>/.test(html), 'the page of a driver says the car, not a lane');
+  // car 21 on: the colour comes back with a ring, the number says which car it is
+  assert.equal(RR.carDisc(20), '<span class="ln ln-ring" style="--c:#e5484d" role="img" aria-label="Car 21" title="Car 21">21</span>');
+  assert.equal(RR.carDisc(null), '');
+});
+
+test('the car of a classification row: the slot from 0; a Time Token session saved it from 1; a heat race, Solo or a virtual rival none', () => {
+  assert.equal(RR.carSlot({ sessionType: 'race' }, { lane: 0 }), 0);
+  assert.equal(RR.carSlot({ sessionType: 'race' }, { lane: 7 }), 7);
+  assert.equal(RR.carSlot({ sessionType: 'tokens' }, { lane: 1 }), 0);
+  assert.equal(RR.carSlot({ sessionType: 'tokens' }, { lane: 0 }), null);
+  assert.equal(RR.carSlot({ sessionType: 'heats' }, { driverName: 'Anna' }), null);
+  assert.equal(RR.carSlot({ sessionType: 'race' }, { lane: null }), null);
+  assert.equal(RR.carSlot({ sessionType: 'race' }, { lane: 3, virtual: true }), null);
+  assert.equal(RR.carSlot({ sessionType: 'race' }, { lane: 39 }), null, 'past the last car');
+  assert.equal(RR.carColor(1), '#3b82f6');
+});
+
+test('a classification without cars (a heat race) has no roundels and no row colours', () => {
+  const { session, laps } = race(),
+    heats = { ...session, standings: session.standings.map(({ lane: _lane, ...x }) => x) },
+    cls = Report.sessionHtml({ session: heats, laps, options: { laps: false } }).split('<section class="rp-class">')[1].split('</section>')[0];
+  assert.ok(!cls.includes('<tr style=') && !cls.includes('class="ln'), 'no car to show');
+});
+
+test('the shared text names the driver of the fastest lap by the car it was on when the lap has no driver', () => {
+  const { session } = race(),
+    text = Report.sessionText({ session, laps: [{ sessionId: 's1', lapNumber: 1, lane: 2, time: 4000 }] });
+  assert.ok(text.includes('Fastest lap: Bjorn, 4.000'), 'lap on car 2 (saved from 1) is Bjorn\'s (slot 1)');
 });
 
 test('a page for every driver: one page at most, the tiles, every lap on the chart, per lane, through the race, the lap sheet', () => {

@@ -60,6 +60,8 @@ const ReportLib = (function (root: any) {
           return e(x.pos) + (!hasDriver && cup && ST.isWinner(session, x) ? ' ' + cup : '');
         case 'driver':
           return (
+            // (SlotForge Digital) the car's roundel, its number as the results screens show it (Cars); not in plain text
+            (!plain && RR && RR.carSlot(session, x) !== null ? RR.carDisc(RR.carSlot(session, x)) + ' ' : '') +
             (cup && ST.isWinner(session, x) ? cup + ' ' : '') +
             e(x.driverName) +
             (ST.outText(x) ? ` (${ST.outText(x)})` : '') +
@@ -115,7 +117,7 @@ const ReportLib = (function (root: any) {
             .standings! // (always there: see lapGroups)
             .map(
               (x: SF.Standing, i: number) =>
-                `<tr${RR && Math.round(Number(x.lane)) > 0 ? ` style="--c:${RR.laneColor(x.lane)}"` : ''}>${cols.map((c: { key: string }) => `<td>${cellOf(c.key, x, i)}</td>`).join('')}</tr>`
+                `<tr${RR && RR.carSlot(session, x) !== null ? ` style="--c:${RR.carColor(RR.carSlot(session, x))}"` : ''}>${cols.map((c: { key: string }) => `<td>${cellOf(c.key, x, i)}</td>`).join('')}</tr>`
             )
             .join('') +
           '</tbody></table>' +
@@ -465,7 +467,12 @@ const ReportLib = (function (root: any) {
       .filter((l: SF.LapFields) => !l.invalid && !l.tooSlow && Number(l.time) > 0)
       .reduce((b: SF.LapFields | null, l: SF.LapFields) => (!b || l.time < b.time ? l : b), null);
     const fastName = fastest
-      ? (rows.find((x: SF.Standing) => (x.driverId && x.driverId === fastest.driverId) || x.lane === fastest.lane) || {}).driverName
+      ? (
+          rows.find((x: SF.Standing) => !!x.driverId && x.driverId === fastest.driverId) ||
+          // (else the row of the car the lap was on: a lap saves its car from 1, a row its slot from 0)
+          rows.find((x: SF.Standing) => !!RR && RR.carSlot(s, x) !== null && RR.carSlot(s, x) === Number(fastest.lane) - 1) ||
+          {}
+        ).driverName
       : '';
     return [
       `🏁 ${s.setupName || 'Session'}${s.trackName ? ' · ' + s.trackName : ''}`,

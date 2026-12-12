@@ -354,3 +354,39 @@ test('the saved bests: the race report has a "Sector times" page, the session be
   assert.doesNotMatch(h, /Cy/, 'a car without sector times is not listed');
   assert.equal(RR.sectorsPage({ setupName: 'x' }, [{ pos: 1, driverName: 'A' }]), '');
 });
+
+test('the statistics: a race saved with sector times has Best sectors and Theoretical best lap columns; a race without has neither', () => {
+  const Sts = require('../renderer/stats.js');
+  const session = {
+    id: 's',
+    trackId: '',
+    standings: [
+      { driverId: 'a', sectors: St.saved({ n: 3, cur: [], last: null, best: [3000, 3500, 4000], theo: 10500, laps: 3 }) },
+      { driverId: 'b', sectors: { best: [3100, 3400, null], theoretical: null } },
+      { driverId: 'c' },
+      { driverId: 'd', sectors: { best: [null, null], theoretical: null } }
+    ]
+  };
+  const figs = Sts.forSession(session, [], [], []);
+  assert.equal(Sts.text('sectors', figs[0]), 'S1 3.000 · S2 3.500 · S3 4.000');
+  assert.equal(Sts.text('theoretical', figs[0]), '10.500');
+  assert.equal(Sts.valueOf('theoretical', figs[0]), 10500);
+  assert.equal(Sts.text('sectors', figs[1]), 'S1 3.100 · S2 3.400 · S3 –', 'a sector without a time is a dash');
+  assert.equal(Sts.valueOf('theoretical', figs[1]), undefined, 'no theoretical best while a sector has no time');
+  assert.equal(Sts.valueOf('sectors', figs[2]), undefined, 'a car without sector times shows nothing');
+  assert.equal(Sts.valueOf('sectors', figs[3]), undefined, 'nor one whose sectors have no time at all');
+  const keys = Sts.sessionColumns(session, figs).map((c: { key: string }) => c.key);
+  assert.ok(keys.includes('sectors') && keys.includes('theoretical'), 'the columns are in the table');
+  // a race without sector data: neither column
+  const plain = {
+      id: 'p',
+      trackId: '',
+      standings: [
+        { driverId: 'a', best: 5000 },
+        { driverId: 'b', sectors: { best: 'x' } }
+      ]
+    },
+    plainKeys = Sts.sessionColumns(plain, Sts.forSession(plain, [], [], [])).map((c: { key: string }) => c.key);
+  assert.ok(!plainKeys.includes('sectors') && !plainKeys.includes('theoretical'), 'no sector columns without sector data');
+  assert.ok(Sts.SESSION_COLUMNS.some((c: { key: string }) => c.key === 'sectors') && Sts.FIGURE_KEYS.includes('theoretical'));
+});
