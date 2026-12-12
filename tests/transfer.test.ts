@@ -177,4 +177,12 @@ const e = tmp(); T.apply(e, JSON.parse(JSON.stringify(b1))); const reread = new 
   ok('...a file of nothing but Timing results says why nothing comes in', (x => !x.ok && /not imported/.test(x.error))(T.check({ format: 'slotforge-timing-export', fileVersion: 1, items: { sessions: timing.items.sessions, laps: timing.items.laps } })));
   ok('...the file given is not changed', timing.items.sessions.length === 1 && timing.items.racesetups.length === 1);
   ok('a file of another program is still refused', !T.check({ format: 'something-else', fileVersion: 1, items: { drivers: [] } }).ok); }
+// (SlotForge Digital) a Timing track with only lane lengths comes in with their mean as its one length (as shared-library-results.ts meanLength)
+{ const lanesOnly = (tr: Record<string, unknown>) => { const g = tmp(); T.apply(g, { format: 'slotforge-timing-export', fileVersion: 1, items: { tracks: [{ id: 't1', name: 'Club', lanes: 4, laneModifier: 'measured', ...tr }] } }); return g.data.tracks[0]; };
+  const t1 = lanesOnly({ length: '', laneLengths: '15.4, 15.8, 16.2, 16.6' });
+  ok('a Timing track with lane lengths only: their mean is its length, and the lane lengths go', t1.length === 16 && t1.laneLengths === undefined && t1.laneModifier === undefined);
+  ok('...as a list too, without the lengths that are not numbers', lanesOnly({ length: 0, laneLengths: [14.1, 'x', 14.3, -2] }).length === 14.2);
+  ok('...semicolons and a third decimal', lanesOnly({ laneLengths: '10.001; 10.002' }).length === 10.0015);
+  ok('...a length of its own is kept', lanesOnly({ length: 20, laneLengths: '15, 16' }).length === 20);
+  ok('...no lane length that is a number: no length', (x => x.length === '' || x.length === undefined)(lanesOnly({ length: '', laneLengths: 'a, b' }))); }
 if (fails) { console.log(fails + ' TRANSFER TESTS FAILED'); process.exit(1); } console.log('transfer: all PASSED');

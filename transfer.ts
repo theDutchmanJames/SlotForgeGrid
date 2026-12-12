@@ -46,6 +46,17 @@ const ORDER = [
   'laps'
 ];
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
+// (SlotForge Digital) the one length of a Timing track from its lane lengths (a list, or text such as "15.4, 15.8"): the mean of those that are
+// numbers above 0, rounded as shared-library-results.ts meanLength rounds it; '' when there are none
+const meanOfLanes = (lengths: unknown) => {
+  const list = Array.isArray(lengths) ? lengths : typeof lengths === 'string' ? lengths.split(/[,;]/) : [];
+  const ok = list
+    .map(v => (typeof v === 'string' ? v.trim() : v))
+    .filter(v => v !== '' && v !== null)
+    .map(Number)
+    .filter(n => Number.isFinite(n) && n > 0);
+  return ok.length ? Math.round((ok.reduce((a, b) => a + b, 0) / ok.length) * 1e6) / 1e6 : '';
+};
 // the group of a form that an extra field is shown in: a group of that form in this version, otherwise '' (More)
 const groupOf = (e: string, g?: unknown) =>
   typeof g === 'string' && (schema[e].groups || []).some((x: { id: string }) => x.id === g) ? g : '';
@@ -496,7 +507,14 @@ function apply(
         }
         if (e === 'tracks' && Object.hasOwn(row, 'trackDesign')) row.trackDesign = TrackDesign.validateSaved(row.trackDesign);
         // (SlotForge Digital) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths
-        if (e === 'tracks') for (const k of ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths']) delete row[k];
+        // (a track with lane lengths only: their mean, the rule of shared-library-results.ts meanLength)
+        if (e === 'tracks') {
+          if (!(Number(row.length) > 0)) {
+            const mean = meanOfLanes(row.laneLengths);
+            if (mean) row.length = mean;
+          }
+          for (const k of ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths']) delete row[k];
+        }
         // ...and a race setup without distances per lane (every car drives the same distance)
         if (e === 'racesetups') for (const k of ['distanceMode', 'laneDistances']) delete row[k];
         const oldId = row.id;
