@@ -78,7 +78,7 @@ const Help = (() => {
           title: 'Multi-Class Systems',
           note: 'Entry classes and separate competitions',
           body: `<ul>
-          <li>The class of every entry is picked <b>in its lane on Home</b> and kept with the race setup; the system's driver list is the default.</li><li>Create a system in <b>Race Setup › Multi-Class Systems</b>. Add named, coloured classes. Select the system under <b>Race Setup › Race systems</b>.</li><li>In <b>Database → Slotcars → Basics → Race Class</b>, choose or create a label such as GT3 or Prototype, then save the car. Multi-Class setups list all Race Class labels; only classes with labelled slotcars can enter a new driver-assigned system. Select the competing classes and assign each participating driver to one class. Home offers only assigned drivers and matching slotcars; changing the driver clears an incompatible car. Every driver sharing a team/endurance car must be assigned to the same class. Missing assignments or mismatched cars block starting. Existing systems keep their legacy rules until you choose <b>Use driver assignments and matching cars</b> and save.</li><li>Assignments lock at event start, survive lane rotations and driver swaps, and are saved with results. Later database changes do not rewrite history.</li><li>Mixed heats share the track. Separate heats split the existing plan by class, retaining lane assignments; this can add heats and empty lanes. Separate class heats cannot use overall A/B finals.</li><li>One shared race clock and finish rule remain in force. Virtual rivals are comparisons, without official class positions or points.</li></ul>`
+          <li>The class of every entry is picked <b>in its lane on Home</b> and kept with the race setup; the system's driver list is the default.</li><li>Create a system in <b>Race Setup › Multi-Class Systems</b>. Add named, coloured classes. Select the system under <b>Race Setup › Race systems</b>.</li><li>In <b>Database → Slotcars → Basics → Race Class</b>, choose or create a label such as GT3 or Prototype, then save the car. Multi-Class setups list all Race Class labels; only classes with labelled slotcars can enter a new driver-assigned system. Select the competing classes and assign each participating driver to one class. Home offers only assigned drivers and matching slotcars; changing the driver clears an incompatible car. Every driver sharing a team/endurance car must be assigned to the same class. Missing assignments or mismatched cars block starting. Existing systems keep their legacy rules until you choose <b>Use driver assignments and matching cars</b> and save.</li><li>Assignments lock at event start, survive driver swaps, and are saved with results. Later database changes do not rewrite history.</li><li>Mixed heats share the track. Separate heats split the existing plan by class, keeping every car slot; this can add heats and empty car slots. Separate class heats cannot use overall A/B finals.</li><li>One shared race clock and finish rule remain in force. Virtual rivals are comparisons, without official class positions or points.</li></ul>`
         },
         {
           id: 'classlabels',
@@ -353,11 +353,11 @@ const Help = (() => {
           body: `
         <ul>
           <li><b>Race Setups</b> bring together a session's track, format, end rule, systems, screens and audio. The race systems in the side list hold reusable rules; choosing one does not change the others.</li>
-          <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and lanes.</li>
+          <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and the break between them.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
           <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit sensor and the Service Stop.</li>
           <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and holds the track power at the start.</li>
-          <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Rotation Setups and Championships; then More. A dot marks a system in use.</li>
+          <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Championships; then More. A dot marks a system in use.</li>
         </ul>`
         },
         {
@@ -384,7 +384,7 @@ const Help = (() => {
           <li><b>Race</b>: over after laps, a distance or a time (<i>The race is over after</i>). Laps or distance: the first to reach them wins; the race ends when the lead car finishes, or when every car has (see Distance races). A time: when it is up every car finishes on its next crossing of the line (that lap counts), and the most laps wins, then the lowest total time (or <i>Cars are compared by</i> Distance, see Time races by distance).</li>
           <li>The <b>Format Heats</b>: several heats, each over after laps, time or distance; the overall result adds the heats up (see Heat races, below).</li>
           <li><b>Teams swap drivers in the pits</b>: a long race for teams, where the drivers of a team swap at the wheel in the pits (see Endurance Race, below).</li>
-          <li><b>Time tokens</b>: not a race. You sell track time per lane (see Time Token Sessions below).</li>
+          <li><b>Time tokens</b>: not a race. You sell track time per car (see Time Token Sessions below).</li>
         </ul>`
         },
         {
@@ -418,33 +418,33 @@ const Help = (() => {
           note: 'How the heats are planned',
           body: `
         <ul>
-          <li>A <b>rotation setup</b> takes its lanes from a track and its participants from a race setup's entry list (or drivers you pick). <b>Lane fairness</b> shows who races a lane too often or never, with Even out the lanes.</li>
-          <li><b>How the heats are planned</b> has four choices: you choose the number of heats; <b>every driver races the same number of heats</b> (you say how many); <b>round robin</b>, where every driver meets every other driver (with <i>Give everyone the same number of heats</i> on, a few heats are added so nobody races less than the busiest driver); or <b>lane rotation</b>, where every driver races once in every lane. In every plan the lanes are shared as evenly as possible.</li>
-          <li>To make the plan yourself, choose a <b>Rotation setup</b> in the race setup. Then the settings that plan the heats are not used.</li>
+          <li>A digital car changes lanes, so a heat says <b>who races</b>, not in which lane. A heat holds as many cars as race at once on the track (<b>Cars that race at once</b>, Database › Tracks), at most what the timing hardware can race: Carrera 6, oXigen up to 39.</li>
+          <li><b>How the heats are planned</b> has three choices: you choose the number of heats; <b>every driver races the same number of heats</b> (you say how many); or <b>round robin</b>, where every driver meets every other driver (with <i>Give everyone the same number of heats</i> on, a few heats are added so nobody races less than the busiest driver). In every plan the cars (controllers) are shared as evenly as possible: in a heat each driver has a car slot, Car 1, Car 2 and so on, and takes its controller.</li>
+          <li>A race setup made with a lane rotation (a <b>Rotation setup</b>, or the plan <b>Every lane once</b>) still opens and runs: its heats are planned from its own heat settings (Every lane once as Same for every driver), and Home says so.</li>
           <li><b>Who races together</b> can use the latest qualifying on the track: the fastest drivers together (the best heat last), or every heat with fast and slow drivers mixed.</li>
         </ul>`
         },
         {
           id: 'solo',
           title: 'Solo',
-          note: 'Just you and one car, on any lane',
+          note: 'Just you and one car: practice on your own',
           body: `
         <ul>
-          <li>Choose <b>Solo</b> as the kind of session in a race setup. On Home pick the driver, the car and the lane it <b>starts on</b>, then <b>Start solo</b>. Every lane counts laps, and it runs until you stop it, like a Free practice.</li>
-          <li>Move the car to another lane and press <b>Switch lane</b>: the Track Call button, <b>Tab</b>, or the button on the race page. With <b>Which lane the car is on</b> set to <b>By itself</b>, Timing follows the lane whose sensor sees the car. A lap never runs across a switch: the first crossing on the new lane starts a new lap.</li>
-          <li>In the Layout Editor, set a widget's lane to <b>Followed</b>: in a Solo session it shows the lane the car is on (its best lap is the best on that lane); in other races it keeps its own lane.</li>
-          <li>The results show your laps <b>by lane and car</b>, with the best and the average. To change car, stop (the session is saved) and start Solo again with the other car.</li>
+          <li>Choose <b>Solo</b> as the kind of session in a race setup. On Home pick the driver and the car, then <b>Start solo</b>. The car is Car 1 (its controller comes from the pairing), it counts laps, and it runs until you stop it, like a Free practice.</li>
+          <li>A digital car changes lanes by itself, so there is no lane to choose or switch: every lap is the car's lap.</li>
+          <li>In the Layout Editor, set a widget to <b>Followed</b>: in a Solo session it shows the Solo car; in other races it keeps its own car.</li>
+          <li>The results show your laps <b>by car</b>, with the best and the average. To change car, stop (the session is saved) and start Solo again with the other car.</li>
         </ul>`
         },
         {
           id: 'swapseats',
           title: 'Swap Seats',
-          note: 'The cars stay on their lane, the drivers move',
+          note: 'Every car keeps its slot, the drivers move',
           body: `
         <ul>
-          <li>In a heat race, set <b>The cars</b> (Race Setup, Heats) to <b>Swap Seats</b>. Every lane then has its own car for the whole race, and the drivers move from lane to lane, so they drive every car. The car is no excuse.</li>
-          <li>On Home, <b>Lane cars</b> asks for the car of every lane; the participants have no car of their own. Every participant shows how many heats they race and how many of the cars that is. With <b>Every lane once</b> every driver drives every car once.</li>
-          <li>Between the heats the line-up shows the car of every lane and who gets in. The saved race keeps the car of every lane with each heat, and the results show <b>Lane cars</b>: the laps, the best lap and who drove it, for every car. Each lap is saved with the car that drove it, so the car records stay right.</li>
+          <li>In a heat race, set <b>The cars</b> (Race Setup, Heats) to <b>Swap Seats</b>. Every car slot (Car 1, Car 2 … and its controller) then has its own car for the whole race, and the drivers move from car to car over the heats, so they drive every car. The car is no excuse.</li>
+          <li>On Home you choose the car of every car slot; the participants have no car of their own. Every participant shows how many heats they race and how many of the cars that is. With as many heats per driver as there are cars in a heat (<b>Same for every driver</b>), every driver drives every car once.</li>
+          <li>Between the heats the line-up shows the car of every slot and who gets in. The saved race keeps the car of every slot with each heat, and the results show the cars: the laps, the best lap and who drove it, for every car. Each lap is saved with the car that drove it, so the car records stay right.</li>
           <li>Swap Seats does not go with a Multi-Class System or with virtual rivals. Teams work: one driver of the team in each heat.</li>
         </ul>`
         },
@@ -454,20 +454,9 @@ const Help = (() => {
           note: 'See, change and time the heats',
           body: `
         <ul>
-          <li>On the Home tab a <b>Heat plan</b> shows the heats by lane, how often every driver races and in which lane; <b>Shuffle again</b> makes another plan, and the plan you see is the plan that is raced. To change the plan yourself, click a place and then another place: the two swap (a place with a dash is empty, so a driver can move there). A driver can not race twice in a heat. <b>Reset my changes</b> brings back the plan that was made; changing the number of participants or the heat settings makes a new plan.</li>
-          <li>On the Race tab the <b>Heat list</b> shows every heat with its drivers by lane, the heat that is racing or next, and for a finished heat its winner and the points, laps or times. The <b>Heat List</b> widget shows it on the Live Race page, and the <b>Next Heat</b> widget shows only the drivers of the heat that comes next, with their lanes (before the start, while a heat is racing and between two heats, with the countdown of the break; "Race finished" after the last). <b>Print the heat list</b> (also on Home) makes a PDF sheet. The audio call <b>line-up</b> reads the drivers of the next heat.</li>
+          <li>On the Home tab a <b>Heat plan</b> shows the heats by car, how often every driver races and with which car; <b>Shuffle again</b> makes another plan, and the plan you see is the plan that is raced. To change the plan yourself, click a place and then another place: the two swap (a place with a dash is empty, so a driver can move there). A driver can not race twice in a heat. <b>Reset my changes</b> brings back the plan that was made; changing the number of participants or the heat settings makes a new plan.</li>
+          <li>On the Race tab the <b>Heat list</b> shows every heat with its drivers by car ("Car 1: Alex"), the heat that is racing or next, and for a finished heat its winner and the points, laps or times. The <b>Heat List</b> widget shows it on the Live Race page, and the <b>Next Heat</b> widget shows only the drivers of the heat that comes next, with their cars (before the start, while a heat is racing and between two heats, with the countdown of the break; "Race finished" after the last). <b>Print the heat list</b> (also on Home) makes a PDF sheet. The audio call <b>line-up</b> reads the drivers of the next heat.</li>
           <li><b>Break between heats</b>: with a number of seconds, the race counts down after each heat (the Race Info widget and the Live Race page show "next heat in 1:30"). <b>The start lights begin by themselves when the break is over</b>, off or on: off waits for Start; Start (Space) always starts the next heat at once, and Stop ends the race.</li>
-        </ul>`
-        },
-        {
-          id: 'rotation',
-          title: 'Rotation setups',
-          note: 'Make your own heat schedule',
-          body: `
-        <ul>
-          <li>Under <b>Race Setup</b>, on the <b>Rotation Setups</b> tab, you make a heat schedule by hand: set the <b>Size</b> (up to 64 <b>participants</b>: <b>Add a participant</b> adds one, and the <b>×</b> in the list of names takes one out) and the <b>lanes</b>, then <b>drag</b> a participant onto a place (heat and lane), or click a participant and then a place. Drag a place onto another, or click two places, to swap them; drag a place back onto the participants to empty it, and a heat by its grip to move it. Each participant has a colour. Pick one to give it a name.</li>
-          <li><b>Groups</b> put some participants in a heat at once. <b>Lock</b> keeps a heat where it is when you shuffle; the <b>⋯</b> button of a heat copies, empties or deletes it. The <b>Tools</b> menu has <b>Shuffle the heat order</b>, <b>Shuffle the lanes</b> and <b>Even out the lanes</b>, and <b>Start from a plan</b> (four plans) fills the heats for you. A warning can come with a button, such as one that adds a heat for participants who race none. Undo and Redo (Ctrl+Z, Ctrl+Y) take a change back.</li>
-          <li>Choose the rotation in a race setup (<b>Rotation setup</b>, in Ends and winner). On the Home tab the participants are the rows (drivers, or teams when you set <b>The participants are</b> to Teams). Tick <b>Not here today</b> for anybody who does not come: the others stay in their places and an empty heat is left out. The track needs as many lanes as the rotation uses. <b>Pick the drivers by name</b> uses the rotation's names. Finals work as in every heat race.</li>
         </ul>`
         },
         {
@@ -478,7 +467,7 @@ const Help = (() => {
         <ul>
           <li>On the <b>Teams</b> page of the Database you make a team: a name, a picture and its drivers, in the order they take their turn. A driver can be in more than one team. A driver who is deleted leaves his teams.</li>
           <li>On the <b>Home tab</b> a session with teams (an Endurance Race, or heats whose participants are teams) has a <b>Team</b> on every lane; the driver is then one of the team. A session without teams has no Team choice. The <b>Team Name</b> and <b>Team Picture</b> widgets show the team of the lane (or one team you choose), {team} works in custom texts and audio calls, and the results get a Team column.</li>
-          <li>The participants of a heat race can be <b>teams</b>: choose Teams in the race setup (<b>The heats are raced by</b>) or in the rotation setup (<b>The participants are</b>, which wins). On Home you choose a team and a car for each. In every heat one driver of the team drives: <b>in turn</b>, <b>by lot</b>, or the one you choose before the heat.</li>
+          <li>The participants of a heat race can be <b>teams</b>: choose Teams in the race setup (<b>The heats are raced by</b>). On Home you choose a team and a car for each. In every heat one driver of the team drives: <b>in turn</b>, <b>by lot</b>, or the one you choose before the heat.</li>
           <li>A driver who is in two teams drives for one of them in a heat. The result has a row per team with the drivers who drove for it; every lap still counts for the driver who drove it.</li>
         </ul>`
         },
@@ -565,9 +554,9 @@ const Help = (() => {
           note: 'A final A and a final B after the heats',
           body: `
         <ul>
-          <li><b>Finals after the heats</b>: none, a final A, or a final B and a final A. The best drivers of the heat result race the final A, with as many drivers as the track has lanes. The final B is the next group (when at least two drivers are left) and races first. A final has its own length in laps or minutes (0 is as long as a heat).</li>
+          <li><b>Finals after the heats</b>: none, a final A, or a final B and a final A. The best drivers of the heat result race the final A, with as many drivers as race at once (the cars in a heat). The final B is the next group (when at least two drivers are left) and races first. A final has its own length in laps or minutes (0 is as long as a heat).</li>
           <li><b>What the finals decide</b>: the final places (the heat result only decides who races in which final), or the result of the final is <b>added to the heat result</b>. It is not averaged or dropped. Either way the A final drivers stay above the B final drivers.</li>
-          <li><b>Before a final</b> the race screen asks the drivers to choose their lanes, the best-placed driver first. The last driver gets the last free lane. <b>Pick the rest at random</b> and <b>Clear choices</b> help. The final does not start, also not by itself after a break, before every lane is chosen.</li>
+          <li>In a final the drivers take the cars in the order of the heat result: the best-placed driver Car 1, the next one Car 2, and so on. There are no lanes to choose on a digital track.</li>
           <li>The audio sets have two more calls, <b>next final</b> and <b>final finished</b>, and a <b>{final}</b> word.</li>
         </ul>`
         },
@@ -814,15 +803,15 @@ const Help = (() => {
         {
           id: 'tokens',
           title: 'Time Token Sessions',
-          note: 'Selling track time per lane',
+          note: 'Selling track time per car',
           body: `
         <ul>
           <li><b>Profiles</b>: Race Setup › Time Tokens lists the <b>Club default</b> and your profiles (buttons, warning, colours); a Time Token Session chooses one.</li>
-          <li>Choose the kind <b>Time tokens</b> in a race setup. It has no start lights, laps, fuel or penalties. On Home the button says <b>Open the session</b>. Drivers and cars are optional: a lane without a driver is a Guest.</li>
-          <li>Every lane starts switched off. Press a time button on a lane (the buttons are set under Race Setup, Time Tokens) and the lane is on while the <b>Token Clock</b> counts down. The minus buttons take time off again.</li>
-          <li><b>Race Setup &gt; Time Tokens</b> saves as you change it. Add or remove minute boxes, set the warning and colours, or return to the standard settings. Warning off means no early colour change; when time is up, all timing widgets of that lane use the time's-up colour.</li>
+          <li>Choose the kind <b>Time tokens</b> in a race setup. It has no start lights, laps, fuel or penalties. On Home the button says <b>Open the session</b>. Drivers and cars are optional: a car without a driver is a Guest.</li>
+          <li>Every car starts switched off. Press a time button on a car (the buttons are set under Race Setup, Time Tokens) and the car is on while its <b>Token Clock</b> counts down. The minus buttons take time off again.</li>
+          <li><b>Race Setup &gt; Time Tokens</b> saves as you change it. Add or remove minute boxes, set the warning and colours, or return to the standard settings. Warning off means no early colour change; when time is up, all timing widgets of that car use the time's-up colour.</li>
           <li>A lap driven after the time was up is kept but never counts for a record.</li>
-          <li><b>Undo</b>, <b>End time now</b> and <b>Clear</b> correct a lane. Choose another driver in a lane's list when the next person takes over.</li>
+          <li><b>Undo</b>, <b>End time now</b> and <b>Clear</b> correct a car. Choose another driver in a car's list when the next person takes over.</li>
           <li>The <b>Tokens</b> tile on the Live Race tab adds time from a phone or tablet, behind the password.</li>
           <li>Stopping the session opens a review. <b>Finalize</b> saves every stint, <b>Delete all data</b> throws them away.</li>
         </ul>`

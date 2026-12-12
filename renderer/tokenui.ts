@@ -37,7 +37,7 @@ const TokenSettings = (() => {
         s.decrements.length ? count(s.decrements.length, 'take-off') : 'No take-off buttons',
         s.warnSeconds ? `Warning · ${s.warnSeconds} s` : 'Warning off'
       ],
-      say: `Sell track time per lane with ${count(s.increments.length, 'add-time')}${s.decrements.length ? ' and ' + count(s.decrements.length, 'take-off') : ' and no take-off buttons'}. ${s.warnSeconds ? `The Token Clock warns during the last ${s.warnSeconds} seconds.` : 'There is no early warning.'} When time is up, the lane’s timing widgets turn the time’s-up colour.`,
+      say: `Sell track time per car with ${count(s.increments.length, 'add-time')}${s.decrements.length ? ' and ' + count(s.decrements.length, 'take-off') : ' and no take-off buttons'}. ${s.warnSeconds ? `The Token Clock warns during the last ${s.warnSeconds} seconds.` : 'There is no early warning.'} When time is up, the car’s timing widgets turn the time’s-up colour.`,
       rail: {
         add: entry(range(s.increments), !same(s.increments, d.increments)),
         take: entry(range(s.decrements), !same(s.decrements, d.decrements)),
@@ -95,18 +95,18 @@ async function renderTokenSettings(box: HTMLElement & { tokenPage?: unknown }) {
       .map((n: number) => `<span class="tk-sample">${esc(kind === 'add' ? Tokens.incLabel(n) : Tokens.decLabel(n))}</span>`)
       .join('') || '<span class="muted">No minus buttons</span>';
   const amountBody = (kind: string) =>
-    `<div class="tk-section"><div class="tk-question"><span id="tk-${kind}-label">How many minutes can you ${kind === 'add' ? 'add' : 'take off'}?</span><small class="muted">${kind === 'take' ? 'Optional · ' : ''}Up to 8 buttons</small></div><div class="tk-minutes" id="tk-${kind}-editor" role="group" aria-labelledby="tk-${kind}-label">${editor(kind)}</div><input id="${kind === 'add' ? 'tk-inc' : 'tk-dec'}" value="${page.s[keyOf(kind)].join(', ')}" type="hidden"><p class="muted hint">${kind === 'add' ? 'One box makes one button. Decimals such as 7.5 minutes work too.' : 'Remove all the boxes if you do not need take-off buttons.'}</p><p class="error" id="tk-${kind}-error" role="alert" hidden></p><div><p class="tk-caption">On the race screen</p><div class="tk-samples${kind === 'take' ? ' tk-minus' : ''}" id="${kind === 'add' ? 'tk-preview' : 'tk-dpreview'}">${preview(kind, page.s)}</div></div>${kind === 'take' ? `<div class="tk-info">${I('info')}<span>Taking time off reduces the time bought too. Undo gives it back. Only a lane with time running can have time taken off.</span></div>` : ''}</div>`;
+    `<div class="tk-section"><div class="tk-question"><span id="tk-${kind}-label">How many minutes can you ${kind === 'add' ? 'add' : 'take off'}?</span><small class="muted">${kind === 'take' ? 'Optional · ' : ''}Up to 8 buttons</small></div><div class="tk-minutes" id="tk-${kind}-editor" role="group" aria-labelledby="tk-${kind}-label">${editor(kind)}</div><input id="${kind === 'add' ? 'tk-inc' : 'tk-dec'}" value="${page.s[keyOf(kind)].join(', ')}" type="hidden"><p class="muted hint">${kind === 'add' ? 'One box makes one button. Decimals such as 7.5 minutes work too.' : 'Remove all the boxes if you do not need take-off buttons.'}</p><p class="error" id="tk-${kind}-error" role="alert" hidden></p><div><p class="tk-caption">On the race screen</p><div class="tk-samples${kind === 'take' ? ' tk-minus' : ''}" id="${kind === 'add' ? 'tk-preview' : 'tk-dpreview'}">${preview(kind, page.s)}</div></div>${kind === 'take' ? `<div class="tk-info">${I('info')}<span>Taking time off reduces the time bought too. Undo gives it back. Only a car with time running can have time taken off.</span></div>` : ''}</div>`;
   const clock = (id: string, title: string, digits: string, note: string) =>
     `<div class="tk-clock" id="tk-clock-${id}"><span class="tk-clock-title" id="tk-clock-${id}-title">${title}</span><strong id="tk-clock-${id}-digits">${digits}</strong><small id="tk-clock-${id}-note">${note}</small></div>`;
   const sections = [
-    { id: 'add', title: 'Time to add', ask: 'The time you sell to a lane', icon: 'plus', body: amountBody('add') },
+    { id: 'add', title: 'Time to add', ask: 'The time you sell to a car', icon: 'plus', body: amountBody('add') },
     { id: 'take', title: 'Time to take off', ask: 'For a mistake or a refund', icon: 'undo', body: amountBody('take') },
     {
       id: 'warning',
       title: 'Warning and colours',
       ask: 'See when time is running out',
       icon: 'clock',
-      body: `<div class="tk-section"><div class="tk-warning-row"><button class="fu-sw" id="tk-warning-on" type="button" role="switch" aria-checked="${!!page.s.warnSeconds}"><span class="fu-tg" aria-hidden="true"></span><span class="fu-swt"><b>Warn before time is up</b></span></button><label class="inunit"><input id="tk-warn" type="number" min="0" max="3600" step="any" value="${page.s.warnSeconds}" aria-label="Seconds before the end"><span>seconds before the end</span></label></div><div class="tk-colours"><label class="tk-colour"><input type="color" id="tk-warncolor" value="${page.s.warnColor}" aria-label="Warning colour"><span>Warning colour<small>Token Clock only</small></span></label><label class="tk-colour"><input type="color" id="tk-outcolor" value="${page.s.outColor}" aria-label="Time's-up colour"><span>Time's-up colour<small>All timing widgets of the lane</small></span></label></div><div><p class="tk-caption">How a lane looks</p><div class="tk-clocks" id="tk-chips" aria-label="Token Clock colour previews">${clock('running', 'Running', '12:34', 'Usual widget colour')}${clock('warning', 'Almost up', '00:45', 'Last 60 seconds')}${clock('out', "Time's up", '00:00', 'Time has run out')}</div></div></div>`
+      body: `<div class="tk-section"><div class="tk-warning-row"><button class="fu-sw" id="tk-warning-on" type="button" role="switch" aria-checked="${!!page.s.warnSeconds}"><span class="fu-tg" aria-hidden="true"></span><span class="fu-swt"><b>Warn before time is up</b></span></button><label class="inunit"><input id="tk-warn" type="number" min="0" max="3600" step="any" value="${page.s.warnSeconds}" aria-label="Seconds before the end"><span>seconds before the end</span></label></div><div class="tk-colours"><label class="tk-colour"><input type="color" id="tk-warncolor" value="${page.s.warnColor}" aria-label="Warning colour"><span>Warning colour<small>Token Clock only</small></span></label><label class="tk-colour"><input type="color" id="tk-outcolor" value="${page.s.outColor}" aria-label="Time's-up colour"><span>Time's-up colour<small>All timing widgets of the car</small></span></label></div><div><p class="tk-caption">How a car looks</p><div class="tk-clocks" id="tk-chips" aria-label="Token Clock colour previews">${clock('running', 'Running', '12:34', 'Usual widget colour')}${clock('warning', 'Almost up', '00:45', 'Last 60 seconds')}${clock('out', "Time's up", '00:00', 'Time has run out')}</div></div></div>`
     }
   ];
   box.innerHTML = RailForm.shell({
@@ -124,7 +124,7 @@ async function renderTokenSettings(box: HTMLElement & { tokenPage?: unknown }) {
     navLabel: 'The sections of Time Tokens',
     icon: I,
     usedHtml:
-      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Choose <b>Time Token Session</b> in a race setup. Open the session, then add time to each lane. These buttons also appear on the Tokens page on a phone or tablet.</span></div>',
+      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Choose <b>Time Token Session</b> in a race setup. Open the session, then add time to each car. These buttons also appear on the Tokens page on a phone or tablet.</span></div>',
     sections: sections.map(s => ({ ...s, domId: 'tk-section-' + s.id, open: true })),
     foot: `<span class="muted rsdef">Applies to all Time Token Sessions.</span><span id="tk-msg" role="status"></span><button class="btn" type="button" id="tk-retry" hidden>Retry saving</button><button class="btn" type="button" id="tk-reset">${I('undo')} Back to the standard settings</button>`
   });
@@ -336,16 +336,16 @@ const TokenPanel = (() => {
       lastSub: Record<number, number> = {},
       dec = o.decrements || [];
     box.hidden = false;
-    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a lane to switch it on. The lane turns red when its time is up.</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
+    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a car to switch it on. The car turns red when its time is up.</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
         <button class="btn" data-tk="pause">Pause all</button></div>
-      <div class="wrap"><table class="fields tktable"><thead><tr><th>Lane</th><th>Driver</th><th>Time left</th><th>${dec.length ? 'Add or take off time' : 'Add time'}</th><th></th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields tktable"><thead><tr><th>Car</th><th>Driver</th><th>Time left</th><th>${dec.length ? 'Add or take off time' : 'Add time'}</th><th></th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}"${o.color ? ` style="--c:${esc(o.color(l))}"` : ''}>
-        <td><span class="tklane">Lane</span><strong>${l + 1}</strong></td>
-        <td><select data-tk="who" aria-label="Driver on lane ${l + 1}"><option value="">Guest</option>${o.drivers.map((d: SF.Driver) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></td>
+        <td><span class="tklane">Car</span><strong>${l + 1}</strong></td>
+        <td><select data-tk="who" aria-label="Driver of car ${l + 1}"><option value="">Guest</option>${o.drivers.map((d: SF.Driver) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></td>
         <td class="tkcell"><span class="tkclock" data-tk="clock">00:00</span> <span class="tkstate" data-tk="state">No time</span></td>
-        <td><div class="tkbtns">${o.increments.map((m: number) => `<button class="btn" data-tk="add" data-min="${m}">${esc(Tokens.incLabel(m))}</button>`).join('')}</div>${dec.length ? `<div class="tkbtns tkminus">${dec.map((m: number) => `<button class="btn" data-tk="sub" data-min="${m}" aria-label="Take ${m} minutes off lane ${l + 1}">${esc(Tokens.decLabel(m))}</button>`).join('')}</div>` : ''}</td>
-        <td><div class="tkbtns"><button class="btn" data-tk="undo" title="Take back the last time added (or End time now)">Undo</button><button class="btn danger" data-tk="end" title="The time is up right now">End time now</button><button class="btn" data-tk="clear" title="Switch the lane off (neutral) for the next driver">Clear</button></div></td></tr>`
+        <td><div class="tkbtns">${o.increments.map((m: number) => `<button class="btn" data-tk="add" data-min="${m}">${esc(Tokens.incLabel(m))}</button>`).join('')}</div>${dec.length ? `<div class="tkbtns tkminus">${dec.map((m: number) => `<button class="btn" data-tk="sub" data-min="${m}" aria-label="Take ${m} minutes off car ${l + 1}">${esc(Tokens.decLabel(m))}</button>`).join('')}</div>` : ''}</td>
+        <td><div class="tkbtns"><button class="btn" data-tk="undo" title="Take back the last time added (or End time now)">Undo</button><button class="btn danger" data-tk="end" title="The time is up right now">End time now</button><button class="btn" data-tk="clear" title="Switch the car off (neutral) for the next driver">Clear</button></div></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`);
@@ -433,7 +433,7 @@ const TokenPanel = (() => {
           ]
             .filter(x => x[0])
             .map(x => x[0] + ' ' + x[1])
-            .join(' · ') || 'No lane has time'
+            .join(' · ') || 'No car has time'
         );
       const p = box.querySelector('[data-tk="pause"]');
       if (p) {
