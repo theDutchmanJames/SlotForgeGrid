@@ -1109,7 +1109,7 @@ async function renderRace() {
   const layout =
     find(layouts, setup.layout) ||
     (tokenSession
-      ? Widgets.tokenLayout()
+      ? Widgets.tokenLayout(lanes)
       : Widgets.defaultLayout(lanes, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''));
 
   const brk = heats ? Heats.breakOf(setup) : { seconds: 0, auto: false }; // the break between two heats

@@ -357,4 +357,5 @@ module.exports = [
   ['ghostview.test.js', 'node-test'],
   ['devicecalls.test.js', 'node-test'],
   ['pluginapi2.test.js', 'node-test'],
+  ['carslots.test.js', 'node-test'],
 ];

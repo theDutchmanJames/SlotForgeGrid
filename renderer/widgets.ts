@@ -3006,34 +3006,61 @@ const WidgetsLib = (function (root: any) {
     return digital8Layout();
   }
 
-  // The built-in layout for a Time Token Session: a header, then one row per lane (up to eight): lane, driver, Token Clock, last lap, best lap; and the controls.
-  function tokenLayout() {
-    const L: SF.WidgetLayout = {
-      id: 'default-tokens',
-      name: 'Default token layout',
-      ratioW: 16,
-      ratioH: 9,
-      widgets: [],
-      guides: { v: [], h: [] },
-      laneColors: []
-    };
-    const add = (type: string, x: number, y: number, w: number, h: number, lane?: number, opt?: SF.WidgetOptions) => {
-      const g = newWidget(type, lane, x, y);
-      g.w = w;
-      g.h = h;
-      if (opt) g.opt = opt;
-      L.widgets.push(g);
-    };
+  // The built-in layout for a Time Token Session: a header, then one row per car (cars: the cars of the session, eight when not given):
+  // car, driver, Token Clock, last lap, best lap; and the controls. Up to eight cars the rows are as tall as those of "Digital 8"; more cars
+  // make a tower as "Digital 20" does (9-20 cars), or two towers side by side as "Digital 39" does (21-39 cars: cars 1-20 and 21-39), with
+  // a header row with the names of the columns. The rows stay in the order of the cars: a token session is not a race of places.
+  function tokenLayout(cars?: number) {
+    const n = Math.max(1, Math.min(LANES, Math.floor(Number(cars)) || BUILT_IN_LANES));
+    const [L, add] = blank('default-tokens', 'Default token layout');
     add('info', 10, 10, 330, 60);
     add('flag', 350, 10, 200, 60);
-    for (let lane = 0; lane < BUILT_IN_LANES; lane++) {
-      const y = 80 + lane * 52,
-        h = 46;
-      add('textlane', 10, y, 110, h, lane, { text: 'Car {lane}' });
-      add('name', 125, y, 250, h, lane);
-      add('tokenclock', 380, y, 200, h, lane);
-      add('lastlap', 585, y, 190, h, lane);
-      add('bestlap', 780, y, 210, h, lane);
+    if (n <= BUILT_IN_LANES) {
+      for (let lane = 0; lane < n; lane++) {
+        const y = 80 + lane * 52,
+          h = 46;
+        add('textlane', 10, y, 110, h, lane, { text: 'Car {lane}' });
+        add('name', 125, y, 250, h, lane);
+        add('tokenclock', 380, y, 200, h, lane);
+        add('lastlap', 585, y, 190, h, lane);
+        add('bestlap', 780, y, 210, h, lane);
+      }
+    } else {
+      const two = n > 20,
+        perTower = two ? 20 : n,
+        step = Math.min(47, Math.floor(390 / perTower)),
+        h = step - 2;
+      // [type, x, w, the name in the header row], from the left of a tower
+      const cols: [string, number, number, string][] = two
+        ? [
+            ['carid', 0, 25, ''],
+            ['name', 30, 135, 'Driver'],
+            ['tokenclock', 170, 125, 'Token Clock'],
+            ['lastlap', 300, 90, 'Last lap'],
+            ['bestlap', 395, 90, 'Best lap']
+          ]
+        : [
+            ['carid', 0, 35, ''],
+            ['name', 40, 300, 'Driver'],
+            ['tokenclock', 345, 220, 'Token Clock'],
+            ['lastlap', 570, 200, 'Last lap'],
+            ['bestlap', 775, 205, 'Best lap']
+          ];
+      for (let t = 0; t < (two ? 2 : 1); t++) {
+        const x0 = 10 + t * 495;
+        headerRow(
+          L,
+          add,
+          cols.filter(c => c[3]).map(([type, x, w, text]) => [type, x0 + x, w, text] as [string, number, number, string])
+        );
+        for (let k = 0; k < perTower; k++) {
+          const lane = t * 20 + k;
+          if (lane >= n) break;
+          const y = 104 + k * step;
+          cols.forEach(([type, x, w]) => add(type, x0 + x, y, w, h, lane));
+        }
+      }
+      untitled(L);
     }
     add('start', 10, 500, 150, 52);
     add('pause', 170, 500, 170, 52);
