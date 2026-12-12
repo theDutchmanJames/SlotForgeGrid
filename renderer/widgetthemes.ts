@@ -146,11 +146,7 @@ const WidgetThemesLib = (function (root: any) {
     const F = root.Frame;
     if (F && !F.modern?.(w, l) && Number(F.solidity?.(w, l)) < 0.5)
       Object.assign(out, { ink: t.parts.base.ink, muted: t.parts.base.muted });
-    // (the Lane Colour widget is its lane colour)
-    if (w.type === 'lanecolor' && lane !== null) {
-      const c = root.Frame?.laneColour?.(w, l) || '';
-      if (/^#[0-9a-f]{3,8}$/i.test(c)) Object.assign(out, { panel: c, panelHex: c });
-    }
+    // (SlotForge Digital: the Lane Colour widget is dropped; an older layout's one shows the car roundel on the theme's panel, as Car Identity does)
     return { ...out, panelHex: out.panelHex || (/^#/.test(out.panel || '') ? out.panel : undefined), page: t.page };
   }
   // the theme's own touches, each one a switch of the widget (on unless it is switched off): theme -> [key, label, the kinds it is for]

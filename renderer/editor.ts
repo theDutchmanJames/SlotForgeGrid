@@ -76,7 +76,11 @@ function fitPanels() {
     });
 }
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
-const knownWidgets = (list: unknown) => (Array.isArray(list) ? list : []).filter(w => w && Widgets.def(w.type)); // a widget type this version does not know (from a file of another version) is left out instead of breaking the editor
+// (SlotForge Digital) a dropped kind (the Lane Colour widget) opens as the kind that replaced it (Car Identity), in the same place
+const knownWidgets = (list: unknown) =>
+  (Array.isArray(list) ? list : [])
+    .filter(w => w && Widgets.def(w.type))
+    .map(w => (Widgets.def(w.type).replacedBy ? { ...w, type: Widgets.def(w.type).replacedBy } : w)); // a widget type this version does not know (from a file of another version) is left out instead of breaking the editor
 // (2.4.0 review) ...but it is kept aside and written back on save, so saving never deletes it
 const unknownWidgets = (list: unknown) => (Array.isArray(list) ? list : []).filter(w => w && !Widgets.def(w.type));
 const editorDirty = () => !!(state.editing && state.editing.dirty);
@@ -1428,33 +1432,18 @@ async function renderLayoutList(box: any) {
         )
       )
       .join('') +
-    card(
-      'builtin:default2',
-      'Default layout, two lanes',
-      'Used when a race setup has none, on a track of two lanes',
-      '16:9',
-      Widgets.laneLayout(2).widgets.length,
-      '<button class="btn" data-copylanes="2">Copy to edit</button>',
-      true
-    ) +
-    card(
-      'builtin:default4',
-      'Default layout, up to four cars',
-      'Used when a race setup has none, for three or four cars',
-      '16:9',
-      Widgets.laneLayout(4).widgets.length,
-      '<button class="btn" data-copylanes="4">Copy to edit</button>',
-      true
-    ) +
-    card(
-      'builtin:default',
-      'Default layout',
-      'Used when a race setup has none, on a track of five to eight lanes',
-      '16:9',
-      Widgets.defaultLayout().widgets.length,
-      '<button class="btn" id="copydef">Copy to edit</button>',
-      true
-    ) +
+    // (SlotForge Digital) the built-in layouts by the number of cars: Carrera 6+2, Digital 8, Digital 20, Digital 39
+    Widgets.BUILT_INS.map(x =>
+      card(
+        'builtin:' + x.id,
+        x.name,
+        x.note,
+        '16:9',
+        x.make().widgets.length,
+        `<button class="btn" data-copybuiltin="${esc(x.id)}"${x.id === 'digital8' ? ' id="copydef"' : ''}>Copy to edit</button>`,
+        true
+      )
+    ).join('') +
     card(
       'builtin:token',
       'Default token layout',
@@ -1485,9 +1474,7 @@ async function renderLayoutList(box: any) {
       .join('')}</svg>`;
   };
   if (typeof document !== 'undefined' && box.querySelector) {
-    sketch(box.querySelector('[data-sketch="builtin:default2"]'), Widgets.laneLayout(2));
-    sketch(box.querySelector('[data-sketch="builtin:default4"]'), Widgets.laneLayout(4));
-    sketch(box.querySelector('[data-sketch="builtin:default"]'), Widgets.defaultLayout());
+    Widgets.BUILT_INS.forEach(x => sketch(box.querySelector(`[data-sketch="builtin:${x.id}"]`), x.make()));
     sketch(box.querySelector('[data-sketch="builtin:token"]'), Widgets.tokenLayout());
     if (api.getRecord)
       layouts.forEach((l: SF.LayoutListItem) =>
@@ -1527,25 +1514,18 @@ async function renderLayoutList(box: any) {
         null
       );
     }
-    if (b.dataset.copylanes) {
-      const d = Widgets.laneLayout(b.dataset.copylanes === '2' ? 2 : 4);
+    if (b.dataset.copybuiltin || b.id === 'copydef') {
+      const x = Widgets.BUILT_INS.find(k => k.id === (b.dataset.copybuiltin || 'digital8')) || Widgets.BUILT_INS[1],
+        d = x.make();
       return open(
         {
-          name: b.dataset.copylanes === '2' ? 'My two-lane layout' : 'My four-lane layout',
+          name: x.id === 'digital8' ? 'My layout' : 'My ' + x.name,
           ratioW: d.ratioW,
           ratioH: d.ratioH,
           widgets: d.widgets,
           guides: { v: [], h: [] },
-          laneColors: [],
-          widgetTheme: d.widgetTheme
+          laneColors: []
         },
-        null
-      );
-    }
-    if (b.id === 'copydef') {
-      const d = Widgets.defaultLayout();
-      return open(
-        { name: 'My layout', ratioW: d.ratioW, ratioH: d.ratioH, widgets: d.widgets, guides: { v: [], h: [] }, laneColors: [] },
         null
       );
     }

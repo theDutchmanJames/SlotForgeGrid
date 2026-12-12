@@ -220,11 +220,11 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
 
 (async () => {
   await wait(50); run('state.autoFinalize = true'); // the race review is tested at the end
-  // ---------- (2026-12) a race setup without a layout on a two-lane track: the built-in two-lane layout of race cards ----------
+  // ---------- (SlotForge Digital, phase 4) a race setup without a layout: the built-in layout for its cars (two cars: Digital 8, a row per car) ----------
   await openRace({ name: 'Cards', sessionType: 'race', laps: 3, endRule: 'all', layout: '' }, store.tracks[0], rows(1, 2));
-  say('a two-lane track without a layout of its own: the Race Overview, a Driver Dashboard per lane and Head to Head', (() => {
+  say('a race of two cars without a layout of its own: Digital 8, a row for each car that starts with its roundel (Car Identity)', (() => {
     const t = run<LiveTestNode[]>('live.nodes').map(n => n.w.type);
-    return t.includes('aiorace') && t.filter(x => x === 'aiodriver').length === 2 && t.includes('aiohead');
+    return t.includes('carid') && t.includes('position') && !t.includes('aiodriver') && !t.includes('lanecolor');
   })());
   await run('live.actions.stop(true)');
   // (the races below run on the timing rows, the built-in layout of five to eight lanes, which these tests were written for)
@@ -1246,7 +1246,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     const stM = stParts();
     const stOk = host.innerHTML.includes('<div class="lv-titles"><strong class="lv-title">Leaderboard</strong><span class="lv-sr" id="lv-status" role="status">') && host.innerHTML.includes('id="lv-stline" aria-hidden="true"') && !!stM && ({ running: 'Racing', review: 'Race review', finished: 'Finished' } as Record<string, string>)[stM[1]] === stM[2] && stSr().textContent === 'Shared · Race on Living room · 9 laps · ' + stM[2];
     say('2.4.0 Live Pages: the bar of a page has the page over the race (the words of the status for a screen reader, a line with the phase as a pill for the eye: "Racing", "Race review" or "Finished")' + (stOk ? '' : ` [line: ${stLine() && stLine().innerHTML} | status: ${stSr() && stSr().textContent}]`), stOk);
-    run<LiveTestFn>('LiveView.go')('driver'); say('...on Driver stats every driver is a pill with the number of the lane in its lane colour (Alex lane 1 red, Sam lane 2 blue)', body().innerHTML.includes('<button class="btn" data-lane="0" aria-pressed="true" style="--c:#e5484d" aria-label="Alex, lane 1"><i>1</i>Alex</button>') && body().innerHTML.includes('style="--c:#3b82f6" aria-label="Sam, lane 2"><i>2</i>Sam</button>'));
+    run<LiveTestFn>('LiveView.go')('driver'); say('...on Driver stats every driver is a pill with the car roundel, the number in the car colour (Alex car 1 red, Sam car 2 blue)', /<button class="btn" data-lane="0" aria-pressed="true" style="--c:#e5484d" aria-label="Alex, car 1"><span class="car-roundel car-roundel-md" data-car="1" style="--car:#e5484d;[^"]*"[^>]*><\/span>Alex<\/button>/.test(body().innerHTML) && /style="--c:#3b82f6" aria-label="Sam, car 2"><span class="car-roundel car-roundel-md" data-car="2" style="--car:#3b82f6;/.test(body().innerHTML));
     run<LiveTestFn>('LiveView.go')('tiles');
     say('...and the Database and Racing rules tiles show the same pictures as the Database and Racing Rules tabs', ['database', 'rules'].every(id => tiles.includes(run(`Icons.PATHS.${id}`)) && run(`TAB_ICONS.${id}`) === id));
   }

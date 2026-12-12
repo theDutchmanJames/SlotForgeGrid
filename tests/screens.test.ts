@@ -1086,8 +1086,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await run('render()');
   const lst = E('setupbox').innerHTML;
   say(
-    'layouts list: built-in default with a copy button',
-    lst.includes('Default layout') && lst.includes('id="copydef"') && lst.includes('id="newl"')
+    'layouts list: the built-in layouts by the number of cars (Carrera 6+2, Digital 8, 20 and 39), the default with a copy button',
+    ['Carrera 6+2', 'Digital 8', 'Digital 20', 'Digital 39'].every(n => lst.includes(n)) && lst.includes('id="copydef"') && lst.includes('id="newl"')
   );
   say(
     'layouts list: the built-in token layout has its own copy button',

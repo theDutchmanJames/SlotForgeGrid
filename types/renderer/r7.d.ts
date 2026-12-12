@@ -433,6 +433,8 @@ declare namespace SF {
     memory?: LaneCardsMemory;
     openTyre?(lane: number | null): void;
     bind?: boolean;
+    /** (SlotForge Digital) the colour of a car, for its roundel (else the app's palette) */
+    color?(lane: number): string;
   }
   /** a pad of a lane card as the view gives it: the number, its text, and which buttons do not work now (lanecards.ts view) */
   interface LaneCardPad {

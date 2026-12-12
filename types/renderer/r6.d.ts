@@ -37,6 +37,8 @@ declare namespace SF {
     laneColorStyle?: string;
     laneTransparency?: number | '';
     laneBg?: string;
+    /** (SlotForge Digital) the car's colour for its roundel */
+    carColor?: string;
     /** a column's cell, read by the column's key (pos, name, laps, best, gap ...) */
     [cell: string]: string | number | undefined;
   }

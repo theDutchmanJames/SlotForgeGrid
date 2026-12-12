@@ -92,7 +92,8 @@ const HelpViewLib = (function (root: any) {
         'screen',
         'sectors',
         'director',
-        'lanecards'
+        'lanecards',
+        'cartable'
       ]
     ],
     [

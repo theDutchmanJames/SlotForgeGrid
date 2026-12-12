@@ -146,13 +146,16 @@ const RaceControlLib = (function (root: any) {
       )
       .join('');
   }
+  const C: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
   // the order of the race: rows = [{ pos, name, car, lane, color, laps, last, best, gap, chips: [{ text, kind }] }]; o.fastest: the best lap of all
+  // (SlotForge Digital, phase 4) the car is its roundel (number and colour). More than 8 cars: compact rows; more than 20: two columns (CSS)
   function towerHtml(rows: SF.RaceControlRow[] | null | undefined, o: { fastest?: number | null } = {}) {
     if (!rows || !rows.length) return '<p class="muted rc-empty">The order shows here once the race is on.</p>';
-    return `<div class="rc-tw" role="table" aria-label="The order of the race">${rows
+    const n = rows.length;
+    return `<div class="rc-tw" role="table" aria-label="The order of the race"${n > 8 ? ' data-many="1"' : ''}${n > 20 ? ' data-two="1"' : ''}>${rows
       .map(
         r =>
-          `<div class="rc-tr" role="row"${r.color ? ` style="--c:${esc(r.color)}"` : ''}><span class="rc-p p${esc(r.pos)}" role="cell">${esc(r.pos)}</span><span class="rc-strp" aria-hidden="true"></span><span class="rc-n" role="cell"><b>${esc(r.name)}</b><small>${Number.isInteger(r.lane) ? 'car ' + (r.lane + 1) : ''}${r.car ? ' · ' + esc(r.car) : ''}</small></span><span class="rc-chips" role="cell">${(r.chips || []).map(x => `<span class="rc-chip ${esc(x.kind || '')}">${esc(x.text)}</span>`).join('')}</span><span class="rc-v" role="cell">${esc(r.laps)}<small>laps</small></span><span class="rc-v" role="cell">${esc(s3(r.last))}<small>last</small></span><span class="rc-v${o.fastest && r.best === o.fastest ? ' fl' : ''}" role="cell">${esc(s3(r.best))}<small>best</small></span><span class="rc-g${r.pos === 1 ? ' lead' : ''}" role="cell">${esc(r.pos === 1 ? 'Leader' : r.gap || '–')}</span></div>`
+          `<div class="rc-tr" role="row"${r.color ? ` style="--c:${esc(r.color)}"` : ''}><span class="rc-p p${esc(r.pos)}" role="cell">${esc(r.pos)}</span>${Number.isInteger(r.lane) && C ? `<span class="rc-car" role="cell">${C.roundel(r.lane, r.color)}</span>` : '<span class="rc-strp" aria-hidden="true"></span>'}<span class="rc-n" role="cell"><b>${esc(r.name)}</b><small>${r.car ? esc(r.car) : ''}</small></span><span class="rc-chips" role="cell">${(r.chips || []).map(x => `<span class="rc-chip ${esc(x.kind || '')}">${esc(x.text)}</span>`).join('')}</span><span class="rc-v" role="cell">${esc(r.laps)}<small>laps</small></span><span class="rc-v" role="cell">${esc(s3(r.last))}<small>last</small></span><span class="rc-v${o.fastest && r.best === o.fastest ? ' fl' : ''}" role="cell">${esc(s3(r.best))}<small>best</small></span><span class="rc-g${r.pos === 1 ? ' lead' : ''}" role="cell">${esc(r.pos === 1 ? 'Leader' : r.gap || '–')}</span></div>`
       )
       .join('')}</div>`;
   }

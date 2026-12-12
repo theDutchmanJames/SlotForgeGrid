@@ -18,21 +18,21 @@ const RaceOverLib = (function (root: any) {
   const s3 = (ms: number): string => (Number.isFinite(ms) ? (ms / 1000).toFixed(3) : '–');
   const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : 0);
   const plural = (n: SF.Num, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
-  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
-    '#e5484d',
-    '#3b82f6',
-    '#f5c211',
-    '#3ecf8e',
-    '#a855f7',
-    '#f97316',
-    '#14b8a6',
-    '#ec4899'
-  ]);
+  const C = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
+  const PALETTE = C.extend(['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899']);
   const colorOf = (o: ROOptions | null | undefined, lane: number | null | undefined): string =>
     Number.isInteger(lane) && lane! >= 0 ? (o && o.laneColor ? o.laneColor(lane) : PALETTE[lane! % PALETTE.length]) : '';
-  // the picture of a lane: the driver's own avatar, else the helmet of the lane (renderer/avatars, lanes 1-8)
+  // the picture of a car: the driver's own avatar, else the helmet of the car (renderer/avatars: 8 helmets; car 9 on takes them again, its roundel
+  // next to it tells it apart)
   const pictureOf = (x: { avatar?: string } | null | undefined, lane: number | null | undefined): string =>
-    (x && x.avatar) || (Number.isInteger(lane) && lane! >= 0 && lane! < 8 ? `avatars/Lane${lane! + 1}.png` : '');
+    (x && x.avatar) || (C.isSlot(lane) ? `avatars/Lane${(lane % 8) + 1}.png` : '');
+  // (SlotForge Digital, phase 4) the car roundel: its number on its colour (a pattern from car 21)
+  const roundel = (o: ROOptions | null | undefined, lane: number | null | undefined, size?: string): string =>
+    C.isSlot(lane) ? C.roundel(lane, colorOf(o, lane), size ? { size } : {}) : '';
+  // the rows of the classification up to which it is one column; more: two columns side by side (impact study §11.8)
+  const ONE_COLUMN = 20;
+  const SHARE_ROWS = 10; // (the result card: the top 10, then "and N more")
+  const PF_ROWS = 12; // (the photo finish of a big field: the first 12 cars, the rest are in the classification)
 
   // ---- the figures (pure, tested) ----
   // rows: the standings of the session, each with lane (0-based or null) and avatar from race.js. recordBefore: the track record before this race (ms).
@@ -136,18 +136,24 @@ const RaceOverLib = (function (root: any) {
   const card = (title: string, note: string, body: string, cls?: string): string =>
     `<section class="ro-card${cls ? ' ' + cls : ''}"><div class="ro-ch"><h3>${esc(title)}</h3>${note ? `<small>${note}</small>` : ''}</div>${body}</section>`;
   // the classification as a timing tower: the place in gold, silver or bronze, the lane stripe and helmet, laps, time, the gap, the best lap (purple: the fastest of all)
+  // (SlotForge Digital, phase 4) the car is its roundel; more than 8 rows are compact; more than 20 stand in two columns (places 1-20, 21 on)
   function tower(rows: any[], o: ROOptions = {}): string {
     // any: rows of figures (their avatar and laps are read loosely)
-    const fast = o.fastest ? o.fastest.time : null;
+    const fast = o.fastest ? o.fastest.time : null,
+      many = rows.length > 8,
+      two = rows.length > ONE_COLUMN;
     const head = `<div class="ro-row hd" aria-hidden="true"><span>Pos</span><span></span><span></span><span>Driver</span><span class="r">Laps</span><span class="r">Time</span><span class="r">Gap</span><span class="r">Best</span></div>`;
-    return `<div class="ro-tower" role="table" aria-label="Classification">${head}${rows
-      .map(x => {
-        const c = colorOf(o, x.lane),
-          pic = pictureOf(x, x.lane),
-          car = o.compact ? x.car.replace(/\s+#\d+$/, '') : x.car + (Number.isInteger(x.lane) ? ` · lane ${x.lane + 1}` : '');
-        return `<div class="ro-row" role="row"${c ? ` style="--c:${esc(c)}"` : ''}><span class="ro-pos p${esc(x.pos)}" role="cell">${esc(x.pos)}</span><span class="ro-str" aria-hidden="true"></span>${pic ? `<img class="ro-av" src="${esc(pic)}" alt="">` : '<span></span>'}<span class="ro-nm" role="cell"><b>${esc(x.name)}</b><small>${esc(car)}${x.out ? ' · ' + esc(x.out) : ''}</small></span><span class="r" role="cell">${esc(x.laps ?? '–')}</span><span class="r" role="cell">${esc(t(x.total))}</span><span class="ro-gap${x.gap ? '' : ' lead'}" role="cell">${esc(x.gap || (x.pos === 1 ? 'Winner' : '–'))}</span><span class="ro-best${fast && x.best === fast ? ' fl' : ''}" role="cell">${esc(x.best ? s3(x.best) : '–')}</span></div>`;
-      })
-      .join('')}</div>`;
+    const one = (list: any[]) =>
+      // any: rows of figures
+      `<div class="ro-tower${many ? ' ro-many' : ''}" role="table" aria-label="Classification${two ? ', places ' + list[0].pos + ' to ' + list[list.length - 1].pos : ''}">${head}${list
+        .map(x => {
+          const c = colorOf(o, x.lane),
+            pic = pictureOf(x, x.lane),
+            car = o.compact ? x.car.replace(/\s+#\d+$/, '') : x.car;
+          return `<div class="ro-row" role="row"${c ? ` style="--c:${esc(c)}"` : ''}><span class="ro-pos p${esc(x.pos)}" role="cell">${esc(x.pos)}</span>${roundel(o, x.lane) ? `<span class="ro-car" role="cell">${roundel(o, x.lane)}</span>` : '<span class="ro-str" aria-hidden="true"></span>'}${pic ? `<img class="ro-av" src="${esc(pic)}" alt="">` : '<span></span>'}<span class="ro-nm" role="cell"><b>${esc(x.name)}</b><small>${esc(car)}${x.out ? (car ? ' · ' : '') + esc(x.out) : ''}</small></span><span class="r" role="cell">${esc(x.laps ?? '–')}</span><span class="r" role="cell">${esc(t(x.total))}</span><span class="ro-gap${x.gap ? '' : ' lead'}" role="cell">${esc(x.gap || (x.pos === 1 ? 'Winner' : '–'))}</span><span class="ro-best${fast && x.best === fast ? ' fl' : ''}" role="cell">${esc(x.best ? s3(x.best) : '–')}</span></div>`;
+        })
+        .join('')}</div>`;
+    return two ? `<div class="ro-towers">${one(rows.slice(0, ONE_COLUMN))}${one(rows.slice(ONE_COLUMN))}</div>` : one(rows);
   }
   // the race story: the place of every driver after every lap, in lane colours, and the moments under it
   function storyCard(f: ReturnType<typeof figures>, o: ROOptions = {}): string {
@@ -198,14 +204,14 @@ const RaceOverLib = (function (root: any) {
     );
   }
   // what the winner did, in one line: car, lane, laps and time, the margin
-  function winLine(f: any): string {
+  function winLine(f: any, o: ROOptions = {}): string {
     // any: figures (the winner's lane and laps are read loosely)
     const w = f.winner;
     if (!w) return '';
     const second = f.rows[1];
     return [
       w.car && esc(w.car),
-      Number.isInteger(w.lane) ? 'car ' + (w.lane + 1) : '',
+      Number.isInteger(w.lane) ? roundel(o, w.lane, 'sm') || 'car ' + (w.lane + 1) : '',
       w.laps !== undefined ? `${esc(plural(w.laps, 'lap', 'laps'))} in <b>${esc(t(w.total))}</b>` : '',
       second && second.gap ? `<b>${esc(second.gap.replace(/^\+/, ''))}</b> ahead of ${esc(second.name)}` : ''
     ]
@@ -373,7 +379,7 @@ const RaceOverLib = (function (root: any) {
     return card(
       'Photo finish',
       `where every car was when ${esc(w.name)} crossed the line${lapText ? ' · ' + esc(lapText) : ''}`,
-      `<div class="ro-pfs" role="img" aria-label="${esc(say)}"><i class="ro-pfline" aria-hidden="true"></i><span class="ro-pffin" aria-hidden="true">Finish</span>${at.map(line).join('')}</div><p class="ro-pfnote">${esc(say)}${anyLen ? ' The distance is the gap in time at each car’s own speed on its best lap.' : ''}</p>`,
+      `<div class="ro-pfs" role="img" aria-label="${esc(say)}"><i class="ro-pfline" aria-hidden="true"></i><span class="ro-pffin" aria-hidden="true">Finish</span>${at.slice(0, PF_ROWS).map(line).join('')}</div>${at.length > PF_ROWS ? `<p class="ro-more">and ${at.length - PF_ROWS} more ${at.length - PF_ROWS === 1 ? 'car' : 'cars'} (in the classification)</p>` : ''}<p class="ro-pfnote">${esc(say)}${anyLen ? ' The distance is the gap in time at each car’s own speed on its best lap.' : ''}</p>`,
       'ro-pf'
     );
   }
@@ -408,7 +414,7 @@ const RaceOverLib = (function (root: any) {
       kicker,
       big: o.event && !o.shootout ? w.name : `${w.name} ${KIND_WORD[kindOf(o)] || 'wins'}`, // (2.7.1: a Qualy Shootout is an event of rounds that ends in a pole)
       more: o.shootout ? (leads ? '& leads' : '') : o.event ? 'wins the event' : leads ? '& leads' : '',
-      sub: o.eventLine || winLine(f),
+      sub: o.eventLine || winLine(f, o),
       chips: champChip + (o.eventChips || raceChips(f)),
       picture: pictureOf(w, w.lane),
       place: 1,
@@ -428,7 +434,8 @@ const RaceOverLib = (function (root: any) {
         ? o.finalCard || card('Highlights', '', `<div class="ro-chips">${raceChips(f)}</div>`)
         : storyCard(f, o) || card('Highlights', '', `<div class="ro-chips">${raceChips(f)}</div>`);
     const photo = o.event || o.tv ? '' : photoFinish(f, o); // (2.5.3: not on the second screen, its screen has no room to spare)
-    return `<div class="ro-screen${lookCls(o)}${KIND_WORD[kindOf(o)] ? ' ro-kind-' + esc(kindOf(o)) : ''}">${top}${o.event ? o.trackCard || '' : ''}${photo}<div class="ro-main${ch ? ' eq' : ''}">${left}${right}</div>${ch && !o.tv ? nextRound(ch.next, ch.name) : ''}${o.tv ? tvFoot(o.foot) : ''}</div>`;
+    const wide = !o.event && (f.rows || []).length > ONE_COLUMN; // (two columns of the classification: the card takes the width, the story goes under it)
+    return `<div class="ro-screen${lookCls(o)}${KIND_WORD[kindOf(o)] ? ' ro-kind-' + esc(kindOf(o)) : ''}${wide ? ' ro-field' : ''}">${top}${o.event ? o.trackCard || '' : ''}${photo}<div class="ro-main${ch ? ' eq' : ''}${wide ? ' ro-wide' : ''}">${left}${right}</div>${ch && !o.tv ? nextRound(ch.next, ch.name) : ''}${o.tv ? tvFoot(o.foot) : ''}</div>`;
   }
   // nothing to show (no driver in the standings): the actions only
   function emptyHtml(o: ROOptions): string {
@@ -584,19 +591,28 @@ const RaceOverLib = (function (root: any) {
   function shareCardHtml(o: ROOptions): string {
     const f = o.f || {},
       w = f.winner,
-      rows: any[] = (f.rows || []).slice(0, 8), // any: a row of figures()
-      n = Math.max(1, rows.length),
-      rowH = Math.max(52, Math.min(78, Math.floor(560 / n) - 8));
+      all: any[] = f.rows || [], // any: a row of figures()
+      rows = all.slice(0, SHARE_ROWS), // (SlotForge Digital: the top 10, then "and N more")
+      more = all.length - rows.length,
+      n = Math.max(1, rows.length + (more > 0 ? 1 : 0)),
+      rowH = Math.max(40, Math.min(78, Math.floor(536 / n) - 8));
     const lane = (x: any) => esc(colorOf(o, x.lane) || '#8f98a3'); // any: a row of figures()
+    // the car: its number on its colour; from car 21 with stripes and a ring (the colour comes back)
+    const num = (x: any) =>
+      // any: a row of figures()
+      C.isSlot(x.lane)
+        ? `<i class="c${C.repeats(x.lane) ? ' ring' : ''}" style="background-color:${lane(x)};color:${C.inkOn(colorOf(o, x.lane) || '#8f98a3')}">${x.lane + 1}</i>`
+        : `<i class="c" style="background-color:${lane(x)}"></i>`;
     const right = (x: any, i: number) =>
       // any: a row of figures()
       x.out ? esc(x.out) : i === 0 ? esc(t(x.total)) : esc(x.gap || '–');
-    const list = rows
-      .map(
-        (x, i) =>
-          `<div class="r${i === 0 ? ' p1' : ''}" style="height:${rowH}px"><b class="p">${esc(x.pos)}</b><i style="background:${lane(x)}"></i><span class="n">${esc(x.name)}</span><span class="v">${right(x, i)}</span></div>`
-      )
-      .join('');
+    const list =
+      rows
+        .map(
+          (x, i) =>
+            `<div class="r${i === 0 ? ' p1' : ''}" style="height:${rowH}px;font-size:${Math.round(Math.min(34, rowH * 0.5))}px"><b class="p">${esc(x.pos)}</b>${num(x)}<span class="n">${esc(x.name)}</span><span class="v">${right(x, i)}</span></div>`
+        )
+        .join('') + (more > 0 ? `<div class="more" style="height:${rowH}px">and ${more} more</div>` : '');
     const fast = f.fastest
       ? `<div class="fl"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><span class="n">Fastest lap · ${esc(f.fastest.name)}</span><span class="v">${esc(t(f.fastest.time))}</span></div>`
       : '';
@@ -618,10 +634,12 @@ body{font-family:'SF Titillium',sans-serif;color:#fff;background:#1a1d23 linear-
 .hero .w{position:absolute;left:52px;bottom:96px;right:430px;font-weight:900;font-size:68px;line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero .s{position:absolute;left:54px;bottom:50px;right:430px;font-weight:600;font-size:26px;color:#cfcfd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list{position:absolute;left:56px;right:56px;top:590px;display:flex;flex-direction:column;gap:8px}
-.r{display:grid;grid-template-columns:86px 10px 1fr auto;align-items:center;background:rgba(21,21,30,.86);border-radius:4px;overflow:hidden;font-size:34px}
+.r{display:grid;grid-template-columns:86px auto 1fr auto;align-items:center;background:rgba(21,21,30,.86);border-radius:4px;overflow:hidden;font-size:34px}
 .r .p{height:100%;display:grid;place-items:center;font-weight:700}
 .r.p1 .p{background:#fff;color:#15151e}
-.r i{height:58%;width:8px;border-radius:1px}
+.r i.c{height:1.35em;width:1.35em;margin-left:14px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.72em;line-height:1}
+.r i.c.ring{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.38) 6px 10px);box-shadow:inset 0 0 0 3px #fff;color:#fff!important;text-shadow:0 0 4px #000}
+.more{display:flex;align-items:center;padding-left:24px;font-weight:700;font-size:28px;letter-spacing:.06em;text-transform:uppercase;color:#9b9ba8;background:rgba(21,21,30,.6);border-radius:4px}
 .r .n{padding-left:24px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .r .v{padding:0 28px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fl{position:absolute;left:56px;right:56px;bottom:142px;height:82px;display:grid;grid-template-columns:82px 1fr auto;align-items:center;background:rgba(21,21,30,.86);border-radius:4px;overflow:hidden;font-size:32px}

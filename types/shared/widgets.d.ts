@@ -592,6 +592,8 @@ declare namespace SF {
     /** a picture of it for the gallery: a view draws one for a lane; a button kind has its caption */
     sample: string | ((lane: number | null, widget: Partial<Widget>) => string);
     hidden?: boolean;
+    /** (SlotForge Digital) a dropped kind: the kind that is offered and drawn in its place (lanecolor: carid) */
+    replacedBy?: string;
     /** (set for every kind when the registry loads) */
     layout?: string;
     layoutOnly?: boolean;

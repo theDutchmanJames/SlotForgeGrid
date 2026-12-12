@@ -1092,8 +1092,12 @@ async function renderRace() {
         carName: c.carName || ''
       })
     );
-  // (no layout of its own: the built-in one for the lanes of the track, the same count the race screen draws its lanes with)
-  const layout = find(layouts, setup.layout) || (tokenSession ? Widgets.tokenLayout() : Widgets.defaultLayout(lanes));
+  // (no layout of its own: the built-in one for the cars of the race, the same count the race screen draws its cars with; Carrera 6+2 with a Carrera)
+  const layout =
+    find(layouts, setup.layout) ||
+    (tokenSession
+      ? Widgets.tokenLayout()
+      : Widgets.defaultLayout(lanes, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''));
 
   const brk = heats ? Heats.breakOf(setup) : { seconds: 0, auto: false }; // the break between two heats
   const finalsOn = heats && heat.total > heat.count,
@@ -5612,6 +5616,7 @@ Undo puts it back while the race runs.`,
       penalty: () => !!(eng.penalty && eng.penalty.on),
       penaltyTypes: () => (penCfg && penCfg.types) || [],
       champ: () => !!(heats && setup.resultBy === 'points'),
+      color: (l: number) => HomeStats.laneColor(layout, l), // (SlotForge Digital: the car roundel of the table mode)
       refresh: () => update(),
       raceKey: () => eng,
       send: {

@@ -39,7 +39,49 @@ const CarsLib = (function (root: any) {
   // "Car 3" for slot 2
   const label = (slot: number) => 'Car ' + (Math.floor(Number(slot)) + 1);
 
-  const api = { MAX_CARS, CARRERA_CARS, REMOTE_SLOTS, EXTRA, PALETTE_SIZE, extend, colourAt, repeats, isSlot, label, gridOf };
+  // ---- the car roundel (phase 4): the car's number on the car's colour, one small mark for a car on every screen ----
+  // The colour comes from the screen (its layout's lane colour, a Garage colour), else the app's own palette. From car 21 the colour is one that
+  // car 1-20 has too: the roundel then has a pattern (diagonal stripes and a light ring), and the number always says which car it is.
+  const APP = extend(['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a46bff', '#ff7a3d', '#22c5d6', '#e879b9']); // (the app's car colours, as HomeStats.laneColor: the race screen, Race over, Live Race)
+  const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+  // black or white for the number, whichever reads better on the colour (WCAG relative luminance)
+  const inkOn = (hex: string) => {
+    const h = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, c => c + c) : hex,
+      lin = (i: number) => {
+        const v = parseInt(h.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      },
+      L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111418' : '#ffffff';
+  };
+  const esc = (s: unknown) =>
+    String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+  // o.size: 'sm' | 'md' | 'lg' (CSS sizes; default: 1.6em, follows the text); o.title: the name said with it (a tooltip and the label for a screen reader)
+  function roundel(slot: unknown, colour?: string | null, o: { size?: string; title?: string } = {}) {
+    if (!isSlot(slot)) return '';
+    const bg = HEX.test(String(colour || '')) ? String(colour) : colourAt(APP, slot),
+      ring = repeats(slot),
+      name = label(slot) + (o.title ? ' · ' + o.title : '');
+    // (the number is drawn by the style sheet from data-car: it is a picture of the car, named by its label, not text that is read or copied with the row)
+    return `<span class="car-roundel${o.size ? ' car-roundel-' + esc(o.size) : ''}" data-car="${slot + 1}"${ring ? ' data-ring="1"' : ''} style="--car:${bg};--car-ink:${inkOn(bg)}" role="img" aria-label="${esc(name)}" title="${esc(name)}"></span>`;
+  }
+
+  const api = {
+    MAX_CARS,
+    CARRERA_CARS,
+    REMOTE_SLOTS,
+    EXTRA,
+    PALETTE_SIZE,
+    APP,
+    extend,
+    colourAt,
+    repeats,
+    isSlot,
+    label,
+    gridOf,
+    inkOn,
+    roundel
+  };
   root.Cars = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

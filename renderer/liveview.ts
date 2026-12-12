@@ -580,9 +580,18 @@ const LiveView = (() => {
       boardHighlights.forEach(n => LapHighlights.dispose(n));
       boardHighlights = [];
     }
-    const outputs = g.boards.map((b: SF.LiveGridBoard) => Timing.content({ type: 'leaderboard', opt: b.opt }, boardState));
+    // (SlotForge Digital, phase 4) a classic board of every place, in a race of more than 20 cars: two columns side by side (places 1-20 and 21
+    // on), so 39 cars fit a screen without scrolling. A board of chosen places, or of a row design, stays one column.
+    const many = (boardState.standings ? boardState.standings().length : 0) > 20;
+    const split = (b: SF.LiveGridBoard) => many && !(b.opt && b.opt.design) && !(Number(b.opt?.from) > 1) && !(Number(b.opt?.to) > 0);
+    const outputs = g.boards.map((b: SF.LiveGridBoard) => {
+      if (!split(b)) return Timing.content({ type: 'leaderboard', opt: b.opt }, boardState);
+      const one = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 1, to: 20 } }, boardState),
+        two = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 21, to: 0 } }, boardState);
+      return { ...one, html: one.html + two.html, two: true };
+    });
     $('lv-board').innerHTML = g.boards.length
-      ? `<div class="lv-grid" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))">${g.boards.map((b: SF.LiveGridBoard, i: number) => `<div class="lv-board" style="grid-column:${b.c} / span ${b.w};grid-row:${b.r} / span ${b.h}">${outputs[i].html}</div>`).join('')}</div>`
+      ? `<div class="lv-grid" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))">${g.boards.map((b: SF.LiveGridBoard, i: number) => `<div class="lv-board${(outputs[i] as { two?: boolean }).two ? ' lv-board-two' : ''}" style="grid-column:${b.c} / span ${b.w};grid-row:${b.r} / span ${b.h}">${outputs[i].html}</div>`).join('')}</div>`
       : '<p class="muted lv-empty">No leaderboard in the grid yet. Open Customize and pick one for a cell.</p>';
     if ($('lv-board').querySelectorAll) {
       // (2.4.0, SlotForgeRestyle.md "Live Pages") a classic table gets the names of its columns, and its rows the lane colour
@@ -596,6 +605,7 @@ const LiveView = (() => {
         tyres: 'Tyres',
         pace: 'Pace',
         gap: 'Gap',
+        car: 'Car',
         flag: ''
       };
       $('lv-board')
@@ -615,9 +625,11 @@ const LiveView = (() => {
             return `<th class="lb-${k}">${(NAMES as Record<string, string>)[k] ?? ''}</th>`;
           });
           t.insertAdjacentHTML('afterbegin', `<thead><tr>${head.join('')}</tr></thead>`);
-          t.querySelectorAll('tr[data-lap-lane]').forEach((tr: HTMLElement) =>
-            tr.style.setProperty('--c', HomeStats.laneColor(V.stat().layout, Number(tr.dataset.lapLane)))
-          );
+          // (SlotForge Digital: a table with the Car column has the roundel, so no stripe as well)
+          if (!t.querySelector('td.lb-car'))
+            t.querySelectorAll('tr[data-lap-lane]').forEach((tr: HTMLElement) =>
+              tr.style.setProperty('--c', HomeStats.laneColor(V.stat().layout, Number(tr.dataset.lapLane)))
+            );
         });
       Rows.fitText($('lv-board')); // row designs: no text wider than its cell
     }
@@ -1296,7 +1308,7 @@ const LiveView = (() => {
     if (fresh || !$('lv-dstats')) {
       const was = $('lv-dgtool');
       if (was && typeof was.open === 'boolean') dgOpen = was.open;
-      body.innerHTML = `<div class="lv-lanes">${entries.map((e: SF.RaceEntry) => `<button class="btn" data-lane="${e.lane}" aria-pressed="${e.lane === lane}" style="--c:${esc(HomeStats.laneColor(V.stat().layout, e.lane))}" aria-label="${esc(e.driverName)}, lane ${e.lane + 1}"><i>${e.lane + 1}</i>${esc(e.driverName)}</button>`).join('')}</div>
+      body.innerHTML = `<div class="lv-lanes">${entries.map((e: SF.RaceEntry) => `<button class="btn" data-lane="${e.lane}" aria-pressed="${e.lane === lane}" style="--c:${esc(HomeStats.laneColor(V.stat().layout, e.lane))}" aria-label="${esc(e.driverName)}, car ${e.lane + 1}">${Cars.roundel(e.lane, HomeStats.laneColor(V.stat().layout, e.lane), { size: 'md' }) || `<i>${e.lane + 1}</i>`}${esc(e.driverName)}</button>`).join('')}</div>
         <details class="lv-opts" id="lv-dgtool"${dgOpen ? ' open' : ''}><summary>Customize</summary><div id="lv-dgpanel"></div></details><div id="lv-dstats" class="lv-dstats"></div>`;
       const save = async (g: SF.Settings['driverGrid']) => {
         state.settings = await api.setSettings({ driverGrid: g });

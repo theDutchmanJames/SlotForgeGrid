@@ -75,4 +75,18 @@ const redRace = RaceEngine.createRace({ type: 'race', laps: 4, entries: entries.
 redRace.start(0); redRace.cross(0, 10000); redRace.setFlag('red', 14000); redRace.setFlag('red', 114000); redRace.cross(0, 116000);
 const redFinish = Review.finishHtml(redRace, { settings: {} });
 assert(redFinish.includes('Red-flag interruption') && redFinish.includes('1 lap is invalid and excluded from records') && redFinish.includes('Review laps (1 red-flag lap)'), 'the Final Check calls out automatically invalid red-flag laps');
+// (SlotForge Digital, phase 4) the car roundel instead of "Car n"; a big field after the podium as compact rows in two columns
+(global as { Cars?: unknown }).Cars = require('../renderer/cars.js');
+assert(wall.includes('class="car-roundel"') && !/· Car \d/.test(wall), 'a car is its roundel (number and colour), not the words Car n');
+const bigEntries = Array.from({ length: 39 }, (_, lane) => ({ lane, driverId: 'b' + lane, carId: 'bc' + lane, driverName: 'Driver ' + (lane + 1), carName: 'Car ' + (lane + 1) }));
+const bigRace = RaceEngine.createRace({ type: 'race', laps: 2, endRule: 'all', entries: bigEntries });
+bigRace.start(0); bigEntries.forEach((_, lane) => { bigRace.cross(lane, 5000 + lane * 20); bigRace.cross(lane, 10000 + lane * 20); });
+const bigWall = Results.html(bigRace, {}, { phase: 'finished' });
+assert.equal((bigWall.match(/<article class="results-spotlight/g) || []).length, 3, '39 cars: the podium as before');
+assert(bigWall.includes('results-grid results-many') && bigWall.includes('style="--rows:18"'), '...then the other 36 in two columns of 18 rows');
+assert.equal((bigWall.match(/<article class="result-row/g) || []).length, 36, '...a compact row each, no cards');
+assert.equal((bigWall.match(/<article class="result-card/g) || []).length, 0);
+assert.equal((bigWall.match(/data-ring="1"/g) || []).length, 19, '...cars 21-39 with the pattern');
+const sixWall = Results.html(sixRace, {}, { phase: 'finished' });
+assert(sixWall.includes('results-count-3') && !sixWall.includes('results-many'), 'six cars keep the cards');
 console.log('Race Results view: passed.');
