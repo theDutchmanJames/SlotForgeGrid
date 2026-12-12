@@ -1,6 +1,6 @@
-// (2.4.0, SlotForgeRestyle.md "Timing Desk") App Settings › Timing Hardware as a desk: a big card for what counts the laps (or that nothing does), a live card
-// per lane, the interfaces as cards of equal weight with Connect & use, the same big card on every interface page, finding the lane order by driving a car
-// over each lane, and the devices that were set aside as "not timing hardware" (Forgotten devices).
+// (2.4.0, SlotForgeRestyle.md "Timing Desk") App Settings › Timing Hardware as a desk: a big card for what counts the laps (or that nothing does), the
+// devices (the oXigen dongle, the Carrera Control Unit) as cards of equal weight with Connect & use, the same big card on every device page, and the USB
+// devices that were set aside as "not timing hardware" (Forgotten devices).
 // Pure: it makes text and numbers only, so it can be tested without a screen. renderer/app.js (renderHardwareArea) draws it and wires the buttons.
 const HwDeskLib = (function (root: any) {
   // any: the page's window or Node's globalThis
@@ -13,19 +13,18 @@ const HwDeskLib = (function (root: any) {
   const ic = (d: string, s = 18) =>
     `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
-    plugin: (d: number) => ic('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>', d), // (the Diagnostics switch)
+    diag: (d: number) => ic('<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>', d), // (the Diagnostics switch)
     oxigen: (d: number) => ic('<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>', d),
     none: (d: number) => ic('<path d="M12 3v14M8 7l4-4 4 4M8 13h8M7 17h10v4H7z"/>', d),
     check: (d: number) => ic('<path d="m5 12 5 5 9-10"/>', d),
     bolt: (d: number) => ic('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', d),
     swap: (d: number) => ic('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', d)
   };
-  // the interfaces: id, name, what it is, whether its lanes can be put in order here (a sensor-to-lane map), its developer sections (Diagnostics)
-  // (SlotForge Digital: none yet; the oXigen dongle and the Carrera Control Unit come in phase 3)
-  const DEVICES: { id: string; name: string; sub: string; map: string; diag: string[] }[] = [];
+  // the devices: id, name, what it is, its developer sections (Diagnostics). Each device module adds its own (devices.ts register)
+  const DEVICES: { id: string; name: string; sub: string; diag: string[] }[] = [];
   const deviceOf = (id: string) => DEVICES.find(d => d.id === id) || null;
-  // how an interface stands: { tone: 'use' | 'warn' | 'ready' | 'off', text }
-  // ctx: { chosen, connected: { id: bool }, remembered: { id: text }, plugins (a plugin with timing is installed) }
+  // how a device stands: { tone: 'use' | 'warn' | 'ready' | 'off', text }
+  // ctx: { chosen, connected: { id: bool }, remembered: { id: text }, port: { id: text } }
   function standing(
     id: string,
     ctx: {
@@ -33,7 +32,6 @@ const HwDeskLib = (function (root: any) {
       chosen?: string;
       remembered?: Record<string, string>;
       port?: Record<string, string>;
-      plugins?: boolean;
     } = {}
   ) {
     const on = !!(ctx.connected && ctx.connected[id]),
@@ -47,7 +45,7 @@ const HwDeskLib = (function (root: any) {
     if (kept) return { tone: 'ready', text: 'Ready · ' + kept };
     return { tone: 'off', text: 'Not set up' };
   }
-  // an interface as a card: its picture, name, what it is, how it stands, Set up and Connect & use (Connect & use is the main button only when nothing counts laps
+  // a device as a card: its picture, name, what it is, how it stands, Set up and Connect & use (Connect & use is the main button only when nothing counts laps
   // or the card is the one to finish setting up)
   function cardHtml(d: (typeof DEVICES)[number], st: ReturnType<typeof standing>, o: { primary?: boolean } = {}) {
     const inUse = st.tone === 'use' || st.tone === 'warn';
@@ -58,7 +56,7 @@ const HwDeskLib = (function (root: any) {
     }</div></article>`;
   }
   // the big card on top: what counts the laps (or nothing), how it stands, a few facts, and its buttons
-  // o: { id ('none' or an interface), name, kicker, tone, state, facts: [[value, word]], actions: [{ id, label, primary, icon }] }
+  // o: { id ('none' or a device), name, kicker, tone, state, facts: [[value, word]], actions: [{ id, label, primary, icon }] }
   function heroHtml(o: SF.HwHero) {
     return `<section class="hd-hero ${o.tone === 'use' ? 'ok' : o.tone === 'warn' || o.tone === 'none' ? 'warn' : ''}" aria-label="${esc(o.name)}"><span class="hd-dev">${((ICON as Record<string, (d: number) => string>)[o.id] || ICON.none)(46)}</span><div class="hd-id"><span class="hd-k">${esc(o.kicker)}</span><h1>${esc(o.name)}</h1><span class="hd-state ${o.tone === 'use' ? 'ok' : o.tone === 'ready' ? 'ready' : o.tone === 'off' ? 'off' : 'warn'}" role="status"><i aria-hidden="true"></i>${esc(o.state)}</span>${
       o.facts && o.facts.length

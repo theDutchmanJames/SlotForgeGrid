@@ -101,7 +101,7 @@ test('the Setup Sheet: six kinds, the Race card is one race, Heats and Endurance
   );
   const groupOf = (k: string) => S.fields.find((f: SF.SchemaFieldDef) => f.key === k).group;
   assert.deepEqual(['lightsMin', 'lightsMax'].map(groupOf), ['lights', 'lights']);
-  assert.deepEqual(['trackCallAction', 'trackCallYellowPower', 'trackCallRedPower', 'trackcallWindow'].map(groupOf), ['call', 'call', 'call', 'call']);
+  assert.deepEqual(['trackCallAction', 'trackCallYellowPower', 'trackcallWindow'].map(groupOf), ['call', 'call', 'call']);
   assert.deepEqual(['points', 'countBy', 'finals'].map(groupOf), ['scoring', 'scoring', 'scoring'], 'the scoring of heats is with the heats');
   assert.equal(groupOf('pitHold'), 'service');
   const r = SW.rail({ sessionType: 'race', name: 'Club', laps: 50, lightsMin: 1, lightsMax: 5, trackCallAction: 'yellowred' }, { track: { name: 'Club Oval' } });

@@ -9,7 +9,7 @@ const { code, has } = require('./source.cjs');
 
 test('how an interface stands, and its card', () => {
   // (SlotForge Digital: no interface yet; a stand-in for the oXigen dongle of phase 3)
-  const dev = { id: 'oxigen', name: 'oXigen dongle', sub: 'USB', map: '', diag: [] };
+  const dev = { id: 'oxigen', name: 'oXigen dongle', sub: 'USB', diag: [] };
   const ctx = { chosen: 'oxigen', connected: { oxigen: true }, remembered: { oxigen: 'remembered device' } };
   assert.deepEqual(D.standing('oxigen', ctx), { tone: 'use', text: 'In use · connected' });
   assert.deepEqual(D.standing('oxigen', { ...ctx, connected: {} }), { tone: 'warn', text: 'In use · not connected' });

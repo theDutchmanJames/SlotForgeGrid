@@ -7,10 +7,8 @@ declare namespace SF {
     beforeResume?: boolean;
   }
 
-  /** the options of a crossing (engine.ts R.cross; race.ts crossCar passes them on, from dstiming.ts or a Trackmate sensor) */
+  /** the options of a crossing (engine.ts R.cross; race.ts crossCar passes them on from the device) */
   interface CrossOptions {
-    /** a Trackmate sensor: the car may be on its way into the pits */
-    holdDue?: boolean;
     /** the lap time the timing device measured (ms) */
     measuredMs?: number;
     /** the crossing only starts the timing */

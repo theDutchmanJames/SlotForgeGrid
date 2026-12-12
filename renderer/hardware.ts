@@ -1,4 +1,4 @@
-// Timing hardware connection (used by the DS Electronics page; SlotForge Digital adds the oXigen and Carrera links): it connects to a USB device and shows exactly what the device sends,
+// Timing hardware connection (SlotForge Digital: the oXigen dongle and the Carrera Control Unit): it connects to a USB device and shows exactly what the device sends,
 // so the data format can be worked out. Works with a COM port (Web Serial) or a USB HID device (WebHID); Electron provides both.
 const HardwareLib = (function (root: any) {
   // any: the page's global object (window), given Hardware below

@@ -288,8 +288,6 @@ declare namespace SF {
     trackCallAction?: "yellowred" | "yellow" | "red" | "power" | "none";
     /** Track power during Yellow */
     trackCallYellowPower?: "on" | "off";
-    /** Track power during Red */
-    trackCallRedPower?: "on" | "off";
     /** Yellow then Red — second-press window (seconds) */
     trackcallWindow?: Num;
     /** Fuel System */

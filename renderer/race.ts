@@ -328,17 +328,11 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   // Race Settings keeps the Track Call action and flag power separately. Older
   // imports can still carry the combined Trackmate value, so translate it here
   // as well as during database upgrade.
-  const trackCallSettings = (s: {
-    trackCallAction?: string;
-    trackCallYellowPower?: string;
-    trackCallRedPower?: string;
-    trackcall?: string;
-  }) => {
+  const trackCallSettings = (s: { trackCallAction?: string; trackCallYellowPower?: string; trackcall?: string }) => {
     if (s.trackCallAction !== undefined)
       return {
         action: s.trackCallAction || 'yellowred',
-        yellow: s.trackCallYellowPower === 'off' ? 'off' : 'on',
-        red: s.trackCallRedPower === 'off' ? 'off' : 'on'
+        yellow: s.trackCallYellowPower === 'off' ? 'off' : 'on'
       };
     const old = String(s.trackcall || 'yellowred'),
       legacy = {
@@ -351,7 +345,7 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
         power: ['power', 'on', 'on'],
         none: ['none', 'on', 'on']
       }[old] || ['yellowred', 'on', 'on'];
-    return { action: legacy[0], yellow: legacy[1], red: legacy[2] };
+    return { action: legacy[0], yellow: legacy[1] }; // (the power under Red of an old setup: SlotForge Digital has none, the device stops the cars)
   };
   const trackCall = trackCallSettings(setup);
   return { hwUse, power, trackCall };
@@ -2491,8 +2485,8 @@ async function renderRace() {
     };
 
   // ---- crossings, simulated cars ----
-  // held: the crossing of a Trackmate sensor, which is also where a car stops for the pits: the tyres that are due are judged when it is known whether the car stays (engine.js, wxFlush)
-  const crossCar = (i: number, at?: number, held?: boolean, measurement?: SF.CrossOptions) => {
+  // measurement: the lap time the device measured
+  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions) => {
     if (live.phase !== 'running') return;
     const c = eng.cars[i],
       tAt = at !== undefined ? at : now();
@@ -2500,7 +2494,7 @@ async function renderRace() {
       lateLap = !!tokens && tokens.stateOf(c.lane, tokenT) === 'out'; // after the paid time is up a lap is kept, but does not count
     if (tokens && tokens.stateOf(c.lane, tokenT) === 'idle') return; // a lane nobody paid for: the crossing is ignored
     const before = c.laps.length;
-    if (!eng.cross(i, tAt, measurement || (held ? { holdDue: true } : undefined))) {
+    if (!eng.cross(i, tAt, measurement)) {
       if (eng.status === 'finished') engineFinished();
       else update();
       return;
@@ -4566,7 +4560,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       // the flags want it
       if (live.phase === 'paused' && eng.flag !== 'red') power(false);
       else if (resuming && live.phase === 'running') {
-        const want = !((eng.flag === 'yellow' && trackCall.yellow === 'off') || (eng.flag === 'red' && trackCall.red === 'off'));
+        const want = !(eng.flag === 'yellow' && trackCall.yellow === 'off');
         live.pwWant = want;
         power(want);
       }
@@ -4857,7 +4851,7 @@ Undo puts it back while the race runs.`,
   live.powerFollow = () => {
     if (live.hardwareRecoverPower && live.phase !== 'running') return;
     if (trackCall.action === 'power' || trackCall.action === 'none') return;
-    const off = (eng.flag === 'yellow' && trackCall.yellow === 'off') || (eng.flag === 'red' && trackCall.red === 'off');
+    const off = eng.flag === 'yellow' && trackCall.yellow === 'off';
     const want = !off;
     if (want !== live.pwWant) {
       live.pwWant = want;
@@ -4882,7 +4876,7 @@ Undo puts it back while the race runs.`,
           if (i < 0 || tokens || live.phase !== 'running') return;
           if (eng.deslot(i, Math.min(at, now()))) update();
         },
-        crossCar: (i: number, at?: number, held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, held, o),
+        crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o), // (held: a word of the analogue sensors, always false from a device)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;

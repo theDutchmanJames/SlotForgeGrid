@@ -68,7 +68,6 @@ declare namespace SF {
     tyre: string;
     wx: number;
     wxDue: { kind: string; lap: number } | null;
-    wxHold?: number;
     twLife: number;
     tw: number;
     twStops: number;

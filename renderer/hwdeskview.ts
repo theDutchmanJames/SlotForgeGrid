@@ -181,7 +181,7 @@ function renderTimingDesk(box: HTMLElement) {
   // an interface page: its own page under the big card, the Diagnostics switch under it
   const dev = HwDesk.deviceOf(state.hwSub);
   diag.innerHTML = dev!.diag.length
-    ? `<label class="hd-fold"><span class="ico">${HwDesk.ICON.plugin(16)}</span><span><b>Diagnostics</b> · ${'the raw data and the saved logs'}. For finding faults with the interface.</span><input type="checkbox" role="switch" data-hd-diag${state.settings.hwDiagnostics ? ' checked' : ''}></label>`
+    ? `<label class="hd-fold"><span class="ico">${HwDesk.ICON.diag(16)}</span><span><b>Diagnostics</b> · ${'the raw data and the saved logs'}. For finding faults with the interface.</span><input type="checkbox" role="switch" data-hd-diag${state.settings.hwDiagnostics ? ' checked' : ''}></label>`
     : '';
   diag.onchange = async (ev: SF.DomEventOn<HTMLInputElement>) => {
     if (!ev.target.matches('[data-hd-diag]')) return;

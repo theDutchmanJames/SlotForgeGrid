@@ -1621,20 +1621,6 @@ module.exports = {
         showIf: [{ trackCallAction: ['yellow', 'yellowred'] }]
       },
       {
-        key: 'trackCallRedPower',
-        group: 'call',
-        label: 'Track power during Red',
-        ui: 'switch',
-        on: 'on',
-        type: 'select',
-        default: 'on',
-        options: [
-          ['on', 'On'],
-          ['off', 'Off']
-        ],
-        showIf: [{ trackCallAction: ['red', 'yellowred'] }]
-      },
-      {
         key: 'trackcallWindow',
         group: 'call',
         label: 'Yellow then Red — second-press window (seconds)',

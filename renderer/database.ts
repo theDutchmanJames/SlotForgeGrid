@@ -70,20 +70,18 @@ function openForm(e: string, item?: any, preset?: any) {
             ? legacyTrackCall[0]
             : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallYellowPower'
               ? legacyTrackCall[1]
-              : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallRedPower'
-                ? legacyTrackCall[2]
-                : e === 'slotcars' && f.key === 'lapsSinceService'
-                  ? CarStats.sinceOf(item)
-                  : e === 'slotcars' && f.key === 'lapsDriven'
-                    ? CarStats.lapsDriven(item)
-                    : e === 'slotcars' && f.key === 'servicesDone'
-                      ? CarStats.servicesOf(item)
-                      : e === 'damagesystems' &&
-                          f.type === 'number' &&
-                          (item[f.key] === undefined || item[f.key] === '') &&
-                          typeof Damage !== 'undefined'
-                        ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
-                        : item[f.key]
+              : e === 'slotcars' && f.key === 'lapsSinceService'
+                ? CarStats.sinceOf(item)
+                : e === 'slotcars' && f.key === 'lapsDriven'
+                  ? CarStats.lapsDriven(item)
+                  : e === 'slotcars' && f.key === 'servicesDone'
+                    ? CarStats.servicesOf(item)
+                    : e === 'damagesystems' &&
+                        f.type === 'number' &&
+                        (item[f.key] === undefined || item[f.key] === '') &&
+                        typeof Damage !== 'undefined'
+                      ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
+                      : item[f.key]
         : preset && !f.custom && preset[f.key] !== undefined
           ? preset[f.key]
           : f.default;
@@ -516,10 +514,7 @@ function openForm(e: string, item?: any, preset?: any) {
       power: 'Toggle track power',
       none: 'Do nothing'
     };
-    const power =
-      action === 'yellowred'
-        ? `Yellow power ${getValue('trackCallYellowPower') === 'off' ? 'off' : 'on'} · Red power ${getValue('trackCallRedPower') === 'off' ? 'off' : 'on'}`
-        : '';
+    const power = action === 'yellowred' ? `Yellow power ${getValue('trackCallYellowPower') === 'off' ? 'off' : 'on'}` : '';
     box.innerHTML = `<b>${esc((words as Record<string, string>)[action] || words.yellowred)}</b>${power ? `<small>${esc(power)}</small>` : ''}`;
   };
   // the ready-made push and save system whose four wear numbers the form holds is marked (1.76.0)

@@ -751,7 +751,6 @@ const SetupWordsLib = (function (root: any) {
         'restartAfterRed',
         'trackCallAction',
         'trackCallYellowPower',
-        'trackCallRedPower',
         'trackcallWindow'
       ]);
       out.start =

@@ -27,7 +27,7 @@ assert.equal(field('lightsMax').group, 'lights');
 assert.deepEqual(field('trackCallAction').options.map((x: string[]) => x[0]), ['yellowred', 'yellow', 'red', 'power', 'none']);
 assert.equal(field('trackCallAction').group, 'call');
 assert.equal(field('trackCallYellowPower').group, 'call');
-assert.equal(field('trackCallRedPower').group, 'call');
+assert.equal(field('trackCallRedPower'), undefined, 'the power under Red is gone: the device stops the cars');
 assert.equal(field('trackcallWindow').group, 'call');
 
 assert.deepEqual(RaceSystems.ITEMS.map((x: { key: string }) => x.key), ['fuel', 'penalty', 'damage', 'safetycar', 'tyrewear', 'weather', 'pushsave', 'bop']);
@@ -37,6 +37,6 @@ const rail = Words.rail({ sessionType: 'race', raceBy: 'laps', laps: 10, lightsM
 assert(rail.length.rail.includes('10 laps'));
 assert(rail.race.rail.includes('10 laps'));
 assert.equal(rail.start.rail, 'Lights 1–5 s · Track Call yellow, then red');
-assert.equal(rail.advanced.rail, 'Timing hardware');
+assert.equal(rail.advanced.rail, 'Car control');
 
 console.log('RACE SETUP REWRITE TESTS PASSED');

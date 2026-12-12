@@ -447,7 +447,6 @@ const RaceEngineLib = (function (root: any) {
       const judged = why !== 'Stopped' || !!R.timeUp || R.finished > 0;
       R.cars.forEach((c: SF.Car) => tempUpdate(c, t));
       R.cars.forEach((c: SF.Car, i: number) => {
-        wxFlush(i, t, true);
         if (c.blockAt !== null) {
           pitCheck(i, t);
           holdPenalty(c);
@@ -574,10 +573,6 @@ const RaceEngineLib = (function (root: any) {
       if (!enabled) {
         state.marks[key] = systemMark(t);
         systemsOff.add(key);
-        if (key === 'weather')
-          R.cars.forEach((c: SF.Car) => {
-            c.wxHold = undefined;
-          });
         if (key === 'safetycar') {
           R.rndSoon = false;
           if (RN) RN.soon = false;
@@ -904,7 +899,6 @@ const RaceEngineLib = (function (root: any) {
           flCheck(R.cars[i], i, t);
           repairCheck(i, t);
           twCheck(i, t);
-          wxFlush(i, t);
         });
       rnCheck(t);
       if (R.status === 'running' && timeLimit && !R.timeUp && t - R.t0 >= timeLimit) R.timeUp = true;
@@ -913,15 +907,12 @@ const RaceEngineLib = (function (root: any) {
       checkEnd(t);
     };
     // After the time is up, each car finishes on its next crossing, and that lap still counts.
-    // o.holdDue (a Trackmate sensor, which is also where a car stops for the pits): the car may be on its way into the pits, which is only known when the sensor stays covered, so the penalty for tyres that are due
-    // waits for that (see wxFlush). Everything else about the crossing is counted at once.
     R.cross = (i: number, t: number, o?: SF.CrossOptions) => {
       if (R.status !== 'running') return false;
       const c = R.cars[i];
       if (!c || c.done) return false;
       if (heldPits && (c.pitHold || c.pitRearm)) return false;
       const fuelOn = F.on && systemOn('fuel');
-      wxFlush(i, t, true);
       if (!c.started || (o && o.startOnly === true)) {
         c.started = true;
         c.last = t;
@@ -1069,10 +1060,7 @@ const RaceEngineLib = (function (root: any) {
       }
       if (MAND && c.done) msJudge(c, i, t); // (a car that has finished is judged for the mandatory stops, after its last lap was counted; the end of the race is checked at the end of this crossing)
       wxEval(t);
-      if (!wxEntering) {
-        if (o && o.holdDue && WXC && c.wxDue && c.laps.length >= c.wxDue.lap) c.wxHold = t;
-        else wxDueCheck(c, i, t);
-      } // (a car that comes into the pits on this crossing is judged by its stop, or by its next crossing)
+      if (!wxEntering) wxDueCheck(c, i, t); // (a car that comes into the pits on this crossing is judged by its stop, or by its next crossing)
       enEval(R.cars.indexOf(c), t); // (the laps of a stint are counted: a swap that is due by laps, or a swap by the sensor, may come with this crossing)
       bopEval(t);
       checkEnd(t);
@@ -1381,16 +1369,6 @@ const RaceEngineLib = (function (root: any) {
       log('tyredue', i, t, { kind: d.kind, points: added ? pts : 0, lap: c.laps.length, tyre: c.tyre });
       if (WXC.repeat === 'every') d.lap = c.laps.length + 1;
       else c.wxDue = null;
-    }
-    // The tyre check of a crossing that was held back (R.cross with holdDue) is made now: the car did not stop on the sensor (a car that does has its stop judged instead, R.block clears the hold), so it was
-    // only passing. It is made as of the crossing, not as of now. force: at the next crossing and at the end of the race, otherwise only when the time to stop has gone by (the pit hold time, and a little more for the sensor to say so).
-    function wxFlush(i: number, t: number, force?: boolean) {
-      const c = R.cars[i];
-      if (!c || c.wxHold === undefined) return;
-      if (!force && (c.blockAt !== null || t - c.wxHold < Math.max(F.pitHold, 500) + 700)) return;
-      const h = c.wxHold;
-      c.wxHold = undefined;
-      wxDueCheck(c, i, h);
     }
     // what a screen needs to know of car i: its tyre, its own tyre, whether it should change tyres now ('wet' | 'dry' | ''), how many percent the weather hinders it
     R.wxOf = (i: number) => {
@@ -1775,9 +1753,7 @@ const RaceEngineLib = (function (root: any) {
       if (R.status !== 'running') return false;
       const c = R.cars[i];
       if (!c || c.done || c.blockAt !== null || (heldPits && (c.pitHold || c.pitRearm))) return false;
-      if (crossed)
-        c.wxHold = undefined; // (the tyres that were due are judged by the stop, as for a car that comes in with this crossing)
-      else {
+      if (!crossed) {
         wxEntering = true;
         R.cross(i, t);
         wxEntering = false;
