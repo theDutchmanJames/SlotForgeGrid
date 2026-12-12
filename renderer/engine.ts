@@ -922,12 +922,15 @@ const RaceEngineLib = (function (root: any) {
       // The device supplies a measured lap time only for consecutive, uninterrupted crossings.
       // Keep crossing timestamps on Timing's clock for flags, deadlines and pit services.
       const measured = o && o.measuredMs;
-      const dt = Number.isFinite(measured) && measured! > 0 ? measured! : t - c.last,
+      // (review) after a dropped crossing the device's next lap starts at that crossing: the dropped part (c.dropMs) is added to it
+      const dt = Number.isFinite(measured) && measured! > 0 ? measured! + (c.dropMs || 0) : t - c.last,
         lapStart = c.last;
       if (dt < minLap) {
         if (cfg.deviceLaps) log('lap-dropped', i, t, { ms: Math.round(dt), min: Math.round(minLap) }); // (a device counted it: a double count or a glitch, kept in the race log)
+        c.dropMs = dt; // (the time since the last lap that counted; the race clock's t - c.last spans it by itself)
         return false;
       }
+      c.dropMs = 0;
       const ruleInput = rulePlugin
         ? Rules.context(c, dt, {
             lap: c.laps.length + 1,
@@ -1100,6 +1103,7 @@ const RaceEngineLib = (function (root: any) {
         'pitSensor',
         'pitSensorAt',
         'pitRearm',
+        'dropMs',
         'scf'
       ].forEach(k => {
         delete c[k];

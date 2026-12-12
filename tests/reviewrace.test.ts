@@ -127,3 +127,84 @@ test('crash recovery: a new sector tracker starts from the restored sector bests
   const race = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'renderer', 'race.ts'), 'utf8');
   assert.match(race, /createTracker\(\{ count: sec \? sec\.count : 0, bests: /, 'race.ts seeds the tracker from the cars (c.splits)');
 });
+
+test('a dropped sub-minimum crossing: the next lap keeps the dropped part, and a rejected crossing is no sector time', () => {
+  const r = E.createRace({ type: 'race', laps: 50, deviceLaps: true, entries: [{ lane: 0, driverName: 'A' }] });
+  r.start(0);
+  r.cross(0, 100, { startOnly: true }); // (the car starts behind the line: its first crossing starts its timing)
+  assert.equal(r.cross(0, 5100, { measuredMs: 5000 }), true);
+  assert.equal(r.cross(0, 5300, { measuredMs: 200 }), false, 'a double count of the device: dropped');
+  assert.equal(r.cross(0, 10100, { measuredMs: 4800 }), true);
+  assert.deepEqual(r.cars[0].laps, [5000, 5000], 'the lap after the drop is the whole lap, not 4.8 s');
+  assert.ok(r.events.some((e: Rec) => e.type === 'lap-dropped'));
+  // without a device time the race clock already spans the dropped part
+  const c = E.createRace({ type: 'race', laps: 50, deviceLaps: true, entries: [{ lane: 0, driverName: 'A' }] });
+  c.start(0);
+  c.cross(0, 100, { startOnly: true });
+  c.cross(0, 5100);
+  c.cross(0, 5300);
+  c.cross(0, 10100);
+  assert.deepEqual(c.cars[0].laps, [5000, 4800 + 200]);
+  // Carrera: a finish-line crossing the race rejected does not close a lap of sector times
+  const CR = require('../renderer/carrerarace.js');
+  const P = require('../renderer/carreraprotocol.js');
+  const ev = new Set<(e: Rec) => void>();
+  const sectors: Rec[] = [];
+  let accept = true;
+  const link = {
+    connected: true,
+    lost: false,
+    gap: null,
+    versionInfo: P.versionInfo('5339'),
+    status: { start: 0, mode: 0, fuel: [], pitMask: 0 },
+    on: (f: (e: Rec) => void) => (ev.add(f), () => ev.delete(f)),
+    onStatus: () => () => {},
+    send: () => Promise.resolve(true)
+  };
+  const cars = [{ lane: 0, address: null, laps: [] }];
+  const b = CR.bind(
+    link,
+    {
+      eng: () => ({ cars }),
+      phase: () => 'running',
+      flag: () => '',
+      lights: () => 0,
+      setup: {},
+      slotIndex: () => 0,
+      addressIndex: () => -1,
+      crossCar: () => accept,
+      sectorCross: (i: number, sector: number, at: number) => sectors.push({ i, sector, at }),
+      pitEdge: () => {},
+      trackcall: () => {},
+      timingFault: () => {},
+      notice: () => {},
+      log: () => {},
+      actions: {},
+      now: () => 0
+    },
+    { tower: () => false }
+  );
+  const x = (cuMs: number, lapMs: number | null) => ({
+    type: 'crossing',
+    address: 1,
+    car: 'driver',
+    sector: 1,
+    cuMs,
+    epoch: 0,
+    hostMs: cuMs,
+    lapMs,
+    splitMs: null,
+    spansEpoch: false,
+    suspect: false
+  });
+  ev.forEach(f => f(x(1000, null)));
+  ev.forEach(f => f(x(6000, 5000)));
+  accept = false;
+  ev.forEach(f => f(x(6200, 200)));
+  assert.deepEqual(
+    sectors.map(s => s.at),
+    [1000, 6000],
+    'the rejected crossing at 6.2 s went to the sector times'
+  );
+  b.off();
+});

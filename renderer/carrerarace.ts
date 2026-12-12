@@ -351,8 +351,9 @@ const CarreraRaceLib = (function (root: any) {
         );
       }
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
-      ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
-      sectorCross(i, e, at); // (the finish line closes the car's lap of sector times)
+      const counted = ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
+      // (the finish line closes the car's lap of sector times; review: not a crossing the race rejected, such as a double count under the minimum lap)
+      if (counted !== false) sectorCross(i, e, at);
     }
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();

@@ -2508,19 +2508,21 @@ async function renderRace() {
     };
 
   // ---- crossings, simulated cars ----
-  // measurement: the lap time the device measured
-  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions) => {
-    if (live.phase !== 'running') return;
+  // measurement: the lap time the device measured. → (review) false when the race took no crossing: not running, a lane nobody paid for, or one
+  // the engine rejected (a double count under the minimum lap, a held car ...); a car's first crossing, which starts its timing, is taken
+  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions): boolean => {
+    if (live.phase !== 'running') return false;
     const c = eng.cars[i],
       tAt = at !== undefined ? at : now();
     const tokenT = tokens ? eng.elapsed(tAt) : 0,
       lateLap = !!tokens && tokens.stateOf(c.lane, tokenT) === 'out'; // after the paid time is up a lap is kept, but does not count
-    if (tokens && tokens.stateOf(c.lane, tokenT) === 'idle') return; // a lane nobody paid for: the crossing is ignored
-    const before = c.laps.length;
+    if (tokens && tokens.stateOf(c.lane, tokenT) === 'idle') return false; // a lane nobody paid for: the crossing is ignored
+    const before = c.laps.length,
+      wasStarted = !!c.started;
     if (!eng.cross(i, tAt, measurement)) {
       if (eng.status === 'finished') engineFinished();
       else update();
-      return;
+      return !wasStarted && !!c.started;
     } // a car out of fuel may retire or not count
     const time = c.laps[c.laps.length - 1],
       slow = c.bad[c.bad.length - 1];
@@ -2533,6 +2535,7 @@ async function renderRace() {
     LapHighlights.record(c, before, live, base, now());
     if (eng.status === 'finished') engineFinished();
     else update();
+    return true;
   };
   // a car goes into the pit lane, and later leaves it. Without a device the Pit button is also the line (the crossing counts as a lap); a device
   // counts the laps itself, so going into the pit lane is no crossing
