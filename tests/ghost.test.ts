@@ -277,7 +277,7 @@ test('oXigen: the ghost controller drives at the minimum speed the race sets, it
     phase = 'running';
     b.sync();
     assert.ok(await until(() => sim.commands['8:3'] === 19), 'minimum speed 38 (sent halved)');
-    assert.equal(sim.commands['8:2'], 255, 'its top speed free');
+    assert.ok(await until(() => sim.commands['8:2'] === 255), 'its top speed free (the next frame)');
     assert.ok(await until(() => r.rivals[0].laps.length >= 3, 8000), 'the ghost laps: ' + r.rivals[0].laps);
     b.sync();
     const speeds = logs.filter(l => l.kind === 'ghost-speed').map(l => l.speed);
