@@ -286,7 +286,7 @@ const AllInOneLib = (function (root: any) {
     m.range =
       physical && available(e, 'fuel', e.fuel?.on) ? Sw.read('fuelrange', c, { ...S, now: t }) : { value: 'Off', note: 'Fuel system off' };
     if (type === 'aiopit') {
-      const held = physical && e.pitControl && ['auto', 'manual', 'driver'].includes(e.pitControl.mode);
+      const held = physical && e.pitControl && ['auto', 'manual'].includes(e.pitControl.mode);
       const elapsed = physical ? e.pitTime(i, t) : null;
       m.service = held
         ? Sw.read('servicestop', c, { ...S, now: t })

@@ -13,7 +13,7 @@ const due = 42000;
 test('legacy setups and token sessions keep Follow sensor; invalid settings are bounded', () => {
   assert.deepEqual(P.raceConfig({}), {}); assert.deepEqual(P.raceConfig({ sessionType: 'tokens', serviceStop: 'on', pitHoldMode: 'auto' }), {});
   assert.equal(P.clean({ seconds: -1 }).seconds, 30); assert.equal(P.clean({ seconds: 1e9 }).seconds, 86400);
-  assert.equal(P.raceConfig({ serviceStop: 'on', pitHoldMode: 'driver' }).pitControl.mode, 'driver');
+  assert.equal(P.raceConfig({ serviceStop: 'on', pitHoldMode: 'driver' }).pitControl.mode, 'auto'); assert.equal(P.clean({ mode: 'driver' }).mode, 'auto');
   const r = mk('follow'); pit(r); assert.equal(r.unblock(0, 13000), true); assert.equal(r.cars[0].pits.length, 1); assert.equal(r.cars[0].pitHold, undefined);
 });
 test('manual stop ignores removal, replacement and lap triggers, while other lanes keep timing', () => {
@@ -24,13 +24,24 @@ test('manual stop ignores removal, replacement and lap triggers, while other lan
   r.tick(90000); assert.ok(r.cars[0].pit); assert.equal(r.pitRelease(0, 90000), true); assert.equal(r.cars[0].pits.length, 1);
   assert.equal(r.cross(0, 91000), false); r.pitSensor(0, false, 92000); assert.equal(r.cross(0, 95000), true);
 });
-test('driver release requires removal, return and departure, and ignores the timer', () => {
-  const r = mk('driver'); pit(r); r.pitSensor(0, false, 14000); r.tick(15000); assert.ok(r.cars[0].pit);
-  r.pitSensor(0, false, 16000); assert.ok(r.cars[0].pit);
-  r.pitSensor(0, true, 19000); assert.ok(r.cars[0].pit); assert.equal(r.cross(0, 19000), false);
-  r.pitSensor(0, false, 21000); assert.equal(r.cars[0].pits.length, 1); assert.equal(r.cars[0].lastPit.duration, 11000);
-  assert.equal(r.events.find((e: SF.RaceEvent)=>e.type==='pitrelease').by,'sensor'); assert.equal(r.events.find((e: SF.RaceEvent)=>e.type==='pitrelease').early,true);
-  const b = mk('driver'); pit(b); b.tick(100000); assert.ok(b.cars[0].pit); b.pitSensor(0,false,101000); assert.ok(b.cars[0].pit); b.pitSensor(0,true,102000); b.pitSensor(0,false,103000); assert.equal(b.cars[0].pits.length,1);
+test('a saved Driver ends pit stop (removed) is the timer: leaving and returning do not end the stop', () => {
+  const r = mk('driver'); pit(r); r.pitSensor(0, false, 14000); r.pitSensor(0, true, 19000); r.pitSensor(0, false, 21000); assert.ok(r.cars[0].pit);
+  r.tick(100000); assert.equal(r.cars[0].pits.length, 1); assert.equal(r.cars[0].lastPit.duration, 32000);
+  assert.equal(r.events.find((e: SF.RaceEvent)=>e.type==='pitrelease').by,'timer'); assert.equal(r.pitHoldOf(0, 100000), null);
+});
+test('a device pit lane (entry, stop, exit) keeps counting laps after a held stop', () => {
+  for (const mode of ['auto', 'manual']) {
+    const r = mk(mode); r.cross(0, 5000); r.cross(0, 9000); const n = r.cars[0].laps.length;
+    r.pitSensor(0, true, 10000); assert.equal(r.block(0, 10000, true), true); r.tick(12000); assert.ok(r.cars[0].pitHold);
+    r.pitSensor(0, false, 15000); assert.equal(r.unblock(0, 15000), false, 'the held stop outlasts the pit lane');
+    if (mode === 'manual') assert.equal(r.pitRelease(0, 50000), true); else r.tick(50000);
+    assert.equal(r.cars[0].pitHold, null); assert.equal(r.cars[0].pitRearm, false, 'the car left the pit lane: it is rearmed');
+    assert.equal(r.cross(0, 54000), true); assert.equal(r.cars[0].laps.length, n + 1);
+    r.pitSensor(0, true, 60000); assert.equal(r.block(0, 60000, true), true, 'the next pit entry counts'); r.tick(62000); assert.ok(r.cars[0].pitHold);
+  }
+  const s = mk('auto'); s.cross(0, 5000); s.pitSensor(0, true, 10000); s.block(0, 10000, true); s.tick(60000);
+  assert.equal(s.cars[0].pitRearm, true, 'still in the pit lane at release'); assert.equal(s.cross(0, 61000), false);
+  s.pitSensor(0, false, 62000); s.unblock(0, 62000); assert.equal(s.cars[0].pitRearm, false); assert.equal(s.cross(0, 66000), true);
 });
 test('timer mode closes exactly at deadline, even on a late tick', () => {
   const r = mk('auto', { pitControl: { mode: 'auto', seconds: 30, waitReturn: false } }); pit(r); r.pitSensor(0, false, 13000); r.tick(80000);
@@ -41,19 +52,17 @@ test('pause and red flag freeze service; paused departure cannot release on resu
   const r = mk('auto'); pit(r); r.pause(22000); near(r.pitHoldOf(0, 100000).remaining, 20000);
   r.pitSensor(0, false, 30000); r.pitSensor(0, true, 40000); r.pitSensor(0, false, 50000); assert.ok(r.cars[0].pit);
   r.resume(122000); r.tick(160000); assert.equal(r.cars[0].pits.length, 1); near(r.cars[0].lastPit.duration, 32000);
-  const b = mk('driver'); pit(b); b.setFlag('red', 22000); near(b.pitHoldOf(0, 1e8).remaining, 20000);
+  const b = mk('manual'); pit(b); b.setFlag('red', 22000); near(b.pitHoldOf(0, 1e8).remaining, 20000);
   b.pitSensor(0,false,30000); b.pitSensor(0,true,40000); b.pitSensor(0,false,50000); b.resume(122000); b.tick(160000); assert.ok(b.cars[0].pit);
-  b.pitSensor(0,true,161000); b.pitSensor(0,false,162000); assert.equal(b.cars[0].pits.length,1);
+  assert.equal(b.pitRelease(0,162000),true); assert.equal(b.cars[0].pits.length,1);
 });
 test('interruption restores remaining time and requires fresh sensor evidence', () => {
-  const r = mk('driver'); pit(r); r.tick(22000); const snap = JSON.parse(JSON.stringify(r.snapshot(22000))), b = mk('driver'); assert.equal(b.restore(snap), true);
+  const r = mk('manual'); pit(r); r.tick(22000); const snap = JSON.parse(JSON.stringify(r.snapshot(22000))), b = mk('manual'); assert.equal(b.restore(snap), true);
   near(b.pitHoldOf(0, 99999).remaining, 20000); assert.equal(b.cars[0].pitSensor, null); b.resume(100000); b.tick(120000); assert.ok(b.cars[0].pit);
-  b.pitSensor(0, false, 120001); assert.ok(b.cars[0].pit); b.pitSensor(0, true, 121000); b.pitSensor(0, false, 122000); assert.equal(b.cars[0].pits.length, 1);
+  b.pitSensor(0, false, 120001); assert.ok(b.cars[0].pit); assert.equal(b.pitRelease(0, 122000), true); assert.equal(b.cars[0].pits.length, 1); assert.equal(b.cars[0].pitRearm, false);
 });
-test('timer release does not require a sensor; driver release requires fresh evidence after disconnect', () => {
+test('timer release does not require a sensor', () => {
   for (const sensor of [true,false,null]) {const r=mk('auto');pit(r);r.pitSensor(0,sensor,15000);r.tick(100000);assert.equal(r.cars[0].lastPit.duration,32000);assert.equal(r.cars[0].pitRearm,sensor!==false);}
-  const b=mk('driver');pit(b);b.pitSensor(0,false,14000);b.pitSensor(0,true,15000);b.pitSensor(0,null,16000);b.pitSensor(0,false,17000);b.tick(100000);assert.ok(b.cars[0].pit);
-  assert.equal(b.pitRelease(0,100001),true);
   const c=mk();pit(c,null);assert.equal(c.pitRelease(0,13000),true);assert.equal(c.block(0,14000),true);
 });
 test('service schedule retains actual additive and overlapping durations regardless of timer', () => {
@@ -108,12 +117,12 @@ test('actual service work respects available tyre sets and counts a mandatory ty
   assert.equal(stops, 1); assert.equal(r.cars[0].twStops, 1); assert.equal(r.mandOf(0).stopsOk, true); assert.equal(r.cars[0].twSets.S, 0);
 });
 test('a return signal with an older timestamp cannot overwrite newer sensor evidence', () => {
-  const r = mk('driver'); pit(r); r.pitSensor(0, false, 14000); r.tick(due); r.pitSensor(0, true, 44000); assert.equal(r.pitSensor(0, false, 43000), false); assert.ok(r.cars[0].pitHold);
-  r.pitSensor(0, false, 45000); assert.equal(r.cars[0].pits.length, 1);
+  const r = mk('manual'); pit(r); r.pitSensor(0, false, 14000); r.tick(due); r.pitSensor(0, true, 44000); assert.equal(r.pitSensor(0, false, 43000), false); assert.ok(r.cars[0].pitHold);
+  assert.equal(r.cars[0].pitSensor, true);
 });
 
 test('director releases any mode before deadline, retaining fuel and leaving unfinished work and penalties', () => {
-  for(const mode of ['auto','manual','driver']) {
+  for(const mode of ['auto','manual']) {
     const r=mk(mode,{damage:D.clean({levels:[{name:'Repair',from:1,seconds:20,action:'repair'}]}),tyrewear:T.clean({changeSeconds:20,effect:'off'}),penalty:E.penaltyConfig({types:[{name:'SG',kind:'stopgo',seconds:10}]})});
     r.cars[0].fuel=50;r.addDamage(0,1,9000);r.assign(0,0,9000);pit(r);const life=r.cars[0].twLife;
     assert.equal(r.pitRelease(0,17000),true);near(r.cars[0].fuel,53);assert.equal(r.cars[0].twLife,life);assert.equal(r.cars[0].twStops,0);assert.equal(r.cars[0].dmg,1);assert.equal(r.cars[0].pending.length,1);assert.equal(r.cars[0].served.length,0);
@@ -142,10 +151,10 @@ test('zero-rate fuel cannot instantly complete sequential work, including JSON r
 test('stopping between ticks cannot extend a timed stop or complete later work', () => {
  const r=mk('auto',{tyrewear:T.clean({changeSeconds:90,effect:'off'})});pit(r);r.stop(150000);assert.equal(r.cars[0].lastPit.duration,32000);assert.equal(r.cars[0].twStops,0);
 });
-test('early driver departure never spends unfinished tyre or repair resources', () => {
+test('an early release never spends unfinished tyre or repair resources', () => {
  const Res=require('../renderer/resources'),resources=Res.prepare({id:'pit-stock',...Res.clean({owner:'car',tyres:{M:3},repairsOn:true,repairs:3})},{runId:'pit-test'});
- const r=mk('driver',{entries:[{lane:0,carId:'car',tyre:'M'}],resources,tyrewear:T.clean({changeSeconds:20,effect:'off'}),damage:D.clean({levels:[{name:'Repair',from:1,seconds:20,action:'repair'}]})});
- r.addDamage(0,1,9000);pit(r);const stock=JSON.stringify(r.resourceBalance(r.cars[0]));r.pitSensor(0,false,14000);r.pitSensor(0,true,15000);r.pitSensor(0,false,16000);
+ const r=mk('manual',{entries:[{lane:0,carId:'car',tyre:'M'}],resources,tyrewear:T.clean({changeSeconds:20,effect:'off'}),damage:D.clean({levels:[{name:'Repair',from:1,seconds:20,action:'repair'}]})});
+ r.addDamage(0,1,9000);pit(r);const stock=JSON.stringify(r.resourceBalance(r.cars[0]));r.pitSensor(0,false,14000);assert.equal(r.pitRelease(0,16000,true),true);
  assert.equal(JSON.stringify(r.resourceBalance(r.cars[0])),stock);assert.equal(r.cars[0].dmg,1);assert.equal(r.cars[0].twStops,0);
 });
 

@@ -201,7 +201,7 @@ const PitWidgetsLib = (function (root: any) {
         const hold = e.pitHoldOf?.(i, now);
         if (hold?.randomHold || (c.rndPitExit && (e.sharedPitExitHeld ?? e.pitExitHeld?.())))
           add(c, 'pits', 'Pit exit held', 'Wait until the Random Flag ends', 2);
-        else if (hold && (hold.ready || (hold.mode === 'driver' && hold.returned)))
+        else if (hold && hold.ready)
           add(
             c,
             'pits',

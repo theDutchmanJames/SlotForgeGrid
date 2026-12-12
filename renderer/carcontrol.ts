@@ -6,6 +6,7 @@
 //   a failure → ccFailure %
 //   Balance of Power, the weather and the tyres (the engine's signed percentages; negative = hindered) → 100 + their sum, when hindered
 //   a rule plugin's speed cap (ruleplugin.ts speedCap, kept with the car's last counted lap) → that %
+//   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
 // The limit is a percentage of the top speed the device is set to (oXigen: the dongle's Max speed). Carrera has no live speed per car.
 // Pure functions over the engine's cars and the race setup, so they are tested in Node.
 const CarControlLib = (function (root: any) {
@@ -37,7 +38,8 @@ const CarControlLib = (function (root: any) {
   /** the limit of one car: { pct, why } (why: every source that holds it below 100 %, lowest first) */
   function limitOf(car: Partial<SF.Car> | null | undefined, o: Opts): { pct: number; why: Source[] } {
     const why: Source[] = [];
-    if (!car || !o.on) return { pct: 100, why };
+    if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
+    if (!car || !o.on) return { pct: why.length ? 0 : 100, why };
     if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
     if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
@@ -66,7 +68,8 @@ const CarControlLib = (function (root: any) {
     damage: 'damage',
     failure: 'failure',
     bop: 'Balance of Power',
-    rule: 'race rules'
+    rule: 'race rules',
+    pithold: 'Service Stop'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>

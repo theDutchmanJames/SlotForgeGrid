@@ -573,6 +573,6 @@ function audioTrigger(c: { id: string }, d: SF.AudioStudioDraft) {
     html = `<label>Announce at remaining seconds<input data-audio-setting="serviceCountdown" value="${esc(d.serviceCountdown ?? '10,5')}"><small>Comma-separated, e.g. 10, 5. Includes additive penalty time.</small></label>`;
   if (c.id === 'serviceready')
     html =
-      '<p>Timer mode: announced when the timer releases the car. Driver mode: announced when the car has been returned to the sensor and can drive off. Pit-exit holds suppress readiness. This confirms permission to leave, not completion of every service job. Manual mode waits for the Race Director.</p>';
+      '<p>Timer mode: announced when the timer releases the car. Pit-exit holds suppress readiness. This confirms permission to leave, not completion of every service job. Manual mode waits for the Race Director.</p>';
   return html ? '<div class="audio-fields">' + html + '</div>' : '';
 }

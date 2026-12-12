@@ -156,6 +156,25 @@ test('the binding: with car control off nothing is sent, and off() gives limited
   assert.deepEqual(t.cmds[1], [2, 'maxSpeed', 255]);
 });
 
+test('a held Service Stop holds the car at 0 %, also with car control off, and lets it go when the stop ends', () => {
+  assert.deepEqual(CC.limitOf({ pitHold: { start: 0 } }, CC.options({})), { pct: 0, why: [{ src: 'pithold', pct: 0 }] });
+  assert.equal(CC.limitOf({ pitHold: { start: 0 }, dmgLvl: 1 }, on).pct, 0);
+  assert.equal(CC.words(CC.limitOf({ pitHold: { start: 0 } }, on)), '0 % (Service Stop)');
+  const t = rig({});
+  t.go('running');
+  t.cars[0].pitHold = { start: 0 };
+  t.cars[1].dmgLvl = 2;
+  t.go('running');
+  assert.deepEqual(t.cmds, [[5, 'maxSpeed', 0]], 'only the held car: car control is off');
+  assert.deepEqual(
+    t.logs.map(([k, i, d]) => [k, i, d.why]),
+    [['carcontrol-limit', 0, ['pithold']]]
+  );
+  t.cars[0].pitHold = null;
+  t.go('running');
+  assert.deepEqual(t.cmds[1], [5, 'maxSpeed', 255], 'released: full speed');
+});
+
 test('the real link on the virtual dongle: the car command reaches the dongle in its own frames, beside the race state', async () => {
   const sim = createSim({ cars: 2 }),
     port = sim.asPort(5),

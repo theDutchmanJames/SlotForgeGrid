@@ -1854,7 +1854,7 @@ const RaceEngineLib = (function (root: any) {
       if (c.rndPitExit && randomPitExit()) return;
       holdPenalty(c);
       const at = Ph.advance(c.pitHold, PH, R.elapsed(t));
-      if (at !== null) R.pitRelease(i, R.t0 + at, PH.mode === 'driver', PH.mode === 'auto' ? 'timer' : 'sensor');
+      if (at !== null) R.pitRelease(i, R.t0 + at, false, 'timer');
     }
     R.pitControl = PH;
     R.pitExitHeld = () => randomPitExit();

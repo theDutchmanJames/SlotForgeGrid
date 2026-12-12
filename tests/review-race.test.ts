@@ -80,3 +80,9 @@ test('R9: a Live Race mount that waits ends when it was unmounted meanwhile', ()
   assert(has(c, 'const mine = V;'));
   assert(has(c, 'if (V && V === mine && g && g.stat) {'));
 });
+
+test('a device pit lane tells a held Service Stop where the car is, so the car is rearmed when it leaves', () => {
+  const c = race();
+  assert(has(c, 'eng.pitSensor(i, inPit, t);'));
+  assert(has(c, 'eng.block(i, t, true);'));
+});

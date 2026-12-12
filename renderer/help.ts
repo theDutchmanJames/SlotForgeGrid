@@ -336,14 +336,14 @@ const Help = (() => {
         {
           id: 'servicestop',
           title: 'Service Stop',
-          note: 'Remove the car while its pit stop stays active',
+          note: 'Hold the car in the pit lane for a timed stop',
           body: `
         <ul>
-          <li><b>Race Setup &gt; Service Stop</b> holds the stop while you service the real car, even without race systems. Off restores sensor-controlled pits and keeps your settings.</li>
-          <li>Cover the sensor until pit entry is confirmed; the service timer starts then. Remove the car for work. Lap triggers are ignored; sensor monitoring continues.</li>
+          <li><b>Race Setup &gt; Service Stop</b> holds the stop while you service the real car, even without race systems. Off restores pit stops that end when the car leaves the pit lane, and keeps your settings.</li>
+          <li>Drive into the pit lane; the service timer starts once pit entry is confirmed. With oXigen the dongle holds the car at standstill until the stop ends. Laps are ignored meanwhile; device monitoring continues.</li>
           <li>Fuel, tyres and repairs keep their actual durations: together, sequentially, or per system. In a 30-second stop, 15 seconds of fuel then 2 of tyres leaves 13 seconds waiting. <b>Penalty time always adds afterward</b>. Driver swaps keep their own rules.</li>
-          <li><b>Timer ends pit stop</b>: releases at the deadline. <b>Race Director ends pit stop</b>: waits for Release car. <b>Driver ends pit stop</b>: remove, return to the sensor, then drive off, ignoring the timer. Removal or return alone cannot release it. Requires presence-reporting hardware; use director release with button-only pits.</li>
-          <li>Pause freezes the timer. The director can release in any mode. Early release keeps fuel added and completed jobs; unfinished tyres/repairs stay unchanged and unserved penalties remain. Random Flag pit-exit holds must clear first. Clear the sensor after release to rearm it. Recorded pit duration includes entry confirmation; service time is equal for all lanes.</li>
+          <li><b>Timer ends pit stop</b>: releases at the deadline. <b>Race Director ends pit stop</b>: waits for Release car.</li>
+          <li>Pause freezes the timer. The director can release in any mode. Early release keeps fuel added and completed jobs; unfinished tyres/repairs stay unchanged and unserved penalties remain. Random Flag pit-exit holds must clear first. The car's next pit stop counts once it has left the pit lane. Recorded pit duration includes entry confirmation; service time is equal for all cars.</li>
         </ul>`
         },
         {

@@ -4887,9 +4887,12 @@ Undo puts it back while the race runs.`,
         },
         pitEdge: (i: number, inPit: boolean, at: number) => {
           if (i < 0 || tokens) return;
+          const t = Math.min(at, now());
+          // (Service Stop) the pit lane is the car's presence in the pits: a held stop starts and ends with it, and the car is rearmed when it leaves (engine.ts pitSensor)
+          eng.pitSensor(i, inPit, t);
           if (inPit) {
             if (live.phase === 'running') {
-              eng.block(i, Math.min(at, now()), true); // (the device counts the laps: driving into the pit lane is no crossing)
+              eng.block(i, t, true); // (the device counts the laps: driving into the pit lane is no crossing)
               if (eng.status === 'finished') engineFinished();
               else update();
             }

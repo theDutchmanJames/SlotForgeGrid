@@ -79,10 +79,10 @@ test('main and serialized shared screens agree for all eight cards, with no race
  for(const [type] of A.DEFINITIONS){const w=W.newWidget(type,0,0,0);assert.equal(T.content(w,Share.makeShared(ctx)).html,T.content(w,v.shared(ctx.now)).html,type);}
  assert.equal(JSON.stringify(e.cars),before);
 });
-test('driver release state reaches Pit Card and Builder on both screens',()=>{
- const e=race({fuel,pitControl:{mode:'driver',seconds:30}});
+test('Service Stop state reaches Pit Card and Builder on both screens',()=>{
+ const e=race({fuel,pitControl:{mode:'manual',seconds:30}});
  e.pitSensor(0,true,60000);e.block(0,60000);e.tick(62000);
- for(const [at,covered,want] of [[63000,false,'RETURN'],[64000,true,'GO']]) {
+ for(const [at,covered,want] of [[63000,false,'00:29.0'],[100000,false,'READY']]) {
   e.pitSensor(0,covered,at);e.tick(at);
   const ctx=context(e,at),main=Share.makeShared(ctx),v=Share.viewer();
   v.feedStatic(JSON.parse(JSON.stringify(Share.packStatic(ctx))));v.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))),at);

@@ -689,10 +689,7 @@ const SetupWordsLib = (function (root: any) {
     out.service =
       s.serviceStop === 'on' && t !== 'tokens'
         ? make(
-            [
-              `${pos(s.pitHoldSeconds) || 30} s`,
-              s.pitHoldMode === 'manual' ? 'director release' : s.pitHoldMode === 'driver' ? 'driver release' : 'timer release'
-            ],
+            [`${pos(s.pitHoldSeconds) || 30} s`, s.pitHoldMode === 'manual' ? 'director release' : 'timer release'],
             ['fixed service stop, penalties add time'],
             'ok'
           )

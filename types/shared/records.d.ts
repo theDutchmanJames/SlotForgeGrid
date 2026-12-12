@@ -321,7 +321,7 @@ declare namespace SF {
     /** Service Stop */
     serviceStop?: "off" | "on";
     /** End pit stop */
-    pitHoldMode?: "auto" | "manual" | "driver";
+    pitHoldMode?: "auto" | "manual";
     /** Fuel, tyres and repairs */
     pitServiceWork?: "systems" | "overlap" | "add";
     /** Fixed service time (seconds) */

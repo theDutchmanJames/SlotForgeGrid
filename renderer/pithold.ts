@@ -6,7 +6,7 @@ const PitHoldLib = (function (root: any) {
     const c = v || {},
       n = Number(c.seconds);
     return {
-      mode: ['auto', 'manual', 'driver'].includes(c.mode) ? c.mode : 'follow',
+      mode: c.mode === 'driver' ? 'auto' : ['auto', 'manual'].includes(c.mode) ? c.mode : 'follow', // (the old Driver ends pit stop: the timer)
       seconds: Number.isFinite(n) && n > 0 ? Math.min(86400, Math.max(1, n)) : 30,
       work: ['add', 'overlap'].includes(c.work) ? c.work : 'systems'
     };
@@ -14,7 +14,7 @@ const PitHoldLib = (function (root: any) {
   const raceConfig = (s: any) => {
     // any: a race setup: its pit fields read as stored
     const c = clean({
-      mode: ['manual', 'driver'].includes(s.pitHoldMode) ? s.pitHoldMode : 'auto',
+      mode: s.pitHoldMode === 'manual' ? 'manual' : 'auto', // (a saved 'driver', the old Driver ends pit stop, is the default)
       seconds: s.pitHoldSeconds,
       work: s.pitServiceWork
     });
@@ -39,7 +39,7 @@ const PitHoldLib = (function (root: any) {
     return Object.fromEntries(Object.entries({ fuel, repair, tyres }).map(([k, n]) => [k, Number.isFinite(n) ? n : null]));
   }
   function advance(h: SF.PitHold, c: SF.PitControlSettings, at: number) {
-    const end = c.mode === 'auto' ? due(h, c) : c.mode === 'driver' ? h.departureAt : null;
+    const end = c.mode === 'auto' ? due(h, c) : null;
     return end != null && at >= end ? Math.max(end, h.releaseNotBefore || 0) : null;
   }
   function resetSensor(h: SF.PitHold, on: boolean | null = null) {
@@ -62,21 +62,13 @@ const PitHoldLib = (function (root: any) {
     if (!h) return null;
     const remaining = Math.max(0, due(h, c) - at);
     const text =
-      c.mode === 'driver'
-        ? h.covered === null
-          ? 'Waiting for sensor — director can release'
-          : h.returned
-            ? 'Drive off sensor to end pit stop'
-            : h.removed
-              ? 'Return car to sensor, then drive off'
-              : 'Remove car, return it, then drive off'
-        : c.mode === 'manual'
-          ? 'Waiting for Race Director — release at any time'
-          : remaining
-            ? at >= h.start + c.seconds * 1000
-              ? 'Serving penalty'
-              : 'Timer ends pit stop'
-            : 'Timer complete';
+      c.mode === 'manual'
+        ? 'Waiting for Race Director — release at any time'
+        : remaining
+          ? at >= h.start + c.seconds * 1000
+            ? 'Serving penalty'
+            : 'Timer ends pit stop'
+          : 'Timer complete';
     return { remaining, ready: remaining === 0, canRelease: true, mode: c.mode, covered: h.covered, returned: h.returned, text };
   }
   const api = { clean, raceConfig, begin, due, advance, observe, resetSensor, view, servicePlan };

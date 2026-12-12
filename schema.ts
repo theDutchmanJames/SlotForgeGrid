@@ -1797,7 +1797,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: RACING,
-        hint: 'Off: follow the sensor and the normal pit rules. On: keep the stop active while the car is removed. Works without fuel, tyres, damage or any other race system. Lap and pit triggers for that lane are ignored until release; raw hardware monitoring stays active.'
+        hint: 'Off: the pit lane and the normal pit rules decide the stop. On: the stop lasts until it is released, even when the car leaves the pit lane (with oXigen the dongle holds the car at standstill until then). Works without fuel, tyres, damage or any other race system. Laps and pit lane signals of that car are ignored until release; raw device monitoring stays active.'
       },
       {
         key: 'pitHoldMode',
@@ -1807,8 +1807,7 @@ module.exports = {
         default: 'auto',
         options: [
           ['auto', 'Timer ends pit stop'],
-          ['manual', 'Race Director ends pit stop'],
-          ['driver', 'Driver ends pit stop — return car, then drive off']
+          ['manual', 'Race Director ends pit stop']
         ],
         showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], serviceStop: ['on'] }]
       },
@@ -1835,7 +1834,7 @@ module.exports = {
         min: 1,
         max: 86400,
         showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], serviceStop: ['on'] }],
-        hint: 'Starts once pit entry is confirmed. Pausing the race pauses this timer. Timer mode ends at the deadline, even with the sensor covered. The Race Director can release at any time. Driver mode ignores this timer: remove the car, return it to the sensor, then drive off. Initial removal does not end the stop. Recorded pit duration also includes pit-entry confirmation time.'
+        hint: 'Starts once pit entry is confirmed. Pausing the race pauses this timer. Timer mode ends at the deadline, even with the car still in the pit lane. The Race Director can release at any time. Recorded pit duration also includes pit-entry confirmation time.'
       },
       { key: 'layout', group: 'screens', label: 'Timing Page/Race Screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
       {

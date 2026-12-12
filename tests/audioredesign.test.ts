@@ -38,17 +38,17 @@ test('service ready follows timer penalties and manual release rules',()=>{
  const m=race({fuel:{on:false,pitHold:1000},pitControl:{mode:'manual',seconds:2}}),v=watch(m,opts('serviceready','serviceearly'));
  m.block(0,10000);m.tick(11000);v(11000);m.tick(20000);assert.equal(has(v(20000),'serviceready').length,0);
 });
-test('a sensor removal cannot produce a ready call before the car is returned',()=>{
- const r=race({fuel:{on:false,pitHold:1000},pitControl:{mode:'driver',seconds:3}}),w=watch(r,opts('serviceready'));
+test('leaving the pit lane during a held stop gives no ready call before the timer',()=>{
+ const r=race({fuel:{on:false,pitHold:1000},pitControl:{mode:'auto',seconds:5}}),w=watch(r,opts('serviceready'));
  r.pitSensor(0,true,10000);r.block(0,10000);r.tick(11000);w(11000);r.pitSensor(0,false,12000);r.tick(15000);
- assert.equal(has(w(15000),'serviceready').length,0);r.pitSensor(0,true,16000);assert.equal(has(w(16000),'serviceready').length,1);
+ assert.equal(has(w(15000),'serviceready').length,0);r.tick(16000);assert.equal(has(w(16000),'serviceready').length,1);
 });
 test('ready announcements allow departure without claiming unfinished work is complete',()=>{
- for(const mode of ['auto','driver']){
+ for(const mode of ['auto']){
   const r=race({fuel:{on:true,tank:100,perLap:2,rate:1,pitHold:1000},pitControl:{mode,seconds:2}}),c=r.cars[0],w=watch(r,opts('serviceready'));
   c.fuel=50;r.pitSensor(0,true,10000);r.block(0,10000);r.tick(11000);w(11000);
-  if(mode==='driver'){r.pitSensor(0,false,11500);r.pitSensor(0,true,12000);}else r.tick(13000);
-  const es=has(w(mode==='driver'?12000:13000),'serviceready');assert.equal(es.length,1);assert.ok(c.fuel<100,'refuelling has not finished');
+  r.tick(13000);
+  const es=has(w(13000),'serviceready');assert.equal(es.length,1);assert.ok(c.fuel<100,'refuelling has not finished');
   const d=S.defaultSet();d.calls.serviceready.on=true;assert.equal(S.choose(d,'serviceready',es[0].vars).text,'Alex, you may leave the pits.');
   assert.equal(has(w(14000),'serviceready').length,0,'readiness is announced once');
  }

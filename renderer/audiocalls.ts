@@ -972,9 +972,6 @@ const AudioCallsLib = (function (root: any) {
           m.held = false;
         }
         if (hold) {
-          const ready = !h?.randomHold && h?.mode === 'driver' && h.covered === true && hold.returned;
-          if (ready && !m.ready) emit('serviceready', v());
-          m.ready = !!ready;
           const counts = String(options.serviceCountdown ?? '10,5')
               .split(/[,;\s]+/)
               .map(Number)

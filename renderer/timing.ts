@@ -2000,7 +2000,7 @@ const TimingLib = (function (root: any) {
       fuelmult: p?.fuel ?? null,
       tyremult: p?.tyres ?? null,
       service:
-        e.pitControl && ['auto', 'manual', 'driver'].includes(e.pitControl.mode)
+        e.pitControl && ['auto', 'manual'].includes(e.pitControl.mode)
           ? ['—', '–'].includes(service?.value)
             ? service.note
             : (service?.value ?? null)
