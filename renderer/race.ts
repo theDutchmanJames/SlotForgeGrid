@@ -4290,11 +4290,12 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
 
   // ---- the controls (widgets and keys do the same things) ----
   // five lights, one per second; when all are on, a random wait (set in the race setup), then go() is called (lights out)
-  function runLights(go: () => void) {
+  function runLights(go: () => void, restart = false) {
     const id = (live.runId = (live.runId || 0) + 1); // pressing red again during a restart cancels this run
     // (SlotForge Digital, Carrera) a device that runs the start lights itself (the Control Unit): the race shows its lights and goes at its GO.
-    // show(n) and go() do nothing once this countdown is over (aborted, red again, the screen left); show says whether it still is
-    if (live.device && live.device.startLights) {
+    // show(n) and go() do nothing once this countdown is over (aborted, red again, the screen left); show says whether it still is.
+    // A restart after a red flag counts down here when the device asks for it (softRestart: the CU's fuel, which START would refill)
+    if (live.device && live.device.startLights && !(restart && live.device.softRestart && live.device.softRestart())) {
       const mine = () => live.phase === 'countdown' && live.runId === id;
       return live.device.startLights(
         (n: number) => {
@@ -4442,7 +4443,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       live.phase = 'paused';
       eng.setFlag('red', now());
       syncPhase();
-    });
+    }, true);
   }
   // (audit 2026-11) R or S during the start lights (not a restart after a red flag): the start is aborted, a car off the grid or a jump start. The track power
   // goes off and the race waits for Start again, as before the lights.

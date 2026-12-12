@@ -92,3 +92,10 @@ test('the Pit button (Shift + number) counts no lap when a device counts the lap
   assert(has(c, 'if (live.device) eng.block(i, now(), true); else eng.block(i, now());'));
   assert(has(c, "pb.title = 'Pit lane in/out: this car goes into the pit lane; press again to leave it';"));
 });
+
+test('a red-flag restart runs the race countdown when the device asks for it (Carrera with the CU fuel)', () => {
+  const c = race();
+  assert(has(c, 'function runLights(go, restart = false) {'));
+  assert(has(c, '!(restart && live.device.softRestart && live.device.softRestart())'));
+  assert(has(c, 'syncPhase(); }, true); }'));
+});

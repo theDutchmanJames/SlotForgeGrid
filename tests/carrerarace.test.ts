@@ -597,3 +597,49 @@ test('phase 7: the Control Unit page has the tower option, on by default, and th
   assert.match(ui, /tower: \(\) => options\(\)\.tower !== false/);
   assert.match(ui, /id="cu-tower"/);
 });
+
+test('a red-flag restart with the CU fuel: no START (the tanks of the virtual CU stay as driven), the pace car stays out to GO and goes in then', () => {
+  const { createSim } = require('../renderer/carrerasim.js');
+  let now = 0;
+  const sim = createSim({ now: () => now, random: () => 0.5, mode: 5, cars: [{ address: 1, lapMs: 1000, noise: 0 }] });
+  sim.start();
+  const run = (ms: number) => {
+    for (let t = 0; t < ms; t += 50) {
+      now += 50;
+      sim.tick();
+    }
+  };
+  run(6000);
+  const drained = sim.state.fuel[0];
+  assert.ok(drained < 15, 'car 1 used fuel: ' + drained);
+  const link = fakeLink();
+  Object.defineProperty(link, 'status', { get: () => ({ ...sim.state, mode: 5 }) });
+  link.send = (cmd: Rec, key = '') => {
+    link.sent.push({ cmd, key });
+    sim.write('"' + P.encode(cmd) + '$');
+    return Promise.resolve(true);
+  };
+  const r = fakeCtx(),
+    b = bind(link, r.ctx, { fuelSource: () => 'cu' });
+  r.phase = 'paused';
+  r.flag = 'red';
+  b.sync();
+  assert.equal(sim.state.paceCar, true, 'the red flag puts the pace car out');
+  assert.equal(b.softRestart(), true, 'the race counts the restart down itself');
+  r.phase = 'countdown';
+  b.sync();
+  assert.equal(sim.state.paceCar, true, 'the pace car stays out while the race counts down');
+  r.phase = 'running';
+  r.flag = 'green';
+  b.sync();
+  assert.equal(sim.state.paceCar, false, 'GO: the pace car goes in');
+  assert.ok(!link.presses().includes(2), 'START was never pressed');
+  assert.equal(sim.state.start, 0);
+  assert.equal(sim.state.fuel[0], drained, 'no tank was refilled');
+  assert.equal(
+    bind(fakeLink(), fakeCtx().ctx, { fuelSource: () => 'slotforge' }).softRestart(),
+    false,
+    'SlotForge fuel: the CU lights as before'
+  );
+  b.off();
+});

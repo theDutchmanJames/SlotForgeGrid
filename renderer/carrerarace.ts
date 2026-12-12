@@ -253,6 +253,9 @@ const CarreraRaceLib = (function (root: any) {
       });
     }
 
+    // (CPP: START refills every tank and resets the CU's clock and pit flags) with the CU's fuel a restart after a red flag must not press it:
+    // the race runs its own countdown and the pace car goes in at GO (sync)
+    const softRestart = () => fuelSource() === 'cu';
     // ---- the start lights: the race hands its countdown to the CU ----
     function startLights(show: (n: number) => boolean, go: () => void) {
       if (stopped) return;
@@ -495,7 +498,8 @@ const CarreraRaceLib = (function (root: any) {
       }
       if (!link.connected) return;
       // the pace car is out while the cars must slow down or stop (T6: no PC command for the power)
-      const racing = phase === 'running' || phase === 'paused',
+      // (a restart after a red flag with the CU's fuel counts down without START: the pace car stays out until GO; startLights below)
+      const racing = phase === 'running' || phase === 'paused' || (phase === 'countdown' && flag === 'red' && softRestart()),
         stop = racing && (flag === 'red' || phase === 'paused' || powerOff),
         want = racing && (flag === 'yellow' || stop);
       if (want !== paceOn && keys() && link.status && link.status.start === 0) {
@@ -584,7 +588,7 @@ const CarreraRaceLib = (function (root: any) {
         `address ${ghostAddress} drives the ghost car in this race, but a car of the race is paired with it too: its laps go to the ghost.`
       );
     sync();
-    return { off, sync, power, ready, startLights, heartbeat };
+    return { off, sync, power, ready, startLights, softRestart, heartbeat };
   }
   const api = { bind, lightsOf, fuelWarning, NAME };
   root.CarreraRace = api;
