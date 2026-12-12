@@ -1365,6 +1365,20 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'ghost',
+          title: 'Ghost & pace car',
+          note: 'A car SlotForge drives, and the Carrera pace car',
+          body: `<ul>
+          <li>Race setup, <b>Car control</b>, <b>Ghost car</b> (Practice, Qualifying, Race, Solo). <b>Beat the Ghost</b>: each lap faster than the ghost beats it. <b>Pacer</b>: it laps at your lap time. <b>Smart ghost</b>: its pace follows the drivers' best lap, at most 5 % a lap.</li>
+          <li>It shows as <b>Ghost car</b>, never classified: no points, records or mileage. Not in heats, endurance or Time Token sessions.</li>
+          <li><b>oXigen:</b> a linked controller nobody holds. Its car drives at a speed SlotForge corrects each lap, never above the <b>safe speed</b>. It stands before the start, in a pause, under red and after a deslot.</li>
+          <li><b>Carrera ghost car (7):</b> its speed is programmed on the Control Unit. SlotForge times it and says when to program it faster or slower.</li>
+          <li><b>Carrera host throttle</b> (firmware 3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. If SlotForge goes quiet the car stops within a second. Untested on a real Control Unit: try it on a bench first.</li>
+          <li>No hardware: the ghost laps on the race clock.</li>
+          <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out and brings it in. It needs a pit lane.</li>
+        </ul>`
+        },
+        {
           id: 'contentpacks',
           title: 'Content Packs and plugins',
           note: 'Share collections; manage trusted extensions',

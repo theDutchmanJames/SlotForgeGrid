@@ -141,6 +141,7 @@
     "renderer/carreraui.ts",
     "tests/carreralink.test.ts",
     "tests/carrerarace.test.ts",
+    "tests/ghost.test.ts",
     "types/renderer/carrera-settings.d.ts",
     "renderer/heats.ts",
     "renderer/help.ts",
