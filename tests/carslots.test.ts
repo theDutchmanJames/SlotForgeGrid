@@ -57,3 +57,12 @@ test('a chart and the Live Track draw every car in its own colour, the colour of
   const m = CW.model({ style: 'line' }, { eng: { cars }, layout: { laneColors: [{ bg: '#123456' }] } });
   assert.equal(m.series.find((s: Rec) => s.lane === 0).color, '#123456', "the layout's colour of the car first");
 });
+
+test("the Live Race Director's car table takes the layout's car colours", () => {
+  const { code, flat } = require('./source.cts');
+  const src = flat(code('renderer/liveview.js'));
+  const at = src.indexOf(flat("LaneCards.build($('dir-cards'),"));
+  assert.ok(at >= 0, 'the car table');
+  const opts = src.slice(at, src.indexOf(flat('bind: false'), at));
+  assert.ok(opts.includes(flat('color: l => HomeStats.laneColor(st.layout, l)')), 'its roundels in the colours of the layout');
+});

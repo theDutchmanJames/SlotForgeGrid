@@ -912,6 +912,7 @@ const LiveView = (() => {
         ? LaneCards.build($('dir-cards'), {
             eng: () => V.engine(),
             lanes: st.cfg.entries.map((e: SF.RaceEntry) => e.lane).sort((a: number, b: number) => a - b),
+            color: (l: number) => HomeStats.laneColor(st.layout, l), // (the roundels in the layout's car colours, as on the main computer)
             phase: () => V.dyn().phase,
             now: () => V.clock(performance.now()),
             settings: padSettings,
