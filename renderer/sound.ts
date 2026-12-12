@@ -18,7 +18,13 @@ const SoundLib = (function (root: any) {
     'finished',
     'heatend',
     'finalend',
-    'hardwarelost'
+    'hardwarelost',
+    // (SlotForge Digital) the device calls that cannot wait: the start is stopped, the pace car, a lost controller, a Control Unit asleep
+    'falsestart',
+    'paceout',
+    'pacein',
+    'ctrllost',
+    'cuasleep'
   ];
   const num = (v: string | number | null | undefined, d: number, lo: number, hi: number) => {
     const n = Number(v);
@@ -68,9 +74,21 @@ const SoundLib = (function (root: any) {
       'It is raining! Wet tyres': 'It is raining. The track is wet',
       'Dry weather, back to normal tyres': 'Dry weather, the track is dry again',
       '{driver} wins the race!': '{driver} leads the provisional results',
-      'Victory for {driver}': 'Provisional first place for {driver}'
+      'Victory for {driver}': 'Provisional first place for {driver}',
+      // (SlotForge Digital) a car is named by its controller or its number, not by a lane
+      'Is {driver} stuck? Lane {lane}': 'Is {driver} stuck? Controller {controller}',
+      'Marshal call from car {lane}': 'Marshal call from controller {controller}',
+      'Car {lane}, your time is almost up': 'Car {carno}, your time is almost up',
+      'Time is up on car {lane}': 'Time is up on car {carno}',
+      '{added} added to car {lane}': '{added} added to car {carno}',
+      'Car {lane} has {added} more': 'Car {carno} has {added} more',
+      'Car {lane} is free': 'Car {carno} is free',
+      'Car {lane} is free for the next driver': 'Car {carno} is free for the next driver'
     };
     Object.assign(d, copy);
+    // (SlotForge Digital) the lane call became the track call of a controller: a set from before keeps its sentences and its choice
+    if (copy.calls && copy.calls.lanecall && !copy.calls.trackcall) copy.calls.trackcall = copy.calls.lanecall;
+    if (copy.calls) delete copy.calls.lanecall;
     d.calls = { ...defaultSet().calls, ...(copy.calls || {}) };
     Object.values<SF.AudioCall>(d.calls).forEach(c =>
       (c.lines || []).forEach((l: SF.AudioLine) => {
@@ -101,6 +119,11 @@ const SoundLib = (function (root: any) {
         'disqualified',
         'hardwarelost',
         'hardwareback',
+        'falsestart',
+        'paceout',
+        'pacein',
+        'ctrllost',
+        'cuasleep',
         'serviceready',
         'resultsfinal',
         'finalwinner'
@@ -481,9 +504,15 @@ const SoundLib = (function (root: any) {
     };
     it.fadeTimer = S.later(tick, 100);
   }
-  // which car an event is about (the pit stop that ends is the one that began): the lane, else the driver
+  // which car an event is about (the pit stop that ends is the one that began): the controller (the lane of a call from before), else the driver
   const ambKey = (vars: SF.SoundVars | null | undefined, facts: SF.SoundFacts | null | undefined) =>
-    String(vars && vars.lane !== undefined && vars.lane !== '' ? vars.lane : (vars && vars.driver) || (facts && facts.driverId) || '');
+    String(
+      vars && vars.controller !== undefined && vars.controller !== ''
+        ? vars.controller
+        : vars && vars.lane !== undefined && vars.lane !== ''
+          ? vars.lane
+          : (vars && vars.driver) || (facts && facts.driverId) || ''
+    );
   function ambStart(set: SF.AudioSet, id: string, call: SF.AudioCall, file: string, key: string, loop?: boolean) {
     const max = ambOf(set).max,
       items = S.amb.items,
@@ -743,6 +772,7 @@ const SoundLib = (function (root: any) {
   const api = {
     sink,
     MAX_FILE,
+    URGENT,
     reportText,
     distances,
     counts,

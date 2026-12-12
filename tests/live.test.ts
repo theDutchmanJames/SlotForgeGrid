@@ -1722,7 +1722,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     await openRace({ name: 'LU', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'roundrobin', resultBy: 'laps', layout: '', audioSet: 'AU3', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2, 3));
     E('sim').checked = true; nh = 0;
     while (phase() !== 'finished' && nh++ < 6) { key(' '); await until(() => !['between', 'ready'].includes(phase()), 5000); await until(() => ['between', 'finished'].includes(phase()), 30000); }
-    say('between the heats the next heat is announced and its line-up is read with the lanes (and after the last heat nothing is read)', marks().length === 4 && /^MARK next 2$/.test(marks()[0]) && /^MARK lineup 2: \w+ in lane 1 and \w+ in lane 2$/.test(marks()[1]) && /^MARK next 3$/.test(marks()[2]) && /^MARK lineup 3: \w+ in lane 1 and \w+ in lane 2$/.test(marks()[3]), marks().join(' | '));
+    say('between the heats the next heat is announced and its line-up is read with the controllers (SlotForge Digital: not the lanes; and after the last heat nothing is read)', marks().length === 4 && /^MARK next 2$/.test(marks()[0]) && /^MARK lineup 2: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[1]) && /^MARK next 3$/.test(marks()[2]) && /^MARK lineup 3: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[3]), marks().join(' | '));
     ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 

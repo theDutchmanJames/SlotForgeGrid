@@ -401,6 +401,7 @@
     "tests/pairing.test.ts",
     "tests/oxigenrace.test.ts",
     "tests/carcontrol.test.ts",
-    "renderer/carcontrol.ts"
+    "renderer/carcontrol.ts",
+    "tests/devicecalls.test.ts"
   ]
 }

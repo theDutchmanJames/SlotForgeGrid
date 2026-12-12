@@ -77,6 +77,7 @@ const CarreraRaceLib = (function (root: any) {
       lastEngine: unknown = null,
       wasConnected = link.connected,
       stopSaid = false;
+    const fuelSeen = new Map<number, number>(); // per CU address: the fuel last seen (0-15), for the CU fuel calls (audiocalls.ts)
     const carSeq = new Map<number, number>(),
       finishedSent = new Set<number>(),
       unknownSaid = new Set<number>(),
@@ -191,6 +192,7 @@ const CarreraRaceLib = (function (root: any) {
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
       if (to === 1) paceOn = false; // (START on the CU takes the pace car in)
+      if (to === 1 && from !== 1) log('start-ready', -1, { from }); // (all red: the start is ready, audiocalls.ts custart)
       if (lightsRun) {
         // called off on the CU (ESC at all red): the race's countdown is called off too
         if (from === 1 && to === 0) {
@@ -272,6 +274,16 @@ const CarreraRaceLib = (function (root: any) {
           return;
         case 'link-error':
           log('link-error', -1, { reason: e.reason });
+          return;
+        case 'fuel':
+          // the fuel of the CU (0-15 per address), when the race uses it: a change of a car's fuel is logged (the fuel calls, audiocalls.ts)
+          if (fuelSource() !== 'cu') return;
+          e.fuel.forEach((f, k) => {
+            const was = fuelSeen.get(k + 1),
+              i = carOf(k + 1);
+            fuelSeen.set(k + 1, f);
+            if (was !== undefined && was !== f && i >= 0) log('fuel', i, { address: k + 1, fuel: f, was });
+          });
           return;
         case 'unknown-command':
           log('unknown-command', -1, {});

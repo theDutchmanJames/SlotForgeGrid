@@ -4137,7 +4137,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         html().includes('<strong>Laps and records</strong>') &&
         html().includes('<strong>Flags</strong> <span class="muted">6 of 6 calls on</span>') &&
         html().includes('<strong>Time tokens</strong> <span class="muted">2 of 4 calls on</span>') &&
-        html().includes('<strong>Safety</strong> <span class="muted">0 of 2 calls on</span>') &&
+        html().includes('<strong>Safety</strong> <span class="muted">0 of 1 call on</span>') &&
         html().includes('<strong>Laps and records</strong> <span class="muted">3 of 5 calls on</span>') &&
         html().includes('<strong>Pit and fuel</strong> <span class="muted">4 of 6 calls on</span>') &&
         html().includes('<strong>Penalties</strong> <span class="muted">3 of 6 calls on</span>')
@@ -4151,7 +4151,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
       (html().match(/class="audcall"/g) || []).length === run('Announcer.CALLS.length') &&
-        run('Announcer.CALLS.length') === 132 &&
+        run('Announcer.CALLS.length') === 158 && // (SlotForge Digital: 89 calls and 69 more, of which 27 are the calls of the digital devices)
         html().indexOf('<details class="audgroup"') < html().indexOf('class="audcall"')
     );
     await E('setupbox').onclick({ target: { closest: () => ({ dataset: { openall: '1' } }) } });
@@ -4378,18 +4378,17 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'penaltyserved',
       'penaltyforgiven',
       'penaltytime',
-      'lanecall',
+      'trackcall',
       'nolap',
       'tokenadded',
       'tokenfree'
     ];
     say(
-      'a new Safety folder comes after Flags and before Finish, with the call from a lane and no lap for a while',
+      'a new Safety folder comes after Flags and before Finish, with no lap for a while (SlotForge Digital: the call from a car is the track call, in the folder of the controllers)',
       grp('Flags') < grp('Safety') &&
         grp('Safety') < grp('Finish') &&
-        ['lanecall', 'nolap'].every(
-          id => at(`data-on="${id}"`) > grp('Safety') && at(`data-on="${id}"`) < grp('Finish')
-        )
+        ['nolap'].every(id => at(`data-on="${id}"`) > grp('Safety') && at(`data-on="${id}"`) < grp('Finish')) &&
+        at('data-on="trackcall"') > grp('Controllers &amp; Control Unit')
     );
     say(
       '...and the other new calls sit in their folders: laps and records, pit and fuel, penalties, time tokens',
@@ -4427,7 +4426,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         'refuelled:{refuelled}',
         'penaltyserved:{penalty}',
         'penaltytime:{added}',
-        'lanecall:{lane}',
+        'trackcall:{controller}',
         'nolap:{seconds}',
         'tokenadded:{added}',
         'pitout:{pit}',
@@ -4705,14 +4704,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...thirty-seven sounds (15 of release 1, 17 of release 2, 5 of release 3), in ten sections, each with its own box to switch it on or off; they are not counted as calls (the fieldsets of the calls are still one per call)',
-      (fold().match(/class="audcall ambcall"/g) || []).length === 39 &&
-        run('Announcer.AMBIENT.length') === 39 &&
+      (fold().match(/class="audcall ambcall"/g) || []).length === 41 &&
+        run('Announcer.AMBIENT.length') === 41 &&
         [...fold().matchAll(/<details class="ambsection" data-section="([^"]*)"/g)].map(m => m[1]).join('|') ===
           'On the track|Pit lane|The start|Flags|Race moments|The crowd|Trouble|Driver swaps and time tokens|Background sounds|Weather' &&
         run('Announcer.AMBIENT.every(d => document.getElementById("setupbox").innerHTML.includes(\'data-on="\' + d.id + \'" checked\'))') &&
-        (h().match(/class="audcall"/g) || []).length === 132
+        (h().match(/class="audcall"/g) || []).length === 158
     );
-    say('...the header counts the sounds that have a file (none in a new set)', fold().includes('0 of 39 sounds have a file'));
+    say('...the header counts the sounds that have a file (none in a new set)', fold().includes('0 of 41 sounds have a file'));
     say(
       '...the settings of the whole folder: the volume (80 percent), lowering while a call is spoken (on, to 35 percent), the most sounds at once (6)',
       h().includes('id="au-ambvol" min="0" max="100" step="5" value="80"') &&
@@ -4790,7 +4789,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'a sound with a file shows Remove file and a Test button that works; the header counts it',
       h().includes('data-nofile="ambpass:0">Remove file') &&
         !/data-ambtest="ambpass:0" disabled/.test(h()) &&
-        fold().includes('1 of 39 sounds have a file')
+        fold().includes('1 of 41 sounds have a file')
     );
     run('globalThis.__amb = []; Sound.state.ambBackend = { play(u, v, e) { __amb.push([u, v]); return { stop() {}, volume() {} }; } }');
     opt('vol', 'ambpass', '60');
@@ -4877,7 +4876,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '1.50.0: the ten sections of the ambient folder are folders of their own, all closed to start, each with its name and how many of its sounds have a file',
       secs() === 10 &&
         openSecs() === 0 &&
-        fold().includes('<summary><strong>Trouble</strong> <span class="muted">0 of 7 sounds have a file</span></summary>') &&
+        fold().includes('<summary><strong>Trouble</strong> <span class="muted">0 of 8 sounds have a file</span></summary>') &&
         fold().includes('<summary><strong>Background sounds</strong> <span class="muted">0 of 2 sounds have a file</span></summary>') &&
         fold().includes('<summary><strong>On the track</strong> <span class="muted">1 of 1 sound has a file</span></summary>')
     );
@@ -4962,7 +4961,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         .slice(-4, -2)
         .join('|') === 'Trouble|Driver swaps and time tokens' &&
         fold().indexOf('A car takes a hit') > fold().indexOf('A driver moves up a place') &&
-        fold().indexOf('The time of a lane is up') > fold().indexOf('A car is out of the race')
+        fold().indexOf('The time of a car is up') > fold().indexOf('A car is out of the race')
     );
     E('setupbox').onchange({ target: { dataset: { on: 'ambyellow' }, checked: false } });
     say(
@@ -5044,7 +5043,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 132 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 158 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
@@ -5094,7 +5093,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       E('setupbox').innerHTML.includes('id="au-ambmax" min="1" max="16" step="1" value="3"') &&
       E('setupbox').innerHTML.includes('data-nofile="ambpass:0">Remove file') &&
       E('setupbox').innerHTML.includes('data-ambopt="vol:ambpass" min="0" max="100" step="5" value="60"') &&
-      E('setupbox').innerHTML.includes('1 of 39 sounds have a file')
+      E('setupbox').innerHTML.includes('1 of 41 sounds have a file')
   );
   await E('au-back').onclick();
   await new Promise(r => setTimeout(r, 50));

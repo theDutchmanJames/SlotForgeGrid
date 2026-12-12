@@ -704,6 +704,7 @@ const OxigenLinkLib = (function (root: any) {
       if (e.type === 'lap') return lap(e);
       const i = indexOf(e.id);
       if (e.type === 'pit-in' || e.type === 'pit-out') {
+        if (i >= 0) ctx.log('oxigen-pit', i, { id: e.id, inPit: e.type === 'pit-in' }); // (the pit-lane calls, audiocalls.ts)
         if (i >= 0) ctx.pitEdge(i, e.type === 'pit-in', e.atMs);
       } else if (e.type === 'trackcall') {
         ctx.log('oxigen-trackcall', i, { id: e.id });
@@ -716,7 +717,10 @@ const OxigenLinkLib = (function (root: any) {
       } else if (e.type === 'reset' || e.type === 'link') {
         ctx.log('oxigen-' + e.type, i, { id: e.id });
         if (i >= 0 && RACING.includes(phase) && e.type === 'reset') say(`controller ${e.id} was reset; its next lap has no lap time.`);
+      } else if (e.type === 'off-track' || e.type === 'on-track') {
+        if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
       } else if (e.type === 'battery-low') {
+        ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
         if (!lowBattery.has(e.id)) say(`the battery of controller ${e.id} is low.`);
         lowBattery.add(e.id);
       } else if (e.type === 'glitch' || e.type === 'rebaseline')

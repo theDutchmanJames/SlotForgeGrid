@@ -17,7 +17,9 @@ const AudioCallsLib = (function (root: any) {
   };
   const cleanSettings = (s: Record<string, unknown> | null | undefined) =>
     Object.fromEntries(Object.entries(SETTINGS).map(([k, [d, lo, hi]]) => [k, numeric(s && s[k], d, lo, hi)]));
-  const definitions: [string, string, string, string[], string][] = [
+  const CTRL = 'Controllers & Control Unit'; // (SlotForge Digital) the subject of the calls about the controllers and the cars on the digital devices
+  // [id, subject, label, values, default sentence or sentences, on in a new audio set (left out: off)]
+  const definitions: [string, string, string, string[], string | string[], boolean?][] = [
     [
       'resourceblocked',
       'Resource Systems',
@@ -161,6 +163,122 @@ const AudioCallsLib = (function (root: any) {
       'Conditions on request',
       ['weather', 'tracktemp', 'airtemp', 'windspeed', 'winddir'],
       'Conditions: {weather}. Track {tracktemp}, air {airtemp}, wind {windspeed} from {winddir}.'
+    ],
+    // (SlotForge Digital, product plan §6.2) the calls of the digital devices: what the oXigen dongle and the Carrera Control Unit report
+    // (logged by oxigenlink.ts as 'oxigen-*' and by carrerarace.ts as 'cu-*', heard in monitor() below). A sixth item true: on in a new audio set.
+    [
+      'trackcall',
+      CTRL,
+      'A controller calls for the marshal (its Track Call button, or the Call button of a car)',
+      ['driver', 'controller'],
+      ['{driver} calls for the marshal', 'Marshal call from controller {controller}']
+    ],
+    [
+      'ctrlbattery',
+      CTRL,
+      'Controller battery low (oXigen; once per stint)',
+      ['driver', 'controller'],
+      '{driver}, controller battery low',
+      true
+    ],
+    ['ctrllost', CTRL, 'Controller link lost (oXigen)', ['driver', 'controller'], '{driver}, controller link lost', true],
+    ['ctrlback', CTRL, 'Controller link back (oXigen)', ['driver', 'controller'], "{driver}'s controller is back", true],
+    ['carreset', CTRL, 'A car was reset on its controller (oXigen)', ['driver', 'controller'], '{driver} has reset the car', true],
+    ['deslot', CTRL, 'A car leaves the slot (oXigen)', ['driver', 'controller'], '{driver} is off!', true],
+    ['ontrack', CTRL, 'A car is back in the slot after a deslot (oXigen)', ['driver', 'controller'], '{driver} is back on track'],
+    [
+      'pitlanein',
+      'Pits & Service Stop',
+      'A car drives into the pit lane (reported by the device)',
+      ['driver', 'controller'],
+      '{driver} enters the pit lane'
+    ],
+    [
+      'pitlaneout',
+      'Pits & Service Stop',
+      'A car leaves the pit lane (reported by the device)',
+      ['driver', 'controller'],
+      '{driver} rejoins from the pit lane'
+    ],
+    ['paceout', 'Flags & Safety Car', 'Pace car out (Carrera)', [], 'Pace car is out, hold your positions', true],
+    ['pacein', 'Flags & Safety Car', 'Pace car in (Carrera)', [], 'Pace car in, get ready to race', true],
+    [
+      'falsestart',
+      'Start & session',
+      'False start (the Carrera Control Unit does not say which car)',
+      ['driver'],
+      ['False start! The start is stopped', '{driver} jumped the start'],
+      true
+    ],
+    ['custart', 'Start & session', 'The Control Unit is ready to start (all red; Carrera)', [], 'The start is ready', true],
+    [
+      'cufuellow',
+      'Fuel Systems',
+      'Low fuel on the Control Unit (Carrera fuel)',
+      ['driver', 'controller', 'cufuel'],
+      ['{driver} is low on fuel', '{driver}, fuel is getting low'],
+      true
+    ],
+    [
+      'cufuelempty',
+      'Fuel Systems',
+      'Out of fuel on the Control Unit (Carrera fuel)',
+      ['driver', 'controller'],
+      ['{driver} is out of fuel', '{driver} has run dry'],
+      true
+    ],
+    [
+      'curefuel',
+      'Fuel Systems',
+      'Refuelled on the Control Unit (Carrera fuel)',
+      ['driver', 'controller', 'cufuel'],
+      '{driver} has refuelled'
+    ],
+    [
+      'lapmissed',
+      CTRL,
+      'A missed lap was counted (oXigen; it is always in the race log)',
+      ['driver', 'controller', 'missedlaps'],
+      '{driver}, a missed lap was counted'
+    ],
+    [
+      'cuasleep',
+      'Timing hardware',
+      'The Control Unit is asleep (Carrera; said instead of the connection lost call)',
+      ['interface'],
+      'The Control Unit is asleep. Timing is paused',
+      true
+    ],
+    [
+      'dongleold',
+      'Timing hardware',
+      'The oXigen dongle firmware is too old (before the race)',
+      ['interface'],
+      'The oXigen dongle firmware is too old',
+      true
+    ],
+    // No source yet: these are emitted once their features exist. speedlimit/speedfree: the oXigen speed limits of penalties, BoP, damage,
+    // failures, weather, yellow and fuel (oxigenlink.ts, as 'oxigen-speed' { limit, reason }); lanelock/laneunlock: the oXigen lane-change lock
+    // ('oxigen-lanelock' { locked }); ghost*: the ghost car of the ghost formats (address 7 on Carrera); paired: the pairing screen ('oxigen-paired').
+    [
+      'speedlimit',
+      CTRL,
+      'Speed limited (oXigen)',
+      ['driver', 'controller', 'limit', 'reason'],
+      '{driver}, speed limited to {limit} percent. {reason}'
+    ],
+    ['speedfree', CTRL, 'Full speed again (oXigen)', ['driver', 'controller'], '{driver}, full speed again'],
+    ['lanelock', CTRL, 'Lane changes locked (oXigen)', [], 'Lane changes locked'],
+    ['laneunlock', CTRL, 'Lane changes free again (oXigen)', [], 'Lane changes are free again'],
+    ['ghostout', CTRL, 'The ghost car goes out', [], 'The ghost car is on track'],
+    ['ghostin', CTRL, 'The ghost car comes in', [], 'The ghost car is in'],
+    ['ghostbeaten', CTRL, 'A driver beats the ghost car', ['driver', 'controller'], '{driver} beat the ghost!'],
+    [
+      'paired',
+      CTRL,
+      'A controller is paired with a driver (oXigen)',
+      ['driver', 'controller'],
+      'Controller {controller} paired for {driver}'
     ]
   ];
   const GROUPS = {
@@ -179,7 +297,8 @@ const AudioCallsLib = (function (root: any) {
     'Time tokens': 'Time Tokens',
     'Car Failures': 'Damage & failures',
     Damage: 'Damage & failures',
-    Endurance: 'Endurance & driver swaps'
+    Endurance: 'Endurance & driver swaps',
+    Controllers: CTRL
   };
   const TONES = {
     'Resource Systems': 'resources',
@@ -193,7 +312,8 @@ const AudioCallsLib = (function (root: any) {
     'Balance of Power': 'bop',
     'Time Tokens': 'tokens',
     'Endurance & driver swaps': 'endurance',
-    'Pits & Service Stop': 'tokens'
+    'Pits & Service Stop': 'tokens',
+    [CTRL]: 'controllers'
   };
   const TITLES = {
     prerace: 'Before the start',
@@ -272,7 +392,7 @@ const AudioCallsLib = (function (root: any) {
     yellowfast: 'Too fast under yellow',
     redflag: 'Red flag',
     greenflag: 'Green flag',
-    lanecall: 'Driver track call',
+    trackcall: 'Controller track call',
     nolap: 'No lap detected',
     finished: 'Session finished',
     podium: 'Provisional podium',
@@ -333,7 +453,10 @@ const AudioCallsLib = (function (root: any) {
     championshippoints: ['Championship points after this round', 43],
     championshipposition: ['Position in the championship', 'first'],
     heatpoints: ['Points awarded for the finalised heat', 10],
-    interface: ['Selected timing interface', 'Parallel Port'],
+    interface: ['The timing device: the oXigen dongle or the Carrera Control Unit', 'oXigen dongle'],
+    cufuel: ['Fuel on the gauge of the Control Unit, 0 (empty) to 15 (full)', 4],
+    missedlaps: ['Laps the dongle counted without a record of their own', 1],
+    limit: ['The speed limit of the car, percent', 60],
     system: ['Race System changed', 'Fuel System'],
     enabled: ['Whether the system was enabled or disabled', 'off']
   };
@@ -350,6 +473,8 @@ const AudioCallsLib = (function (root: any) {
     'team',
     'car',
     'best',
+    'controller',
+    'carno',
     'lane',
     'points',
     'fuel',
@@ -380,7 +505,7 @@ const AudioCallsLib = (function (root: any) {
     'releasecondition',
     'pointstotal'
   ];
-  const tokenVars = ['driver', 'name', 'nickname', 'callsign', 'team', 'car', 'best', 'lane'];
+  const tokenVars = ['driver', 'name', 'nickname', 'callsign', 'team', 'car', 'best', 'controller', 'carno', 'lane'];
   const variablesFor = (c: SF.AnnouncerCall | null | undefined) => [
     ...new Set([
       ...(c?.vars || []),
@@ -405,15 +530,13 @@ const AudioCallsLib = (function (root: any) {
   const category = (c: SF.AnnouncerCall) =>
     ['pitin', 'pitout', 'refuelled'].includes(c.id)
       ? 'Pits & Service Stop'
-      : c.id === 'lanecall'
-        ? 'Race control'
-        : (GROUPS as Record<string, string>)[c.group] || c.group || c.section!;
+      : (GROUPS as Record<string, string>)[c.group] || c.group || c.section!;
   const title = (c: SF.AnnouncerCall) =>
     (TITLES as Record<string, string>)[c.id] || (c.id.startsWith('countdown') ? 'Start light ' + (6 - Number(c.id.slice(-1))) : c.label);
   function extend(calls: SF.AnnouncerCall[], vars: Record<string, unknown>, sample: Record<string, unknown>) {
     calls.find(c => c.id === 'penalty')!.vars!.push('pointsadded', 'pointstotal', 'penaltytime', 'penaltylaps', 'reason');
-    definitions.forEach(([id, group, label, v, text]) =>
-      calls.push({ id, group, label, vars: v, lines: [text], defaultOn: false, added: true })
+    definitions.forEach(([id, group, label, v, text, onByDefault]) =>
+      calls.push({ id, group, label, vars: v, lines: Array.isArray(text) ? text : [text], defaultOn: !!onByDefault, added: true })
     );
     Object.entries(VALUES).forEach(([k, [description, value]]) => {
       vars[k] = description;
@@ -517,13 +640,21 @@ const AudioCallsLib = (function (root: any) {
       enabled = (id: string) => on(options, id) || (options.ambient || []).includes(id);
     let cursor: any = null, // any: an index into the race's events, or null before the first look (the race is any here, so a number | null loses its narrowing)
       phase: string | null = null,
-      hardware: { id: string; connected: boolean; name?: string } | null = null,
+      hardware: SF.AudioHardware | null = null,
+      oldSaid = false,
       classification: string | null = null;
     if (!definitions.some(([id]) => enabled(id))) return () => {};
     const memory = new Map();
+    // (SlotForge Digital) what the device calls remember of each car: its battery warning of this stint, a lost controller, a deslot, the CU fuel
+    const devices = new Map<SF.Car, { battery: boolean; lost: boolean; off: boolean; fuel: number | null; rise: boolean }>();
+    const deviceOf = (c: SF.Car) => {
+      let d = devices.get(c);
+      if (!d) devices.set(c, (d = { battery: false, lost: false, off: false, fuel: null, rise: false }));
+      return d;
+    };
     return function (
       e: any, // any: the race (SF.RaceScreenEngine), which does not have systemOn, multiclass or its events' resource fields, and has pitHoldOf as unknown
-      ctx: { phase: string; now?: number; hardware?: { id: string; connected: boolean; name?: string } },
+      ctx: { phase: string; now?: number; hardware?: SF.AudioHardware | null },
       ev: (id: string, v: Record<string, unknown>) => void,
       who: (c: SF.Car) => ReturnType<typeof driverValues>
     ) {
@@ -549,14 +680,110 @@ const AudioCallsLib = (function (root: any) {
       if (ctx.hardware) {
         const hw = ctx.hardware;
         if (hardware && hardware.id === hw.id && hardware.connected !== hw.connected && live) {
-          emit(hw.connected ? 'hardwareback' : 'hardwarelost', { interface: hw.name });
+          // (a Control Unit that stops answering is asleep, or unplugged: the asleep call says so, when it is on)
+          if (!hw.connected && hw.id === 'carrera' && enabled('cuasleep')) emit('cuasleep', { interface: hw.name });
+          else emit(hw.connected ? 'hardwareback' : 'hardwarelost', { interface: hw.name });
+        }
+        // the dongle refused for its old firmware: said once, before the race only
+        if (hw.firmwareOld && !oldSaid && ['ready', 'between'].includes(ctx.phase)) {
+          oldSaid = true;
+          emit('dongleold', { interface: hw.name });
         }
         hardware = { ...hw };
       }
+      // (SlotForge Digital) an event the device logged (oxigenlink.ts 'oxigen-*', carrerarace.ts 'cu-*'): the call it makes, in the phases it matters
+      const device = (x: any, c: SF.Car | undefined) => {
+        // any: an event of the race log, with the fields its device gave it
+        const d = c ? deviceOf(c) : null,
+          v = () => who(c!);
+        switch (x.type) {
+          case 'oxigen-trackcall':
+            if (c && (live || ctx.phase === 'countdown')) emit('trackcall', v());
+            return;
+          case 'oxigen-battery-low':
+            if (d && (live || ctx.phase === 'countdown') && !d.battery) {
+              d.battery = true; // (once per stint: again after a pit stop)
+              emit('ctrlbattery', v());
+            }
+            return;
+          case 'oxigen-offline':
+            if (d && live && !d.lost) {
+              d.lost = true;
+              emit('ctrllost', v());
+            }
+            return;
+          case 'oxigen-online':
+            if (d && d.lost) {
+              d.lost = false;
+              if (live) emit('ctrlback', v());
+            }
+            return;
+          case 'oxigen-reset':
+            if (c && live) emit('carreset', v());
+            return;
+          case 'oxigen-off-track':
+            if (d && running && !d.off) {
+              d.off = true;
+              emit('deslot', v());
+            }
+            return;
+          case 'oxigen-on-track':
+            if (d && d.off) {
+              d.off = false;
+              if (live) emit('ontrack', v());
+            }
+            return;
+          case 'oxigen-missed':
+            if (c && live) emit('lapmissed', { ...v(), missedlaps: Math.max(1, (Number(x.step) || 2) - 1) });
+            return;
+          case 'oxigen-pit':
+          case 'cu-pit':
+            if (!c || !live) return;
+            if (x.inPit) d!.battery = false; // (a new stint: its battery may be warned about again)
+            emit(x.inPit ? 'pitlanein' : 'pitlaneout', v());
+            if (!x.inPit && d!.rise) {
+              d!.rise = false;
+              emit('curefuel', { ...v(), cufuel: d!.fuel ?? '' });
+            }
+            return;
+          case 'cu-pace-car':
+            if (live) emit(x.out ? 'paceout' : 'pacein', {});
+            return;
+          case 'cu-false-start':
+            if (!['review', 'finished'].includes(ctx.phase)) emit('falsestart', c ? v() : {});
+            return;
+          case 'cu-start-ready':
+            if (['countdown', 'ready', 'between'].includes(ctx.phase)) emit('custart', {});
+            return;
+          case 'cu-fuel': {
+            if (!d) return;
+            const f = Number(x.fuel),
+              was = Number.isFinite(Number(x.was)) ? Number(x.was) : (d.fuel ?? f),
+              low = (n: number) => (n / 15) * 100 <= cfg.fuelLow;
+            d.fuel = f;
+            if (!live) return;
+            if (f > was) d.rise = true;
+            if (f === 0 && was > 0) emit('cufuelempty', v());
+            else if (f > 0 && low(f) && !low(was)) emit('cufuellow', { ...v(), cufuel: f });
+            if (d.rise && f >= 15) {
+              d.rise = false;
+              emit('curefuel', { ...v(), cufuel: f });
+            }
+            return;
+          }
+          default:
+            return;
+        }
+      };
       if (cursor == null) cursor = e.events.length;
       for (; cursor < e.events.length; cursor++) {
         const x = e.events[cursor],
           c = e.cars[x.car];
+        if (typeof x.type === 'string' && (x.type.startsWith('oxigen-') || x.type.startsWith('cu-'))) {
+          device(x, c);
+          continue;
+        }
+        if (x.type === 'pitstart' && c) deviceOf(c).battery = false; // (a new stint: its battery may be warned about again)
         if (!live && !review && !['finished', 'between'].includes(ctx.phase)) continue;
         if (x.type === 'systemtoggle') {
           emit('systemchanged', {

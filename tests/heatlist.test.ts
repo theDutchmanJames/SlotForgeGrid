@@ -151,12 +151,12 @@ const P = people(3);
   const a = mk(); a.observe(eng, { phase: 'ready', now: 0 });
   const ev = a.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid });
   ok('between two heats the next heat is announced and then the line-up', names(ev) === 'nextheat,lineup' && ev[1].vars.heat === 2 && ev[1].vars.heats === 3);
-  ok('...the line-up names the drivers with their lanes', ev[1].vars.lineup === 'Alex in lane 1, Sam in lane 2 and Kim in lane 3');
+  ok('...the line-up names the drivers with their controllers (SlotForge Digital)', ev[1].vars.lineup === 'Alex on controller 1, Sam on controller 2 and Kim on controller 3');
   ok('...once, not again at the next look', names(a.observe(eng, { phase: 'between', now: 10, heat: { idx: 1, count: 3 }, lineup: grid })) === '');
   const b = mk({ driverBy: 'nickname' }); b.observe(eng, { phase: 'ready', now: 0 });
-  ok('the audio set can name the drivers by nickname (a driver without one by name)', b.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid })[1].vars.lineup === 'Speedy in lane 1, Sam in lane 2 and K in lane 3');
+  ok('the audio set can name the drivers by nickname (a driver without one by name)', b.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid })[1].vars.lineup === 'Speedy on controller 1, Sam on controller 2 and K on controller 3');
   const c = mk({ driverBy: 'callsign' }); c.observe(eng, { phase: 'ready', now: 0 });
-  ok('...or by callsign', c.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid })[1].vars.lineup === 'ALX in lane 1, Sam in lane 2 and KIM in lane 3');
+  ok('...or by callsign', c.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid })[1].vars.lineup === 'ALX on controller 1, Sam on controller 2 and KIM on controller 3');
   const d = mk(); d.observe(eng, { phase: 'ready', now: 0 });
   ok('before a final the line-up says "A and B" without lanes while they are not chosen, "Final A" is announced first', (e => names(e) === 'nextfinal,lineup' && e[1].vars.lineup === 'Alex and Sam' && e[1].vars.final === 'A' && e[1].vars.heat === '')(d.observe(eng, { phase: 'between', now: 0, heat: { idx: 3, count: 3, final: 'A' }, lineup: [{ lane: -1, name: 'Alex' }, { lane: -1, name: 'Sam' }] })));
   const h2 = mk(); h2.observe(eng, { phase: 'ready', now: 0 });
@@ -167,7 +167,7 @@ const P = people(3);
   const f = mk(); f.observe(eng, { phase: 'ready', now: 0 });
   ok('...also when the race screen sends none', names(f.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 } })) === 'nextheat');
   const g = mk(); g.observe(eng, { phase: 'ready', now: 0 });
-  ok('a single driver is named alone', g.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: [{ lane: 1, name: 'Kim' }] })[1].vars.lineup === 'Kim in lane 2');
+  ok('a single driver is named alone', g.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: [{ lane: 1, name: 'Kim' }] })[1].vars.lineup === 'Kim on controller 2');
 }
 
 console.log(fails ? fails + ' HEAT LIST TESTS FAILED' : 'ALL HEAT LIST TESTS PASSED');

@@ -790,17 +790,27 @@ declare namespace SF {
     lights?: number;
     now?: number;
     heat?: { idx: number; count: number; total?: number; final?: string } | null;
-    hardware?: { id: string; connected: boolean; name?: string };
+    hardware?: AudioHardware | null;
     lineup?: AnnouncerLineupEntry[];
     trackmate?: boolean;
     idle?: (c: Car, i: number) => boolean;
   }
-  /** a driver of the heat that is next, with the lane (announcer.ts observe; race.ts lineupNow) */
+  /** the timing device the announcer is told about (race.ts audioHardware; audiocalls.ts monitor): its link lost and back, and a dongle refused for old firmware */
+  interface AudioHardware {
+    id: string;
+    connected: boolean;
+    name?: string;
+    /** (SlotForge Digital) the oXigen dongle was refused: its firmware is too old */
+    firmwareOld?: boolean;
+  }
+  /** a driver of the heat that is next, with the slot and the controller (announcer.ts observe; race.ts lineupNow) */
   interface AnnouncerLineupEntry {
     name: string;
     nickname?: string;
     callsign?: string;
     lane?: number;
+    /** (SlotForge Digital) the controller of the car: its device address, else its slot + 1 */
+    controller?: number;
   }
   /** what a sentence's conditions are checked against (announcer.ts factsOf) */
   interface AnnouncerFacts {

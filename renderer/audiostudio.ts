@@ -103,7 +103,8 @@ const AUDIO_CAT_ICONS = {
   'Damage & failures': 'damage',
   'Endurance & driver swaps': 'users',
   'Race control': 'director',
-  'Resource Systems': 'resources'
+  'Resource Systems': 'resources',
+  'Controllers & Control Unit': 'gauge'
 };
 function audioStudio(box: HTMLElement, d: SF.AudioStudioDraft) {
   if (box.nodeType !== 1) return;
