@@ -1597,6 +1597,32 @@ module.exports = {
         ],
         showIf: RACING
       },
+      // (SlotForge Digital, docs/previews/carrera-track-power.html A) the PC cannot switch a Carrera track off: Red and Pause send the pace car out
+      {
+        key: 'cuRedNote',
+        group: 'start',
+        label: 'Red on a Carrera track',
+        type: 'devicenote',
+        deviceNote: 'cured',
+        transient: true,
+        showIf: ON_DEVICE(CU, RACING)
+      },
+      {
+        key: 'cuRed',
+        group: 'start',
+        label: 'Under red the Control Unit',
+        ui: 'seg',
+        type: 'select',
+        default: 'pace',
+        options: [
+          ['pace', 'Pace car out'],
+          ['start', 'Power off: hold START']
+        ],
+        disable: ['start'], // (START held at all red waits for hardware test T6: shown, not chosen; the race uses the pace car)
+        tag: 'Power off waits for hardware test T6',
+        showIf: ON_DEVICE(CU, RACING),
+        hint: "Power off holds START at all red. It also resets the Control Unit's clock and pit flags and fills its tanks; Resume runs its start lights."
+      },
       {
         key: 'pitHold',
         group: 'service',

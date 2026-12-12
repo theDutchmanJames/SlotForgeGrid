@@ -1,0 +1,120 @@
+'use strict';
+// SlotForge Digital, Carrera track power (docs/previews/carrera-track-power.html, option A): the PC cannot switch a Carrera track off, so a red
+// flag, a pause or the power off send the pace car out. The same words on every screen: the race setup form (the warning and "Under red the
+// Control Unit", whose START hold waits for hardware test T6), Race Control (Red flag · Stop the cars, the pace car and the track power pills)
+// and the Race Director page (what each button does, and the notice after Red).
+const test = require('node:test'),
+  assert = require('node:assert/strict');
+const DW = require('../renderer/devicewords.js'),
+  RC = require('../renderer/racecontrol.js'),
+  FU = require('../renderer/formui.js'),
+  E = require('../renderer/engine.js'),
+  CR = require('../renderer/carrerarace.js'),
+  schema = require('../schema.js');
+
+type Rec = Record<string, any>; // any: the stand-ins of a device test, read back by name
+
+test('Race Control on a Carrera track: Red flag · Stop the cars, a pause and a yellow say the pace car is out', () => {
+  const s = (o: Rec) => RC.stateOf({ phase: 'running', flag: '', device: 'carrera', ...o });
+  const red = s({ phase: 'paused', flag: 'red' });
+  assert.deepEqual([red.kicker, red.title], ['Red flag', 'Stop the cars']);
+  assert.equal(
+    red.sub,
+    'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.'
+  );
+  assert.match(s({ phase: 'paused' }).sub, /The race clock stops; the cars do not: the pace car is out\. Stop them at the track\./);
+  assert.match(s({ flag: 'yellow' }).sub, /The pace car is out: the cars follow it\./);
+  assert.equal(RC.stateOf({ phase: 'paused', flag: 'red', device: 'oxigen' }).title, 'Race stopped', 'oXigen: the dongle stops the cars');
+  const pills = RC.parts({
+    state: red,
+    device: [
+      { text: 'Pace car out', tone: 'pace' },
+      { text: 'Track power on', tone: 'warn' }
+    ]
+  }).pills;
+  assert.match(pills, /<span class="rc-pill pace"><i><\/i>Pace car out<\/span><span class="rc-pill warn"><i><\/i>Track power on<\/span>/);
+});
+
+test('the Carrera binding shares the pace car: out under red and a pause, in at green; the stop words are the same everywhere', () => {
+  const handlers = new Set<(e: Rec) => void>(),
+    r: Rec = { phase: 'running', flag: '', notices: [] as string[] };
+  const link: Rec = {
+    connected: true,
+    lost: false,
+    gap: null,
+    versionInfo: { version: '3.39', keys: true, words: true, throttle: true },
+    status: { start: 0, mode: 0, fuel: [], pitMask: 0 },
+    on: (f: (e: Rec) => void) => (handlers.add(f), () => handlers.delete(f)),
+    onStatus: () => () => {},
+    send: () => Promise.resolve(true)
+  };
+  const eng = E.createRace({ type: 'race', laps: 20, entries: [{ lane: 0, driverId: 'a', driverName: 'Anna' }] });
+  const b = CR.bind(
+    link,
+    {
+      eng: () => eng,
+      phase: () => r.phase,
+      flag: () => r.flag,
+      lights: () => 0,
+      setup: {},
+      slotIndex: () => 0,
+      addressIndex: () => -1,
+      crossCar: () => {},
+      pitEdge: () => {},
+      trackcall: () => {},
+      timingFault: () => {},
+      notice: (t: string) => r.notices.push(t),
+      log: () => {},
+      actions: {},
+      now: () => 0
+    },
+    { tower: () => false }
+  );
+  assert.equal(b.paceOut(), false);
+  r.flag = 'red';
+  r.phase = 'paused';
+  b.sync();
+  assert.equal(b.paceOut(), true, 'red: the pace car is out');
+  assert.equal(r.notices.at(-1), 'Carrera Control Unit: ' + DW.CU.stopCars);
+  assert.equal(DW.CU.stopCars, 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.');
+  r.flag = '';
+  r.phase = 'running';
+  b.sync();
+  assert.equal(b.paceOut(), false, 'green: the pace car goes in');
+});
+
+test('the race setup form on a Carrera track: the red flag warning, and "Under red the Control Unit" with the START hold shown but not chosen', () => {
+  const F: Rec[] = schema.racesetups.fields,
+    f = F.find(x => x.key === 'cuRed')!;
+  assert.equal(f.group, 'start');
+  assert.deepEqual(f.options, [
+    ['pace', 'Pace car out'],
+    ['start', 'Power off: hold START']
+  ]);
+  assert.equal(f.default, 'pace');
+  assert.deepEqual(
+    f.showIf.map((c: Rec) => c.device),
+    [['carrera']],
+    'only on a Carrera track'
+  );
+  const html = FU.field({ ...f, id: 'cuRed' }, 'pace', { label: f.label, hint: f.hint });
+  assert.match(html, /Under red the Control Unit <span class="fu-tag">Power off waits for hardware test T6<\/span>/);
+  assert.match(html, /data-val="pace">Pace car out<\/button>/);
+  assert.match(html, /data-val="start" disabled>Power off: hold START<\/button>/, 'the START hold cannot be picked before test T6');
+  assert.match(
+    DW.note('cured', { get: () => '' }),
+    /<div class="dvnote warn"><span class="dvt">CU<\/span><b>Red does not switch a Carrera track off\.<\/b>/
+  );
+  assert.deepEqual(
+    F.find(x => x.key === 'cuRedNote')!.showIf.map((c: Rec) => c.device),
+    [['carrera']]
+  );
+});
+
+test('the Race Director page on a Carrera track: each flag says what it does, short on a phone, and a notice after Red', () => {
+  assert.equal(DW.directorSub('pause'), 'pace car<span class="dir-lg"> out</span>');
+  assert.equal(DW.directorSub('yellow'), 'pace car<span class="dir-lg"> out</span>');
+  assert.equal(DW.directorSub('red'), '<span class="dir-lg">pace car · </span>stop the cars');
+  assert.equal(DW.directorSub('stop'), '');
+  assert.equal(DW.CU.notice, '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.');
+});

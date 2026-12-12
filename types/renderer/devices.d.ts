@@ -92,6 +92,8 @@ declare namespace SF {
     power?(on: boolean): void;
     /** (Carrera) the race paused because START was pressed on the Control Unit (cuStartKey 'pause'): its lights are at all red */
     startPaused?(): boolean;
+    /** (Carrera) SlotForge put the pace car out (PACE CAR, T1); a press on the Control Unit itself is not seen */
+    paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */
     ready?(): boolean;
   }

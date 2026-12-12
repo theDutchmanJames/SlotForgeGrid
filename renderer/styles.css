@@ -8499,3 +8499,14 @@ html .rc-bar .rc-pill.red i{background:#e5484d}
 .lv-calls .callsrc{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:5px;font:500 11px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
 .lv-calls .lv-grow{flex:1}
 html .rdeck .rd-calls .lv-calls li>span.car-roundel,html .rdeck .rd-calls .lv-calls li>span.muted,html .rdeck .rd-calls .lv-calls li>span.callsrc{flex:none}
+/* (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track: what the flags do, the pace car and the track power on Race Control, the Race Director's buttons */
+html .rc-bar .rc-pill.pace{border-color:color-mix(in srgb,#f5c211 60%,var(--line));color:var(--ink)}
+html .rc-bar .rc-pill.pace i{background:#f5c211}
+html .rc-bar .rc-pill.warn{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:var(--accent-text,#ff8a8e)}
+html .rc-bar .rc-pill.warn i{background:#e5484d}
+.fu-q .fu-tag,.ss-t .fu-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,#f2b705 16%,var(--panel));color:var(--warn,#f2b705);font-size:10.5px;font-weight:700;vertical-align:2px;white-space:nowrap}
+.fu-seg .fu-b:disabled{opacity:.45;cursor:not-allowed}
+.btn.two{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:1px}
+.btn.two>small{font-size:10.5px;font-weight:500;opacity:.8;white-space:nowrap}
+.lv-notice.dir-flagnote{border-left-color:#e5484d;background:color-mix(in srgb,#e5484d 8%,var(--panel))}
+@media (max-width:600px){.btn.two .dir-lg{display:none}}

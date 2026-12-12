@@ -38,12 +38,21 @@ const RaceControlLib = (function (root: any) {
         title: o.restarting ? 'Restart' : 'Lights on',
         sub: 'The race starts when the lights go out.'
       };
+    // (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
+    const cu = o.device === 'carrera';
     if (o.flag === 'red')
-      return { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
+      return cu
+        ? { key: 'red', kicker: 'Red flag', title: 'Stop the cars', sub: DW.CU.rcRed }
+        : { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
     if (o.phase === 'paused' && o.cuStart)
       return { key: 'paused', kicker: 'Paused', title: 'START on the Control Unit', sub: DW.CU.rcStartKey }; // (cuStartKey 'pause')
     if (o.phase === 'paused')
-      return { key: 'paused', kicker: 'Paused', title: 'Clock stopped', sub: 'Resume (or Space) and the race goes on.' };
+      return {
+        key: 'paused',
+        kicker: 'Paused',
+        title: 'Clock stopped',
+        sub: cu ? DW.CU.rcPaused : 'Resume (or Space) and the race goes on.'
+      };
     if (o.flag === 'yellow')
       return call
         ? {
@@ -52,7 +61,12 @@ const RaceControlLib = (function (root: any) {
             title: `Track call · ${carWord(call.lane)}`,
             sub: `${call.name} called${call.at ? ' at ' + call.at : ''}${call.lap ? ' on lap ' + call.lap : ''}${call.controller ? ` (controller ${call.controller})` : ''}${more}. Decide below.`
           }
-        : { key: 'yellow', kicker: 'Yellow flag', title: 'Caution', sub: 'The cars hold their places. Yellow again (or Y) goes green.' };
+        : {
+            key: 'yellow',
+            kicker: 'Yellow flag',
+            title: 'Caution',
+            sub: cu ? DW.CU.rcYellow : 'The cars hold their places. Yellow again (or Y) goes green.'
+          };
     if (o.phase === 'running') return { key: 'green', kicker: 'Green flag', title: 'Racing', sub: o.lapLine || '' };
     if (o.phase === 'between')
       return {

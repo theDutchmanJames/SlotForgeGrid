@@ -225,6 +225,9 @@ declare namespace SF {
     full?: boolean;
     optional?: boolean;
     optionalMark?: boolean;
+    /** (SlotForge Digital) options of a seg that are shown and cannot be chosen yet, and a short line beside the question that says why */
+    disable?: string[];
+    tag?: string;
     /** a switch: the stored value of On */
     on?: string;
     third?: boolean;

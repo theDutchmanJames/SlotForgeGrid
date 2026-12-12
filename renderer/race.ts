@@ -3197,6 +3197,16 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(c.by && c.by.controller ? { controller: c.by.controller } : {})
       }));
     const cuStart = !!(live.device && live.device.startPaused && live.device.startPaused());
+    // (SlotForge Digital) what the device shows: the Control Unit at all red after START; on a Carrera track the pace car out, and under red or a
+    // pause that the track still has its power (docs/previews/carrera-track-power.html A)
+    const devicePills = (startHeld: boolean) => {
+      if (startHeld && live.phase === 'paused') return [{ text: 'Lights: all red', tone: 'red' }];
+      if (!(live.device && live.device.paceOut && live.device.paceOut())) return null;
+      return [
+        { text: 'Pace car out', tone: 'pace' },
+        ...(eng.flag === 'red' || live.phase === 'paused' ? [{ text: 'Track power on', tone: 'warn' }] : [])
+      ];
+    };
     const S = RaceControl.stateOf({
       phase: live.phase,
       flag: eng.flag,
@@ -3219,7 +3229,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       sim: !!(ui('sim') && ui('sim').checked),
       fix: null,
       cp: cpPill(),
-      device: cuStart && live.phase === 'paused' ? [{ text: 'Lights: all red', tone: 'red' }] : null
+      device: devicePills(cuStart)
     });
     bar.style.setProperty('--rc', (RaceControl.COLOR as Record<string, string>)[S.key] || RaceControl.COLOR.done);
     bar.dataset.state = S.key;

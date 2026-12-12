@@ -738,7 +738,7 @@ const LiveView = (() => {
       body.innerHTML = `<div id="lv-dir"><div class="lv-ctl">
           <button class="btn primary" data-cmd="start">Start</button><button class="btn" data-cmd="pause" id="dir-pause">Pause</button>
           <button class="btn" data-cmd="yellow" id="dir-yellow">Yellow flag</button><button class="btn" data-cmd="red" id="dir-red">Red flag</button>
-          <button class="btn danger" data-cmd="stop">Stop race</button></div><p class="lv-notice" id="dir-notice" role="status" hidden></p>
+          <button class="btn danger" data-cmd="stop">Stop race</button></div><p class="lv-notice" id="dir-notice" role="status" hidden></p><p class="lv-notice dir-flagnote" id="dir-flagnote" role="status" hidden></p>
         ${!st.tokenUi && typeof RaceSystems !== 'undefined' ? folder('systems', 'Racing systems', 'On / Off for this race', 'plain', '<div id="dir-systems"></div>') : ''}
         <div class="card"><h3>Calls</h3>
           <div class="dir-calls">${st.cfg.entries.map((e: SF.RaceEntry) => `<button class="btn" data-cmd="call" data-lane="${e.lane}" title="A call for this car: raises the yellow flag">${dirCar(e.lane)}<span>Call · ${esc(String(e.driverName || Cars.label(e.lane)).split(' ')[0])}</span></button>`).join('')}</div>
@@ -1013,25 +1013,43 @@ const LiveView = (() => {
     });
     {
       const n = $('dir-notice'),
-        t = String(d.notice || '');
-      if (n && n.textContent !== t) {
+        t = String(d.notice || ''),
+        dup = st.cfg.device === 'carrera' && eng.flag === 'red' && t.includes(DeviceWords.CU.stopCars); // (the notice after Red says it: dir-flagnote)
+      if (n && (n.textContent !== t || n.hidden !== (!t || dup))) {
         n.textContent = t;
-        n.hidden = !t;
+        n.hidden = !t || dup;
       }
     } // (what the race screen says: why a restart was refused, what the timing hardware reported)
+    // (SlotForge Digital, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
+    // notice says it again: the pace car is out and the track keeps its power
+    const cu = st.cfg.device === 'carrera',
+      label = (b: HTMLButtonElement, text: string, cmd: string) => {
+        const html = cu && cmd !== 'resume' ? `${esc(text)}<small>${DeviceWords.directorSub(cmd)}</small>` : esc(text);
+        b.classList.toggle('two', cu && cmd !== 'resume');
+        if (b.innerHTML !== html) b.innerHTML = html;
+      };
     set('[data-cmd="pause"]', b => {
       b.disabled = !on;
-      b.textContent = d.phase === 'paused' ? 'Resume' : 'Pause';
+      label(b, d.phase === 'paused' ? 'Resume' : 'Pause', d.phase === 'paused' ? 'resume' : 'pause');
     });
     set('[data-cmd="yellow"]', b => {
       b.disabled = !on;
       b.setAttribute('aria-pressed', String(eng.flag === 'yellow'));
-      b.textContent = eng.safetyCar ? 'Safety Car' : 'Yellow flag';
+      label(b, eng.safetyCar ? 'Safety Car' : 'Yellow flag', 'yellow');
     }); // (1.53.0: with a safety car system the yellow flag is the Safety Car)
     set('[data-cmd="red"]', b => {
       b.disabled = !on;
       b.setAttribute('aria-pressed', String(eng.flag === 'red'));
+      label(b, 'Red flag', 'red');
     });
+    {
+      const n = $('dir-flagnote'),
+        show = cu && eng.flag === 'red' && on;
+      if (n && n.hidden === show) {
+        n.innerHTML = show ? DeviceWords.CU.notice : '';
+        n.hidden = !show;
+      }
+    }
     set('[data-cmd="stop"]', b => {
       b.disabled = !(on || d.phase === 'between');
     });

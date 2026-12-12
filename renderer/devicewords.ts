@@ -40,11 +40,29 @@ const DeviceWordsLib = (function (root: any) {
     callHow: 'A driver’s call is made by the Race Director: Ctrl + the car number, or Call on the Race Director page.',
     yellow: 'The pace car comes out (SlotForge presses PACE CAR). The cars follow it; Yellow again brings it in.',
     red: 'The pace car comes out and the screen says "stop the cars". The Control Unit keeps the power on.',
+    redWarn: 'Red does not switch a Carrera track off.',
+    redWarnSub: 'Red and Pause send the pace car out; the cars keep their power. Stop them at the track. The race screen says so.',
+    stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
     startKeyHint:
       "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again.",
-    // Race Control (RaceControl.stateOf): the race paused by START on the Control Unit
-    rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).'
+    // Race Control (RaceControl.stateOf): a red flag, a pause and a yellow on a Carrera track; the race paused by START on the Control Unit
+    rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
+    rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',
+    rcYellow: 'The pace car is out: the cars follow it. Yellow again (or Y) brings it in and goes green.',
+    rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).',
+    // the Race Director page, after Red
+    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.'
   };
+
+  // the Race Director page's strip on a Carrera track: what each button does, under its name (the long words go on a phone)
+  const directorSub = (cmd: string): string =>
+    (
+      ({
+        pause: 'pace car<span class="dir-lg"> out</span>',
+        yellow: 'pace car<span class="dir-lg"> out</span>',
+        red: '<span class="dir-lg">pace car · </span>stop the cars'
+      }) as Record<string, string>
+    )[cmd] || '';
 
   // the oXigen pace speed of App Settings (0-255, the dongle's maximum speed under a yellow flag; default 128)
   const paceSpeed = (settings: SF.Settings | null | undefined) => {
@@ -75,10 +93,12 @@ const DeviceWordsLib = (function (root: any) {
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
     if (k === 'cuflags')
       return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(CU.red)}</span></li></ul></div>`;
+    if (k === 'cured')
+      return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
     return '';
   }
 
-  const api = { chosen, isCu, callRoute, CU, paceSpeed, yellowEffect, note, esc };
+  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, esc };
   root.DeviceWords = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

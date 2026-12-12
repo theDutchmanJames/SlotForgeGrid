@@ -145,6 +145,7 @@
     "tests/carreralink.test.ts",
     "tests/carrerarace.test.ts",
     "tests/trackcalldevice.test.ts",
+    "tests/carrerapower.test.ts",
     "tests/ghost.test.ts",
     "types/renderer/carrera-settings.d.ts",
     "renderer/carrerable.ts",

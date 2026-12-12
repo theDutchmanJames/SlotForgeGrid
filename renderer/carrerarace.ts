@@ -52,6 +52,7 @@ const CarreraRaceLib = (function (root: any) {
     name?: string;
   };
   const NAME = 'Carrera Control Unit';
+  const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
   // the CU's start light (0-9) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 all five (the random wait)
   const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : s === 7 ? 5 : 0);
@@ -537,7 +538,7 @@ const CarreraRaceLib = (function (root: any) {
       }
       if (stop && !stopSaid && !startPause) {
         stopSaid = true;
-        say('stop the cars: the pace car is out, but the Control Unit cannot switch the track off from the PC.');
+        say(DW.CU.stopCars); // (the same words as Race Control and the Race Director page)
       } else if (!stop) stopSaid = false;
       // the "finished" lights of the tower (J word 7)
       if (eng && Array.isArray(eng.cars) && link.versionInfo && link.versionInfo.words)
@@ -618,7 +619,9 @@ const CarreraRaceLib = (function (root: any) {
     sync();
     // (Race Control) the race is paused because START was pressed on the CU: its lights are at all red
     const startPaused = () => startPause;
-    return { off, sync, power, ready, startLights, softRestart, heartbeat, startPaused };
+    // (Race Control) the pace car SlotForge put out (T1 is a toggle: PACE CAR pressed on the CU itself is not seen)
+    const paceOut = () => paceOn;
+    return { off, sync, power, ready, startLights, softRestart, heartbeat, startPaused, paceOut };
   }
   const api = { bind, lightsOf, fuelWarning, startKeyAction, NAME };
   root.CarreraRace = api;

@@ -353,7 +353,7 @@ const CarreraUiLib = (function (root: any) {
       <span class="muted hint">While a race runs, SlotForge sends its positions (P1-P8) and the leader's lap to the Position Tower 30357 and the lap display of the Control Unit: the same order as the race screen, with its penalties. Only what changed is sent, one word every 0.15 s. ${vi && !vi.words ? 'This Control Unit (hardware 8) ignores these words.' : '[?] Not yet checked on a real tower: whether the Control Unit’s own updates overwrite them. Switch it off if the tower flickers.'}</span></div>
       <ol class="muted"><li>The Control Unit runs the start lights: Start in SlotForge presses START on it, and the race starts when its lights go out. START pressed on the Control Unit starts the race's countdown too.</li>
       <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start is reported, but the Control Unit does not say which car: press Start to run the lights again.</li>
-      <li>A yellow or red flag, or a pause, sends the pace car out. The Control Unit cannot switch the track off from the PC: stop the cars under a red flag.</li>
+      <li>Yellow, Red and Pause send the pace car out (PACE CAR). The Control Unit keeps the power on: under Red and Pause, stop the cars at the track.</li>
       <li>A lost link stops the race (red flag). SlotForge reconnects by itself; check the laps before restarting.</li></ol>`;
     const monitor = `<div class="row"><button class="btn" id="cu-copy">Copy log</button><button class="btn primary" id="cu-save">Save log</button><button class="btn" id="cu-clear">Clear</button></div>
       <p id="cu-stats" class="muted" role="status">${esc(statsText())}</p>
