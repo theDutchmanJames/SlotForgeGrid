@@ -132,7 +132,7 @@ const SetupWizardLib = (function (root: any) {
   // view: the Home element; o: { tracks, drivers, cars } (the lists Home has read)
   async function draw(view: any, o: SF.SetupGuideLists = {}) {
     // any: the Home element; its handlers are set in bind
-    stopListening();
+    // (a redraw keeps a controller pairing listening: Pair itself redraws the step)
     const S = state,
       p = progressOf(S.settings),
       step = STEPS[p.step][0],
@@ -566,7 +566,7 @@ const SetupWizardLib = (function (root: any) {
     assignmentRows,
     namesOf,
     render: draw,
-    stop: stopListening,
+    stop: () => {}, // (the app calls it on every render: a pairing in progress keeps listening; Pairing ends it itself)
     pill
   };
   root.SetupWizard = guide;
