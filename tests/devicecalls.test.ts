@@ -110,6 +110,14 @@ test('oXigen: a Track Call names the driver and the controller (the paired ID, e
   assert.equal(vars.lane, 2, '{lane} is kept as the old name of {controller}');
 });
 
+test('{carno} is the number of the car on the screen (its slot + 1); {controller} is the controller that drives it', () => {
+  const { r, link } = oxRig();
+  link.emit({ type: 'trackcall', id: 5 });
+  const [[, , vars]] = r.look();
+  assert.equal(vars.controller, 5, 'Alex drives controller 5');
+  assert.equal(vars.carno, 1, 'Alex is Car 1 on the screen');
+});
+
 test('oXigen: the controller battery is said once per stint', () => {
   const { r, link } = oxRig();
   link.emit({ type: 'battery-low', id: 5 });

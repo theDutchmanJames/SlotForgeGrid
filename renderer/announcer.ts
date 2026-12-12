@@ -874,7 +874,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
     percent: 'The race distance reached, in percent (in the tyre wear calls: the life the tyres have left, in percent)',
     left: 'What is left of the race: laps or minutes (in the tyre wear call: what is left of the tyres, as laps (14 laps) or as distance (205 metres) in a Distance Race)',
     controller: 'The number of the controller that drives the car (its oXigen controller ID or Carrera car address)',
-    carno: 'The number of the car on the track (the number the device knows it by)',
+    carno: 'The number of the car, as the screens show it (Car 3)',
     lane: 'The old name of {controller}, kept so that sentences written before still work',
     seconds: 'The seconds of paid time that are left (in the time-added call: the seconds that were added; in the no-lap call: how long)',
     fuel: 'Litres of fuel left (empty when the race has no fuel)',
@@ -1171,7 +1171,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       if (n && n.file) return '⟦' + id + '⟧';
       return (n && String(n.say || '').trim()) || name;
     };
-    // (SlotForge Digital) the controller of a car, and its number on the track: the device address it is paired with, else its slot + 1
+    // (SlotForge Digital) the controller of a car: the device address it is paired with, else its slot + 1 ({carno} is always the slot + 1)
     const controllerOf = (c: SF.Car) =>
       Number.isInteger(c.address) && c.address! > 0 ? c.address! : Number.isInteger(c.lane) ? c.lane + 1 : '';
     const who = (c: SF.Car) => {
@@ -1188,7 +1188,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
         best: Number.isFinite(c.best) ? speakTime(c.best!, o.spokenDecimals) : '',
         ...AC.driverValues(cur.eng, c, o, { ...cur.ctx, audioRows: cur.st, audioGaps: cur.info }),
         controller: controllerOf(c),
-        carno: controllerOf(c),
+        carno: Number.isInteger(c.lane) ? c.lane + 1 : '', // (the number of the car on the screen: "Car 3", its roundel)
         lane: controllerOf(c), // ({lane} is the old name of {controller}: the sentences of a set from before still work)
         points: c.points || 0,
         fuel: cur.eng && cur.eng.fuel && cur.eng.fuel.on && Number.isFinite(c.fuel) ? Math.round(c.fuel) : '',
