@@ -92,7 +92,7 @@ An optional `manifest.timing` contribution registers a driver under Timing Hardw
 
 ## Widgets, pages and tools
 
-An optional `manifest.display` contributes data-rendered widgets, custom pages and explicit tools. Tools accept schema-defined inputs; the older general commands still take no arguments. Displays use read-only snapshots and never run third-party JavaScript in the main renderer or network browser. See [Display API 1](PLUGIN-DISPLAYS.md).
+An optional `manifest.display` contributes data-rendered widgets, custom pages and explicit tools. Tools accept schema-defined inputs; the older general commands still take no arguments. Displays use read-only snapshots and never run third-party JavaScript in the main renderer or network browser. See [Display API 1 and 2](PLUGIN-DISPLAYS.md) (API 2: up to 39 cars with their device fields).
 
 ## Race rules
 

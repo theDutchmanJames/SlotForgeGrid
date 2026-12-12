@@ -1,11 +1,13 @@
-# Display and tool API 1
+# Display and tool API 1 and 2
+
+SlotForge Digital adds **Display API 2**: a plugin reads **cars**, not lanes. A race can have up to 39 cars (every usable oXigen controller ID, `Cars.MAX_CARS` in `renderer/cars.ts`; the product plan's "20 cars" was raised to that), each with its car number, colour, device address and what the timing device knows of it. API 1 plugins keep working unchanged: they still get eight lanes. The manifest says which API a plugin wants (`display.api`). See [Display API 2](#display-api-2-cars) below.
 
 Stage 3 adds separately installed **widgets, pages and tools** to the existing trusted Node plugin runtime. They do not change race rules or sensor timing. Race-system and scoring contributions use the separate [Rule API](PLUGIN-RULES.md).
 
 ## Using a plugin
 
 1. Install its `.slotforge-plugin` in **App Settings → Plugins**. Review and explicitly start it. No example plugin is installed automatically.
-2. In **Customization → Layout Editor → Plugins**, add **Plugin lane widget** or **Plugin race widget**. Choose the contributed widget in **Content**, then set its inputs. Existing typography, appearance, border, accent, layout and scaling controls apply.
+2. In **Customization → Layout Editor → Plugins**, add **Plugin lane widget** (it shows an API 1 lane widget or an API 2 car widget, for the car slot it is set to) or **Plugin race widget**. Choose the contributed widget in **Content**, then set its inputs. Existing typography, appearance, border, accent, layout and scaling controls apply.
 3. Open **Customization → Plugin Pages & Tools** for contributed pages and tools. Pages refresh automatically after you apply inputs. Tools run only when you press **Run tool**; they are locked during races/results review and while the same plugin owns a timing connection.
 
 The Layout Editor uses a clearly separate sample race. Pages use the open race, or label their sample data when no race is open. Missing or disabled plugins leave explanatory placeholders. Their selection and inputs remain in saved layouts, including imported layouts. Exporting a layout or Content Pack does **not** include executable code: share/install the plugin package separately.
@@ -58,11 +60,47 @@ Widget/page functions must be fast, read-only and safe to repeat. They may retur
 
 - `api`, `session`, `preview`, `phase`, `elapsedMs`, `track`.
 - `race`: the scalar values available to the built-in Widget Builder.
-- `lanes`: up to eight objects with zero-based `lane`, scalar `values`, the last 100 `lapTimesMs`, their absolute zero-based `lapStartIndex`, and up to 100 `invalidLapIndices` within that sample (absolute indices). For sample element `i`, its original lap index is `lapStartIndex + i`. Do not infer the origin from `values.laps`, which can include scoring adjustments. Older API 1 senders may omit `lapStartIndex`; in that case the origin is unknown.
+- `lanes` (API 1): up to eight objects with zero-based `lane`, scalar `values`, the last 100 `lapTimesMs`, their absolute zero-based `lapStartIndex`, and up to 100 `invalidLapIndices` within that sample (absolute indices). For sample element `i`, its original lap index is `lapStartIndex + i`. Do not infer the origin from `values.laps`, which can include scoring adjustments. Older API 1 senders may omit `lapStartIndex`; in that case the origin is unknown.
 
 Builder timing values such as `last`, `best`, `median`, `avg` and `total` use **seconds**. `elapsedMs` and `lapTimesMs` use **milliseconds**. `null` means unavailable; do not replace it with zero. Lane values include driver/car identity text, position, laps, fuel/tyre information, pit/service, penalty and pace values when available. Use the public catalog in `renderer/widgetcompose.js` as the list of Builder value keys. Raw device handles, database access, personal file paths and engine functions are not passed through this API. Snapshot size is limited to 64 KB.
 
 Snapshots are informational, not a lossless event stream. Do not use this API to count laps, implement penalties or control hardware. Virtual rivals retain the same unavailable-system values as ordinary built-in displays.
+
+## Display API 2 (cars)
+
+Ask for it in the manifest, and name the per-car widgets `car` (API 1's `lane` scope is refused in API 2, and `car` in API 1):
+
+```js
+display: {
+  api: 2,
+  widgets: [
+    { id: 'car', label: 'Car device card', scope: 'car' }, // or 'race'
+    { id: 'field', label: 'Field deslots', scope: 'race' }
+  ],
+  pages: [], tools: []
+}
+```
+
+A car widget's function gets `car`, the zero-based car slot (0 … 38) the layout widget is set to; `lane` is the same number, kept as its old name. The snapshot has `api: 2`, the same `session`, `preview`, `phase`, `elapsedMs`, `track` and `race` as API 1, and **`cars`** instead of `lanes`: up to 39 objects, only the slots that have a car, in slot order:
+
+| Field | Meaning |
+| --- | --- |
+| `slot` | the car slot, 0 … 38 (the index the race screen, the widgets and the results use; on a digital track it is not a physical lane) |
+| `number` | the car number the app shows: `slot + 1` ("Car 13") |
+| `colour` | `#rrggbb`: the layout's colour for this car, else the app's car colour (from car 21 colours repeat: always show the number too); `null` when not known |
+| `address` | the device key paired with the car: the oXigen controller ID (1–39) or the Carrera car address (1–8); `null` when not paired |
+| `values`, `lapTimesMs`, `lapStartIndex`, `invalidLapIndices` | as an API 1 lane |
+| `device.deslots` | deslots the timing device reported in this race (oXigen); `null` when the race log is not available here |
+| `device.incidents` | every incident count above zero, from the race log (`renderer/incidents.ts`): `deslots`, `resets`, `linkLost`, `battery`, `missed`, `pitLane`, `trackCalls`, `limited`, `filtered`, and `lowest` (the lowest speed limit, %) |
+| `device.inPitLane` | `true` while the car stands in the pit lane (the pit block), `false` on track, `null` when not known |
+| `device.speedLimit` | the car's top-speed limit from car control (`renderer/carcontrol.ts`), 0–100 %; `null` when car control is off |
+| `device.limitedBy` | why it is limited, lowest first: `retired`, `fuel`, `damage`, `failure`, `bop`, `rule` |
+
+Throttle, battery level and device fuel have no source yet and are not in the snapshot. An API 2 snapshot is limited to 320 KB (API 1: 64 KB).
+
+**Compatibility.** The app builds one API 2 snapshot; the plugin host gives each plugin the shape its manifest asks for. An API 1 plugin gets exactly its old snapshot: `api: 1` and `lanes` for car slots 0 … 7 with the same fields, and its lane widgets are still limited to lanes 0 … 7. A plugin without `display.api: 2` never sees `cars`.
+
+The example `makeCars()` in `tools/fixtures/display-plugin.cjs` (**Car Monitor**) has a car device card, a field list and an incidents page.
 
 ## Display blocks
 
@@ -92,9 +130,10 @@ Views are limited to 64 blocks, nesting depth 6, text 500 characters, and 16 KB 
 
 ## Example and tests
 
-`tools/fixtures/display-plugin.cjs` exports `make()`, which creates a **Race Companion** package with a lane pace card, field overview, custom page and duration tool. It is a fixture for developers, not an installed app feature. The Electron QA script writes an installable example to `outputs/plugin-display/race-companion.slotforge-plugin` in the parent workspace.
+`tools/fixtures/display-plugin.cjs` exports `make()`, which creates a **Race Companion** package (API 1) with a lane pace card, field overview, custom page and duration tool, and `makeCars()`, a **Car Monitor** package (API 2). It is a fixture for developers, not an installed app feature. The Electron QA script writes an installable example to `outputs/plugin-display/race-companion.slotforge-plugin` in the parent workspace.
 
 - `node tests/plugindisplayclient.test.js`: request deduplication, batch limits, hidden-demand expiry, page-output privacy and race isolation.
 - `node tests/plugindisplay.test.js`: schemas, escaping, limits, snapshot data, real workers, placeholders, timing/display concurrency and timeout containment.
+- `node --test tests/pluginapi2.test.js`: API 2 snapshots of 39 cars with identity and device fields, the API 1 shape beside them in real workers, and the digital Rules API.
 - `electron tools/qa/plugin-display-electron.cts`: real editor controls and persistence, all eight built-in themes at 1440/600 px, race integration, second screen, HTTP viewer, IPC isolation and missing-plugin handling.
 

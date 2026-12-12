@@ -346,4 +346,5 @@ module.exports = [
   ['carcontrol.test.js', 'node-test'],
   ['incidents.test.js', 'node-test'],
   ['devicecalls.test.js', 'node-test'],
+  ['pluginapi2.test.js', 'node-test'],
 ];

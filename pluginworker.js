@@ -96,7 +96,12 @@ listen(async (/** @type {any} */ message) => {
           return D.view(
             await plugin[r.kind][r.item](
               context,
-              Object.freeze({ settings: Object.freeze(D.inputs(d.settings, r.settings)), lane: r.lane ?? null, snapshot })
+              Object.freeze({
+                settings: Object.freeze(D.inputs(d.settings, r.settings)),
+                lane: r.lane ?? null,
+                ...(display.api === 2 ? { car: r.lane ?? null } : {}), // (Display API 2: the car slot of a car widget; lane is its old name)
+                snapshot
+              })
             )
           );
         };

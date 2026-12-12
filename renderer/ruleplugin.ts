@@ -26,8 +26,35 @@ const RulePluginLib = (function (root: typeof globalThis) {
     'wet',
     'yellow',
     'pit',
-    'valid'
+    'valid',
+    // (SlotForge Digital, Rules API: the car and what its timing device saw; docs/PLUGIN-RULES.md)
+    'car',
+    'deslots',
+    'resets',
+    'linkLost',
+    'batteryWarnings',
+    'missedLaps',
+    'pitLaneVisits',
+    'trackCalls',
+    'inPitLane',
+    'speedLimit',
+    // (no source yet: always null, read as 0 in an expression)
+    'throttle',
+    'battery',
+    'deviceFuel'
   ];
+  /** the rule variables counted from the race log (renderer/incidents.ts): variable → incident kind */
+  const INCIDENT_VARS: Record<string, string> = {
+    deslots: 'deslots',
+    resets: 'resets',
+    linkLost: 'linkLost',
+    batteryWarnings: 'battery',
+    missedLaps: 'missed',
+    pitLaneVisits: 'pitLane',
+    trackCalls: 'trackCalls'
+  };
+  /** the plan fields a rule may give: the four of API 1 (with their defaults), and the optional speed cap (SlotForge Digital) */
+  const PLAN_DEFAULTS = { fuelMultiplier: 1, tyreMultiplier: 1, lapTimeMs: 0, points: 0 };
   const OPS: Record<string, number> = {
     add: 2,
     sub: 2,
@@ -74,13 +101,13 @@ const RulePluginLib = (function (root: typeof globalThis) {
   }
   function plan(v: any) {
     // any: untrusted plugin data, checked below
-    keys(v, ['fuelMultiplier', 'tyreMultiplier', 'lapTimeMs', 'points']);
-    return Object.fromEntries(
-      Object.entries({ fuelMultiplier: 1, tyreMultiplier: 1, lapTimeMs: 0, points: 0 }).map(([k, d]) => [
-        k,
-        expression(v[k] === undefined ? d : v[k])
-      ])
+    keys(v, [...Object.keys(PLAN_DEFAULTS), 'speedCap']);
+    const out: Record<string, SF.RuleExpr> = Object.fromEntries(
+      Object.entries(PLAN_DEFAULTS).map(([k, d]) => [k, expression(v[k] === undefined ? d : v[k])])
     );
+    // (the speed cap only when the rule gives one: a plan without it stays as API 1 made it, so saved races still resume)
+    if (v.speedCap !== undefined) out.speedCap = expression(v.speedCap);
+    return out;
   }
   function evaluate(v: SF.RuleExpr, ctx: Record<string, unknown>): number {
     if (typeof v === 'number') return v;
@@ -130,7 +157,7 @@ const RulePluginLib = (function (root: typeof globalThis) {
     ok(obj(v.settings) && JSON.stringify(v.settings).length <= 32000, 'Invalid rule settings snapshot.');
     return frozen({ ...copy(v), plan: plan(v.plan) });
   }
-  function context(c: SF.Car, lapMs = 0, extra: Record<string, number> = {}) {
+  function context(c: SF.Car, lapMs = 0, extra: Record<string, number | null> = {}) {
     const laps = c.laps || [],
       bad = c.bad || [],
       invalid = new Set(c.invalid || []),
@@ -144,6 +171,7 @@ const RulePluginLib = (function (root: typeof globalThis) {
     return {
       base: 1,
       lane: (c.lane || 0) + 1,
+      car: (c.lane || 0) + 1, // (the car's slot, one-based: car 1 … 39; lane is its old name)
       lap: laps.length,
       lapMs,
       medianMs: n ? (a[(n - 1) >> 1] + a[n >> 1]) / 2 : 0,
@@ -158,8 +186,60 @@ const RulePluginLib = (function (root: typeof globalThis) {
       yellow: 0,
       pit: 0,
       valid: 1,
+      deslots: 0,
+      resets: 0,
+      linkLost: 0,
+      batteryWarnings: 0,
+      missedLaps: 0,
+      pitLaneVisits: 0,
+      trackCalls: 0,
+      inPitLane: +(c.blockAt !== null && c.blockAt !== undefined),
+      speedLimit: 100,
+      throttle: null,
+      battery: null,
+      deviceFuel: null,
       ...extra
     };
+  }
+  // the variables an expression reads (to count the race log only for a plan that asks for it)
+  const used = new WeakMap<object, Set<string>>();
+  function varsOf(p: SF.RulePluginSnapshot) {
+    let set = used.get(p.plan);
+    if (!set) {
+      const s = new Set<string>(),
+        walk = (e: SF.RuleExpr) => {
+          if (typeof e === 'number') return;
+          if (e.var) s.add(e.var);
+          (e.args || []).forEach(walk);
+        };
+      Object.values(p.plan).forEach(walk);
+      used.set(p.plan, (set = s));
+    }
+    return set;
+  }
+  /** what the timing device and car control know of car i (its index in the race) for a lap's expressions: the incident counts from the race
+   * log (renderer/incidents.ts) and the car's top speed limit from the race systems (renderer/carcontrol.ts, without the rule's own cap).
+   * ccOptions: CarControl.options of the race setup (engine cfg.carControl); none → the limit is 100. */
+  function device(p: SF.RulePluginSnapshot | null, c: SF.Car, events: unknown[] | null | undefined, i: number, ccOptions?: unknown) {
+    const out: Record<string, number> = {};
+    if (!p) return out;
+    const vars = varsOf(p),
+      node = typeof module !== 'undefined';
+    if (Object.keys(INCIDENT_VARS).some(k => vars.has(k))) {
+      const Inc = (root as any).Incidents || (node ? require!('./incidents.js') : null); // any: the page's global of incidents.ts (loaded after this file)
+      const n = Inc && Array.isArray(events) ? Inc.of(events, i) : null;
+      for (const [k, kind] of Object.entries(INCIDENT_VARS)) out[k] = Number(n?.[kind]) || 0;
+    }
+    if (vars.has('speedLimit') && ccOptions) {
+      const CC = (root as any).CarControl || (node ? require!('./carcontrol.js') : null); // any: the page's global of carcontrol.ts (loaded after this file)
+      if (CC) out.speedLimit = CC.limitOf({ ...c, pluginLaps: undefined }, ccOptions).pct;
+    }
+    return out;
+  }
+  /** the top speed (%) a rule plan asks for car c after a lap (ctx: that lap's variables); null: the plan has no speed cap */
+  function speedCap(p: SF.RulePluginSnapshot | null, ctx: Record<string, unknown>) {
+    if (!p || p.plan.speedCap === undefined) return null;
+    return Math.max(0, Math.min(100, Math.round(evaluate(p.plan.speedCap, ctx))));
   }
   const multiplier = (p: SF.RulePluginSnapshot, key: string, ctx: Record<string, unknown>) =>
     Math.max(0, Math.min(10, evaluate(p.plan[key], ctx)));
@@ -176,7 +256,23 @@ const RulePluginLib = (function (root: typeof globalThis) {
     if (!p || c.virtualRival || c.dq || c.retired || !c.laps?.length) return 0;
     return Math.round(Math.max(-10000, Math.min(10000, evaluate(p.plan.points, context(c, 0, { position })))) * 100) / 100;
   }
-  const api = { VARS, OPS, descriptor, expression, plan, evaluate, snapshot, context, multiplier, timeOf, points };
+  const api = {
+    VARS,
+    OPS,
+    INCIDENT_VARS,
+    descriptor,
+    expression,
+    plan,
+    evaluate,
+    snapshot,
+    context,
+    varsOf,
+    device,
+    speedCap,
+    multiplier,
+    timeOf,
+    points
+  };
   root.RulePlugin = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

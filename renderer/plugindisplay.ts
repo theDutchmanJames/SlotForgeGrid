@@ -1,4 +1,5 @@
-// Display API 1. Data only: this module never evaluates plugin HTML, CSS or JS.
+// Display API 1 (lanes, up to 8) and 2 (SlotForge Digital: cars, up to Cars.MAX_CARS = 39, with their identity and device fields).
+// Data only: this module never evaluates plugin HTML, CSS or JS. docs/PLUGIN-DISPLAYS.md
 const PluginDisplayLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const fail = (m: string) => {
@@ -74,11 +75,18 @@ const PluginDisplayLib = (function (root: any) {
     );
     return Object.fromEntries(schema.map(f => [f.id, value(f, raw[f.id] === undefined ? f.default : raw[f.id])]));
   }
+  const APIS = [1, 2],
+    LANES = 8, // (API 1: the lanes of the analogue timer, slots 0 … 7)
+    SNAPSHOT_V2_MAX = 320000; // (API 2: up to 39 cars, each with its values and 100 laps: five times the 64 KB of eight lanes)
+  const node = typeof module !== 'undefined';
+  const maxCars = (): number => (root.Cars || (node ? require!('./cars') : null))?.MAX_CARS || 39;
+  /** the highest slot a car widget of a plugin of this display API may name */
+  const lastSlot = (displayApi: unknown) => (displayApi === 2 ? maxCars() - 1 : LANES - 1);
   function descriptor(raw: any) {
     // any: a plugin's descriptor (untrusted), checked key by key
     keys(raw, ['api', 'widgets', 'pages', 'tools']);
-    check(raw.api === 1, 'Unsupported display API.');
-    const result = { api: 1 };
+    check(APIS.includes(raw.api), 'Unsupported display API.');
+    const result = { api: raw.api };
     for (const kind of ['widgets', 'pages', 'tools']) {
       const list = raw[kind] || [];
       check(Array.isArray(list) && list.length <= 12, 'Too many contributions.');
@@ -96,7 +104,11 @@ const PluginDisplayLib = (function (root: any) {
         check(!seen.has(n.id), 'Duplicate contribution ID.');
         seen.add(n.id);
         if (kind === 'widgets') {
-          check(['lane', 'race'].includes(d.scope), 'Choose lane or race widget scope.');
+          // (API 1: a lane widget; API 2: a car widget)
+          check(
+            (raw.api === 1 ? ['lane', 'race'] : ['car', 'race']).includes(d.scope),
+            raw.api === 1 ? 'Choose lane or race widget scope.' : 'Choose car or race widget scope.'
+          );
           n.scope = d.scope;
         }
         return n;
@@ -195,48 +207,119 @@ const PluginDisplayLib = (function (root: any) {
       return { html: html({ kind: 'text', text: 'Invalid plugin display', tone: 'red' }) };
     }
   }
+  const scalar = (v: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(v).filter(
+        ([, x]) =>
+          x === null ||
+          typeof x === 'boolean' ||
+          (typeof x === 'number' && Number.isFinite(x)) ||
+          (typeof x === 'string' && x.length <= 500)
+      )
+    );
+  // the last 100 laps of a car, with the absolute index of the first and the invalid ones among them
+  const lapSample = (c: SF.Car) => {
+    const laps = c.laps || [],
+      from = Math.max(0, laps.length - 100);
+    return {
+      lapStartIndex: from,
+      lapTimesMs: laps.slice(-100),
+      invalidLapIndices: (c.invalid || []).filter((i: number) => i >= from && i < laps.length).slice(-100)
+    };
+  };
+  const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+  // what the timing device and car control know of the car in this slot (null: not known here)
+  function device(S: any, slot: number, c: SF.Car) {
+    // any: the widgets' drawing state (widgets.ts S), untyped in the widget files
+    const cars: SF.Car[] = Array.isArray(S.eng?.cars) ? S.eng.cars : [],
+      i = cars.findIndex(x => x && x.lane === slot),
+      car = i >= 0 ? cars[i] : c;
+    const Inc = root.Incidents || (node ? require!('./incidents') : null),
+      CC = root.CarControl || (node ? require!('./carcontrol') : null);
+    const events = Array.isArray(S.eng?.events) ? S.eng.events : null,
+      n = Inc && events && i >= 0 ? Inc.of(events, i) : null,
+      o = CC && S.setup ? CC.options(S.setup) : null,
+      lim = o && o.on ? CC.limitOf(car, o) : null;
+    const incidents: Record<string, number> = {};
+    if (n) for (const [k] of Inc.KINDS) if (Number(n[k]) > 0) incidents[k] = Number(n[k]);
+    return {
+      deslots: Inc && events && i >= 0 ? incidents.deslots || 0 : null,
+      incidents,
+      inPitLane: car && car.blockAt !== undefined ? car.blockAt !== null : null,
+      speedLimit: lim ? lim.pct : null,
+      limitedBy: lim ? lim.why.map((w: { src: string }) => w.src).slice(0, 8) : []
+    };
+  }
+  /** the read-only race data for the plugins: API 2 (cars); the plugin host gives an API 1 plugin its old shape (forApi) */
   function snapshot(S: any) {
     // any: the widgets' drawing state (widgets.ts S: the race and its cars), untyped in the widget files
-    const scalar = (v: Record<string, unknown>) =>
-      Object.fromEntries(
-        Object.entries(v).filter(
-          ([, x]) =>
-            x === null ||
-            typeof x === 'boolean' ||
-            (typeof x === 'number' && Number.isFinite(x)) ||
-            (typeof x === 'string' && x.length <= 500)
-        )
-      );
-    const T = root.Timing || (typeof module !== 'undefined' ? require!('./timing') : null),
+    const T = root.Timing || (node ? require!('./timing') : null),
       now = S.now;
+    const cars = [];
+    for (let slot = 0; slot < maxCars(); slot++) {
+      const c = S.carByLane(slot);
+      if (!c) continue;
+      const own = S.layout?.laneColors?.[slot]?.bg,
+        Cars = root.Cars || (node ? require!('./cars') : null);
+      cars.push({
+        slot,
+        number: slot + 1,
+        colour: HEX.test(String(own || '')) ? String(own) : Cars ? Cars.colourAt(Cars.APP, slot) : null,
+        address: Number.isInteger(c.address) && c.address >= 0 && c.address <= 255 ? c.address : null,
+        values: scalar(T.composeValues(S, c, now)),
+        ...lapSample(c),
+        device: device(S, slot, c)
+      });
+    }
     return {
-      api: 1,
+      api: 2,
       session: String(S.raceId || 'preview'),
       preview: !!S.preview,
       phase: String(S.phase || 'ready'),
       elapsedMs: Math.max(0, S.eng.elapsed(now)),
       track: String(S.track?.name || '').slice(0, 200),
       race: scalar(T.composeValues(S, null, now)),
-      lanes: Array.from({ length: 8 }, (_, lane) => {
-        const c = S.carByLane(lane);
-        return c
-          ? {
-              lane,
-              values: scalar(T.composeValues(S, c, now)),
-              lapStartIndex: Math.max(0, (c.laps || []).length - 100),
-              lapTimesMs: (c.laps || []).slice(-100),
-              invalidLapIndices: (c.invalid || [])
-                .filter((i: number) => i >= Math.max(0, (c.laps || []).length - 100) && i < (c.laps || []).length)
-                .slice(-100)
-            }
-          : null;
-      }).filter(Boolean)
+      cars
+    };
+  }
+  /** a snapshot as a plugin of display API `want` reads it: API 1 gets lanes (slots 0 … 7, the shape it always had), API 2 gets cars */
+  function forApi(s: any, want: unknown) {
+    // any: a snapshot that cleanSnapshot passed
+    if (!s || s.api === want) return s;
+    const head = { session: s.session, preview: s.preview, phase: s.phase, elapsedMs: s.elapsedMs, track: s.track, race: s.race };
+    const sample = (x: any) => ({
+      // any: a lane or a car of a checked snapshot
+      ...(x.lapStartIndex === undefined ? {} : { lapStartIndex: x.lapStartIndex }),
+      lapTimesMs: x.lapTimesMs,
+      invalidLapIndices: x.invalidLapIndices
+    });
+    if (want === 1)
+      return {
+        api: 1,
+        ...head,
+        lanes: s.cars.filter((c: { slot: number }) => c.slot < LANES).map((c: any) => ({ lane: c.slot, values: c.values, ...sample(c) })) // any: a car of a checked snapshot
+      };
+    return {
+      api: 2,
+      ...head,
+      cars: s.lanes.map((l: any) => ({
+        // any: a lane of a checked snapshot
+        slot: l.lane,
+        number: l.lane + 1,
+        colour: null,
+        address: null,
+        values: l.values,
+        ...sample(l),
+        device: { deslots: null, incidents: {}, inPitLane: null, speedLimit: null, limitedBy: [] }
+      }))
     };
   }
   function cleanSnapshot(s: any) {
     // any: a snapshot for a plugin, checked key by key before it leaves
-    keys(s, ['api', 'session', 'preview', 'phase', 'elapsedMs', 'track', 'race', 'lanes']);
-    check(s.api === 1 && typeof s.preview === 'boolean', 'Invalid snapshot.');
+    check(obj(s) && APIS.includes(s.api), 'Invalid snapshot.');
+    const v2 = s.api === 2;
+    keys(s, ['api', 'session', 'preview', 'phase', 'elapsedMs', 'track', 'race', v2 ? 'cars' : 'lanes']);
+    check(typeof s.preview === 'boolean', 'Invalid snapshot.');
     text(s.session, 100);
     text(s.phase, 40);
     text(s.track, 200);
@@ -255,16 +338,9 @@ const PluginDisplayLib = (function (root: any) {
         );
       }
     };
-    scalars(s.race);
-    check(Array.isArray(s.lanes) && s.lanes.length <= 8, 'Invalid lanes.');
-    const seen = new Set();
-    s.lanes.forEach((l: any) => {
-      // any: a lane of a snapshot, checked key by key
-      keys(l, ['lane', 'values', 'lapTimesMs', 'invalidLapIndices', 'lapStartIndex']);
+    const samples = (l: any) => {
+      // any: a lane or a car of a snapshot, its lap samples checked here
       if (l.lapStartIndex !== undefined) check(Number.isSafeInteger(l.lapStartIndex) && l.lapStartIndex >= 0, 'Invalid lap sample origin.');
-      check(Number.isInteger(l.lane) && l.lane >= 0 && l.lane < 8 && !seen.has(l.lane), 'Invalid lane.');
-      seen.add(l.lane);
-      scalars(l.values);
       for (const k of ['lapTimesMs', 'invalidLapIndices']) {
         check(Array.isArray(l[k]) && l[k].length <= 100, 'Invalid lap samples.');
         l[k].forEach((n: number) => {
@@ -277,11 +353,65 @@ const PluginDisplayLib = (function (root: any) {
             );
         });
       }
-    });
-    check(JSON.stringify(s).length <= 64000, 'Snapshot too large.');
+    };
+    scalars(s.race);
+    const seen = new Set();
+    if (v2) {
+      check(Array.isArray(s.cars) && s.cars.length <= maxCars(), 'Invalid cars.');
+      s.cars.forEach((c: any) => {
+        // any: a car of a snapshot, checked key by key
+        keys(c, ['slot', 'number', 'colour', 'address', 'values', 'lapTimesMs', 'invalidLapIndices', 'lapStartIndex', 'device']);
+        check(Number.isInteger(c.slot) && c.slot >= 0 && c.slot < maxCars() && !seen.has(c.slot), 'Invalid car slot.');
+        seen.add(c.slot);
+        check(Number.isInteger(c.number) && c.number >= 1 && c.number <= 999, 'Invalid car number.');
+        check(c.colour === null || (typeof c.colour === 'string' && HEX.test(c.colour)), 'Invalid car colour.');
+        check(c.address === null || (Number.isInteger(c.address) && c.address >= 0 && c.address <= 255), 'Invalid car address.');
+        scalars(c.values);
+        samples(c);
+        const d = c.device;
+        keys(d, ['deslots', 'incidents', 'inPitLane', 'speedLimit', 'limitedBy']);
+        check(d.deslots === null || (Number.isSafeInteger(d.deslots) && d.deslots >= 0), 'Invalid deslot count.');
+        check(obj(d.incidents) && Object.keys(d.incidents).length <= 16, 'Invalid incidents.');
+        for (const [k, x] of Object.entries(d.incidents))
+          check(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(k) && Number.isSafeInteger(x) && (x as number) >= 0, 'Invalid incident count.');
+        check(d.inPitLane === null || typeof d.inPitLane === 'boolean', 'Invalid pit-lane state.');
+        if (d.speedLimit !== null) num(d.speedLimit, 0, 100);
+        check(Array.isArray(d.limitedBy) && d.limitedBy.length <= 8, 'Invalid speed-limit reasons.');
+        d.limitedBy.forEach((w: unknown) => text(w, 40));
+      });
+    } else {
+      check(Array.isArray(s.lanes) && s.lanes.length <= LANES, 'Invalid lanes.');
+      s.lanes.forEach((l: any) => {
+        // any: a lane of a snapshot, checked key by key
+        keys(l, ['lane', 'values', 'lapTimesMs', 'invalidLapIndices', 'lapStartIndex']);
+        check(Number.isInteger(l.lane) && l.lane >= 0 && l.lane < LANES && !seen.has(l.lane), 'Invalid lane.');
+        seen.add(l.lane);
+        scalars(l.values);
+        samples(l);
+      });
+    }
+    check(JSON.stringify(s).length <= (v2 ? SNAPSHOT_V2_MAX : 64000), 'Snapshot too large.');
     return JSON.parse(JSON.stringify(s));
   }
-  const api = { descriptor, fields, inputs, view, html, request, content, snapshot, cleanSnapshot, TYPES, esc };
+  const api = {
+    APIS,
+    LANES,
+    SNAPSHOT_V2_MAX,
+    maxCars,
+    lastSlot,
+    descriptor,
+    fields,
+    inputs,
+    view,
+    html,
+    request,
+    content,
+    snapshot,
+    forApi,
+    cleanSnapshot,
+    TYPES,
+    esc
+  };
   root.PluginDisplay = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

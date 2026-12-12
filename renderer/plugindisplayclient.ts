@@ -26,10 +26,11 @@ const PluginDisplayClient = (() => {
     }
   }
   function options(w: { type: string; opt?: { pluginView?: string } }) {
-    const scope = w.type === 'pluginlane' ? 'lane' : 'race',
+    // (the plugin lane widget shows a lane widget of Display API 1 or a car widget of API 2)
+    const scopes = w.type === 'pluginlane' ? ['lane', 'car'] : ['race'],
       entries = catalog.flatMap(p =>
         p.display.widgets
-          .filter((d: SF.PluginDisplayView) => d.scope === scope)
+          .filter((d: SF.PluginDisplayView) => scopes.includes(d.scope || ''))
           .map((d: SF.PluginDisplayView) => ({ p, d, key: p.id + '/' + d.id }))
       ),
       selected = entries.find(x => x.key === w.opt?.pluginView),

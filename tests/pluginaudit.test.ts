@@ -29,11 +29,12 @@ test('content-pack rollback cannot change pack identity',()=>{
 
 test('truncated display laps retain an explicit absolute index origin',()=>{
  const S=require('../renderer/widgetpreview').state({}),car=S.carByLane(0);car.laps=Array.from({length:130},(_,i)=>10000+i);car.invalid=[29,30,129];
- const sample=D.cleanSnapshot(D.snapshot(S)).lanes[0];
+ const sample=D.cleanSnapshot(D.snapshot(S)).cars[0];
  assert.equal(sample.lapStartIndex,30);assert.equal(sample.lapTimesMs[0],10030);assert.deepEqual(sample.invalidLapIndices,[30,129]);
- const old=D.snapshot(S);old.lanes.forEach((l: { lapStartIndex?: number })=>delete l.lapStartIndex);assert.doesNotThrow(()=>D.cleanSnapshot(old),'Older API 1 senders still accepted');
- const fractional=D.snapshot(S);fractional.lanes[0].invalidLapIndices=[30.5];assert.throws(()=>D.cleanSnapshot(fractional));
- const outside=D.snapshot(S);outside.lanes[0].invalidLapIndices=[130];assert.throws(()=>D.cleanSnapshot(outside));
+ assert.deepEqual(D.forApi(D.cleanSnapshot(D.snapshot(S)),1).lanes[0].invalidLapIndices,[30,129],'An API 1 plugin reads the same sample');
+ const old=D.forApi(D.snapshot(S),1);old.lanes.forEach((l: { lapStartIndex?: number })=>delete l.lapStartIndex);assert.doesNotThrow(()=>D.cleanSnapshot(old),'Older API 1 senders still accepted');
+ for(const v of [D.snapshot(S),D.forApi(D.snapshot(S),1)]){const fractional=structuredClone(v);(fractional.cars||fractional.lanes)[0].invalidLapIndices=[30.5];assert.throws(()=>D.cleanSnapshot(fractional));
+ const outside=structuredClone(v);(outside.cars||outside.lanes)[0].invalidLapIndices=[130];assert.throws(()=>D.cleanSnapshot(outside));}
 });
 
 test('native disqualified heats do not acquire plugin score fields',()=>{

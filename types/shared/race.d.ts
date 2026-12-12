@@ -114,8 +114,9 @@ declare namespace SF {
     resumed?: boolean;
     redInterrupted?: boolean;
     pausedLap?: boolean;
-    /** a rule plugin's lap: its time and how it scaled fuel and tyre use */
-    pluginLaps?: { timeMs: number; fuelMultiplier?: number; tyreMultiplier?: number }[];
+    /** a rule plugin's lap: its time, how it scaled fuel and tyre use, and the top speed (%) it asked for (SlotForge Digital: the rule's
+     * speed cap, read by car control, carcontrol.ts 'rule') */
+    pluginLaps?: { timeMs: number; fuelMultiplier?: number; tyreMultiplier?: number; speedCap?: number }[];
     /** per lap: it counts for the Push and Save pace (ps), the tyre pace (tw) */
     paceEligibility?: { ps: boolean; tw: boolean }[];
     dqWasRetired?: boolean;

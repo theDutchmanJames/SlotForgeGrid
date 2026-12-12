@@ -584,7 +584,7 @@ declare namespace SF {
   interface PluginDisplayView {
     id: string;
     label: string;
-    /** a widget: lane or race */
+    /** a widget: lane (Display API 1), car (API 2) or race */
     scope?: string;
     settings?: { id: string; label: string; type: string; default?: unknown; min?: number; max?: number; choices?: unknown[] }[];
   }
@@ -593,7 +593,8 @@ declare namespace SF {
     id: string;
     name: string;
     state: string;
-    display: { widgets: PluginDisplayView[]; pages: PluginDisplayView[]; tools: PluginDisplayView[] };
+    /** api: the Display API the plugin asks for (1: lanes, 2: cars) */
+    display: { api?: number; widgets: PluginDisplayView[]; pages: PluginDisplayView[]; tools: PluginDisplayView[] };
   }
   /** a page of the plugin pages that asks for displays and draws them (pluginpages.ts, given to PluginDisplayClient.setPage) */
   interface PluginDisplayPage {

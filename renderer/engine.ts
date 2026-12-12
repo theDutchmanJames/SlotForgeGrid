@@ -940,7 +940,8 @@ const RaceEngineLib = (function (root: any) {
             wet: +(R.wxState === 'wet'),
             yellow: +(R.flag === 'yellow'),
             pit: +!!c.outlap,
-            valid: +(!c.outlap && !c.resumed && !c.redInterrupted && !(maxLap > 0 && dt > maxLap))
+            valid: +(!c.outlap && !c.resumed && !c.redInterrupted && !(maxLap > 0 && dt > maxLap)),
+            ...Rules.device(rulePlugin, c, R.events, i, cfg.carControl) // (SlotForge Digital: the device's incident counts and car control's limit)
           })
         : null;
       const ruleFuel = rulePlugin ? Rules.multiplier(rulePlugin, 'fuelMultiplier', ruleInput) : 1,
@@ -1014,7 +1015,13 @@ const RaceEngineLib = (function (root: any) {
         const timeMs = ruleInput.valid
           ? Math.round(Math.max(0, Math.min(3600000, Rules.evaluate(rulePlugin.plan.lapTimeMs, ruleInput))))
           : 0;
-        (c.pluginLaps || (c.pluginLaps = [])).push({ timeMs, fuelMultiplier: ruleFuel, tyreMultiplier: ruleTyres });
+        const speedCap = Rules.speedCap(rulePlugin, ruleInput); // (SlotForge Digital: the top speed the rule asks for; car control applies it, carcontrol.ts 'rule')
+        (c.pluginLaps || (c.pluginLaps = [])).push({
+          timeMs,
+          fuelMultiplier: ruleFuel,
+          tyreMultiplier: ruleTyres,
+          ...(speedCap === null ? {} : { speedCap })
+        });
         if (timeMs) log('pluginrule', i, t, { plugin: rulePlugin.id, lap: c.laps.length, timeMs });
       }
       if (pse) {
@@ -2922,7 +2929,8 @@ const RaceEngineLib = (function (root: any) {
                 !Number.isInteger(v.timeMs) ||
                 v.timeMs < 0 ||
                 v.timeMs > 3600000 ||
-                !['fuelMultiplier', 'tyreMultiplier'].every(k => Number.isFinite(v[k]) && v[k] >= 0 && v[k] <= 10)
+                !['fuelMultiplier', 'tyreMultiplier'].every(k => Number.isFinite(v[k]) && v[k] >= 0 && v[k] <= 10) ||
+                (v.speedCap !== undefined && !(Number.isInteger(v.speedCap) && v.speedCap >= 0 && v.speedCap <= 100))
             )
         )
       )

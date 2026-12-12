@@ -1398,6 +1398,7 @@ const Help = (() => {
           body: `<ul>
         <li>Install and start a trusted <b>.slotforge-plugin</b> under <b>App Settings → Plugins</b>. Plugins are separate from the app and from data-only Content Packs.</li>
         <li>In the Layout Editor, open <b>Plugins</b> and add a <b>Plugin lane widget</b> or <b>Plugin race widget</b>. Choose the contribution under Content. Its own inputs appear below; ordinary fonts, backgrounds, borders, accents and scaling still apply.</li>
+        <li>A plugin lane widget shows one car: set it to the car's slot. Newer plugins (Display API 2) can show any of up to 39 cars, with the car's number, colour, controller and what the timing device saw: deslots, the pit lane and its speed limit. Older plugins (API 1) still show cars 1–8 only.</li>
         <li>Previews use sample data. Main and second race screens use live data, refreshed at most twice a second. Network viewers receive display data only. A missing, disabled or failed plugin shows an explanation; saved layouts and inputs remain.</li>
         <li><b>Customization → Plugin Pages &amp; Tools</b> lists contributed pages and tools. Apply inputs to refresh a page. Run tool is explicit and unavailable during a race or results review. With no race open, pages label their sample data.</li>
         <li>Layout exports include the plugin reference and inputs, not executable code. Share and install the original plugin package separately. Display APIs do not change laps, scoring or race rules.</li>
@@ -1409,7 +1410,7 @@ const Help = (() => {
           note: 'Frozen calculations and competition bonuses',
           body: `<ul>
         <li>Install, configure and start a trusted rule plugin in <b>App Settings → Plugins</b>. Select it in <b>Race Setup → Race systems → Plugin race rules</b>. None keeps the built-in rules. Time Token Sessions do not support these plugins.</li>
-        <li>Before racing, SlotForge validates and freezes the plugin's rule plan and settings. It can modify fuel use and tyre wear, add time for valid laps and award competition-point bonuses. Existing system switches still apply. No plugin process is called at each sensor crossing.</li>
+        <li>Before racing, SlotForge validates and freezes the plugin's rule plan and settings. It can modify fuel use and tyre wear, add time for valid laps and award competition-point bonuses. Its formulas can read the car and what the timing device saw (deslots, resets, link drops, the pit lane, the car's speed limit). With <b>Car control</b> on, it can also cap a car's top speed: on oXigen the car is slowed. Existing system switches still apply. No plugin process is called at each sensor crossing.</li>
         <li>Raw lap times and records remain unchanged. Rule time is separate; the finalize page shows it. Invalidating or removing a lap removes its rule-time consequence, but does not refund historical fuel or tyre use.</li>
         <li>Bonuses add to heat/class or championship scoring, following eligibility and sprint/team rules. They do not replace the ordinary race winner rules.</li>
         <li>Saved races keep the program, version and fingerprint. Resume requires that exact installed package, then uses the saved plan without running plugin code again. Missing or changed dependencies block resume. Viewing saved results needs no plugin.</li>

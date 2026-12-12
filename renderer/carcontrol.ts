@@ -5,6 +5,7 @@
 //   damage level k (0, 1, 2 …) → 100 − ccDamage × (k + 1) %, never below 20 %
 //   a failure → ccFailure %
 //   Balance of Power, the weather and the tyres (the engine's signed percentages; negative = hindered) → 100 + their sum, when hindered
+//   a rule plugin's speed cap (ruleplugin.ts speedCap, kept with the car's last counted lap) → that %
 // The limit is a percentage of the top speed the device is set to (oXigen: the dongle's Max speed). Carrera has no live speed per car.
 // Pure functions over the engine's cars and the race setup, so they are tested in Node.
 const CarControlLib = (function (root: any) {
@@ -26,6 +27,11 @@ const CarControlLib = (function (root: any) {
     };
   }
   type Opts = ReturnType<typeof options>;
+  // the speed cap a rule plugin asked for after the car's last counted lap (engine.ts keeps it in car.pluginLaps; ruleplugin.ts capOf), or null
+  const ruleCap = (car: Partial<SF.Car>) => {
+    const v = Array.isArray(car.pluginLaps) ? car.pluginLaps[car.pluginLaps.length - 1]?.speedCap : undefined;
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  };
   type Source = { src: string; pct: number };
   const pctOf = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
   /** the limit of one car: { pct, why } (why: every source that holds it below 100 %, lowest first) */
@@ -37,6 +43,8 @@ const CarControlLib = (function (root: any) {
     if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
       why.push({ src: 'damage', pct: Math.max(FLOOR, pctOf(100 - o.damage * ((car.dmgLvl as number) + 1))) });
     if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
+    const rule = ruleCap(car);
+    if (rule !== null && rule < 100) why.push({ src: 'rule', pct: pctOf(rule) });
     if (o.bop) {
       const fx = (Number(car.bop) || 0) + (Number(car.wx) || 0) + (Number(car.tw) || 0);
       if (fx < 0) why.push({ src: 'bop', pct: pctOf(100 + fx) });
@@ -57,7 +65,8 @@ const CarControlLib = (function (root: any) {
     fuel: 'empty tank',
     damage: 'damage',
     failure: 'failure',
-    bop: 'Balance of Power'
+    bop: 'Balance of Power',
+    rule: 'race rules'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>

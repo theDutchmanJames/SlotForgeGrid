@@ -17,7 +17,7 @@ class DisplayHost {
         name: p.current.manifest.name,
         version: p.current.manifest.version,
         state: this.runtime.state(p.current.manifest.id).state,
-        display: p.current.manifest.display
+        display: p.current.manifest.display // (its api: 1 lanes, 2 cars; PluginDisplayClient offers either as a lane/car widget)
       }));
   }
   resolve(
@@ -34,9 +34,12 @@ class DisplayHost {
     const p = this.runtime.store.get(r.plugin),
       d = p.current.manifest.display?.[r.kind].find((x: { id: string }) => x.id === r.item);
     if (!d) throw Error('Plugin contribution is missing.');
+    // (a lane widget of API 1: slots 0 … 7, as before; a car widget of API 2: any car slot, 0 … 38)
+    const top = D.lastSlot(p.current.manifest.display.api);
     if (
       r.kind === 'widgets' &&
-      ((d.scope === 'lane' && (!Number.isInteger(r.lane) || r.lane < 0 || r.lane > 7)) || (d.scope === 'race' && r.lane !== null))
+      (((d.scope === 'lane' || d.scope === 'car') && (!Number.isInteger(r.lane) || r.lane < 0 || r.lane > top)) ||
+        (d.scope === 'race' && r.lane !== null))
     )
       throw Error('Widget lane does not match its scope.');
     const raw = r.settings || {};
@@ -71,7 +74,9 @@ class DisplayHost {
       await Promise.all(
         [...groups].map(async ([id, items]) => {
           try {
-            const views = await this.runtime.display(id, { snapshot: clean, requests: items });
+            // (each plugin reads the snapshot of the display API its manifest asks for: an API 1 plugin keeps its eight lanes)
+            const want = this.runtime.store.get(id).current.manifest.display?.api,
+              views = await this.runtime.display(id, { snapshot: D.forApi(clean, want), requests: items });
             if (!Array.isArray(views) || views.length !== items.length) throw Error('Plugin returned an incomplete display.');
             items.forEach((r: { key: string }, i: number) => {
               try {

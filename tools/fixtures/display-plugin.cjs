@@ -9,4 +9,15 @@ exports.pages={overview:(_c,{snapshot,settings})=>({kind:'column',children:[metr
 exports.tools={estimate:(c,{settings})=>{c.storage.set('last_estimate',settings);return {kind:'column',children:[metric('Estimated race duration',((settings.laps*settings.target)/60).toFixed(1)+' minutes','blue'),{kind:'text',text:'Estimate only. This does not change a race setup.'}]};}};
 `;
 return {format:'slotforge-code-plugin',apiVersion:1,manifest:{id:'example.race-display',name:'Race Companion',version:'1.0.0',author:'SlotForge API example',license:'MIT',minAppVersion:'1.99.2',runtime:'node',display:{api:1,widgets:[{id:'pace',label:'Lane pace card',description:'Target comparison and fuel',scope:'lane',settings},{id:'field',label:'Field overview',scope:'race'}],pages:[{id:'overview',label:'Race overview',description:'A custom page with live read-only race information.',settings:[settings[1]]}],tools:[{id:'estimate',label:'Duration calculator',description:'Estimate a session duration without changing race rules.',settings:[settings[1],{id:'laps',label:'Laps',type:'number',min:1,max:10000,default:65}]}]}},entry:'index.cjs',files:{'index.cjs':Buffer.from(code).toString('base64')}};}
-module.exports={make};
+// Display API 2 (SlotForge Digital): the same kind of package, reading cars instead of lanes (up to 39, with their identity and device fields).
+function makeCars(){const code=`
+const metric=(label,text,tone='normal')=>({kind:'metric',label,text:String(text??'—'),tone});
+const limit=c=>c.device.speedLimit==null?'Full speed':c.device.speedLimit+' %';
+exports.widgets={
+ car:(_c,{snapshot,car})=>{const c=snapshot.cars.find(x=>x.slot===car);if(!c)return {kind:'text',text:'No car in this slot',tone:'muted'};return {kind:'column',children:[metric('Car '+c.number,c.values.name||'No driver','lane'),{kind:'row',children:[metric('Deslots',c.device.deslots??'—',c.device.deslots?'amber':'normal'),metric('Top speed',limit(c),c.device.speedLimit==null?'normal':'red'),metric('Pit lane',c.device.inPitLane==null?'—':c.device.inPitLane?'In':'Out','blue')]}]};},
+ field:(_c,{snapshot})=>({kind:'column',children:[{kind:'text',text:snapshot.cars.length+' cars'},...snapshot.cars.slice(0,15).map(c=>({kind:'row',children:[metric('Car',c.number),metric('Driver',c.values.name),metric('Deslots',c.device.deslots??'—')]}))]})
+};
+exports.pages={incidents:(_c,{snapshot})=>({kind:'column',children:[metric('Session',snapshot.track||'No race'),...snapshot.cars.filter(c=>c.device.deslots||c.device.speedLimit!=null).slice(0,15).map(c=>({kind:'row',children:[metric('Car',c.number),metric('Deslots',c.device.deslots??'—'),metric('Top speed',limit(c))]}))]})};
+`;
+return {format:'slotforge-code-plugin',apiVersion:1,manifest:{id:'example.car-monitor',name:'Car Monitor',version:'1.0.0',author:'SlotForge API example',license:'MIT',minAppVersion:'1.99.2',runtime:'node',display:{api:2,widgets:[{id:'car',label:'Car device card',description:'Deslots, top speed and pit lane of one car',scope:'car'},{id:'field',label:'Field deslots',scope:'race'}],pages:[{id:'incidents',label:'Car incidents',description:'Cars with deslots or a speed limit.'}],tools:[]}},entry:'index.cjs',files:{'index.cjs':Buffer.from(code).toString('base64')}};}
+module.exports={make,makeCars};

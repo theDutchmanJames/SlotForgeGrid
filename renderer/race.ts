@@ -864,6 +864,7 @@ async function renderRace() {
     RaceEngine.createRace({
       ...(paddockJournal ? { paddockClock: (t: number) => paddockEpoch + t } : {}),
       ...(rulePlan ? { rulePlugin: rulePlan } : {}),
+      ...(rulePlan && typeof CarControl !== 'undefined' ? { carControl: CarControl.options(setup) } : {}), // (a rule plugin's speedLimit variable, ruleplugin.ts device)
       calculations: calculationRules,
       resources: resourceState,
       resourceHeat: heat?.idx || 0,

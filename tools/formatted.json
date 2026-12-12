@@ -405,6 +405,7 @@
     "renderer/carcontrol.ts",
     "tests/devicecalls.test.ts",
     "renderer/incidents.ts",
-    "tests/incidents.test.ts"
+    "tests/incidents.test.ts",
+    "tests/pluginapi2.test.ts"
   ]
 }
