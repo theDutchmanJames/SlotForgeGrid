@@ -932,7 +932,10 @@ const RaceEngineLib = (function (root: any) {
       const measured = o && o.measuredMs;
       const dt = Number.isFinite(measured) && measured! > 0 ? measured! : t - c.last,
         lapStart = c.last;
-      if (dt < minLap) return false;
+      if (dt < minLap) {
+        if (cfg.deviceLaps) log('lap-dropped', i, t, { ms: Math.round(dt), min: Math.round(minLap) }); // (a device counted it: a double count or a glitch, kept in the race log)
+        return false;
+      }
       const ruleInput = rulePlugin
         ? Rules.context(c, dt, {
             lap: c.laps.length + 1,

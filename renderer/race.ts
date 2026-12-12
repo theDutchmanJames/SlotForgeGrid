@@ -869,6 +869,9 @@ async function renderRace() {
       return render();
     }
   }
+  // (SlotForge Digital) a device counts the laps of this race (devices.ts: the timing hardware in use can race)
+  const deviceLaps =
+    typeof Devices !== 'undefined' && typeof Hardware !== 'undefined' && !!Devices.get(Hardware.timingChosen(state.settings))?.bind;
   const mkRaw = (entries: SF.RaceEntry[]) =>
     RaceEngine.createRace({
       ...(paddockJournal ? { paddockClock: (t: number) => paddockEpoch + t } : {}),
@@ -893,7 +896,9 @@ async function renderRace() {
       compare: engineType === 'timed' ? Distance.compare(setup, r.track, lanes) : null,
       sectors: Distance.sectors(r.track),
       endRule: setup.endRule,
-      minLap: Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000) / speed,
+      // (SlotForge Digital) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
+      minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,
+      deviceLaps,
       maxLap: ((Number(r.track.maxLap) || 0) * 1000) / speed,
       fuel: fuelCfg,
       bop: bopCfg,
@@ -4869,6 +4874,7 @@ Undo puts it back while the race runs.`,
         setup,
         slotIndex,
         addressIndex,
+        minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),
         crossCar: (i: number, at?: number, held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, held, o),
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {

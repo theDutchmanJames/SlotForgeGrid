@@ -99,3 +99,9 @@ test('a red-flag restart runs the race countdown when the device asks for it (Ca
   assert(has(c, '!(restart && live.device.softRestart && live.device.softRestart())'));
   assert(has(c, 'syncPhase(); }, true); }'));
 });
+
+test('with a device the engine keeps only its 800 ms floor; the track minimum goes to the device', () => {
+  const c = race();
+  assert(has(c, 'minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,'));
+  assert(has(c, 'minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),'));
+});

@@ -50,6 +50,8 @@ declare namespace SF {
     /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the
      * sector times (renderer/sectortimes.ts). fresh: the race was not running since the car's last crossing (its lap in progress is dropped) */
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
+    /** the track's minimum lap time in ms (0: none), for a device that can hold a shorter lap itself (the oXigen dongle, firmware 4.15+) */
+    minLapMs?(): number;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own) */

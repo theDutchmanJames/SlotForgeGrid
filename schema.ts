@@ -175,7 +175,7 @@ module.exports = {
         type: 'number',
         min: 0,
         optional: true,
-        hint: 'A crossing sooner than this after the last one is ignored (faulty trigger).'
+        hint: 'oXigen (dongle firmware 4.15 or later): the dongle adds a shorter lap to the next one. Carrera: the Control Unit has no minimum, so its laps count. With no device (laps counted by hand), a lap shorter than this is ignored.'
       },
       {
         key: 'maxLap',

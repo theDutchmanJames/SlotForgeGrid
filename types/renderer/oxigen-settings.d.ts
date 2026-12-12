@@ -33,6 +33,8 @@ declare namespace SF {
     carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
     /** a line for the capture log */
     note?(text: string): void;
+    /** the dongle's firmware, once it answered the version question (4.15: major 4, minor 15) */
+    version?: { major: number; minor: number; text: string } | null;
   }
   /** one car as the link knows it (the Cars table of the page) */
   interface OxigenCarRow {

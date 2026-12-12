@@ -758,6 +758,7 @@ const OxigenLinkLib = (function (root: any) {
       const race = stateFor(phase, flag, power, raced);
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
       limitCars(RACING.includes(phase));
+      minLapCars(RACING.includes(phase));
       ghostSpeed(RACING.includes(phase));
       if (phase === 'running' && flag !== 'red' && power) release(true);
       else if (!RACING.includes(phase) && held.length) release(false); // (the race ended in the pause)
@@ -788,6 +789,30 @@ const OxigenLinkLib = (function (root: any) {
         if (i >= 0 && lim)
           ctx.log('carcontrol-limit', i, { id, pct: lim.pct, why: lim.why.map(w => w.src), was: Math.round((was / 255) * 100) });
       }
+    }
+    // (SlotForge Digital) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
+    // held by the controller and added to the next one, so the race never sees it. Sent once a race, when it starts; older firmware is said once.
+    let minLapSent: number | null = null;
+    function minLapCars(racing: boolean) {
+      if (!racing || !link.carCommand || !ctx.minLapMs || minLapSent !== null) return;
+      const value = P.minLapValue(ctx.minLapMs()),
+        v = link.version;
+      if (!v) return; // (not connected yet: the next sync sends it)
+      minLapSent = value;
+      if (v.major < 4 || (v.major === 4 && v.minor < 15)) {
+        if (value > 0) {
+          ctx.log('oxigen-minlap', -1, { value, sent: false, firmware: v.text });
+          say(
+            `the dongle (firmware ${v.text}) has no minimum lap time: 4.15 or later holds a lap shorter than ${value / 10} s. Laps under 0.8 s are still dropped.`
+          );
+        }
+        return;
+      }
+      for (let id = 1; id <= P.MAX_ID; id++) {
+        if (ghost && id === ghost.address) continue;
+        if (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0) link.carCommand(id, 'minLap', value);
+      }
+      ctx.log('oxigen-minlap', -1, { value, sent: true });
     }
     // (phase 7) the ghost's minimum speed (it drives itself at it) and its top speed (0 when it must stand: never in the lights, a pause, a red flag
     // or after a deslot), sent when they change. The dongle keeps the last one: the race never asks more than the ghost's safe speed
