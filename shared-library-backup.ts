@@ -3,7 +3,7 @@ import type { SharedLibraryClient } from './shared-library-client.ts';
 const fs = require('node:fs'),
   path = require('node:path'),
   crypto = require('node:crypto');
-const FORMAT = 'slotforge-timing-shared-backup';
+const FORMAT = 'slotforge-digital-shared-backup'; // (SlotForge Digital: its own; a backup of Timing is refused, backup.ts refuseTiming)
 async function digest(file: string) {
   const h = crypto.createHash('sha256');
   for await (const chunk of fs.createReadStream(file)) h.update(chunk);
@@ -105,6 +105,7 @@ async function verify(directory: string) {
     stat = await fs.promises.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1024 * 1024) throw Error('Invalid backup manifest.');
   const m = JSON.parse(await fs.promises.readFile(target, 'utf8'));
+  require('./backup').refuseTiming(m && m.format);
   if (
     m.format !== FORMAT ||
     m.version !== 1 ||

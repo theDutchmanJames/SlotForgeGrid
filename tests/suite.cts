@@ -359,4 +359,5 @@ module.exports = [
   ['pluginapi2.test.js', 'node-test'],
   ['carslots.test.js', 'node-test'],
   ['bluetoothpick.test.js', 'node-test'],
+  ['backupformats.test.js', 'node-test'],
 ];

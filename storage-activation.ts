@@ -123,6 +123,7 @@ async function requestNativeRestore(profile: string, source: string, { beforePub
     throw Error('Choose a sealed native SQLite backup folder.');
   const bytes = fs.readFileSync(manifestFile),
     manifest = JSON.parse(bytes);
+  require('./backup').refuseTiming(manifest.format);
   if (
     manifest.format !== require('./sqlite-bulk').FORMAT ||
     manifest.version !== 1 ||

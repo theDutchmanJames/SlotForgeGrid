@@ -3,6 +3,14 @@ const schema = require('./schema');
 const MARK = 'slotforge-digital-backup';
 // (SlotForge Digital) a backup of SlotForge Timing is a whole lane-racing database: it is not restored here (Export in Timing, Import here)
 const TIMING_MARKS = ['slotforge-timing-backup', 'slot-lap-timer-backup'];
+// ... and so are its native SQLite backups and its shared-library backups (sqlite-bulk.ts and shared-library-backup.ts: Digital has its own formats)
+const TIMING_FORMATS = ['slotforge-timing-sqlite-backup', 'slotforge-timing-shared-backup'];
+const TIMING_REFUSAL =
+  'This is a backup of SlotForge Timing. SlotForge Digital does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.';
+// a native or shared-library backup of Timing (format: its manifest's format) is refused with the words of a Timing JSON backup
+function refuseTiming(format: unknown) {
+  if (TIMING_FORMATS.includes(String(format))) throw Error(TIMING_REFUSAL);
+}
 const SAFE_ID = /^[\w-]{1,64}$/; // the ids of custom fields are made by the app (8 hex digits); anything else in a file could add HTML to a screen
 const plain = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -14,12 +22,7 @@ function make(data: unknown, info: { version?: string } = {}) {
 // Is this a backup file from this app? On success: a summary with the number of items per kind.
 function check(bundle: any) {
   // any: parsed JSON (a backup file, checked here)
-  if (bundle && typeof bundle === 'object' && TIMING_MARKS.includes(bundle.app))
-    return {
-      ok: false,
-      error:
-        'This is a backup of SlotForge Timing. SlotForge Digital does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.'
-    };
+  if (bundle && typeof bundle === 'object' && TIMING_MARKS.includes(bundle.app)) return { ok: false, error: TIMING_REFUSAL };
   if (!bundle || typeof bundle !== 'object' || bundle.app !== MARK)
     return { ok: false, error: 'This is not a backup file from this app. (Items exported with Export are added with Import instead.)' };
   const d = bundle.data;
@@ -56,6 +59,6 @@ function check(bundle: any) {
   };
 }
 
-module.exports = { make, check, MARK };
+module.exports = { make, check, MARK, TIMING_FORMATS, TIMING_REFUSAL, refuseTiming };
 type BackupModule = { make: typeof make; check: typeof check; MARK: typeof MARK }; // (the module as main.ts requires it)
 export type { BackupModule }; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3; the type is exported for main.ts)
