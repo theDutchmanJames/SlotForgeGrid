@@ -130,6 +130,7 @@
     "renderer/cars.ts",
     "renderer/devices.ts",
     "renderer/portpicker.ts",
+    "renderer/pairing.ts",
     "renderer/carreraprotocol.ts",
     "renderer/carrerasim.ts",
     "tests/carreraprotocol.test.ts",
@@ -395,7 +396,9 @@
     "renderer/oxigenlink.ts",
     "renderer/oxigenui.ts",
     "types/renderer/oxigen-settings.d.ts",
+    "types/renderer/pairing.d.ts",
     "tests/oxigenlink.test.ts",
+    "tests/pairing.test.ts",
     "tests/oxigenrace.test.ts"
   ]
 }

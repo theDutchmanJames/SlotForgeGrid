@@ -19,9 +19,11 @@ const CarreraUiLib = (function (root: any) {
     message: '',
     retry: null as ReturnType<typeof setInterval> | null,
     box: null as HTMLElement | null,
-    // what the page shows per address 1-8: laps (finish-line crossings with a lap time) and the last lap
-    cars: new Map<number, { laps: number; lastMs: number | null }>()
+    // what the page shows per address 1-8: laps (finish-line crossings with a lap time), the last lap, when it last crossed a sensor
+    cars: new Map<number, { laps: number; lastMs: number | null; seenAt: number | null }>(),
+    sim: null as { lap(address: number, sector?: number): unknown } | null
   };
+  const presses = new Set<(address: number) => void>(); // (pairing.ts: a car over the line says its address)
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
   const options = () => ({ fuelSource: 'slotforge' as 'cu' | 'slotforge', ...(settings().cuOptions || {}) });
   const save = async (patch: Partial<SF.Settings>) => {
@@ -50,6 +52,7 @@ const CarreraUiLib = (function (root: any) {
       cu.portName = name;
       cu.virtual = virtual;
       cu.cars.clear();
+      if (!virtual) cu.sim = null;
       const ok = await link.open(port, { name });
       say(ok ? '' : link.error);
       if (ok && !virtual) {
@@ -69,6 +72,7 @@ const CarreraUiLib = (function (root: any) {
     if (typeof CarreraSim === 'undefined') return false;
     if (link.connected) await close();
     const sim = CarreraSim.createSim({ mode: 0 });
+    cu.sim = sim;
     return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars)', true);
   }
   // the remembered adapter, when it is plugged in. Never asks anything
@@ -154,13 +158,22 @@ const CarreraUiLib = (function (root: any) {
     };
   };
   link.on(e => {
-    if (e.type === 'crossing' && e.sector === 1) {
-      const c = cu.cars.get(e.address) || { laps: 0, lastMs: null };
-      if (e.lapMs !== null) {
+    if (e.type === 'crossing') {
+      const c = cu.cars.get(e.address) || { laps: 0, lastMs: null, seenAt: null };
+      c.seenAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (e.sector === 1 && e.lapMs !== null) {
         c.laps++;
         c.lastMs = e.lapMs;
       }
       cu.cars.set(e.address, c);
+      if (e.sector === 1)
+        presses.forEach(f => {
+          try {
+            f(e.address);
+          } catch {
+            /* a listener never stops the link */
+          }
+        });
     }
     paintSoon();
   });
@@ -205,15 +218,33 @@ const CarreraUiLib = (function (root: any) {
     'jump start'
   ];
   function carsRows() {
-    const st = link.status;
+    const st = link.status,
+      t = typeof performance !== 'undefined' ? performance.now() : Date.now();
     return Array.from({ length: 8 }, (_, k) => {
       const a = k + 1,
         c = cu.cars.get(a),
         who = a === 7 ? 'ghost car' : a === 8 ? 'pace car' : 'car ' + a,
+        drives = typeof Pairing !== 'undefined' ? Pairing.pairedText(settings(), ID, a) : '',
+        seen = c && c.seenAt !== null ? ((t - c.seenAt) / 1000).toFixed(1) + ' s ago' : 'Not yet',
         fuel = st && st.mode & 1 && a <= 6 ? String(st.fuel[k]) + ' / 15' : '–',
         pit = st && (st.pitMask >> k) & 1 ? 'in the pit lane' : '';
-      return `<tr><td>${a}</td><td>${who}</td><td>${fmt(c ? c.lastMs : null)}</td><td>${c ? c.laps : 0}</td><td>${fuel}</td><td>${pit}</td></tr>`;
+      return `<tr data-cu-car="${a}"><td>${a}</td><td>${who}</td><td>${esc(drives || (a <= 6 ? 'Not paired' : 'Not raced'))}</td><td>${seen}</td><td>${fmt(c ? c.lastMs : null)}</td><td>${c ? c.laps : 0}</td><td>${fuel}</td><td>${pit}</td></tr>`;
     }).join('');
+  }
+  // (pairing.ts) the cars seen since the connection, as the pairing and the Home cards read them
+  function controllers(): SF.DeviceController[] {
+    const st = link.status;
+    return [...cu.cars.entries()]
+      .sort((x, y) => x[0] - y[0])
+      .map(([a, c]) => ({
+        address: a,
+        online: link.connected && c.seenAt !== null,
+        lastSeenAt: c.seenAt,
+        laps: c.laps,
+        lastLapMs: c.lastMs,
+        inPit: !!(st && (st.pitMask >> (a - 1)) & 1),
+        fuel: st && st.mode & 1 && a <= 6 ? st.fuel[a - 1] : null
+      }));
   }
   function statsText() {
     const c = link.counts,
@@ -268,8 +299,8 @@ const CarreraUiLib = (function (root: any) {
           : '<p class="muted">The firmware version is read when the Control Unit is connected.</p>'
       }
       <p class="muted">Plug the PC-Unit 30349 into the Control Unit's PC socket only: a plain RS-232 adapter can damage the Control Unit. Close PC Lap Counter, SmartRace and other timing programs first: one program at a time can use the port.</p>`;
-    const cars = `<table class="tm-table"><thead><tr><th>Address</th><th></th><th>Last lap (s)</th><th>Laps</th><th>Fuel</th><th>Pit lane</th></tr></thead><tbody id="cu-cars">${carsRows()}</tbody></table>
-      <p class="muted">Car address 1 races as the car in slot 1, address 2 as slot 2 and so on, until cars are paired with their addresses. The ghost car (7) and the pace car (8) are logged, not raced. Fuel shows only with fuel mode on and a pit-lane adapter.</p>`;
+    const cars = `<table class="tm-table"><thead><tr><th>Address</th><th></th><th>Drives</th><th>Last seen</th><th>Last lap (s)</th><th>Laps</th><th>Fuel</th><th>Pit lane</th></tr></thead><tbody id="cu-cars">${carsRows()}</tbody></table>
+      <p class="muted">Drives: the car of the grid with this address. Address 1 drives Car 1, address 2 Car 2 and so on; choose another address on a car's row on Home. The ghost car (7) and the pace car (8) are logged, not raced, unless a car of the grid is set to them. A car shows here once it crosses the line. Fuel shows only with fuel mode on and a pit-lane adapter.</p>`;
     const warn = R.fuelWarning(opt.fuelSource, st ? st.mode : null, false);
     const race = `<div class="field" style="max-width:560px"><label for="cu-fuel">Fuel in a race</label><select id="cu-fuel"><option value="slotforge"${opt.fuelSource === 'cu' ? '' : ' selected'}>SlotForge fuel (fuel mode off on the Control Unit)</option><option value="cu"${opt.fuelSource === 'cu' ? ' selected' : ''}>The fuel of the Control Unit (fuel mode on, with a pit-lane adapter)</option></select>
       <span class="muted hint">Never both. Before a start SlotForge warns when the Control Unit's fuel mode does not match this choice${st ? ': now ' + esc(modeText(st.mode)) : ''}.</span></div>
@@ -305,7 +336,15 @@ const CarreraUiLib = (function (root: any) {
           open: true,
           body: connection
         },
-        { id: 'cars', title: 'Cars', icon: '◉', note: 'Addresses 1-8, live', ready: on, open: on, body: cars },
+        {
+          id: 'cars',
+          title: 'Cars',
+          icon: '◉',
+          note: 'Addresses 1-8, live: which car of the grid each one drives',
+          ready: on,
+          open: on,
+          body: cars
+        },
         {
           id: 'race',
           title: 'Race',
@@ -393,6 +432,21 @@ const CarreraUiLib = (function (root: any) {
     onStatus,
     renderPage,
     cars: () => 8,
+    // (pairing.ts) the car addresses 1-6 drive; 7 is the ghost car and 8 the pace car, as the Control Unit defines them
+    pairing: { min: 1, max: 8, drivers: 6, word: 'Address', names: { 7: 'ghost car', 8: 'pace car' }, press: false },
+    controllers,
+    onPress: (f: (address: number) => void) => {
+      presses.add(f);
+      return () => {
+        presses.delete(f);
+      };
+    },
+    simPress: (address: number) => {
+      if (!cu.virtual || !cu.sim || !link.connected) return false;
+      cu.sim.lap(address, 1);
+      return true;
+    },
+    info: () => ({ version: link.version || '', virtual: cu.virtual }),
     bind: (ctx: SF.DeviceRaceContext) => R.bind(link, ctx, { fuelSource: () => options().fuelSource, name: NAME })
   };
   if (typeof Devices !== 'undefined') Devices.register(def);

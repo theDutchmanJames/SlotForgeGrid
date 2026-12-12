@@ -522,7 +522,7 @@ const OxigenLinkLib = (function (root: any) {
   }
   /**
    * The race and the dongle (SF.DeviceBinding). A controller's lap goes to the car paired with its ID (ctx.addressIndex), else to the car on
-   * slot ID - 1 (controller 1 = slot 1, the default pairing). Laps that arrive while the race is paused are held; on resume they are added
+   * slot ID - 1 (controller 1 = Car 1, the default pairing) when that car has no address of its own. Laps that arrive while the race is paused are held; on resume they are added
    * (pauseLaps 'count') or left out with a counter on the race screen (the default). Laps without a record of their own (the total jumped) are
    * credited, marked invalid, and said. The race state goes to the dongle on every sync().
    */
@@ -539,9 +539,13 @@ const OxigenLinkLib = (function (root: any) {
     const counts: SF.OxigenRaceCounts = { held: 0, dropped: 0, added: 0, missed: 0 };
     const unpaired = new Set<number>(),
       lowBattery = new Set<number>();
+    // (pairing.ts) a car that has an address of its own (it was paired) never takes the laps of the controller with its slot's default ID
     const indexOf = (id: number) => {
       const i = ctx.addressIndex(id);
-      return i >= 0 ? i : ctx.slotIndex(id - 1);
+      if (i >= 0) return i;
+      const j = ctx.slotIndex(id - 1),
+        c = j >= 0 ? carOf(j) : null;
+      return j >= 0 && !(c && Number.isInteger(c.address)) ? j : -1;
     };
     const eng = () => {
       try {

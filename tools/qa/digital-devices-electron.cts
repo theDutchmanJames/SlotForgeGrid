@@ -45,7 +45,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         assert.equal(await run(`return Hardware.timingChosen(state.settings);`), id, id + ': in use');
         const chip = await run(`return HomeStats.timing(Devices.chipContext(state.settings));`);
         assert.equal(chip.state, 'on', id + ': the status chip is green');
-        // a race of four cars with the device: the laps come from the virtual device, with the time it measured
+        // the track and the drivers of the checks below
         await run(`
           if (!window.qaTrack) {
             window.qaTrack = await api.add('tracks', { name: 'Digital QA', lanes: 2, cars: 4, length: 12 });
@@ -53,13 +53,58 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
             for (const n of ['Alex', 'Sam', 'Kim', 'Lee']) {
               qaDrivers.push(await api.add('drivers', { name: n }));
             }
-          }
+          }`);
+        // (pairing.ts) the device's page lists what it sees with the car each one drives
+        if (id === 'carrera') assert(await run(`return Devices.get('carrera').simPress(1);`), id + ': a virtual car over the line');
+        await wait(1500);
+        assert(await run(`return Devices.get('${id}').controllers().length > 0;`), id + ': controllers or cars are seen');
+        assert(
+          await run(`return /Car 1/.test((document.getElementById('${id === 'oxigen' ? 'ox-cars' : 'cu-cars'}') || {}).innerHTML || '');`),
+          id + ': its Controllers / Cars list says which car each one drives'
+        );
+        // the setup guide's controllers step (a guide at step 3 shows on Home)
+        await run(`await api.setSettings({ setupGuide: { v: SetupWizard.VERSION, step: 3, trackId: qaTrack.id } }); state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
+        await wait(800);
+        await shot(id + '-guide-controllers');
+        assert(await run(`return document.querySelectorAll('#wz-pairs [data-pair-addr]').length === 4;`), id + ': the guide pairs the four cars');
+        if (id === 'oxigen') {
+          // a press pairs: Pair on Car 1, then the button of (virtual) controller 3
+          await run(`document.querySelector('[data-pair-press="0"]').click();`);
+          await wait(300);
+          await shot(id + '-guide-listening');
+          assert(await run(`return !!Pairing.listeningFor() && !!document.querySelector('[data-pair-sim="3"]');`), id + ': listening, with the virtual controllers to press');
+          await run(`document.querySelector('[data-pair-sim="3"]').click();`);
+          for (let t = 0; t < 40 && !(await run(`return (state.settings.controllerPairings || {}).oxigen?.['0'] === 3;`)); t++) await wait(100);
+          assert.equal(await run(`return state.settings.controllerPairings.oxigen['0'];`), 3, id + ': controller 3 is paired with Car 1');
+        } else {
+          // the address list: Car 4 to the pace car and back to Auto
+          await run(`const s = document.querySelector('[data-pair-addr="3"]'); s.value = '8'; s.dispatchEvent(new Event('change', { bubbles: true }));`);
+          for (let t = 0; t < 40 && !(await run(`return (state.settings.controllerPairings || {}).carrera?.['3'] === 8;`)); t++) await wait(100);
+          assert.equal(await run(`return state.settings.controllerPairings.carrera['3'];`), 8, id + ': Car 4 set to address 8');
+          await run(`await api.setSettings({ controllerPairings: Pairing.withPair(state.settings, 'carrera', 3, null) }); state.settings = await api.getSettings();`);
+        }
+        // Home with a race setup: every row has its controller; the two cards of the device
+        await run(`
+          await api.setSettings({ setupGuide: 'skipped' });
+          if (!window.qaSetup) window.qaSetup = await api.add('racesetups', SetupWizard.setupRecord(state.schema, qaTrack.id));
+          await api.setSettings({ lastSetupId: qaSetup.id, assignments: { [qaSetup.id]: qaDrivers.map(d => ({ driverId: d.id, carId: '' })) },
+            homeGrid: { cols: 2, rows: 1, boards: [{ c: 1, r: 1, w: 1, h: 1, opt: { card: 'controllers' } }, { c: 2, r: 1, w: 1, h: 1, opt: { card: 'device' } }] } });
+          state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
+        await wait(1200);
+        await shot(id + '-home');
+        assert.equal(await run(`return document.querySelectorAll('#hmc-start [data-pair-addr]').length;`), 4, id + ': a controller on every row of Home');
+        assert(await run(`return /Controllers &amp; batteries|Controllers & batteries/.test(document.getElementById('homegrid').innerHTML) && /Car 1 · Alex/.test(document.getElementById('homegrid').innerHTML);`), id + ': the Controllers & batteries card');
+        // a race of four cars with the device: the laps come from the virtual device, with the time it measured
+        await run(`
           if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
           state.race = { setup: { name: 'QA ${id}', sessionType: 'race', laps: 50, endRule: 'all', firstLap: 'count', lightsMin: 0, lightsMax: 0, layout: '' },
             track: qaTrack, rows: qaDrivers.map(d => ({ driverId: d.id, carId: '' })) };
           state.tab = 'race';
           await render();
           live.actions.start();`);
+        // (pairing.ts) every car got the address of its slot; on the oXigen Car 1 was paired with controller 3 by a press (above)
+        const addrs = await run(`return live.engine().cars.map(c => c.address ?? null);`);
+        assert.deepEqual(addrs, id === 'oxigen' ? [3, 2, null, 4] : [1, 2, 3, 4], id + ': the addresses of the cars');
         let laps = 0;
         for (let t = 0; t < 60 && laps < 4; t++) {
           await wait(500);

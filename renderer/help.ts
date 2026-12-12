@@ -1343,7 +1343,7 @@ const Help = (() => {
           body: `<ul>
           <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). SlotForge Digital recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
           <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
-          <li><b>Which car is which:</b> controller 1 drives car 1 (the first row on Home), controller 2 car 2, and so on, up to 39.</li>
+          <li><b>Which car is which:</b> controller 1 drives Car 1 (the first row on Home), controller 2 Car 2, and so on, up to 39. To give a car another controller, press <b>Pair</b> on its row on Home and then a button on the controller (see <b>Pairing controllers</b>).</li>
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
           <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>
           <li>No dongle at hand? <b>Use the virtual dongle</b> on its page: simulated cars drive, to try everything out.</li>
@@ -1355,11 +1355,24 @@ const Help = (() => {
           note: 'The Control Unit: laps, start lights, pit lane and fuel for 6 cars, ghost and pace car',
           body: `<ul>
           <li>Connect the <b>Carrera Control Unit</b> (30352) by its PC-Unit (30349) and open <b>App Settings › Timing Hardware › Carrera Control Unit</b>; press <b>Connect &amp; use</b>.</li>
-          <li><b>Which car is which:</b> the car address 1 drives car 1 (the first row on Home), up to 6. The ghost car (7) and the pace car (8) drive as the Control Unit says.</li>
+          <li><b>Which car is which:</b> the car address 1 drives Car 1 (the first row on Home), up to 6; another address is chosen on the car's row on Home (see <b>Pairing controllers</b>). The ghost car (7) and the pace car (8) drive as the Control Unit says.</li>
           <li><b>The Control Unit runs the start lights:</b> the race follows them and starts at its GO. A false start is shown; the Control Unit does not say which car it was.</li>
           <li>Every crossing has the time of the Control Unit's own clock. If the app could not ask for a while, laps may have been lost in the Control Unit's memory: the race screen says so.</li>
           <li><b>Fuel:</b> choose in the race setup whether the Control Unit's fuel or SlotForge's own fuel counts. The app warns before the start when the Control Unit's fuel mode does not match.</li>
           <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
+        </ul>`
+        },
+        {
+          id: 'pairing',
+          title: 'Pairing controllers',
+          note: 'Which controller or car address drives each car of the grid',
+          body: `<ul>
+          <li>Every row of <b>Start a race</b> on Home is a car: Car 1, Car 2 and so on, with the controller (oXigen) or car address (Carrera) that drives it. In a heat race one line above the participants shows every car.</li>
+          <li><b>Auto:</b> 1 drives Car 1, 2 drives Car 2, and so on. A pairing belongs to the car's place, not to the driver: in heats the drivers move, the controllers stay.</li>
+          <li><b>oXigen:</b> press <b>Pair</b> on a row, then a button on the controller (or switch it on). A controller another car has is refused: set that car to Auto first.</li>
+          <li><b>Carrera:</b> choose the address the car is programmed to; 7 is the ghost car, 8 the pace car. Drive each car over the line to check it.</li>
+          <li><b>Red:</b> two cars share a controller, or a car has none. <b>Amber:</b> not seen on the track yet.</li>
+          <li>The device's page in App Settings, Timing Hardware, and the Home cards <b>Controllers &amp; batteries</b> and <b>Dongle / Control Unit</b> show the battery, link and last-seen of each.</li>
         </ul>`
         },
         {

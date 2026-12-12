@@ -344,5 +344,6 @@ module.exports = [
   ['oxigenprotocol.test.js', 'node-test'],
   ['oxigensim.test.js', 'node-test'],
   ['oxigenlink.test.js', 'node-test'],
+  ['pairing.test.js', 'node-test'],
   ['oxigenrace.test.js', 'node-test'],
 ];

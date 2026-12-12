@@ -164,11 +164,12 @@ function oxCarsHtml() {
   if (!rows.length)
     return '<p class="muted">No controller yet. Switch a controller on: the dongle only reports controllers that are powered.</p>';
   const t = performance.now(),
-    yes = (b: boolean, word: string) => (b ? esc(word) : '–');
-  return `<table class="tbl ox-cars"><thead><tr><th>Controller</th><th>Link</th><th>Battery</th><th>On track</th><th>In pit</th><th>Laps</th><th>Last lap</th><th>Firmware</th></tr></thead><tbody>${rows
+    yes = (b: boolean, word: string) => (b ? esc(word) : '–'),
+    paired = (id: string | number) => (typeof Pairing !== 'undefined' ? Pairing.pairedText(oxSettings(), 'oxigen', Number(id)) : '');
+  return `<table class="tbl ox-cars"><thead><tr><th>Controller</th><th>Drives</th><th>Link</th><th>Last seen</th><th>Battery</th><th>On track</th><th>In pit</th><th>Laps</th><th>Last lap</th><th>Firmware</th></tr></thead><tbody>${rows
     .map(
       r =>
-        `<tr data-ox-car="${r.id}"><td><b>${r.id}</b></td><td>${r.online ? 'OK' : 'Offline'}${r.lastSeenAt !== null ? ` <span class="muted">${((t - r.lastSeenAt) / 1000).toFixed(1)} s</span>` : ''}</td><td>${r.batteryLow ? '<b>Low</b>' : 'OK'}</td><td>${yes(r.onTrack, 'Yes')}</td><td>${yes(r.inPit, 'In pit')}</td><td>${r.laps ?? '–'}</td><td>${oxSecs(r.lastLapMs)}</td><td>${esc(r.firmware || '–')}${r.resets ? ` <span class="muted">${r.resets} reset${r.resets === 1 ? '' : 's'}</span>` : ''}${r.glitches ? ` <span class="muted">${r.glitches} doubtful record${r.glitches === 1 ? '' : 's'}</span>` : ''}</td></tr>`
+        `<tr data-ox-car="${r.id}"${r.batteryLow || !r.online ? ' class="ox-attn"' : ''}><td><b>${r.id}</b></td><td>${esc(paired(r.id) || (r.id ? 'Not paired' : 'ID 0 cannot be paired'))}</td><td>${r.online ? 'OK' : '<b>Offline</b>'}</td><td>${r.lastSeenAt !== null ? `${((t - r.lastSeenAt) / 1000).toFixed(1)} s ago` : '–'}</td><td>${r.batteryLow ? '<b>Low</b>' : 'OK'}</td><td>${yes(r.onTrack, 'Yes')}</td><td>${yes(r.inPit, 'In pit')}</td><td>${r.laps ?? '–'}</td><td>${oxSecs(r.lastLapMs)}</td><td>${esc(r.firmware || '–')}${r.resets ? ` <span class="muted">${r.resets} reset${r.resets === 1 ? '' : 's'}</span>` : ''}${r.glitches ? ` <span class="muted">${r.glitches} doubtful record${r.glitches === 1 ? '' : 's'}</span>` : ''}</td></tr>`
     )
     .join('')}</tbody></table>`;
 }
@@ -196,7 +197,7 @@ function oxRender(box: HTMLElement) {
       <span class="muted">${on ? `${esc(where)} is connected${L.version ? ` · dongle firmware ${esc(L.version.text)}` : ''}` : can ? (where ? esc(where) + ' is not connected.' : 'No port chosen.') : 'COM ports can only be used in the desktop app.'}</span></div>
     <p id="ox-msg" class="muted" role="status">${esc(oxu.message)}</p>
     <ol class="muted"><li>Plug the blue oXigen dongle (firmware 4.13 or later) into a USB port and switch at least one controller on.</li><li>Press <em>Find the dongle</em> and choose its port (USB 1FEE:0002). It is remembered and connects by itself next time.</li><li>Close the Slot.it software and other race programs first: only one program can use the dongle.</li></ol>`;
-  const carsBody = `<div id="ox-cars">${oxCarsHtml()}</div><p class="muted">A controller is paired with the car whose address is its ID; without a pairing, controller 1 drives the car on slot 1, controller 2 slot 2, and so on. Laps come from the lap total the car counts. A controller that sends nothing for 15 seconds is offline.</p>`;
+  const carsBody = `<div id="ox-cars">${oxCarsHtml()}</div><p class="muted">Drives: the car of the grid this controller drives. Pair a controller on Home: press <em>Pair</em> on a car's row, then a button on the controller. Without a pairing, controller 1 drives Car 1, controller 2 Car 2, and so on. Laps come from the lap total the car counts. A controller that sends nothing for 15 seconds is offline.</p>`;
   const sel = (id: string, cur: string, list: [string, string][]) =>
     `<select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const pct = (v: number) => Math.round((v / 255) * 100);
@@ -247,9 +248,9 @@ function oxRender(box: HTMLElement) {
       },
       {
         id: 'cars',
-        title: 'Cars',
+        title: 'Controllers',
         icon: '◉',
-        note: 'Every controller, live',
+        note: 'Every controller, live: battery, link, which car it drives',
         ready: on && L.cars().length > 0,
         open: true,
         body: carsBody
@@ -371,6 +372,33 @@ Devices.register({
   onStatus: (cb: () => void) => oxLink().onStatus(() => cb()),
   renderPage: (box: HTMLElement) => oxRender(box),
   cars: () => 39,
+  // (pairing.ts) controller IDs 1-39; ID 0 is never paired (the dongle drops commands to it)
+  pairing: { min: 1, max: 39, drivers: 39, word: 'Controller', press: true },
+  controllers: () =>
+    oxLink()
+      .cars()
+      .map(r => ({
+        address: r.id,
+        online: r.online,
+        lastSeenAt: r.lastSeenAt,
+        batteryLow: r.batteryLow,
+        laps: r.laps,
+        lastLapMs: r.lastLapMs,
+        inPit: r.inPit,
+        firmware: r.firmware
+      })),
+  // a button of a controller (track call, link, reset) or a controller switched on: the controller says its ID
+  onPress: (cb: (address: number) => void) =>
+    oxLink().on((e: SF.OxigenEvent) => {
+      if (e.id > 0 && ['trackcall', 'link', 'reset', 'online'].includes(e.type)) cb(e.id);
+    }),
+  simPress: (id: number) => {
+    const sim = oxu.port && (oxu.port as SF.OxigenSimPort).virtual ? (oxu.port as SF.OxigenSimPort).sim : null;
+    if (!sim || !oxLink().connected) return false;
+    sim.trackCall(id);
+    return true;
+  },
+  info: () => ({ version: oxLink().version ? oxLink().version!.text : '', virtual: !!oxLink().virtual }),
   bind(ctx: SF.DeviceRaceContext) {
     const b = OxigenLink.bindRace(oxLink(), ctx, () => oxSettings().oxOptions);
     oxu.racing++;

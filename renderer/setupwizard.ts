@@ -1,3 +1,5 @@
+// SlotForge Digital (product plan §9): the timing device comes first, then its controllers are paired (oXigen) or the car addresses checked
+// (Carrera), then the drivers: track → timing hardware → controllers → drivers → cars → commentary → a 3-lap test race.
 // The setup guide (2.3.0): a fresh install walks through track → drivers → cars → timing hardware → sensor test → a 3-lap test race, instead of
 // "Create a race setup in the Race Setup tab". Every step can be skipped, and so can the whole guide ("Skip the guide": it does not come back by itself).
 // It shows on Home while no race setup exists and the guide was neither finished nor skipped; App Settings, General can start it again.
@@ -11,15 +13,17 @@ const SetupWizardLib = (function (root: any) {
   const STEPS = [
     ['welcome', 'Welcome'],
     ['track', 'Your track'],
+    ['hardware', 'Timing hardware'],
+    ['sensors', 'Controllers'], // (SlotForge Digital: pair the controllers, check the car addresses; the id stays)
     ['drivers', 'Drivers'],
     ['cars', 'Cars'],
-    ['hardware', 'Timing hardware'],
-    ['sensors', 'Lanes & sensors'],
     ['audio', 'Commentary'], // (2.4.0)
     ['finish', 'Test race']
   ];
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
-  const VERSION = 2;
+  // (SlotForge Digital, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
+  const VERSION = 3;
+  const FROM_V2 = [0, 1, 4, 5, 2, 3, 6, 7]; // (v2: welcome, track, drivers, cars, hardware, sensors, audio, finish)
   // (2.4.0) the commentary presets of the step (as in the Commentary Booth), with a sentence that shows how much each one says
   const PRESETS = [
     ['Essential', 'The start, the flags and the finish. Quiet for practice nights.', 'Anna wins the race!'],
@@ -57,7 +61,8 @@ const SetupWizardLib = (function (root: any) {
     const ids = (v?: unknown) => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : []);
     if (!(g && typeof g === 'object')) return { step: 0, trackId: '', driverIds: [], carIds: [] };
     let step = Math.floor(Number(g.step)) || 0;
-    if (g.v !== VERSION && step >= 6) step++; // (a guide from before 2.4.0 that was at its test race)
+    if (g.v !== VERSION && g.v !== 2 && step >= 6) step++; // (a guide from before 2.4.0 that was at its test race)
+    if (g.v !== VERSION) step = FROM_V2[Math.max(0, Math.min(FROM_V2.length - 1, step))];
     const a = g.audio && typeof g.audio === 'object' ? g.audio : null;
     return {
       step: Math.max(0, Math.min(STEPS.length - 1, step)),
@@ -145,7 +150,7 @@ const SetupWizardLib = (function (root: any) {
     const laneTile = (i: number) => `<i class="wz-lane" style="--c:${esc(hue(i))}" aria-hidden="true">${i + 1}</i>`;
     const ico = (id: string, size = 18) => (typeof Icons !== 'undefined' && Icons.has && Icons.has(id) ? Icons.svg(id, { size }) : '');
     const HW_ICON = { none: 'car' };
-    const STEP_ICON = ['', 'pin', 'users', 'car', 'bolt', 'check', '', 'flag'];
+    const STEP_ICON = ['', 'pin', 'bolt', 'check', 'users', 'car', '', 'flag'];
     let body = '';
     if (step === 'welcome')
       body = `<div class="wz-welcome"><div><h2>Let’s set up your first race</h2><p class="wz-lead">A few short steps: your track, the drivers and cars, the timing hardware, a check of every lane sensor, and a ${TEST_LAPS}-lap test race. It takes about five minutes.</p>
@@ -169,7 +174,7 @@ const SetupWizardLib = (function (root: any) {
     } else if (step === 'drivers') {
       const chosen = (o.drivers || []).filter((d: SF.Driver) => p.driverIds.includes(d.id)),
         n = Math.max(lanes || 2, 1);
-      body = `<h2>Drivers</h2><p class="muted">One name per box: the first one drives in lane 1, and so on. You can add avatars, callsigns and more later in Database, Drivers.</p>
+      body = `<h2>Drivers</h2><p class="muted">One name per box: the first one drives Car 1, and so on. You can add avatars, callsigns and more later in Database, Drivers.</p>
         ${chosen.length ? `<p>Already added: <b>${chosen.map((d: SF.Driver) => esc(d.name)).join(', ')}</b>. Add more below, or go on.</p><div class="wz-added" aria-hidden="true">${chosen.map((d: SF.Driver, i: number) => `<span>${laneTile(i)}${esc(d.name)}</span>`).join('')}</div>` : ''}
         <div class="wz-names">${Array.from({ length: chosen.length ? Math.max(0, n - chosen.length) || 1 : n }, (_, i) => `<label class="wz-lanerow">${laneTile(chosen.length + i)}<input type="text" maxlength="40" data-wzname aria-label="Driver ${chosen.length + i + 1}" placeholder="Driver ${chosen.length + i + 1}"></label>`).join('')}</div>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav(chosen.length ? 'Next' : 'Add the drivers')}`;
@@ -221,7 +226,7 @@ const SetupWizardLib = (function (root: any) {
       const how = [
         'Its settings are on its own page.',
         'The pill at the bottom of that page brings you back here.',
-        'Then the guide goes on to the lanes.'
+        'Then the guide goes on to the controllers.'
       ];
       body =
         chosen === 'none' || showHwCards
@@ -230,11 +235,35 @@ const SetupWizardLib = (function (root: any) {
           : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div><span class="wz-k">${esc(name)}</span><h3>${on ? 'Connected' : remembered && S.settings[remembered] ? 'Connect it again' : 'Plug it in, then connect'}</h3><span class="wz-pill ${on ? 'wz-pon' : 'wz-poff'}"><i aria-hidden="true"></i>${on ? 'Connected' : 'Not connected'}</span></div><div class="wz-hwacts">${
           on
-            ? '<button type="button" class="btn primary" data-wz="next">Next: the lanes</button>'
+            ? '<button type="button" class="btn primary" data-wz="next">Next: the controllers</button>'
             : `${remembered && S.settings[remembered] ? '<button type="button" class="btn primary" data-wz="reconnect">Connect</button>' : ''}${port ? `<button type="button" class="btn${remembered && S.settings[remembered] ? '' : ' primary'}" data-wz="port">Choose its port…</button>` : `<button type="button" class="btn primary" data-wz="connect">Open its page</button>`}${(VIRTUAL as Record<string, () => unknown>)[chosen] ? '<button type="button" class="btn" data-wz="virtual">No hardware at hand: a virtual one</button>' : ''}`
         }</div></div>
         ${on ? '' : `<div class="wz-how">${how.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`}
         <p class="wz-other">Not a ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
+    } else if (step === 'sensors' && typeof Pairing !== 'undefined' && Pairing.deviceIdOf(S.settings)) {
+      // SlotForge Digital: pair the controllers (oXigen: a press of a button) or check the car addresses (Carrera: drive each car over the line)
+      const id = Pairing.deviceIdOf(S.settings),
+        spec = Pairing.specOf(id)!, // (!: deviceIdOf gives only a device that pairs)
+        d = typeof Devices !== 'undefined' ? Devices.get(id) : null,
+        on = !!(d && d.connected()),
+        n =
+          typeof Cars !== 'undefined' && typeof Devices !== 'undefined'
+            ? Math.max(1, Cars.gridOf(track, Devices.capOf(S.settings)) || lanes || 2)
+            : lanes || 2,
+        slots = Array.from({ length: n }, (_, k) => k),
+        warn = Pairing.warnings(S.settings, slots);
+      Pairing.setNames([]);
+      body = `<h2>${spec.press ? 'Pair the controllers' : 'Check the car addresses'}</h2><p class="muted">${
+        spec.press
+          ? 'Controller 1 drives Car 1, controller 2 Car 2, and so on. To give a car another controller, press <b>Pair</b> on its line, then a button on that controller (or switch it on). Or choose the controller from the list.'
+          : 'Address 1 drives Car 1, address 2 Car 2, and so on; 7 is the ghost car and 8 the pace car. Drive every car over the line: a car that is seen loses its warning. If your cars are programmed to other addresses, choose them here.'
+      }</p>
+        ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'device')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on and pair later on Home.</p>`}
+        <div id="wz-pairs">${Pairing.stripHtml(S.settings, n)}</div>
+        ${Pairing.message() ? `<p class="hint2" role="status">${esc(Pairing.message())}</p>` : ''}
+        ${warn.length ? `<ul class="issues">${warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="muted">You can change this at any time on Home: every car's line shows its controller.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors') {
       const hw = Hardware.timingChosen(S.settings);
@@ -324,6 +353,7 @@ const SetupWizardLib = (function (root: any) {
     view.onchange = async (ev: any) => {
       // any: a change event; its target is read with a fallback ({})
       const t = ev.target || {};
+      if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => void render()))) return; // (the controllers step)
       if (t.id === 'wz-voice') return keepAudio({ voice: t.value });
       if (t.id === 'wz-ownset') {
         await keepAudio({ own: t.value, none: false });
@@ -346,6 +376,7 @@ const SetupWizardLib = (function (root: any) {
       }
     };
     view.onclick = async (ev: SF.DomEventOn) => {
+      if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => void render()))) return; // (the controllers step)
       const b = ev.target && ev.target.closest ? ev.target.closest('[data-wz]') : null;
       if (!b || b.disabled) return;
       const what = b.dataset.wz;
@@ -382,7 +413,7 @@ const SetupWizardLib = (function (root: any) {
         }
         await new Promise(r => setTimeout(r, 400));
         const on = typeof timingConnectedNow === 'function' && !!(timingConnectedNow() as Record<string, boolean>)[hw];
-        if (on) return go(5);
+        if (on) return go(3);
         if (b.isConnected) b.disabled = false;
         msg(
           ok === false
@@ -450,7 +481,7 @@ const SetupWizardLib = (function (root: any) {
               ids.push(same.id); // (a driver who is already in the database is not made twice)
             else if (!known.has(name.toLocaleLowerCase())) ids.push((await A.add('drivers', { name })).id);
           }
-          return await go(3, { driverIds: ids });
+          return await go(5, { driverIds: ids });
         }
         if (step === 'cars') {
           const carIds = p.carIds.slice();
@@ -461,11 +492,11 @@ const SetupWizardLib = (function (root: any) {
             if (input.disabled || !name) continue;
             carIds[i] = (await A.add('slotcars', { model: name })).id;
           }
-          return await go(4, { carIds });
+          return await go(6, { carIds });
         }
         if (step === 'hardware') {
           showHwCards = false;
-          return await go(Hardware.timingChosen(S.settings) === 'none' ? 6 : 5);
+          return await go(Hardware.timingChosen(S.settings) === 'none' ? 4 : 3);
         }
         if (step === 'audio') {
           // (2.4.0) the commentary of the test race: a set of your own, a new set made from the preset (once), or none
@@ -495,7 +526,8 @@ const SetupWizardLib = (function (root: any) {
           )
             return;
           stopSensors();
-          return await go(6);
+          if (typeof Pairing !== 'undefined') Pairing.stop();
+          return await go(4);
         }
         if (step === 'finish') {
           const track = (o.tracks || []).find((t: SF.Track) => t.id === p.trackId);

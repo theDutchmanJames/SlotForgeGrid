@@ -729,6 +729,73 @@ const HomeCardsLib = (function (root: any) {
     );
   };
 
+  // ---- SlotForge Digital (product plan §9): Controllers & batteries, and the status of the dongle or the Control Unit (d.digital: pairing.ts) ----
+  const noDevice = '<p class="muted">Choose the oXigen dongle or the Carrera Control Unit in App Settings, Timing Hardware.</p>';
+  const ago = (d: SF.HomeCardData, at: number | null) => {
+    const t = d.digital ? d.digital.at : 0;
+    return at === null ? 'never' : Math.max(0, Math.round((t - at) / 1000)) + ' s ago';
+  };
+  const controllers = (d: SF.HomeCardData) => {
+    const g = d.digital;
+    if (!g || !g.id) return card('hm-ctrl', 'Controllers & batteries', '', noDevice);
+    if (!g.connected && !g.controllers.length)
+      return card('hm-ctrl', 'Controllers & batteries', g.name, `<p class="muted">The ${esc(g.name)} is not connected.</p>`);
+    if (!g.controllers.length)
+      return card(
+        'hm-ctrl',
+        'Controllers & batteries',
+        g.name,
+        `<p class="muted">${g.word === 'Controller' ? 'No controller yet: switch the controllers on.' : 'No car yet: drive each car over the line.'}</p>`
+      );
+    const low = g.controllers.filter(c => c.batteryLow).length,
+      off = g.controllers.filter(c => !c.online).length;
+    return card(
+      'hm-ctrl',
+      'Controllers & batteries',
+      `${g.controllers.length} seen`,
+      `<ul class="hm-ctrls">${g.controllers
+        .map(
+          c =>
+            `<li class="${c.batteryLow || !c.online ? 'attn' : 'ok'}"><b>${esc(c.label)}</b><span>${esc(c.paired || 'Not paired')}</span><small>${[
+              c.online ? 'Link OK' : 'Offline',
+              c.batteryLow === undefined ? '' : c.batteryLow ? 'Battery low' : 'Battery OK',
+              c.fuel === null || c.fuel === undefined ? '' : `Fuel ${c.fuel}/15`,
+              'seen ' + ago(d, c.lastSeenAt)
+            ]
+              .filter(Boolean)
+              .map(esc)
+              .join(' · ')}</small></li>`
+        )
+        .join('')}</ul>${foot([low ? `${low} with a low battery` : '', off ? `${off} offline` : ''].filter(Boolean).map(esc).join(' · '))}`
+    );
+  };
+  const device = (d: SF.HomeCardData) => {
+    const g = d.digital;
+    if (!g || !g.id) return card('hm-dev', 'Dongle / Control Unit', '', noDevice);
+    const low = g.controllers.filter(c => c.batteryLow).length,
+      off = g.controllers.filter(c => !c.online).length;
+    return card(
+      'hm-dev',
+      g.name,
+      g.connected ? (g.virtual ? 'Virtual' : 'Connected') : 'Not connected',
+      `<p class="hm-dev-state ${g.connected ? 'on' : 'off'}"><i aria-hidden="true"></i>${esc(
+        g.connected
+          ? g.virtual
+            ? 'The virtual one is connected: imaginary cars, for trying'
+            : 'Connected and ready'
+          : 'Not connected: connect it in App Settings, Timing Hardware'
+      )}</p><ul class="hm-dev-list">${[
+        g.version ? `Firmware ${g.version}` : '',
+        `${g.controllers.length} ${g.word === 'Controller' ? 'controller' : 'car'}${g.controllers.length === 1 ? '' : 's'} seen`,
+        low ? `${low} with a low battery` : '',
+        off ? `${off} offline` : ''
+      ]
+        .filter(Boolean)
+        .map(t => `<li>${esc(t)}</li>`)
+        .join('')}</ul>`
+    );
+  };
+
   // The card for a key, from the figures d (and the board, for the options of the card). Start a race is not made here.
   function html(key: string, d: SF.HomeCardData, board: unknown) {
     // (the figures of a card are filled when the card is on the grid, and only a card on the grid is drawn: landing.ts cardsHtml)
@@ -777,6 +844,10 @@ const HomeCardsLib = (function (root: any) {
         return countdown(d, board);
       case 'milestones':
         return milestones(d, board);
+      case 'controllers':
+        return controllers(d);
+      case 'device':
+        return device(d);
       default:
         return '';
     }
