@@ -291,8 +291,9 @@ test('the fake logs what it was sent: an unknown letter gets "#", a word off the
   const r = rig();
   r.sim.write(P.text('"X$'));
   assert.equal(ofType(r.events, 'unknown-command').length, 1);
-  // a car-programming word (speed, car 1) as OpenLap would send it: acknowledged by the CU, flagged by the fake
-  r.sim.write(P.text('"J0052' + P.checksum('0052') + '$'));
+  // a car-programming word off the allow-list (speed of the ghost car, address 6, which only the CU keys may set): acknowledged by the CU,
+  // flagged by the fake. (Programming the cars 0-5 from the Garage is on the list: phase 7, below)
+  r.sim.write(P.text('"J0<52' + P.checksum('0<52') + '$'));
   assert.equal(r.sim.violations.length, 2);
   r.sim.write(P.frame({ cmd: 'word', word: 6, address: 0, value: 9 }));
   assert.equal(r.sim.violations.length, 2);
@@ -344,4 +345,53 @@ test('asPort(): a Web Serial port of the PC-Unit (FTDI 0403:6001), virtual', asy
   writer.releaseLock();
   await port.close();
   assert.equal(port.readable, null);
+});
+
+// ---- phase 7: car programming and the position tower ----
+test('phase 7: the fake records car programming (J words 0/1/2): per car, acknowledged, on the allow-list; the pace car goes in', () => {
+  const r = rig({ cars: [...[1, 2, 3, 4, 5, 6].map(a => ({ address: a, lapMs: 5000, noise: 0 })), { address: 8, lapMs: 6000, noise: 0 }] });
+  r.sim.press(1); // (the pace car out)
+  assert.equal(r.sim.state.paceCar, true);
+  r.send({ cmd: 'program', setting: 'speed', address: 2, value: 12 });
+  r.send({ cmd: 'program', setting: 'brake', address: 2, value: 7 });
+  r.send({ cmd: 'program', setting: 'tank', address: 2, value: 10 });
+  r.send({ cmd: 'program', setting: 'speed', address: 0, value: 3 });
+  assert.deepEqual(r.sim.programmed, { 1: { speed: 3 }, 3: { speed: 12, brake: 7, tank: 10 } });
+  assert.deepEqual(r.sim.violations, [], 'car programming from the Garage is on the allow-list');
+  assert.ok(r.sim.log.every((l: { checksumOk: boolean }) => l.checksumOk));
+  assert.deepEqual(r.sim.words.at(-1), { word: 0, address: 0, value: 3, repeat: 2 }, 'sent twice on the rails');
+  assert.ok(r.frames.filter((f: string) => f === 'J').length >= 4, 'each one acknowledged');
+  assert.equal(r.sim.state.paceCar, false, 'programming sends the pace car back to the pits');
+  // the tank of cars 5 and 6 (addresses 4/5) is not taken from firmware 3.36; 3.31 takes it
+  r.send({ cmd: 'program', setting: 'tank', address: 5, value: 4 });
+  r.send({ cmd: 'program', setting: 'speed', address: 5, value: 9 });
+  assert.deepEqual(r.sim.programmed[6], { speed: 9 });
+  assert.deepEqual(r.sim.ignored, [{ address: 6, setting: 'tank', value: 4 }]);
+  const old = rig({ version: '5331' });
+  old.send({ cmd: 'program', setting: 'tank', address: 4, value: 4 });
+  assert.deepEqual(old.sim.programmed, { 5: { tank: 4 } });
+  // hardware 8 ignores J: nothing is programmed
+  const h8 = rig({ version: '8001' });
+  h8.send({ cmd: 'program', setting: 'speed', address: 0, value: 5 });
+  assert.deepEqual(h8.sim.programmed, {});
+});
+
+test('phase 7: the fake shows the position tower: positions, the leader lap (the low nibble shows it), finished, cleared by 6/0/9 and START', () => {
+  const r = rig();
+  r.send({ cmd: 'word', word: 6, address: 2, value: 1 });
+  r.send({ cmd: 'word', word: 6, address: 0, value: 2 });
+  for (const w of P.lapWords(37)) r.send(w);
+  r.send({ cmd: 'word', word: 7, address: 2, value: 1 });
+  assert.deepEqual(r.sim.tower, { positions: { 3: 1, 1: 2 }, lap: 37, finished: [3] });
+  // the high nibble alone does not change what is shown
+  r.send(P.lapWords(52)[0]);
+  assert.equal(r.sim.tower.lap, 37);
+  r.send(P.lapWords(52)[1]);
+  assert.equal(r.sim.tower.lap, 52);
+  r.send({ cmd: 'word', word: 6, address: 0, value: 9 });
+  assert.deepEqual(r.sim.tower, { positions: {}, lap: null, finished: [] });
+  r.send({ cmd: 'word', word: 6, address: 4, value: 3 });
+  r.send({ cmd: 'press', key: 2 }); // (START clears it: the CU's own 6/0/9)
+  assert.deepEqual(r.sim.tower.positions, {});
+  assert.deepEqual(r.sim.violations, []);
 });

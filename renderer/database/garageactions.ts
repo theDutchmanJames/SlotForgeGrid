@@ -159,8 +159,103 @@ const COPY_SKIP = [
   'extraPictures',
   'paddock',
   'custom',
-  'revision'
+  'revision',
+  'carreraSpeed', // (a copy is another car: its chip was not programmed)
+  'carreraBrake',
+  'carreraTank',
+  'carreraProgrammed'
 ];
+
+// ---- program a Carrera car (SlotForge Digital, phase 7): its speed, brake and tank written to its chip by the Control Unit (J words 0/1/2) ----
+// The window (Garage.programHtml) warns that it changes the car for good, that only this car may be on the track and that the address must be
+// right, shows what will be written (live, as the values change), and needs a tick. The values the Control Unit acknowledged are kept on the car
+// (carreraSpeed/Brake/Tank and carreraProgrammed; for a car of the shared library in the looks Timing keeps)
+async function garageProgram(e: SF.Entity, item: SF.Slotcar, direct: boolean) {
+  if (typeof CarreraUi === 'undefined') {
+    await Dialog.alert('This version of SlotForge cannot program Carrera cars.');
+    return false;
+  }
+  const title = Garage.numberOf(item, '') ? `${titleOfCar(item)} #${Garage.numberOf(item, '')}` : titleOfCar(item);
+  const kept = direct ? GarageLooks.of(item.id).carrera || null : null,
+    vi = CarreraUi.link.versionInfo;
+  const ask = garageAsk({
+    title: `Program ${title}`,
+    lead: 'Write a speed, a brake and a tank size to the chip of this Carrera car, through the Control Unit.',
+    body: Garage.programHtml(item, {
+      address: (kept && kept.address) || 1,
+      values: Garage.carreraValues(item, kept),
+      vi,
+      why: CarreraUi.programBlocked(),
+      virtual: !!CarreraUi.sim,
+      title
+    }),
+    ok: 'Write to the car',
+    okDanger: true,
+    read: (d: HTMLDialogElement) => {
+      const q = (s: string) => d.querySelector(s) as HTMLInputElement | null;
+      const r = Garage.programValues({
+        address: q('[data-cu-address]')?.value,
+        speed: q('[data-cu-set="speed"]')?.value,
+        brake: q('[data-cu-set="brake"]')?.value,
+        tank: q('[data-cu-set="tank"]')?.value,
+        alone: !!q('[data-cu-alone]')?.checked
+      });
+      if ('error' in r) return '!' + r.error;
+      const why = CarreraUi.programBlocked();
+      return why ? '!' + why : r;
+    }
+  });
+  // what will be written follows the address and the values as they are typed
+  const d = [...document.querySelectorAll('dialog.gx-ask')].pop() as HTMLDialogElement | undefined;
+  if (d)
+    d.addEventListener('input', () => {
+      const q = (s: string) => d.querySelector(s) as HTMLInputElement | null;
+      const address = Number(q('[data-cu-address]')?.value) || 1,
+        values = Garage.carreraValues({
+          carreraSpeed: q('[data-cu-set="speed"]')?.value,
+          carreraBrake: q('[data-cu-set="brake"]')?.value,
+          carreraTank: q('[data-cu-set="tank"]')?.value
+        });
+      const plan = d.querySelector('[data-cu-plan]'),
+        warn = d.querySelector('[data-cu-warn]'),
+        addr = d.querySelector('[data-cu-alone-addr]');
+      if (plan) plan.innerHTML = Garage.programPlanHtml(Garage.programPlan(address, values, vi), address);
+      if (warn)
+        warn.innerHTML = Garage.programWarnings(address, vi)
+          .map((w: string) => `<li>${esc(w)}</li>`)
+          .join('');
+      if (addr) addr.textContent = String(address);
+    });
+  const v = (await ask) as { address: number; values: Partial<Record<SF.CarreraSetting, number>> } | null;
+  if (!v) return false;
+  const r = await CarreraUi.program(v.address, v.values);
+  const written = r.written,
+    at = new Date().toISOString();
+  if (Object.keys(written).length) {
+    if (direct) await GarageLooks.set(item.id, { carrera: { ...(kept || {}), ...written, at, address: v.address } });
+    else {
+      const patch: Record<string, unknown> = { carreraProgrammed: at };
+      if (written.speed !== undefined) patch.carreraSpeed = written.speed;
+      if (written.brake !== undefined) patch.carreraBrake = written.brake;
+      if (written.tank !== undefined) patch.carreraTank = written.tank;
+      await api.update(e, item.id, patch);
+    }
+  }
+  const said = Object.entries(written)
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ');
+  await Dialog.alert(
+    r.why
+      ? `Nothing was written: ${r.why}`
+      : `${said ? `Written to the car at address ${v.address}: ${said}.` : 'Nothing was written.'}${r.failed.length ? ` The Control Unit did not answer for: ${r.failed.join(', ')}; try again.` : ''}${r.skipped.length ? ' The tank was left out (cars 5 and 6, firmware 3.36 and newer).' : ''}${CarreraUi.sim ? ' (The virtual Control Unit: no real car was changed.)' : ''}`
+  );
+  return Object.keys(written).length > 0;
+}
+const titleOfCar = (item: SF.Slotcar) =>
+  [item.brand, item.manufacturer, item.model]
+    .map(x => String(x || '').trim())
+    .filter(Boolean)
+    .join(' ') || 'this car';
 function carCopy(full: any) {
   // any: a record as stored, copied field by field (its custom fields too)
   const out: Record<string, unknown> = {};
@@ -350,6 +445,9 @@ function garageCardMenu(e: string, i: SF.RecordBase, direct: boolean): ('-' | SF
       { act: 'edit', label: 'Edit' },
       { act: 'duplicate', label: 'Duplicate' },
       { act: 'service', label: 'Mark serviced' },
+      ...(Garage.programOffered(i, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings || {}) : '')
+        ? [{ act: 'program', label: 'Program car (Carrera)…', note: 'Writes speed, brake and tank to the car: one car on the track' }]
+        : []),
       '-',
       direct ? { act: 'archive', label: i.archived ? 'Restore…' : 'Archive…' } : { act: 'delete', label: 'Delete…', danger: true }
     ];

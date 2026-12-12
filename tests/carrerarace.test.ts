@@ -449,3 +449,151 @@ test('repeats, crossings out of order and a full ring are said and logged, never
   assert.equal(r.notices.length, 3);
   assert.equal(r.logs[0].i, 1);
 });
+
+// ---- phase 7: the position tower and the lap display ----
+const settle = async () => {
+  for (let k = 0; k < 20; k++) await new Promise(res => setImmediate(res));
+};
+// the race's standings (engine.ts standings): the car indexes in order, each with its laps
+function standings(r: Rec, order: number[], laps: number[]) {
+  r.cars.forEach((c: Rec, i: number) => (c.laps = Array.from({ length: laps[i] }, () => 5000)));
+  r.eng.standings = () => order.map((i, p) => ({ pos: p + 1, index: i, car: r.cars[i], gap: '' }));
+}
+const towerWords = (link: Rec) =>
+  link.sent.filter((s: Rec) => s.cmd.cmd === 'word' && s.cmd.word !== 7).map((s: Rec) => [s.cmd.word, s.cmd.address, s.cmd.value]);
+
+test('phase 7: the tower shows the race: the leader lap (high, then low nibble), then P1, P2… by CU address; only what changed', async () => {
+  const link = fakeLink(),
+    r = fakeCtx(),
+    b = bind(link, r.ctx, { towerGapMs: 0 });
+  standings(r, [2, 0, 1], [3, 3, 2]);
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [], 'nothing before the race runs');
+  r.phase = 'running';
+  b.sync();
+  await settle();
+  // car 2 (paired with address 5) leads on lap 3, then slot 0 (address 1), then slot 1 (address 2); addresses are 0-based on the wire
+  assert.deepEqual(towerWords(link), [
+    [17, 7, 0],
+    [18, 7, 3],
+    [6, 4, 1],
+    [6, 0, 2],
+    [6, 1, 3]
+  ]);
+  assert.ok(
+    link.sent.every((s: Rec) => s.key),
+    'every tower word has its key (coalesced in the link)'
+  );
+  link.sent.length = 0;
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [], 'nothing changed: nothing sent');
+  // slot 0 takes the lead on lap 4: the low nibble only, then the two positions that changed, P1 first
+  standings(r, [0, 2, 1], [4, 3, 3]);
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [
+    [18, 7, 4],
+    [6, 0, 1],
+    [6, 4, 2]
+  ]);
+  // lap 16: the high nibble changes too
+  link.sent.length = 0;
+  standings(r, [0, 2, 1], [16, 15, 15]);
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [
+    [17, 7, 1],
+    [18, 7, 0]
+  ]);
+  // a new race (a new engine): the tower is cleared (6/0/9) before anything else
+  link.sent.length = 0;
+  r.eng = { cars: r.cars, fuel: { on: false }, standings: r.eng.standings };
+  r.phase = 'ready';
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [[6, 0, 9]]);
+  b.off();
+});
+
+test('phase 7: the tower is an option (on by default), never sent to hardware 8, sent again after START on the CU or a reconnect', async () => {
+  // switched off on the device page
+  let on = false;
+  const link = fakeLink(),
+    r = fakeCtx(),
+    b = bind(link, r.ctx, { towerGapMs: 0, tower: () => on });
+  standings(r, [0, 1, 2], [2, 1, 1]);
+  r.phase = 'running';
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), []);
+  on = true;
+  b.sync();
+  await settle();
+  assert.equal(towerWords(link).length, 5);
+  // START on the CU clears the tower itself: everything is sent again
+  link.sent.length = 0;
+  link.emit({ type: 'start-light', from: 0, to: 1 });
+  b.sync();
+  await settle();
+  assert.deepEqual(towerWords(link), [
+    [17, 7, 0],
+    [18, 7, 2],
+    [6, 0, 1],
+    [6, 1, 2],
+    [6, 4, 3]
+  ]);
+  // a lost link and back: sent again
+  link.sent.length = 0;
+  link.status_(false);
+  link.status_(true, { from: 1, to: 2 });
+  b.sync();
+  await settle();
+  assert.equal(towerWords(link).length, 5);
+  b.off();
+  // hardware 8 ignores J words: nothing goes
+  const l8 = fakeLink('8339'),
+    r8 = fakeCtx(),
+    b8 = bind(l8, r8.ctx, { towerGapMs: 0 });
+  standings(r8, [0, 1, 2], [2, 1, 1]);
+  r8.phase = 'running';
+  b8.sync();
+  await settle();
+  assert.deepEqual(towerWords(l8), []);
+  b8.off();
+});
+
+test('phase 7: the tower words go one at a time, towerGapMs apart; an unanswered word is tried again, never in a loop', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  let answer = false,
+    calls = 0;
+  const send = link.send;
+  link.send = (cmd: Rec, key = '') => {
+    calls++;
+    send(cmd, key);
+    return Promise.resolve(answer);
+  };
+  const b = bind(link, r.ctx, { towerGapMs: 20 });
+  standings(r, [0, 1, 2], [2, 1, 1]);
+  r.phase = 'running';
+  b.sync();
+  await settle();
+  assert.equal(calls, 1, 'one word, not answered: no loop');
+  await new Promise(res => setTimeout(res, 1100));
+  assert.equal(calls, 2, 'tried again after a second');
+  answer = true;
+  await new Promise(res => setTimeout(res, 1100));
+  const n = calls;
+  assert.ok(n >= 3 && n <= 7, 'then one word every 20 ms until the tower is right: ' + n);
+  b.off();
+});
+
+test('phase 7: the Control Unit page has the tower option, on by default, and the race binds with it', () => {
+  const { code } = require('./source.cjs');
+  const ui = code('renderer/carreraui.ts');
+  assert.match(ui, /tower: true, \.\.\.\(settings\(\)\.cuOptions/);
+  assert.match(ui, /tower: \(\) => options\(\)\.tower !== false/);
+  assert.match(ui, /id="cu-tower"/);
+});

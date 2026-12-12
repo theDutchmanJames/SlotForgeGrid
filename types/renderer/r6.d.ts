@@ -336,6 +336,8 @@ declare namespace SF {
   interface CarLookRecord {
     colors?: string[];
     log?: { date: string; note: string; laps: number | null }[];
+    /** a Carrera car of the shared library: what Program car last wrote to it (0-15 each), when, and at which address (garageactions.ts garageProgram) */
+    carrera?: { speed?: number; brake?: number; tank?: number; at?: string; address?: number };
   }
   /** a small window of the Garage (database/garageactions.ts garageAsk): its words and buttons, and read, which gives the answer (false: not yet; "!text": a fault to show) */
   interface GarageAskOptions {

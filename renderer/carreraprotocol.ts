@@ -1,7 +1,8 @@
 // The Carrera Digital 124/132 Control Unit (CU 30352) PC protocol (phase 0 of the Carrera plan): no I/O, only text in and out.
 // Sources: Carrera_PC_Protocol.md (Heß/slotbaer, carreralib, the reconstructed firmware) and research/notes/thirdparty_sources.md.
-// - encode(): the commands Timing may send, from an allow-list only (version, poll, START/PACE keys, ignore mask, clock reset and the
-//   display words 6/7/17/18). Firmware update, car programming (words 0/1/2/21), C, B and I cannot be built here.
+// - encode(): the commands Timing may send, from an allow-list only (version, poll, START/PACE keys, ignore mask, clock reset, the
+//   display words 6/7/17/18, and car programming: words 0/1/2 for the cars 0-5, repeat 2, as its own command 'program' that only the
+//   Garage sends, never a race). Firmware update, word 21 (performance mode), the other words, C, B and I cannot be built here.
 // - the framers: serial (a frame ends at '$' or '#') and Bluetooth (one notification is one frame, repaired: AppConnect leaves out
 //   the command letter of data replies)
 // - decode(): version, timer, status, ack, unknown ('#') or invalid (bad length, checksum or value: drop it and count it)
@@ -32,6 +33,24 @@ const CarreraProtocolLib = (function (root: any) {
   const int = (n: unknown, lo: number, hi: number) => typeof n === 'number' && Number.isInteger(n) && n >= lo && n <= hi;
 
   // ---- the commands (the allow-list) ----
+  // the programming words of a car (protocol 4.1; Heß S2, carreralib setspeed/setbrake/setfuel)
+  const PROGRAM_WORDS: Record<SF.CarreraSetting, number> = { speed: 0, brake: 1, tank: 2 };
+  // the 10 levels the Control Unit shows (its LEDs) as the 0-15 of a programming word, and back: level 1 = 0, level 10 = 15, as RaceLab maps
+  // them [?]: which value each level really is, and what 11-15 do (the same as 10?), is unconfirmed (hardware checklist)
+  const valueOfLevel = (level: number) => Math.round(((Math.min(10, Math.max(1, level)) - 1) * 15) / 9);
+  const levelOfValue = (value: number) => Math.round((Math.min(15, Math.max(0, value)) * 9) / 15) + 1;
+  // the tank of the cars 5 and 6 (addresses 4/5, 0-based) cannot be programmed from firmware 3.36 on (a firmware bug: SmartRace, OpenLap)
+  const tankWorks = (address: number, vi: SF.CarreraVersionInfo | null | undefined) =>
+    !(address >= 4 && address <= 5 && (!vi || vi.hardware !== 5 || vi.firmware >= 336));
+  // the leader's lap on the tower: word 17 the high nibble, then 18 the low one, which makes the tower show it (Heß S2). Two nibbles: 0-255;
+  // the tower shows up to 250 [?] (299 says its manual), so the count goes round after 249 as carreralib and RaceLab do
+  const lapWords = (lap: number): SF.CarreraCommand[] => {
+    const v = Math.max(0, Math.floor(lap)) % 250;
+    return [
+      { cmd: 'word', word: 17, address: 7, value: v >> 4 },
+      { cmd: 'word', word: 18, address: 7, value: v & 15 }
+    ];
+  };
   const refuse = (why: string): never => {
     throw new Error('Carrera command not allowed: ' + why);
   };
@@ -65,6 +84,17 @@ const CarreraProtocolLib = (function (root: any) {
         const ok = (w === 6 && (int(v, 1, 8) || (v === 9 && a === 0))) || (w === 7 && v === 1) || ((w === 17 || w === 18) && a === 7);
         if (!ok) return refuse(`word ${String(w)} address ${String(a)} value ${String(v)}`);
         const d = byte((w as number) | ((a as number) << 5)) + nib(v as number) + nib(1);
+        return 'J' + d + checksum(d);
+      }
+      case 'program': {
+        // car programming (protocol 4.1): word 0 speed, 1 brake, 2 tank, a driver car 0-5, value 0-15, sent twice on the rails (repeat 2,
+        // as carreralib and OpenLap do). It changes the car's chip for good: the Garage only, one car on the track, never during a race
+        const w = PROGRAM_WORDS[o.setting as SF.CarreraSetting],
+          a = o.address,
+          v = o.value;
+        if (w === undefined || !int(a, 0, 5) || !int(v, 0, 15))
+          return refuse(`program ${String(o.setting)} address ${String(a)} value ${String(v)}`);
+        const d = byte(w | ((a as number) << 5)) + nib(v as number) + nib(2);
         return 'J' + d + checksum(d);
       }
       default:
@@ -455,6 +485,11 @@ const CarreraProtocolLib = (function (root: any) {
     text,
     toText,
     encode,
+    PROGRAM_WORDS,
+    valueOfLevel,
+    levelOfValue,
+    tankWorks,
+    lapWords,
     frame,
     decode,
     versionInfo,

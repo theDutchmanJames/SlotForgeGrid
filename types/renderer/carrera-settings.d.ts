@@ -9,7 +9,21 @@ declare namespace SF {
       link?: 'cable' | 'ble';
       /** whose fuel a race uses: the Control Unit's fuel mode, or SlotForge's own fuel system (never both) */
       fuelSource?: 'cu' | 'slotforge';
+      /** the race's positions and the leader's lap go to the Position Tower 30357 and the lap display (J words 6, 17/18). Default: on */
+      tower?: boolean;
     };
+  }
+  /** car programming (carreraui.ts program): what was written to the car, what it would not take, and why nothing was sent */
+  interface CarreraProgramResult {
+    ok: boolean;
+    /** the settings the Control Unit acknowledged, with their values */
+    written: Partial<Record<CarreraSetting, number>>;
+    /** the settings that were not sent or not acknowledged */
+    failed: CarreraSetting[];
+    /** the tank of cars 5/6 from firmware 3.36: left out */
+    skipped: CarreraSetting[];
+    /** why nothing was sent ('' when something was) */
+    why: string;
   }
   interface DeviceBinding {
     /** the device runs the start lights (the Carrera Control Unit): the race's countdown shows its lights with show(n) (0-5; false: the countdown

@@ -206,7 +206,7 @@ const CarreraLinkLib = (function (root: any) {
         note(`not sent: ${P.encode(cmd)} (firmware ${vi.version} has no PC keys; 3.31 or newer is needed)`);
         return Promise.resolve(false);
       }
-      if (cmd.cmd === 'word' && vi && !vi.words) {
+      if ((cmd.cmd === 'word' || cmd.cmd === 'program') && vi && !vi.words) {
         note(`not sent: ${P.encode(cmd)} (hardware ${vi.hardware} ignores J words)`);
         return Promise.resolve(false);
       }
@@ -492,9 +492,10 @@ const CarreraLinkLib = (function (root: any) {
       );
     out.push(
       vi.words
-        ? 'The position tower and the "finished" lights (J words).'
-        : 'No position tower or "finished" lights: this hardware ignores J words.'
+        ? 'The position tower, the lap display and the "finished" lights, and car programming in the Garage (J words).'
+        : 'No position tower, lap display or "finished" lights, and no car programming from SlotForge: this hardware ignores J words.'
     );
+    if (vi.words && !P.tankWorks(4, vi)) out.push('The tank of cars 5 and 6 cannot be programmed: a bug of firmware 3.36 and newer.');
     if (vi.longStatus) out.push('The 18-character status (firmware 3.37 and newer).');
     return out;
   }

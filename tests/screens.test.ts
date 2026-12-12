@@ -7172,7 +7172,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Technical details',
           'Motor, tyres, gearing and weight',
           1,
-          ['motor', 'tyres', 'tyreCompound', 'damageFactor', 'failureFactor', 'gearing', 'weight']
+          ['motor', 'tyres', 'tyreCompound', 'damageFactor', 'failureFactor', 'gearing', 'weight', 'carreraSpeed', 'carreraBrake', 'carreraTank', 'carreraProgrammed']
         ],
         ['pictures', 'Pictures', 'The main picture, and more pictures of the chassis and parts', 0, ['picture', 'extraPictures']],
         [
@@ -7520,7 +7520,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       run('state.schema.drivers.fields.map(f=>f.key).join()') ===
         'name,nickname,callsign,color,retired,driverType,raceClass,virtualRivalSystem,dateOfBirth,flag,avatar' &&
         run('state.schema.slotcars.fields.map(f=>f.key).join()') ===
-          'raceClass,brand,manufacturer,model,number,colour,availability,scale,motor,tyres,tyreCompound,damageFactor,failureFactor,gearing,weight,picture,extraPictures,serviceInterval,lapsDriven,lapsSinceService,serviceDate,servicesDone'
+          'raceClass,brand,manufacturer,model,number,colour,availability,scale,motor,tyres,tyreCompound,damageFactor,failureFactor,gearing,weight,carreraSpeed,carreraBrake,carreraTank,carreraProgrammed,picture,extraPictures,serviceInterval,lapsDriven,lapsSinceService,serviceDate,servicesDone'
     );
     // Points now use a consequence table; named penalties remain separately editable.
     openF('penaltysystems', null);

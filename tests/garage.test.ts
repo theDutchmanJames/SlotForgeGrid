@@ -274,3 +274,94 @@ test('the page: Garage lists in the manager, the menus, retire and merge; the Bu
   assert(['number', 'availability', 'colour'].every(k => S.slotcars.fields.some((f: SF.SchemaFieldDef) => f.key === k)));
   assert(has(code('renderer/database.js'), 'track.picture'), 'a track photo shows on its card in the race setup');
 });
+
+// ---- SlotForge Digital, phase 7: Program car (Carrera) ----
+test('phase 7: Program car: the window warns (for good, one car on the track, the address), shows what will be written, needs a tick', () => {
+  const P = require('../renderer/carreraprotocol.js');
+  const car = { id: 'c9', brand: 'Carrera', model: 'Porsche 911 RSR', carreraSpeed: 12, carreraBrake: 7, carreraTank: '' };
+  assert.deepEqual(G.carreraValues(car), { speed: 12, brake: 7, tank: null });
+  assert.deepEqual(G.carreraValues({ carreraSpeed: 16, carreraBrake: -1, carreraTank: 1.5 }), { speed: null, brake: null, tank: null });
+  assert.deepEqual(G.carreraValues(car, { tank: 4 }), { speed: 12, brake: 7, tank: 4 }, 'a car of the shared library: what Timing kept');
+  const h = G.programHtml(car, { address: 3, vi: P.versionInfo('5339'), title: 'Carrera Porsche 911 RSR' });
+  // the warnings, as an alert
+  assert.match(h, /<ul class="gx-warn warn" role="alert" data-cu-warn>/);
+  assert.match(h, /changes the chip of the car for good/);
+  assert.match(h, /Put only this car on the track/);
+  assert.match(h, /Every car with address 3 takes these values/);
+  assert.match(h, /Check the address: the car must be coded to address 3/);
+  assert.match(h, /Never during a race/);
+  assert.doesNotMatch(h, /cars 5 and 6/, 'no tank warning for car 3');
+  // the address (1-6 only: the ghost and the pace car are not programmed here) and the three values, filled in from the car
+  assert.match(h, /<option value="3" selected>3<\/option>/);
+  assert.doesNotMatch(h, /<option value="7"/);
+  assert.match(h, /data-cu-set="speed" min="0" max="15" step="1" value="12"/);
+  assert.match(h, /data-cu-set="brake" min="0" max="15" step="1" value="7"/);
+  assert.match(h, /data-cu-set="tank" min="0" max="15" step="1" value=""/);
+  // what will be written: the frames on the serial link, per setting, and the level [?]
+  assert.match(h, /Written to the car at address 3/);
+  assert.match(h, /<td>Speed<\/td><td>12<\/td><td>about 8 of 10<\/td><td><code>&quot;J04&lt;2/, 'the speed frame, escaped');
+  const plan = G.programPlan(3, { speed: 12, brake: 7 }, P.versionInfo('5339'));
+  assert.deepEqual(
+    plan.map((r: { setting: string; frame: string; level: number }) => [r.setting, r.frame, r.level]),
+    [
+      ['speed', '"' + P.encode({ cmd: 'program', setting: 'speed', address: 2, value: 12 }) + '$', P.levelOfValue(12)],
+      ['brake', '"' + P.encode({ cmd: 'program', setting: 'brake', address: 2, value: 7 }) + '$', P.levelOfValue(7)]
+    ]
+  );
+  assert.ok(h.includes(G.programPlanHtml(plan, 3)), 'the window shows the plan of its values');
+  assert.match(G.programPlanHtml([], 1), /Nothing will be written/);
+  // the tick: only this car on the track, at this address
+  assert.match(h, /<input type="checkbox" data-cu-alone> Only this car is on the track, and its address is <span data-cu-alone-addr>3<\/span>/);
+  // why it cannot be written now, or that the virtual CU is connected
+  assert.match(G.programHtml(car, { why: 'A race is on: cars are never programmed during a race.' }), /class="error" data-cu-why[^>]*>A race is on/);
+  assert.match(G.programHtml(car, { virtual: true }), /The virtual Control Unit is connected: nothing is written to a real car/);
+  // the text of a car is escaped
+  assert.doesNotMatch(G.programHtml(car, { title: '<b>x</b>' }), /<b>x<\/b>/);
+});
+
+test('phase 7: Program car: the tank of cars 5/6 (firmware 3.36 on) is greyed out of the plan and warned; the answers are checked', () => {
+  const P = require('../renderer/carreraprotocol.js');
+  const plan = G.programPlan(5, { speed: 9, tank: 4 }, P.versionInfo('5339'));
+  assert.equal(plan[1].setting, 'tank');
+  assert.match(plan[1].skipped, /tank of cars 5 and 6 cannot be programmed/);
+  assert.match(G.programPlanHtml(plan, 5), /<tr data-plan="tank">.*<i>not written/);
+  assert.equal(G.programPlan(5, { tank: 4 }, P.versionInfo('5331'))[0].skipped, '', 'firmware 3.31: the tank works');
+  assert.ok(G.programWarnings(6, P.versionInfo('5339')).some((w: string) => /FUEL key/.test(w)));
+  // the answers of the window
+  const ok = { address: '2', speed: '12', brake: '', tank: '0', alone: true };
+  assert.deepEqual(G.programValues(ok), { address: 2, values: { speed: 12, tank: 0 } });
+  assert.match(G.programValues({ ...ok, alone: false }).error, /Tick that only this car is on the track/);
+  assert.match(G.programValues({ ...ok, address: '7' }).error, /address of the car: 1 to 6/);
+  assert.match(G.programValues({ ...ok, speed: '16' }).error, /Speed: a whole number from 0 to 15/);
+  assert.match(G.programValues({ ...ok, brake: '2.5' }).error, /Brake/);
+  assert.match(G.programValues({ address: '1', speed: '', brake: ' ', tank: '', alone: true }).error, /at least one/);
+});
+
+test('phase 7: Program car is offered for a Carrera car (its Paddock digital system) or when the Control Unit is the timing; wired in the Garage', () => {
+  const carrera = { paddock: { configuration: { technical: { digitalSystem: 'Carrera Digital 132', chip: '26732' } } } },
+    oxigen = { paddock: { configuration: { technical: { digitalSystem: 'Slot.it oXigen', chip: 'SP15c' } } } };
+  assert.equal(G.digitalOf(carrera), 'carrera');
+  assert.equal(G.digitalOf(oxigen), 'oxigen');
+  assert.equal(G.digitalOf({}), '');
+  assert.equal(G.digitalOf({ paddock: { configuration: { technical: { chip: 'D132 chip' } } } }), 'carrera');
+  assert.equal(G.programOffered(carrera, 'none'), true);
+  assert.equal(G.programOffered(oxigen, 'oxigen'), false);
+  assert.equal(G.programOffered({}, 'carrera'), true);
+  assert.equal(G.programOffered({}, 'none'), false);
+  const m = code('renderer/database/manager.js'),
+    a = code('renderer/database/garageactions.js');
+  assert(has(a, "{ act: 'program', label: 'Program car (Carrera)…', note: 'Writes speed, brake and tank to the car: one car on the track' }"));
+  assert(has(m, "if (act === 'program')") && has(m, 'garageProgram(e, direct ? it : given || (await fullItem(it.id)), direct)'));
+  assert(has(a, "ok: 'Write to the car',") && has(a, 'okDanger: true,'), 'the button says what it does, in red');
+  assert(has(a, 'const r = await CarreraUi.program(v.address, v.values);'));
+  assert(has(a, '{ carreraProgrammed: at }') && has(a, 'patch.carreraSpeed = written.speed'), 'the values the CU took are kept on the car');
+  assert(has(a, "'carreraSpeed', // (a copy is another car: its chip was not programmed)"));
+  const S = require('../schema.js'),
+    keys = S.slotcars.fields.map((f: SF.SchemaFieldDef) => f.key);
+  for (const k of ['carreraSpeed', 'carreraBrake', 'carreraTank']) {
+    const f = S.slotcars.fields.find((x: SF.SchemaFieldDef) => x.key === k);
+    assert.ok(f.type === 'number' && f.min === 0 && f.max === 15 && f.step === 1 && f.optional && f.group === 'technical', k);
+  }
+  assert.ok(keys.includes('carreraProgrammed'));
+  assert.ok(!keys.includes('digitalSystem') && !keys.includes('chip'), "the system and the chip stay Paddock's fields");
+});

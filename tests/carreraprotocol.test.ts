@@ -87,7 +87,7 @@ test('the allow-list: the commands Timing may send, as the CU reads them and fra
   for (let a = 0; a < 8; a++) for (let v = 1; v <= 8; v++) assert.equal(P.encode({ cmd: 'word', word: 6, address: a, value: v })[0], 'J');
 });
 
-test('the allow-list refuses everything else: no firmware update, no car programming, no C, B or I', () => {
+test('the allow-list refuses everything else: no firmware update, no car programming as a display word, no C, B or I', () => {
   const refused = [
     undefined,
     null,
@@ -126,6 +126,58 @@ test('the allow-list refuses everything else: no firmware update, no car program
   ];
   for (const c of refused) assert.throws(() => P.encode(c), /not allowed/, JSON.stringify(c));
   assert.throws(() => P.frame({ cmd: 'word', word: 0, address: 0, value: 15 }), /not allowed/);
+});
+
+test('phase 7: car programming is its own command: J words 0/1/2, a driver car 0-5, value 0-15, repeat 2 (carreralib setspeed/setbrake/setfuel)', () => {
+  // J + B(word | address << 5) + Y(value) + Y(repeat 2) + checksum of the characters after the J
+  assert.equal(P.encode({ cmd: 'program', setting: 'speed', address: 0, value: 10 }), 'J00:2<'); // 0x30+0x30+0x3A+0x32 = 204 → 12
+  assert.equal(P.encode({ cmd: 'program', setting: 'brake', address: 2, value: 7 }), 'J1472>'); // byte 0x41; 206 → 14
+  assert.equal(P.encode({ cmd: 'program', setting: 'tank', address: 5, value: 15 }), 'J2:?2='); // byte 0xA2; 221 → 13
+  assert.equal(P.toText(P.frame({ cmd: 'program', setting: 'speed', address: 0, value: 10 })), '"J00:2<$');
+  assert.equal(P.toText(P.frame({ cmd: 'program', setting: 'speed', address: 0, value: 10 }, 'ble')), 'J00:2<');
+  for (const [setting, word] of Object.entries(P.PROGRAM_WORDS) as [string, number][])
+    for (let a = 0; a < 6; a++)
+      for (let v = 0; v < 16; v++) {
+        const s = P.encode({ cmd: 'program', setting, address: a, value: v }),
+          b = (s.charCodeAt(1) & 15) | ((s.charCodeAt(2) & 15) << 4);
+        assert.deepEqual([b & 31, b >> 5, s.charCodeAt(3) & 15, s.charCodeAt(4) & 15, s[5]], [word, a, v, 2, P.checksum(s.slice(1, 5))]);
+      }
+  // only the driver cars 0-5 (the ghost and the pace car are coded with the CU keys), 0-15, the three settings
+  const refused = [
+    { cmd: 'program', setting: 'speed', address: 6, value: 5 },
+    { cmd: 'program', setting: 'speed', address: 7, value: 5 },
+    { cmd: 'program', setting: 'speed', address: -1, value: 5 },
+    { cmd: 'program', setting: 'brake', address: 0, value: 16 },
+    { cmd: 'program', setting: 'tank', address: 0, value: 1.5 },
+    { cmd: 'program', setting: 'tank', address: 0 },
+    { cmd: 'program', setting: 'wings', address: 0, value: 5 },
+    { cmd: 'program', setting: 'performance', address: 7, value: 1 },
+    { cmd: 'program', address: 0, value: 5 }
+  ];
+  for (const c of refused) assert.throws(() => P.encode(c), /not allowed/, JSON.stringify(c));
+});
+
+test('phase 7: the levels of the Control Unit, the tank bug of cars 5/6, and the lap display words', () => {
+  // 10 levels on the CU ↔ 0-15 [?] (RaceLab's mapping): level 1 = 0, level 10 = 15, factory tank level 7 = 10
+  assert.deepEqual([1, 7, 10].map(P.valueOfLevel), [0, 10, 15]);
+  assert.deepEqual([0, 10, 15].map(P.levelOfValue), [1, 7, 10]);
+  for (let l = 1; l <= 10; l++) assert.equal(P.levelOfValue(P.valueOfLevel(l)), l);
+  // the tank of cars 5/6 (addresses 4/5) from firmware 3.36; hardware 8 ignores J anyway
+  assert.equal(P.tankWorks(3, P.versionInfo('5339')), true);
+  assert.equal(P.tankWorks(4, P.versionInfo('5339')), false);
+  assert.equal(P.tankWorks(5, P.versionInfo('5336')), false);
+  assert.equal(P.tankWorks(5, P.versionInfo('5331')), true);
+  assert.equal(P.tankWorks(4, null), false, 'unknown firmware: assume the bug');
+  // the leader's lap: word 17 the high nibble, then 18 the low one, at address 7; round after 249
+  assert.deepEqual(P.lapWords(42), [
+    { cmd: 'word', word: 17, address: 7, value: 2 },
+    { cmd: 'word', word: 18, address: 7, value: 10 }
+  ]);
+  assert.deepEqual(
+    P.lapWords(251).map((w: { value: number }) => w.value),
+    [0, 1]
+  );
+  assert.deepEqual(P.lapWords(42).map(P.encode), ['J1?21' + P.checksum('1?21'), 'J2?:1' + P.checksum('2?:1')]);
 });
 
 test('the status: 16 and 18 characters, chosen by length; the checksum includes the ":"', () => {

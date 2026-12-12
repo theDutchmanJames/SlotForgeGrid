@@ -321,6 +321,49 @@ module.exports = {
       },
       { key: 'gearing', group: 'technical', label: 'Gearing', type: 'text' },
       { key: 'weight', group: 'technical', label: 'Weight', type: 'text' },
+      // SlotForge Digital, phase 7 (Carrera): what the car's chip was programmed to (J words 0/1/2, 0-15), kept by the Garage's Program car
+      // action (renderer/garage.ts, database/garageactions.ts). The car's system and chip are the Paddock fields digitalSystem/chip
+      {
+        key: 'carreraSpeed',
+        group: 'technical',
+        label: 'Carrera speed (programmed, 0-15)',
+        type: 'number',
+        min: 0,
+        max: 15,
+        step: 1,
+        optional: true,
+        hint: 'The top speed this Carrera Digital car was programmed to, 0-15 (the Control Unit shows 10 levels). Program car in the Garage (the More menu of the car) writes it to the car and keeps it here; type it yourself if you set it with the keys of the Control Unit. Empty: not known.'
+      },
+      {
+        key: 'carreraBrake',
+        group: 'technical',
+        label: 'Carrera brake (programmed, 0-15)',
+        type: 'number',
+        min: 0,
+        max: 15,
+        step: 1,
+        optional: true,
+        hint: 'The brake this Carrera Digital car was programmed to, 0-15 (the Control Unit shows 10 levels). Program car in the Garage writes it to the car and keeps it here. Empty: not known.'
+      },
+      {
+        key: 'carreraTank',
+        group: 'technical',
+        label: 'Carrera tank (programmed, 0-15)',
+        type: 'number',
+        min: 0,
+        max: 15,
+        step: 1,
+        optional: true,
+        hint: 'The tank size this Carrera Digital car was programmed to, 0-15, for the fuel mode of the Control Unit. Program car in the Garage writes it to the car and keeps it here. Empty: not known.'
+      },
+      {
+        key: 'carreraProgrammed',
+        group: 'technical',
+        label: 'Carrera programmed',
+        type: 'datetime',
+        automatic: true,
+        hint: 'When Program car in the Garage last wrote to this car (Never until then).'
+      },
       { key: 'picture', group: 'pictures', label: 'Main picture', type: 'image', optional: true },
       { key: 'extraPictures', group: 'pictures', label: 'More pictures (chassis, parts list…)', type: 'gallery', optional: true },
       {

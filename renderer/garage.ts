@@ -692,6 +692,126 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
       ...list
     ].slice(0, 50);
   }
+  // ---- programming a Carrera car (SlotForge Digital, phase 7): its speed, brake and tank written to its chip by the Control Unit ----
+  // (database/garageactions.ts garageProgram asks with programHtml, reads with programValues, and writes with CarreraUi.program)
+  const CP = (): typeof CarreraProtocolLib => (typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol);
+  const SETTINGS: [SF.CarreraSetting, string, string][] = [
+    ['speed', 'Speed', 'carreraSpeed'],
+    ['brake', 'Brake', 'carreraBrake'],
+    ['tank', 'Tank', 'carreraTank']
+  ];
+  // the digital system of a car, from its Paddock specifications (digitalSystem and chip, Paddock's own fields): 'carrera', 'oxigen' or ''
+  function digitalOf(car: any) {
+    // any: a car, with or without its Paddock link and saved configuration, every field read with a check
+    const t = car && car.paddock && car.paddock.configuration && car.paddock.configuration.technical;
+    const text = [t && t.digitalSystem, t && t.chip].filter(x => typeof x === 'string').join(' ');
+    return /carrera|\bd1(24|32)\b|digital ?1(24|32)/i.test(text) ? 'carrera' : /oxigen|slot\.?it/i.test(text) ? 'oxigen' : '';
+  }
+  // the speed, brake and tank a car was programmed to (0-15; null: not known), from its record, or from the looks Timing keeps for a car of
+  // the shared library (kept)
+  function carreraValues(car: any, kept?: Partial<Record<SF.CarreraSetting, number>> | null) {
+    // any: a car (its fields read with a check)
+    const ok = (v: unknown) => {
+      const n = v === '' || v === null || v === undefined ? NaN : Number(v);
+      return Number.isInteger(n) && n >= 0 && n <= 15 ? n : null;
+    };
+    const out = {} as Record<SF.CarreraSetting, number | null>;
+    for (const [k, , key] of SETTINGS) out[k] = ok(kept && kept[k] !== undefined ? kept[k] : car && car[key]);
+    return out;
+  }
+  // Program car is offered for a car whose Paddock specifications say Carrera, or for every car when the Carrera Control Unit is the timing
+  function programOffered(car: unknown, timing: string) {
+    return timing === 'carrera' || digitalOf(car) === 'carrera';
+  }
+  // what will be written: per setting, the value, the level the Control Unit shows [?], and the frame on the serial link. The tank of cars 5/6
+  // is left out from firmware 3.36 (skipped says why)
+  function programPlan(address: number, values: Partial<Record<SF.CarreraSetting, number | null>>, vi?: SF.CarreraVersionInfo | null) {
+    const P = CP();
+    return SETTINGS.filter(([k]) => values[k] !== null && values[k] !== undefined).map(([k, label]) => {
+      const value = values[k] as number,
+        skipped =
+          k === 'tank' && !P.tankWorks(address - 1, vi)
+            ? 'not written: the tank of cars 5 and 6 cannot be programmed (Control Unit firmware 3.36 and newer)'
+            : '';
+      let frame = '';
+      try {
+        frame = '"' + P.encode({ cmd: 'program', setting: k, address: address - 1, value }) + '$';
+      } catch {
+        frame = '';
+      }
+      return { setting: k, label, value, level: P.levelOfValue(value), frame, skipped };
+    });
+  }
+  function programPlanHtml(plan: ReturnType<typeof programPlan>, address: number) {
+    if (!plan.length) return '<p class="muted">Nothing will be written: fill in at least one of speed, brake and tank.</p>';
+    return `<table class="tm-table gx-plan"><caption>Written to the car at address ${esc(address)}</caption><thead><tr><th>Setting</th><th>Value (0-15)</th><th>Control Unit level [?]</th><th>Sent to the Control Unit</th></tr></thead><tbody>${plan
+      .map(
+        r =>
+          `<tr data-plan="${r.setting}"><td>${esc(r.label)}</td><td>${r.value}</td><td>about ${r.level} of 10</td><td>${r.skipped ? `<i>${esc(r.skipped)}</i>` : `<code>${esc(r.frame)}</code>`}</td></tr>`
+      )
+      .join(
+        ''
+      )}</tbody></table><p class="muted">J words 0 (speed), 1 (brake) and 2 (tank), each sent twice on the rails. The Control Unit shows 10 levels: which value is which level is not confirmed on hardware [?].</p>`;
+  }
+  // the warnings of Program car: it changes the car's chip, only this car on the track, the right address
+  function programWarnings(address: number, vi?: SF.CarreraVersionInfo | null) {
+    const out = [
+      'This changes the chip of the car for good: it keeps the new speed, brake and tank until it is programmed again, in every race and on every Control Unit.',
+      `Put only this car on the track, with its lights on. Every car with address ${address} takes these values; other addresses are not changed.`,
+      `Check the address: the car must be coded to address ${address} (the controller it drives with). A wrong address programs another car.`,
+      'The Control Unit lights flash and the pace car goes back to the pit lane while it writes [?]. Never during a race: SlotForge refuses while a race is on.'
+    ];
+    if (!CP().tankWorks(address - 1, vi))
+      out.push(
+        'The tank of cars 5 and 6 cannot be programmed from the PC (a bug of Control Unit firmware 3.36 and newer): set it with the FUEL key of the Control Unit.'
+      );
+    return out;
+  }
+  // the body of the Program car window: the warnings, the address, the three values, what will be written, and a tick that only this car is on
+  // the track. o.why: why nothing can be written now (not connected, a race, hardware 8); o.virtual: the virtual Control Unit is connected
+  function programHtml(
+    car: any, // any: a car (its fields read with a check)
+    o: {
+      address?: number;
+      values?: Partial<Record<SF.CarreraSetting, number | null>>;
+      vi?: SF.CarreraVersionInfo | null;
+      why?: string;
+      virtual?: boolean;
+      title?: string;
+    } = {}
+  ) {
+    const address = Number.isInteger(o.address) && o.address! >= 1 && o.address! <= 6 ? o.address! : 1,
+      values = o.values || carreraValues(car);
+    const field = ([k, label]: [SF.CarreraSetting, string, string]) => {
+      const v = values[k];
+      return `<label class="gx-asklab">${esc(label)} (0-15)<input type="number" data-cu-set="${k}" min="0" max="15" step="1" value="${v === null || v === undefined ? '' : v}" placeholder="not written"></label>`;
+    };
+    return `<ul class="gx-warn warn" role="alert" data-cu-warn>${programWarnings(address, o.vi)
+      .map(w => `<li>${esc(w)}</li>`)
+      .join('')}</ul>
+${o.why ? `<p class="error" data-cu-why role="status">${esc(o.why)}</p>` : o.virtual ? '<p class="muted" data-cu-why role="status">The virtual Control Unit is connected: nothing is written to a real car.</p>' : ''}
+<label class="gx-asklab">Car address<select data-cu-address>${[1, 2, 3, 4, 5, 6].map(a => `<option value="${a}"${a === address ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
+<div class="row">${SETTINGS.map(field).join('')}</div>
+<p class="muted">Empty: that setting is not written. The values now on the card of ${esc(o.title || 'this car')} are filled in (the factory setting of a Carrera car is speed and brake level 10, tank level 7).</p>
+<div data-cu-plan>${programPlanHtml(programPlan(address, values, o.vi), address)}</div>
+<label class="gx-asklab"><input type="checkbox" data-cu-alone> Only this car is on the track, and its address is <span data-cu-alone-addr>${address}</span></label>`;
+  }
+  // the answers of the window → { address, values } or { error }
+  function programValues(raw: { address?: unknown; speed?: unknown; brake?: unknown; tank?: unknown; alone?: unknown }) {
+    const address = Number(raw.address);
+    if (!Number.isInteger(address) || address < 1 || address > 6) return { error: 'Choose the address of the car: 1 to 6.' };
+    const values: Partial<Record<SF.CarreraSetting, number>> = {};
+    for (const [k, label] of SETTINGS) {
+      const t = String(raw[k] ?? '').trim();
+      if (!t) continue;
+      const n = Number(t);
+      if (!Number.isInteger(n) || n < 0 || n > 15) return { error: `${label}: a whole number from 0 to 15, or empty.` };
+      values[k] = n;
+    }
+    if (!Object.keys(values).length) return { error: 'Fill in at least one of speed, brake and tank.' };
+    if (!raw.alone) return { error: 'Tick that only this car is on the track, at this address.' };
+    return { address, values };
+  }
   const api = {
     LANES,
     AVAILABLE,
@@ -725,6 +845,14 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
     roster,
     lookAlikes,
     logAdd,
+    digitalOf,
+    carreraValues,
+    programOffered,
+    programPlan,
+    programPlanHtml,
+    programWarnings,
+    programHtml,
+    programValues,
     ICON
   };
   root.Garage = api;

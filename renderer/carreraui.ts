@@ -2,13 +2,16 @@
 // then the timing choice 'carrera', its card and page in App Settings › Timing Hardware, a USB kind Home recognises, the status chip and the race's
 // device (bind: carrerarace.ts). The link itself is carreralink.ts; this file holds the one link of the app, its port, reconnecting by itself
 // after a lost link, and the page: Connection, Cars, Race (the fuel source) and Monitor (the capture log).
-// Settings kept: cuDevice (the USB adapter, { vid, pid }) and cuOptions ({ fuelSource, link }). (Phase 7) link: the PC-Unit cable or AppConnect
-// over Bluetooth (carrerable.ts): a Bluetooth port goes through the same link; it is never connected by itself (Bluetooth asks the person).
+// Settings kept: cuDevice (the USB adapter, { vid, pid }) and cuOptions ({ fuelSource, tower, link }). Phase 7: program() writes a car's speed,
+// brake and tank for the Garage (never while a race is bound and racing), the race shows its positions on the Position Tower (carrerarace.ts),
+// and link is the PC-Unit cable or AppConnect over Bluetooth (carrerable.ts): a Bluetooth port goes through the same link; it is never
+// connected by itself (Bluetooth asks the person).
 const CarreraUiLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const L: typeof CarreraLinkLib = typeof module !== 'undefined' ? require!('./carreralink.js') : root.CarreraLink;
   const R: typeof CarreraRaceLib = typeof module !== 'undefined' ? require!('./carrerarace.js') : root.CarreraRace;
   const B: typeof CarreraBleLib = typeof module !== 'undefined' ? require!('./carrerable.js') : root.CarreraBle;
+  const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
   const ID = 'carrera',
     NAME = 'Carrera Control Unit',
     SHOWN = 500;
@@ -23,11 +26,11 @@ const CarreraUiLib = (function (root: any) {
     box: null as HTMLElement | null,
     // what the page shows per address 1-8: laps (finish-line crossings with a lap time), the last lap, when it last crossed a sensor
     cars: new Map<number, { laps: number; lastMs: number | null; seenAt: number | null }>(),
-    sim: null as { lap(address: number, sector?: number): unknown } | null
+    sim: null as ReturnType<typeof CarreraSimLib.createSim> | null
   };
   const presses = new Set<(address: number) => void>(); // (pairing.ts: a car over the line says its address)
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
-  const options = () => ({ fuelSource: 'slotforge' as 'cu' | 'slotforge', ...(settings().cuOptions || {}) });
+  const options = () => ({ fuelSource: 'slotforge' as 'cu' | 'slotforge', tower: true, ...(settings().cuOptions || {}) });
   const save = async (patch: Partial<SF.Settings>) => {
     try {
       const s = await api.setSettings(patch);
@@ -340,11 +343,14 @@ const CarreraUiLib = (function (root: any) {
       }
       <p class="muted">Plug the PC-Unit 30349 into the Control Unit's PC socket only: a plain RS-232 adapter can damage the Control Unit. Close PC Lap Counter, SmartRace and other timing programs first: one program at a time can use the port.</p>`;
     const cars = `<table class="tm-table"><thead><tr><th>Address</th><th></th><th>Drives</th><th>Last seen</th><th>Last lap (s)</th><th>Laps</th><th>Fuel</th><th>Pit lane</th></tr></thead><tbody id="cu-cars">${carsRows()}</tbody></table>
+      <p class="muted">A car's speed, brake and tank are programmed in the Garage: <b>Program car</b> in the More menu of the car, with only that car on the track.</p>
       <p class="muted">Drives: the car of the grid with this address. Address 1 drives Car 1, address 2 Car 2 and so on; choose another address on a car's row on Home. The ghost car (7) and the pace car (8) are logged, not raced, unless a car of the grid is set to them. A car shows here once it crosses the line. Fuel shows only with fuel mode on and a pit-lane adapter.</p>`;
     const warn = R.fuelWarning(opt.fuelSource, st ? st.mode : null, false);
     const race = `<div class="field" style="max-width:560px"><label for="cu-fuel">Fuel in a race</label><select id="cu-fuel"><option value="slotforge"${opt.fuelSource === 'cu' ? '' : ' selected'}>SlotForge fuel (fuel mode off on the Control Unit)</option><option value="cu"${opt.fuelSource === 'cu' ? ' selected' : ''}>The fuel of the Control Unit (fuel mode on, with a pit-lane adapter)</option></select>
       <span class="muted hint">Never both. Before a start SlotForge warns when the Control Unit's fuel mode does not match this choice${st ? ': now ' + esc(modeText(st.mode)) : ''}.</span></div>
       ${warn ? `<p class="warn" role="status">${esc(warn)}</p>` : ''}
+      <div class="field" style="max-width:560px"><label><input type="checkbox" id="cu-tower"${opt.tower !== false ? ' checked' : ''}${dis(!!vi && !vi.words)}> Show the race on the Position Tower and the lap display</label>
+      <span class="muted hint">While a race runs, SlotForge sends its positions (P1-P8) and the leader's lap to the Position Tower 30357 and the lap display of the Control Unit: the same order as the race screen, with its penalties. Only what changed is sent, one word every 0.15 s. ${vi && !vi.words ? 'This Control Unit (hardware 8) ignores these words.' : '[?] Not yet checked on a real tower: whether the Control Unit’s own updates overwrite them. Switch it off if the tower flickers.'}</span></div>
       <ol class="muted"><li>The Control Unit runs the start lights: Start in SlotForge presses START on it, and the race starts when its lights go out. START pressed on the Control Unit starts the race's countdown too.</li>
       <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start is reported, but the Control Unit does not say which car: press Start to run the lights again.</li>
       <li>A yellow or red flag, or a pause, sends the pace car out. The Control Unit cannot switch the track off from the PC: stop the cars under a red flag.</li>
@@ -369,7 +375,7 @@ const CarreraUiLib = (function (root: any) {
       description:
         '<strong>The Carrera Digital Control Unit counts the laps of up to six cars</strong> (and the ghost and pace car) with its own clock. SlotForge reads it all the time through the PC-Unit, runs the race from the Control Unit’s start lights and sends the pace car out under a flag.',
       helpTitle: 'The Control Unit runs the start',
-      help: 'Its start lights start the race; its clock times the laps. SlotForge presses START and PACE CAR on it, nothing else.',
+      help: 'Its start lights start the race; its clock times the laps. SlotForge presses START and PACE CAR on it and shows the race on the Position Tower; it programs a car only from the Garage.',
       sections: [
         {
           id: 'connection',
@@ -393,7 +399,8 @@ const CarreraUiLib = (function (root: any) {
           id: 'race',
           title: 'Race',
           icon: '⚑',
-          note: opt.fuelSource === 'cu' ? 'Fuel: the Control Unit' : 'Fuel: SlotForge',
+          note:
+            (opt.fuelSource === 'cu' ? 'Fuel: the Control Unit' : 'Fuel: SlotForge') + (opt.tower !== false ? ' · Position Tower on' : ''),
           open: !!warn,
           body: race
         },
@@ -413,6 +420,12 @@ const CarreraUiLib = (function (root: any) {
     box.querySelectorAll<HTMLInputElement>('input[name="cu-link"]').forEach(r => {
       r.onchange = () => void setLink(r.value === 'ble' ? 'ble' : 'cable');
     });
+    const towerBox = $('cu-tower') as HTMLInputElement | null;
+    if (towerBox)
+      towerBox.onchange = async () => {
+        await save({ cuOptions: { ...(settings().cuOptions || {}), tower: towerBox.checked } });
+        redraw();
+      };
     const fuel = $('cu-fuel') as HTMLSelectElement | null;
     if (fuel)
       fuel.onchange = async () => {
@@ -457,6 +470,62 @@ const CarreraUiLib = (function (root: any) {
     });
   }
 
+  // ---- car programming (the Garage's Program car) ----
+  // the race the Control Unit is bound to now (bind below): no car is programmed while it counts down, runs, is paused or in review
+  let raceCtx: SF.DeviceRaceContext | null = null;
+  const RACING = ['countdown', 'running', 'paused', 'review'];
+  // why a car cannot be programmed now ('' = it can)
+  function programBlocked() {
+    if (!link.connected)
+      return 'The Control Unit is not connected. Connect it in App Settings › Timing Hardware › Carrera Control Unit first.';
+    const vi = link.versionInfo;
+    if (vi && !vi.words)
+      return `This Control Unit (hardware ${vi.hardware}) ignores the programming words: program the car with the keys of the Control Unit instead.`;
+    let phase = '';
+    try {
+      phase = raceCtx ? raceCtx.phase() : '';
+    } catch {
+      phase = '';
+    }
+    if (RACING.includes(phase)) return 'A race is on: cars are never programmed during a race. Finish or leave the race first.';
+    const st = link.status;
+    if (st && st.start !== 0)
+      return 'The start lights of the Control Unit are on: the track has no power. Press PACE CAR / ESC on the Control Unit, then try again.';
+    return '';
+  }
+  // write a car's speed, brake and tank (each 0-15, any left out) to the car with this address (1-6): J words 0/1/2, one after the other. The
+  // tank of cars 5/6 is left out from firmware 3.36 (the CU's bug). What the CU acknowledged is in written
+  async function program(address: number, values: Partial<Record<SF.CarreraSetting, number>>): Promise<SF.CarreraProgramResult> {
+    const out: SF.CarreraProgramResult = { ok: false, written: {}, failed: [], skipped: [], why: programBlocked() };
+    if (!Number.isInteger(address) || address < 1 || address > 6) out.why = 'Choose the address of the car: 1 to 6.';
+    if (out.why) return out;
+    const vi = link.versionInfo;
+    for (const setting of ['speed', 'brake', 'tank'] as SF.CarreraSetting[]) {
+      const v = values[setting];
+      if (v === undefined || v === null) continue;
+      if (setting === 'tank' && !P.tankWorks(address - 1, vi)) {
+        out.skipped.push(setting);
+        continue;
+      }
+      const ok = await link.send({ cmd: 'program', setting, address: address - 1, value: v }, `P${setting}:${address}`);
+      if (ok) out.written[setting] = v;
+      else out.failed.push(setting);
+    }
+    out.ok = Object.keys(out.written).length > 0 && !out.failed.length;
+    if (!out.ok && !Object.keys(out.written).length && !out.failed.length)
+      out.why = out.skipped.length
+        ? 'The tank of cars 5 and 6 cannot be programmed: a bug of Control Unit firmware 3.36 and newer.'
+        : 'Nothing to write.';
+    link.note(
+      `-- car ${address} programmed: ${
+        Object.entries(out.written)
+          .map(([k, v]) => k + ' ' + v)
+          .join(', ') || 'nothing'
+      }${out.failed.length ? '; not answered: ' + out.failed.join(', ') : ''}${out.skipped.length ? '; left out: tank (firmware bug)' : ''} --`
+    );
+    return out;
+  }
+
   // ---- the device ----
   const icon = (s: number) =>
     `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="8" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/><path d="M7 7V4M17 7V4"/></svg>`;
@@ -494,10 +563,35 @@ const CarreraUiLib = (function (root: any) {
       return true;
     },
     info: () => ({ version: link.version || '', virtual: cu.virtual }),
-    bind: (ctx: SF.DeviceRaceContext) => R.bind(link, ctx, { fuelSource: () => options().fuelSource, name: NAME })
+    bind: (ctx: SF.DeviceRaceContext) => {
+      raceCtx = ctx;
+      const b = R.bind(link, ctx, { fuelSource: () => options().fuelSource, tower: () => options().tower !== false, name: NAME });
+      const off = b.off;
+      b.off = () => {
+        if (raceCtx === ctx) raceCtx = null;
+        off();
+      };
+      return b;
+    }
   };
   if (typeof Devices !== 'undefined') Devices.register(def);
-  const self = { link, def, connect, close, useVirtual, usePort, autoConnect, renderPage, setLink }; // (not 'api': that is the window's bridge, api.setSettings)
+  const self = {
+    link,
+    def,
+    connect,
+    close,
+    useVirtual,
+    usePort,
+    autoConnect,
+    renderPage,
+    setLink,
+    program,
+    programBlocked,
+    // the virtual Control Unit, while it is the one connected (the Garage reads what it was programmed to)
+    get sim() {
+      return cu.virtual ? cu.sim : null;
+    }
+  }; // (not 'api': that is the window's bridge, api.setSettings)
   root.CarreraUi = self;
   if (typeof module !== 'undefined') module.exports = self;
   return self;

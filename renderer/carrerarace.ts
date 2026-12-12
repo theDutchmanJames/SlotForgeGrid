@@ -14,9 +14,15 @@
 // - flags: there is no PC command for the track power (open question T6). Until the hardware test decides, the doc's recommendation: the PACE CAR
 //   key (T1) under a yellow flag, a red flag, a pause or the power off, with "stop the cars" on the screen for a red flag or a pause
 // - finished: the "finished" light of the position tower (J word 7) for every car that has finished, once (coalesced per car)
+// - the position tower 30357 and the lap display (phase 7; an option of the device page, on by default): while a race runs, is paused, in review
+//   or finished, its standings go to the tower as J word 6 (car in position 1-8) and the leader's lap as words 17/18 (high, then low nibble).
+//   Only what changed is sent, one word at a time with towerGapMs between them (the CU sends one J word in about 150 ms; a full tower takes
+//   about 1.5 s): the lap first, then P1, P2… A new race clears the tower (6/0/9); START on the CU clears it itself. Hardware 8 ignores J.
+//   [?] Whether the CU's own tower updates (it counts laps itself) overwrite these between two of ours is not confirmed on hardware
 // - suspect laps, a full ring of 8, a repeat or a crossing out of order: logged and said, never silent. A lost link while racing → ctx.timingFault
 const CarreraRaceLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
+  const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
   /** what bind needs of the link (carreralink.ts; the tests give a stand-in) */
   type Link = {
     connected: boolean;
@@ -31,6 +37,10 @@ const CarreraRaceLib = (function (root: any) {
   type Options = {
     /** the fuel source of the race: the CU's fuel mode, or SlotForge's own */
     fuelSource?: () => 'cu' | 'slotforge';
+    /** the race's positions and the leader's lap go to the position tower and the lap display (default: on) */
+    tower?: () => boolean;
+    /** the least time between two tower words (ms): the CU sends one J word in about 150 ms (one rail cycle of 75 ms, twice) */
+    towerGapMs?: number;
     name?: string;
   };
   const NAME = 'Carrera Control Unit';
@@ -127,6 +137,108 @@ const CarreraRaceLib = (function (root: any) {
       return link.send({ cmd: 'press', key });
     };
 
+    // ---- the position tower and the lap display (J words 6 and 17/18) ----
+    type TowerShown = { lap: number | null; high: number | null; pos: Map<number, number> };
+    const towerGap = o.towerGapMs ?? 150;
+    const tower = {
+      want: { lap: null, high: null, pos: new Map() } as TowerShown,
+      sent: { lap: null, high: null, pos: new Map() } as TowerShown,
+      clear: false,
+      busy: false,
+      timer: null as ReturnType<typeof setTimeout> | null
+    };
+    const towerOn = () => (o.tower ? !!o.tower() : true) && !!(link.versionInfo && link.versionInfo.words);
+    // what the tower shows is not known (a reconnect, START on the CU cleared it): everything is sent again
+    const towerForget = () => {
+      tower.sent = { lap: null, high: null, pos: new Map() };
+    };
+    // the race's standings → the position of each CU address (1-8) and the leader's lap. false: the race has no standings to show
+    function towerWant(eng: any): boolean {
+      // any: the race engine (engine.ts createRace), read as it is
+      let rows: SF.RaceStanding[] | null = null;
+      try {
+        rows = eng && typeof eng.standings === 'function' ? eng.standings() : null;
+      } catch {
+        rows = null;
+      }
+      if (!Array.isArray(rows) || !rows.length) return false;
+      const pos = new Map<number, number>();
+      let p = 0,
+        lap = 0;
+      for (const r of rows) {
+        if (!r || !r.car || r.car.comparisonOnly) continue;
+        lap = Math.max(lap, Array.isArray(r.car.laps) ? r.car.laps.length : 0);
+        if (++p > 8) continue;
+        const a = addressOf(r.index);
+        if (a && !pos.has(a)) pos.set(a, p);
+      }
+      tower.want = { lap, high: null, pos };
+      return true;
+    }
+    // the next word the tower needs: the clear, the lap (high nibble, then the low one that shows it), then P1, P2…
+    function towerNext(): { cmd: SF.CarreraCommand; key: string; done: () => void } | null {
+      if (tower.clear)
+        return {
+          cmd: { cmd: 'word', word: 6, address: 0, value: 9 },
+          key: 'J6:clear',
+          done: () => {
+            tower.clear = false;
+            towerForget();
+          }
+        };
+      const w = tower.want,
+        s = tower.sent;
+      if (w.lap !== null && w.lap !== s.lap) {
+        const [hi, lo] = P.lapWords(w.lap) as Extract<SF.CarreraCommand, { cmd: 'word' }>[];
+        if (s.high !== hi.value)
+          return {
+            cmd: hi,
+            key: 'J17',
+            done: () => {
+              s.high = hi.value;
+            }
+          };
+        return {
+          cmd: lo,
+          key: 'J18',
+          done: () => {
+            s.lap = w.lap;
+          }
+        };
+      }
+      let next: [number, number] | null = null;
+      for (const [a, p] of w.pos) if (s.pos.get(a) !== p && (!next || p < next[1])) next = [a, p];
+      if (!next) return null;
+      const [a, p] = next;
+      return {
+        cmd: { cmd: 'word', word: 6, address: a - 1, value: p },
+        key: 'J6:' + a,
+        done: () => {
+          s.pos.set(a, p);
+        }
+      };
+    }
+    // one word at a time: the next goes towerGap after the last one was answered
+    function towerPump() {
+      if (stopped || tower.busy || tower.timer !== null || !link.connected || !towerOn()) return;
+      const n = towerNext();
+      if (!n) return;
+      tower.busy = true;
+      void link.send(n.cmd, n.key).then(ok => {
+        tower.busy = false;
+        if (ok) n.done();
+        if (stopped) return;
+        // (not answered: tried again a little later, never in a loop)
+        const gap = ok ? towerGap : Math.max(towerGap, 1000);
+        if (gap > 0)
+          tower.timer = setTimeout(() => {
+            tower.timer = null;
+            towerPump();
+          }, gap);
+        else towerPump();
+      });
+    }
+
     // ---- the start lights: the race hands its countdown to the CU ----
     function startLights(show: (n: number) => boolean, go: () => void) {
       if (stopped) return;
@@ -191,7 +303,13 @@ const CarreraRaceLib = (function (root: any) {
     }
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
-      if (to === 1) paceOn = false; // (START on the CU takes the pace car in)
+      if (to === 1) {
+        paceOn = false; // (START on the CU takes the pace car in)
+        if (from !== 1) {
+          towerForget(); // (and clears the tower itself)
+          tower.clear = false;
+        }
+      }
       if (to === 1 && from !== 1) log('start-ready', -1, { from }); // (all red: the start is ready, audiocalls.ts custart)
       if (lightsRun) {
         // called off on the CU (ESC at all red): the race's countdown is called off too
@@ -309,6 +427,7 @@ const CarreraRaceLib = (function (root: any) {
         wasConnected = true;
         runSeq++;
         paceOn = false; // (unknown after a gap: SlotForge asks again on the next sync)
+        towerForget(); // (the tower too: it is sent again)
         const g = link.gap;
         if (g) {
           log('reconnected', -1, { from: g.from, to: g.to });
@@ -327,6 +446,10 @@ const CarreraRaceLib = (function (root: any) {
         lastEngine = eng;
         finishedSent.clear();
         runSeq++;
+        // a new race (or heat): the last one's positions come off the tower
+        const s = tower.sent;
+        if (s.lap !== null || s.high !== null || s.pos.size) tower.clear = true;
+        tower.want = { lap: null, high: null, pos: new Map() };
       }
       if (phase !== lastPhase) {
         if (lastPhase === 'running' || phase === 'running') runSeq++;
@@ -356,6 +479,11 @@ const CarreraRaceLib = (function (root: any) {
           finishedSent.add(i);
           void link.send({ cmd: 'word', word: 7, address: a - 1, value: 1 }, 'J7:' + a);
         });
+      // the position tower and the lap display
+      if (towerOn()) {
+        if (['running', 'paused', 'review', 'finished'].includes(phase)) towerWant(eng);
+        towerPump();
+      }
     }
     function power(on: boolean) {
       powerOff = !on;
@@ -367,6 +495,8 @@ const CarreraRaceLib = (function (root: any) {
       offEvent();
       offStatus();
       lightsRun = null;
+      if (tower.timer !== null) clearTimeout(tower.timer);
+      tower.timer = null;
       if (paceOn && link.connected && link.status && link.status.start === 0) void press(1); // (the pace car goes in when the race is left)
       paceOn = false;
     }
