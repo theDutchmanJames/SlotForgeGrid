@@ -344,7 +344,7 @@ ok('the avatar fills its widget (square frame, no rounding)', (() => { eng.cars[
   const SP = (type: string, lane: number, opt?: TimingWidgetOpt, over: TimingScreenPart = {}) => T.content({ type, lane, opt }, mkS(16000, { track, ...over }));
   const lastKmh = Sp.kmh(13, 5100), bestKmh = Sp.kmh(13, 5000), avgKmh = Sp.kmh(13, (5000 + 5200 + 5100) / 3);
   ok('speed (default): scaled, km/h, last lap', SP('speed', 0).html === `${(lastKmh * 32).toFixed(0)} km/h`);
-  { const lt = { length: 13, lanes: 2, scale: '1:32' }, R = { mode: 'real' }, k = (x: TimingContent) => parseFloat(x.html);
+  { const lt = { length: 13, lanes: 2, scale: '1:32', laneModifier: 'bends' }, R = { mode: 'real' }, k = (x: TimingContent) => parseFloat(x.html);
     const f0 = k(SP('speed', 0, R)), f1 = k(SP('speed', 1, R)), l0 = k(SP('speed', 0, R, { track: lt })), l1 = k(SP('speed', 1, R, { track: lt })), a = k(SP('speed', 0, R, { track: { ...lt, outsideLane: 'first' } }));
     ok('speed uses the length of the car\'s own lane: the outside (last) lane keeps the entered length, the inner lane is shorter', l1 === f1 && l0 < f0 && a === f0);
     ok('...and a larger lane spacing lowers the inner lane further', k(SP('speed', 0, R, { track: { ...lt, laneSpacing: 200 } })) < l0); }
