@@ -8,7 +8,8 @@
 //   and the page reconnects. The event tracker is kept over a reconnect (a crossing the CU still had is not counted twice)
 // - frames in both directions go into a capture log (Hardware.line), saved with Hardware.capture. The polls and the status replies that did not
 //   change are left out of the log (a hundred a second), and counted
-// Works with any Web Serial port, and with CarreraSim's asPort(), so it is tested in Node. (Bluetooth / AppConnect is phase 7.)
+// Works with any Web Serial port, and with CarreraSim's asPort(), so it is tested in Node. (Phase 7) AppConnect over Bluetooth is a port too
+// (carrerable.ts, transport 'ble'): the Bluetooth framing, a longer reply time and a 3.5 s watchdog (AppConnect can freeze with the link up).
 const CarreraLinkLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
@@ -28,6 +29,9 @@ const CarreraLinkLib = (function (root: any) {
       replyMs?: number;
       /** no valid frame for this long: the link is lost (ms; 2 s on serial, plan principle 8) */
       watchdogMs?: number;
+      /** the same two on Bluetooth (AppConnect 30369): a slower link, and it can freeze while connected (ms) */
+      bleReplyMs?: number;
+      bleWatchdogMs?: number;
       /** how long the version answer may take at connect (ms) */
       versionMs?: number;
       /** the pause after a status reply before the next poll (ms): the ring is empty then */
@@ -42,6 +46,8 @@ const CarreraLinkLib = (function (root: any) {
     const opt = {
       replyMs: o.replyMs ?? 300,
       watchdogMs: o.watchdogMs ?? 2000,
+      bleReplyMs: o.bleReplyMs ?? 500,
+      bleWatchdogMs: o.bleWatchdogMs ?? 3500,
       versionMs: o.versionMs ?? 1500,
       idleMs: o.idleMs ?? 10,
       commandWaitMs: o.commandWaitMs ?? 250,
@@ -49,8 +55,10 @@ const CarreraLinkLib = (function (root: any) {
     };
     const events = new Set<(e: SF.CarreraEvent) => void>(),
       statuses = new Set<() => void>();
-    const framer = P.createFramer('serial'),
-      tracker = new P.EventTracker();
+    const tracker = new P.EventTracker();
+    let transport: SF.CarreraTransport = 'serial',
+      framer = P.createFramer(transport);
+    const ble = () => transport === 'ble';
     let port: any = null, // any: a Web Serial port (no DOM types yet) or CarreraSim's stand-in
       reader: any = null, // any: the port's stream reader
       loop: Promise<void> | null = null,
@@ -115,6 +123,10 @@ const CarreraLinkLib = (function (root: any) {
       get port() {
         return port;
       },
+      /** 'serial' (the PC-Unit) or 'ble' (AppConnect), from the port last opened */
+      get transport() {
+        return transport;
+      },
       get queued() {
         return queue.length;
       },
@@ -142,7 +154,7 @@ const CarreraLinkLib = (function (root: any) {
     // ---- writing ----
     async function write(cmd: SF.CarreraCommand) {
       const p = port,
-        bytes = P.frame(cmd, 'serial');
+        bytes = P.frame(cmd, transport);
       if (cmd.cmd !== 'poll') logBytes('->', bytes);
       const w = p.writable.getWriter();
       try {
@@ -272,13 +284,20 @@ const CarreraLinkLib = (function (root: any) {
         }
         if (p.readable === stream) break;
       }
-      if (g === gen && (link.connected || link.opening)) lose('The data from the port stopped (the cable came out?)');
+      if (g === gen && (link.connected || link.opening))
+        lose(
+          ble()
+            ? 'The Bluetooth connection to AppConnect dropped (out of range, or switched off?)'
+            : 'The data from the port stopped (the cable came out?)'
+        );
     }
     // every 50 ms: a request without an answer is given up; silence is a lost link
     function check() {
       if (!link.connected) return;
-      const t = now();
-      if (inFlight && t - inFlight.at > opt.replyMs) {
+      const t = now(),
+        replyMs = ble() ? opt.bleReplyMs : opt.replyMs,
+        watchdogMs = ble() ? opt.bleWatchdogMs : opt.watchdogMs;
+      if (inFlight && t - inFlight.at > replyMs) {
         link.counts.timeouts++;
         const was = inFlight;
         inFlight = null;
@@ -288,9 +307,12 @@ const CarreraLinkLib = (function (root: any) {
         framer.reset(); // (half a frame that will never end)
         schedule(0);
       }
-      if (t - lastFrameAt > opt.watchdogMs)
+      if (t - lastFrameAt > watchdogMs)
         lose(
-          `No answer from the Control Unit for ${(opt.watchdogMs / 1000).toFixed(1)} s. Is it asleep (press a button on it), switched off or unplugged?`
+          `No answer from the Control Unit for ${(watchdogMs / 1000).toFixed(1)} s. ` +
+            (ble()
+              ? 'AppConnect may have frozen (unplug it for a moment), or the Control Unit is asleep (press a button on it) or switched off.'
+              : 'Is it asleep (press a button on it), switched off or unplugged?')
         );
     }
 
@@ -354,14 +376,19 @@ const CarreraLinkLib = (function (root: any) {
       link.error = '';
       notify();
       const g = ++gen;
+      transport = p.transport === 'ble' ? 'ble' : 'serial';
+      framer = P.createFramer(transport);
       try {
-        await p.open({ ...P.SERIAL });
+        await p.open({ ...P.SERIAL }); // (a Bluetooth port has no baud rate: it ignores them)
       } catch (x) {
         link.opening = false;
-        link.error =
-          'Could not open the port: ' +
-          errText(x) +
-          ' (is another program using it? Close PC Lap Counter, SmartRace and other timing programs first.)';
+        link.error = ble()
+          ? 'Could not connect to AppConnect over Bluetooth: ' +
+            errText(x) +
+            ' (AppConnect takes one connection at a time: close the Carrera app on phones and tablets first.)'
+          : 'Could not open the port: ' +
+            errText(x) +
+            ' (is another program using it? Close PC Lap Counter, SmartRace and other timing programs first.)';
         notify();
         return false;
       }
@@ -371,8 +398,9 @@ const CarreraLinkLib = (function (root: any) {
       link.name = how.name || H.describe('serial', link.info as SF.HwPortInfo);
       if (!link.lines.length) link.t0 = now();
       push(
-        `${secs()}  NOTE  -- connected to Carrera Control Unit / ${link.name} at 19200 baud, 8 data bits, parity none, 1 stop bit; polls (?) and unchanged status replies are not written --`
+        `${secs()}  NOTE  -- connected to Carrera Control Unit / ${link.name} ${ble() ? 'over Bluetooth LE (AppConnect: one write per command, one notification per reply)' : 'at 19200 baud, 8 data bits, parity none, 1 stop bit'}; polls (?) and unchanged status replies are not written --`
       );
+      if (Array.isArray(p.notes)) p.notes.forEach((t: string) => note(t)); // (what a Bluetooth port noticed while connecting)
       framer.reset();
       inFlight = null;
       lastWasStatus = false;
@@ -400,7 +428,9 @@ const CarreraLinkLib = (function (root: any) {
         link.opening = false;
         if (g === gen) {
           gen++;
-          link.error = 'The port opened, but no Carrera Control Unit answered. Is it switched on, and is the PC-Unit in its socket?';
+          link.error = ble()
+            ? 'AppConnect connected, but no Carrera Control Unit answered. Is the Control Unit switched on, and AppConnect in its socket?'
+            : 'The port opened, but no Carrera Control Unit answered. Is it switched on, and is the PC-Unit in its socket?';
           note('-- ' + link.error + ' --');
           await release(p);
         }

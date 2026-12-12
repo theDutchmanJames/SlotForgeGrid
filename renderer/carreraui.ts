@@ -2,11 +2,13 @@
 // then the timing choice 'carrera', its card and page in App Settings › Timing Hardware, a USB kind Home recognises, the status chip and the race's
 // device (bind: carrerarace.ts). The link itself is carreralink.ts; this file holds the one link of the app, its port, reconnecting by itself
 // after a lost link, and the page: Connection, Cars, Race (the fuel source) and Monitor (the capture log).
-// Settings kept: cuDevice (the USB adapter, { vid, pid }) and cuOptions ({ fuelSource }).
+// Settings kept: cuDevice (the USB adapter, { vid, pid }) and cuOptions ({ fuelSource, link }). (Phase 7) link: the PC-Unit cable or AppConnect
+// over Bluetooth (carrerable.ts): a Bluetooth port goes through the same link; it is never connected by itself (Bluetooth asks the person).
 const CarreraUiLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const L: typeof CarreraLinkLib = typeof module !== 'undefined' ? require!('./carreralink.js') : root.CarreraLink;
   const R: typeof CarreraRaceLib = typeof module !== 'undefined' ? require!('./carrerarace.js') : root.CarreraRace;
+  const B: typeof CarreraBleLib = typeof module !== 'undefined' ? require!('./carrerable.js') : root.CarreraBle;
   const ID = 'carrera',
     NAME = 'Carrera Control Unit',
     SHOWN = 500;
@@ -79,7 +81,7 @@ const CarreraUiLib = (function (root: any) {
   async function remembered() {
     const d = settings().cuDevice,
       serial = typeof navigator !== 'undefined' && navigator.serial;
-    if (!d || !serial) return null;
+    if (!d || !serial || B.linkChoice(settings()) === 'ble') return null;
     try {
       return (
         (await serial.getPorts()).find((p: any) => {
@@ -104,7 +106,11 @@ const CarreraUiLib = (function (root: any) {
     if (cu.port) return openPort(cu.port, cu.portName, cu.virtual);
     const p = await remembered();
     if (p) return openPort(p, '', false);
-    say('Choose the port of the PC-Unit first (Find the port).');
+    say(
+      B.linkChoice(settings()) === 'ble'
+        ? 'Find AppConnect first (Find AppConnect).'
+        : 'Choose the port of the PC-Unit first (Find the port).'
+    );
     return false;
   }
   async function close() {
@@ -114,6 +120,7 @@ const CarreraUiLib = (function (root: any) {
     redraw();
   }
   async function find() {
+    if (B.linkChoice(settings()) === 'ble') return findBle();
     if (link.connected || cu.busy || typeof PortPicker === 'undefined') return;
     try {
       const got = await PortPicker.request();
@@ -126,6 +133,32 @@ const CarreraUiLib = (function (root: any) {
       say('Could not find a port: ' + (x as Error).message);
     }
   }
+  // (phase 7) AppConnect over Bluetooth: the person picks it (the main process offers only Control_Unit), and it is opened as a port
+  async function findBle() {
+    if (link.connected || cu.busy) return;
+    try {
+      const got = await B.request();
+      if (!got)
+        return say(
+          'No AppConnect found. Is it in the Control Unit, the Control Unit switched on, and the Carrera app closed on phones and tablets?'
+        );
+      cu.port = got.port;
+      cu.portName = got.name;
+      cu.virtual = false;
+      await openPort(got.port, got.name, false);
+    } catch (x) {
+      say('Could not use Bluetooth: ' + (x as Error).message);
+    }
+  }
+  // the connection choice of the page, remembered in the Carrera options; a port of the other kind is let go of when not connected
+  async function setLink(choice: SF.CarreraLinkChoice) {
+    await save(B.withLinkChoice(settings(), choice));
+    if (!link.connected && !cu.virtual && cu.port && B.isBle(cu.port) !== (choice === 'ble')) {
+      cu.port = null;
+      cu.portName = '';
+    }
+    redraw();
+  }
   // a lost link: the same port again every 2 seconds (or the remembered adapter, plugged in again), until it is back or the person disconnects
   function stopRetry() {
     if (cu.retry) clearInterval(cu.retry);
@@ -133,7 +166,7 @@ const CarreraUiLib = (function (root: any) {
   }
   async function retryNow() {
     if (!cu.retry || link.connected || link.opening || cu.busy) return;
-    const p = cu.virtual ? cu.port : (await remembered()) || cu.port;
+    const p = cu.virtual || B.isBle(cu.port) ? cu.port : (await remembered()) || cu.port;
     if (!cu.retry || !p) return;
     if (await openPort(p, cu.portName, cu.virtual)) {
       stopRetry();
@@ -283,11 +316,18 @@ const CarreraUiLib = (function (root: any) {
       opt = options(),
       st = link.status;
     const dis = (b: boolean) => (b ? ' disabled' : '');
-    const connection = `<div id="cu-page" class="row"><button class="btn primary" id="cu-find"${dis(!can || on || busy)}>Find the port (PC-Unit)</button>
+    // (phase 7) the cable or Bluetooth
+    const viaBle = B.linkChoice(settings()) === 'ble',
+      canFind = viaBle ? B.available() : can,
+      radio = (v: SF.CarreraLinkChoice, label: string) =>
+        `<label><input type="radio" name="cu-link" value="${v}"${(v === 'ble') === viaBle ? ' checked' : ''}${dis(on || busy)}> ${label}</label>`;
+    const choice = `<fieldset class="field" id="cu-link"><legend>How the computer connects</legend>${radio('cable', '<b>Cable (PC-Unit 30349)</b>: recommended')} ${radio('ble', 'Bluetooth (AppConnect 30369)')}
+      <span class="muted hint">The cable is the most reliable: the fastest polls, so the Control Unit's memory of 8 crossings never fills, and no drop-outs. Bluetooth works without the cable but is slower, takes one connection at a time (close the Carrera app on phones and tablets first) and can freeze: SlotForge notices a silent link after 3.5 s and reconnects. AppConnect and the PC-Unit use the same socket, so only one of them at a time.</span></fieldset>`;
+    const connection = `${choice}<div id="cu-page" class="row"><button class="btn primary" id="cu-find"${dis(!canFind || on || busy)}>${viaBle ? 'Find AppConnect (Bluetooth)' : 'Find the port (PC-Unit)'}</button>
       <button class="btn" id="cu-virtual"${dis(on || busy)} title="Six imaginary cars on a virtual Control Unit: for trying SlotForge without the track">Use the virtual Control Unit</button>
       <button class="btn primary" id="cu-conn"${dis(busy || (!on && !cu.port && !settings().cuDevice))}>${busy ? 'Please wait…' : on ? 'Disconnect' : 'Connect'}</button>
       <span class="led${on ? ' on' : ''}" role="img" aria-label="Connection: ${on ? 'connected' : 'not connected'}"></span>
-      <span class="muted">${on ? esc(link.name) + ' is connected' : cu.port ? esc(cu.portName || 'The chosen port') + ' is not connected' : can ? 'No port chosen.' : 'COM ports can only be used in the desktop app.'}</span>
+      <span class="muted">${on ? esc(link.name) + ' is connected' : cu.port ? esc(cu.portName || 'The chosen port') + ' is not connected' : canFind ? (viaBle ? 'No AppConnect chosen.' : 'No port chosen.') : viaBle ? 'Bluetooth can only be used in the desktop app, with Bluetooth 4.0 (LE) on this computer.' : 'COM ports can only be used in the desktop app.'}</span>
       <span id="cu-msg" class="muted" role="status">${esc(cu.message)}</span></div>
       ${
         vi
@@ -318,7 +358,11 @@ const CarreraUiLib = (function (root: any) {
       title: NAME,
       icon: '⚑',
       eyebrow: 'Timing interface',
-      pills: ['Carrera Digital 124/132', 'PC-Unit 30349 · USB', vi ? 'Firmware ' + vi.version : 'Firmware not read yet'],
+      pills: [
+        'Carrera Digital 124/132',
+        viaBle ? 'AppConnect 30369 · Bluetooth' : 'PC-Unit 30349 · USB',
+        vi ? 'Firmware ' + vi.version : 'Firmware not read yet'
+      ],
       connected: on,
       status: on ? (cu.virtual ? 'Virtual Control Unit' : 'Connected') : link.lost ? 'Link lost · reconnecting' : 'Not connected',
       railTitle: 'Connect and race',
@@ -331,7 +375,7 @@ const CarreraUiLib = (function (root: any) {
           id: 'connection',
           title: 'Connection',
           icon: '⌁',
-          note: on ? 'Firmware ' + (vi ? vi.version : '?') : 'Choose the port of the PC-Unit',
+          note: on ? 'Firmware ' + (vi ? vi.version : '?') : viaBle ? 'Find AppConnect (Bluetooth)' : 'Choose the port of the PC-Unit',
           ready: on,
           open: true,
           body: connection
@@ -366,6 +410,9 @@ const CarreraUiLib = (function (root: any) {
     b('cu-find', find);
     b('cu-virtual', useVirtual);
     b('cu-conn', () => (link.connected || link.lost ? close() : connect()));
+    box.querySelectorAll<HTMLInputElement>('input[name="cu-link"]').forEach(r => {
+      r.onchange = () => void setLink(r.value === 'ble' ? 'ble' : 'cable');
+    });
     const fuel = $('cu-fuel') as HTMLSelectElement | null;
     if (fuel)
       fuel.onchange = async () => {
@@ -450,7 +497,7 @@ const CarreraUiLib = (function (root: any) {
     bind: (ctx: SF.DeviceRaceContext) => R.bind(link, ctx, { fuelSource: () => options().fuelSource, name: NAME })
   };
   if (typeof Devices !== 'undefined') Devices.register(def);
-  const self = { link, def, connect, close, useVirtual, usePort, autoConnect, renderPage }; // (not 'api': that is the window's bridge, api.setSettings)
+  const self = { link, def, connect, close, useVirtual, usePort, autoConnect, renderPage, setLink }; // (not 'api': that is the window's bridge, api.setSettings)
   root.CarreraUi = self;
   if (typeof module !== 'undefined') module.exports = self;
   return self;

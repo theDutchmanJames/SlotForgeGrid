@@ -1361,6 +1361,7 @@ const Help = (() => {
           <li>Every crossing has the time of the Control Unit's own clock. If the app could not ask for a while, laps may have been lost in the Control Unit's memory: the race screen says so.</li>
           <li><b>Fuel:</b> choose in the race setup whether the Control Unit's fuel or SlotForge's own fuel counts. The app warns before the start when the Control Unit's fuel mode does not match.</li>
           <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
+          <li><b>Bluetooth:</b> choose <b>Bluetooth (AppConnect)</b> on the page (the cable is recommended), close the Carrera app on phones, press <b>Find AppConnect</b>. A link silent for 3.5 s is lost and reconnects.</li>
         </ul>`
         },
         {
