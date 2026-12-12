@@ -709,6 +709,10 @@ function openForm(e: string, item?: any, preset?: any) {
           `<span class="rs-chip" style="--c:${c || '#8a93a0'}"><i aria-hidden="true"></i>${esc(text)}</span>`;
       return `<div class="rs-chips">${[
         chip(d.ready.ok ? 'Ready to race' : d.ready.text, d.ready.ok ? '#3ecf8e' : '#f2b705'),
+        // (SlotForge Digital) on a Carrera track the lights are the Control Unit's: a chip with its lights, then what yellow does
+        r.start && r.start.rail && /^Lights: the Control Unit/.test(r.start.rail)
+          ? `<span class="rs-chip rs-chip-cu">${DeviceWords.GANTRY_SM}Lights: the Control Unit</span>`
+          : '',
         r.start && r.start.rail ? chip(r.start.rail.split(' · ').pop(), '#f5c518') : '',
         ...String((r.rules && r.rules.rail) || '')
           .split(' · ')

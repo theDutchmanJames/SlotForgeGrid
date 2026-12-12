@@ -6484,8 +6484,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 118
-    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note)
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 119
+    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6755,12 +6755,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const f = E('dlg').innerHTML,
       ps = parts(f);
     say(
-      'the Race Setup form has its settings in 14 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
+      'the Race Setup form has its settings in 15 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
-        sch.groups.length === 14 &&
+        sch.groups.length === 15 &&
         sch.rail.map(r => r.id).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
         sch.rail.flatMap(r => r.groups).join() ===
-          'session,length,rounds,heats,scoring,lights,start,call,cuflags,endurance,rules,screens,service,trackmate'
+          'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,rules,screens,service,trackmate'
     );
     say(
       'Start and flags owns the lights, the start and Track Calls, Pits and service the pit sensing; systems and service retain separate sections',
@@ -6779,7 +6779,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 118 && // (Carrera track power: + 2; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
+        sch.fields.length === 119 && // (Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -11941,7 +11941,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'Driver swaps follows Start and flags (2.4.0: its groups Start lights, The first lap and a red flag, Track Call) and retains its 26 settings',
       run<string>('state.schema.racesetups.groups.map(g => g.id).join()').startsWith(
-        'session,length,rounds,heats,scoring,lights,start,call,cuflags,endurance,service'
+        'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,service'
       ) &&
         run("state.schema.racesetups.groups.find(g => g.id === 'endurance').title") === 'Driver swaps' &&
         swapKeys.length === 26

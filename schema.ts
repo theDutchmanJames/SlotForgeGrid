@@ -603,6 +603,8 @@ module.exports = {
       { id: 'heats', title: 'Heats', note: 'Who races, how the heats are planned and when they start', open: true },
       { id: 'scoring', title: 'Points and finals', note: 'How the heats are added up, and the finals after them', open: true },
       { id: 'lights', title: 'Start lights', note: 'All five on, then out after a random wait between these two times', open: true },
+      // (SlotForge Digital, docs/previews/carrera-start-lights.html A) the Carrera Control Unit runs its own lights
+      { id: 'culights', title: 'Start lights', note: 'Who runs the lights, and how a start goes', open: true },
       {
         id: 'start',
         title: 'The first lap and a red flag',
@@ -669,7 +671,7 @@ module.exports = {
         ask: 'How does the race start, and what do a red flag and Track Call do?',
         icon: 'board',
         open: true,
-        groups: ['lights', 'start', 'call', 'cuflags']
+        groups: ['lights', 'culights', 'start', 'call', 'cuflags']
       },
       { id: 'endurance', title: 'Driver swaps', ask: 'When do the drivers of a team swap?', icon: 'rotation', groups: ['endurance'] },
       {
@@ -1550,7 +1552,7 @@ module.exports = {
         label: 'Out after at least (seconds)',
         type: 'number',
         default: 1,
-        showIf: RACING,
+        showIf: ON_DEVICE(NOT_CU, RACING), // (kept in the setup on a Carrera track, for a race on another device)
         hint: 'After the start the lights follow the flags: green, yellow, red.'
       },
       {
@@ -1559,8 +1561,17 @@ module.exports = {
         label: 'Out after at most (seconds)',
         type: 'number',
         default: 5,
-        showIf: RACING,
+        showIf: ON_DEVICE(NOT_CU, RACING),
         hint: 'A new random wait between the two, every start.'
+      },
+      {
+        key: 'cuLightsNote',
+        group: 'culights',
+        label: 'The Control Unit runs its own lights',
+        type: 'devicenote',
+        deviceNote: 'culights',
+        transient: true,
+        showIf: ON_DEVICE(CU, RACING)
       },
       {
         key: 'redFlagSeconds',

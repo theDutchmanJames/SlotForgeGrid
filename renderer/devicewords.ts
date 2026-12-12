@@ -78,6 +78,10 @@ const DeviceWordsLib = (function (root: any) {
     return '';
   }
 
+  // the start lights of the Control Unit: three of five on (a picture)
+  const GANTRY = '<span class="gantry" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i><i></i><i></i></span>';
+  const GANTRY_SM = '<span class="gantry sm" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i></span>';
+
   // ---- the race setup form: the notes of a device (fields of type 'devicenote', drawn by database.ts) ----
   /** k: which note; o.get: the form's values; o.settings: App Settings (the oXigen pace speed); o.firmware: the Control Unit's firmware when
    * known (connected); keys: it can press START from the PC (3.31 or later) */
@@ -93,12 +97,27 @@ const DeviceWordsLib = (function (root: any) {
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
     if (k === 'cuflags')
       return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(CU.red)}</span></li></ul></div>`;
+    if (k === 'culights') {
+      // (docs/previews/carrera-start-lights.html A) the Control Unit's lights: START from the PC needs firmware 3.31 or later
+      const fw = o.firmware || null,
+        start =
+          fw && !fw.keys
+            ? `Press START on the Control Unit twice: this firmware (${esc(fw.version)}) cannot be started from the PC.`
+            : 'Start race presses START on the Control Unit twice: all red, then the count.' +
+              (fw ? '' : ' (Firmware 3.31 or later; with older firmware, press START on the Control Unit.)');
+      const num = (v: unknown, d: number) =>
+          v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Math.max(0, Number(v)),
+        lo = num(o.get('lightsMin'), 1),
+        hi = num(o.get('lightsMax'), 5),
+        span = lo === hi ? `${lo}` : `${Math.min(lo, hi)}–${Math.max(lo, hi)}`;
+      return `<div class="cu-lights">${GANTRY}<b>The Control Unit runs its own lights.</b><ul class="facts"><li><span>Start</span><span>${start}</span></li><li><span>The lights</span><span>Five lights about a second apart, then out. The Control Unit sets the timing; SlotForge starts the race at its GO.</span></li><li><span>A jump start</span><span>The Control Unit says it, not which car. Start again (START twice).</span></li></ul></div><p class="dv-keep">The times set for SlotForge's own lights (${esc(span)} s) are kept for a race on another device.</p>`;
+    }
     if (k === 'cured')
       return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
     return '';
   }
 
-  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, esc };
+  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
   root.DeviceWords = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

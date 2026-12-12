@@ -480,7 +480,8 @@ const SetupWordsLib = (function (root: any) {
       track: ctx.track || null
     };
     const shown = typeof ctx.shown === 'function' ? ctx.shown : () => true,
-      defs = ctx.defaults || {};
+      defs = ctx.defaults || {},
+      cuDev = ctx.device === 'carrera'; // (SlotForge Digital: on a Carrera track the Control Unit runs the start lights and yellow is the pace car)
     // changed from the standard: shown, typed, and not the standard value (an empty field uses the standard, so it is not a change)
     const changed = (keys: string[]) =>
       keys.filter((k: string) => shown(k) && text(s[k]).trim() !== '' && text(s[k]).trim() !== text(defs[k]).trim());
@@ -604,9 +605,9 @@ const SetupWordsLib = (function (root: any) {
           cleanParts([
             limit || (by === 'laps' ? 'Set the laps' : by === 'time' ? 'Set the time' : 'Set the distance'),
             win,
-            span ? `lights ${span} s` : ''
+            span && !cuDev ? `lights ${span} s` : ''
           ]),
-          cleanParts([limit || 'no limit set yet', win, span ? `lights out after ${span} seconds` : '']),
+          cleanParts([limit || 'no limit set yet', win, span && !cuDev ? `lights out after ${span} seconds` : '']),
           limit ? 'ok' : 'todo'
         );
       } else if (heated) {
@@ -747,10 +748,9 @@ const SetupWordsLib = (function (root: any) {
           >
         )[s.trackCallAction || 'yellowred'] || 'yellow, then red';
       // (SlotForge Digital) a Carrera track: no call button reaches the PC; yellow is the pace car, START on the Control Unit as the setup says
-      const cuDev = ctx.device === 'carrera',
-        startKey =
-          ({ say: 'only said', pause: 'pauses the race', red: 'red flag' } as Record<string, string>)[s.cuStartKey || 'pause'] ||
-          'pauses the race';
+      const startKey =
+        ({ say: 'only said', pause: 'pauses the race', red: 'red flag' } as Record<string, string>)[s.cuStartKey || 'pause'] ||
+        'pauses the race';
       const did = changed([
         'lightsMin',
         'lightsMax',
@@ -767,12 +767,15 @@ const SetupWordsLib = (function (root: any) {
         t === 'tokens'
           ? make([], [], 'plain')
           : make(
-              cleanParts([span ? `Lights ${span} s` : '', cuDev ? 'Yellow: pace car' : `Track Call ${call}`]),
               cleanParts([
-                span ? `lights out after ${span} seconds` : '',
+                cuDev ? 'Lights: the Control Unit' : span ? `Lights ${span} s` : '',
+                cuDev ? 'Yellow: pace car' : `Track Call ${call}`
+              ]),
+              cleanParts([
+                cuDev ? 'the Control Unit runs the start lights' : span ? `lights out after ${span} seconds` : '',
                 cuDev ? `yellow sends the pace car out; START on the Control Unit ${startKey}` : `Track Call: ${call}`
               ]),
-              did.length ? 'ok' : 'plain'
+              did.length ? 'ok' : cuDev ? 'dev' : 'plain'
             );
     }
     return out;
