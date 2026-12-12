@@ -6495,7 +6495,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 102
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 107
     ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6791,7 +6791,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 102 &&
+        sch.fields.length === 107 &&
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -12118,7 +12118,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       'a Time Token Session asks for a name, track, layouts, audio set and the Trackmate settings, and nothing about lights, laps, fuel or penalties',
-      tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,startPower,trackCallSummary'
+      tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,carControl,startPower,trackCallSummary'
     );
     say(
       '...a race still asks for all of them',

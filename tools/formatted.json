@@ -396,6 +396,8 @@
     "renderer/oxigenui.ts",
     "types/renderer/oxigen-settings.d.ts",
     "tests/oxigenlink.test.ts",
-    "tests/oxigenrace.test.ts"
+    "tests/oxigenrace.test.ts",
+    "tests/carcontrol.test.ts",
+    "renderer/carcontrol.ts"
   ]
 }

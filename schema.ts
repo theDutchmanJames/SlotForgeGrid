@@ -570,7 +570,7 @@ module.exports = {
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
       { id: 'screens', title: 'Screen and sound', note: 'Timing Page layouts and the Audio Set' },
-      { id: 'trackmate', title: 'Timing hardware', note: 'Track power at the start; Track Call is set in Start and flags' }
+      { id: 'trackmate', title: 'Car control', note: 'How the race systems slow the cars (oXigen), and the track power at the start' }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
     // timing hardware and the SlotForge box). ask: what the section answers, shown while it is open; icon: the picture on its row; open: open when the form opens;
@@ -627,8 +627,8 @@ module.exports = {
       },
       {
         id: 'advanced',
-        title: 'Timing hardware',
-        ask: 'Track power at the start.',
+        title: 'Car control',
+        ask: 'Do damage, failures, an empty tank and Balance of Power slow the cars themselves?',
         icon: 'sliders',
         optional: true,
         groups: ['trackmate']
@@ -1839,6 +1839,74 @@ module.exports = {
         blank: 'Same as main screen'
       },
       { key: 'audioSet', group: 'screens', label: 'Audio Set (announcements)', type: 'ref', ref: 'audiosets', blank: 'No audio' },
+      // (SlotForge Digital, plan §3 "Effective limit per car") the race systems act on the cars: each car gets the lowest speed its sources allow,
+      // sent to the oXigen dongle as that car's top speed (renderer/carcontrol.ts). Carrera has no live speed per car.
+      {
+        key: 'carControl',
+        group: 'trackmate',
+        label: 'The race systems slow the cars (oXigen)',
+        ask: 'Damage, failures, an empty tank and Balance of Power change the top speed of the car itself',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        hint: 'Off: they change the lap times and the fuel only, as in an analogue race. Each car gets the lowest speed of its sources; the Race Director sees why.'
+      },
+      {
+        key: 'ccEmpty',
+        group: 'trackmate',
+        label: 'Top speed with an empty tank (%)',
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 30,
+        showIf: [{ carControl: ['on'] }],
+        hint: 'Until the car has refuelled in the pit lane.'
+      },
+      {
+        key: 'ccDamage',
+        group: 'trackmate',
+        label: 'Top speed lost per damage level (%)',
+        type: 'number',
+        min: 0,
+        max: 50,
+        step: 1,
+        default: 15,
+        showIf: [{ carControl: ['on'] }],
+        hint: 'Level 1 loses this much, level 2 twice as much, and so on (never below 20 %). A repair gives the speed back.'
+      },
+      {
+        key: 'ccFailure',
+        group: 'trackmate',
+        label: 'Top speed with a failure (%)',
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 60,
+        showIf: [{ carControl: ['on'] }],
+        hint: 'Until the failure is repaired or cleared. A failure that retires the car stops it.'
+      },
+      {
+        key: 'ccBop',
+        group: 'trackmate',
+        label: 'Balance of Power, weather and tyres slow the car',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: [{ carControl: ['on'] }],
+        hint: 'A car hindered by 8 % drives at 92 % of its top speed. Helped cars stay at full speed.'
+      },
       {
         key: 'startPower',
         group: 'trackmate',

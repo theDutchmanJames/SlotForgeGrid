@@ -330,6 +330,16 @@ declare namespace SF {
     layout2?: string;
     /** Audio Set (announcements) */
     audioSet?: string;
+    /** The race systems slow the cars (oXigen) */
+    carControl?: "off" | "on";
+    /** Top speed with an empty tank (%) */
+    ccEmpty?: Num;
+    /** Top speed lost per damage level (%) */
+    ccDamage?: Num;
+    /** Top speed with a failure (%) */
+    ccFailure?: Num;
+    /** Balance of Power, weather and tyres slow the car */
+    ccBop?: "off" | "on";
     /** Track power when a race starts (Trackmate relay) */
     startPower?: "on" | "off";
     /** Track Call Button */

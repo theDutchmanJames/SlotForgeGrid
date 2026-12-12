@@ -356,7 +356,7 @@ const Help = (() => {
           <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and lanes.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
           <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit sensor and the Service Stop.</li>
-          <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Timing hardware</b> holds the track power and the Arduino Nano.</li>
+          <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and holds the track power at the start.</li>
           <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Rotation Setups and Championships; then More. A dot marks a system in use.</li>
         </ul>`
         },
@@ -368,7 +368,7 @@ const Help = (() => {
         <ul>
           <li>Every setup has <b>This race in one line</b>, a sentence with chips that changes with the settings. A section in the rail says <b>Set</b> when it is filled in or changed, and <b>Missing</b> when something essential is missing.</li>
           <li><b>Table</b> and <b>Comparison rows</b> change the overview. Cards show how the session ends, who wins and square icons for linked Race Systems. Highlighted means on; dimmed means off. Hover for the system name and state. Switching updates the saved setup, not an active race. <b>Start from a kind</b> opens Practice, Qualifying, Race or Time Tokens already chosen.</li>
-          <li>The left rail opens each section: The race, Rounds (a Qualy Shootout), Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service and Timing hardware. The note beside each row is a quick summary; click it to jump there.</li>
+          <li>The left rail opens each section: The race, Rounds (a Qualy Shootout), Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service and Car control. The note beside each row is a quick summary; click it to jump there.</li>
           <li>Buttons and cards choose a small set of options; switches turn one rule on or off. <b>Used by</b>, below the rail, lists championships that use the setup. Older setups stay compatible.</li>
         </ul>`
         },

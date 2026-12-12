@@ -29,6 +29,8 @@ declare namespace SF {
     onStatus(cb: (connected: boolean) => void): () => void;
     /** the race state to send: merged into the current one; a frame goes out only when it differs from the last one */
     setState(tx: Partial<OxigenTxState>): boolean;
+    /** (SlotForge Digital, car control) a command for one car by its controller ID; absent on a link that cannot send them */
+    carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
     /** a line for the capture log */
     note?(text: string): void;
   }

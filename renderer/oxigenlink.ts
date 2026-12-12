@@ -12,11 +12,13 @@ const OxigenLinkLib = (function (root: any) {
   'use strict';
   const P: typeof OxigenProtocolLib = typeof module !== 'undefined' ? require!('./oxigenprotocol.js') : root.OxigenProtocol;
   const H: typeof HardwareLib = typeof module !== 'undefined' ? require!('./hardware.js') : root.Hardware;
+  const CC: typeof CarControlLib = typeof module !== 'undefined' ? require!('./carcontrol.js') : root.CarControl;
   const KEEPALIVE_MS = 1000,
     MIN_GAP_MS = 50,
     VERSION_TIMEOUT_MS = 5000,
     KEPT = 20000, // capture lines kept (the oldest go first, counted as omitted)
-    MIN_VERSION = 413; // 4.13
+    MIN_VERSION = 413, // 4.13
+    CAR_REPEAT = 2; // (SlotForge Digital, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
   // section 2: the baud rate is nominal (a virtual COM port); 8N1
   const SERIAL = { baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' };
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -117,6 +119,7 @@ const OxigenLinkLib = (function (root: any) {
       open,
       close,
       setState,
+      carCommand,
       emergencyStop,
       cars,
       captureText,
@@ -162,22 +165,49 @@ const OxigenLinkLib = (function (root: any) {
       return writes;
     }
     const stopFrame = () => P.encodeTx({ race: 'stop', pit: link.tx.pit });
-    // the current state, now (the pause between frames is kept by setState)
+    // (SlotForge Digital, car control) the car commands waiting: a frame carries one, beside the race state (section 4)
+    const cmds: { id: number; code: SF.OxigenCommandName; value: number; left: number }[] = [];
+    // the current state, now (the pause between frames is kept by setState); with the next car command, if one waits
     function flush() {
       if (flushTimer !== null) clearTimeout(flushTimer);
       flushTimer = null;
       if (!link.synced) return;
+      const one = cmds[0] || null;
       let bytes: Uint8Array;
       try {
-        bytes = P.encodeTx(link.tx);
+        bytes = P.encodeTx(one ? { ...link.tx, global: null, individual: { id: one.id, code: one.code, value: one.value } } : link.tx);
       } catch (x) {
-        link.note('a state that cannot be sent: ' + (x as Error).message);
+        link.note((one ? 'a car command that cannot be sent: ' : 'a state that cannot be sent: ') + (x as Error).message);
+        if (!one) return;
+        cmds.shift();
+        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
         return;
       }
       lastSent = bytes;
       lastSentAt = now();
       trackers.setRaceState(link.tx.race); // (Start after Stop zeroes the dongle: the trackers restart with it)
       write(bytes);
+      if (one) {
+        cmds.shift();
+        if (--one.left > 0) cmds.push(one);
+        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
+        else if (!same(lastSent, P.encodeTx(link.tx))) flushTimer = setTimeout(flush, gapMs); // (the plain state follows the last command)
+      }
+    }
+    /** (SlotForge Digital) a command for one car (its controller ID 1–39): its top speed, brake, pit speed …; a newer one for the same car and
+     * command replaces one that waits. Sent in the next frames, CAR_REPEAT times. False: not connected (nothing is kept). */
+    function carCommand(id: number, code: SF.OxigenCommandName, value: number) {
+      if (!link.synced) return false;
+      const c = { id, code, value, left: CAR_REPEAT },
+        i = cmds.findIndex(x => x.id === id && x.code === code);
+      if (i >= 0) cmds[i] = c;
+      else cmds.push(c);
+      if (flushTimer === null) {
+        const wait = lastSentAt + gapMs - now();
+        if (wait <= 0) flush();
+        else flushTimer = setTimeout(flush, wait);
+      }
+      return true;
     }
     /** the race state to send, merged into the current one; true when a new frame goes (or will go) out */
     function setState(next: Partial<SF.OxigenTxState>) {
@@ -708,8 +738,34 @@ const OxigenLinkLib = (function (root: any) {
       else if (!RACING.includes(phase)) raced = false;
       const race = stateFor(phase, flag, power, raced);
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
+      limitCars(RACING.includes(phase));
       if (phase === 'running' && flag !== 'red' && power) release(true);
       else if (!RACING.includes(phase) && held.length) release(false); // (the race ended in the pause)
+    }
+    // (SlotForge Digital, car control) each car's top speed from the race systems (renderer/carcontrol.ts): a car command when it changes, a line in
+    // the race log with the reasons, and full speed again for every car when the race is over. 255 = no limit of its own. [?] Whether the car's
+    // own top speed is a share of the dongle's Max speed or a second cap: with Max speed at 255 (the default) both are the same.
+    const limited = new Map<number, number>(); // controller ID → the value it was sent
+    function limitCars(racing: boolean) {
+      if (!link.carCommand) return;
+      const e = eng(),
+        cc = racing && e ? CC.options(ctx.setup) : null;
+      // (a car paired with a controller is reached by that one only, not also by the controller of its slot)
+      const paired = new Set<number>();
+      if (cc && cc.on) for (let id = 1; id <= P.MAX_ID; id++) if (ctx.addressIndex(id) >= 0) paired.add(ctx.addressIndex(id));
+      for (let id = 1; id <= P.MAX_ID; id++) {
+        const direct = cc && cc.on ? ctx.addressIndex(id) : -1,
+          i = direct >= 0 ? direct : cc && cc.on && !paired.has(indexOf(id)) ? indexOf(id) : -1,
+          lim = i >= 0 ? CC.limitOf(e.cars[i], cc!) : null,
+          value = lim ? CC.speedValue(lim.pct) : 255,
+          was = limited.has(id) ? limited.get(id)! : 255;
+        if (value === was) continue;
+        if (!link.carCommand(id, 'maxSpeed', value)) continue;
+        if (value === 255) limited.delete(id);
+        else limited.set(id, value);
+        if (i >= 0 && lim)
+          ctx.log('carcontrol-limit', i, { id, pct: lim.pct, why: lim.why.map(w => w.src), was: Math.round((was / 255) * 100) });
+      }
     }
     sync();
     return {
@@ -726,6 +782,7 @@ const OxigenLinkLib = (function (root: any) {
         offEvent();
         offStatus();
         held.length = 0;
+        limitCars(false); // (every car at full speed again)
         link.setState({ race: opts().idle === 'free' ? 'free' : 'stop' }); // (no race: the cars stop, or drive freely if asked for)
       }
     };
