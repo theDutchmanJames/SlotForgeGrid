@@ -56,6 +56,7 @@ module.exports = [
   ['carrerarace.test.js', 'node-test'],
   ['carrerable.test.js', 'node-test'],
   ['ghost.test.js', 'node-test'],
+  ['reviewrace.test.js', 'node-test'],
   ['ghostlevel.test.js', 'node-test'],
   ['desktopbuild.test.js', 'node-test'],
   ['paddock.test.js', 'node-test'],

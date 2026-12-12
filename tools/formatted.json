@@ -152,6 +152,7 @@
     "tests/qualgrid.test.ts",
     "tests/ghost.test.ts",
     "tests/ghostlevel.test.ts",
+    "tests/reviewrace.test.ts",
     "types/renderer/carrera-settings.d.ts",
     "renderer/carrerable.ts",
     "tests/carrerable.test.ts",

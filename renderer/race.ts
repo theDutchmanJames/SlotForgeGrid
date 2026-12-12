@@ -5001,7 +5001,11 @@ Undo puts it back while the race runs.`,
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;
           if (!live.sectorTimes || live.sectorTimes.eng !== eng) {
             const sec = Distance.sectors(r.track);
-            live.sectorTimes = { eng, tracker: SectorTimes.createTracker({ count: sec ? sec.count : 0 }) };
+            // (review) after a crash recovery the cars have their sector bests (c.splits, from the snapshot): the new tracker starts from them
+            live.sectorTimes = {
+              eng,
+              tracker: SectorTimes.createTracker({ count: sec ? sec.count : 0, bests: eng.cars.map((c: SF.Car) => c?.splits?.best) })
+            };
           }
           if (live.phase !== 'running') return; // (the device says the next crossing is fresh once the race runs again)
           const tracker = live.sectorTimes.tracker;

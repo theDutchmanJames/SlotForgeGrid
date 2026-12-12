@@ -370,6 +370,10 @@ const VirtualRivalLib = (function (root: any) {
       speed: 0,
       off: false,
       out: false,
+      // (review) the lap that runs began under a flag, spans a pause or red, or had a deslot: its time says nothing of the speed
+      dirty: true,
+      // the length of the race log when that lap began (a flag raised and lowered within the lap is in it)
+      evAt: 0,
       beaten: new Map<number, { laps: number; driven: number; streak: boolean }>()
     };
     const ghostReset = () => {
@@ -378,6 +382,8 @@ const VirtualRivalLib = (function (root: any) {
       ghost.speed = G ? Math.max(1, Math.round(G.safe * 0.6)) : 0;
       ghost.off = false;
       ghost.out = false;
+      ghost.dirty = true;
+      ghost.evAt = 0;
       ghost.beaten.clear();
     };
     ghostReset();
@@ -463,6 +469,7 @@ const VirtualRivalLib = (function (root: any) {
       start = R.start,
       pause = R.pause,
       stop = R.stop,
+      snapshot = R.snapshot,
       restore = R.restore;
     const logGhost = (type: string, i: number, t: number, data: Record<string, unknown>) => {
       if (R.logEvent) R.logEvent(type, i, t, data);
@@ -516,6 +523,7 @@ const VirtualRivalLib = (function (root: any) {
     };
     R.pause = (t: number) => {
       if (R.status === 'running') R.syncRivals(R.elapsed(t), true);
+      ghost.dirty = true; // (a pause or red in the ghost's lap: its time is not a clean lap)
       pause(t);
     };
     R.stop = (t: number) => {
@@ -542,34 +550,48 @@ const VirtualRivalLib = (function (root: any) {
       if (!G || !onDevice || R.status !== 'running') return null;
       const c = R.rivals[gk],
         el = R.elapsed(t);
+      // (review) the next lap starts clean only on green, on the track, with nothing in the log since (ghostlevel.ts cleanLaps has the same idea)
+      const lapStarts = () => {
+        ghost.dirty = !!R.flag || ghost.off;
+        ghost.evAt = (R.events || []).length;
+      };
       if (!c.started) {
         c.started = true;
         c.total = el;
         c.last = t;
+        lapStarts();
         return null;
       }
       const lapMs = Math.round(Number(measuredMs) > 0 ? Number(measuredMs) : el - c.total);
       if (!(lapMs > 0)) return null;
+      const spoiled =
+        ghost.dirty ||
+        !!R.flag ||
+        ghost.off ||
+        (R.events || []).slice(ghost.evAt).some((e: { type?: string }) => e && (e.type === 'raceflag' || e.type === 'ghost-deslot'));
       const targetMs = ghost.target;
       c.total = el;
       c.last = t;
       c.laps.push(lapMs);
       c.bad.push(false);
       c.best = c.best === null ? lapMs : Math.min(c.best, lapMs);
-      if (G.drive !== 'cu') ghost.speed = nextSpeed(ghost.speed, lapMs, targetMs, G.safe);
+      if (G.drive !== 'cu' && !spoiled) ghost.speed = nextSpeed(ghost.speed, lapMs, targetMs, G.safe); // (a spoiled lap holds the speed)
       ghost.target = paceAfter(targetMs);
       logGhost('ghost-lap', -1, t, {
         lapMs,
         targetMs,
         speed: G.drive === 'cu' ? null : ghost.speed,
+        ...(spoiled ? { held: true } : {}),
         ...(G.drive === 'cu' ? { level: G.level ?? null } : {}) // (the level it ran at, so its laps teach the level-to-lap relation; ghostlevel.ts)
       });
+      lapStarts();
       return { lapMs, targetMs };
     };
     // the ghost left the slot (it stands until it is back) or is back
     R.ghostDeslot = (off: boolean, t: number) => {
       if (!G || !onDevice || ghost.off === off) return;
       ghost.off = off;
+      if (off) ghost.dirty = true;
       logGhost(off ? 'ghost-deslot' : 'ghost-ontrack', -1, t, {});
     };
     R.ghostSummary = () => {
@@ -587,9 +609,56 @@ const VirtualRivalLib = (function (root: any) {
           .map(([i, b]) => ({ driverId: R.cars[i].driverId || '', driverName: R.cars[i].driverName || '', laps: b.laps, driven: b.driven }))
       };
     };
+    // (review) crash recovery: the ghost's state goes into the snapshot, the device ghost's laps too (they come from the device, not the clock)
+    R.snapshot = (t: number) => {
+      const snap = snapshot(t);
+      if (G && snap) {
+        const c = R.rivals[gk];
+        snap.ghost = {
+          target: ghost.target,
+          speed: ghost.speed,
+          off: ghost.off,
+          out: ghost.out,
+          beaten: [...ghost.beaten].map(([i, b]) => [i, { ...b }]),
+          ...(onDevice && c
+            ? { laps: c.laps.slice(), total: c.total, started: !!c.started, best: c.best, last: c.last, done: !!c.done }
+            : {})
+        };
+      }
+      return snap;
+    };
+    const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+    function restoreGhost(x: any) {
+      // any: the ghost part of a parsed snapshot, checked field by field
+      if (!G || !x || typeof x !== 'object') return;
+      ghost.target = num(x.target, ghost.target);
+      ghost.speed = Math.max(0, num(x.speed, ghost.speed));
+      ghost.off = !!x.off;
+      ghost.out = !!x.out;
+      ghost.dirty = true; // (the first lap after the recovery spans the gap)
+      ghost.evAt = (R.events || []).length;
+      ghost.beaten.clear();
+      if (Array.isArray(x.beaten))
+        for (const e of x.beaten)
+          if (Array.isArray(e) && Number.isInteger(e[0]) && e[1] && typeof e[1] === 'object')
+            ghost.beaten.set(e[0], { laps: num(e[1].laps, 0), driven: num(e[1].driven, 0), streak: !!e[1].streak });
+      const c = R.rivals[gk];
+      if (onDevice && c && Array.isArray(x.laps)) {
+        c.laps = x.laps.filter((v: unknown) => Number(v) > 0).map(Number);
+        c.bad = c.laps.map(() => false);
+        c.total = num(x.total, 0);
+        c.started = !!x.started;
+        c.best = x.best === null || x.best === undefined ? null : num(x.best, 0) || null;
+        c.last = num(x.last, 0);
+        c.done = !!x.done;
+      }
+    }
     R.restore = (s: unknown) => {
       const ok = restore(s);
-      if (ok) R.syncRivals(R.elapsed(R.status === 'paused' ? R.pausedAt : R.endAt), false);
+      if (ok) {
+        restoreGhost((s as { ghost?: unknown } | null)?.ghost);
+        R.syncRivals(R.elapsed(R.status === 'paused' ? R.pausedAt : R.endAt), false);
+      }
       return ok;
     };
     R.displayStandings = () => classify(R, R.standings());
