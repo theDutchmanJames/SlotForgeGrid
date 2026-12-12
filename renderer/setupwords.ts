@@ -740,9 +740,17 @@ const SetupWordsLib = (function (root: any) {
         hi = pos(s.lightsMax),
         span = lo && hi ? (lo === hi ? `${lo}` : `${lo}–${hi}`) : lo || hi || '';
       const call =
-        ({ yellowred: 'yellow, then red', yellow: 'yellow', red: 'red', power: 'track power off', none: 'off' } as Record<string, string>)[
-          s.trackCallAction || 'yellowred'
-        ] || 'yellow, then red';
+        (
+          { yellowred: 'yellow, then red', yellow: 'yellow', red: 'red', power: 'stop / release the cars', none: 'off' } as Record<
+            string,
+            string
+          >
+        )[s.trackCallAction || 'yellowred'] || 'yellow, then red';
+      // (SlotForge Digital) a Carrera track: no call button reaches the PC; yellow is the pace car, START on the Control Unit as the setup says
+      const cuDev = ctx.device === 'carrera',
+        startKey =
+          ({ say: 'only said', pause: 'pauses the race', red: 'red flag' } as Record<string, string>)[s.cuStartKey || 'pause'] ||
+          'pauses the race';
       const did = changed([
         'lightsMin',
         'lightsMax',
@@ -751,14 +759,19 @@ const SetupWordsLib = (function (root: any) {
         'restartAfterRed',
         'trackCallAction',
         'trackCallYellowPower',
-        'trackcallWindow'
+        'trackcallWindow',
+        'trackCallName',
+        'cuStartKey'
       ]);
       out.start =
         t === 'tokens'
           ? make([], [], 'plain')
           : make(
-              cleanParts([span ? `Lights ${span} s` : '', `Track Call ${call}`]),
-              cleanParts([span ? `lights out after ${span} seconds` : '', `Track Call: ${call}`]),
+              cleanParts([span ? `Lights ${span} s` : '', cuDev ? 'Yellow: pace car' : `Track Call ${call}`]),
+              cleanParts([
+                span ? `lights out after ${span} seconds` : '',
+                cuDev ? `yellow sends the pace car out; START on the Control Unit ${startKey}` : `Track Call: ${call}`
+              ]),
               did.length ? 'ok' : 'plain'
             );
     }

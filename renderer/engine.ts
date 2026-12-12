@@ -828,7 +828,8 @@ const RaceEngineLib = (function (root: any) {
     };
     // A call from the lane of car i (a marshal call button): the yellow flag goes up, unless a flag is already up (a yellow is never switched off by a call), and the call waits for the
     // Race Director. A lane that calls again while its call is still waiting does not make a second call. Returns the call, or null when the race is not running.
-    R.call = (i, t) => {
+    // by (SlotForge Digital): who made the call: a controller's own call button (oXigen, the controller's ID in the call), or the Race Director
+    R.call = (i, t, by?: SF.RaceCallBy) => {
       if (!R.cars[i] || !['running', 'paused'].includes(R.status)) return null;
       if (R.flag === '') {
         R.cars.forEach((c: SF.Car) => tempUpdate(c, t));
@@ -840,9 +841,9 @@ const RaceEngineLib = (function (root: any) {
       }
       let c = R.calls.find(x => x.open && x.car === i);
       if (!c) {
-        c = { id: ++callId, car: i, t, open: true, how: '' };
+        c = { id: ++callId, car: i, t, open: true, how: '', ...(by ? { by } : {}) };
         R.calls.push(c);
-        log('call', i, t, { id: c.id });
+        log('call', i, t, { id: c.id, ...(by ? { by: by.kind, ...(by.controller ? { controller: by.controller } : {}) } : {}) });
       }
       return c;
     };

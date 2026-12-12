@@ -211,6 +211,8 @@ declare namespace SF {
     dist?: (n: number) => string;
     defaults?: Record<string, string | number | null | undefined>;
     shown?: (key: string) => boolean;
+    /** (SlotForge Digital) the timing hardware chosen on this computer: 'carrera' says the Control Unit's words */
+    device?: string;
   }
 
   /** a setting as formui.ts draws it (a field of the settings forms, with its ui) */

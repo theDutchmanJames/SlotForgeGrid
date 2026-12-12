@@ -866,6 +866,7 @@ async function renderRace() {
   // (SlotForge Digital) a device counts the laps of this race (devices.ts: the timing hardware in use can race)
   const timingDevice =
       typeof Devices !== 'undefined' && typeof Hardware !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null,
+    raceDevice = timingDevice ? timingDevice.id : 'none', // (the words of the flags and the calls on Race Control and the Race Director page)
     deviceLaps = !!timingDevice?.bind,
     deviceDeslots = deviceLaps && !!timingDevice!.deslots;
   const mkRaw = (entries: SF.RaceEntry[]) =>
@@ -883,6 +884,7 @@ async function renderRace() {
       ...(typeof RaceSystems !== 'undefined' ? RaceSystems.raceConfig(setup) : {}),
       ...(typeof PitHold !== 'undefined' ? PitHold.raceConfig(setup) : {}),
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
+      device: raceDevice, // (SlotForge Digital: the Race Director page says what the flags do on this device; the engine does not read it)
       penalty: penCfg,
       damage: damCfg,
       type: engineType,
@@ -2330,7 +2332,12 @@ async function renderRace() {
             color: roColor(car.lane),
             at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
             lap: eng.lapsOf(car) + 1,
-            dq: !!car.dq
+            dq: !!car.dq,
+            // (SlotForge Digital) who called, the car, and what the cars do under its yellow
+            by: c.by ? c.by.kind : '',
+            ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
+            car: car.carName || '',
+            effect: DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
           };
         }),
         { penalty: penCfg.on }
@@ -3185,15 +3192,20 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       .map((c: SF.RaceCall) => ({
         lane: eng.cars[c.car].lane,
         name: eng.cars[c.car].driverName,
-        at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, '')
+        at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
+        lap: eng.lapsOf(eng.cars[c.car]) + 1,
+        ...(c.by && c.by.controller ? { controller: c.by.controller } : {})
       }));
+    const cuStart = !!(live.device && live.device.startPaused && live.device.startPaused());
     const S = RaceControl.stateOf({
       phase: live.phase,
       flag: eng.flag,
       restarting: !!live.restarting,
       calls,
       lapLine,
-      rounds: !!shootout
+      rounds: !!shootout,
+      cuStart,
+      device: raceDevice
     });
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
     const P = RaceControl.parts({
@@ -3206,7 +3218,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       }),
       sim: !!(ui('sim') && ui('sim').checked),
       fix: null,
-      cp: cpPill()
+      cp: cpPill(),
+      device: cuStart && live.phase === 'paused' ? [{ text: 'Lights: all red', tone: 'red' }] : null
     });
     bar.style.setProperty('--rc', (RaceControl.COLOR as Record<string, string>)[S.key] || RaceControl.COLOR.done);
     bar.dataset.state = S.key;
@@ -4695,7 +4708,7 @@ Undo puts it back while the race runs.`,
       // a call from a lane (its Call button, Ctrl + number or a hardware button): the yellow flag goes up and the Race Director decides
       if (!['running', 'paused'].includes(live.phase)) return;
       const i = slotIndex(lane);
-      if (i >= 0 && eng.call(i, now())) update();
+      if (i >= 0 && eng.call(i, now(), { kind: 'director' })) update();
     },
     callResolve(id: number, how: string, o?: SF.ResolveCallOptions) {
       // the Race Director's decision on a call: 'penalty' (one point) or 'dismiss'; with Race Control (2.4.0) also a lap given or taken, the red flag,
@@ -4820,31 +4833,35 @@ Undo puts it back while the race runs.`,
   }); // the interface is told the lanes; the track starts with or without power
   let callAt = 0; // when the last Trackcall press was
   let callLast = -1e9;
-  const trackcall = () => {
+  // car (SlotForge Digital): the index of the car whose controller called (oXigen); with "Name the car that called" the call is that car's
+  // (the call card of Race Control), else the yellow flag of the whole race (DeviceWords.callRoute)
+  const trackcall = (car = -1) => {
     // (audit 2026-11) one press is one call: a bouncing contact or a repeating interface within 120 ms is the same press (yellow, then red needs two)
     const pressAt = performance.now();
     if (speed === 1 && pressAt - callLast < 120) return; // (the automated tests run faster, with their own press timing)
     callLast = pressAt;
-    const mode = trackCall.action,
-      t = now();
-    if (mode === 'power') {
+    const t = now(),
+      route = DeviceWords.callRoute({
+        mode: trackCall.action,
+        named: setup.trackCallName !== 'off',
+        car: Number.isInteger(car) && eng.cars[car] ? car : -1,
+        flag: eng.flag,
+        callAt,
+        t,
+        win: ((Number(setup.trackcallWindow) > 0 ? Number(setup.trackcallWindow) : 3) * 1000) / speed,
+        racing: ['running', 'paused'].includes(live.phase)
+      });
+    callAt = route.callAt;
+    if (route.act === 'power') {
       live.pwWant = !live.pwWant;
       return power(live.pwWant);
     } // switches the track power, in any phase of the race screen
-    if (!['running', 'paused'].includes(live.phase) || mode === 'none') return;
-    if (mode === 'yellow') return actions.yellow();
-    if (mode === 'red') return actions.red();
-    const win = ((Number(setup.trackcallWindow) > 0 ? Number(setup.trackcallWindow) : 3) * 1000) / speed;
-    if (eng.flag === 'red') {
-      callAt = 0;
-      return actions.red();
-    } // a press while stopped starts the race again
-    if (callAt && t - callAt <= win) {
-      callAt = 0;
-      return actions.red();
-    } // second press: red flag
-    callAt = t;
-    actions.yellow(); // first press: yellow flag on or off
+    if (route.act === 'yellow') return actions.yellow(); // (yellow flag on or off)
+    if (route.act === 'red') return actions.red(); // (a press while stopped starts the race again)
+    if (route.act === 'call') {
+      const c = eng.cars[car];
+      if (eng.call(car, t, { kind: 'controller', ...(Number(c.address) > 0 ? { controller: Number(c.address) } : {}) })) update();
+    }
   };
   // Power follows the flag even when it came from the keyboard or Race Director.
   live.pwWant = true;
@@ -5015,7 +5032,8 @@ Undo puts it back while the race runs.`,
       else if (cmd.type === 'penalty') actions.penalty(Number(cmd.lane), Number(cmd.n) || 1);
       else if (cmd.type === 'assign') actions.assign(Number(cmd.lane), Number(cmd.typeIndex));
       else if (cmd.type === 'call') actions.call(Number(cmd.lane));
-      else if (cmd.type === 'callresolve') actions.callResolve(Number(cmd.id), cmd.how);
+      else if (cmd.type === 'callresolve')
+        actions.callResolve(Number(cmd.id), cmd.how, cmd.how === 'resume' ? { resume: true } : undefined); // (Resume racing: the yellow of the call goes in)
       else if (cmd.type === 'bop') actions.bop(Number(cmd.lane), cmd.how);
       else if (cmd.type === 'weather') actions.weather(cmd.state);
       else if (cmd.type === 'tyre') actions.tyre(Number(cmd.lane), cmd.tyre, cmd.save === true);

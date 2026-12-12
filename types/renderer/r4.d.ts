@@ -659,10 +659,14 @@ declare namespace SF {
     phase: string;
     flag?: string;
     restarting?: boolean;
-    calls?: { lane: number; name?: string; at?: string }[];
+    calls?: { lane: number; name?: string; at?: string; lap?: number; controller?: number }[];
     lapLine?: string;
     /** (2.7.1) a Qualy Shootout: the break is between rounds */
     rounds?: boolean;
+    /** (SlotForge Digital) the race is paused because START was pressed on the Carrera Control Unit */
+    cuStart?: boolean;
+    /** the timing device in use ('carrera': the flags say what the pace car does) */
+    device?: string;
   }
   /** a track call that waits for a decision, as the bar shows it (racecontrol.ts callsHtml, from race.ts) */
   interface RaceControlCall {
@@ -674,6 +678,13 @@ declare namespace SF {
     lap?: number;
     waited?: string;
     dq?: boolean;
+    /** (SlotForge Digital) who called: 'controller' (with its ID) or 'director' */
+    by?: string;
+    controller?: number;
+    /** the car's name (the model), for the line under the title */
+    car?: string;
+    /** what the cars do under this yellow (the oXigen pace speed, the Carrera pace car) */
+    effect?: string;
   }
   /** a row of the timing tower (racecontrol.ts towerHtml, from race.ts) */
   interface RaceControlRow {

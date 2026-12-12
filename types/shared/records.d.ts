@@ -286,10 +286,20 @@ declare namespace SF {
     pitHold?: Num;
     /** When a driver presses the call button */
     trackCallAction?: "yellowred" | "yellow" | "red" | "power" | "none";
-    /** Track power during Yellow */
-    trackCallYellowPower?: "on" | "off";
     /** Yellow then Red — second-press window (seconds) */
     trackcallWindow?: Num;
+    /** Name the car that called */
+    trackCallName?: "on" | "off";
+    /** Under yellow the cars */
+    trackCallYellowPower?: "on" | "off";
+    /** Pace speed */
+    oxPaceNote?: unknown;
+    /** Under red the cars */
+    oxRedNote?: unknown;
+    /** Flags on a Carrera track */
+    cuFlagsNote?: unknown;
+    /** START pressed on the Control Unit during a race */
+    cuStartKey?: "say" | "pause" | "red";
     /** Fuel System */
     fuelRules?: string;
     /** Penalty System */

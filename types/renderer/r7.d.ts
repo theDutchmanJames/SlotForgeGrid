@@ -46,6 +46,8 @@ declare namespace SF {
   interface DbFormContext {
     track?: Track | null;
     dist?: (n: number) => string;
+    /** (SlotForge Digital) the timing hardware chosen on this computer */
+    device?: string;
   }
   /** an input as a handler of a form reads it (database.ts onInput, widgetstudio.ts): its data- attributes are read by name, where the handler
    * checked first that the one it is about is there */

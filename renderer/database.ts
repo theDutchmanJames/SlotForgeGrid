@@ -502,6 +502,15 @@ function openForm(e: string, item?: any, preset?: any) {
               : 'Enter a manual reference time to complete the reference.'
             : "Base fuel use is fixed per lap. Legacy Push & Save uses each driver's best lap; current Push & Save uses App Settings > Calculations. Enabled racing effects can still change consumption.";
   };
+  // (SlotForge Digital) the notes of the timing device follow the form (the pace speed, the times kept for another device)
+  const drawDeviceNotes = () => {
+    fields.forEach(f => {
+      if (f.type !== 'devicenote') return;
+      const box = byId('f-' + f.id + '-dv'),
+        html = deviceNoteHtml(f, getValue);
+      if (box && box.innerHTML !== html) box.innerHTML = html;
+    });
+  };
   const drawTrackCallSummary = () => {
     if (e !== 'racesetups') return;
     const box = byId('f-trackCallSummary-summary');
@@ -511,10 +520,12 @@ function openForm(e: string, item?: any, preset?: any) {
       yellowred: 'Yellow on one press; Red on a second quick press',
       yellow: 'Toggle the Yellow flag',
       red: 'Toggle the Red flag',
-      power: 'Toggle track power',
+      power: 'Stop / release the cars',
       none: 'Do nothing'
     };
-    const power = action === 'yellowred' ? `Yellow power ${getValue('trackCallYellowPower') === 'off' ? 'off' : 'on'}` : '';
+    const power = ['yellowred', 'yellow'].includes(action)
+      ? `Under yellow the cars ${getValue('trackCallYellowPower') === 'off' ? 'stop' : 'slow to the pace speed'}${getValue('trackCallName') === 'off' ? '' : ' · the call names the car'}`
+      : '';
     box.innerHTML = `<b>${esc((words as Record<string, string>)[action] || words.yellowred)}</b>${power ? `<small>${esc(power)}</small>` : ''}`;
   };
   // the ready-made push and save system whose four wear numbers the form holds is marked (1.76.0)
@@ -622,6 +633,7 @@ function openForm(e: string, item?: any, preset?: any) {
     drawTrackPreview();
     drawQuickPicks();
     drawTrackCallSummary();
+    drawDeviceNotes();
     drawFuelTrackPreview();
     drawSafetyTrackPreview();
     const box = byId('rssay');
@@ -636,7 +648,8 @@ function openForm(e: string, item?: any, preset?: any) {
       e === 'racesetups'
         ? {
             track: (state.refs.tracks || []).find(t => t.id === v.track) || null,
-            dist: (n: number) => Distance.text(n, dUnit())
+            dist: (n: number) => Distance.text(n, dUnit()),
+            device: DeviceWords.chosen(state.settings) // (SlotForge Digital: the words of the flags and the lights of the device in use)
           }
         : e === 'fuelrules'
           ? { track: (state.refs.tracks || []).find(t => t.id === v.paceTrack) || null }
@@ -1229,6 +1242,23 @@ function openForm(e: string, item?: any, preset?: any) {
   };
   let classSaving = false;
   dlg.onclick = async (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
+    // (SlotForge Digital) a link to a device's page in App Settings › Timing Hardware (the oXigen pace speed): the form closes first
+    const hw = ev.target.closest('[data-hw-open]');
+    if (hw?.dataset?.hwOpen) {
+      if (
+        !(await Dialog.confirm('Open Timing Hardware? This form closes; what was not saved is lost.', {
+          title: 'Timing Hardware',
+          ok: 'Open it'
+        }))
+      )
+        return;
+      dlg.close();
+      state.tab = 'settings';
+      state.settingsSub = 'hardware';
+      state.hwSub = hw.dataset.hwOpen;
+      render();
+      return;
+    }
     const button = ev.target.closest('[data-class-create]');
     if (button?.dataset?.classCreate) {
       if (classSaving) return;
@@ -1529,6 +1559,7 @@ function openForm(e: string, item?: any, preset?: any) {
       }
       if (
         f.transient ||
+        f.type === 'devicenote' ||
         f.type === 'carstat' ||
         f.type === 'cartracks' ||
         f.type === 'pspresets' ||

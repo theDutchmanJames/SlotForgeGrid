@@ -4,6 +4,11 @@
 // type: text | longtext | number | date | choice | country | image | tracklength (metres, with a calculator) | gallery (extra pictures)
 // the kinds of session that are raced (a Time Token Session has no start lights, laps, fuel or penalties)
 const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'] }];
+// (SlotForge Digital) the timing device chosen on this computer: a showIf condition { device: [...] } is read by the form from App Settings,
+// not from the setup (renderer/database/fields.ts isShown). A setting that only one device uses is asked for that device; its value is kept for the other.
+const CU = ['carrera'];
+const NOT_CU = ['oxigen', 'none', ''];
+const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
 // a heat-based race: a Heat-based race, or an Endurance Race that is heat-based (extra: the other conditions that must match)
 const HEATED = (extra: object = {}) => [
   { sessionType: ['heats'], ...extra },
@@ -604,7 +609,18 @@ module.exports = {
         note: 'What the first lap counts as, and what happens when the race is stopped',
         open: true
       },
-      { id: 'call', title: 'Track Call', note: 'What happens when a driver presses the call button, and the track power then', open: true },
+      {
+        id: 'call',
+        title: 'Track Call and the yellow flag',
+        note: "A controller's call button, and what the cars do under the flags",
+        open: true
+      },
+      {
+        id: 'cuflags',
+        title: 'Flags on a Carrera track',
+        note: "What the Race Director's flags do, and the one button of the Control Unit the race can follow",
+        open: true
+      },
       {
         id: 'endurance',
         title: 'Driver swaps',
@@ -653,7 +669,7 @@ module.exports = {
         ask: 'How does the race start, and what do a red flag and Track Call do?',
         icon: 'board',
         open: true,
-        groups: ['lights', 'start', 'call']
+        groups: ['lights', 'start', 'call', 'cuflags']
       },
       { id: 'endurance', title: 'Driver swaps', ask: 'When do the drivers of a team swap?', icon: 'rotation', groups: ['endurance'] },
       {
@@ -1595,30 +1611,17 @@ module.exports = {
         key: 'trackCallAction',
         group: 'call',
         label: 'When a driver presses the call button',
+        ui: 'seg',
         type: 'select',
         default: 'yellowred',
         options: [
           ['yellowred', 'Yellow, then Red'],
           ['yellow', 'Yellow flag'],
           ['red', 'Red flag'],
-          ['power', 'Track power'],
+          ['power', 'Stop / release the cars'],
           ['none', 'Disabled']
         ],
-        hint: 'This applies to the Track Call button of a controller (oXigen) and of the Control Unit. Yellow, then Red uses a second press within the window below.'
-      },
-      {
-        key: 'trackCallYellowPower',
-        group: 'call',
-        label: 'Track power during Yellow',
-        ui: 'switch',
-        on: 'on',
-        type: 'select',
-        default: 'on',
-        options: [
-          ['on', 'On'],
-          ['off', 'Off']
-        ],
-        showIf: [{ trackCallAction: ['yellow', 'yellowred'] }]
+        showIf: ON_DEVICE(NOT_CU)
       },
       {
         key: 'trackcallWindow',
@@ -1627,7 +1630,79 @@ module.exports = {
         type: 'number',
         default: 3,
         min: 0.1,
-        showIf: [{ trackCallAction: ['yellowred'] }]
+        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellowred'] }])
+      },
+      // (SlotForge Digital) an oXigen controller's call says which controller called: the call can be that car's, a decision on Race Control
+      {
+        key: 'trackCallName',
+        group: 'call',
+        label: 'Name the car that called',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellow', 'yellowred'] }]),
+        hint: 'Race Control shows "Track call · car 7" with the driver, and you decide: resume, a penalty point, a lap given or taken.'
+      },
+      {
+        key: 'trackCallYellowPower',
+        group: 'call',
+        label: 'Under yellow the cars',
+        ui: 'seg',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'Slow to the pace speed'],
+          ['off', 'Stop']
+        ],
+        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellow', 'yellowred'] }])
+      },
+      {
+        key: 'oxPaceNote',
+        group: 'call',
+        label: 'Pace speed',
+        type: 'devicenote',
+        deviceNote: 'oxpace',
+        transient: true,
+        showIf: ON_DEVICE(['oxigen'], [{ trackCallAction: ['yellow', 'yellowred'], trackCallYellowPower: ['on', ''] }])
+      },
+      {
+        key: 'oxRedNote',
+        group: 'call',
+        label: 'Under red the cars',
+        type: 'devicenote',
+        deviceNote: 'oxred',
+        transient: true,
+        showIf: ON_DEVICE(['oxigen'], RACING)
+      },
+      // (SlotForge Digital) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
+      {
+        key: 'cuFlagsNote',
+        group: 'cuflags',
+        label: 'Flags on a Carrera track',
+        type: 'devicenote',
+        deviceNote: 'cuflags',
+        transient: true,
+        showIf: ON_DEVICE(CU, RACING)
+      },
+      {
+        key: 'cuStartKey',
+        group: 'cuflags',
+        label: 'START pressed on the Control Unit during a race',
+        ui: 'seg',
+        type: 'select',
+        default: 'pause',
+        options: [
+          ['say', 'Only say it'],
+          ['pause', 'Pause the race'],
+          ['red', 'Red flag']
+        ],
+        showIf: ON_DEVICE(CU, RACING),
+        hint: "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again."
       },
       {
         key: 'fuelRules',
@@ -2035,7 +2110,8 @@ module.exports = {
         label: 'Track Call Button',
         type: 'trackcallsummary',
         transient: true,
-        hint: 'Set its behaviour in Race Settings. The same setting is used by the oXigen controllers and the Carrera Control Unit.'
+        showIf: ON_DEVICE(NOT_CU),
+        hint: 'Set it in Start and flags › Track Call and the yellow flag. A Carrera controller has no call button the PC can see.'
       }
     ]
   },
