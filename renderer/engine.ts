@@ -1208,7 +1208,8 @@ const RaceEngineLib = (function (root: any) {
       c.pit = null;
       if (wasHeld) {
         c.pitHold = null;
-        c.pitRearm = c.pitSensor !== false;
+        // (review) a device counts the laps itself, and its line can be in the pit lane: a car released there is not rearmed, or its next lap is lost
+        c.pitRearm = !cfg.deviceLaps && c.pitSensor !== false;
       }
     }
     R.fuelOf = fuelAt;
