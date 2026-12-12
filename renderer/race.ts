@@ -1903,7 +1903,7 @@ async function renderRace() {
         best: Number.isFinite(c.best) ? Announcer.speakTime(c.best!, audioSet.spokenDecimals) : '',
         driver: nameOf(c, audioSet.driverBy),
         controller: Number.isInteger(c.address) && c.address! > 0 ? c.address : c.lane + 1,
-        carno: Number.isInteger(c.address) && c.address! > 0 ? c.address : c.lane + 1,
+        carno: c.lane + 1, // (the car number on screen; {controller} is the address)
         lane: c.lane + 1,
         seconds: Math.round(tokens.warnMs / 1000)
       };
@@ -1933,7 +1933,7 @@ async function renderRace() {
             callsign: r.driverName || '',
             driver: nameOf(c && c.driverName === r.driverName ? c : { driverName: r.driverName }, audioSet.driverBy),
             controller: c && Number.isInteger(c.address) && c.address! > 0 ? c.address : r.lane + 1,
-            carno: c && Number.isInteger(c.address) && c.address! > 0 ? c.address : r.lane + 1,
+            carno: r.lane + 1, // (the car number on screen)
             lane: r.lane + 1
           },
           { driverId: r.driverId || '', place: null, time: null, gap: null }
