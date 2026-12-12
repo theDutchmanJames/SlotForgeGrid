@@ -8,6 +8,18 @@ const raceActive = () => !!live && ['countdown', 'running', 'paused', 'between',
 // Coming back to the Race tab shows the same race again: nothing is built a second time.
 const raceHost = () => document.getElementById('racehost') || view;
 
+// ---- (SlotForge Digital, phase 7) the ghost car (impact study §13; virtualrival.ts) ----
+// the ghost of the race setup as a rival of the race, on the timing device in use when it is connected (else virtual). Once: a race carried on
+// after an interruption has it already
+function raceGhostRival(setup: any, r: any): SF.VirtualRivalEntry[] {
+  // any: the race setup as the race runs it, and the race being started (state.race), as renderRace has them
+  const saved = r.resume?.race?.virtualRivals || r.virtualRivals || r.resume?.eng?.rulesSnapshot?.config?.virtualRivals || [];
+  if (saved.some((e: SF.VirtualRivalEntry | null) => e?.profile?.ghost)) return [];
+  const id = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : 'none',
+    dev = typeof Devices !== 'undefined' ? Devices.get(id) : null,
+    g = VirtualRival.ghostOptions(setup, dev && dev.connected() ? id : null);
+  return g ? [VirtualRival.ghostEntry(g)] : [];
+}
 // the people of the race, and the settings of its systems
 function raceEntrants({
   allDrivers,
@@ -653,9 +665,9 @@ async function renderRace() {
   const enduOn = !!setup.endurance; // (1.9.0: an Endurance Race: a team has a roster of the drivers who swap in the pits)
   // A virtual driver occupies a grid slot, but never enters the physical car array.
   // Keep the full frozen selection on the race so later heats can bind their own lanes.
-  const rivalEntries = tokenSession
-    ? []
-    : r.resume?.race?.virtualRivals || r.virtualRivals || r.resume?.eng?.rulesSnapshot?.config?.virtualRivals || [];
+  const rivalEntries = (
+    tokenSession ? [] : r.resume?.race?.virtualRivals || r.virtualRivals || r.resume?.eng?.rulesSnapshot?.config?.virtualRivals || []
+  ).concat(raceGhostRival(setup, r));
   const virtualIds = new Set(rivalEntries.filter((e: SF.RivalEntry) => e.grid).map((e: SF.RivalEntry) => e.driverId));
   const isRival = (row: Partial<SF.RaceEntry>) => virtualIds.has(row.driverId) || VirtualRival.isDriver(row, allDrivers);
   const virtualRows = r.rows.filter(isRival);
@@ -2053,7 +2065,7 @@ async function renderRace() {
       }
     }
     if (eng.rivals?.length && ui('vr-live')) {
-      const html = VirtualRival.historyHtml({ virtualRivals: VirtualRival.summary(eng, false) });
+      const html = VirtualRival.historyHtml({ virtualRivals: VirtualRival.summary(eng, false), ghost: eng.ghostSummary?.() });
       if (live.rivalHtml !== html) {
         ui('vr-live').innerHTML = html;
         live.rivalHtml = html;
@@ -2130,7 +2142,9 @@ async function renderRace() {
               changes: live.rvChanges
             }) +
             (mc ? MultiClass.resultsHtml(eng.classStandings!(), mc) : '') +
-            (eng.rivals?.length ? VirtualRival.historyHtml({ virtualRivals: VirtualRival.summary(eng, false) }) : '');
+            (eng.rivals?.length
+              ? VirtualRival.historyHtml({ virtualRivals: VirtualRival.summary(eng, false), ghost: eng.ghostSummary?.() })
+              : '');
         if (h !== live.rvHtml) {
           live.rvHtml = h;
           Review.render(ui('review'), h); // (2.4.0: the lap list keeps where it was scrolled to)
@@ -4092,6 +4106,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       session.rulesSnapshot = eng.rulesSnapshot();
       if (eng.rivals?.length) {
         session.virtualRivals = VirtualRival.summary(eng);
+        if (eng.ghostSummary?.()) session.ghost = eng.ghostSummary(); // (phase 7: the ghost car's format, pace and the laps it was beaten on)
         session.rivalClassification = eng.displayStandings().map((x: SF.RaceStanding & { physicalPos?: number }) => ({
           driverId: x.car.driverId,
           pos: x.pos,
@@ -4877,7 +4892,12 @@ Undo puts it back while the race runs.`,
           }
         },
         actions,
-        now
+        now,
+        ghost: VirtualRival.ghostHook(
+          () => eng,
+          now,
+          (text: string) => (ui('msg').textContent = text)
+        )
       });
       live.offDevice = () => {
         if (live.device) live.device.off();

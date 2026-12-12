@@ -131,6 +131,30 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await run(`live.actions.finalize();`);
         for (let i = 0; i < 100 && (await run(`return !!live && live.alive && ['review','running','paused'].includes(live.phase);`)); i++) await wait(50);
         await wait(500);
+        if (id === 'oxigen') {
+          // (phase 7) a practice with a Pacer ghost on controller 4: its laps reach the ghost, never a driver, and the race screen shows it
+          await run(`
+            if (live && live.leave) { live.leave(); live.alive = false; }
+            state.race = { setup: { name: 'QA ghost', sessionType: 'practice', ghost: 'pacer', ghostLap: 6, ghostCar: 'device', ghostId: 4, ghostSafe: 64, firstLap: 'count', lightsMin: 0, lightsMax: 0, layout: '' },
+              track: qaTrack, rows: qaDrivers.slice(0, 2).map(d => ({ driverId: d.id, carId: '' })) };
+            state.tab = 'race';
+            await render();
+            live.actions.start();`);
+          let ghostLaps = 0;
+          for (let t = 0; t < 60 && ghostLaps < 1; t++) {
+            await wait(500);
+            ghostLaps = await run(`return (live.engine().rivals || []).filter(c => c.ghost).reduce((n, c) => n + c.laps.length, 0);`);
+          }
+          await shot('oxigen-ghost');
+          assert(ghostLaps >= 1, 'oxigen: the ghost controller laps for the ghost');
+          assert.equal(await run(`return live.engine().cars.length;`), 2, 'oxigen: the ghost is not a car of the race');
+          assert(await run(`return /Ghost car/.test((document.getElementById('vr-live') || {}).innerHTML || '');`), 'oxigen: the race screen shows the ghost');
+          await run(`live.actions.stop(true);`);
+          for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
+          await run(`live.actions.finalize();`);
+          for (let i = 0; i < 100 && (await run(`return !!live && live.alive && ['review','running','paused'].includes(live.phase);`)); i++) await wait(50);
+          await wait(500);
+        }
         await run(`if (live && live.leave) { live.leave(); live.alive = false; } state.race = null; state.tab = 'settings'; state.settingsSub = 'hardware'; state.hwSub = '${id}'; await render();`);
         if (id === 'carrera') {
           // (phase 7) out of the race a car can be programmed: the virtual Control Unit takes speed, brake and tank for car 2

@@ -143,6 +143,7 @@
     "renderer/carreraui.ts",
     "tests/carreralink.test.ts",
     "tests/carrerarace.test.ts",
+    "tests/ghost.test.ts",
     "types/renderer/carrera-settings.d.ts",
     "renderer/carrerable.ts",
     "tests/carrerable.test.ts",

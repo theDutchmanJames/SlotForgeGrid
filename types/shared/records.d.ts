@@ -344,6 +344,24 @@ declare namespace SF {
     ccBop?: "off" | "on";
     /** Track power when a race starts (Trackmate relay) */
     startPower?: "on" | "off";
+    /** Ghost car */
+    ghost?: "off" | "beat" | "pacer" | "smart";
+    /** Ghost lap time (seconds) */
+    ghostLap?: Num;
+    /** Smart ghost: its lap as a share of the best lap (%) */
+    ghostPct?: Num;
+    /** What drives the ghost */
+    ghostCar?: "device" | "virtual";
+    /** oXigen: controller of the ghost car (1-39) */
+    ghostId?: Num;
+    /** oXigen: safe speed of the ghost (1-127) */
+    ghostSafe?: Num;
+    /** Carrera: the ghost car */
+    ghostCu?: "cu" | "throttle";
+    /** Carrera host throttle: address of the ghost (1-6) */
+    ghostSlot?: Num;
+    /** Carrera host throttle: safe throttle (1-15) */
+    ghostThrottle?: Num;
     /** Track Call Button */
     trackCallSummary?: unknown;
   }

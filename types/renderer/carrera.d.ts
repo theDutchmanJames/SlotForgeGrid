@@ -5,7 +5,7 @@ declare namespace SF {
   type CarreraTransport = 'serial' | 'ble';
   /** what car programming sets on a car's chip: J word 0, 1 or 2 */
   type CarreraSetting = 'speed' | 'brake' | 'tank';
-  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, other words, C, B, I) */
+  /** a command Timing may send: the allow-list. Nothing else can be built (firmware update, other words, B, I) */
   type CarreraCommand =
     | { cmd: 'version' }
     | { cmd: 'poll' }
@@ -19,6 +19,9 @@ declare namespace SF {
     | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number }
     /** car programming (J words 0/1/2, repeat 2): the Garage only, never a race. It changes the car's chip. address is 0-based (0-5), value 0-15 */
     | { cmd: 'program'; setting: CarreraSetting; address: number; value: number };
+    /** (phase 7, the smart ghost only) host throttle for the driver addresses 1-6 (C, firmware 3.38/3.39): per address null = its controller
+     * drives, 0 = held still, 1-15 = throttle; lane: a lane-change press. Each frame lasts about 750 ms, then the address is its controller's again */
+    | { cmd: 'throttle'; slots: (number | null)[]; lane?: boolean[] };
   /** what a frame from the CU is (renderer/carreraprotocol.ts decode) */
   type CarreraFrame =
     | { kind: 'version'; raw: string; version: string; hardware: number; firmware: number }
@@ -58,6 +61,8 @@ declare namespace SF {
     words: boolean;
     /** the status has 18 characters (seen from 3.37) */
     longStatus: boolean;
+    /** (phase 7) host throttle (C) for the smart ghost: firmware 3.38/3.39 */
+    throttle: boolean;
   }
   /** a framer: bytes or notifications in, whole frames out (without the '$') */
   interface CarreraFramer {
@@ -121,5 +126,7 @@ declare namespace SF {
     address: number;
     lapMs: number;
     noise: number;
+    /** (phase 7) false: no controller is plugged in for this address: it drives only under host throttle (C) */
+    controller?: boolean;
   }
 }

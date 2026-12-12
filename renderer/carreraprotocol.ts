@@ -1,8 +1,9 @@
 // The Carrera Digital 124/132 Control Unit (CU 30352) PC protocol (phase 0 of the Carrera plan): no I/O, only text in and out.
 // Sources: Carrera_PC_Protocol.md (Heß/slotbaer, carreralib, the reconstructed firmware) and research/notes/thirdparty_sources.md.
 // - encode(): the commands Timing may send, from an allow-list only (version, poll, START/PACE keys, ignore mask, clock reset, the
-//   display words 6/7/17/18, and car programming: words 0/1/2 for the cars 0-5, repeat 2, as its own command 'program' that only the
-//   Garage sends, never a race). Firmware update, word 21 (performance mode), the other words, C, B and I cannot be built here.
+//   display words 6/7/17/18, car programming: words 0/1/2 for the cars 0-5, repeat 2, as its own command 'program' that only the Garage
+//   sends, never a race, and (phase 7) C, the host throttle of the smart ghost. Firmware update, word 21 (performance mode), the other words,
+//   B and I cannot be built here.
 // - the framers: serial (a frame ends at '$' or '#') and Bluetooth (one notification is one frame, repaired: AppConnect leaves out
 //   the command letter of data replies)
 // - decode(): version, timer, status, ack, unknown ('#') or invalid (bad length, checksum or value: drop it and count it)
@@ -97,6 +98,22 @@ const CarreraProtocolLib = (function (root: any) {
         const d = byte(w | ((a as number) << 5)) + nib(v as number) + nib(2);
         return 'J' + d + checksum(d);
       }
+      case 'throttle': {
+        // (phase 7, impact study §13.5) C: host throttle for the six driver addresses (firmware 3.38/3.39). Per address a throttle character
+        // ('0' = its controller drives, 'P' = held at 0, '1'-'?' = 1-15) and a lane character ('1' = lane-change press). Sent only by the
+        // smart ghost (carrerarace.ts), every 250 ms while it drives: a frame lasts about 750 ms, then the address is its controller's again
+        const slots = o.slots,
+          lane = o.lane;
+        if (!Array.isArray(slots) || slots.length !== 6) return refuse('throttle slots');
+        if (lane !== undefined && (!Array.isArray(lane) || lane.length !== 6)) return refuse('throttle lanes');
+        const d = slots
+          .map((v: unknown, k: number) => {
+            if (v !== null && !int(v, 0, 15)) return refuse('throttle ' + String(v));
+            return (v === null ? '0' : v === 0 ? 'P' : nib(v as number)) + (lane && lane[k] ? '1' : '0');
+          })
+          .join('');
+        return 'C' + d + checksum(d);
+      }
       default:
         return refuse(String(o.cmd));
     }
@@ -125,7 +142,7 @@ const CarreraProtocolLib = (function (root: any) {
   }
 
   // ---- decoding one frame (the '$' may be left on) ----
-  const ACKS = 'JT=:';
+  const ACKS = 'JT=:C';
   const bad = (raw: string, reason: string): SF.CarreraFrame => ({ kind: 'invalid', raw, reason });
   function decode(frameText: string): SF.CarreraFrame {
     const raw = String(frameText);
@@ -183,7 +200,8 @@ const CarreraProtocolLib = (function (root: any) {
       readOnly: hw5 && firmware < 331,
       duplicateBug: hw5 && firmware === 336,
       words: hw5,
-      longStatus: !hw5 || firmware >= 337
+      longStatus: !hw5 || firmware >= 337,
+      throttle: hw5 && firmware >= 338 // (C: 3.38/3.39 only [FW, flatout]; hardware 8 unknown)
     };
   }
 
