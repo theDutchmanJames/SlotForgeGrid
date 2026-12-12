@@ -8534,3 +8534,36 @@ html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,va
 .track-design-dialog .td-route svg{width:100%;height:46px;color:var(--ink)}
 .track-carnum{font:italic 700 12px 'SF Barlow Condensed','Bahnschrift',sans-serif;pointer-events:none}
 .chart-legend .chart-more{color:var(--muted)}
+/* (SlotForge Digital, docs/previews/qualifying-grid.html A) the starting grid from qualifying on Home: the strip, a P badge on every car, the big grid on the second screen */
+#hmc-start .qg{grid-column:1/-1;margin:10px 0 4px;border:1px solid var(--line);border-left:4px solid #d4a400;border-radius:10px;background:var(--bg);padding:10px 12px 12px}
+#hmc-start .qg-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#hmc-start .qg-h b{font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+#hmc-start .qg-h small{color:var(--muted);font-size:12.5px}
+#hmc-start .qg-seg{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#hmc-start .qg-seg .btn{border:0;border-radius:0;height:28px;padding:0 10px;font-size:12.5px;background:transparent}
+#hmc-start .qg-seg .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 12%,var(--panel));font-weight:600}
+.qg-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:start}
+.qg-slot{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);min-width:0}
+.qg-slot:nth-child(even){margin-top:14px}
+.qg-slot .p{font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--muted);min-width:22px}
+.qg-slot.p1 .p{color:#d4a400}
+.qg-slot .car-roundel{font-size:18px}
+.qg-slot .qg-w{min-width:0}
+.qg-slot b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qg-slot small{display:block;font:500 11.5px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
+#hmc-start .qg-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+#hmc-start .qg-foot .btn{margin-left:auto}
+#hmc-start .hs-lanes .lane{position:relative}
+#hmc-start .lane .gridpos{position:absolute;top:9px;right:38px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,var(--panel));font:italic 700 15px/1.2 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--ink)}
+#hmc-start .lane .gridpos.p1{background:#d4a400;color:#1d1600}
+.hm-display #hmc-start .lane .gridpos{right:12px}
+#hmc-start .qg-big{grid-column:1/-1;margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+#hmc-start .qg-big h3{margin:0;font:italic 700 34px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+#hmc-start .qg-big .k{font:700 11px "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#hmc-start .qg-big .k.qg-from{letter-spacing:.02em;text-transform:none;font-weight:400;font-size:13px}
+#hmc-start .qg-big .qg-rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+#hmc-start .qg-big .qg-slot{padding:10px 12px}
+#hmc-start .qg-big .qg-slot:nth-child(even){margin-top:22px;margin-bottom:-14px}
+#hmc-start .qg-big .qg-slot b{font:italic 700 20px/1.1 'SF Barlow Condensed',sans-serif;text-transform:uppercase}
+#hmc-start .qg-big .qg-slot .car-roundel{font-size:24px}
+#hmc-start .qg-big .qg-slot .p{font-size:24px}

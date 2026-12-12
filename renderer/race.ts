@@ -1793,6 +1793,18 @@ async function renderRace() {
           }))
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
       : [];
+  // (SlotForge Digital) the starting grid of Home (from qualifying, QualGrid): the drivers in grid order before the start, as the announcer reads them
+  const gridLineup = () =>
+    (Array.isArray(r.grid) ? r.grid : [])
+      .map((slot: number) => eng.cars.find((c: SF.Car) => c.lane === slot))
+      .filter((c: SF.Car | undefined): c is SF.Car => !!c)
+      .map((c: SF.Car) => ({
+        lane: c.lane,
+        ...(Number.isInteger(c.address) ? { controller: c.address as number } : {}),
+        name: c.driverName || '',
+        nickname: c.nickname || '',
+        callsign: c.callsign || ''
+      }));
   // the timing hardware the announcer is told about: its link lost / back calls, and (SlotForge Digital) an oXigen dongle refused for old firmware
   const audioHardware = (): SF.AudioHardware | null => {
     if (typeof Devices === 'undefined') return null;
@@ -1811,7 +1823,7 @@ async function renderRace() {
           now: now(),
           heat: heatInfo(),
           hardware: audioHardware(),
-          lineup: heats && live.phase === 'between' ? lineupNow() : undefined,
+          lineup: heats && live.phase === 'between' ? lineupNow() : !heats && live.phase === 'ready' ? gridLineup() : undefined,
           idle: (c: SF.Car) => !!tokens && ['idle', 'out'].includes(tokens.stateOf(c.lane, raceT()))
         })
         .forEach((e: { call: string; vars: Record<string, unknown>; facts?: Record<string, unknown> }) =>

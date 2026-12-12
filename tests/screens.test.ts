@@ -14851,8 +14851,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   run("state.editing=null; state.tab='home'; state.settings.lastSetupId='r1'; state.settings.qualCleared={}");
   await run('render()');
   say(
-    'Home names the qualifying winner and offers to clear it',
-    E('view').innerHTML.includes('Quinn won the latest qualifying') && E('view').innerHTML.includes('id="clearqual"')
+    'Home shows the starting grid from the latest qualifying and offers to clear it (SlotForge Digital: a grid, not a lane)',
+    E('view').innerHTML.includes('id="hm-grid"') && E('view').innerHTML.includes('Starting grid') && E('view').innerHTML.includes('id="clearqual"') && !E('view').innerHTML.includes('id="winlane"')
   );
   const nQ = calls.length;
   await E('view').onclick({ target: { closest: () => ({ id: 'clearqual', dataset: {} }) } });
@@ -14861,10 +14861,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     'clearing saves which result was cleared',
     calls.slice(nQ).some(c => c[0] === 'settings' && c[1].qualCleared && c[1].qualCleared.t9 === 'qs1')
   );
-  say(
-    '...and the winner and lane choice are gone from Home',
-    !E('view').innerHTML.includes('latest qualifying') && !E('view').innerHTML.includes('id="winlane"')
-  );
+  say('...and the grid is gone from Home', !E('view').innerHTML.includes('id="hm-grid"') && !E('view').innerHTML.includes('id="winlane"'));
   store.sessions.push({
     id: 'qs2',
     sessionType: 'qualifying',
@@ -14873,7 +14870,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     standings: [{ driverId: 'qd1', driverName: 'Quinn' }]
   });
   await run('render()');
-  say('a newer qualifying brings the winner back', E('view').innerHTML.includes('Quinn won the latest qualifying'));
+  say('a newer qualifying brings the grid back', E('view').innerHTML.includes('id="hm-grid"'));
   // ---- App Settings > Timing Hardware (SlotForge Digital: the Trackmate and Arduino Nano pages are gone) ----
   run("state.tab='settings'; state.settingsSub='hardware'");
   await run('render()');

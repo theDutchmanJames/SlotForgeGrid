@@ -255,6 +255,7 @@ module.exports = [
   ['carrerapower.test.js', 'node-test'],
   ['carreralights.test.js', 'node-test'],
   ['circuitcars.test.js', 'node-test'],
+  ['qualgrid.test.js', 'node-test'],
   ['cars.test.js', 'node-test'],
   ['emptycard.test.js', 'node-test'],
   ['carmakers.test.js', 'node-test'],

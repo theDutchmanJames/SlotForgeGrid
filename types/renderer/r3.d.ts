@@ -22,6 +22,15 @@ declare namespace SF {
   }
 
   /** a lane (or a participant) of the race on Home: who drives, in what (landing.ts renderHome rows, kept in the setting assignments) */
+  /** a place of Home's starting grid (qualgrid.ts order) */
+  interface QualGridSlot {
+    pos: number;
+    slot: number;
+    driverId: string;
+    name: string;
+    best: number | null;
+    qualified: boolean;
+  }
   interface HomeLaneRow {
     raceClass?: string;
     driverId?: string;

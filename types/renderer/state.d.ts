@@ -108,6 +108,8 @@ declare namespace SF {
 
   /** the race the race page runs (landing.ts: state.race) */
   interface RacePageState {
+    /** (SlotForge Digital) the starting grid of Home (QualGrid): the car slots in grid order, for the announcer's line-up */
+    grid?: number[];
     /** the race setup as stored, and its track */
     setup: RaceSetup;
     track: Track;
