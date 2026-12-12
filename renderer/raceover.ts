@@ -637,7 +637,7 @@ body{font-family:'SF Titillium',sans-serif;color:#fff;background:#1a1d23 linear-
 .r{display:grid;grid-template-columns:86px auto 1fr auto;align-items:center;background:rgba(21,21,30,.86);border-radius:4px;overflow:hidden;font-size:34px}
 .r .p{height:100%;display:grid;place-items:center;font-weight:700}
 .r.p1 .p{background:#fff;color:#15151e}
-.r i.c{height:1.35em;width:1.35em;margin-left:14px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.72em;line-height:1}
+.r i.c{height:2em;width:2em;margin-left:14px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.75em;line-height:1}
 .r i.c.ring{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.38) 6px 10px);box-shadow:inset 0 0 0 3px #fff;color:#fff!important;text-shadow:0 0 4px #000}
 .more{display:flex;align-items:center;padding-left:24px;font-weight:700;font-size:28px;letter-spacing:.06em;text-transform:uppercase;color:#9b9ba8;background:rgba(21,21,30,.6);border-radius:4px}
 .r .n{padding-left:24px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

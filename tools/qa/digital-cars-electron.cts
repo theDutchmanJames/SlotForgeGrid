@@ -148,14 +148,54 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           await shot(`live-results-${n}-1024`, liveWin);
           await size(1440, 1000, liveWin);
         }
-        // the share picture of Race over
-        const share = await run(`
-          const b = document.querySelector('#raceover [data-ro="share"]');
-          return b ? 'button' : 'none';`);
-        console.log('  share', share);
+        // the share picture of Race over (the result card): made as Race over makes it, drawn in a window of its own
+        const card = await run(
+          `return RaceOver.shareCardHtml({ f: live.ro.f, title: 'QA ${n} cars', track: 'Digital ${n}', date: '12 December 2026', laneColor: l => HomeStats.laneColor(null, l) });`
+        );
+        assert.match(card, n > 10 ? /<div class="more"[^>]*>and \d+ more<\/div>/ : /class="list"/, n + ' cars: the result card');
+        const { BrowserWindow } = require('electron');
+        const cw = new BrowserWindow({
+          show: false,
+          width: 1080,
+          height: 1350,
+          useContentSize: true,
+          webPreferences: { offscreen: false }
+        });
+        await cw.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(card));
+        await wait(400);
+        fs.writeFileSync(path.join(out, `share-${n}.png`), (await cw.webContents.capturePage()).toPNG());
+        cw.destroy();
         await run(`if (live && live.leave) { live.leave(); live.alive = false; } state.race = null; state.tab = 'home'; await render();`);
         await wait(400);
       }
+      // the built-in layouts of 8 cars, full screen: Carrera 6+2 (six cars, the ghost car and the pace car) and Digital 8
+      if (!only)
+        for (const id of ['carrera62', 'digital8']) {
+          await size(1440, 1000);
+          await run(`
+            const L = Widgets.BUILT_INS.find(x => x.id === '${id}').make();
+            const rec = await api.add('layouts', { ...L, name: 'QA ' + L.name });
+            const t8 = await api.add('tracks', { name: 'Eight', lanes: 2, cars: 8, length: 12 });
+            if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
+            state.race = { setup: { name: 'QA ${id}', sessionType: 'race', laps: 6, endRule: 'all', firstLap: 'count', lightsMin: 0, lightsMax: 0, layout: rec.id },
+              track: t8, rows: qaDrivers.slice(0, 8).map(d => ({ driverId: d.id, carId: '' })) };
+            state.tab = 'race';
+            await render();
+            document.getElementById('sim').checked = true;
+            live.actions.start();`);
+          await wait(3000);
+          await run(
+            `live.actions.pause && live.actions.pause(); const b = document.querySelector('[data-rc="fullscreen"]'); if (b) b.click();`
+          );
+          await wait(800);
+          await shot(`layout-${id}-1440`);
+          assert(await run(`return document.querySelectorAll('.carid .car-roundel').length >= 8;`), id + ': a roundel per car');
+          await run(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); live.actions.stop(true);`);
+          for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
+          await run(`live.actions.finalize();`);
+          await wait(1200);
+          await run(`if (live && live.leave) { live.leave(); live.alive = false; } state.race = null; state.tab = 'home'; await render();`);
+        }
       assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
       console.log('DIGITAL CARS PASSED');
       app.exit(0);

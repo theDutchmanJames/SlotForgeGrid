@@ -3818,7 +3818,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     try {
       const w = o.f.winner,
         s = o.session,
-        src = w.avatar ? w.avatar : Number.isInteger(w.lane) && w.lane >= 0 && w.lane < 8 ? `avatars/Lane${w.lane + 1}.png` : '';
+        src = w.avatar ? w.avatar : RaceOver.pictureOf(null, w.lane); // (SlotForge Digital: car 9 on takes the 8 helmets again)
       roSay('Making the result card…');
       const html = RaceOver.shareCardHtml({
         f: o.f,
