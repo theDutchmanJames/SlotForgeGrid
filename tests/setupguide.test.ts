@@ -36,7 +36,11 @@ test('a guide from before the Commentary step keeps its place; the commentary ch
     none: false
   });
   assert.equal(WZ.progressOf({ setupGuide: { v: 2, step: 6, audio: { preset: 'Loud' } } }).audio.preset, 'Club', 'an unknown preset: Club');
-  assert.deepEqual(WZ.progressOf({ setupGuide: { v: 3, step: 5, carIds: ['c1', '', 'c3'] } }).carIds, ['c1', '', 'c3'], 'a car per lane, in place');
+  assert.deepEqual(
+    WZ.progressOf({ setupGuide: { v: 3, step: 5, carIds: ['c1', '', 'c3'] } }).carIds,
+    ['c1', '', 'c3'],
+    'a car per lane, in place'
+  );
 });
 
 test('the guide is wired: connect inside, cars from the library, the commentary set on the test race, the pill', () => {
@@ -46,10 +50,39 @@ test('the guide is wired: connect inside, cars from the library, the commentary 
   assert(has(g, 'if (on) return go(3);'), 'connected: on to the controllers');
   assert(has(g, 'Pairing.stripHtml(S.settings, n)'), 'the controllers step pairs every car');
   assert(has(g, 'data-wzcarpick'), 'cars from the shared library');
-  assert(has(g, "Sound.profile(Sound.defaultSet(`Commentary · ${A.preset}`), A.preset)"), 'the preset as an audio set');
-  assert(has(g, "...(au ? { audioSet: au } : {})"), 'the test race uses it');
+  assert(has(g, 'Sound.profile(Sound.defaultSet(`Commentary · ${A.preset}`), A.preset)'), 'the preset as an audio set');
+  assert(has(g, '...(au ? { audioSet: au } : {})'), 'the test race uses it');
   assert(has(g, 'S.guideBack = { step: p.step, title: STEPS[p.step][1] };'));
   assert(has(g, '← Back to the guide'));
   assert(has(code('renderer/app.js'), 'SetupWizard.pill()'));
-  assert(has(code('renderer/styles.css'), 'grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0 0'), 'eight step lights in one row');
+  assert(
+    has(code('renderer/styles.css'), 'grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0 0'),
+    'eight step lights in one row'
+  );
+});
+
+test('the track step asks for the cars that race at once (not the lanes), at most what the hardware can race', () => {
+  assert.equal(WZ.carsMax(0), 39, 'no hardware chosen yet: the most cars');
+  assert.equal(WZ.carsMax(8), 8, 'a Carrera Control Unit');
+  assert.equal(WZ.carsMax(99), 39);
+  assert.deepEqual(WZ.trackRecord({ name: ' Club ', cars: '12', lanes: '2', length: '24.5' }, 0).record, {
+    name: 'Club',
+    cars: 12,
+    lanes: 2,
+    length: 24.5
+  });
+  assert.deepEqual(WZ.trackRecord({ name: '', cars: 6, lanes: 4, length: '' }, 8).record, { name: 'My track', cars: 6, lanes: 4 });
+  assert.match(WZ.trackRecord({ cars: 9, lanes: 2 }, 8).error, /1 to 8/, 'more cars than the Control Unit races');
+  assert.match(WZ.trackRecord({ cars: 40, lanes: 2 }, 0).error, /1 to 39/);
+  assert.match(WZ.trackRecord({ cars: 0, lanes: 2 }, 0).error, /Cars that race at once/);
+  assert.match(WZ.trackRecord({ cars: 4, lanes: 0 }, 0).error, /lanes/);
+  // the drivers, the controllers and the test race are as many as the cars of the track, capped by the hardware
+  assert.equal(WZ.gridOfTrack({ lanes: 2, cars: 12 }, 0), 12, 'twelve cars on a two-lane track');
+  assert.equal(WZ.gridOfTrack({ lanes: 2, cars: 12 }, 8), 8, 'a Control Unit races eight');
+  assert.equal(WZ.gridOfTrack({ lanes: 4 }, 0), 4, 'an older track without its cars: its lanes');
+  assert.equal(WZ.gridOfTrack(null, 0), 0, 'no track');
+  assert.equal(WZ.assignmentRows(WZ.gridOfTrack({ lanes: 2, cars: 12 }, 0), ['a', 'b', 'c'], ['x']).length, 3, 'every driver gets a car');
+  const g = code('renderer/setupwizard.js');
+  assert(has(g, 'Cars that race at once'), 'the question');
+  assert(!has(g, 'The number of lanes decides how many cars race at once'), 'no longer the lanes');
 });
