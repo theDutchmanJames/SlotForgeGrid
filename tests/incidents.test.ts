@@ -83,3 +83,16 @@ test('the race report page: a row per car with incidents, only the columns that 
   assert.ok(!h.includes('Kim') && !h.includes('Ghost'), 'no row without incidents, no virtual rival');
   assert.equal(RR.incidentsPage({ setupName: 'x' }, [{ pos: 1, driverName: 'A' }]), '');
 });
+
+test('the statistics: a race saved with incidents has a Controller incidents column, in words; a race without has none', () => {
+  const St = require('../renderer/stats.js');
+  const session = {
+    id: 's',
+    trackId: '',
+    standings: [{ driverId: 'a', incidents: { deslots: 2, limited: 1, lowest: 70 } }, { driverId: 'b' }]
+  };
+  const figs = St.forSession(session, [], [], []);
+  assert.equal(St.text('incidents', figs[0]), '2 deslots, slowed to 70 %');
+  assert.equal(St.valueOf('incidents', figs[1]), undefined);
+  assert.ok(St.SESSION_COLUMNS.some((c: { key: string }) => c.key === 'incidents'));
+});

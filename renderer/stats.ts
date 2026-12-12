@@ -12,6 +12,7 @@ const StatsLib = (function (root: any) {
   // any: the page's global object (window, or globalThis in Node): the other modules are read from it and Stats is set on it
   const E = typeof module !== 'undefined' ? require!('./engine.js') : root.RaceEngine;
   const Sp = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
+  const Inc: typeof IncidentsLib | undefined = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents; // (SlotForge Digital: the device incidents)
   const Wx = typeof module !== 'undefined' ? require!('./weather.js') : root.Wx; // the names and the colours of the tyres (the tyre stints)
 
   // ---- the columns ----
@@ -36,7 +37,13 @@ const StatsLib = (function (root: any) {
     { key: 'pits', label: 'Pit stops', on: true, note: 'only when the race had fuel or pit stops' },
     { key: 'pittime', label: 'Pit time', on: true, note: 'only when the race had fuel or pit stops' },
     { key: 'penalty', label: 'Penalty points', on: true, note: 'only with a penalty system' },
-    { key: 'tyres', label: 'Tyres', on: true, note: 'only when the race had tyre wear: the tyre at the flag' }
+    { key: 'tyres', label: 'Tyres', on: true, note: 'only when the race had tyre wear: the tyre at the flag' },
+    {
+      key: 'incidents',
+      label: 'Controller incidents',
+      on: true,
+      note: 'only with a digital timing device: deslots, resets, link drops, speed limits …'
+    }
   ];
   // A stint of a Time Token Session (one driver, one lane, one paid time)
   const STINT_COLUMNS = [
@@ -69,7 +76,7 @@ const StatsLib = (function (root: any) {
     { key: 'date', label: 'Set on', on: true }
   ];
   // the columns that are worked out from the laps and the saved figures (the rest the screen already had)
-  const FIGURE_KEYS = ['avg', 'median', 'spread', 'speed', 'scalespeed', 'distance', 'pits', 'pittime', 'penalty', 'tyres'];
+  const FIGURE_KEYS = ['avg', 'median', 'spread', 'speed', 'scalespeed', 'distance', 'pits', 'pittime', 'penalty', 'tyres', 'incidents'];
 
   // A session that was raced in heats: a heat-based race, or an Endurance Race that was raced heat by heat (1.9.0; its heats are saved the same way)
   const heated = (session: { sessionType?: string; heatResults?: unknown } | null | undefined) =>
@@ -266,6 +273,7 @@ const StatsLib = (function (root: any) {
         pitTime: x.pitTime,
         penalty: x.penaltyPoints,
         tyres: x.tyres && x.tyres.last ? x.tyres.last : undefined,
+        ...(x.incidents ? { incidents: x.incidents } : {}),
         ...(tyre?.custom ? { tyreName: tyre.name } : {})
       };
     });
@@ -311,6 +319,8 @@ const StatsLib = (function (root: any) {
         return fig.penalty;
       case 'tyres':
         return fig.tyres;
+      case 'incidents':
+        return fig.incidents && Inc && Inc.words(fig.incidents) ? Inc.words(fig.incidents) : undefined;
       default:
         return undefined;
     }
