@@ -408,6 +408,9 @@
     "tests/incidents.test.ts",
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
+    "renderer/ghostview.ts",
+    "renderer/devicefields.ts",
+    "tests/devicefields.test.ts",
     "tests/pluginapi2.test.ts"
   ]
 }

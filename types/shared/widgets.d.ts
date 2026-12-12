@@ -621,6 +621,8 @@ declare namespace SF {
     /** shown only for these (the flag kind: ['flags']) */
     when?: string[];
     rowsOnly?: boolean;
+    /** (SlotForge Digital) a device column of the classic leaderboard: the device it is for ('' both; devicefields.ts SWITCHES) */
+    device?: string;
     classic?: boolean;
     fallback?: unknown;
     from?: string;

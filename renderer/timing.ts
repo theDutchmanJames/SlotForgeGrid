@@ -268,6 +268,71 @@ const TimingLib = (function (root: any) {
       ...S.eng.cars.filter((x: SF.Car) => !x.virtual).map((x: SF.Car) => (Number.isFinite(x.best) ? (x.best as number) : Infinity))
     );
   }
+  // (SlotForge Digital) the device columns of the classic leaderboard (devicefields.ts): which columns, their headings, and whether the ghost
+  // car and the pace car get rows of their own. opt.devMode: 'fold' (Live Race, two tables side by side) or 'phone' (Live Race on a phone)
+  const DF = (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib;
+  const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
+  function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
+    const kind = DF.kindOf(S.eng.cars),
+      mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
+      cols = DF.columns(opt, kind, mode),
+      special = opt.devSpecial === true && (kind === 'carrera' || !!GV.settings(S.eng as never));
+    const o: Record<string, unknown> = { dvCols: cols, devMode: mode };
+    cols.forEach(c => {
+      o['dvHead_' + c] = DF.headOf(c, kind);
+    });
+    return { kind, mode, cols, special, opt: o };
+  }
+  const specialRow = (x: { roundel: string; name: string; laps: string; best: string; cells: Record<string, string> }) => {
+    const r: SF.LeaderboardRow = {
+      special: 1,
+      pos: '–',
+      roundel: x.roundel,
+      nameHtml: x.name,
+      name: '',
+      nickname: '',
+      callsign: '',
+      laps: x.laps,
+      best: x.best,
+      last: '',
+      current: '',
+      fuel: '',
+      gap: '',
+      rowCls: 'special',
+      lane: -1
+    };
+    Object.keys(x.cells).forEach(k => {
+      r['dv_' + k] = x.cells[k];
+    });
+    return r;
+  };
+  // the device cells of one row (rc: the car on track, null for a rival; ri its index). The ghost's row is made from the race log
+  function deviceCells(
+    S: SF.TimingFrame,
+    opt: SF.WidgetOptions,
+    dv: ReturnType<typeof deviceColumns>,
+    rc: SF.Car | null | undefined,
+    ri: number,
+    car: SF.Car
+  ): Record<string, string | number> {
+    if (!dv.cols.length && !dv.special) return {};
+    if (car.virtualRival) {
+      if (!(car as SF.Car & { ghost?: boolean }).ghost || !dv.special) return {};
+      const g = DF.ghostRow(S.eng, dv.cols);
+      return g ? { ...specialRow(g), ghostRow: 1 } : {};
+    }
+    if (!rc || !dv.cols.length) return {};
+    const E_ = S.eng,
+      tank = E_.fuel && E_.fuel.on ? (E_.tankOf ? E_.tankOf(ri) : E_.fuel.tank) : 0,
+      fuelPct = tank > 0 && opt.devFuel === true && ri >= 0 ? E_.fuelOf(ri, S.now) / tank : null;
+    const st = DF.stateOf(rc, { setup: S.setup as Record<string, unknown>, kind: dv.kind, fuelPct });
+    const out: Record<string, string | number> = {};
+    dv.cols.forEach(c => {
+      out['dv_' + c] = DF.cellHtml(c, st, dv.kind, dv.mode);
+    });
+    if (st.out) out.rowCls = 'out';
+    return out;
+  }
   // (SlotForge Digital, phase 7) the Sector times widget: a car's splits from the Check Lanes (c.splits, sectortimes.ts) of its last lap, of the
   // lap that runs, or its bests; purple a session best of the sector, green the car's own best; and the theoretical best (the best sectors added)
   function sectorTimesHtml(S: SF.TimingFrame, c: SF.Car, opt: SF.WidgetOptions) {
@@ -1359,6 +1424,7 @@ const TimingLib = (function (root: any) {
         }
         const SS = opt.countOver === 'all' ? overallState(S) || S : S,
           ES = SS.eng; // (1.67.0: a board that counts over all heats lists every participant; what only the car on track has is read from that car)
+        const dv = deviceColumns(SS, opt);
         const rows = RowsM.range(ordered(SS.standings(), opt, SS), opt).map((x: SF.TimingRow) => {
           // (orderBy: the board in the order of a value; from and to: only some of the places, for a board that shows part of the field)
           const car = x.car,
@@ -1397,10 +1463,25 @@ const TimingLib = (function (root: any) {
             bg: lc.bg,
             ...(laneMode !== 'full'
               ? { color: expired ? lc.color : '', bg: expired ? lc.bg : '', laneBg: raw, laneColorStyle: laneMode, laneTransparency }
-              : {})
-          };
+              : {}),
+            ...deviceCells(SS, opt, dv, rc, ri, car)
+          } as SF.LeaderboardRow;
         });
-        return { html: Wd.leaderHtml(rows, opt) };
+        if (dv.special) {
+          // (SlotForge Digital) the ghost car (it is among the rows already, as a car that is not classified) and the Carrera pace car: slim rows
+          // under the field. A board of the first places only (two tables: places 1-20) leaves them to the other table
+          const last = !(Number(opt.to) > 0);
+          const gi = rows.findIndex((r: SF.LeaderboardRow) => r.ghostRow);
+          const gr = gi >= 0 ? rows.splice(gi, 1)[0] : null;
+          if (gr) rows.push(gr);
+          if (last && dv.kind === 'carrera') {
+            const p = DF.paceRow(ES, dv.cols);
+            if (p) rows.push(specialRow(p));
+          }
+          const first = rows.findIndex((r: SF.LeaderboardRow) => r.special);
+          if (first >= 0) rows[first].rowCls = 'special firstspecial';
+        }
+        return { html: Wd.leaderHtml(rows, dv.cols.length ? { ...opt, ...dv.opt } : opt) };
       }
       case 'fuel': {
         const F = S.eng.fuel,

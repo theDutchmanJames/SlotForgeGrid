@@ -66,7 +66,8 @@ const LiveShare = (() => {
     'sector',
     'secOrder',
     'secAt',
-    'splits' // (SlotForge Digital, phase 7: the sector times from the Check Lanes, sectortimes.ts)
+    'splits', // (SlotForge Digital, phase 7: the sector times from the Check Lanes, sectortimes.ts)
+    'dev' // (SlotForge Digital: what the timing device reports about the car: the oXigen link and battery, the Carrera fuel; devicefields.ts)
   ];
   const ENG = [
     'temperatureRecovered',

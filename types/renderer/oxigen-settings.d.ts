@@ -33,6 +33,8 @@ declare namespace SF {
     carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
     /** a line for the capture log */
     note?(text: string): void;
+    /** (SlotForge Digital) every car the dongle has reported: its link, battery flag and last record (the race puts them on the cars, car.dev) */
+    cars?(): OxigenCarRow[];
   }
   /** one car as the link knows it (the Cars table of the page) */
   interface OxigenCarRow {

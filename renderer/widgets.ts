@@ -1024,6 +1024,9 @@ const WidgetsLib = (function (root: any) {
       .slice(0, 3)
       .toUpperCase();
   const RECORD_OPTIONS = [{ key: 'showName', label: 'Show who set it', type: 'checkbox', default: true }];
+  const DEVICE_SWITCHES: [string, string, string][] = (
+    (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib
+  ).SWITCHES;
   const LEADER_OPTIONS = [
     { key: 'design', label: 'Row design', type: 'rowdesign', default: '' },
     {
@@ -1147,7 +1150,17 @@ const WidgetsLib = (function (root: any) {
       label: 'Pace: PUSH, NORMAL or SAVE (a race with a Push and Save System)',
       type: 'checkbox',
       default: false
-    }
+    },
+    // (SlotForge Digital) the device columns (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about each car. Live
+    // Race shows them under Board · Device, and hides a switch of a device that is not in use
+    ...DEVICE_SWITCHES.map(([key, label, device]: [string, string, string]) => ({
+      key,
+      classic: true,
+      device,
+      label,
+      type: 'checkbox',
+      default: false
+    }))
   ];
   const optOf = (o: SF.WidgetOptions | null | undefined, key: string) => {
     const d = LEADER_OPTIONS.find(x => x.key === key);
@@ -1174,19 +1187,33 @@ const WidgetsLib = (function (root: any) {
       ['Pace', 'pace', on('colPace')],
       ['Gap', 'gap', on('colGap')]
     ].filter(c => c[2]);
+    // (SlotForge Digital) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
+    // and the row keeps only the place, the car, the driver and the gap
+    const dv = Array.isArray(opt.dvCols) ? (opt.dvCols as string[]) : [];
+    if (dv.length && opt.devMode === 'phone')
+      cols.splice(0, cols.length, ...cols.filter(c => ['pos', 'car', by, 'gap'].includes(c[1] as string)));
+    dv.forEach(k => cols.push(['', 'dv_' + k, true]));
+    const td = (r: SF.LeaderboardRow, k: string) =>
+      k.startsWith('dv_')
+        ? `<td class="lb-dv${k === 'dv_' + dv[0] ? ' dv-first' : ''}" data-th="${esc(String(opt['dvHead_' + k.slice(3)] ?? ''))}">${r[k] ?? ''}</td>`
+        : `<td class="lb-${k}"${k === 'pos' && r.special ? ' title="Not classified"' : ''}>${cell(r, k)}</td>`;
     const cell = (r: SF.LeaderboardRow, k: string) =>
       k === 'flag'
         ? r.flag
           ? `<span class="fi fi-${esc(String(r.flag).toLowerCase())}"></span>`
           : ''
         : k === 'car'
-          ? CarsM.roundel(r.lane, r.carColor ? String(r.carColor) : '')
-          : k === 'tyres'
-            ? r.tyres || '–'
-            : k === 'pace'
-              ? r.pace || '–'
-              : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
-    return `<table class="lb">${rows
+          ? r.roundel
+            ? String(r.roundel)
+            : CarsM.roundel(r.lane, r.carColor ? String(r.carColor) : '')
+          : r.nameHtml && k === by
+            ? String(r.nameHtml) // (a ghost or pace car row: its words come made, devicefields.ts)
+            : k === 'tyres'
+              ? r.tyres || '–'
+              : k === 'pace'
+                ? r.pace || '–'
+                : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
+    return `<table class="lb${dv.length ? ' lb-dv-on' : ''}">${rows
       .map((r: SF.LeaderboardRow) => {
         const F = frameModule(),
           stripe =
@@ -1195,9 +1222,10 @@ const WidgetsLib = (function (root: any) {
               : { cls: '', css: '' },
           style = `${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) + ';' : ''}${stripe.css}`;
         // Keep the classic markup byte-for-byte when no stripe was requested.
+        const rc = r.rowCls ? String(r.rowCls) : ''; // (the device columns: a retired car, a ghost or pace car row)
         if (!stripe.cls)
-          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => `<td class="lb-${c[1]}">${cell(r, c[1])}</td>`).join('')}</tr>`;
-        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${stripe.cls.trim()}" style="${style}">${cols.map(c => `<td class="lb-${c[1]}">${cell(r, c[1])}</td>`).join('')}</tr>`;
+          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${rc ? ` class="${rc}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
+        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${(stripe.cls.trim() + ' ' + rc).trim()}" style="${style}">${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
       })
       .join('')}</table>`;
   }

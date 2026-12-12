@@ -11,12 +11,24 @@ declare namespace SF {
     theo: number | null;
     laps: number;
   }
+  /** (SlotForge Digital) what the timing device reports about a car, set by its binding (oxigenlink.ts, carrerarace.ts) and sent to the second
+   * screens: oXigen the controller's link (on: a record within 15 s; off: silent; '': never seen), the seconds since its last record and its
+   * battery-low flag (a yes/no: no level exists); Carrera the Control Unit's fuel (0–15) when the race uses it, else null */
+  interface CarDevice {
+    kind: 'oxigen' | 'carrera';
+    link?: 'on' | 'off' | '';
+    ago?: number | null;
+    low?: boolean;
+    fuel?: number | null;
+  }
   /** a car in the race (engine.ts carState, on top of its entry), with what the race systems add while it runs. (A car restored from an
    * older snapshot, engine.ts R.restore, is its entry plus what the snapshot kept: the code reads the lists with a `|| []` fallback, keep it.) */
   interface Car extends RaceEntry {
     laps: number[];
     /** (SlotForge Digital) the sector times from the Check Lanes (renderer/sectortimes.ts), set by the race while the device reports them */
     splits?: CarSplits;
+    /** (SlotForge Digital) what the timing device reports about the car (CarDevice) */
+    dev?: CarDevice;
     /** per lap: it was slower than the deslot time */
     bad: boolean[];
     points: number;

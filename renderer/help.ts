@@ -1304,6 +1304,21 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'devicefields',
+          title: 'Device fields',
+          note: 'What the dongle or the Control Unit says per car',
+          body: `
+        <ul>
+          <li>On the <b>Leaderboard</b> page of Live Race, a classic table can show what the timing device reports about each car. Open <b>Customize</b>, pick the board, and switch them on under <b>Device</b>. A switch for a device that is not in use is hidden.</li>
+          <li><b>Ctrl / Addr</b>: the controller ID (oXigen) or the car's address (Carrera), outlined when it was paired by hand.</li>
+          <li><b>Link</b> and <b>Batt</b> (oXigen): a green dot while the controller sends, <b>Off</b> after 15 s of silence, <b>LOW</b> when its battery says so. oXigen sends no signal strength and no battery level.</li>
+          <li><b>Pit</b>: the car is in the pit lane. <b>Limit</b> (oXigen, car control on): the speed the car is held at, with the reason.</li>
+          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 15, when the race uses it; else SlotForge's fuel.</li>
+          <li><b>Ghost car and pace car rows</b>: the ghost car and the Carrera pace car as slim rows under the field, never classified.</li>
+          <li>Above 20 cars (two tables) and on a phone the columns fold into the ID and one <b>Device</b> cell that shows only what is wrong.</li>
+        </ul>`
+        },
+        {
           id: 'network',
           title: 'Phones and tablets',
           note: 'Watch and control from the wifi',

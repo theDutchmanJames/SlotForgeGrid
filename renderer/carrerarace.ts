@@ -437,8 +437,11 @@ const CarreraRaceLib = (function (root: any) {
             const was = fuelSeen.get(k + 1),
               i = carOf(k + 1);
             fuelSeen.set(k + 1, f);
-            if (was !== undefined && was !== f && i >= 0) log('fuel', i, { address: k + 1, fuel: f, was });
+            // (SlotForge Digital) the first value is logged too (first: no change, no call), so every screen knows the fuel from the start
+            if (was === undefined && i >= 0) log('fuel', i, { address: k + 1, fuel: f, first: true });
+            else if (was !== f && i >= 0) log('fuel', i, { address: k + 1, fuel: f, was });
           });
+          devices();
           return;
         case 'unknown-command':
           log('unknown-command', -1, {});
@@ -473,9 +476,29 @@ const CarreraRaceLib = (function (root: any) {
       }
     });
 
+    // (SlotForge Digital) what the Control Unit knows of each car goes on the car as car.dev, which the second screens get with the other car
+    // fields (liveshare.ts): its fuel (0-15) when the race uses the Control Unit's fuel, else null. Carrera has no live speed and no link per car
+    function devices() {
+      let e: { cars?: SF.Car[] } | null = null;
+      try {
+        e = ctx.eng();
+      } catch {
+        return;
+      }
+      if (!e || !Array.isArray(e.cars)) return;
+      const cu = fuelSource() === 'cu';
+      e.cars.forEach((c: SF.Car, i: number) => {
+        if (!c) return;
+        const a = addressOf(i),
+          fuel = cu && a && fuelSeen.has(a) ? fuelSeen.get(a)! : null;
+        if (!c.dev || c.dev.kind !== 'carrera' || c.dev.fuel !== fuel) c.dev = { kind: 'carrera', fuel };
+      });
+    }
+
     // ---- the race → the CU ----
     function sync() {
       if (stopped) return;
+      devices();
       const phase = ctx.phase(),
         flag = ctx.flag(),
         eng = ctx.eng();

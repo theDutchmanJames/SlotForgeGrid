@@ -9,7 +9,7 @@ const order = [...fs.readFileSync(path.join(__dirname, '..', 'renderer', 'index.
 );
 // cars.js (SlotForge Digital: the car capacity and colours) and dialogs.js (the app's own confirm and alert) are loaded early by every page,
 // so they come first unless the list names them
-const ALWAYS = ['cars.js', 'dialogs.js', 'incidents.js', 'sectortimes.js']; // (incidents.js: race.ts saves what the device saw with every result; sectortimes.js: the sector times)
+const ALWAYS = ['cars.js', 'dialogs.js', 'incidents.js', 'sectortimes.js', 'ghostview.js', 'devicefields.js']; // (incidents.js: race.ts saves what the device saw with every result; sectortimes.js: the sector times; ghostview.js, devicefields.js: the device columns of the leaderboard, widgets.js reads them)
 const expand = (list: string[]) => [
   ...ALWAYS.filter(f => order.includes(f) && !list.includes(f)),
   ...list.flatMap((f: string) => {

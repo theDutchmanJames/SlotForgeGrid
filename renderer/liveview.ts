@@ -485,7 +485,8 @@ const LiveView = (() => {
     if (b) {
       const o = b.opt,
         ms = G.maxSpan(g, b),
-        shown = Widgets.def('leaderboard').options.filter((d: SF.WidgetOptionSpec) => d.classic);
+        shown = Widgets.def('leaderboard').options.filter((d: SF.WidgetOptionSpec) => d.classic && d.device === undefined),
+        devSwitches = Widgets.def('leaderboard').options.filter((d: SF.WidgetOptionSpec) => d.classic && d.device !== undefined);
       const countOver = Widgets.def('leaderboard').options.find((d: SF.WidgetOptionSpec) => d.key === 'countOver'); // (1.67.0: count over all heats so far)
       const span = (key: string, n: number, max: number, label: string) =>
         `<div class="field"><label for="lb-${key}">${label}</label><select id="lb-${key}" data-lbspan="${key}">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${n === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></div>`;
@@ -506,11 +507,36 @@ const LiveView = (() => {
                     : `<div class="field"><label class="inline"><input id="lb-${d.key}" type="checkbox" data-lb="${d.key}" ${(o[d.key] ?? d.default) ? 'checked' : ''}> ${esc(d.label)}</label></div>`
                 )
                 .join('')
-        }</div></fieldset>`;
+        }</div>${designs.some(r => r.id === o.design) ? '' : deviceTool(sel, o, devSwitches)}</fieldset>`;
     }
     return `<div class="lv-gridtool"><div class="field"><span class="lbl" id="lb-gridlabel">Grid</span><div class="lv-gridpick" role="group" aria-labelledby="lb-gridlabel">${squares}</div><output id="lb-gridsize">${G.sizeText(g)}</output></div>
       <div class="field"><span class="lbl">Leaderboard in every cell</span><div class="lv-gridmap" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))">${map}</div></div></div>${one}`;
   };
+  // (SlotForge Digital) the device switches of a classic board (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about
+  // each car. A switch for a device that is not in use is hidden; the ghost and pace car rows also show with a ghost car on oXigen
+  const deviceKind = () => {
+    const st = V.stat && V.stat() ? S() : null,
+      cars = st && st.eng ? st.eng.cars : [];
+    const k = DeviceFields.kindOf(cars);
+    if (k) return { kind: k, ghost: !!(st && GhostView.settings(st.eng as never)) };
+    const hw = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '';
+    return { kind: hw === 'oxigen' || hw === 'carrera' ? hw : '', ghost: !!(st && GhostView.settings(st.eng as never)) };
+  };
+  const deviceTool = (sel: number, o: SF.WidgetOptions, list: SF.WidgetOptionSpec[]) => {
+    const dk = deviceKind(),
+      shown = list.filter(d => !d.device || d.device === dk.kind || (d.key === 'devSpecial' && dk.ghost));
+    if (!shown.length) return '';
+    return `<div class="lv-devopts"><span class="lv-devkick">Board ${sel + 1} · Device</span><div class="lv-optgrid">${shown
+      .map(
+        d =>
+          `<div class="field"><label class="inline"><input id="lb-${d.key}" type="checkbox" data-lb="${d.key}" ${(o[d.key] ?? d.default) ? 'checked' : ''}> ${esc(d.label)}</label></div>`
+      )
+      .join(
+        ''
+      )}</div><p class="muted lv-devnote">${dk.kind ? 'Marks only show what is wrong; a field the device does not report is a dash.' : 'Shown when the race runs on the oXigen dongle or a Carrera Control Unit.'}</p></div>`;
+  };
+  // (SlotForge Digital) Live Race on a phone: the device columns fold into one Device cell
+  const narrow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
   function drawBoard(body: HTMLElement, fresh: boolean, keepOpen?: boolean) {
     const G = LiveGrid,
       designs = (V.stat() && V.stat().rowDesigns) || [];
@@ -582,12 +608,16 @@ const LiveView = (() => {
     }
     // (SlotForge Digital, phase 4) a classic board of every place, in a race of more than 20 cars: two columns side by side (places 1-20 and 21
     // on), so 39 cars fit a screen without scrolling. A board of chosen places, or of a row design, stays one column.
-    const many = (boardState.standings ? boardState.standings().length : 0) > 20;
+    const many =
+      (boardState.standings ? boardState.standings().filter((x: SF.TimingRow) => !(x.car && x.car.virtualRival)).length : 0) > 20; // (the cars: a ghost or rival row does not make 20 cars two tables)
     const split = (b: SF.LiveGridBoard) => many && !(b.opt && b.opt.design) && !(Number(b.opt?.from) > 1) && !(Number(b.opt?.to) > 0);
+    const phone = narrow();
     const outputs = g.boards.map((b: SF.LiveGridBoard) => {
-      if (!split(b)) return Timing.content({ type: 'leaderboard', opt: b.opt }, boardState);
-      const one = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 1, to: 20 } }, boardState),
-        two = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 21, to: 0 } }, boardState);
+      if (!split(b))
+        return Timing.content({ type: 'leaderboard', opt: phone ? { ...(b.opt || {}), devMode: 'phone' } : b.opt }, boardState);
+      const mode = phone ? 'phone' : 'fold'; // (two tables side by side: the device columns fold into the ID and one Device cell)
+      const one = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 1, to: 20, devMode: mode } }, boardState),
+        two = Timing.content({ type: 'leaderboard', opt: { ...(b.opt || {}), from: 21, to: 0, devMode: mode } }, boardState);
       return { ...one, html: one.html + two.html, two: true };
     });
     $('lv-board').innerHTML = g.boards.length
@@ -617,6 +647,8 @@ const LiveView = (() => {
           let driver = false;
           const head = [...first.children].map(td => {
             const k = (td.className.match(/lb-(\w+)/) || [])[1] || '';
+            if (k === 'dv')
+              return `<th class="lb-dv${td.classList.contains('dv-first') ? ' dv-first' : ''}">${esc((td as HTMLElement).dataset.th || '')}</th>`; // (a device column: its name comes with it)
             if (['name', 'nickname', 'callsign'].includes(k)) {
               const label = driver ? ({ nickname: 'Nickname', callsign: 'Callsign', name: 'Name' } as Record<string, string>)[k] : 'Driver';
               driver = true;
