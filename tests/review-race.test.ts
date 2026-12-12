@@ -86,3 +86,9 @@ test('a device pit lane tells a held Service Stop where the car is, so the car i
   assert(has(c, 'eng.pitSensor(i, inPit, t);'));
   assert(has(c, 'eng.block(i, t, true);'));
 });
+
+test('the Pit button (Shift + number) counts no lap when a device counts the laps, and says it is the pit lane', () => {
+  const c = race();
+  assert(has(c, 'if (live.device) eng.block(i, now(), true); else eng.block(i, now());'));
+  assert(has(c, "pb.title = 'Pit lane in/out: this car goes into the pit lane; press again to leave it';"));
+});

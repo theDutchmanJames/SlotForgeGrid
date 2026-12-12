@@ -1282,7 +1282,7 @@ async function renderRace() {
     if (!tokenSession) {
       const pb = mkEl('button', 'btn trk-btn trk-pit', `Pit ${l + 1}`);
       pb.onclick = () => togglePit(l);
-      pb.title = "Put this lane's car on the pit sensor; press again to drive off";
+      pb.title = 'Pit lane in/out: this car goes into the pit lane; press again to leave it';
       if (l < 8) pb.setAttribute('data-key', '⇧' + (l + 1));
       row.appendChild(pb);
       live.pitBtns.push({ lane: l, b: pb });
@@ -2509,12 +2509,14 @@ async function renderRace() {
     if (eng.status === 'finished') engineFinished();
     else update();
   };
-  // a car stops over the sensor (crossing counts as a lap), and later drives off
+  // a car goes into the pit lane, and later leaves it. Without a device the Pit button is also the line (the crossing counts as a lap); a device
+  // counts the laps itself, so going into the pit lane is no crossing
   const blockCar = (i: number) => {
     if (live.phase === 'running') {
       const car = eng.cars[i],
         before = car?.laps.length;
-      eng.block(i, now());
+      if (live.device) eng.block(i, now(), true);
+      else eng.block(i, now());
       if (car) LapHighlights.record(car, before, live, base, now());
       if (eng.status === 'finished') engineFinished();
       else update();
