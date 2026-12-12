@@ -1160,8 +1160,8 @@ async function renderRace() {
     <div class="rt-folders">
       ${!tokenSession && typeof RaceSystems !== 'undefined' && Object.values(eng.systemsOf()).some(x => x.available) ? folderHtml('systems', 'Racing systems', 'On / Off for this race', 'plain', '<div id="systempanel"></div>') : ''}
       ${resourceState ? folderHtml('resources', 'Resources', 'Supplies, balances and director adjustments', 'teal', '<div id="resource-live"></div>') : ''}
-      ${tokenSession ? folderHtml('tokens', 'Time tokens', 'Add time to a lane to switch it on', 'teal', '<div id="tokenpanel" class="tkpanel"></div>') : ''}
-      ${folderHtml('track', 'Track actions', 'Lap, pit and call buttons for each lane', 'green', '<p class="trk-hint muted" id="trkhint" role="status" hidden></p><div id="trackgrid" class="trk-grid"></div>')}
+      ${tokenSession ? folderHtml('tokens', 'Time tokens', 'Add time to a car to switch it on', 'teal', '<div id="tokenpanel" class="tkpanel"></div>') : ''}
+      ${folderHtml('track', 'Track actions', 'Lap, pit and call buttons for each car', 'green', '<p class="trk-hint muted" id="trkhint" role="status" hidden></p><div id="trackgrid" class="trk-grid"></div>')}
       ${tokenSession ? '' : cardsOn ? folderHtml('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each lane', 'plain', '<div id="lcpanel"></div>') : folderHtml('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one lane', 'plain', '<div id="adjpanel" class="boppanel adjpanel"></div>')}
       ${penCfg.on && !cardsOn ? folderHtml('penalties', 'Penalties', 'Points and penalties for each lane', 'yellow', '<div id="penpanel"></div>') : ''}
       ${bopCfg && !cardsOn ? folderHtml('bop', 'Balance of Power', 'Even out fast and slow cars', 'white', '<div id="boppanel" class="boppanel"></div>') : ''}
@@ -1176,7 +1176,7 @@ async function renderRace() {
     <div id="lapreview" class="card rv" hidden></div>
     <div id="champpanel" class="card chpanelbox" hidden></div>
     <div class="rd-keys" aria-hidden="true"><span><kbd>Space</kbd>start · pause</span><span><kbd>1</kbd>…<kbd>${Math.min(lanes, 8)}</kbd>lap</span>${tokenSession ? '' : '<span><kbd>⇧</kbd>+<kbd>1</kbd>pit</span>'}<span><kbd>Ctrl</kbd>+<kbd>1</kbd>call</span><span><kbd>Ctrl</kbd>+<kbd>⇧</kbd>+<kbd>1</kbd>take back a hand lap</span><span><kbd>Y</kbd>yellow</span><span><kbd>R</kbd>red</span><span><kbd>S</kbd>stop</span><span><kbd>F</kbd>full screen</span><span><kbd>Esc</kbd>closes it</span></div>
-    <p class="muted rd-keyline">Space starts, pauses and resumes · Y yellow flag · R red flag · S stops the race · F shows the widgets full screen (Esc closes it) · press a lane's number key (or its Lap button) each time a car crosses the line${tokenSession ? ' (a lane without paid time ignores it, and a lane whose time is up records the lap but does not count it)' : ''}${tokenSession ? '' : " · Shift + number (or the Pit button) puts that lane's car on the sensor, press again to drive off"} · Ctrl + number (or the Call button) is a call from that lane: the yellow flag goes up and the Race Director decides what happens.</p>
+    <p class="muted rd-keyline">Space starts, pauses and resumes · Y yellow flag · R red flag · S stops the race · F shows the widgets full screen (Esc closes it) · press a car's number key (or its Lap button) each time it crosses the line${tokenSession ? ' (a car without paid time ignores it, and a car whose time is up records the lap but does not count it)' : ''}${tokenSession ? '' : ' · Shift + number (or the Pit button) takes that car into the pit lane, press again to leave it'} · Ctrl + number (or the Call button) is a call from that car: the yellow flag goes up and the Race Director decides what happens.</p>
     ${planHtml}${heats ? '<h4>Overall result</h4>' + (scoreNote ? `<p class="hint2" id="overallnote">${esc(scoreNote)}</p>` : '') + `<div class="wrap"><table class="fields"><thead><tr><th>Pos</th><th>${byTeam ? 'Team' : 'Driver'}</th><th>Heats</th><th>Laps</th><th>Points</th>${scoreCol ? '<th>Result</th>' : ''}${finalsOn ? '<th>Final</th>' : ''}<th>Best lap</th></tr></thead><tbody id="overall"></tbody></table></div>` : ''}</div>`;
 
   if (mc) {
@@ -1246,7 +1246,7 @@ async function renderRace() {
   if (typeof PerfUI !== 'undefined') PerfUI.race = () => ({ name: setup.name, widgets: live.nodes.length, lanes });
   syncPerfLine();
   // Track actions (1.15.0): a card for each lane with the buttons Lap, Pit and Call, large and in colour. The keys are said on the buttons (1-8 for Lap, Shift + number for Pit, Ctrl + number for Call).
-  const LAP_TITLE = 'A car crosses the line on this lane: counts a lap by hand, as if the sensor had seen the car';
+  const LAP_TITLE = 'This car crosses the line: counts a lap by hand, as if the device had counted it';
   // Why the Lap, Pit and Call buttons are dimmed (1.16.1): they only work while the race is running (Call also while it is paused)
   const trackHint = () =>
     (
@@ -1290,7 +1290,7 @@ async function renderRace() {
       live.pitBtns.push({ lane: l, b: pb });
     }
     const cb = mkEl('button', 'btn trk-btn trk-call', `Call ${l + 1}`);
-    cb.title = 'A call from this lane: raises the yellow flag, the Race Director decides';
+    cb.title = 'A call from this car: raises the yellow flag, the Race Director decides';
     cb.onclick = () => actions.call(l);
     if (l < 8) cb.setAttribute('data-key', 'Ctrl ' + (l + 1));
     row.appendChild(cb);
@@ -1308,7 +1308,7 @@ async function renderRace() {
     undo.title = 'Put this car back in the race: its next crossing starts the timing again';
     undo.onclick = () => actions.unretire(l);
     more.type = 'button';
-    more.title = 'More for this lane';
+    more.title = 'More for this car';
     more.setAttribute('aria-haspopup', 'menu');
     more.setAttribute('aria-expanded', 'false');
     menu.hidden = true;
@@ -2342,7 +2342,7 @@ async function renderRace() {
         open
           .map((c: SF.RaceCall) => {
             const car = eng.cars[c.car];
-            return `<span class="callitem">⚠ Lane ${car.lane + 1} · ${esc(car.driverName)} called <button class="btn" data-call="dismiss" data-id="${c.id}">Dismiss</button>${penCfg.on && !car.dq ? ` <button class="btn danger" data-call="penalty" data-id="${c.id}">Penalty point</button>` : ''}</span>`;
+            return `<span class="callitem">⚠ Car ${car.lane + 1} · ${esc(car.driverName)} called <button class="btn" data-call="dismiss" data-id="${c.id}">Dismiss</button>${penCfg.on && !car.dq ? ` <button class="btn danger" data-call="penalty" data-id="${c.id}">Penalty point</button>` : ''}</span>`;
           })
           .join('')
       : '';
@@ -4604,7 +4604,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
         force !== true &&
         !(await Dialog.confirm(
           tokens
-            ? 'End the session now? Every lane is switched off. You check the results before they are saved.'
+            ? 'End the session now? Every car is switched off. You check the results before they are saved.'
             : heats && heat.hasNext()
               ? shootout
                 ? 'End the shootout now? The laps so far are saved, and the rounds that are still to come are not driven.'
@@ -4656,10 +4656,10 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       if (
         force !== true &&
         !(await Dialog.confirm(
-          `${c.driverName || 'The car on lane ' + (lane + 1)} is out of the race with ${eng.lapsOf(c)} lap${eng.lapsOf(c) === 1 ? '' : 's'}, listed as DNF. ${last ? 'It is the last car still racing, so this ends the race.' : 'The race no longer waits for this car to finish.'}
+          `${c.driverName || 'Car ' + (lane + 1)} is out of the race with ${eng.lapsOf(c)} lap${eng.lapsOf(c) === 1 ? '' : 's'}, listed as DNF. ${last ? 'It is the last car still racing, so this ends the race.' : 'The race no longer waits for this car to finish.'}
 
 Undo puts it back while the race runs.`,
-          { title: `Retire lane ${lane + 1}?`, ok: 'Retire car', cancel: 'Keep it racing', danger: true }
+          { title: `Retire car ${lane + 1}?`, ok: 'Retire car', cancel: 'Keep it racing', danger: true }
         ))
       )
         return;
@@ -5055,7 +5055,7 @@ Undo puts it back while the race runs.`,
   const carIndex = (lane: number) => slotIndex(lane);
   const STINT_END = {
     expired: 'The time ran out',
-    cleared: 'The lane was switched off',
+    cleared: 'The car was switched off',
     driver: 'The driver changed',
     session: 'The session ended'
   };
@@ -5449,7 +5449,7 @@ Undo puts it back while the race runs.`,
         saveStints().then(() => persistTokens(true));
       }
     }
-    if (!(kept && kept.data)) ui('msg').textContent = 'Press Start to open the session, then add time to a lane.';
+    if (!(kept && kept.data)) ui('msg').textContent = 'Press Start to open the session, then add time to a car.';
   }
   if (bopCfg && !cardsOn)
     live.bopPanel = BopPanel.build(ui('boppanel'), {

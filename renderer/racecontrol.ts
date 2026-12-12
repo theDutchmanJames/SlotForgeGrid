@@ -36,7 +36,7 @@ const RaceControlLib = (function (root: any) {
         sub: 'The race starts when the lights go out.'
       };
     if (o.flag === 'red')
-      return { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'Power is off. Resume starts the race again.' };
+      return { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
     if (o.phase === 'paused')
       return { key: 'paused', kicker: 'Paused', title: 'Clock stopped', sub: 'Resume (or Space) and the race goes on.' };
     if (o.flag === 'yellow')

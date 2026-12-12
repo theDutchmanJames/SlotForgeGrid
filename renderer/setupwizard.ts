@@ -152,7 +152,7 @@ const SetupWizardLib = (function (root: any) {
     const STEP_ICON = ['', 'pin', 'bolt', 'check', 'users', 'car', '', 'flag'];
     let body = '';
     if (step === 'welcome')
-      body = `<div class="wz-welcome"><div><h2>Let’s set up your first race</h2><p class="wz-lead">A few short steps: your track, the drivers and cars, the timing hardware, a check of every lane sensor, and a ${TEST_LAPS}-lap test race. It takes about five minutes.</p>
+      body = `<div class="wz-welcome"><div><h2>Let’s set up your first race</h2><p class="wz-lead">A few short steps: your track, the drivers and cars, the timing hardware, the controllers of the cars, and a ${TEST_LAPS}-lap test race. It takes about five minutes.</p>
         <p class="muted">Every step can be skipped, and so can the whole guide: you can also set everything up yourself in the Database and Race Setup tabs. App Settings, General starts this guide again.</p></div>
         <ol class="wz-plan">${STEPS.slice(1)
           .map(([, t], i) => `<li><span class="wz-planico">${ico(STEP_ICON[i + 1])}</span><span>${esc(t)}</span></li>`)

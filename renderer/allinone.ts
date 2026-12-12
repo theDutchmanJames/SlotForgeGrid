@@ -292,7 +292,7 @@ const AllInOneLib = (function (root: any) {
         ? Sw.read('servicestop', c, { ...S, now: t })
         : {
             value: elapsed ? Sw.clock(elapsed.ms) : '—',
-            note: c.blockAt != null ? 'Pit time elapsed · sensor-controlled stop' : 'Not in pits'
+            note: c.blockAt != null ? 'Pit time elapsed · ends when the car leaves the pit lane' : 'Not in pits'
           };
       m.serviceLabel = held ? 'Service stop' : 'Pit time elapsed';
       m.penalty = physical ? Sw.read('penaltyserve', c, { ...S, now: t }) : { value: '—', note: '' };

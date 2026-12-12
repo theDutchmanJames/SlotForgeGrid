@@ -138,7 +138,7 @@ ok('...not for a race by laps or a distance, heats by laps or a distance, qualif
   && !shown(f, { sessionType: 'heats', heatBy: 'distance' }) && !shown(f, { sessionType: 'qualifying' }) && !shown(f, { sessionType: 'practice' }) && !shown(f, { sessionType: 'tokens' }) && !shown(f, { sessionType: 'endurance', enduranceBy: 'laps' }));
 { const keys = F.fields.map((x: SF.SchemaFieldDef) => x.key);
   ok('...it follows the duration (the time first, then how the cars are compared), and comes before "The race ends"', keys.indexOf('compareBy') === keys.indexOf('duration') + 1 && keys.indexOf('compareBy') < keys.indexOf('endRule'));
-  ok('the hint says how it works: the laps times the length of the lane, the lane lengths in the Database, and the time for the same distance', /length of the lane/.test(f.hint) && /Database/.test(f.hint) && /shortest time/.test(f.hint)); }
+  ok('the hint says how it works: the laps times the length of the track, its length in the Database, and the time for the same distance', /length of the track/.test(f.hint) && /Database/.test(f.hint) && /shortest time/.test(f.hint)); }
 
 // ---- the note under a saved result ----
 ok('a saved result compared by distance says so under its table (the furthest wins; the same distance: the shortest time); any other result says nothing', /furthest/.test(St.compareText({ compareBy: 'distance' })) && /shortest time/.test(St.compareText({ compareBy: 'distance' }))

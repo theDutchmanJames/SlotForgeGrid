@@ -256,7 +256,7 @@ declare namespace SF {
     swapWarnDist?: Num;
     /** The swap is made when */
     swapConfirm?: "both" | "sensor" | "button";
-    /** The car has to stand on the pit sensor this long to swap (seconds) */
+    /** The car has to stand in the pit lane this long to swap (seconds) */
     swapSeconds?: Num;
     /** The driver who steps in is */
     swapNext?: "order" | "chosen" | "random";
@@ -282,7 +282,7 @@ declare namespace SF {
     restartAfterRed?: "resume" | "countdown";
     /** The first lap */
     firstLap?: "skip" | "count";
-    /** Sensor must be blocked for this long to start a pit stop (seconds) */
+    /** A car must be in the pit lane this long to start a pit stop (seconds) */
     pitHold?: Num;
     /** When a driver presses the call button */
     trackCallAction?: "yellowred" | "yellow" | "red" | "power" | "none";

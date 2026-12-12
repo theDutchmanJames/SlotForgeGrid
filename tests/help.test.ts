@@ -729,7 +729,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     schemaText = JSON.stringify(schema.racesetups.fields),
     A = require(R + 'renderer/announcer.js');
   say(
-    'the help has an Endurance Race folder, right after Teams, and tells: the session type, the team on a lane, time/laps/heats, the three ways to say a swap is due, minutes or laps, the least and most a driver drives, the pit sensor and Swap done, the three ways to choose who steps in, late swaps (laps and penalty), the four widgets, the audio call and the results',
+    'the help has an Endurance Race folder, right after Teams, and tells: the session type, the team on a lane, time/laps/heats, the three ways to say a swap is due, minutes or laps, the least and most a driver drives, the pit lane and Swap done, the three ways to choose who steps in, late swaps (laps and penalty), the four widgets, the audio call and the results',
     folders.findIndex((x: HelpTestFolder) => x.id === 'endurance') === folders.findIndex((x: HelpTestFolder) => x.id === 'teams') + 1 &&
       [
         'Endurance Race',
@@ -740,7 +740,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         'free',
         'minutes, in laps or in distance',
         'least and the most',
-        'pit sensor',
+        'pit lane',
         'Swap done',
         'chosen at each swap',
         'picked by lot',
@@ -806,14 +806,14 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const ids = folders.map((x: HelpTestFolder) => x.id),
     fieldText = (e: string) => JSON.stringify(schema[e].fields);
   say(
-    'the help has a Damage System folder, right after the Endurance Race, and tells: the Damage Systems tab, damage points, levels (from 3 points, the stop on the sensor), whenever / as fast as you can, a deadline in laps, the highest level that counts',
+    'the help has a Damage System folder, right after the Endurance Race, and tells: the Damage Systems tab, damage points, levels (from 3 points, the stop in the pit lane), whenever / as fast as you can, a deadline in laps, the highest level that counts',
     ids.indexOf('damage') === ids.indexOf('endurance') + 1 &&
       [
         'Damage Systems',
         'damage points',
         'level',
         'Light damage from 3 points',
-        'pit sensor',
+        'pit lane',
         'whenever it can',
         'as fast as it can',
         'deadline in laps',

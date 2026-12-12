@@ -93,7 +93,7 @@ const SetupWordsLib = (function (root: any) {
           ? 'Every lane drives the same number of laps.'
           : m === 'manual'
             ? 'Every lane drives the distance you set for it.'
-            : 'Every car drives the same distance, so a car in a shorter lane drives more laps.';
+            : 'Every car drives the same distance: the laps it takes on the track length.';
       const cardHow =
         m === 'laps'
           ? 'Every lane drives the same number of laps.'

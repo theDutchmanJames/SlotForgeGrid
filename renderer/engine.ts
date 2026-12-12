@@ -918,7 +918,7 @@ const RaceEngineLib = (function (root: any) {
         c.last = t;
         return false;
       } // the car starts just behind the line: its first crossing only starts the timing
-      // DS supplies a measured duration only for consecutive, uninterrupted crossings.
+      // The device supplies a measured lap time only for consecutive, uninterrupted crossings.
       // Keep crossing timestamps on Timing's clock for flags, deadlines and pit services.
       const measured = o && o.measuredMs;
       const dt = Number.isFinite(measured) && measured! > 0 ? measured! : t - c.last,
@@ -1748,7 +1748,7 @@ const RaceEngineLib = (function (root: any) {
       twPool,
       twWill
     });
-    // the car stops over the sensor. crossed: the crossing was counted when the car arrived (a Trackmate sensor: it is only known later that the car stays), t is that moment, and only the stop is started
+    // the car goes into the pit lane. crossed: no crossing is counted (a device counts the laps itself), t is that moment, and only the stop is started; else the Pit button is also the line
     R.block = (i: number, t: number, crossed?: boolean) => {
       if (R.status !== 'running') return false;
       const c = R.cars[i];

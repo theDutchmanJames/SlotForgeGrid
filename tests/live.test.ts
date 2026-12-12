@@ -1277,7 +1277,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   say('while the race runs the Call buttons work', run('live.callBtns[0].b.disabled') === false && run('live.callBtns[1].b.disabled') === false);
   ctrlKey(1);
   say('Ctrl + 1 is a call from lane 1: yellow flag, one call waiting', eng().flag === 'yellow' && openCalls() === '0' && phase() === 'running');
-  say('a strip lists the call, with the lane, the driver and the Race Director\'s choices', E('calls').hidden === false && /Lane 1/.test(E('calls').innerHTML) && E('calls').innerHTML.includes('data-call="dismiss"') && E('calls').innerHTML.includes('data-call="penalty"'));
+  say('a strip lists the call, with the car, the driver and the Race Director\'s choices', E('calls').hidden === false && /Car 1/.test(E('calls').innerHTML) && E('calls').innerHTML.includes('data-call="dismiss"') && E('calls').innerHTML.includes('data-call="penalty"'));
   ctrlKey(1); say('pressing again while the call waits does not make a second call', eng().calls.length === 1);
   ctrlKey(9); ctrlKey(3); say('Ctrl + a number of a lane that does not exist is nothing (and not a lap)', eng().calls.length === 1 && run('live.engine().cars.every(c => c.laps.length === 0)'));
   run<LiveTestFn>('live.callBtns[1].b.onclick')();
@@ -1303,7 +1303,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   say('the Director page has a Calls panel with a Call button per lane', E('lv-body').innerHTML.includes('id="dir-calls"') && E('lv-body').innerHTML.includes('Call lane 1') && E('lv-body').innerHTML.includes('Call lane 2') && E('dir-calls').innerHTML.includes('No calls waiting'));
   const n0 = cmds.length; clickD({ cmd: 'call', lane: '1' }); await repaint(1);
   say('a Call button on the Director page reaches the race: yellow flag and a call for lane 2', cmds.length === n0 + 1 && cmds[n0].type === 'call' && cmds[n0].lane === 1 && eng().flag === 'yellow' && openCalls() === '1');
-  say('...and the call shows up on the Director page, with Dismiss and Penalty point +1', /Lane 2/.test(E('dir-calls').innerHTML) && E('dir-calls').innerHTML.includes('data-how="dismiss"') && E('dir-calls').innerHTML.includes('data-how="penalty"') && E('dir-calls').innerHTML.includes('data-id="3"'));
+  say('...and the call shows up on the Director page, with Dismiss and Penalty point +1', /Car 2/.test(E('dir-calls').innerHTML) && E('dir-calls').innerHTML.includes('data-how="dismiss"') && E('dir-calls').innerHTML.includes('data-how="penalty"') && E('dir-calls').innerHTML.includes('data-id="3"'));
   const listNow = E('dir-calls').innerHTML; await wait(300); cbs.dyn.forEach((f) => f(plain(sent.dyn)));
   say('the list is not rebuilt while the calls stay the same', E('dir-calls').innerHTML === listNow);
   clickD({ cmd: 'callresolve', id: '3', how: 'penalty' }); await repaint(0);

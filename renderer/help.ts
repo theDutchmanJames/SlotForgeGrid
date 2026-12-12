@@ -97,13 +97,13 @@ const Help = (() => {
           title: 'Virtual Rival Systems',
           note: 'Recorded opponents linked to drivers',
           body: `<ul>
-          <li>On Home, a free lane's driver list has <b>Add a virtual rival</b>: pick a Rival Setup and its virtual driver is made for you. What a rival still needs is said in its lane.</li><li>In <b>Race Setup › Virtual Rival Systems</b>, choose a saved session, driver and (for heats) one heat. Select a lap range and whether to retain pit laps. Invalid and red-flag laps are excluded.</li><li>The recording is copied into the system: deleting the source session does not break it.</li><li>Create a separate driver in <b>Database › Drivers</b>, choose <b>Virtual</b> and link the system. On Home, choose this virtual driver in a normal lane row. That lane has a <b>Rival Setup</b> selector instead of a car: keep the driver default or choose a saved replay for this race setup. The override does not change the driver in the Database. The replay fills that display lane and ignores sensor input. It must match the track. Keep at least one human driver in each race or heat; team swaps and Time Token sessions require human drivers.</li><li>100% replays original speed; 110% divides lap times by 1.1. Choose finish, repeat, or continue at a reference lap.</li></ul>`
+          <li>On Home, a free lane's driver list has <b>Add a virtual rival</b>: pick a Rival Setup and its virtual driver is made for you. What a rival still needs is said in its lane.</li><li>In <b>Race Setup › Virtual Rival Systems</b>, choose a saved session, driver and (for heats) one heat. Select a lap range and whether to retain pit laps. Invalid and red-flag laps are excluded.</li><li>The recording is copied into the system: deleting the source session does not break it.</li><li>Create a separate driver in <b>Database › Drivers</b>, choose <b>Virtual</b> and link the system. On Home, choose this virtual driver in a normal lane row. That lane has a <b>Rival Setup</b> selector instead of a car: keep the driver default or choose a saved replay for this race setup. The override does not change the driver in the Database. The replay fills that car's place and ignores the laps of the device. It must match the track. Keep at least one human driver in each race or heat; team swaps and Time Token sessions require human drivers.</li><li>100% replays original speed; 110% divides lap times by 1.1. Choose finish, repeat, or continue at a reference lap.</li></ul>`
         },
         {
           id: 'rivalracing',
           title: 'Racing with virtual rivals',
           note: 'Clock, classification and physical records',
-          body: `<ul><li>Replay starts with the race clock. Pauses and red flags freeze it; yellow flags keep it running. Sensor first-lap behaviour only applies to physical cars.</li><li>Comparison rivals do not change positions. Competitors receive positions in this race. Optionally let a competitor trigger a leader-finish race.</li><li>Replay restarts each heat. Physical heat and championship points remain separate; virtual rivals earn no competition points. Their Total Time can show this heat, but a cumulative all-heats time is unavailable. Gap widgets support time, estimated laps, or both for lap-based races.</li><li>Fuel, tyres, weather, damage and pit work are already represented by recorded lap times and are not charged again.</li><li>Results keep virtual opponents separately. Their laps never become physical track records, human personal bests or car mileage.</li></ul>`
+          body: `<ul><li>Replay starts with the race clock. Pauses and red flags freeze it; yellow flags keep it running. The first-lap setting only applies to real cars.</li><li>Comparison rivals do not change positions. Competitors receive positions in this race. Optionally let a competitor trigger a leader-finish race.</li><li>Replay restarts each heat. Physical heat and championship points remain separate; virtual rivals earn no competition points. Their Total Time can show this heat, but a cumulative all-heats time is unavailable. Gap widgets support time, estimated laps, or both for lap-based races.</li><li>Fuel, tyres, weather, damage and pit work are already represented by recorded lap times and are not charged again.</li><li>Results keep virtual opponents separately. Their laps never become physical track records, human personal bests or car mileage.</li></ul>`
         },
         {
           id: 'home',
@@ -230,9 +230,9 @@ const Help = (() => {
           body: `<ol>
           <li>Export <b>.slotforge.json</b> from SlotForge Circuit (formerly Track Builder). Open <b>Database → Tracks → Import from Circuit</b>, or a track’s <b>Track design</b> button.</li>
           <li>Create or update a track. Optionally copy its name, nominal lengths and picture. Existing measured lengths and race records stay unchanged by default.</li>
-          <li>Map each timing lane to a different route. Set the sensor section, position and direction, then confirm the preview arrows. For FreeForm, the percentage follows the reference lane around the whole drawing.</li>
+          <li>Map each timing lane to a different route. Set the finish-line section, position and direction, then confirm the preview arrows. For FreeForm, the percentage follows the reference lane around the whole drawing.</li>
           <li><b>Chart Editor → Live Track → Appearance</b>: choose <b>Original · Coloured Lanes</b> or <b>Circuit Artwork</b>. Both follow the imported lanes. Layout Editor has per-widget overrides; races use the track selected in Race Setup.</li>
-          <li><b>Imported tuning profile</b> uses calculated lap duration, acceleration, braking and cornering. Other pace choices scale that motion to their lap benchmark. Only sensor crossings count laps.</li>
+          <li><b>Imported tuning profile</b> uses calculated lap duration, acceleration, braking and cornering. Other pace choices scale that motion to their lap benchmark. Only the crossings the device counts are laps.</li>
           <li>Supports older exports, routed and flowing tracks, FreeForm and squeezes. Tracking is 2D; no bridge, height or digital switching simulation. Unavailable routes use the oval. Designs travel with track exports and backups. Edits apply next race.</li>
         </ol>`
         },
@@ -355,7 +355,7 @@ const Help = (() => {
           <li><b>Race Setups</b> bring together a session's track, format, end rule, systems, screens and audio. The race systems in the side list hold reusable rules; choosing one does not change the others.</li>
           <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and the break between them.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
-          <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit sensor and the Service Stop.</li>
+          <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit lane time and the Service Stop.</li>
           <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
           <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Championships; then More. A dot marks a system in use.</li>
         </ul>`
@@ -407,9 +407,9 @@ const Help = (() => {
           body: `
         <ul>
           <li>A race or a heat limited by a <b>time</b> has the setting <b>Cars are compared by</b>: <i>Laps</i> (the standard) or <i>Distance</i>.</li>
-          <li>By distance the car that drove the furthest wins: the laps times the length of its lane (Database, Tracks). A shorter lane takes more laps for the same distance, so this is fairer when the lanes differ. With the same distance, or with laps the same laps, the shortest time wins.</li>
+          <li>By distance the car that drove the furthest wins: the laps times the length of the track (Database, Tracks). With the same distance, or with laps the same laps, the shortest time wins.</li>
           <li>The time ends the race as before: when it is up, every car finishes on its next crossing of the line, and that lap counts.</li>
-          <li>Every lane needs a length: Home says when one has none, and the race can not start. The heat results keep the metres of every car, and a saved result says it was ranked by distance.</li>
+          <li>The track needs a length: Home says when it has none, and the race can not start. The heat results keep the metres of every car, and a saved result says it was ranked by distance.</li>
         </ul>`
         },
         {
@@ -479,7 +479,7 @@ const Help = (() => {
         <ul>
           <li>Choose <b>Race</b> and turn on <b>Teams swap drivers in the pits</b> (an Endurance Race). A team shares one car, and its drivers take turns. Give every lane a <b>Team</b> on Home. The race is by time, by laps, or heat by heat (the Format <b>Heats</b>).</li>
           <li>The folder <b>Driver swaps</b> of the race setup says when a swap is due: <b>every so often</b>, <b>at fixed moments</b> (30 minutes, 2 hours), or <b>free</b> within the shortest and longest stint. Count them in minutes, in laps or in distance (see Distance races). You can also set the least and the most a driver drives in the whole race.</li>
-          <li>The swap is made when the car stops on the pit sensor, or when <b>Swap done</b> is pressed on the Race Director page or a phone. The driver who steps in is the next one in the team's order, chosen at each swap, or picked by lot.</li>
+          <li>The swap is made when the car stops in the pit lane, or when <b>Swap done</b> is pressed on the Race Director page or a phone. The driver who steps in is the next one in the team's order, chosen at each swap, or picked by lot.</li>
           <li>When the swap is late, the laps keep counting or stop counting, and the team can get penalty points (they need a penalty system), again and again if you like.</li>
           <li>The widgets <b>Current Driver</b>, <b>Next Driver</b>, <b>Driver Swap Timer</b> (amber before the swap is due, red when it is late) and <b>Driver Swap Signal</b> (a big SWAP, flashing) show it on the timing page (folder <b>Team and Swaps</b>). The audio folder <b>Endurance</b> says "{team} needs to swap positions! Box Box!" and who came in and who took over.</li>
           <li>The results show every driver's time at the wheel and stints. A race that a crash or a power cut stops, also a heat race, can be continued from the Home tab.</li>
@@ -491,7 +491,7 @@ const Help = (() => {
           note: 'Damage points, and the stop in the pits that repairs them',
           body: `
         <ul>
-          <li>A damage system (Race Setup, <b>Damage Systems</b>) gives cars <b>damage points</b>. Every <b>level</b> (Light damage from 3 points, Medium from 6...) says how long the car must stand still on the pit sensor to be repaired, whether it should pit <b>whenever it can</b> or <b>as fast as it can</b>, and can have a deadline in laps. The highest level reached counts. Choose it in the race setup (<b>Damage system</b>); it works in a race and a timed race.</li>
+          <li>A damage system (Race Setup, <b>Damage Systems</b>) gives cars <b>damage points</b>. Every <b>level</b> (Light damage from 3 points, Medium from 6...) says how long the car must stand still in the pit lane to be repaired, whether it should pit <b>whenever it can</b> or <b>as fast as it can</b>, and can have a deadline in laps. The highest level reached counts. Choose it in the race setup (<b>Damage system</b>); it works in a race and a timed race.</li>
           <li>Points come from <b>incidents</b> (Contact +2, Hard crash +4: buttons on the race screen, the Race Director page and phones, and -1 to take a point back) and from a <b>deslot</b>: with oXigen the car says when it leaves the slot; with Carrera, fill in the <b>Deslot time</b> of the track (Tracks, Lap time limits) and every slower lap gives the points of the system.</li>
           <li>After the stop the damage is gone. The repair can run <b>at the same time</b> as refuelling and a driver swap, or <b>after</b> them. A car that leaves too early keeps its damage; with a penalty system that, and a lap after the deadline, cost penalty points.</li>
           <li>A level can <b>retire</b> or <b>disqualify</b> the car when it stops in the pits; its laps count until then. A slot car with a <b>Damage factor</b> above 1 takes more damage.</li>
@@ -505,7 +505,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>A <b>Damage System</b> can have <b>Car Failures</b>: faults that strike a car at random, without a hit. Switch them on in the folder <b>Car Failures</b> of the system (off to begin with). The standard four: Lift and Coast, Slow Puncture, Brakes not working, Engine Failure, Box to Retire (<b>Add the standard failures</b> brings them back).</li>
-          <li>A failure has a <b>name</b>, a <b>level</b> (its rules: pit whenever you can or as fast as you can, a deadline in laps, repair, retire or disqualify), a <b>chance</b> and <b>Stand still (s)</b>, the seconds on the pit sensor that clear it.</li>
+          <li>A failure has a <b>name</b>, a <b>level</b> (its rules: pit whenever you can or as fast as you can, a deadline in laps, repair, retire or disqualify), a <b>chance</b> and <b>Stand still (s)</b>, the seconds in the pit lane that clear it.</li>
           <li>The chance is that a car gets the failure at some point in the race: 5% is about 1 car in 20. It is rolled at the start, at a random moment between the <b>earliest</b> and <b>latest moment</b> (% of the race), never in the first or last lap; <b>Failures for a car in a race, at most</b> is the limit. A slot car with <b>Failure factor</b> 2 has twice the chance, 0 never has one.</li>
           <li>A failure adds <b>no damage points</b>. One stop clears it and any damage (the longest job counts, or both after each other, as the damage system says). Leaving early, or a lap late, costs penalty points like damage.</li>
           <li>On the race screen and the Race Director page the folder <b>Car Failures</b> can <b>Give</b> a car a failure (chosen, or at random) or <b>Clear</b> it; clearing also brings back a car a failure retired.</li>
@@ -583,12 +583,12 @@ const Help = (() => {
           note: 'Lights, flags and the first lap',
           body: `
         <ul>
-          <li>A fresh install shows the <b>setup guide</b> on Home: track, drivers, cars (from the shared library too), timing hardware (connect it right there), lanes and sensors, commentary, and a 3-lap test race. A page it sends you to has <b>Back to the guide</b>; App Settings, Updates and help starts it again.</li>
+          <li>A fresh install shows the <b>setup guide</b> on Home: track, drivers, cars (from the shared library too), timing hardware (connect it right there), the controllers of the cars, commentary, and a 3-lap test race. A page it sends you to has <b>Back to the guide</b>; App Settings, Updates and help starts it again.</li>
           <li>Press <b>Space</b> (or Start). The five lights come on one by one, then go out after a random time between the shortest and longest <b>Start Lights Off Timer</b> values. The race starts as the lights go out.</li>
           <li>Lights follow the racing flags: green while racing, yellow under yellow and red under a red flag.</li>
           <li><b>After a red flag</b> is either Start immediately or Countdown Timer. A red-flag interruption marks the affected lap invalid, so it cannot make a fastest lap or record.</li>
-          <li><b>The first lap</b> either starts timing on the first crossing (Formation Lap) or lets the first trigger count as a lap.</li>
-          <li>Track power and the Track Call button follow the behaviour chosen in Start and flags.</li>
+          <li><b>The first lap</b> either starts timing on the first crossing (Formation Lap) or lets the first crossing count as a lap.</li>
+          <li>The Track Call button follows the behaviour chosen in Start and flags.</li>
         </ul>`
         },
         {
@@ -631,7 +631,7 @@ const Help = (() => {
           <li><b>Special penalties</b> are named buttons that add points and/or time, deduct scoring laps or require a pit stop. Older saved Drivethrough and Stop-and-Go rules retain their original behavior.</li>
           <li>A <b>call from a lane</b> raises the yellow flag and waits for the Race Director, who dismisses it or gives a penalty point.</li>
           <li><b>Safety Car target lap time</b> is set in Safety Car Systems. A full lap under yellow that is too fast is called out, marked in lap review and can cost penalty points. Start and flags chooses Track Call behavior; the retired Yellow flag setup fields are ignored.</li>
-          <li>The Trackmate <b>Trackcall</b> button can raise the flags and switch the track power. You choose how in the race setup.</li>
+          <li>The <b>Track Call</b> button can raise the flags and switch the track power. You choose how in the race setup.</li>
         </ul>`
         },
         {
@@ -666,7 +666,7 @@ const Help = (() => {
         <ul>
           <li>Choose a <b>Fuel System</b> in the race setup. Set the tank, fuel per lap and refuel speed; the form estimates the empty-to-full refuel time. New systems use fixed fuel per lap before race effects. App Settings chooses the current Push & Save benchmark; a Fuel System’s Track/Manual reference is for legacy Push & Save only.</li>
           <li>Choose what an empty tank does: warn, stop counting until refuelled or retire. It can also award penalty points.</li>
-          <li>A <b>pit stop</b> starts after the Pit Stop sensor block time in Pits and service. The tank fills while the car is there. Fuel is optional: pit stops work without it.</li>
+          <li>A <b>pit stop</b> starts once the car has been in the pit lane for the time set in Pits and service. The tank fills while the car is there. Fuel is optional: pit stops work without it.</li>
           <li>Fuel use itself is steady. Push &amp; Save is the optional system that makes faster laps use more and slower laps use less.</li>
           <li>The <b>Fuel</b> and <b>Pitstop time</b> widgets show the state; the Leaderboard has a Fuel left column. Fuel bars start green when full and gradually turn yellow, then red as fuel runs low, independently of the app theme. The widget's warning and critical thresholds and colours set the transition points (25% yellow and 10% red by default). Number and picture modes keep their own presentation.</li>
         </ul>`
@@ -905,7 +905,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>Add these per-lane widgets in the <b>Layout Editor</b> or <b>Leaderboard Editor</b>. Switch off <b>Show supporting detail</b> for compact layouts.</li>
-          <li><b>Pit Stops → Service Stop</b> shows the fixed timer plus penalty time. READY waits for director release; RETURN asks for the car back on the sensor; HOLD means a pause, sensor check or Random Flag restriction. GO appears only when release conditions permit.</li>
+          <li><b>Pit Stops → Service Stop</b> shows the fixed timer plus penalty time. READY waits for director release; HOLD means a pause or a Random Flag restriction. GO appears only when release conditions permit.</li>
           <li><b>Pit Stops → Penalty to Serve</b> shows outstanding pit penalties, including drive-throughs. It is separate from time already added to the result.</li>
           <li><b>Slotcar → Fuel Range</b> estimates laps left from actual consumption over 3–20 recent clean laps. It needs three samples; refuelling changes the range. Red-flag, pit and excluded laps are ignored. Changed conditions take new samples to settle.</li>
           <li><b>Position and Progress → Gap to Next Driver</b> compares the driver immediately ahead using the race's scoring rules.</li>
@@ -971,7 +971,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>Open <b>Customization → Layout Editor → All-in-One</b>. Lane Card combines driver, position and completed laps. Timing Bar combines current lap, gap and best legal lap. Driver Dashboard combines both, with optional fuel, tyres and Push &amp; Save.</li>
-          <li>Pit &amp; Service Card follows the actual stop timer, sensor/release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
+          <li>Pit &amp; Service Card follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
           <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows estimated fuel/tyre range and pace multipliers. Driver Results Card follows the current race or heat, including review changes; championship/heat points are optional and unavailable points stay blank. Results remain provisional until finalized.</li>
           <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme. Without a layout, a 2- or 4-lane track uses a built-in card layout.</li>
         </ul>`
@@ -1066,7 +1066,7 @@ const Help = (() => {
           note: 'Lane scope, records and saved layouts',
           body: `<ul>
           <li>Lane widgets, All-in-One cards and Builder widgets highlight together. Leaderboards highlight only the affected row; race-wide clocks and charts stay steady. Backgrounds, gradients, accent stripes, text sizing and fuel/tyre colours remain intact.</li>
-          <li>A formation crossing or rejected sensor trigger does not flash. An accepted invalid or too-slow lap gets only ordinary confirmation, never a record highlight. Opening a display does not replay past highlights. Existing explicitly saved Lap Time record colours are retained until replaced here. The finished-lap value hold is still controlled separately under Content.</li>
+          <li>A formation crossing or a rejected crossing does not flash. An accepted invalid or too-slow lap gets only ordinary confirmation, never a record highlight. Opening a display does not replay past highlights. Existing explicitly saved Lap Time record colours are retained until replaced here. The finished-lap value hold is still controlled separately under Content.</li>
         </ul>`
         },
         {
@@ -1230,7 +1230,7 @@ const Help = (() => {
           note: 'Announcements that match race decisions',
           body: `
         <ul>
-          <li>Timer mode announces readiness when the stop ends. Driver mode announces readiness when the car has returned to the sensor; driving off ends the stop even before the timer. Pit-exit holds still apply. Manual stops wait for the director, who can release at any time.</li>
+          <li>Timer mode announces readiness when the stop ends. Pit-exit holds still apply. Manual stops wait for the director, who can release at any time.</li>
           <li>Finish announcements are provisional. Results finalised and Confirmed winner follow successful saving. Championship calls follow actual points awards, and Championship winner waits until all rounds are decided. During a race, <b>Announce summary</b> requests driver and weather summaries.</li>
         </ul>`
         },
@@ -1320,7 +1320,7 @@ const Help = (() => {
           title: 'Timing Desk',
           note: 'What counts the laps, Connect & use',
           body: `<ul>
-          <li><b>App Settings › Timing Hardware › Overview</b> shows what counts the laps in a big card: connected or not, the lanes of the next race, and <b>Test the sensors</b>.
+          <li><b>App Settings › Timing Hardware › Overview</b> shows what counts the laps in a big card: connected or not, and the cars of the next race.
           <li>Every interface is a card. <b>Connect &amp; use</b> makes it the one that counts the laps and connects it (a remembered or plugged-in device connects by itself; else its Connection opens).</li>
           <li>An interface page has the same big card on top and its parts as tabs. <b>Diagnostics</b> at the bottom shows the developer tools.</li>
           <li><b>Forgotten devices</b> lists the USB devices you said are not timing hardware. <b>Ask again</b> lets SlotForge offer them again when they are plugged in.</li>

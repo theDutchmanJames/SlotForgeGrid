@@ -76,19 +76,19 @@ module.exports = {
     // The form shows the fields in these collapsible groups, in this order (a field says which group it is in); a group whose fields are all hidden is hidden too.
     groups: [
       { id: 'basics', title: 'Basics', note: 'Name, number of lanes, scale and surface', open: true },
-      { id: 'length', title: 'Length and lanes', note: 'How long the track is, and how the lanes differ in length', open: true },
+      { id: 'length', title: 'Length', note: 'How long a lap of the track is', open: true },
       { id: 'sectors', title: 'Sectors', note: 'Parts of the track, to say where a car that did not finish was last seen' },
       { id: 'laps', title: 'Lap timing', note: 'A fuel reference lap time, faulty triggers and very slow laps' },
       { id: 'extras', title: 'Picture and notes', note: 'A picture for the lists and cards, and your own notes' }
     ],
-    // (2.4.0, SlotForgeRestyle.md "Track Sheet") the form as a sheet with a rail: the track, every lane's length, the sectors, lap timing
+    // (2.4.0, SlotForgeRestyle.md "Track Sheet") the form as a sheet with a rail: the track, its length, the sectors, lap timing
     rail: [
       { id: 'basics', title: 'The track', open: true, ask: 'How many lanes, and what it is built from.', icon: 'pin', groups: ['basics'] },
       {
         id: 'length',
-        title: 'Lane lengths',
+        title: 'Length',
         open: true,
-        ask: "How long is each lane? The speed and the distance use the length of the car's own lane.",
+        ask: 'How long is a lap? A digital car changes lanes, so every car drives this length: the speed and the distance use it.',
         icon: 'gauge',
         groups: ['length']
       },
@@ -503,7 +503,7 @@ module.exports = {
           ['human', 'Human'],
           ['virtual', 'Virtual']
         ],
-        hint: 'Choose a virtual driver in a Home lane row, then choose its Rival Setup instead of a car. Its replay ignores sensor input. Use a separate identity to keep human records unchanged.'
+        hint: 'Choose a virtual driver in a Home lane row, then choose its Rival Setup instead of a car. Its replay ignores the laps of the device. Use a separate identity to keep human records unchanged.'
       },
       {
         key: 'raceClass',
@@ -911,7 +911,7 @@ module.exports = {
           ['distance', 'Distance']
         ],
         showIf: [{ sessionType: ['race'] }],
-        hint: 'Time: every car finishes on its next crossing of the line after the time is up (that lap still counts), and the most laps wins (with equal laps, the lowest total time). Distance needs the lane lengths of the track (Database > Tracks): a car in a shorter lane drives more laps.'
+        hint: 'Time: every car finishes on its next crossing of the line after the time is up (that lap still counts), and the most laps wins (with equal laps, the lowest total time). Distance needs the length of the track (Database > Tracks).'
       },
       {
         key: 'enduranceBy',
@@ -943,7 +943,7 @@ module.exports = {
           ['distance', 'Distance']
         ],
         showIf: HEATED(),
-        hint: 'Time: every heat runs for the same time. Distance needs the lane lengths of the track (Database > Tracks): a car in a shorter lane drives more laps.'
+        hint: 'Time: every heat runs for the same time. Distance needs the length of the track (Database > Tracks).'
       },
       {
         key: 'laps',
@@ -980,7 +980,7 @@ module.exports = {
           ['up', 'Drive on to the line after it (at least the distance)'],
           ['nearest', 'Round to the nearest lap (a little more or less than the distance)']
         ],
-        hint: 'A car is only seen when it crosses the line, so it drives whole laps. At least the distance: 100 m on a lane of 10.5 m is 10 laps (105 m). The nearest lap: 9.52 laps is 10 laps, and 9.4 laps is 9.'
+        hint: 'A car is only seen when it crosses the line, so it drives whole laps. At least the distance: 100 m on a track of 10.5 m is 10 laps (105 m). The nearest lap: 9.52 laps is 10 laps, and 9.4 laps is 9.'
       },
       {
         key: 'distanceMax',
@@ -1021,7 +1021,7 @@ module.exports = {
           { sessionType: ['endurance'], enduranceBy: ['time'] },
           ...HEATED({ heatBy: ['time'] })
         ],
-        hint: 'Laps: the car with the most laps wins. Distance: the car that drove the furthest wins (laps times the length of the lane, so every lane needs a length in the Database), which is fair when the lanes differ. With the same laps or distance, the shortest time wins.'
+        hint: 'Laps: the car with the most laps wins. Distance: the car that drove the furthest wins (laps times the length of the track, so the track needs a length in the Database). With the same laps or distance, the shortest time wins.'
       },
       {
         key: 'endRule',
@@ -1431,8 +1431,8 @@ module.exports = {
         type: 'select',
         default: 'both',
         options: [
-          ['both', 'The car stops on the pit sensor, or the Swap done button is pressed'],
-          ['sensor', 'The car stops on the pit sensor'],
+          ['both', 'The car stops in the pit lane, or the Swap done button is pressed'],
+          ['sensor', 'The car stops in the pit lane'],
           ['button', 'The Swap done button is pressed (Race Director, or a phone)']
         ],
         showIf: [{ sessionType: ['endurance'] }]
@@ -1440,12 +1440,12 @@ module.exports = {
       {
         key: 'swapSeconds',
         group: 'endurance',
-        label: 'The car has to stand on the pit sensor this long to swap (seconds)',
+        label: 'The car has to stand in the pit lane this long to swap (seconds)',
         type: 'number',
         default: 10,
         min: 0,
         showIf: [{ sessionType: ['endurance'], swapConfirm: ['both', 'sensor'] }],
-        hint: 'Like a Stop-and-Go: once the swap is due, the car has to stay on the pit sensor this long. A car that drives on in time does not swap.'
+        hint: 'Like a Stop-and-Go: once the swap is due, the car has to stay in the pit lane this long. A car that drives on in time does not swap.'
       },
       {
         key: 'swapNext',
@@ -1577,14 +1577,14 @@ module.exports = {
         default: 'skip',
         options: [
           ['skip', 'Formation Lap — starts timing only'],
-          ['count', 'First Trigger counts as a lap']
+          ['count', 'The first crossing counts as a lap']
         ],
         showIf: RACING
       },
       {
         key: 'pitHold',
         group: 'service',
-        label: 'Sensor must be blocked for this long to start a pit stop (seconds)',
+        label: 'A car must be in the pit lane this long to start a pit stop (seconds)',
         type: 'number',
         default: 2,
         min: 0,
@@ -1604,7 +1604,7 @@ module.exports = {
           ['power', 'Track power'],
           ['none', 'Disabled']
         ],
-        hint: 'This applies to the Trackmate, Parallel Port and Arduino Track Call buttons. Yellow, then Red uses a second press within the window below.'
+        hint: 'This applies to the Track Call button of a controller (oXigen) and of the Control Unit. Yellow, then Red uses a second press within the window below.'
       },
       {
         key: 'trackCallYellowPower',
@@ -2035,7 +2035,7 @@ module.exports = {
         label: 'Track Call Button',
         type: 'trackcallsummary',
         transient: true,
-        hint: 'Set its behaviour in Race Settings. The same setting is used by Trackmate, Parallel Port and the Arduino Nano.'
+        hint: 'Set its behaviour in Race Settings. The same setting is used by the oXigen controllers and the Carrera Control Unit.'
       }
     ]
   },
@@ -2561,7 +2561,7 @@ module.exports = {
           ['lap', 'Lap'],
           ['distance', 'Distance']
         ],
-        hint: 'Distance counts the wear per 100 m, or per 100 ft when the distance unit of the app is feet. It uses the lane length of the track, so a longer lane wears the tyres more per lap. Choose it for Distance Racing: the numbers below are then per 100 m (100 ft), and the widgets say how many metres (feet) of tyre are left. A lane without a length counts every lap as the distance.'
+        hint: 'Distance counts the wear per 100 m, or per 100 ft when the distance unit of the app is feet. It uses the length of the track. Choose it for Distance Racing: the numbers below are then per 100 m (100 ft), and the widgets say how many metres (feet) of tyre are left. A track without a length counts every lap as the distance.'
       },
       {
         key: 'practice',
@@ -2715,7 +2715,7 @@ module.exports = {
         suffix: 'seconds',
         min: 0,
         default: Tw.DEFAULTS.changeSeconds,
-        hint: '0 means no time: the new set is on when the pit stop starts. A car must stand on the sensor in the pits that long; one that leaves earlier keeps its worn tyres (and it is logged). The seconds count from the moment the car stopped on the sensor.'
+        hint: '0 means no time: the new set is on when the pit stop starts. A car must stand in the pit lane that long; one that leaves earlier keeps its worn tyres (and it is logged). The seconds count from the moment the car stopped in the pit lane.'
       },
       {
         key: 'stop',

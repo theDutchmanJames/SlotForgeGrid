@@ -7056,10 +7056,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         })
     );
     say(
-      'each section has its title and the question it answers (2.4.0, Track Sheet: The track, Lane lengths, Sectors, Lap timing, Picture and notes)',
+      'each section has its title and the question it answers (2.4.0, Track Sheet: The track, Length, Sectors, Lap timing, Picture and notes)',
       sch.rail!.every(r => f.includes('<strong>' + run<FormEsc>('esc')(r.title) + '</strong>') && f.includes(run<FormEsc>('esc')(r.ask))) &&
-        sch.rail!.map(r => r.title).join('|') === 'The track|Lane lengths|Sectors|Lap timing|Picture and notes' &&
-        sch.groups.map(g => g.title).join('|') === 'Basics|Length and lanes|Sectors|Lap timing|Picture and notes'
+        sch.rail!.map(r => r.title).join('|') === 'The track|Length|Sectors|Lap timing|Picture and notes' &&
+        sch.groups.map(g => g.title).join('|') === 'Basics|Length|Sectors|Lap timing|Picture and notes'
     );
     say('a sheet shows every section, one under the other (2.4.0, as the Build Sheet of a car)', openState(f) === '11111');
     say(
@@ -10109,7 +10109,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and tracks theirs',
       options(E('dlg').innerHTML, '<select id="xg"')!
         .map(o => o.t)
-        .join() === 'Basics,Length and lanes,Sectors,Lap timing,Picture and notes,More'
+        .join() === 'Basics,Length,Sectors,Lap timing,Picture and notes,More'
     );
 
     // changing the group of a field that is there
