@@ -114,6 +114,8 @@ declare namespace SF {
     pitSensor?: boolean | null;
     pitSensorAt?: number;
     pitRearm?: boolean;
+    /** (review) the time of the crossings dropped since the last lap that counted (a device's next measured lap misses it) */
+    dropMs?: number;
     pitFuelLevel?: number;
     outlap: boolean;
     rndPitExit: boolean;

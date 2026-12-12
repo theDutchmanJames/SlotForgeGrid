@@ -77,7 +77,10 @@ declare namespace SF {
     mode: string;
     named: boolean;
     car: number;
+    /** (review) the press is the Race Director's: it may lift red, and its second press escalates */
+    director?: boolean;
     flag: string;
+    /** the last first press of the same controller (0: none) */
     callAt: number;
     t: number;
     win: number;

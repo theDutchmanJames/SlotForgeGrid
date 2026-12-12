@@ -25,13 +25,28 @@ test('callRoute: a named call goes to the car, the second press within the windo
     'a controller of no car in this race: the yellow of the whole race'
   );
   assert.deepEqual(route({ named: false }), { act: 'yellow', callAt: 10000 }, '"Name the car that called" off: as before');
-  assert.deepEqual(route({ flag: 'red' }), { act: 'red', callAt: 0 }, 'a press under red starts the race again');
+  assert.deepEqual(route({ flag: 'red' }).act, 'none', 'a controller press under red is ignored: only the Race Director lifts red');
   assert.deepEqual(route({ mode: 'yellow' }), { act: 'call', callAt: 0 });
   assert.deepEqual(route({ mode: 'yellow', named: false }), { act: 'yellow', callAt: 0 });
   assert.deepEqual(route({ mode: 'red' }), { act: 'red', callAt: 0 });
   assert.deepEqual(route({ mode: 'power', racing: false, callAt: 7 }), { act: 'power', callAt: 7 }, 'Stop / release the cars in any phase');
   assert.deepEqual(route({ mode: 'none' }).act, 'none');
   assert.deepEqual(route({ racing: false }).act, 'none', 'no call before the start or after the finish');
+});
+
+test('callRoute (review): only the same controller escalates to red; under red a controller press does nothing, the Race Director lifts it', () => {
+  // callAt is that controller's own last first press (race.ts keeps one per car): another car's press within the window is its own first press
+  assert.deepEqual(route({ car: 3, callAt: 0, t: 10000 }), { act: 'call', callAt: 10000 }, "car 3's first press");
+  assert.deepEqual(route({ car: 5, callAt: 0, t: 11000 }), { act: 'call', callAt: 11000 }, "car 5's own first press: not red");
+  assert.deepEqual(route({ car: 3, callAt: 10000, t: 12000 }), { act: 'red', callAt: 0 }, "car 3's second press within the window: red");
+  for (const mode of ['yellowred', 'yellow', 'red'])
+    assert.equal(route({ mode, flag: 'red' }).act, 'none', mode + ': a controller press under red is ignored');
+  assert.equal(route({ flag: 'red', director: true }).act, 'red', 'the Race Director lifts red');
+  assert.equal(route({ director: true, car: -1, callAt: 9000 }).act, 'red', "the Race Director's second press within the window: red");
+  assert.equal(route({ mode: 'power', flag: 'red' }).act, 'power', 'Stop / release the cars still works under red');
+  // race.ts: the first press is kept per car, not one for the whole race
+  const race = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'renderer', 'race.ts'), 'utf8');
+  assert.match(race, /callAt: callAts\.get\(/, 'race.ts gives callRoute the first press of the car that called');
 });
 
 test('the engine: a call says who made it (a controller with its ID, or the Race Director), in the call and the race log', () => {

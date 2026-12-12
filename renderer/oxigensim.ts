@@ -137,6 +137,7 @@ const OxigenSimLib = (function (root: any) {
       // Start after Stop: laps, timer and the commands' queues are cleared
       if (prev === 'stop' && next === 'run') {
         S.timerCs = 0;
+        for (const k of Object.keys(S.commands)) delete S.commands[k]; // (the limits the PC sent before are gone: it must send them again)
         S.cars.forEach((c, i) => {
           Object.assign(c, { laps: 0, shownLaps: 0, lapTicks: 0, instantCs: 0, lastCrossCs: 0, remaining: null, shortLaps: false });
           c.next = t + lapMs(c) + i * 180;

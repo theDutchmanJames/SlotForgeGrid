@@ -9,6 +9,24 @@ const RaceEngineHeatsLib = (function (root: any) {
   const MC = typeof module !== 'undefined' ? require!('../multiclass.js') : root.MultiClass; // Multi-Class
   const Basics = typeof module !== 'undefined' ? require!('./basics.js') : root.RaceEngineBasics;
   const { stampOf } = Basics;
+  // (review) what the device saw (incidents.ts) and the sector bests (sectortimes.ts), read when a heat is kept (the page loads them later)
+  const Inc = (): typeof IncidentsLib | null => (typeof module !== 'undefined' ? require!('../incidents.js') : root.Incidents) || null;
+  const Sec = (): typeof SectorTimesLib | null =>
+    (typeof module !== 'undefined' ? require!('../sectortimes.js') : root.SectorTimes) || null;
+  // the best of each sector over several heats ({ best, theoretical } as SectorTimes.saved keeps it), null when none has one
+  function sectorsOf(list: ({ best?: (number | null)[] } | null | undefined)[]): SF.StandingSectors | null {
+    const n = Math.max(0, ...list.map(x => (x && Array.isArray(x.best) ? x.best.length : 0)));
+    if (!n) return null;
+    const best = Array.from({ length: n }, (_, k) =>
+      list.reduce<number | null>((m, x) => {
+        const v = x && Array.isArray(x.best) ? x.best[k] : null;
+        return typeof v === 'number' && v > 0 && (m === null || v < m) ? v : m;
+      }, null)
+    );
+    if (!best.some(v => v !== null)) return null;
+    const S = Sec();
+    return { best, theoretical: S ? S.theoretical(best) : null };
+  }
 
   // ---- heat-based races ----
   const shuffle = <T>(list: T[], rnd = Math.random) => {
@@ -280,6 +298,9 @@ const RaceEngineHeatsLib = (function (root: any) {
         const tyres = race.tyreNoteOf && race.cars ? race.tyreNoteOf(race.cars.indexOf(r.car)) : ''; // what the tyres did to the car (weather), in words
         const dnote = race.damageNoteOf && race.cars ? race.damageNoteOf(race.cars.indexOf(r.car)) : ''; // what the damage did to the car (the Damage System), in words
         const fnote = race.failureNoteOf && race.cars ? race.failureNoteOf(race.cars.indexOf(r.car)) : ''; // what the failures did to the car (Car Failures), in words
+        // (review) what the timing device saw happen to the car in this heat, and its best sector times
+        const incidents = Inc() && Array.isArray(race.events) && race.cars ? Inc()!.of(race.events, race.cars.indexOf(r.car)) : null,
+          sectors = Sec() && r.car.splits ? Sec()!.saved(r.car.splits) : null;
         // result by total race time: did the car finish its laps, and the time of the heat (the finish time, or an estimate for a car that did not finish when the setup asks for one)
         const fin = byTime && race.finishedLaps ? race.finishedLaps(r.car) : false,
           est = byTime && !fin && sc.unfinished === 'estimate' && race.estimateOf ? race.estimateOf(r.car) : null;
@@ -335,7 +356,9 @@ const RaceEngineHeatsLib = (function (root: any) {
                 failureMs: r.car.failMs || 0,
                 ...(r.car.failOut ? { failureOut: r.car.failOut } : {})
               }
-            : {})
+            : {}),
+          ...(incidents ? { incidents } : {}),
+          ...(sectors ? { sectors } : {})
         };
       });
       if (byPoints && sc.fastestBonus > 0) {
@@ -501,6 +524,9 @@ const RaceEngineHeatsLib = (function (root: any) {
             al = adj('adjLaps'),
             ap = Math.round(adj('adjPoints') * 100) / 100; // (what was adjusted in the reviews of its races, added up)
           const dmNote = Dm.totalNote(hs, f); // what the damage did to the driver in all its heats and the final, in words
+          // (review) the incidents of all its heats and the final added up, and the best of each sector over them
+          const incidents = Inc() ? Inc()!.sum(attempts.map((h: { incidents?: SF.CarIncidents }) => h.incidents)) : null,
+            sectors = sectorsOf(attempts.map((h: { sectors?: SF.StandingSectors }) => h.sectors));
           const flNote = Fl.totalNote(hs, f); // what the failures did to the driver in all its heats and the final, in words
           return {
             participant: i,
@@ -538,6 +564,8 @@ const RaceEngineHeatsLib = (function (root: any) {
                   failureMs: all.reduce((t: number, h: { failureMs?: number }) => t + (h.failureMs || 0), 0)
                 }
               : {}),
+            ...(incidents ? { incidents } : {}),
+            ...(sectors ? { sectors } : {}),
             counted: counted.length,
             dropped: hs
               .filter((h: unknown) => !counted.includes(h))

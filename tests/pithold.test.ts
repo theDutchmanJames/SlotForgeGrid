@@ -39,9 +39,15 @@ test('a device pit lane (entry, stop, exit) keeps counting laps after a held sto
     assert.equal(r.cross(0, 54000), true); assert.equal(r.cars[0].laps.length, n + 1);
     r.pitSensor(0, true, 60000); assert.equal(r.block(0, 60000, true), true, 'the next pit entry counts'); r.tick(62000); assert.ok(r.cars[0].pitHold);
   }
-  const s = mk('auto'); s.cross(0, 5000); s.pitSensor(0, true, 10000); s.block(0, 10000, true); s.tick(60000);
-  assert.equal(s.cars[0].pitRearm, true, 'still in the pit lane at release'); assert.equal(s.cross(0, 61000), false);
+  // (review) a device counts the laps itself: a car released while still in the pit lane is not rearmed, so its next device lap counts
+  const s = mk('auto', { deviceLaps: true }); s.cross(0, 5000); const k = s.cars[0].laps.length; s.pitSensor(0, true, 10000); s.block(0, 10000, true); s.tick(60000);
+  assert.equal(s.cars[0].pitHold, null); assert.equal(s.cars[0].pitRearm, false, 'device laps: still in the pit lane at release, but not rearmed');
+  assert.equal(s.cross(0, 61000), true, 'the device lap through the pit lane counts'); assert.equal(s.cars[0].laps.length, k + 1);
   s.pitSensor(0, false, 62000); s.unblock(0, 62000); assert.equal(s.cars[0].pitRearm, false); assert.equal(s.cross(0, 66000), true);
+  // without a device (a sensor that is also the line) the car is still rearmed until it leaves the pit lane
+  const a = mk('auto'); a.cross(0, 5000); a.pitSensor(0, true, 10000); a.block(0, 10000, true); a.tick(60000);
+  assert.equal(a.cars[0].pitRearm, true, 'still in the pit lane at release'); assert.equal(a.cross(0, 61000), false);
+  a.pitSensor(0, false, 62000); a.unblock(0, 62000); assert.equal(a.cars[0].pitRearm, false); assert.equal(a.cross(0, 66000), true);
 });
 test('timer mode closes exactly at deadline, even on a late tick', () => {
   const r = mk('auto', { pitControl: { mode: 'auto', seconds: 30, waitReturn: false } }); pit(r); r.pitSensor(0, false, 13000); r.tick(80000);

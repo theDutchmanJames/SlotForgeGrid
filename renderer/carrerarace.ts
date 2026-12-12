@@ -97,8 +97,12 @@ const CarreraRaceLib = (function (root: any) {
       goSeenAt: number | null = null,
       // START was pressed on the CU and the race was asked to start (its GO may come before the race counts down)
       cuStartedAt: number | null = null,
-      // SlotForge put the pace car out (T1): it takes it in again
+      // SlotForge put the pace car out (T1): it takes it in again. (review) T1 is a toggle and the CU keeps its state: paceOn is what the CU
+      // acknowledged; paceFlying counts the presses that wait for their answer; paceHold: after a gap or a press without an answer the state is
+      // not sure, so SlotForge presses nothing by itself while the race wants what it wanted then ('next': taken at the next sync)
       paceOn = false,
+      paceFlying = 0,
+      paceHold: boolean | 'next' | null = null,
       powerOff = false,
       // a new run: the race was not running in between (a pause, a new heat, a lost link): the next lap of every car has no CU lap time
       runSeq = 0,
@@ -162,6 +166,19 @@ const CarreraRaceLib = (function (root: any) {
     const press = (key: 1 | 2) => {
       log('key', -1, { key: key === 2 ? 'START' : 'PACE CAR' });
       return link.send({ cmd: 'press', key });
+    };
+    // (review) the pace car as it will be when the presses on their way are answered
+    const paceWill = () => paceOn !== (paceFlying % 2 === 1);
+    // the pace car is not sure any more: the Race Director checks it, and SlotForge presses nothing by itself until the flag changes
+    const paceUnsure = (why: string) => {
+      paceHold = 'next';
+      log('pace-check', -1, { why });
+      say(`${why} Check the pace car at the track: SlotForge does not press PACE CAR by itself until the flag changes.`);
+    };
+    // the CU was reset (its start lights at all red, a clock that went back: switched off and on): the pace car is in
+    const paceReset = () => {
+      paceOn = false;
+      paceHold = null;
     };
 
     // ---- the position tower and the lap display (J words 6 and 17/18) ----
@@ -351,13 +368,14 @@ const CarreraRaceLib = (function (root: any) {
         );
       }
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
-      ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
-      sectorCross(i, e, at); // (the finish line closes the car's lap of sector times)
+      const counted = ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
+      // (the finish line closes the car's lap of sector times; review: not a crossing the race rejected, such as a double count under the minimum lap)
+      if (counted !== false) sectorCross(i, e, at);
     }
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
       if (to === 1) {
-        paceOn = false; // (START on the CU takes the pace car in)
+        paceReset(); // (START on the CU takes the pace car in)
         if (from !== 1) {
           towerForget(); // (and clears the tower itself)
           tower.clear = false;
@@ -446,6 +464,7 @@ const CarreraRaceLib = (function (root: any) {
           return;
         case 'epoch':
           log('epoch', -1, { epoch: e.epoch, reason: e.reason });
+          if (e.reason === 'clock' || e.reason === 'start') paceReset(); // (review: the CU was reset; SlotForge's own clock reset is not one)
           return;
         case 'mode':
           log('mode', -1, { mode: e.mode });
@@ -490,13 +509,14 @@ const CarreraRaceLib = (function (root: any) {
       } else if (!wasConnected && link.connected) {
         wasConnected = true;
         runSeq++;
-        paceOn = false; // (unknown after a gap: SlotForge asks again on the next sync)
+        // (review) the CU kept its pace car through the gap (T1 is a toggle): paceOn stays, unless the CU was reset (startLight, 'epoch')
         towerForget(); // (the tower too: it is sent again)
         const g = link.gap;
         if (g) {
           log('reconnected', -1, { from: g.from, to: g.to });
           say(`connected again. Laps driven in the ${secs(g.to - g.from)} without the link may have been lost: check the laps.`);
         }
+        if (['running', 'paused', 'countdown'].includes(ctx.phase())) paceUnsure('the link was lost for a while.');
       }
     });
 
@@ -554,10 +574,17 @@ const CarreraRaceLib = (function (root: any) {
       const racing = phase === 'running' || phase === 'paused' || (phase === 'countdown' && flag === 'red' && softRestart()),
         stop = racing && (flag === 'red' || phase === 'paused' || powerOff),
         want = racing && (flag === 'yellow' || stop);
-      if (want !== paceOn && keys() && link.status && link.status.start === 0) {
-        paceOn = want;
+      if (paceHold === 'next') paceHold = want;
+      if (paceHold !== null && want !== paceHold) paceHold = null; // (the Race Director changed the flag: SlotForge follows it again)
+      if (paceHold === null && want !== paceWill() && keys() && link.status && link.status.start === 0) {
         log('pace-car', -1, { out: want, flag, phase });
-        void press(1);
+        paceFlying++;
+        void press(1).then(ok => {
+          paceFlying = Math.max(0, paceFlying - 1);
+          if (ok)
+            paceOn = !paceOn; // (only an acknowledged T1 toggled the CU's pace car)
+          else if (!stopped) paceUnsure('PACE CAR was not acknowledged by the Control Unit.');
+        });
       }
       if (stop && !stopSaid && !startPause) {
         stopSaid = true;
@@ -630,8 +657,9 @@ const CarreraRaceLib = (function (root: any) {
       lightsRun = null;
       if (tower.timer !== null) clearTimeout(tower.timer);
       tower.timer = null;
-      if (paceOn && link.connected && link.status && link.status.start === 0) void press(1); // (the pace car goes in when the race is left)
+      if (paceWill() && link.connected && link.status && link.status.start === 0) void press(1); // (the pace car goes in when the race is left)
       paceOn = false;
+      paceFlying = 0;
     }
     const ready = () => link.connected && !!link.versionInfo;
     // (phase 7) a car of the race paired with the ghost's address loses its laps to the ghost: said at once

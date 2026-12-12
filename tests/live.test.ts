@@ -1777,13 +1777,14 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   key(' '); await until(() => phase() === 'running'); await wait(60);
   run('live.trackcall()'); say('Trackcall once: yellow flag', run('live.engine().flag') === 'yellow');
   run('live.trackcall()'); say('...a second press at once: red flag, the race is stopped', run('live.engine().flag') === 'red' && phase() === 'paused');
-  run('live.trackcall()'); say('...a press while stopped starts the race again', run('live.engine().flag') === '' && phase() === 'running');
+  run('live.trackcall()'); say('...a controller press while stopped is ignored (review: only the Race Director lifts red)', run('live.engine().flag') === 'red' && phase() === 'paused');
+  run('live.actions.red()'); say('...the Race Director lifts red and the race goes on', run('live.engine().flag') === '' && phase() === 'running');
   run('live.trackcall()'); await wait(120); run('live.trackcall()'); say('presses further apart than the window are two single presses (yellow on, then off)', run('live.engine().flag') === '');
   key('s'); await wait(100);
   for (const [mode, expect] of [['yellow', 'yellow'], ['red', 'red'], ['none', '']]) {
     await openRace({ name: 'TC2', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0, trackcall: mode }, store.tracks[0], rows(1, 2));
     key(' '); await until(() => phase() === 'running'); await wait(40); run('live.trackcall()');
-    say(`Trackcall set to "${mode}" does that`, run('live.engine().flag') === expect); if (mode === 'red') run('live.trackcall()'); key('s'); await wait(60);
+    say(`Trackcall set to "${mode}" does that`, run('live.engine().flag') === expect); if (mode === 'red') run('live.actions.red()'); key('s'); await wait(60);
   }
 
   // ---------- restart after a red flag: the start lights count down again ----------

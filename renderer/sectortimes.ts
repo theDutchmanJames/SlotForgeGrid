@@ -14,7 +14,7 @@ const SectorTimesLib = (function (root: any) {
   'use strict';
   type Point = { s: number; at: number };
   type Lap = { start: number; end: number; marks: Point[] };
-  type CarState = { start: number | null; marks: Point[]; laps: Lap[]; best: (number | null)[] };
+  type CarState = { start: number | null; marks: Point[]; laps: Lap[]; best: (number | null)[]; seed?: (number | null)[] };
   const MAX = 12; // (the most sectors a track can have: distance.ts MAX_SECTORS)
   const byTime = (a: Point, b: Point) => a.at - b.at;
 
@@ -67,7 +67,9 @@ const SectorTimesLib = (function (root: any) {
     return { best: sp.best.slice(), theoretical: theoretical(sp.best) };
   }
 
-  function createTracker(o: { count?: number | null } = {}) {
+  /** o.count: the track's sectors; o.bests: (review, a crash recovery) per car index the bests it had before (the restored c.splits.best),
+   * which its laps from now on can only beat */
+  function createTracker(o: { count?: number | null; bests?: ((number | null)[] | null | undefined)[] | null } = {}) {
     const given = Math.max(0, Math.min(MAX, Math.floor(Number(o.count)) || 0));
     let seen = 0; // the highest Check Lane seen
     const cars = new Map<number, CarState>();
@@ -83,10 +85,19 @@ const SectorTimesLib = (function (root: any) {
     };
     // the bests of a car from all it drove (when the number of sectors changed, what a sector is changed with it)
     const rebuild = (c: CarState) => {
-      c.best = Array.from({ length: n }, () => null);
+      c.best = Array.from({ length: n }, (_, k) => (c.seed && typeof c.seed[k] === 'number' ? c.seed[k] : null));
       for (const l of c.laps) take(c, pairsOf(l.start, l.end, l.marks, n));
       if (c.start !== null) take(c, pairsOf(c.start, null, c.marks, n));
     };
+    // the restored bests: the sectors they have count as seen, so the number of sectors is the one they were measured with
+    (o.bests || []).forEach((b, i) => {
+      if (!Array.isArray(b) || !b.some(x => typeof x === 'number' && x > 0)) return;
+      const seed = b.slice(0, MAX).map(x => (typeof x === 'number' && x > 0 ? x : null));
+      carOf(i).seed = seed;
+      if (seed.length > seen) seen = seed.length;
+    });
+    n = count();
+    cars.forEach(rebuild);
     /** car i crossed sensor s (1 the finish line, 2.. a Check Lane) at time at (ms). What became of it:
      * 'start' the car's first finish, 'split' a Check Lane, 'lap' a lap closed, 'late' a Check Lane of an earlier lap, 'ignored' */
     function cross(i: number, s: number, at: number, fresh = false): 'start' | 'split' | 'lap' | 'late' | 'ignored' {

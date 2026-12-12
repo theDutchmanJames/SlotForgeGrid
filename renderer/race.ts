@@ -2508,19 +2508,21 @@ async function renderRace() {
     };
 
   // ---- crossings, simulated cars ----
-  // measurement: the lap time the device measured
-  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions) => {
-    if (live.phase !== 'running') return;
+  // measurement: the lap time the device measured. → (review) false when the race took no crossing: not running, a lane nobody paid for, or one
+  // the engine rejected (a double count under the minimum lap, a held car ...); a car's first crossing, which starts its timing, is taken
+  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions): boolean => {
+    if (live.phase !== 'running') return false;
     const c = eng.cars[i],
       tAt = at !== undefined ? at : now();
     const tokenT = tokens ? eng.elapsed(tAt) : 0,
       lateLap = !!tokens && tokens.stateOf(c.lane, tokenT) === 'out'; // after the paid time is up a lap is kept, but does not count
-    if (tokens && tokens.stateOf(c.lane, tokenT) === 'idle') return; // a lane nobody paid for: the crossing is ignored
-    const before = c.laps.length;
+    if (tokens && tokens.stateOf(c.lane, tokenT) === 'idle') return false; // a lane nobody paid for: the crossing is ignored
+    const before = c.laps.length,
+      wasStarted = !!c.started;
     if (!eng.cross(i, tAt, measurement)) {
       if (eng.status === 'finished') engineFinished();
       else update();
-      return;
+      return !wasStarted && !!c.started;
     } // a car out of fuel may retire or not count
     const time = c.laps[c.laps.length - 1],
       slow = c.bad[c.bad.length - 1];
@@ -2533,6 +2535,7 @@ async function renderRace() {
     LapHighlights.record(c, before, live, base, now());
     if (eng.status === 'finished') engineFinished();
     else update();
+    return true;
   };
   // a car goes into the pit lane, and later leaves it. Without a device the Pit button is also the line (the crossing counts as a lap); a device
   // counts the laps itself, so going into the pit lane is no crossing
@@ -4044,6 +4047,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           : {}),
         ...(penCfg.on && live.extraBy.has(o.participant) ? { penaltyPoints: live.extraBy.get(o.participant).pen } : {}),
         ...(live.tyreBy.has(o.participant) ? { tyres: live.tyreBy.get(o.participant) } : {}),
+        ...(o.incidents ? { incidents: o.incidents } : {}), // (review: what the device saw in all the heats, added up)
+        ...(o.sectors ? { sectors: o.sectors } : {}), // (review: the best of each sector over the heats)
         ...(scoreCol
           ? {
               score: o.score,
@@ -4931,7 +4936,7 @@ Undo puts it back while the race runs.`,
     tokens,
     ui
   }); // the interface is told the lanes; the track starts with or without power
-  let callAt = 0; // when the last Trackcall press was
+  const callAts = new Map<number, number>(); // (review) per car (-1: a controller of no car): when its last first Trackcall press was
   let callLast = -1e9;
   // car (SlotForge Digital): the index of the car whose controller called (oXigen); with "Name the car that called" the call is that car's
   // (the call card of Race Control), else the yellow flag of the whole race (DeviceWords.callRoute)
@@ -4941,23 +4946,25 @@ Undo puts it back while the race runs.`,
     if (speed === 1 && pressAt - callLast < 120) return; // (the automated tests run faster, with their own press timing)
     callLast = pressAt;
     const t = now(),
+      who = Number.isInteger(car) && eng.cars[car] ? car : -1,
       route = DeviceWords.callRoute({
         mode: trackCall.action,
         named: setup.trackCallName !== 'off',
-        car: Number.isInteger(car) && eng.cars[car] ? car : -1,
+        car: who,
         flag: eng.flag,
-        callAt,
+        callAt: callAts.get(who) || 0,
         t,
         win: ((Number(setup.trackcallWindow) > 0 ? Number(setup.trackcallWindow) : 3) * 1000) / speed,
         racing: ['running', 'paused'].includes(live.phase)
       });
-    callAt = route.callAt;
+    if (route.act === 'red' || eng.flag === 'red') callAts.clear();
+    else callAts.set(who, route.callAt);
     if (route.act === 'power') {
       live.pwWant = !live.pwWant;
       return power(live.pwWant);
     } // switches the track power, in any phase of the race screen
     if (route.act === 'yellow') return actions.yellow(); // (yellow flag on or off)
-    if (route.act === 'red') return actions.red(); // (a press while stopped starts the race again)
+    if (route.act === 'red') return actions.red(); // (the second press of the same controller; under red a controller's press is ignored)
     if (route.act === 'call') {
       const c = eng.cars[car];
       if (eng.call(car, t, { kind: 'controller', ...(Number(c.address) > 0 ? { controller: Number(c.address) } : {}) })) update();
@@ -4999,7 +5006,11 @@ Undo puts it back while the race runs.`,
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;
           if (!live.sectorTimes || live.sectorTimes.eng !== eng) {
             const sec = Distance.sectors(r.track);
-            live.sectorTimes = { eng, tracker: SectorTimes.createTracker({ count: sec ? sec.count : 0 }) };
+            // (review) after a crash recovery the cars have their sector bests (c.splits, from the snapshot): the new tracker starts from them
+            live.sectorTimes = {
+              eng,
+              tracker: SectorTimes.createTracker({ count: sec ? sec.count : 0, bests: eng.cars.map((c: SF.Car) => c?.splits?.best) })
+            };
           }
           if (live.phase !== 'running') return; // (the device says the next crossing is fresh once the race runs again)
           const tracker = live.sectorTimes.tracker;

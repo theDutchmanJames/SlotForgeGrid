@@ -85,7 +85,7 @@ const EnduranceLib = (function (root: any) {
       ofType: 'endurance',
       endurance: clean(setup),
       raceBy: setup.enduranceBy === 'distance' ? 'distance' : 'laps',
-      ...(by === 'heats' && !setup.rotation ? { participants: 'teams' } : {})
+      ...(by === 'heats' ? { participants: 'teams' } : {}) // (review: also a setup saved with a lane rotation, which is gone: heats.ts oldRotation)
     }); // (raceBy: a long race by distance is a race by distance)
   }
 

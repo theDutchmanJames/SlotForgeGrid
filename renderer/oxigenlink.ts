@@ -18,7 +18,8 @@ const OxigenLinkLib = (function (root: any) {
     VERSION_TIMEOUT_MS = 5000,
     KEPT = 20000, // capture lines kept (the oldest go first, counted as omitted)
     MIN_VERSION = 413, // 4.13
-    CAR_REPEAT = 2; // (SlotForge Digital, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
+    CAR_REPEAT = 2,
+    RESEND_MS = 2000; // (review) one car's limits again every 2 s, round robin (OPP §4: every few seconds, as self-healing) // (SlotForge Digital, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
   // section 2: the baud rate is nominal (a virtual COM port); 8N1
   const SERIAL = { baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' };
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -77,6 +78,7 @@ const OxigenLinkLib = (function (root: any) {
       trackers = new P.CarTrackers(),
       lastSent: Uint8Array | null = null,
       lastSentAt = -Infinity,
+      lastRace: SF.OxigenRaceState | null = null, // (review) the race state of the last frame sent
       flushTimer: ReturnType<typeof setTimeout> | null = null,
       keepTimer: ReturnType<typeof setInterval> | null = null,
       versionWait: ((v: { major: number; minor: number; text: string } | 'activenot' | null) => void) | null = null;
@@ -172,7 +174,9 @@ const OxigenLinkLib = (function (root: any) {
       if (flushTimer !== null) clearTimeout(flushTimer);
       flushTimer = null;
       if (!link.synced) return;
-      const one = cmds[0] || null;
+      // (review, OPP §4) Start after Stop clears the dongle's command queues: the frame that starts carries no car command, which would be lost
+      const startAfterStop = lastRace === 'stop' && link.tx.race === 'run',
+        one = startAfterStop ? null : cmds[0] || null;
       let bytes: Uint8Array;
       try {
         bytes = P.encodeTx(one ? { ...link.tx, global: null, individual: { id: one.id, code: one.code, value: one.value } } : link.tx);
@@ -186,7 +190,9 @@ const OxigenLinkLib = (function (root: any) {
       lastSent = bytes;
       lastSentAt = now();
       trackers.setRaceState(link.tx.race); // (Start after Stop zeroes the dongle: the trackers restart with it)
+      lastRace = link.tx.race;
       write(bytes);
+      if (!one && cmds.length) flushTimer = setTimeout(flush, gapMs); // (the commands that wait follow the start frame)
       if (one) {
         cmds.shift();
         if (--one.left > 0) cmds.push(one);
@@ -375,6 +381,8 @@ const OxigenLinkLib = (function (root: any) {
       info.clear();
       lastSent = null;
       lastSentAt = -Infinity;
+      lastRace = null;
+      cmds.length = 0; // (a new connection: what the binding wants is sent again)
       link.bytesIn = 0;
       link.framesOut = 0;
       link.records = 0;
@@ -559,7 +567,8 @@ const OxigenLinkLib = (function (root: any) {
   function bindRace(
     link: SF.OxigenRaceLink,
     ctx: SF.DeviceRaceContext,
-    getOptions: () => SF.OxigenOptions | null | undefined = () => null
+    getOptions: () => SF.OxigenOptions | null | undefined = () => null,
+    bo: { resendMs?: number } = {}
   ) {
     const opts = () => options(getOptions());
     let power = true,
@@ -775,8 +784,20 @@ const OxigenLinkLib = (function (root: any) {
             'the connection was lost. The cars keep the last state they were sent and may still be driving: stop them at the track. Reconnect the dongle in App Settings, Timing Hardware, then restart the race.'
           );
         else say('the dongle is not connected.');
-      } else sync(); // (connected again: the race state goes to the dongle at once)
+      } else {
+        forget(); // (review: a new connection starts from STOP with empty queues: every limit goes again)
+        sync(); // (connected again: the race state goes to the dongle at once)
+      }
     });
+    // (review, OPP §4) what the dongle was sent is gone after Start after Stop (and a new connection): the limits, the minimum lap and the ghost's
+    // speed are sent again with the next sync
+    let lastRace: SF.OxigenRaceState | null = null;
+    function forget() {
+      limited.clear();
+      minLapSent = null;
+      minLapOn = false;
+      ghostSent = null;
+    }
     function sync() {
       if (stopped) return;
       const phase = ctx.phase(),
@@ -785,6 +806,8 @@ const OxigenLinkLib = (function (root: any) {
       if (phase === 'running') raced = true;
       else if (!RACING.includes(phase)) raced = false;
       const race = stateFor(phase, flag, power, raced);
+      if (lastRace === 'stop' && (race === 'run' || race === 'flag')) forget();
+      lastRace = race;
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
       // (SlotForge Digital) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
       if ((race === 'flag') !== paceOn) {
@@ -827,7 +850,8 @@ const OxigenLinkLib = (function (root: any) {
     }
     // (SlotForge Digital) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
     // held by the controller and added to the next one, so the race never sees it. Sent once a race, when it starts; older firmware is said once.
-    let minLapSent: number | null = null;
+    let minLapSent: number | null = null,
+      minLapOn = false; // (it went to the cars: the round-robin re-send sends it too)
     function minLapCars(racing: boolean) {
       if (!racing || !link.carCommand || !ctx.minLapMs || minLapSent !== null) return;
       const value = P.minLapValue(ctx.minLapMs()),
@@ -847,6 +871,7 @@ const OxigenLinkLib = (function (root: any) {
         if (ghost && id === ghost.address) continue;
         if (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0) link.carCommand(id, 'minLap', value);
       }
+      minLapOn = value > 0;
       ctx.log('oxigen-minlap', -1, { value, sent: true });
     }
     // (phase 7) the ghost's minimum speed (it drives itself at it) and its top speed (0 when it must stand: never in the lights, a pause, a red flag
@@ -864,6 +889,30 @@ const OxigenLinkLib = (function (root: any) {
       ctx.log('ghost-speed', -1, { id: ghost.address, speed: v });
       ghostSent = v;
     }
+    // (review, OPP §4 "Sending limits") every few seconds one car's limits again, round robin, so a command the dongle lost heals itself
+    let turn = 0;
+    function resend() {
+      if (stopped || !link.connected || !link.carCommand || !RACING.includes(ctx.phase())) return;
+      const jobs: [number, SF.OxigenCommandName, number][] = [];
+      for (const [id, v] of limited) jobs.push([id, 'maxSpeed', v]);
+      if (minLapOn && minLapSent !== null)
+        for (let id = 1; id <= P.MAX_ID; id++)
+          if (!(ghost && id === ghost.address) && (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) jobs.push([id, 'minLap', minLapSent]);
+      if (ghost && ghostSent !== null) {
+        jobs.push([ghost.address, 'minSpeed', P.minSpeedValue(ghostSent)]);
+        jobs.push([ghost.address, 'maxSpeed', ghostSent > 0 ? 255 : 0]);
+      }
+      if (!jobs.length) return;
+      const [id, code, value] = jobs[turn++ % jobs.length];
+      link.carCommand(id, code, value);
+    }
+    const resendMs = bo.resendMs ?? RESEND_MS;
+    let resendTimer: ReturnType<typeof setInterval> | null = null;
+    if (resendMs > 0 && typeof setInterval !== 'undefined') {
+      resendTimer = setInterval(resend, resendMs);
+      const t = resendTimer as unknown as { unref?: () => void };
+      if (typeof t.unref === 'function') t.unref(); // (Node: a test that forgets off() still ends)
+    }
     sync();
     return {
       sync,
@@ -876,6 +925,8 @@ const OxigenLinkLib = (function (root: any) {
       off() {
         if (stopped) return;
         stopped = true;
+        if (resendTimer !== null) clearInterval(resendTimer);
+        resendTimer = null;
         offEvent();
         offStatus();
         held.length = 0;

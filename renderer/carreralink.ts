@@ -116,7 +116,7 @@ const CarreraLinkLib = (function (root: any) {
       t0: now(),
       lines: [] as string[],
       omitted: 0,
-      counts: { sent: 0, polls: 0, frames: 0, invalid: 0, timeouts: 0, unknown: 0, quiet: 0, coalesced: 0 },
+      counts: { sent: 0, polls: 0, frames: 0, invalid: 0, timeouts: 0, unknown: 0, quiet: 0, coalesced: 0, late: 0 },
       /** the most requests that were ever in flight at once (the scheduler's promise: 1) */
       maxInFlight: 0,
       tracker,
@@ -231,6 +231,13 @@ const CarreraLinkLib = (function (root: any) {
     }
 
     // ---- reading ----
+    // (review) is frame d the answer to command c?
+    function answers(c: SF.CarreraCommand, d: SF.CarreraFrame) {
+      if (d.kind === 'unknown' || d.kind === 'invalid') return true;
+      if (c.cmd === 'version') return d.kind === 'version';
+      if (c.cmd === 'poll') return d.kind === 'status' || d.kind === 'timer';
+      return d.kind === 'ack' && d.command === P.encode(c)[0];
+    }
     function receive(bytes: Uint8Array) {
       for (const f of framer.push(bytes)) frameIn(f);
     }
@@ -244,11 +251,18 @@ const CarreraLinkLib = (function (root: any) {
       if (d.kind === 'invalid') link.counts.invalid++;
       else lastFrameAt = at;
       if (d.kind === 'unknown') link.counts.unknown++;
-      // whatever came is the answer to what was in flight (frames are classified by content, not by what was asked)
+      // (review) a reply answers the request in flight only when it is its kind of reply: an acknowledgement with the command's letter, a version
+      // for '0', a status or a timer record for '?'; '#' (not known) and a broken frame answer any request. Anything else is a late reply to a
+      // request that was given up: counted, its content still read, and the request in flight goes on waiting
       const was = inFlight;
-      inFlight = null;
-      pending = 0;
-      if (was && was.done) was.done(d.kind === 'ack' || (d.kind !== 'unknown' && d.kind !== 'invalid'));
+      if (was && answers(was.cmd, d)) {
+        inFlight = null;
+        pending = 0;
+        if (was.done) was.done(d.kind !== 'unknown' && d.kind !== 'invalid');
+      } else if (d.kind !== 'invalid') {
+        link.counts.late++;
+        if (was && was.cmd.cmd !== 'poll') note(`a late reply (${P.toText(raw).replace(/\$$/, '')}) while ${P.encode(was.cmd)} waits`);
+      }
       if (d.kind === 'version') {
         link.version = d.version;
         link.versionInfo = P.versionInfo(d.version);
