@@ -35,7 +35,8 @@ test('Race Control on a Carrera track: Red flag · Stop the cars, a pause and a 
   assert.match(pills, /<span class="rc-pill pace"><i><\/i>Pace car out<\/span><span class="rc-pill warn"><i><\/i>Track power on<\/span>/);
 });
 
-test('the Carrera binding shares the pace car: out under red and a pause, in at green; the stop words are the same everywhere', () => {
+test('the Carrera binding shares the pace car: out under red and a pause, in at green; the stop words are the same everywhere', async () => {
+  const settle = () => new Promise(res => setImmediate(res)); // (review: the pace car is out once the Control Unit acknowledged T1)
   const handlers = new Set<(e: Rec) => void>(),
     r: Rec = { phase: 'running', flag: '', notices: [] as string[] };
   const link: Rec = {
@@ -74,12 +75,14 @@ test('the Carrera binding shares the pace car: out under red and a pause, in at 
   r.flag = 'red';
   r.phase = 'paused';
   b.sync();
+  await settle();
   assert.equal(b.paceOut(), true, 'red: the pace car is out');
   assert.equal(r.notices.at(-1), 'Carrera Control Unit: ' + DW.CU.stopCars);
   assert.equal(DW.CU.stopCars, 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.');
   r.flag = '';
   r.phase = 'running';
   b.sync();
+  await settle();
   assert.equal(b.paceOut(), false, 'green: the pace car goes in');
 });
 
