@@ -6483,9 +6483,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
-        .filter(f => f.type !== 'trackcallsummary')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 111
-    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower)
+        .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 119
+    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6755,12 +6755,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const f = E('dlg').innerHTML,
       ps = parts(f);
     say(
-      'the Race Setup form has its settings in 13 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
+      'the Race Setup form has its settings in 15 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
-        sch.groups.length === 13 &&
+        sch.groups.length === 15 &&
         sch.rail.map(r => r.id).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
         sch.rail.flatMap(r => r.groups).join() ===
-          'session,length,rounds,heats,scoring,lights,start,call,endurance,rules,screens,service,trackmate'
+          'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,rules,screens,service,trackmate'
     );
     say(
       'Start and flags owns the lights, the start and Track Calls, Pits and service the pit sensing; systems and service retain separate sections',
@@ -6779,11 +6779,11 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 111 && // (phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower)
+        sch.fields.length === 119 && // (Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
-              (k.type === 'trackcallsummary' || (f.match(new RegExp('id="f-' + k.key + '"', 'g')) || []).length === 1) &&
+              (k.type === 'trackcallsummary' || k.type === 'devicenote' || (f.match(new RegExp('id="f-' + k.key + '"', 'g')) || []).length === 1) &&
               (k.key === 'name'
                 ? f.indexOf('data-key="name"') < f.indexOf('<div class="rsbody">') && groupOf('name') === ''
                 : groupOf(k.key) === k.group)
@@ -11941,7 +11941,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'Driver swaps follows Start and flags (2.4.0: its groups Start lights, The first lap and a red flag, Track Call) and retains its 26 settings',
       run<string>('state.schema.racesetups.groups.map(g => g.id).join()').startsWith(
-        'session,length,rounds,heats,scoring,lights,start,call,endurance,service'
+        'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,service'
       ) &&
         run("state.schema.racesetups.groups.find(g => g.id === 'endurance').title") === 'Driver swaps' &&
         swapKeys.length === 26
@@ -14851,8 +14851,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   run("state.editing=null; state.tab='home'; state.settings.lastSetupId='r1'; state.settings.qualCleared={}");
   await run('render()');
   say(
-    'Home names the qualifying winner and offers to clear it',
-    E('view').innerHTML.includes('Quinn won the latest qualifying') && E('view').innerHTML.includes('id="clearqual"')
+    'Home shows the starting grid from the latest qualifying and offers to clear it (SlotForge Digital: a grid, not a lane)',
+    E('view').innerHTML.includes('id="hm-grid"') && E('view').innerHTML.includes('Starting grid') && E('view').innerHTML.includes('id="clearqual"') && !E('view').innerHTML.includes('id="winlane"')
   );
   const nQ = calls.length;
   await E('view').onclick({ target: { closest: () => ({ id: 'clearqual', dataset: {} }) } });
@@ -14861,10 +14861,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     'clearing saves which result was cleared',
     calls.slice(nQ).some(c => c[0] === 'settings' && c[1].qualCleared && c[1].qualCleared.t9 === 'qs1')
   );
-  say(
-    '...and the winner and lane choice are gone from Home',
-    !E('view').innerHTML.includes('latest qualifying') && !E('view').innerHTML.includes('id="winlane"')
-  );
+  say('...and the grid is gone from Home', !E('view').innerHTML.includes('id="hm-grid"') && !E('view').innerHTML.includes('id="winlane"'));
   store.sessions.push({
     id: 'qs2',
     sessionType: 'qualifying',
@@ -14873,7 +14870,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     standings: [{ driverId: 'qd1', driverName: 'Quinn' }]
   });
   await run('render()');
-  say('a newer qualifying brings the winner back', E('view').innerHTML.includes('Quinn won the latest qualifying'));
+  say('a newer qualifying brings the grid back', E('view').innerHTML.includes('id="hm-grid"'));
   // ---- App Settings > Timing Hardware (SlotForge Digital: the Trackmate and Arduino Nano pages are gone) ----
   run("state.tab='settings'; state.settingsSub='hardware'");
   await run('render()');

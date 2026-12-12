@@ -1,0 +1,125 @@
+// SlotForge Digital: what the timing device in use does with a call, the flags and the start, in the same words on every screen (the race setup
+// form, Race Control, the Race Director page). docs/previews trackcall-per-device, carrera-track-power and carrera-start-lights (option A of each).
+// Pure: words, small pieces of HTML and one decision (callRoute); the screens give it what they know.
+// - oXigen: a controller's call button reaches the PC with the controller's ID, so a call can name the car (callRoute 'call': eng.call(i), the
+//   call card of Race Control). The dongle slows the cars to its pace speed (Timing Hardware › oXigen) or stops them under yellow; red is PAUSE.
+// - Carrera: no call button reaches the PC; SlotForge presses PACE CAR (T1) under yellow, red and a pause, and the Control Unit keeps the power
+//   on (Carrera_PC_Protocol.md §5.2, §7; hardware test T6). The Control Unit runs its own start lights; START pressed on it during a race is
+//   followed as the race setup says (cuStartKey).
+const DeviceWordsLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  const esc = (s: unknown) =>
+    String(s ?? '').replace(
+      /[&<>"']/g,
+      c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
+    );
+  /** the timing hardware chosen on this computer: 'oxigen', 'carrera' or 'none' */
+  const chosen = (settings: SF.Settings | null | undefined): string => (root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
+  const isCu = (device: string | null | undefined) => device === 'carrera';
+
+  // ---- Track Call: where a press of a call button goes ----
+  /** o.mode: the setup's trackCallAction; o.named: a call names its car (trackCallName, oXigen); o.car: the index of the car whose controller
+   * called (-1: none, or a call that is not a controller's); o.flag: the race's flag; o.callAt: the time of the last first press (0: none);
+   * o.t: now; o.win: the second-press window (ms); o.racing: the race runs or is paused. → act: 'power' (switch the track power), 'yellow' (the
+   * yellow flag on or off), 'red', 'call' (a call for car o.car: the yellow flag and the call card), 'none'; callAt: the first press to keep */
+  function callRoute(o: SF.CallRouteInput): { act: 'power' | 'yellow' | 'red' | 'call' | 'none'; callAt: number } {
+    if (o.mode === 'power') return { act: 'power', callAt: o.callAt };
+    if (!o.racing || o.mode === 'none') return { act: 'none', callAt: o.callAt };
+    const named = !!o.named && Number.isInteger(o.car) && o.car >= 0;
+    if (o.mode === 'yellow') return { act: named ? 'call' : 'yellow', callAt: o.callAt };
+    if (o.mode === 'red') return { act: 'red', callAt: o.callAt };
+    // Yellow, then Red: a press under red, or a second press within the window, is the red flag (a named call too: the second press of any car)
+    if (o.flag === 'red') return { act: 'red', callAt: 0 };
+    if (o.callAt && o.t - o.callAt <= o.win) return { act: 'red', callAt: 0 };
+    return { act: named ? 'call' : 'yellow', callAt: o.t };
+  }
+
+  // ---- Carrera: the flags, in the words every screen uses ----
+  const CU = {
+    callNote: 'The controllers have no call button the PC can see.',
+    callHow: 'A driver’s call is made by the Race Director: Ctrl + the car number, or Call on the Race Director page.',
+    yellow: 'The pace car comes out (SlotForge presses PACE CAR). The cars follow it; Yellow again brings it in.',
+    red: 'The pace car comes out and the screen says "stop the cars". The Control Unit keeps the power on.',
+    redWarn: 'Red does not switch a Carrera track off.',
+    redWarnSub: 'Red and Pause send the pace car out; the cars keep their power. Stop them at the track. The race screen says so.',
+    stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
+    startKeyHint:
+      "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again.",
+    // Race Control (RaceControl.stateOf): a red flag, a pause and a yellow on a Carrera track; the race paused by START on the Control Unit
+    rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
+    rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',
+    rcYellow: 'The pace car is out: the cars follow it. Yellow again (or Y) brings it in and goes green.',
+    rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).',
+    // the Race Director page, after Red
+    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.'
+  };
+
+  // the Race Director page's strip on a Carrera track: what each button does, under its name (the long words go on a phone)
+  const directorSub = (cmd: string): string =>
+    (
+      ({
+        pause: 'pace car<span class="dir-lg"> out</span>',
+        yellow: 'pace car<span class="dir-lg"> out</span>',
+        red: '<span class="dir-lg">pace car · </span>stop the cars'
+      }) as Record<string, string>
+    )[cmd] || '';
+
+  // the oXigen pace speed of App Settings (0-255, the dongle's maximum speed under a yellow flag; default 128)
+  const paceSpeed = (settings: SF.Settings | null | undefined) => {
+    const v = Number(((settings || {}).oxOptions || {}).paceSpeed);
+    return Number.isInteger(v) && v >= 0 && v <= 255 ? v : 128;
+  };
+  const pct = (v: number) => Math.round((v / 255) * 100);
+  /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower */
+  function yellowEffect(device: string, yellowPower: string | null | undefined, settings?: SF.Settings | null) {
+    if (device === 'carrera') return 'the pace car is out';
+    if (device === 'oxigen')
+      return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${pct(paceSpeed(settings))}\u00a0%)`;
+    return '';
+  }
+
+  // the start lights of the Control Unit: three of five on (a picture)
+  const GANTRY = '<span class="gantry" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i><i></i><i></i></span>';
+  const GANTRY_SM = '<span class="gantry sm" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i></span>';
+
+  // ---- the race setup form: the notes of a device (fields of type 'devicenote', drawn by database.ts) ----
+  /** k: which note; o.get: the form's values; o.settings: App Settings (the oXigen pace speed); o.firmware: the Control Unit's firmware when
+   * known (connected); keys: it can press START from the PC (3.31 or later) */
+  function note(
+    k: string,
+    o: { get: (key: string) => unknown; settings?: SF.Settings | null; firmware?: { version: string; keys: boolean } | null }
+  ) {
+    if (k === 'oxpace') {
+      const v = paceSpeed(o.settings);
+      return `<p class="hint dv-line">Pace speed: <b class="mono">${v}</b> of 255 (${pct(v)}&nbsp;%), set for the dongle in <button type="button" class="linkish" data-hw-open="oxigen">Timing Hardware › oXigen</button>.</p>`;
+    }
+    if (k === 'oxred')
+      return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
+    if (k === 'cuflags')
+      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(CU.red)}</span></li></ul></div>`;
+    if (k === 'culights') {
+      // (docs/previews/carrera-start-lights.html A) the Control Unit's lights: START from the PC needs firmware 3.31 or later
+      const fw = o.firmware || null,
+        start =
+          fw && !fw.keys
+            ? `Press START on the Control Unit twice: this firmware (${esc(fw.version)}) cannot be started from the PC.`
+            : 'Start race presses START on the Control Unit twice: all red, then the count.' +
+              (fw ? '' : ' (Firmware 3.31 or later; with older firmware, press START on the Control Unit.)');
+      const num = (v: unknown, d: number) =>
+          v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? d : Math.max(0, Number(v)),
+        lo = num(o.get('lightsMin'), 1),
+        hi = num(o.get('lightsMax'), 5),
+        span = lo === hi ? `${lo}` : `${Math.min(lo, hi)}–${Math.max(lo, hi)}`;
+      return `<div class="cu-lights">${GANTRY}<b>The Control Unit runs its own lights.</b><ul class="facts"><li><span>Start</span><span>${start}</span></li><li><span>The lights</span><span>Five lights about a second apart, then out. The Control Unit sets the timing; SlotForge starts the race at its GO.</span></li><li><span>A jump start</span><span>The Control Unit says it, not which car. Start again (START twice).</span></li></ul></div><p class="dv-keep">The times set for SlotForge's own lights (${esc(span)} s) are kept for a race on another device.</p>`;
+    }
+    if (k === 'cured')
+      return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
+    return '';
+  }
+
+  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
+  root.DeviceWords = api;
+  if (typeof module !== 'undefined') module.exports = api;
+  return api;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var DeviceWords: typeof DeviceWordsLib;

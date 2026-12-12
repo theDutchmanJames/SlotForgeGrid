@@ -258,8 +258,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   while (rows.length < wanted) rows.push({ driverId: '', carId: '' });
   rows = rows.slice(0, heats || shoot ? rows.length : solo ? 1 : lanes);
 
-  // the winner of the latest qualifying on this track picks their lane first
-  let qual = null;
+  // (SlotForge Digital, docs/previews/qualifying-grid.html A) the latest qualifying on this track sets the starting grid: P1 in front, the cars that
+  // did not qualify at the back (QualGrid). A row is a car (its number, controller and car); the race has no grid, so this is a line-up to follow
+  let qual: { id: string; standings: { driverId: string; driverName?: string; best?: number | null }[]; date: string } | null = null;
   if (setup && track && (setup.sessionType === 'race' || setup.sessionType === 'timed')) {
     const q = sessions
       .filter(
@@ -269,19 +270,26 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           (!ch || (x.champ && x.champ.id === ch.c.id && x.champ.roundId === ch.tag.roundId && !x.champ.off))
       )
       .sort((a: any, b: any) => (a.date < b.date ? 1 : -1))[0]; // any: a session, its date (perhaps missing) compared as it is; any: the other session, the same
-    const w = q && q.standings && q.standings[0];
-    const cleared = (saved.qualCleared || {})[track.id] === (q && q.id); // the Race Director cleared this one; a newer qualifying brings the winner back
-    if (w && !cleared && drivers.some((d: SF.Driver) => d.id === w.driverId)) {
-      // (2.7.1) after a Qualy Shootout the lane choice shows the winner's best lap in every lane
-      const byLane: Record<number, number> = {};
-      (Array.isArray(w.rounds) ? w.rounds : []).forEach((x: { best?: number | null; lane?: number | null } | null) => {
-        if (x && Number.isInteger(x.lane) && Number.isFinite(x.best) && (byLane[x.lane!] === undefined || x.best! < byLane[x.lane!]))
-          byLane[x.lane!] = x.best!;
-      });
-      qual = { id: q.id, driverId: w.driverId, name: w.driverName, shootout: !!q.shootout, byLane };
-    }
+    const cleared = (saved.qualCleared || {})[track.id] === (q && q.id); // the Race Director cleared this one; a newer qualifying brings the grid back
+    if (q && Array.isArray(q.standings) && q.standings.length && !cleared)
+      qual = { id: q.id, standings: q.standings, date: String(q.date || '') };
   }
-  const winRow = qual ? rows.findIndex((r: SF.HomeLaneRow) => r.driverId === qual.driverId) : -1;
+  // the grid: from the qualifying, or as entered (a choice per track, like the cleared result)
+  const gridFrom = track && (saved.qualGrid || {})[track.id] === 'entered' ? 'entered' : 'qual';
+  const startGrid: SF.QualGridSlot[] =
+    qual && typeof QualGrid !== 'undefined'
+      ? QualGrid.order(
+          rows.map((r: SF.HomeLaneRow, i: number) => ({
+            slot: i,
+            driverId: String(r.driverId || ''),
+            name: (drivers.find((d: SF.Driver) => d.id === r.driverId) || { name: '' }).name || ''
+          })),
+          qual.standings,
+          gridFrom
+        )
+      : [];
+  const gridWhen =
+    qual && qual.date ? new Date(qual.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 
   const mc =
     !tokens && !solo && setup?.multiClass // (follow-up audit: Solo races no system, a multi-class value left on its setup included)
@@ -739,6 +747,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}">${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
       ${more || (!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined') ? `<div class="hs-more">${more}${!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined' ? `<button type="button" class="btn hs-paddock-pick" data-paddock-pick="${i}"${raceOn ? ' disabled' : ''} title="Browse available slotcars">Browse cars</button>` : ''}</div>` : ''}
       ${r.driverId && !byTeam ? `<span class="hs-avatar" aria-hidden="true" data-avatar-driver="${esc(r.driverId)}"><img src="${esc(homeAvatarCache.get(r.driverId) || (typeof Avatars !== 'undefined' ? Avatars.forLane(null, i) : ''))}" alt=""${homeAvatarCache.get(r.driverId) ? ' class="own"' : ''}></span>` : ''}
+      ${startGrid.some(g => g.slot === i) ? QualGrid.badge(startGrid.find(g => g.slot === i)!.pos) : ''}
       <span class="hs-tick ${ready ? 'ok' : 'warn'}" role="img" aria-label="${ready ? 'Ready' : 'Not ready yet'}">${Icons.svg(ready ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span>
       ${note ? `<div class="hs-note">${note}</div>` : ''}</div>`;
   };
@@ -1071,12 +1080,25 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           <div class="hs-chips">${chipsHtml}</div></div></div>
       ${champHtml}
       ${
-        qual && lanes > 1
-          ? `<p class="hint2">🏁 ${esc(qual.name)} ${qual.shootout ? 'took pole in the latest Qualy Shootout' : 'won the latest qualifying'} on this track and picks a lane first. ${
-              winRow >= 0
-                ? `Starting lane: <select id="winlane" aria-label="Starting lane for ${esc(qual.name)}">${Array.from({ length: lanes }, (_, i) => `<option value="${i}"${i === winRow ? ' selected' : ''}>Lane ${i + 1}${qual.byLane && Number.isFinite(qual.byLane[i]) ? ` · best ${RaceEngine.fmtTime(qual.byLane[i])} here` : ''}</option>`).join('')}</select>`
-                : 'Assign them below, then choose their lane here.'
-            } <button class="btn" id="clearqual">Clear qualifying result</button></p>`
+        qual && typeof QualGrid !== 'undefined' && (startGrid.length || !display)
+          ? display
+            ? QualGrid.bigHtml({
+                grid: startGrid,
+                race: `Next race · ${setup.name || ''}`,
+                when:
+                  qual && qual.date
+                    ? new Date(qual.date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+                    : '',
+                from: gridFrom,
+                roundel: (slot: number) => Cars.roundel(slot, laneHue(slot))
+              })
+            : QualGrid.stripHtml({
+                grid: startGrid,
+                from: gridFrom,
+                when: gridWhen,
+                track: track ? track.name || '' : '',
+                roundel: (slot: number) => Cars.roundel(slot, laneHue(slot))
+              })
           : ''
       }
       ${rotHtml}
@@ -1315,12 +1337,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         );
       return;
     }
-    if (ev.target.id === 'winlane') {
-      const to = Number(ev.target.value);
-      [rows[winRow], rows[to]] = [rows[to], rows[winRow]];
-      persist();
-      return;
-    }
     if (ev.target.id === 'champpick') {
       const [i, k] = String(ev.target.value).split(':').map(Number);
       if (Number.isInteger(i) && Number.isInteger(k))
@@ -1549,6 +1565,18 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       render();
       return;
     }
+    if (b.dataset && b.dataset.gridFrom && qual && track) {
+      // (SlotForge Digital) the grid from the qualifying, or as entered: kept per track
+      const v = b.dataset.gridFrom === 'entered' ? 'entered' : 'qual',
+        next = { ...(saved.qualGrid || {}) };
+      if (v === 'entered') next[track.id] = 'entered';
+      else delete next[track.id];
+      api.setSettings({ qualGrid: next }).then(s => {
+        state.settings = s;
+        renderHome();
+      });
+      return;
+    }
     if (b.id === 'clearqual' && qual) {
       api.setSettings({ qualCleared: { ...(saved.qualCleared || {}), [track.id]: qual.id } }).then(s => {
         state.settings = s;
@@ -1725,7 +1753,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           virtualRivals: rivalSelection.entries,
           ...(byTeam ? { byTeam: true } : {}),
           ...(heatPlan ? { schedule: heatPlan.schedule, ...(heatPlan.labels ? { labels: heatPlan.labels } : {}) } : {}),
-          ...(ch ? { champ: ch.tag } : {})
+          ...(ch ? { champ: ch.tag } : {}),
+          ...(startGrid.length && !heatPlan ? { grid: startGrid.map(g => g.slot) } : {}) // (the starting grid, slots in grid order: the announcer reads it out)
         };
         state.tab = 'race';
         render();

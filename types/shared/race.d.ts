@@ -502,7 +502,7 @@ declare namespace SF {
     restartCar(i: number, t: number, who?: unknown): boolean;
     setFlag(kind: string, t: number): void;
     scOut(): boolean;
-    call(i: number, t: number): unknown;
+    call(i: number, t: number, by?: RaceCallBy): unknown;
     resolveCall(id: number, how: string, t: number, o?: unknown): boolean;
     logEvent(type: string, i: number, t: number, data?: Record<string, unknown>): RaceEvent;
     penaltyEffects(c: Car): unknown;
@@ -575,6 +575,13 @@ declare namespace SF {
     /** how it ended: 'penalty' or 'dismiss' ('' while open) */
     how: string;
     note?: string;
+    /** (SlotForge Digital) who called: a controller's call button (with its ID), else the Race Director (a lane button, Ctrl + number, a phone) */
+    by?: RaceCallBy;
+  }
+  /** who made a call (engine.ts R.call) */
+  interface RaceCallBy {
+    kind: 'controller' | 'director';
+    controller?: number;
   }
   /** the weather of a race, stage by stage (weather.ts plan) */
   interface WeatherPlan {

@@ -1017,8 +1017,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       home.includes('At a glance')
   );
   say(
-    '...it still says why Start race is greyed out and who picks the lane first, and the Home folder is short enough',
-    home.includes('greyed out') && home.includes('picks their lane first') && home.length < 1400
+    '...it still says why Start race is greyed out and the starting grid from qualifying (SlotForge Digital), and the Home folder is short enough',
+    home.includes('greyed out') && home.includes('starting grid') && home.length < 1400
   );
 }
 

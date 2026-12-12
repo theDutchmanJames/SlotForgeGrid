@@ -1250,22 +1250,21 @@ const AnnouncerLib = (function (root: typeof globalThis) {
             ev('weatherconditions', { weather: eng.wxState || 'dry', ...condVars(eng, eng.wxState) });
           }
         } // (the conditions are said once in a race, not again after a restart)
-        if (phase === 'between' && ctx.heat) {
-          ev(ctx.heat.final ? 'nextfinal' : 'nextheat', {});
-          const grid = Array.isArray(ctx.lineup) ? ctx.lineup : [];
-          if (grid.length) {
-            // the drivers of the heat that is next, each with the controller (named as the audio set says: name, nickname or callsign)
-            const parts = grid.map((g: SF.AnnouncerLineupEntry) => {
-              const n =
-                Number.isInteger(g.controller) && g.controller! > 0
-                  ? g.controller!
-                  : Number.isInteger(g.lane) && g.lane! >= 0
-                    ? g.lane! + 1
-                    : 0;
-              return `${by === 'nickname' ? g.nickname || g.name : by === 'callsign' ? g.callsign || g.name : g.name}${n ? ' on controller ' + n : ''}`;
-            });
-            ev('lineup', { lineup: parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] });
-          }
+        // the drivers of the heat that is next, or (SlotForge Digital) of a race with a starting grid from qualifying (Home, QualGrid) before its
+        // start, in that order, each with the controller (named as the audio set says: name, nickname or callsign)
+        const grid = Array.isArray(ctx.lineup) ? ctx.lineup : [];
+        if (phase === 'between' && ctx.heat) ev(ctx.heat.final ? 'nextfinal' : 'nextheat', {});
+        if (grid.length && ((phase === 'between' && ctx.heat) || (phase === 'ready' && !ctx.heat))) {
+          const parts = grid.map((g: SF.AnnouncerLineupEntry) => {
+            const n =
+              Number.isInteger(g.controller) && g.controller! > 0
+                ? g.controller!
+                : Number.isInteger(g.lane) && g.lane! >= 0
+                  ? g.lane! + 1
+                  : 0;
+            return `${by === 'nickname' ? g.nickname || g.name : by === 'callsign' ? g.callsign || g.name : g.name}${n ? ' on controller ' + n : ''}`;
+          });
+          ev('lineup', { lineup: parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] });
         }
         S.phase = phase;
         S.lights = 0;

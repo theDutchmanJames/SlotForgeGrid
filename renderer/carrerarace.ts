@@ -52,6 +52,7 @@ const CarreraRaceLib = (function (root: any) {
     name?: string;
   };
   const NAME = 'Carrera Control Unit';
+  const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
   // the CU's start light (0-9) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 all five (the random wait)
   const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : s === 7 ? 5 : 0);
@@ -76,6 +77,16 @@ const CarreraRaceLib = (function (root: any) {
     return '';
   }
 
+  // START pressed on the CU itself (its lights went from racing to all red, or from all red to the count): what the race does with it. Before a
+  // race it starts the race's countdown with the CU's; on a red flag it is the restart; during a race it is what the setup chose (cuStartKey,
+  // docs/previews/trackcall-per-device.html): 'say' (only said), 'pause' (the race pauses with the CU, the default) or 'red' (a red flag)
+  function startKeyAction(phase: string, flag: string, choice: unknown): 'start' | 'restart' | 'say' | 'pause' | 'red' | 'none' {
+    if (phase === 'ready' || phase === 'between') return 'start';
+    if (phase === 'paused' && flag === 'red') return 'restart';
+    if (phase === 'running') return choice === 'say' || choice === 'red' ? choice : 'pause';
+    return 'none';
+  }
+
   function bind(link: Link, ctx: SF.DeviceRaceContext, o: Options = {}) {
     const name = o.name || NAME;
     const fuelSource = () => (o.fuelSource ? o.fuelSource() : 'slotforge');
@@ -94,7 +105,9 @@ const CarreraRaceLib = (function (root: any) {
       lastPhase = '',
       lastEngine: unknown = null,
       wasConnected = link.connected,
-      stopSaid = false;
+      stopSaid = false,
+      // START was pressed on the CU during the race and the race paused with it: the CU is at all red until Resume presses START (the count)
+      startPause = false;
     const fuelSeen = new Map<number, number>(); // per CU address: the fuel last seen (0-15), for the CU fuel calls (audiocalls.ts)
     const carSeq = new Map<number, number>(),
       secSeq = new Map<number, number>(), // (phase 7) per CU address: the run of its last crossing of any sensor, for the sector times
@@ -365,13 +378,21 @@ const CarreraRaceLib = (function (root: any) {
       }
       // START pressed on the CU itself: the race counts down with it
       if (from !== null && !counting(from) && counting(to)) {
-        log('start-key', -1, { from, to });
-        if (phase === 'ready' || phase === 'between') {
+        const act = startKeyAction(phase, ctx.flag(), ctx.setup && ctx.setup.cuStartKey);
+        log('start-key', -1, { from, to, act });
+        if (act === 'start') {
           cuStartedAt = ctx.now();
           ctx.actions.start();
-        } else if (phase === 'paused' && ctx.flag() === 'red')
+        } else if (act === 'restart')
           ctx.actions.red(); // (a restart after a red flag)
-        else if (phase === 'running')
+        else if (act === 'pause') {
+          startPause = true;
+          ctx.actions.pause();
+          say('START was pressed on the Control Unit: its lights are red and the cars have no power. The race is paused with it.');
+        } else if (act === 'red') {
+          ctx.actions.red();
+          say('START was pressed on the Control Unit: its lights are red and the cars have no power. Red flag.');
+        } else if (act === 'say')
           say(
             'START was pressed on the Control Unit: its lights are red and the cars have no power. SlotForge does not pause the race by itself.'
           );
@@ -515,6 +536,14 @@ const CarreraRaceLib = (function (root: any) {
         tower.want = { lap: null, high: null, pos: new Map() };
       }
       if (phase !== lastPhase) {
+        // (cuStartKey 'pause') Resume after START on the CU: START again runs its lights, the cars have power at its GO
+        if (startPause && lastPhase === 'paused' && phase === 'running') {
+          startPause = false;
+          if (link.connected && link.status && link.status.start === 1) {
+            if (keys()) void press(2);
+            else say('press START on the Control Unit to run its lights: this firmware cannot be started from the PC.');
+          }
+        } else if (phase !== 'paused') startPause = false;
         if (lastPhase === 'running' || phase === 'running') runSeq++;
         if (phase !== 'countdown') lightsRun = null;
         lastPhase = phase;
@@ -530,9 +559,9 @@ const CarreraRaceLib = (function (root: any) {
         log('pace-car', -1, { out: want, flag, phase });
         void press(1);
       }
-      if (stop && !stopSaid) {
+      if (stop && !stopSaid && !startPause) {
         stopSaid = true;
-        say('stop the cars: the pace car is out, but the Control Unit cannot switch the track off from the PC.');
+        say(DW.CU.stopCars); // (the same words as Race Control and the Race Director page)
       } else if (!stop) stopSaid = false;
       // the "finished" lights of the tower (J word 7)
       if (eng && Array.isArray(eng.cars) && link.versionInfo && link.versionInfo.words)
@@ -611,9 +640,13 @@ const CarreraRaceLib = (function (root: any) {
         `address ${ghostAddress} drives the ghost car in this race, but a car of the race is paired with it too: its laps go to the ghost.`
       );
     sync();
-    return { off, sync, power, ready, startLights, softRestart, heartbeat };
+    // (Race Control) the race is paused because START was pressed on the CU: its lights are at all red
+    const startPaused = () => startPause;
+    // (Race Control) the pace car SlotForge put out (T1 is a toggle: PACE CAR pressed on the CU itself is not seen)
+    const paceOut = () => paceOn;
+    return { off, sync, power, ready, startLights, softRestart, heartbeat, startPaused, paceOut };
   }
-  const api = { bind, lightsOf, fuelWarning, NAME };
+  const api = { bind, lightsOf, fuelWarning, startKeyAction, NAME };
   root.CarreraRace = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

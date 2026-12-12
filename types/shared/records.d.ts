@@ -276,20 +276,36 @@ declare namespace SF {
     lightsMin?: Num;
     /** Out after at most (seconds) */
     lightsMax?: Num;
+    /** The Control Unit runs its own lights */
+    cuLightsNote?: unknown;
     /** Time added per car after a red flag (seconds) */
     redFlagSeconds?: Num;
     /** After a red flag */
     restartAfterRed?: "resume" | "countdown";
     /** The first lap */
     firstLap?: "skip" | "count";
+    /** Red on a Carrera track */
+    cuRedNote?: unknown;
+    /** Under red the Control Unit */
+    cuRed?: "pace" | "start";
     /** A car must be in the pit lane this long to start a pit stop (seconds) */
     pitHold?: Num;
     /** When a driver presses the call button */
     trackCallAction?: "yellowred" | "yellow" | "red" | "power" | "none";
-    /** Track power during Yellow */
-    trackCallYellowPower?: "on" | "off";
     /** Yellow then Red — second-press window (seconds) */
     trackcallWindow?: Num;
+    /** Name the car that called */
+    trackCallName?: "on" | "off";
+    /** Under yellow the cars */
+    trackCallYellowPower?: "on" | "off";
+    /** Pace speed */
+    oxPaceNote?: unknown;
+    /** Under red the cars */
+    oxRedNote?: unknown;
+    /** Flags on a Carrera track */
+    cuFlagsNote?: unknown;
+    /** START pressed on the Control Unit during a race */
+    cuStartKey?: "say" | "pause" | "red";
     /** Fuel System */
     fuelRules?: string;
     /** Penalty System */

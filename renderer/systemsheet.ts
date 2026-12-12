@@ -91,6 +91,9 @@ const SystemSheet = (() => {
       // the name: a label, or the question of a segmented choice
       const lab = f.querySelector(':scope > label, :scope > .fu-q');
       if (lab && !lab.querySelector('input,select,textarea')) {
+        // (SlotForge Digital) a tag beside the question (formui `tag`: a choice that waits for something) stays a tag after the name
+        const tag = lab.querySelector('.fu-tag');
+        if (tag) tag.remove();
         // (a name and its short line, written as 'Amber · life left when the widgets turn amber')
         const [name, line] = txt(lab).split(' · ');
         const b = el('b', '', esc(name));
@@ -102,6 +105,7 @@ const SystemSheet = (() => {
         if (lab.htmlFor) b.dataset.for = lab.htmlFor;
         lab.classList.add('sy-gone');
         if (!line) t.append(b);
+        if (tag) b.append(' ', tag);
       }
       // the control: the app's segmented buttons, a number with its unit, a list, a text
       const seg = f.querySelector(':scope > .fu-seg');

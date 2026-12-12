@@ -18,7 +18,9 @@ const RailFormLib = (function (root: any) {
   const STATES = {
     ok: ['ok', 'Filled in or changed', 'Set'],
     todo: ['todo', 'Something is missing', 'Missing'],
-    plain: ['off', 'Nothing changed from the standard', '']
+    plain: ['off', 'Nothing changed from the standard', ''],
+    // (SlotForge Digital) a section that the timing device runs (the Control Unit's start lights): a grey tag
+    dev: ['dev', 'The Control Unit runs the start lights', 'Control Unit']
   };
   const stateOf = (s: string) => (STATES as Record<string, string[]>)[s] || STATES.plain;
 

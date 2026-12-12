@@ -536,6 +536,8 @@ declare namespace SF {
     document: any; // any: imported file (a SlotForge Circuit document, prepared by the Track Builder integration)
     laneRoutes: string[];
     confirmedMappingRevision: unknown;
+    /** (SlotForge Digital) the route every car is drawn on: 'centre' or a route id; none: the first lane's route (a design from before) */
+    carRoute?: string;
   }
   /** how a car travels one route of the design: the time at every step along it, and its outline (trackdesign.ts runtime) */
   interface TrackRoutePlan {
@@ -545,12 +547,26 @@ declare namespace SF {
     step: number;
     total: number;
     path: string;
+    /** the outline's points, evenly spaced from the timing line (closed) */
+    pts: number[][];
+  }
+  /** the route the cars are drawn on (trackdesign.ts carPlan): a lane's plan, or the centre line (no route: its own points) */
+  interface TrackCarPlan {
+    id: string;
+    route: any; // any: imported file (a route of the prepared geometry), or null for the centre line
+    offset: number;
+    times: number[];
+    step: number;
+    total: number;
+    path: string;
+    pts: number[][];
   }
   /** a track design ready to draw and animate, or why it is not (trackdesign.ts runtime) */
   interface TrackRuntime {
     config: TrackDesignSaved;
     doc: any; // any: imported file (a SlotForge Circuit document)
     plans: TrackRoutePlan[];
+    car: TrackCarPlan;
     laneBounds: number[];
     picture: { svg: string; width?: number; height?: number };
     error?: undefined;
@@ -659,10 +675,14 @@ declare namespace SF {
     phase: string;
     flag?: string;
     restarting?: boolean;
-    calls?: { lane: number; name?: string; at?: string }[];
+    calls?: { lane: number; name?: string; at?: string; lap?: number; controller?: number }[];
     lapLine?: string;
     /** (2.7.1) a Qualy Shootout: the break is between rounds */
     rounds?: boolean;
+    /** (SlotForge Digital) the race is paused because START was pressed on the Carrera Control Unit */
+    cuStart?: boolean;
+    /** the timing device in use ('carrera': the flags say what the pace car does) */
+    device?: string;
   }
   /** a track call that waits for a decision, as the bar shows it (racecontrol.ts callsHtml, from race.ts) */
   interface RaceControlCall {
@@ -674,6 +694,13 @@ declare namespace SF {
     lap?: number;
     waited?: string;
     dq?: boolean;
+    /** (SlotForge Digital) who called: 'controller' (with its ID) or 'director' */
+    by?: string;
+    controller?: number;
+    /** the car's name (the model), for the line under the title */
+    car?: string;
+    /** what the cars do under this yellow (the oXigen pace speed, the Carrera pace car) */
+    effect?: string;
   }
   /** a row of the timing tower (racecontrol.ts towerHtml, from race.ts) */
   interface RaceControlRow {

@@ -23,7 +23,7 @@ test('lane mapping is unique, explicit, and invalidated after topology or lane c
   assert.throws(()=>D.configure(doc,[ids[0],'wrong'],true),/valid/);
   assert.throws(()=>D.configure(doc,[ids[0],''],true),/every/);
   assert(D.runtime(D.configure(doc,ids,false),2).error);
-  assert(D.runtime(saved,3).error);
+  assert(!D.runtime(saved,3).error,'SlotForge Digital: more cars than lanes draws every car on the cars\' route (no lane count check)');
   const changed={...saved,confirmedMappingRevision:'a'.repeat(64)};assert.equal(D.validateSaved(changed).confirmedMappingRevision,null);
   const latched={...doc,timing:{...doc.timing,requiresLaneRemap:true}};assert(!D.runtime(D.configure(latched,ids,true),2).error);
 });
@@ -61,7 +61,7 @@ test('chart uses mapped routes, defaults old designs to coloured lanes, and safe
   assert.equal(C.clean({style:'track'}).trackDrawing,'oval');
   const m=C.model({style:'track',trackDrawing:'design'},S);assert(m.design);assert.match(C.html(m,600,400),/Circuit/);assert(!C.html(m,600,400).includes('NaN'));
   assert(!C.model({style:'track',trackDrawing:'design'},{...S,track:{lanes:2}}).design);
-  assert.match(C.html(C.model({style:'track',trackDrawing:'design'},{...S,track:{lanes:3,trackDesign:saved}}),600,400),/Oval fallback/);
+  assert.doesNotMatch(C.html(C.model({style:'track',trackDrawing:'design'},{...S,track:{lanes:3,trackDesign:saved}}),600,400),/Oval fallback/,'SlotForge Digital: a car slot beyond the mapped lanes is drawn on the cars\' route');
   assert.equal(X.progress(m.track[0],car,S,m.d).p,.5);car.pitHold=true;assert.equal(X.progress(m.track[0],car,S,m.d).p,0);delete car.pitHold;S.eng.lapElapsed=()=>20000;assert.equal(X.progress(m.track[0],car,S,m.d).p,.96);
 });
 test('appearance changes artwork only: coloured lanes follow the same imported routes and poses',()=>{
@@ -73,8 +73,11 @@ test('appearance changes artwork only: coloured lanes follow the same imported r
   assert(!b.includes('data-track-lane'));assert.match(b,/Circuit artwork/);assert.notEqual(a,b);
   sameWorldPositions(a,b);
   // Reversed lane mapping determines the coloured route, rather than array order.
+  // (SlotForge Digital: every mapped lane is drawn, quiet when no car of that slot is shown; the cars' route over them, dashed)
   const rt=D.runtime(D.configure(doc,[ids[1],ids[0]],true),2),svg=D.drawing(rt,640,400,[{lane:0,color:'#ff1234'}]);
-  assert(svg.includes(rt.plans.find((p: {route:{id: string}})=>p.route.id===ids[1]).path));assert(!svg.includes(rt.plans.find((p: {route:{id: string}})=>p.route.id===ids[0]).path));assert.match(svg,/#ff1234/);
+  const pathOf=(id: string)=>rt.plans.find((p: {route:{id: string}})=>p.route.id===id).path;
+  assert(svg.includes(`data-track-lane="0" d="${pathOf(ids[1])}" fill="none" stroke="#ff1234"`));assert(svg.includes(`data-track-lane="1" d="${pathOf(ids[0])}" fill="none" stroke="currentColor"`));
+  assert(svg.includes(`data-track-ref="${ids[1]}"`),'a design from before the choice: the cars on its first lane');
   const fallback=C.model({style:'track'}, {...S,track:{lanes:2}});assert(!fallback.design);assert.match(C.html(fallback,640,400),/START \/ FINISH/);
 });
 test('per-widget appearance overrides are isolated, cached, inherited and previewed without mutating charts',()=>{
@@ -91,10 +94,10 @@ test('per-widget appearance overrides are isolated, cached, inherited and previe
 test('profile pace uses the mapped tuning duration before any timed lap, without creating laps',()=>{
   const E=require('../renderer/engine'),eng=E.createRace({type:'practice',minLap:100,entries:[{lane:0,driverId:'a'}]});eng.start(0);eng.cross(0,1000);
   const rt=D.runtime(saved,2),ms=D.lapDuration(rt,0),S={track:{name:'Imported',lanes:2,trackDesign:saved},eng,now:1000+ms/3};
-  assert.equal(C.clean({pace:'profile'}).pace,'profile');assert(ms>0);assert.equal(D.lapDuration(rt,7),null);assert.equal(D.lapDuration(null,0),null);
+  assert.equal(C.clean({pace:'profile'}).pace,'profile');assert(ms>0);assert.equal(D.lapDuration(rt,7),ms,'SlotForge Digital: car 8 on a 2-lane design uses the cars\' route');assert.equal(D.lapDuration(null,0),null);
   const m=C.model({style:'track',pace:'profile'},S);assert.equal(m.track[0].ms,ms);assert(Math.abs(X.progress(m.track[0],eng.cars[0],S,m.d).p-1/3)<1e-9);
   const slow={...doc,profile:{...doc.profile,speed:200,acceleration:100,brake:100,corner:.2}},slowRt=D.runtime(D.configure(slow,ids,true),2);assert(D.lapDuration(slowRt,0)>ms);
-  const reversed=D.runtime(D.configure(doc,[ids[1],ids[0]],true),2);assert.equal(D.lapDuration(reversed,0),D.lapDuration(rt,1));
+  const reversed=D.runtime(D.configure(doc,[ids[1],ids[0]],true),2);assert.equal(D.lapDuration(reversed,0),rt.plans.find((p: {route:{id: string}})=>p.route.id===ids[1]).total*1000);
   const before=JSON.stringify(eng.snapshot(S.now));C.html(m,640,400);assert.equal(JSON.stringify(eng.snapshot(S.now)),before);
   eng.pause(S.now);const paused=X.progress(m.track[0],eng.cars[0],{...S,now:S.now+5000},m.d);assert(Math.abs(paused.p-1/3)<1e-9);
   const missing=C.model({style:'track',trackDrawing:'design',pace:'profile'},{...S,track:{name:'No artwork',lanes:2}});assert.equal(missing.track[0].ms,null);assert.match(missing.designNote,/No artwork/);
@@ -110,7 +113,9 @@ test('Layout Editor previews imported artwork using real lane count without muta
 });
 test('unfinished lane mappings survive reopen; confirmation is separate from saved choices',()=>{
   const unfinished=D.configure(doc,[ids[1],''],false),restored=D.restoreMapping(doc,unfinished,2);
-  assert.deepEqual(restored,{laneRoutes:[ids[1],''],confirmed:false});
+  assert.deepEqual(restored,{laneRoutes:[ids[1],''],confirmed:false,carRoute:ids[1]},'(SlotForge Digital) a design from before the cars\' route: its first lane');
+  assert.equal(D.restoreMapping(doc,D.configure(doc,ids,false,'centre'),2).carRoute,'centre');
+  assert.equal(D.restoreMapping(doc,null,2).carRoute,'centre','a new design: the centre line');
   assert.deepEqual(D.restoreMapping(doc,D.configure(doc,[ids[1],ids[0]],false),2).laneRoutes,[ids[1],ids[0]]);
   assert(D.restoreMapping(doc,saved,2).confirmed);
   const reverse=I.prepare(doc,{...I.readState(doc),direction:-1},false),r=D.restoreMapping(reverse,saved,2);assert.deepEqual(r.laneRoutes,ids);assert(!r.confirmed);
@@ -164,4 +169,5 @@ function worldPositions(html: string){
   const frame=html.match(/<g transform="translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)">/)!.slice(1).map(Number);
   return [...html.matchAll(/data-track-marker="\d+" transform="translate\(([-\d.e]+) ([-\d.e]+)\)/g)].map(m=>[(Number(m[1])-frame[0])/frame[2],(Number(m[2])-frame[1])/frame[2]]);
 }
-function sameWorldPositions(a: string,b: string){const x=worldPositions(a),y=worldPositions(b);assert.equal(x.length,y.length);x.forEach((p,i)=>assert(Math.hypot(p[0]-y[i][0],p[1]-y[i][1])<1e-5));}
+// (SlotForge Digital) the cars are dots on one route; bunched dots are pushed apart by a few pixels, so only the first of a bunch keeps its world position
+function sameWorldPositions(a: string,b: string){const x=worldPositions(a),y=worldPositions(b);assert.equal(x.length,y.length);assert(Math.hypot(x[0][0]-y[0][0],x[0][1]-y[0][1])<1e-5);}

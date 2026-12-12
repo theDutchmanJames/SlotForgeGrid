@@ -759,6 +759,9 @@ const LiveView = (() => {
   const adjMem = { lane: null, hist: AdjustPad.history(), key: undefined },
     cardsMem = { hist: AdjustPad.history(), key: undefined }; // (cardsMem: the lane cards of 1.72.0 keep the picked lane, the open pop-up and what was done here)
   const padSettings = () => state.settings; // Race Setups no longer override the App Settings pad values.
+  // (SlotForge Digital) a car on the Race Director page: its roundel, in the colour of the race screen
+  const dirCar = (lane: number) =>
+    Cars.roundel(lane, typeof HomeStats !== 'undefined' && V ? HomeStats.laneColor(V.stat().layout, lane) : null);
   function drawDirector(body: HTMLElement, fresh: boolean) {
     const st = V.stat(),
       pen = !!(st.cfg.penalty && st.cfg.penalty.on);
@@ -767,10 +770,10 @@ const LiveView = (() => {
       body.innerHTML = `<div id="lv-dir"><div class="lv-ctl">
           <button class="btn primary" data-cmd="start">Start</button><button class="btn" data-cmd="pause" id="dir-pause">Pause</button>
           <button class="btn" data-cmd="yellow" id="dir-yellow">Yellow flag</button><button class="btn" data-cmd="red" id="dir-red">Red flag</button>
-          <button class="btn danger" data-cmd="stop">Stop race</button></div><p class="lv-notice" id="dir-notice" role="status" hidden></p>
+          <button class="btn danger" data-cmd="stop">Stop race</button></div><p class="lv-notice" id="dir-notice" role="status" hidden></p><p class="lv-notice dir-flagnote" id="dir-flagnote" role="status" hidden></p>
         ${!st.tokenUi && typeof RaceSystems !== 'undefined' ? folder('systems', 'Racing systems', 'On / Off for this race', 'plain', '<div id="dir-systems"></div>') : ''}
         <div class="card"><h3>Calls</h3>
-          <div class="lv-ctl">${st.cfg.entries.map((e: SF.RaceEntry) => `<button class="btn" data-cmd="call" data-lane="${e.lane}" title="A call from this lane: raises the yellow flag, like a call button">Call lane ${e.lane + 1}</button>`).join('')}</div>
+          <div class="dir-calls">${st.cfg.entries.map((e: SF.RaceEntry) => `<button class="btn" data-cmd="call" data-lane="${e.lane}" title="A call for this car: raises the yellow flag">${dirCar(e.lane)}<span>Call · ${esc(String(e.driverName || Cars.label(e.lane)).split(' ')[0])}</span></button>`).join('')}</div>
           <ul id="dir-calls" class="lv-calls"></ul></div>
         ${st.tokenUi ? '' : useCards ? folder('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each lane', 'plain', '<div id="dir-cards"></div>') : folder('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one lane', 'plain', '<div id="dir-adj"></div>')}
         ${useCards ? '' : folder('penalties', 'Penalties', 'Points and penalties for each lane', 'yellow', pen ? PenaltyPanel.tableHtml(st.cfg.entries, st.cfg.penalty.types) : PenaltyPanel.NONE)}
@@ -1044,25 +1047,48 @@ const LiveView = (() => {
     });
     {
       const n = $('dir-notice'),
-        t = String(d.notice || '');
-      if (n && n.textContent !== t) {
+        t = String(d.notice || ''),
+        dup = st.cfg.device === 'carrera' && eng.flag === 'red' && t.includes(DeviceWords.CU.stopCars); // (the notice after Red says it: dir-flagnote)
+      if (n && (n.textContent !== t || n.hidden !== (!t || dup))) {
         n.textContent = t;
-        n.hidden = !t;
+        n.hidden = !t || dup;
       }
     } // (what the race screen says: why a restart was refused, what the timing hardware reported)
+    // (SlotForge Digital, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
+    // notice says it again: the pace car is out and the track keeps its power
+    const cu = st.cfg.device === 'carrera',
+      label = (b: HTMLButtonElement, text: string, cmd: string) => {
+        const two = cu && cmd !== 'resume';
+        if (b.classList) b.classList.toggle('two', two);
+        if (!two) {
+          if (b.textContent !== text) b.textContent = text;
+          return;
+        }
+        const html = `${esc(text)}<small>${DeviceWords.directorSub(cmd)}</small>`;
+        if (b.innerHTML !== html) b.innerHTML = html;
+      };
     set('[data-cmd="pause"]', b => {
       b.disabled = !on;
-      b.textContent = d.phase === 'paused' ? 'Resume' : 'Pause';
+      label(b, d.phase === 'paused' ? 'Resume' : 'Pause', d.phase === 'paused' ? 'resume' : 'pause');
     });
     set('[data-cmd="yellow"]', b => {
       b.disabled = !on;
       b.setAttribute('aria-pressed', String(eng.flag === 'yellow'));
-      b.textContent = eng.safetyCar ? 'Safety Car' : 'Yellow flag';
+      label(b, eng.safetyCar ? 'Safety Car' : 'Yellow flag', 'yellow');
     }); // (1.53.0: with a safety car system the yellow flag is the Safety Car)
     set('[data-cmd="red"]', b => {
       b.disabled = !on;
       b.setAttribute('aria-pressed', String(eng.flag === 'red'));
+      label(b, 'Red flag', 'red');
     });
+    {
+      const n = $('dir-flagnote'),
+        show = cu && eng.flag === 'red' && on;
+      if (n && n.hidden === show) {
+        n.innerHTML = show ? DeviceWords.CU.notice : '';
+        n.hidden = !show;
+      }
+    }
     set('[data-cmd="stop"]', b => {
       b.disabled = !(on || d.phase === 'between');
     });
@@ -1080,7 +1106,11 @@ const LiveView = (() => {
             .map((c: SF.RaceCall) => {
               const car = eng.cars[c.car];
               if (!car) return '';
-              return `<li><span><strong>Car ${car.lane + 1}</strong> · ${esc(car.driverName)} called</span><button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="dismiss">Dismiss</button>${pen && !car.dq ? `<button class="btn danger" data-cmd="callresolve" data-id="${c.id}" data-how="penalty">Penalty point +1</button>` : ''}</li>`;
+              // (SlotForge Digital) the car's roundel, who called and when, and how: a controller's call button or the Race Director
+              const sec = Math.max(0, Math.floor((eng.elapsed ? eng.elapsed(c.t) : 0) / 1000)),
+                when = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} · lap ${eng.lapsOf(car) + 1}`,
+                src = c.by && c.by.kind === 'controller' ? `Controller ${c.by.controller || ''}`.trim() : 'Race Director';
+              return `<li>${dirCar(car.lane)}<b>${esc(car.driverName)}</b><span class="muted">${esc(when)}</span><span class="callsrc">${esc(src)}</span><span class="lv-grow"></span><button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="resume">Resume racing</button>${pen && !car.dq ? `<button class="btn danger" data-cmd="callresolve" data-id="${c.id}" data-how="penalty">Penalty point</button>` : ''}<button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="dismiss">Dismiss</button></li>`;
             })
             .join('')
         : '<li class="muted">No calls waiting. A call raises the yellow flag; you decide what it means.</li>';

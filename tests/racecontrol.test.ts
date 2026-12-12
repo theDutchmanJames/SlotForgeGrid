@@ -29,8 +29,18 @@ test('the state in words: ready, the lights, green, a track call, caution, red, 
       { lane: 2, name: 'Chris', at: '0:12' }
     ]
   });
-  assert.deepEqual([call.key, call.kicker, call.title], ['yellow', 'Yellow flag', 'Track call · lane 1']);
+  assert.deepEqual([call.key, call.kicker, call.title], ['yellow', 'Yellow flag', 'Track call · car 1'], 'SlotForge Digital: the call names the car');
   assert.equal(call.sub, 'Anna called at 0:11 (and 1 more). Decide below.');
+  assert.equal(
+    s({ flag: 'yellow', calls: [{ lane: 6, name: 'Daan Smit', at: '04:09', lap: 23, controller: 7 }] }).sub,
+    'Daan Smit called at 04:09 on lap 23 (controller 7). Decide below.',
+    "an oXigen controller's call: the lap and the controller"
+  );
+  assert.deepEqual(
+    [s({ phase: 'paused', cuStart: true }).title, s({ phase: 'paused', cuStart: true }).sub],
+    ['START on the Control Unit', 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).'],
+    'a race paused by START on the Carrera Control Unit says so'
+  );
   assert.equal(s({ flag: 'yellow' }).title, 'Caution');
   assert.deepEqual(
     [s({ phase: 'paused', flag: 'red' }).key, s({ phase: 'paused', flag: 'red' }).title],
@@ -99,8 +109,18 @@ test('the bar: a stripe in the colour of the flag, the race, the state, the cloc
 
 test('a call as a decision: the lane in its colour, who called and when, Resume racing first, a lap given or taken, red, a note for the log', () => {
   const html = RC.callsHtml([{ id: 3, lane: 1, name: 'Bjorn', color: '#3b82f6', at: '0:32', lap: 6 }], { penalty: true });
-  assert.match(html, /<div class="rc-call" style="--c:#3b82f6"><span class="rc-cl-lane">2<\/span>/);
-  assert.match(html, /<h3>Track call · lane 2 · Bjorn<\/h3><p>Called at 0:32, lap 6\./);
+  assert.match(html, /<div class="rc-call" style="--c:#3b82f6"><span class="car-roundel rc-cl-lane" data-car="2"/, 'the car is its roundel');
+  assert.match(html, /<h3>Track call · car 2 · Bjorn<\/h3><p>Called · the yellow flag is out: the clock runs, the cars hold their places<\/p><\/div><span class="rc-cl-t">0:32 · lap 6<\/span>/);
+  const ox = RC.callsHtml(
+    [{ id: 4, lane: 6, name: 'Daan Smit', at: '04:09', lap: 23, by: 'controller', controller: 7, car: 'Slot.it Porsche 962C', effect: 'the cars run at the pace speed (50 %)' }],
+    {}
+  );
+  assert.match(
+    ox,
+    /<h3>Track call · car 7 · Daan Smit<\/h3><p>The call button of controller 7 · Slot.it Porsche 962C · the cars run at the pace speed \(50 %\)<\/p>/,
+    "an oXigen controller's call: the controller, the car and what the cars do"
+  );
+  assert.match(RC.callsHtml([{ id: 5, lane: 0, name: 'A', by: 'director' }], {}), /<p>Called by the Race Director · /);
   assert.deepEqual(
     [...html.matchAll(/data-call="([a-z]+)"/g)].map(m => m[1]),
     ['resume', 'penalty', 'lapplus', 'lapminus', 'red']

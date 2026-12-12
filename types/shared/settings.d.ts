@@ -38,6 +38,8 @@ declare namespace SF {
     heatSeeds?: Record<string, number>;
     /** per track: the qualifying session whose winner the Race Director cleared (landing.ts) */
     qualCleared?: Record<string, string>;
+    /** (SlotForge Digital) per track: 'entered' when Home's starting grid is as entered, not from the qualifying (QualGrid) */
+    qualGrid?: Record<string, string>;
     /** Solo: the lane per race setup */
     soloLane?: Record<string, number>;
     /** per race setup: the car of each lane of a shared-seat race (swapseats.ts laneIds; "" for none) */

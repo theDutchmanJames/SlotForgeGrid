@@ -31,8 +31,9 @@ const FormUILib = (function (root: any) {
   const hint = (f: SF.FormUISetting, text?: string) => (text ? `<span class="muted hint" id="hn-${esc(f.id)}">${esc(text)}</span>` : '');
   const wrap = (f: SF.FormUISetting, cls: string, inner: string) =>
     `<div class="field${f.full || cls.includes('full') ? ' full' : ''} fu ${cls}" data-key="${esc(f.id)}">${inner}</div>`;
+  // (SlotForge Digital) `tag`: a short line beside the question (a choice that waits for something)
   const question = (f: SF.FormUISetting, label: string | undefined) =>
-    `<span class="fu-q" id="ql-${esc(f.id)}">${esc(label)}${f.optional && f.optionalMark !== false ? ' <span class="muted">(optional)</span>' : ''}</span>`;
+    `<span class="fu-q" id="ql-${esc(f.id)}">${esc(label)}${f.optional && f.optionalMark !== false ? ' <span class="muted">(optional)</span>' : ''}${f.tag ? ` <span class="fu-tag">${esc(f.tag)}</span>` : ''}</span>`;
 
   // a row of buttons, one of them chosen
   function seg(f: SF.FormUISetting, v: string, ctx: SF.FormUIContext) {
@@ -43,7 +44,7 @@ const FormUILib = (function (root: any) {
         offered(f)
           .map(
             (o: string[]) =>
-              `<button type="button" class="fu-b${o[0] === v ? ' on' : ''}" aria-pressed="${o[0] === v}" data-pick="${esc(f.id)}" data-val="${esc(o[0])}">${esc(o[1])}</button>`
+              `<button type="button" class="fu-b${o[0] === v ? ' on' : ''}" aria-pressed="${o[0] === v}" data-pick="${esc(f.id)}" data-val="${esc(o[0])}"${(f.disable || []).includes(o[0]) ? ' disabled' : ''}>${esc(o[1])}</button>`
           )
           .join('') +
         `</div>${hiddenSelect(f, v)}${hint(f, ctx.hint)}`

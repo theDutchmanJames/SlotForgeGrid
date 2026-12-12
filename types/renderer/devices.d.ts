@@ -58,8 +58,9 @@ declare namespace SF {
     deslot?(i: number, at: number): void;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
-    /** the Track Call button (of a controller, or the device's own) */
-    trackcall(): void;
+    /** the Track Call button (of a controller, or the device's own); car: the index of the car whose controller called (oXigen), so the call
+     * can name it (DeviceWords.callRoute); none or -1: a call for the whole race */
+    trackcall(car?: number): void;
     /** the race lost the device: red flag, a manual restart */
     timingFault(name: string, message: string): void;
     /** a line for the race screen's message area */
@@ -71,6 +72,17 @@ declare namespace SF {
     /** (phase 7) the ghost car the device drives, when the race has one on this device */
     ghost?: GhostHook | null;
   }
+  /** where a press of a call button goes (DeviceWords.callRoute) */
+  interface CallRouteInput {
+    mode: string;
+    named: boolean;
+    car: number;
+    flag: string;
+    callAt: number;
+    t: number;
+    win: number;
+    racing: boolean;
+  }
   /** a device bound to a race */
   interface DeviceBinding {
     off(): void;
@@ -78,6 +90,10 @@ declare namespace SF {
     sync(): void;
     /** the track power the race asks for (false: the cars stop) */
     power?(on: boolean): void;
+    /** (Carrera) the race paused because START was pressed on the Control Unit (cuStartKey 'pause'): its lights are at all red */
+    startPaused?(): boolean;
+    /** (Carrera) SlotForge put the pace car out (PACE CAR, T1); a press on the Control Unit itself is not seen */
+    paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */
     ready?(): boolean;
   }

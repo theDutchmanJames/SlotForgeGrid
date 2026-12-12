@@ -21,6 +21,9 @@ const RaceControlLib = (function (root: any) {
     done: '#8a93a0'
   };
 
+  const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
+  // (SlotForge Digital) a car is named by its number: "car 7" (Cars.label of its slot)
+  const carWord = (slot: number) => `car ${Math.floor(Number(slot)) + 1}`;
   // what the race is doing, in words: { key, kicker, title, sub } from what race.js knows
   // o = { phase, flag, restarting, calls: [{ lane, name, at }], lapLine, leader }
   function stateOf(o: SF.RaceControlInput) {
@@ -35,19 +38,35 @@ const RaceControlLib = (function (root: any) {
         title: o.restarting ? 'Restart' : 'Lights on',
         sub: 'The race starts when the lights go out.'
       };
+    // (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
+    const cu = o.device === 'carrera';
     if (o.flag === 'red')
-      return { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
+      return cu
+        ? { key: 'red', kicker: 'Red flag', title: 'Stop the cars', sub: DW.CU.rcRed }
+        : { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
+    if (o.phase === 'paused' && o.cuStart)
+      return { key: 'paused', kicker: 'Paused', title: 'START on the Control Unit', sub: DW.CU.rcStartKey }; // (cuStartKey 'pause')
     if (o.phase === 'paused')
-      return { key: 'paused', kicker: 'Paused', title: 'Clock stopped', sub: 'Resume (or Space) and the race goes on.' };
+      return {
+        key: 'paused',
+        kicker: 'Paused',
+        title: 'Clock stopped',
+        sub: cu ? DW.CU.rcPaused : 'Resume (or Space) and the race goes on.'
+      };
     if (o.flag === 'yellow')
       return call
         ? {
             key: 'yellow',
             kicker: 'Yellow flag',
-            title: `Track call · lane ${call.lane + 1}`,
-            sub: `${call.name} called${call.at ? ' at ' + call.at : ''}${more}. Decide below.`
+            title: `Track call · ${carWord(call.lane)}`,
+            sub: `${call.name} called${call.at ? ' at ' + call.at : ''}${call.lap ? ' on lap ' + call.lap : ''}${call.controller ? ` (controller ${call.controller})` : ''}${more}. Decide below.`
           }
-        : { key: 'yellow', kicker: 'Yellow flag', title: 'Caution', sub: 'The cars hold their places. Yellow again (or Y) goes green.' };
+        : {
+            key: 'yellow',
+            kicker: 'Yellow flag',
+            title: 'Caution',
+            sub: cu ? DW.CU.rcYellow : 'The cars hold their places. Yellow again (or Y) goes green.'
+          };
     if (o.phase === 'running') return { key: 'green', kicker: 'Green flag', title: 'Racing', sub: o.lapLine || '' };
     if (o.phase === 'between')
       return {
@@ -102,6 +121,8 @@ const RaceControlLib = (function (root: any) {
     hw?: { text: string; tone?: string } | null;
     fix?: { busy?: boolean } | null;
     cp?: { text: string; tone?: string; title?: string } | null;
+    /** (SlotForge Digital) what the device shows now: the pace car out, the track power, the Control Unit's lights */
+    device?: { text: string; tone?: string }[] | null;
   }) => ({
     state: `<div class="rc-k">${esc(o.state.kicker)}</div><div class="rc-t">${esc(o.state.title)}</div>${o.state.sub ? `<div class="rc-s">${esc(o.state.sub)}</div>` : ''}`,
     clock: `<b>${esc(o.clock || '0:00')}</b>${o.clockNote ? `<small>${esc(o.clockNote)}</small>` : ''}`,
@@ -112,6 +133,7 @@ const RaceControlLib = (function (root: any) {
       )
       .join(''),
     pills:
+      (o.device || []).map(x => `<span class="rc-pill ${esc(x.tone || '')}"><i></i>${esc(x.text)}</span>`).join('') +
       (o.sim ? '<span class="rc-pill sim" title="Simulated cars drive laps by themselves (Tools)"><i></i>Simulated</span>' : '') +
       (o.hw ? `<span class="rc-pill ${esc(o.hw.tone || '')}"><i></i>${esc(o.hw.text)}</span>` : '') +
       // (2.5.2) Reconnect, when the race lost its timing hardware; the recovery pill: when the race was last saved for recovery, red when it failed
@@ -130,16 +152,28 @@ const RaceControlLib = (function (root: any) {
       (_m, open, k) => open + (p as Record<string, string>)[k]
     );
   }
-  // the calls that wait: the lane in its colour, who called, when, how long it waits, and the decisions; o.penalty: a penalty system is on
+  // the calls that wait: the car (its roundel), who called, how (a controller's call button or the Race Director), when, and the decisions;
+  // o.penalty: a penalty system is on. c.effect: what the cars do now (the pace speed, the pace car), from the device
   function callsHtml(calls: SF.RaceControlCall[] | null | undefined, o: { penalty?: boolean } = {}) {
     if (!calls || !calls.length) return '';
     return calls
-      .map(
-        c =>
-          `<div class="rc-call" style="--c:${esc(c.color || '#f5c518')}"><span class="rc-cl-lane">${esc(c.lane + 1)}</span><div class="rc-cl-w"><h3>Track call · lane ${esc(c.lane + 1)} · ${esc(c.name)}</h3><p>Called${c.at ? ' at ' + esc(c.at) : ''}${c.lap ? ', lap ' + esc(c.lap) : ''}. The yellow flag is out: the clock runs, the cars hold their places.</p></div><span class="rc-cl-t">${c.waited ? 'waiting ' + esc(c.waited) : ''}</span><div class="rc-cl-acts"><button type="button" class="btn primary" data-call="resume" data-id="${esc(c.id)}">Resume racing</button>${
-            o.penalty && !c.dq ? `<button type="button" class="btn" data-call="penalty" data-id="${esc(c.id)}">Penalty point</button>` : ''
-          }<button type="button" class="btn" data-call="lapplus" data-id="${esc(c.id)}">Give a lap</button><button type="button" class="btn" data-call="lapminus" data-id="${esc(c.id)}">Take a lap</button><button type="button" class="btn rc-redb" data-call="red" data-id="${esc(c.id)}">Red flag</button><input type="text" maxlength="120" data-call-note="${esc(c.id)}" aria-label="What happened" placeholder="What happened (goes in the log): deslot, crash, lane change…"></div></div>`
-      )
+      .map(c => {
+        const how = c.controller
+            ? `The call button of controller ${c.controller}`
+            : c.by === 'director'
+              ? 'Called by the Race Director'
+              : 'Called',
+          line = [how, c.car || '', c.effect || 'the yellow flag is out: the clock runs, the cars hold their places']
+            .filter(Boolean)
+            .join(' · '),
+          when = [c.at || '', c.lap ? 'lap ' + c.lap : ''].filter(Boolean).join(' · ') + (c.waited ? ` · waiting ${c.waited}` : ''),
+          mark = C
+            ? C.roundel(c.lane, c.color || null).replace('class="car-roundel', 'class="car-roundel rc-cl-lane')
+            : `<span class="rc-cl-lane">${esc(c.lane + 1)}</span>`;
+        return `<div class="rc-call" style="--c:${esc(c.color || '#f5c518')}">${mark}<div class="rc-cl-w"><h3>Track call · ${esc(carWord(c.lane))} · ${esc(c.name)}</h3><p>${esc(line)}</p></div><span class="rc-cl-t">${esc(when)}</span><div class="rc-cl-acts"><button type="button" class="btn primary" data-call="resume" data-id="${esc(c.id)}">Resume racing</button>${
+          o.penalty && !c.dq ? `<button type="button" class="btn" data-call="penalty" data-id="${esc(c.id)}">Penalty point</button>` : ''
+        }<button type="button" class="btn" data-call="lapplus" data-id="${esc(c.id)}">Give a lap</button><button type="button" class="btn" data-call="lapminus" data-id="${esc(c.id)}">Take a lap</button><button type="button" class="btn rc-redb" data-call="red" data-id="${esc(c.id)}">Red flag</button><input type="text" maxlength="120" data-call-note="${esc(c.id)}" aria-label="What happened" placeholder="What happened (goes in the log): deslot, crash, lane change…"></div></div>`;
+      })
       .join('');
   }
   const C: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;

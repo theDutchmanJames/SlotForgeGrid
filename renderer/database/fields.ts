@@ -13,6 +13,9 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
       unitWord: extra && extra.words && extra.words.unit
     }); // (switches, buttons, cards and boxes for a setting: 1.70.0, formui.js; a sentence with two numbers: 1.73.0)
   const id = 'f-' + f.id;
+  // (SlotForge Digital) what the timing device in use does, in its words (DeviceWords.note): drawn again as the form changes (database.ts drawDeviceNotes)
+  if (f.type === 'devicenote')
+    return `<div class="field full dv-field" data-key="${f.id}"><div class="dv-box" id="${id}-dv">${deviceNoteHtml(f, (extra && extra.value) || (() => ''))}</div></div>`;
   if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxcond') {
     // visual/transient fields
     const body =
@@ -166,8 +169,24 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
 }
 
 // A field with showIf is shown when any one of its conditions matches the current form values.
+// (SlotForge Digital) the condition `device` is the timing hardware chosen on this computer (App Settings), unless the form gives one itself
+const formDevice = () =>
+  typeof DeviceWords !== 'undefined' && typeof state !== 'undefined' ? DeviceWords.chosen(state && state.settings) : 'none';
 const isShown = (f: { showIf?: Record<string, unknown[]>[] }, get: SF.FormGet) =>
-  !f.showIf || f.showIf.some((c: Record<string, unknown[]>) => Object.entries<unknown[]>(c).every(([k, vs]) => vs.includes(get(k) ?? ''))); // (a setting that has no value yet is empty: a race setup from before the setting existed)
+  !f.showIf ||
+  f.showIf.some((c: Record<string, unknown[]>) =>
+    Object.entries<unknown[]>(c).every(([k, vs]) => vs.includes((k === 'device' ? (get(k) ?? formDevice()) : get(k)) ?? ''))
+  ); // (a setting that has no value yet is empty: a race setup from before the setting existed)
+// the note of a device field: its words now (the form's values, App Settings, the Control Unit's firmware while it is connected)
+function deviceNoteHtml(f: SF.DbFormField, get: SF.FormGet) {
+  if (typeof DeviceWords === 'undefined') return '';
+  const cu = typeof CarreraUi !== 'undefined' && CarreraUi.link && CarreraUi.link.connected ? CarreraUi.link.versionInfo : null;
+  return DeviceWords.note(String(f.deviceNote || ''), {
+    get,
+    settings: typeof state !== 'undefined' ? state.settings : null,
+    firmware: cu ? { version: cu.version, keys: !!cu.keys } : null
+  });
+}
 
 // A picture file as the address to keep in the database. How much it is shrunk depends on the picture quality setting (picture.js, App Settings > General > Pictures):
 // by default it is kept as it was uploaded. `max` is the size the place was made for (used by the standard quality); `png` is not needed any more: a picture is kept in the kind it came in.

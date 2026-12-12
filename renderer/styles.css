@@ -8628,3 +8628,98 @@ html .ro-host.ro-tv .ro-screen.ro-field .ro-main{margin-top:12px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-card{padding:12px 20px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-ch{margin-bottom:6px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row.hd{padding-bottom:0}
+/* (SlotForge Digital, docs/previews/trackcall-per-device.html A) the device notes of the race setup form, the call card that names the car, the Calls of the Race Director page */
+.dv-field{padding:0}
+.dv-box .dv-line{margin:-6px 0 4px}
+.dv-box .dv-line .mono{font-family:'SF Roboto Mono',Consolas,monospace;color:var(--ink)}
+.dv-box .linkish{border:0;padding:0;background:none;font:inherit;color:var(--accent-text,var(--accent));text-decoration:underline dotted;cursor:pointer}
+.dv-box .dv-ask{display:flex;flex-direction:column;gap:3px;margin-bottom:4px}
+.dv-box .dv-ask .hint{font-size:12.5px}
+.dvnote{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start;margin:0 0 6px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.dvnote>.dvt{grid-row:1 / span 3;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,var(--panel));color:var(--ink);font:700 10px 'SF Roboto Mono',Consolas,monospace;letter-spacing:.02em}
+.dvnote>b{font-size:13.5px;font-weight:600}
+.dvnote>p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.dvnote.warn{border-color:color-mix(in srgb,#f2b705 45%,var(--line));background:color-mix(in srgb,#f2b705 7%,var(--panel))}
+.dvnote.warn>.dvt{background:color-mix(in srgb,#f2b705 22%,var(--panel));color:var(--warn,#f2b705)}
+.dv-box .facts{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
+.dv-box .facts li{display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px;font-size:12.5px;align-items:baseline}
+.dv-box .facts li>span:first-child{font-weight:600;color:var(--ink)}
+.dv-box .facts li>span:last-child{color:var(--muted)}
+html .rc-call .car-roundel.rc-cl-lane{width:58px;height:58px;font-size:38px;background:var(--car);color:var(--car-ink);border-radius:50%}
+html .rc-bar .rc-pill.red{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:var(--ink)}
+html .rc-bar .rc-pill.red i{background:#e5484d}
+.dir-calls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.dir-calls .btn{min-height:34px;gap:6px;display:inline-flex;align-items:center}
+.dir-calls .btn .car-roundel{font-size:15px}
+.lv-calls li .car-roundel{font-size:16px}
+.lv-calls .callsrc{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:5px;font:500 11px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
+.lv-calls .lv-grow{flex:1}
+html .rdeck .rd-calls .lv-calls li>span.car-roundel,html .rdeck .rd-calls .lv-calls li>span.muted,html .rdeck .rd-calls .lv-calls li>span.callsrc{flex:none}
+/* (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track: what the flags do, the pace car and the track power on Race Control, the Race Director's buttons */
+html .rc-bar .rc-pill.pace{border-color:color-mix(in srgb,#f5c211 60%,var(--line));color:var(--ink)}
+html .rc-bar .rc-pill.pace i{background:#f5c211}
+html .rc-bar .rc-pill.warn{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:var(--accent-text,#ff8a8e)}
+html .rc-bar .rc-pill.warn i{background:#e5484d}
+.fu-q .fu-tag,.ss-t .fu-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,#f2b705 16%,var(--panel));color:var(--warn,#f2b705);font-size:10.5px;font-weight:700;vertical-align:2px;white-space:nowrap}
+.fu-seg .fu-b:disabled{opacity:.45;cursor:not-allowed}
+.btn.two{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:1px}
+.btn.two>small{font-size:10.5px;font-weight:500;opacity:.8;white-space:nowrap}
+.lv-notice.dir-flagnote{border-left-color:#e5484d;background:color-mix(in srgb,#e5484d 8%,var(--panel))}
+@media (max-width:600px){.btn.two .dir-lg{display:none}}
+/* (SlotForge Digital, docs/previews/carrera-start-lights.html A) the Control Unit runs its own start lights */
+.dv-box .cu-lights{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.dv-box .cu-lights>b{font-size:14px;font-weight:600}
+.dv-box .cu-lights .facts{grid-column:1/-1}
+.dv-box .cu-lights .facts li{grid-template-columns:96px minmax(0,1fr)}
+.dv-box .dv-keep{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.gantry{display:inline-flex;gap:8px;padding:8px 12px;border-radius:10px;background:#101318;box-shadow:inset 0 2px 6px #000a}
+.gantry i{width:20px;height:20px;border-radius:50%;background:#1b1f25;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.gantry i.r{background:radial-gradient(circle at 40% 35%,#ff8a8e,#e5484d 55%,#a3242a);box-shadow:0 0 8px #e5484d88}
+.gantry.sm{gap:4px;padding:4px 7px;border-radius:7px}
+.gantry.sm i{width:10px;height:10px}
+.rs-chip.rs-chip-cu{gap:7px}
+.rs-chip.rs-chip-cu .gantry.sm{padding:3px 5px;gap:3px}
+.rs-chip.rs-chip-cu .gantry.sm i{width:7px;height:7px}
+html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,var(--ink) 9%,transparent)}
+/* (SlotForge Digital, docs/previews/circuit-artwork-cars.html A) the route the cars are drawn on, and the cars as dots */
+.track-design-dialog .td-routeq{margin:10px 0 6px}
+.track-design-dialog .td-routeq small{font-weight:400;font-size:12.5px;margin-left:8px;color:var(--muted)}
+.track-design-dialog .td-route{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
+.track-design-dialog .td-route .fu-card{padding:9px 11px 10px;gap:4px}
+.track-design-dialog .td-route .fu-ct{font-size:13.5px}
+.track-design-dialog .td-route svg{width:100%;height:46px;color:var(--ink)}
+.track-carnum{font:italic 700 12px 'SF Barlow Condensed','Bahnschrift',sans-serif;pointer-events:none}
+.chart-legend .chart-more{color:var(--muted)}
+/* (SlotForge Digital, docs/previews/qualifying-grid.html A) the starting grid from qualifying on Home: the strip, a P badge on every car, the big grid on the second screen */
+#hmc-start .qg{grid-column:1/-1;margin:10px 0 4px;border:1px solid var(--line);border-left:4px solid #d4a400;border-radius:10px;background:var(--bg);padding:10px 12px 12px}
+#hmc-start .qg-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#hmc-start .qg-h b{font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+#hmc-start .qg-h small{color:var(--muted);font-size:12.5px}
+#hmc-start .qg-seg{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#hmc-start .qg-seg .btn{border:0;border-radius:0;height:28px;padding:0 10px;font-size:12.5px;background:transparent}
+#hmc-start .qg-seg .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 12%,var(--panel));font-weight:600}
+.qg-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:start}
+.qg-slot{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);min-width:0}
+.qg-slot:nth-child(even){margin-top:14px}
+.qg-slot .p{font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--muted);min-width:22px}
+.qg-slot.p1 .p{color:#d4a400}
+.qg-slot .car-roundel{font-size:18px}
+.qg-slot .qg-w{min-width:0}
+.qg-slot b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qg-slot small{display:block;font:500 11.5px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
+#hmc-start .qg-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+#hmc-start .qg-foot .btn{margin-left:auto}
+#hmc-start .hs-lanes .lane{position:relative}
+#hmc-start .lane .gridpos{position:absolute;top:9px;right:38px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,var(--panel));font:italic 700 15px/1.2 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--ink)}
+#hmc-start .lane .gridpos.p1{background:#d4a400;color:#1d1600}
+.hm-display #hmc-start .lane .gridpos{right:12px}
+#hmc-start .qg-big{grid-column:1/-1;margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+#hmc-start .qg-big h3{margin:0;font:italic 700 34px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+#hmc-start .qg-big .k{font:700 11px "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#hmc-start .qg-big .k.qg-from{letter-spacing:.02em;text-transform:none;font-weight:400;font-size:13px}
+#hmc-start .qg-big .qg-rows{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+#hmc-start .qg-big .qg-slot{padding:10px 12px}
+#hmc-start .qg-big .qg-slot:nth-child(even){margin-top:22px;margin-bottom:-14px}
+#hmc-start .qg-big .qg-slot b{font:italic 700 20px/1.1 'SF Barlow Condensed',sans-serif;text-transform:uppercase}
+#hmc-start .qg-big .qg-slot .car-roundel{font-size:24px}
+#hmc-start .qg-big .qg-slot .p{font-size:24px}

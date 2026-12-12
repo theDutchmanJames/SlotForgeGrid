@@ -53,12 +53,15 @@
       }
     return changed ? I.prepare(doc, undefined, withGeometry) : doc;
   }
-  function configure(document: unknown, laneRoutes: string[], confirmed = false) {
-    return configured(normalize(document), laneRoutes, confirmed);
+  // carRoute (SlotForge Digital, docs/previews/circuit-artwork-cars.html A): the route every car is drawn on, 'centre' (the line between the
+  // lanes) or a route of the design. A digital car changes lanes and neither device says which lane it is on, so there is one reference route.
+  function configure(document: unknown, laneRoutes: string[], confirmed = false, carRoute?: string) {
+    return configured(normalize(document), laneRoutes, confirmed, carRoute);
   }
-  function configured(doc: any, laneRoutes: string[], confirmed: boolean): SF.TrackDesignSaved {
+  function configured(doc: any, laneRoutes: string[], confirmed: boolean, carRoute?: unknown): SF.TrackDesignSaved {
     // any: imported file (a SlotForge Circuit document)
     const ids = new Set(doc.track.lanes.map((l: { id: string }) => l.id));
+    const route = carRoute === 'centre' || (typeof carRoute === 'string' && ids.has(carRoute)) ? (carRoute as string) : '';
     if (!Array.isArray(laneRoutes) || laneRoutes.length > 8 || laneRoutes.some(id => typeof id !== 'string' || (id && !ids.has(id))))
       throw Error('Choose a valid design route for each lane.');
     if (new Set(laneRoutes.filter(Boolean)).size !== laneRoutes.filter(Boolean).length)
@@ -76,9 +79,12 @@
       version: 1,
       document: doc,
       laneRoutes: laneRoutes.slice(),
-      confirmedMappingRevision: confirmed ? doc.timing.routeMappingRevision : null
+      confirmedMappingRevision: confirmed ? doc.timing.routeMappingRevision : null,
+      ...(route ? { carRoute: route } : {})
     };
   }
+  // the route the cars are drawn on: the saved one; a design saved before the choice existed: its first lane's route (as it was drawn)
+  const carRouteOf = (config: SF.TrackDesignSaved) => config.carRoute || config.laneRoutes.find(Boolean) || 'centre';
   function restoreMapping(doc: any, previous: any, count: number) {
     // any: imported file (a SlotForge Circuit document); any: a saved design (SF.TrackDesignSaved) or nothing, which `known` checks (the type does not follow it)
     const ids = doc.track.lanes.map((l: { id: string }) => l.id),
@@ -96,14 +102,22 @@
       laneRoutes.length === previous.laneRoutes.length &&
       laneRoutes.every(Boolean)
     );
-    return { laneRoutes, confirmed };
+    // (the cars' route: kept for the same design, the centre line for a new one)
+    const carRoute = known
+      ? previous.carRoute === 'centre' || ids.includes(previous.carRoute)
+        ? previous.carRoute
+        : ids.includes(previous.laneRoutes[0])
+          ? previous.laneRoutes[0]
+          : 'centre'
+      : 'centre';
+    return { laneRoutes, confirmed, carRoute };
   }
   function validateSaved(raw: SF.TrackDesignSaved | null | undefined, withGeometry = false) {
     if (raw == null) return null;
     if (raw.version !== 1) throw Error('Unsupported saved track design version.');
     const doc = normalize(raw.document, withGeometry);
     const confirmed = !!raw.confirmedMappingRevision && raw.confirmedMappingRevision === doc.timing.routeMappingRevision;
-    return configured(doc, raw.laneRoutes || [], confirmed);
+    return configured(doc, raw.laneRoutes || [], confirmed, raw.carRoute);
   }
   function patch(
     existing: SF.Track | null | undefined,
@@ -181,17 +195,18 @@
             times = [0];
           for (let n = 0; n < count; n++) times.push(times[n] + step / Math.max(1, speed((n + 0.5) * step)));
           // Cache a bounded route outline once; animation only moves the cars.
-          const path =
-            Array.from({ length: count + 1 }, (_, n) => {
-              const q = I.atTravel(r, n * step, offset, doc.timing.direction);
-              return (n ? 'L' : 'M') + q.x.toFixed(3) + ' ' + q.y.toFixed(3);
-            }).join('') + 'Z';
-          return { route: r, offset, times, step, total: times[count], path };
+          const pts = Array.from({ length: count + 1 }, (_, n) => {
+            const q = I.atTravel(r, n * step, offset, doc.timing.direction);
+            return [q.x, q.y];
+          });
+          const path = pts.map((q, n) => (n ? 'L' : 'M') + q[0].toFixed(3) + ' ' + q[1].toFixed(3)).join('') + 'Z';
+          return { route: r, offset, times, step, total: times[count], path, pts };
         });
         value = {
           config: c!,
           doc,
           plans,
+          car: carPlan(c!, plans),
           laneBounds: routeBounds(routes.filter((r: { id: string }) => c!.laneRoutes.includes(r.id))),
           picture: I.picture(doc, { maxDimension: 1600 })
         };
@@ -200,19 +215,69 @@
       }
       cache.set(saved, value);
     }
-    if (!value.error && (value as SF.TrackRuntime).config.laneRoutes.length !== Number(laneCount))
-      return { error: 'Track lane count changed. Confirm the lane mapping in Database → Tracks.' };
+    void laneCount; // (SlotForge Digital: every car is drawn on the cars' route, so a race with more cars than lanes draws them all)
     return value;
   }
-  function lapDuration(rt: any, lane: number) {
+  // the points of a closed line at the fraction f of its length (pts: evenly spaced, the last is the first)
+  const along = (pts: number[][], f: number) => {
+    const k = Math.min(1, Math.max(0, f)) * (pts.length - 1),
+      i = Math.min(pts.length - 2, Math.floor(k)),
+      t = k - i;
+    return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+  };
+  // the centre line between the lanes: the lane routes at the same fraction of the circuit (each from the timing line, in the travel
+  // direction), averaged; n + 1 points, closed. A crossover keeps it between the lanes: both lanes cross at the same fraction
+  function centreLine(lanes: number[][][], n: number) {
+    const use = lanes.filter(p => Array.isArray(p) && p.length > 1);
+    if (!use.length) return [];
+    return Array.from({ length: n + 1 }, (_, j) => {
+      const q = use.map(p => along(p, j / n));
+      return [q.reduce((s, v) => s + v[0], 0) / q.length, q.reduce((s, v) => s + v[1], 0) / q.length];
+    });
+  }
+  // the time along a plan at the fraction f of its length
+  const timeAt = (p: { times: number[] }, f: number) => {
+    const k = Math.min(1, Math.max(0, f)) * (p.times.length - 1),
+      i = Math.min(p.times.length - 2, Math.floor(k));
+    return p.times[i] + (p.times[i + 1] - p.times[i]) * (k - i);
+  };
+  // the plan the cars are drawn on: a lane's route, or the centre line (its timing: the mean of the lanes at the same fraction)
+  function carPlan(config: SF.TrackDesignSaved, plans: SF.TrackRoutePlan[]): SF.TrackCarPlan {
+    const want = carRouteOf(config),
+      lanes = config.laneRoutes.map(id => plans.find(p => p.route.id === id)).filter(Boolean) as SF.TrackRoutePlan[];
+    const own = plans.find(p => p.route.id === want);
+    if (want !== 'centre' && own) return { ...own, id: want };
+    if (!lanes.length) return { ...plans[0], id: plans[0] ? plans[0].route.id : '' };
+    if (lanes.length === 1) return { ...lanes[0], id: 'centre' };
+    const n = Math.max(...lanes.map(p => p.pts.length - 1)),
+      pts = centreLine(
+        lanes.map(p => p.pts),
+        n
+      ),
+      times = pts.map((_, j) => lanes.reduce((s, p) => s + timeAt(p, j / n), 0) / lanes.length);
+    const path = pts.map((q, j) => (j ? 'L' : 'M') + q[0].toFixed(3) + ' ' + q[1].toFixed(3)).join('') + 'Z';
+    return { id: 'centre', route: null, offset: 0, times, step: 1, total: times[n], path, pts };
+  }
+  function lapDuration(rt: any, _lane?: number) {
     // any: a track runtime (SF.TrackRuntime) or { error }, told apart by rt.error (an error text could be empty, so a type cannot narrow on it)
     if (!rt || rt.error) return null;
-    const seconds = rt.plans.find((p: SF.TrackRoutePlan) => p.route.id === rt.config.laneRoutes[lane])?.total;
+    const seconds = rt.car ? rt.car.total : null; // (SlotForge Digital: the cars' route, whatever the car's slot)
     return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
   }
-  function pose(rt: SF.TrackRuntime, lane: number, fraction: number) {
-    const id = rt.config.laneRoutes[lane],
-      p = rt.plans.find(p => p.route.id === id);
+  // where a car is at the fraction of its lap: on the cars' route (SlotForge Digital: a car's slot is not a lane)
+  function pose(rt: SF.TrackRuntime, _lane: number, fraction: number) {
+    return planPose(rt, rt.car, fraction);
+  }
+  // where a lane's route is at the fraction of its lap (the lane numbers of the Circuit design window)
+  function lanePose(rt: SF.TrackRuntime, lane: number, fraction: number) {
+    const id = rt.config.laneRoutes[lane];
+    return planPose(
+      rt,
+      rt.plans.find(p => p.route.id === id),
+      fraction
+    );
+  }
+  function planPose(rt: SF.TrackRuntime, p: SF.TrackCarPlan | SF.TrackRoutePlan | undefined, fraction: number) {
     if (!p) return null;
     const target = Math.min(1, Math.max(0, fraction)) * p.total,
       a = p.times;
@@ -223,8 +288,16 @@
       if (a[mid] <= target) lo = mid;
       else hi = mid;
     }
-    const distance = (lo + (target - a[lo]) / (a[hi] - a[lo])) * p.step;
-    const q = I.atTravel(p.route, distance, p.offset, rt.doc.timing.direction);
+    const k = lo + (target - a[lo]) / (a[hi] - a[lo] || 1);
+    if (!p.route) {
+      // (the centre line: its own points; the heading from the points around)
+      const q = along(p.pts, k / (p.pts.length - 1)),
+        b = along(p.pts, Math.max(0, k - 0.5) / (p.pts.length - 1)),
+        c = along(p.pts, Math.min(p.pts.length - 1, k + 0.5) / (p.pts.length - 1)),
+        heading = (Math.atan2(c[1] - b[1], c[0] - b[0]) * 180) / Math.PI;
+      return { x: q[0], y: q[1], heading, curvature: 0, angle: heading };
+    }
+    const q = I.atTravel(p.route, k * p.step, p.offset, rt.doc.timing.direction);
     return { ...q, angle: q.heading };
   }
   function fit(rt: SF.TrackRuntime, w: number, h: number, coloured = false) {
@@ -241,30 +314,76 @@
     return { x: (w - b[2] * scale) / 2 - b[0] * scale, y: (h - b[3] * scale) / 2 - b[1] * scale, scale };
   }
   function point(rt: SF.TrackRuntime, lane: number, p: number, w: number, h: number, coloured = false) {
-    const q = pose(rt, lane, p);
+    return placed(rt, pose(rt, lane, p), w, h, coloured);
+  }
+  function lanePoint(rt: SF.TrackRuntime, lane: number, p: number, w: number, h: number, coloured = false) {
+    return placed(rt, lanePose(rt, lane, p), w, h, coloured);
+  }
+  function placed(rt: SF.TrackRuntime, q: ReturnType<typeof pose>, w: number, h: number, coloured: boolean) {
     if (!q) return null;
     const f = fit(rt, w, h, coloured);
     return { ...q, x: f.x + q.x * f.scale, y: f.y + q.y * f.scale };
   }
+  // ---- the cars as dots (docs/previews/circuit-artwork-cars.html A): the roundel colour and the car's number ----
+  const inkOn = (hex: string) => {
+    const h = /^#[0-9a-f]{3}$/i.test(hex) ? hex.replace(/[0-9a-f]/gi, c => c + c) : hex;
+    if (!/^#[0-9a-f]{6}$/i.test(h)) return '#ffffff';
+    const lin = (i: number) => {
+        const v = parseInt(h.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      },
+      L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111418' : '#ffffff';
+  };
+  // a car as a dot: slot (car 1 = 0), its colour, the radius; from car 21 a light ring (as the roundel's stripes say the colour repeats)
+  function dot(slot: number, color: string, r: number) {
+    const c = /^#[0-9a-f]{3,6}$/i.test(String(color || '')) ? color : '#8a93a0';
+    return `<circle r="${r}" fill="${esc(c)}" stroke="var(--bg)" stroke-width="2"/>${slot >= 20 ? `<circle r="${r - 2.5}" fill="none" stroke="#fff" stroke-width="1.5"/>` : ''}<text class="track-carnum" y="0.5" text-anchor="middle" dominant-baseline="central" fill="${inkOn(c)}" font-size="${Math.round(r * 1.2)}">${slot + 1}</text>`;
+  }
+  // cars that are close together are pushed a little to the side, so every number stays readable: in the order of their progress, a dot closer
+  // than a dot to the one before goes to one side of the route, the next to the other side, further each time. dots: { x, y, angle (degrees), p }
+  function spreadDots(dots: { x: number; y: number; angle: number; p: number }[], r: number) {
+    const out = dots.map(d => ({ x: d.x, y: d.y })),
+      order = dots.map((_, i) => i).sort((a, b) => dots[a].p - dots[b].p || a - b);
+    let side = 0,
+      last = -1;
+    for (const i of order) {
+      const d = dots[i];
+      if (last >= 0 && Math.hypot(d.x - dots[last].x, d.y - dots[last].y) < r * 2.1)
+        side = side >= 0 ? -(Math.abs(side) + 1) : Math.abs(side);
+      else side = 0;
+      last = i;
+      if (!side) continue;
+      const a = (d.angle * Math.PI) / 180;
+      out[i] = { x: d.x - Math.sin(a) * side * r * 1.9, y: d.y + Math.cos(a) * side * r * 1.9 };
+    }
+    return out;
+  }
+  // lanes: the coloured lanes (every mapped lane: the colour of a car of that slot, else a quiet line); null: the artwork. Over both, the route
+  // the cars are drawn on, dashed (SlotForge Digital: a reference line, not a car's lane)
   function drawing(rt: SF.TrackRuntime, w: number, h: number, lanes: { lane: number; color: string }[] | null | undefined) {
     const f = fit(rt, w, h, !!lanes),
       body = lanes
-        ? lanes
-            .map(s => {
-              const p = rt.plans.find(p => p.route.id === rt.config.laneRoutes[s.lane]);
+        ? rt.config.laneRoutes
+            .map((id, lane) => {
+              const p = rt.plans.find(p => p.route.id === id),
+                s = lanes.find(x => x.lane === lane);
               return p
-                ? `<path data-track-lane="${s.lane}" d="${p.path}" fill="none" stroke="${esc(s.color)}" stroke-opacity=".65" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+                ? `<path data-track-lane="${lane}" d="${p.path}" fill="none" stroke="${esc(s ? s.color : 'currentColor')}" stroke-opacity="${s ? '.65' : '.3'}" stroke-width="2" vector-effect="non-scaling-stroke"/>`
                 : '';
             })
             .join('')
         : rt.picture.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const ref = rt.car
+      ? `<path data-track-ref="${esc(rt.car.id)}" d="${rt.car.path}" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`
+      : '';
     const lines = rt.plans
       .map(p => {
         const q = I.atTravel(p.route, 0, p.offset, rt.doc.timing.direction);
         return `<g transform="translate(${q.x} ${q.y}) rotate(${q.heading})"><path d="M0 -18V18" stroke="#fff" stroke-width="6"/><path d="M0 -18V18" stroke="#15191d" stroke-width="6" stroke-dasharray="6 6"/></g>`;
       })
       .join('');
-    return `<g transform="translate(${f.x} ${f.y}) scale(${f.scale})">${body}${lines}</g>`;
+    return `<g transform="translate(${f.x} ${f.y}) scale(${f.scale})">${body}${ref}${lines}</g>`;
   }
   async function thumbnail(document: any) {
     // any: imported file (a SlotForge Circuit document)
@@ -306,7 +425,13 @@
     runtime,
     lapDuration,
     pose,
+    lanePose,
     point,
+    lanePoint,
+    centreLine,
+    spreadDots,
+    dot,
+    carRouteOf,
     drawing,
     thumbnail,
     importIssues,

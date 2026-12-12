@@ -211,6 +211,8 @@ declare namespace SF {
     dist?: (n: number) => string;
     defaults?: Record<string, string | number | null | undefined>;
     shown?: (key: string) => boolean;
+    /** (SlotForge Digital) the timing hardware chosen on this computer: 'carrera' says the Control Unit's words */
+    device?: string;
   }
 
   /** a setting as formui.ts draws it (a field of the settings forms, with its ui) */
@@ -223,6 +225,9 @@ declare namespace SF {
     full?: boolean;
     optional?: boolean;
     optionalMark?: boolean;
+    /** (SlotForge Digital) options of a seg that are shown and cannot be chosen yet, and a short line beside the question that says why */
+    disable?: string[];
+    tag?: string;
     /** a switch: the stored value of On */
     on?: string;
     third?: boolean;
