@@ -76,9 +76,9 @@ const CarreraUiLib = (function (root: any) {
   async function useVirtual() {
     if (typeof CarreraSim === 'undefined') return false;
     if (link.connected) await close();
-    const sim = CarreraSim.createSim({ mode: 0 });
+    const sim = CarreraSim.createSim({ mode: 0, checkLanes: 2 }); // (phase 7: two Check Lanes, so the sector times show too)
     cu.sim = sim;
-    return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars)', true);
+    return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars, 2 Check Lanes)', true);
   }
   // the remembered adapter, when it is plugged in. Never asks anything
   async function remembered() {

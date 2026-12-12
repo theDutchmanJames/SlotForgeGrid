@@ -65,7 +65,8 @@ const LiveShare = (() => {
     'psNow',
     'sector',
     'secOrder',
-    'secAt'
+    'secAt',
+    'splits' // (SlotForge Digital, phase 7: the sector times from the Check Lanes, sectortimes.ts)
   ];
   const ENG = [
     'temperatureRecovered',

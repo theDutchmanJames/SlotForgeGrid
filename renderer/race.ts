@@ -4019,6 +4019,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(eng.tyreNoteOf(eng.cars.indexOf(x.car)) ? { tyreNote: eng.tyreNoteOf(eng.cars.indexOf(x.car)) } : {}), // (what Balance of Power and the tyres did to the car, in words)
         ...(hasPits(x.car) ? pitFigures(x.car) : {}),
         ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Digital: what the device saw)
+        ...(typeof SectorTimes !== 'undefined' && SectorTimes.saved(x.car.splits) ? { sectors: SectorTimes.saved(x.car.splits)! } : {}), // (phase 7: the best sector times from the Check Lanes)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }
           : eng.penMs(x.car)
@@ -4869,6 +4870,21 @@ Undo puts it back while the race runs.`,
         slotIndex,
         addressIndex,
         crossCar: (i: number, at?: number, held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, held, o),
+        // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
+        sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {
+          if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;
+          if (!live.sectorTimes || live.sectorTimes.eng !== eng) {
+            const sec = Distance.sectors(r.track);
+            live.sectorTimes = { eng, tracker: SectorTimes.createTracker({ count: sec ? sec.count : 0 }) };
+          }
+          if (live.phase !== 'running') return; // (the device says the next crossing is fresh once the race runs again)
+          const tracker = live.sectorTimes.tracker;
+          tracker.cross(i, sector, at, !!(o && o.fresh));
+          for (const k of tracker.cars()) {
+            const sp = tracker.car(k);
+            if (sp && eng.cars[k]) eng.cars[k].splits = sp;
+          }
+        },
         pitEdge: (i: number, inPit: boolean, at: number) => {
           if (i < 0 || tokens) return;
           if (inPit) {

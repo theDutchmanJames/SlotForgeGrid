@@ -1,10 +1,22 @@
 // The race as the engine keeps it (renderer/engine.ts createRace), and the small objects the race systems pass around. docs/typescript-plan.md,
 // phase 8: written from the code that makes them and checked against what the full test suite saw at run time. Global types: SF.Car, SF.RaceEvent ...
 declare namespace SF {
+  /** (SlotForge Digital) a car's sector times (renderer/sectortimes.ts car): per sector (1..n) the split of the lap that runs (cur), of the
+   * last lap (last; null before the first lap), the car's best (best), their sum (theo: the theoretical best lap), and its laps with splits */
+  interface CarSplits {
+    n: number;
+    cur: (number | null)[];
+    last: (number | null)[] | null;
+    best: (number | null)[];
+    theo: number | null;
+    laps: number;
+  }
   /** a car in the race (engine.ts carState, on top of its entry), with what the race systems add while it runs. (A car restored from an
    * older snapshot, engine.ts R.restore, is its entry plus what the snapshot kept: the code reads the lists with a `|| []` fallback, keep it.) */
   interface Car extends RaceEntry {
     laps: number[];
+    /** (SlotForge Digital) the sector times from the Check Lanes (renderer/sectortimes.ts), set by the race while the device reports them */
+    splits?: CarSplits;
     /** per lap: it was slower than the deslot time */
     bad: boolean[];
     points: number;

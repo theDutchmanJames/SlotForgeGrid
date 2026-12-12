@@ -7,7 +7,7 @@ const W = Wd.U, H = 562;
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 
 // registry
-ok('105 widgets in the register (SlotForge Digital: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 105 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 105);
+ok('106 widgets in the register (phase 7: Sector Times; SlotForge Digital: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 106 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 106);
 ok('every widget has sample content', Wd.REGISTRY.every((d: SF.WidgetKind) => ['gap','logo','lanecolor','carpicture','teampicture','imagelane','imagerace'].includes(d.type) ? true : String(Wd.sampleOf(d, 0)).length > 0));
 ok('lane widgets are marked per lane', Wd.def('bestlap').perLane && !Wd.def('clock').perLane && !Wd.def('start').perLane);
 ok('lap time retains its value hold; colours belong to shared Lap Highlights', Wd.def('laptime').options.map((o: SF.WidgetOptionSpec) => o.key).join() === 'holdSeconds');
@@ -242,7 +242,7 @@ ok('widget names and folders as chosen (11 folders, the Slotcar folder holds the
   'Team and Swaps': ['Team Name', 'Team Picture', 'Stint Timeline', 'Current Driver', 'Next Driver', 'Driver Swap Timer', 'Driver Swap Signal', 'Stint Time'],
   'Position and Progress': ['Position in Race', 'Gap to Leader', 'Lap Number', 'Laps To Go', 'Distance Driven', 'Distance To Go', 'Gap Line', 'Championship Points', 'Gap to Next Driver'],
   'Multi-Class': ['Class', 'Class position', 'Gap to class leader', 'Class points', 'Class best lap'],
-  'Lap Times and Records': ['Current Lap Time', 'Total Time', 'Lap Times List', 'Best Lap (this session)', 'Average Lap', 'Median Lap', 'Pitstop Time', 'Personal Best Lap', 'Session Record Lap', 'Track Record', 'Lap Validity'],
+  'Lap Times and Records': ['Current Lap Time', 'Total Time', 'Lap Times List', 'Best Lap (this session)', 'Average Lap', 'Median Lap', 'Pitstop Time', 'Personal Best Lap', 'Session Record Lap', 'Track Record', 'Sector Times', 'Lap Validity'],
   'Pit Stops': ['Service Stop', 'Penalty to Serve', 'Needs Attention', 'Recent Events'],
   'Delta Timers': ['Lap Time Delta', 'Lap to Lap Delta', 'Average Lap Delta', 'Median Lap Delta', 'Best Lap Delta', 'Personal Best Delta', 'Pitstop Time Delta', 'Session Record Delta', 'Track Record Delta'],
   Tyres: ['Current Tyres', 'Tyre Wear', 'Available Tyres'],
@@ -256,11 +256,11 @@ ok('1.42.1: the 19 widgets with a new name show the title they showed before (so
   const want = { nickname: 'Nickname', name: 'Name', callsign: 'Callsign', avatar: 'Avatar', swaptimer: 'Swap timer', swapsignal: 'Swap signal', carname: 'Slotcar', lap: 'Lap', laptime: 'Lap time', lastlap: 'Last lap', recordlap: 'Record lap time', dlaptime: 'Laptime delta', racelaps: 'Race laps', tyre: 'Tyres', start: 'Start', pause: 'Pause / Resume', stop: 'Stop', yellow: 'Yellow flag', red: 'Red flag' };
   return Object.keys(want).every(t => Wd.titleOf({ type: t, title: '' }) === (want as Record<string, string>)[t]) && Object.keys(want).length === 19;
 })());
-ok('1.42.1: every folder of the Add widget list is in the fixed order of the palette (none lands at the end), and there are 105 widgets', (() => {
+ok('1.42.1: every folder of the Add widget list is in the fixed order of the palette (none lands at the end), and there are 106 widgets', (() => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'renderer', 'editor.js'), 'utf8');
   const order = (src.match(/const GROUP_ORDER = \[([^\]]*)\]/) || [, ''])[1].split(',').map((x: string) => x.trim().replace(/^'|'$/g, '')).filter(Boolean);
   const groups = [...new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.group))];
-  return Wd.REGISTRY.length === 105 && groups.every(g => order.includes(g)) && order.join() === 'All-in-One,Race,Driver,Slotcar,Team and Swaps,Position and Progress,Multi-Class,Lap Times and Records,Pit Stops,Delta Timers,Tyres,Push & Save,Weather,Charts,Plugins,Custom,Controls'
+  return Wd.REGISTRY.length === 106 && groups.every(g => order.includes(g)) && order.join() === 'All-in-One,Race,Driver,Slotcar,Team and Swaps,Position and Progress,Multi-Class,Lap Times and Records,Pit Stops,Delta Timers,Tyres,Push & Save,Weather,Charts,Plugins,Custom,Controls'
     && groups.join() === order.filter((g: string) => groups.includes(g)).join();
 })());
 // groups

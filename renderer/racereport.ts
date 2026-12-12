@@ -770,6 +770,26 @@ const RaceReportLib = (function (root: any) {
       )
       .join('')}</tbody></table></section>`;
   }
+  // (SlotForge Digital, phase 7) the "Sector times" page: per car its best sector from the Check Lanes (the session's best of each sector in
+  // bold) and the theoretical best lap, the best sectors added up. '' when no car has sector times
+  function sectorsPage(session: SF.Session, rows: SF.Standing[]) {
+    const list = (rows || []).filter(x => x && !x.virtual && x.sectors && Array.isArray(x.sectors.best));
+    if (!list.length) return '';
+    const n = Math.max(...list.map(x => x.sectors!.best.length)),
+      sb = Array.from({ length: n }, (_, k) =>
+        Math.min(...list.map(x => (typeof x.sectors!.best[k] === 'number' ? (x.sectors!.best[k] as number) : Infinity)))
+      ),
+      t = (ms: number | null | undefined) => (typeof ms === 'number' && ms > 0 ? (ms / 1000).toFixed(3) : '·');
+    return `<section class="page2 rp-sectors"><span class="rp-k">Check Lanes</span><h1>Sector times</h1><p class="meta">${esc(session.setupName || 'Race')}: each car's best time in every sector, the session's best in bold, and the theoretical best lap: the best sectors added up.</p><table class="rp-tbl"><thead><tr><th>Pos</th><th>Driver</th>${Array.from({ length: n }, (_, k) => `<th class="r">S${k + 1}</th>`).join('')}<th class="r">Theoretical</th><th class="r">Best lap</th></tr></thead><tbody>${list
+      .map(x => {
+        const b = x.sectors!.best;
+        return `<tr><td>${esc(String(x.pos ?? ''))}</td><td>${esc(x.driverName || '')}</td>${Array.from({ length: n }, (_, k) => {
+          const v = b[k];
+          return `<td class="r">${typeof v === 'number' && v === sb[k] ? `<b>${t(v)}</b>` : t(v)}</td>`;
+        }).join('')}<td class="r">${t(x.sectors!.theoretical)}</td><td class="r">${t(x.best)}</td></tr>`;
+      })
+      .join('')}</tbody></table></section>`;
+  }
   function printDoc({
     title,
     mono,
@@ -820,6 +840,7 @@ const RaceReportLib = (function (root: any) {
     lanesGrid,
     driverPage,
     incidentsPage,
+    sectorsPage,
     css,
     defs,
     laneColor

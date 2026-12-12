@@ -25,6 +25,9 @@
 //   down, runs or is paused, the throttle the race asks for (held at 0 when it must stand: the lights, a pause, a red flag, a deslot). The CU
 //   gives the address back to its controller 750 ms after the last frame, so a silent SlotForge stops the ghost; leaving the race hands it back
 //   at once. The controller of that address is ignored while the frames come
+// - (phase 7) sector times: every crossing of a car, the finish line (sensor 1) and the Check Lanes 30356 (2 and 3), goes to ctx.sectorCross
+//   with the CU's time on the host clock (sectortimes.ts makes the splits), logged as 'cu-sector' for a Check Lane. fresh: the race was not
+//   running since the car's last crossing (a pause, a new heat, a lost link). The ghost and the pace car have no sector times
 const CarreraRaceLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
@@ -94,6 +97,7 @@ const CarreraRaceLib = (function (root: any) {
       stopSaid = false;
     const fuelSeen = new Map<number, number>(); // per CU address: the fuel last seen (0-15), for the CU fuel calls (audiocalls.ts)
     const carSeq = new Map<number, number>(),
+      secSeq = new Map<number, number>(), // (phase 7) per CU address: the run of its last crossing of any sensor, for the sector times
       finishedSent = new Set<number>(),
       unknownSaid = new Set<number>(),
       offset = new Map<number, number>(); // per CU clock epoch: the least (host - CU) time seen, which maps a CU time to the host clock
@@ -284,8 +288,21 @@ const CarreraRaceLib = (function (root: any) {
       if (offset.size > 8) offset.delete(offset.keys().next().value!);
       return Math.min(e.hostMs, e.cuMs + off);
     };
+    // (phase 7) a crossing of any sensor by car i → the race's sector times
+    function sectorCross(i: number, e: Extract<SF.CarreraEvent, { type: 'crossing' }>, at: number) {
+      const fresh = secSeq.get(e.address) !== runSeq;
+      secSeq.set(e.address, runSeq);
+      if (!ctx.sectorCross) return;
+      if (e.sector !== 1) log('sector', i, { address: e.address, sector: e.sector, cuMs: e.cuMs, splitMs: e.splitMs });
+      ctx.sectorCross(i, e.sector, at, fresh ? { fresh: true } : undefined);
+    }
     function crossing(e: Extract<SF.CarreraEvent, { type: 'crossing' }>) {
-      if (e.sector !== 1) return; // (Check Lanes: sector times are for a later phase; the lap is the finish line)
+      if (e.sector !== 1) {
+        // a Check Lane: a sector time, never a lap. (The ghost's and an unpaired pace car's are not timed)
+        const i = e.address === ghostAddress ? -1 : e.car === 'driver' ? carOf(e.address) : ctx.addressIndex(e.address);
+        if (i >= 0) sectorCross(i, e, toHost(e));
+        return;
+      }
       if (ghost && e.address === ghostAddress) {
         const at = toHost(e),
           fresh = carSeq.get(e.address) !== runSeq;
@@ -319,6 +336,7 @@ const CarreraRaceLib = (function (root: any) {
       }
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
       ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
+      sectorCross(i, e, at); // (the finish line closes the car's lap of sector times)
     }
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();

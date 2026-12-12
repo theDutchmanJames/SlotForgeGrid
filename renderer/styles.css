@@ -8394,6 +8394,11 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .mklogo>.flagimg{max-width:100%;max-height:100%}
 .mklogo.mk-light img{filter:brightness(0) invert(1)}.mklogo.mk-dark img{filter:brightness(0)}
 .mkname{font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;font-weight:700;font-style:italic;text-transform:uppercase;letter-spacing:.03em;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* (SlotForge Digital, phase 7) the Sector times widget (timing.ts sectorTimesHtml): a cell per sector, then the theoretical best */
+.sectimes{display:flex;gap:.6em;align-items:baseline;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sectimes.sct-col{flex-direction:column;align-items:stretch;gap:.1em}
+.sct{display:inline-flex;align-items:baseline;gap:.3em;min-width:0}.sct-col .sct{justify-content:space-between}
+.sct-k{font-size:.55em;opacity:.65;letter-spacing:.05em}.sct-theo{opacity:.85;border-left:1px solid currentColor;padding-left:.6em}.sct-col .sct-theo{border-left:0;padding-left:0;border-top:1px solid currentColor}
 /* ---- SlotForge Digital (phase 4): the car roundel, the car's number on its colour (renderer/cars.ts roundel). From car 21 the colour repeats:
    diagonal stripes and a light ring tell the car apart from the one that has the same colour, and the number always names it. ---- */
 .car-roundel{--car:#2f9fc5;--car-ink:#fff;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:1.7em;height:1.7em;border-radius:50%;background:var(--car);color:var(--car-ink);font:italic 700 .95em/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);vertical-align:middle;overflow:hidden;white-space:nowrap;user-select:none}

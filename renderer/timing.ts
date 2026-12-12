@@ -268,6 +268,35 @@ const TimingLib = (function (root: any) {
       ...S.eng.cars.filter((x: SF.Car) => !x.virtual).map((x: SF.Car) => (Number.isFinite(x.best) ? (x.best as number) : Infinity))
     );
   }
+  // (SlotForge Digital, phase 7) the Sector times widget: a car's splits from the Check Lanes (c.splits, sectortimes.ts) of its last lap, of the
+  // lap that runs, or its bests; purple a session best of the sector, green the car's own best; and the theoretical best (the best sectors added)
+  function sectorTimesHtml(S: SF.TimingFrame, c: SF.Car, opt: SF.WidgetOptions) {
+    const sp = c.splits;
+    if (!sp || !(sp.n > 0)) return '–';
+    const sb = Array.from({ length: sp.n }, (_, k) =>
+      Math.min(...S.eng.cars.filter((x: SF.Car) => !x.virtual && x.splits).map((x: SF.Car) => x.splits!.best[k] ?? Infinity))
+    );
+    const show = opt.show === 'current' || opt.show === 'best' ? opt.show : 'last',
+      list = show === 'current' ? sp.cur : show === 'best' ? sp.best : sp.last || Array.from({ length: sp.n }, () => null),
+      colours = opt.colours !== false,
+      labels = opt.labels !== false;
+    const cell = (k: string, ms: number | null | undefined, cls: string) =>
+      `<span class="sct${cls}">${labels ? `<small class="sct-k">${esc(k)}</small>` : ''}<span class="sct-t">${typeof ms === 'number' ? E.fmtTime(ms) : '–'}</span></span>`;
+    const cells = list.map((ms: number | null, k: number) => {
+      const pb = sp.best[k],
+        col =
+          !colours || typeof ms !== 'number'
+            ? ''
+            : Number.isFinite(sb[k]) && ms <= sb[k]
+              ? 'purple'
+              : typeof pb === 'number' && ms <= pb
+                ? 'green'
+                : '';
+      return cell('S' + (k + 1), ms, col ? ' llc llc-' + col : '');
+    });
+    if (opt.theoretical !== false) cells.push(cell('Best', sp.theo, ' sct-theo'));
+    return `<span class="sectimes ${opt.direction === 'column' ? 'sct-col' : 'sct-row'}">${cells.join('')}</span>`;
+  }
   const lapColour = (t: number, best: number | null | undefined, fastest: number) =>
     !Number.isFinite(t)
       ? ''
@@ -1166,6 +1195,8 @@ const TimingLib = (function (root: any) {
         if (logo) return { html: `<span class="mklogo${tone}">${Wd.imageHtml(logo, opt.fit)}</span>` };
         return { html: opt.noLogo === 'none' || !c!.carMake ? '' : `<span class="mkname">${esc(c!.carMake)}</span>` };
       }
+      case 'sectortimes':
+        return { html: sectorTimesHtml(S, c!, opt) };
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':

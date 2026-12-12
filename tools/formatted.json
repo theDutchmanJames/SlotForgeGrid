@@ -407,6 +407,8 @@
     "tests/devicecalls.test.ts",
     "renderer/incidents.ts",
     "tests/incidents.test.ts",
+    "renderer/sectortimes.ts",
+    "tests/sectortimes.test.ts",
     "tests/pluginapi2.test.ts"
   ]
 }

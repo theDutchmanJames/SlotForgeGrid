@@ -1367,6 +1367,19 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'sectortimes',
+          title: 'Sector times',
+          note: 'Split times from the Carrera Check Lanes',
+          body: `<ul>
+          <li>A <b>Check Lane</b> (30356) on a Carrera track times every car that drives over it. With one or two, a lap has <b>2 or 3 sectors</b>: <b>sector 1</b> runs from the finish line to the first Check Lane, the last sector from the last Check Lane to the finish line.</li>
+          <li>The number of sectors: Database, Tracks, <b>Sectors</b> (the Check Lanes plus one), or leave it empty and the app counts the Check Lanes it sees.</li>
+          <li>The <b>Sector Times</b> widget (Lap Times and Records) shows a car's last lap by sector: <b>purple</b> the best of the session, <b>green</b> the car's own best. <b>Best</b> is the <b>theoretical best lap</b>: the car's best sectors added up. It can also show the lap that runs or the car's best sectors.</li>
+          <li>A missed Check Lane: the two sectors around it have no time on that lap; the other sectors still count.</li>
+          <li>The result keeps each car's best sectors and theoretical best; the race report shows them on a <b>Sector times</b> page.</li>
+          <li>oXigen has no sector times: its cars report only the finish line and the pit lane. The virtual Control Unit has two Check Lanes, to try it out.</li>
+        </ul>`
+        },
+        {
           id: 'pairing',
           title: 'Pairing controllers',
           note: 'Which controller or car address drives each car of the grid',

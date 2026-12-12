@@ -92,6 +92,26 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
+    // (SlotForge Digital, phase 7) sector times from two Check Lanes, for the Sector times widget: three sectors a lap, a little different each lap
+    const St = dep('sectortimes', 'SectorTimes');
+    if (St && !playing) {
+      const tr = St.createTracker({ count: 3 });
+      for (let lane = 0; lane < n; lane++)
+        for (let lap = 0, t = 0; lap <= 5; lap++) {
+          tr.cross(lane, 1, t);
+          const s1 = 3200 + lane * 31 + ((lap * 7 + lane) % 5) * 23,
+            s2 = 3500 + lane * 23 + ((lap * 3 + lane * 2) % 4) * 29;
+          if (lap < 5) {
+            tr.cross(lane, 2, t + s1);
+            tr.cross(lane, 3, t + s1 + s2);
+          }
+          t += 10000 + lane * 73;
+        }
+      eng.cars.forEach((car: SF.Car, lane: number) => {
+        const sp = tr.car(lane);
+        if (sp) car.splits = sp;
+      });
+    }
     const now = playing ? T : history ? 950000 : scenario === 'swap-soon' ? 1770000 : scenario === 'swap-due' ? 1812000 : 83000;
     if (playing) {
       if (moment === 'yellow') eng.setFlag('yellow', Math.max(0, T - 1));

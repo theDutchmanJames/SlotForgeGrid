@@ -22,9 +22,17 @@ declare namespace SF {
     /** records the device sent that were left out (glitches, duplicates) */
     filtered?: number;
   }
+  /** (SlotForge Digital) a car's best sector times in a race (renderer/sectortimes.ts saved): per sector its best (ms; null: none), and the
+   * theoretical best lap (their sum; null when a sector has none) */
+  interface StandingSectors {
+    best: (number | null)[];
+    theoretical: number | null;
+  }
   interface Standing {
     /** (SlotForge Digital) the device incidents of this car in this race */
     incidents?: CarIncidents;
+    /** (SlotForge Digital) the car's best sector times from the Check Lanes */
+    sectors?: StandingSectors;
     /** the place (1 = first); a number, or the text of one in an older result */
     pos?: Num | null;
     driverId?: string;

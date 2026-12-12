@@ -31,8 +31,8 @@ const CarreraSimLib = (function (root: any) {
       /** mode bits: 1 fuel, 2 real fuel, 4 pit-lane adapter, 8 lap counter */
       mode?: number;
       display?: number;
-      /** Check Lanes: each lap also crosses sensors 2 and 3 */
-      checkLanes?: boolean;
+      /** Check Lanes (30356): each lap also crosses sensor 2 (1 Check Lane), or 2 and 3 (2 Check Lanes, or true), at equal parts of the lap */
+      checkLanes?: boolean | number;
       /** Bluetooth: the version reply keeps its '0' (as Heß saw it), instead of the 5 characters carreralib reads */
       bleVersionLetter?: boolean;
       /** how long a car stops in the pit lane, and whether the pit sensor also counts a lap */
@@ -324,7 +324,8 @@ const CarreraSimLib = (function (root: any) {
         st.start = st.start === 7 ? 0 : st.start + 1;
         st.stepAt = now + (st.start === 7 ? 200 : 1000);
       } else if (st.start === 8 && now >= st.stepAt) st.start = 9;
-      const sectors = o.checkLanes ? [2, 3, 1] : [1];
+      const checks = o.checkLanes === true ? 2 : Math.max(0, Math.min(2, Math.floor(Number(o.checkLanes) || 0))),
+        sectors = [...Array.from({ length: checks }, (_, k) => k + 2), 1];
       for (const c of st.cars) {
         // (phase 7) a driver address under host throttle drives at that throttle (held: it stands); after the frame ran out its controller drives
         const host = c.address <= 6 ? st.host[c.address - 1] : null,

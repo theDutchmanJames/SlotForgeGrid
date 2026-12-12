@@ -47,6 +47,9 @@ declare namespace SF {
     addressIndex(address: number): number;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
     crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number }): unknown;
+    /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the
+     * sector times (renderer/sectortimes.ts). fresh: the race was not running since the car's last crossing (its lap in progress is dropped) */
+    sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own) */

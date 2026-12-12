@@ -2056,6 +2056,33 @@ const WidgetsLib = (function (root: any) {
     }
   ];
 
+  // (SlotForge Digital, phase 7) Sector times: a car's splits from the Carrera Check Lanes (timing.ts sectorTimesHtml)
+  const SECTOR_OPTIONS = [
+    {
+      key: 'show',
+      label: 'Show',
+      type: 'select',
+      default: 'last',
+      choices: [
+        ['last', 'The last lap'],
+        ['current', 'The lap that runs'],
+        ['best', "The car's best sectors"]
+      ]
+    },
+    { key: 'colours', label: "Colour the sectors: purple the session's best, green the car's own best", type: 'checkbox', default: true },
+    { key: 'theoretical', label: 'Show the theoretical best lap (the best sectors added up)', type: 'checkbox', default: true },
+    { key: 'labels', label: 'Show the sector names (S1, S2, ...)', type: 'checkbox', default: true },
+    {
+      key: 'direction',
+      label: 'Arrange',
+      type: 'select',
+      default: 'row',
+      choices: [
+        ['row', 'Side by side'],
+        ['column', 'One below the other']
+      ]
+    }
+  ];
   const runtimeSample = (type: string) => (lane: number | null, widget: Partial<SF.Widget>) => {
     const preview = typeof module !== 'undefined' ? require!('./widgetpreview.js') : root.WidgetPreview;
     return preview.content({ ...widget, type, lane: lane || 0 }).html;
@@ -2171,6 +2198,14 @@ const WidgetsLib = (function (root: any) {
     T('recordlap', 'Personal Best Lap', 'Lap Times and Records', { title: 'Record lap time', perLane: true }),
     T('sessionrecord', 'Session Record Lap', 'Lap Times and Records', { title: 'Session record lap', w: 220, options: RECORD_OPTIONS }),
     T('trackrecord', 'Track Record', 'Lap Times and Records', { title: 'Track record (ever set)', w: 220, options: RECORD_OPTIONS }),
+    T('sectortimes', 'Sector Times', 'Lap Times and Records', {
+      title: 'Sectors',
+      perLane: true,
+      w: 420,
+      h: 70,
+      textSize: 22,
+      options: SECTOR_OPTIONS
+    }), // (phase 7: from the Carrera Check Lanes)
     // ---- Delta Timers ----
     // Delta Timers: the ordinary widget's time on the left and, on the right, a green (faster) or red (slower) badge with the difference (see delta.js)
     ...Object.keys(Dl.KINDS).map(type => {
