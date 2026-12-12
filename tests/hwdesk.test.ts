@@ -29,7 +29,7 @@ test('how an interface stands, and its card', () => {
   assert.equal(D.deviceOf('ds'), null);
 });
 
-test('the big card and the live lanes', () => {
+test('the big card', () => {
   const h = D.heroHtml({
     id: 'none',
     kicker: 'Timing hardware',
@@ -41,11 +41,6 @@ test('the big card and the live lanes', () => {
   assert.match(h, /<section class="hd-hero warn"/);
   assert.match(h, /<h1>Nothing counts laps yet<\/h1>/);
   assert.match(h, /data-hd-act="find"/);
-  const T = { hits: [3, 0], last: [9500, null], lap: [5214, null] };
-  const lanes = D.laneCardsHtml(T, { now: 10000, sensors: [0, 2] });
-  assert.match(lanes, /<b>Lane 1<\/b><span class="hd-led hit"/);
-  assert.match(lanes, /<div class="t">5\.214<\/div><small>last lap · just now<\/small><div class="sensor">sensor A · 3 crossings<\/div>/);
-  assert.match(lanes, /sensor C · 0 crossings/);
 });
 
 test('forgotten devices, and the page: the desk in App Settings, section tabs, Diagnostics, no DS page, retired drivers', () => {

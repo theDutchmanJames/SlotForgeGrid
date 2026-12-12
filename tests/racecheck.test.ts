@@ -51,7 +51,7 @@ test('timing and sharing: no hardware is red, connected is green; results waitin
   assert.equal(none.sections[1].note, 'Not counting laps');
   const tm = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true }) });
   assert.deepEqual([tm.lights.timing, tm.sections[1].items[0].title, tm.sections[1].note], ['ok', 'oXigen dongle connected', 'Counting laps']);
-  assert.deepEqual(tm.sections[1].items[0].fix, { go: 'sensors', label: 'Test sensors' });
+  assert.equal(tm.sections[1].items[0].fix, undefined); // (SlotForge Digital: no sensor test to offer once it is connected)
   const unused = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true, unused: ['Another interface'] }) });
   assert.equal(unused.sections[1].items[1].level, 'warn');
   const lib = RC.build({ ...next(), chips: chips({ libraryWaiting: 9 }) });

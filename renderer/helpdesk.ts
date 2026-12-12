@@ -55,9 +55,7 @@ const HelpDesk = (() => {
   }
   // the article of the page that is open (a dialog of its own first)
   const DIALOG_HELP = [
-    ['.chadj-dlg', 'championshippoints'],
-    ['.lc-head', 'hardware'],
-    ['#st-title', 'hardware']
+    ['.chadj-dlg', 'championshippoints']
   ];
   function topicNow() {
     const dlg =

@@ -20,6 +20,5 @@ ok('...and nothing is made up when it is not there', ['Mozilla/5.0 Chrome/130 Sa
   ok('a choice that was made is the answer', c({ timingHw: 'none' }) === 'none');
   ok('before anything was chosen it is None (SlotForge Digital: no Trackmate default), whatever an old install remembered', c({}) === 'none' && c(undefined) === 'none' && c({ abVirtual: true }) === 'none' && c({ tmDevice: { vid: 1 } }) === 'none');
   ok('...retired analogue hardware is None, and a value that is not one of the choices is ignored', ['trackmate', 'arduino', 'mega', 'parallel', 'plugin', 'ds', 'phidget', 'unsupported', ''].every(v => c({ timingHw: v }) === 'none'));
-  ok('the lane map moved here from the Trackmate: a saved map is checked, a swap keeps every lane once', H.laneMap([1, 0], 2).join() === '1,0' && H.laneMap([1, 1], 2).join() === '0,1' && H.swapLane([0, 1, 2], 0, 2).join() === '2,1,0');
 }
 console.log(fails ? fails + ' FAILED' : 'hardware: all PASSED'); process.exit(fails ? 1 : 0);

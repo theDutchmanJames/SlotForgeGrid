@@ -263,7 +263,6 @@ module.exports = [
   ['widgetworkshop.test.js', 'node-test'],
   ['pitlane.test.js', 'node-test'],
   ['calcbench.test.js', 'node-test'],
-  ['lanecheck.test.js', 'node-test'],
   ['setupguide.test.js', 'node-test'],
   ['profiles.test.js', 'node-test'],
   ['entryclasses.test.js', 'node-test'],

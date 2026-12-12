@@ -10,8 +10,6 @@ const HwDeskLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  const LANES = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
-  const LETTERS = 'ABCDEFGH';
   const ic = (d: string, s = 18) =>
     `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
@@ -73,25 +71,6 @@ const HwDeskLib = (function (root: any) {
       )
       .join('')}</div></section>`;
   }
-  // a live card per lane: its light, the last lap, how long ago, which sensor, how many crossings
-  // T: a tally of SensorTest ({ hits, last, lap }), sensors: the letter of each lane, now: the clock
-  function laneCardsHtml(T: any, o: any = {}) {
-    // any: the lane tester (its per-lane lists are read by index after a null check, which TypeScript cannot follow); any: { lanes, now, sensors, waiting } from hwdeskview.ts (sensors read by index)
-    const n = T ? T.hits.length : o.lanes || 4,
-      now = o.now || 0;
-    const ago = (t: number | null | undefined) => {
-      if (t === null || t === undefined) return '';
-      const s = Math.max(0, Math.round((now - t) / 1000));
-      return s < 2 ? 'just now' : s < 60 ? s + ' s ago' : Math.round(s / 60) + ' min ago';
-    };
-    return `<div class="hd-lanes" style="--n:${n <= 4 ? n : n <= 6 ? 3 : 4}">${Array.from({ length: n }, (_, i) => {
-      const hits = T ? T.hits[i] : 0,
-        lap = T ? T.lap[i] : null,
-        lit = T && T.last[i] !== null && now - T.last[i] < 900;
-      return `<div class="hd-lane" style="--c:${LANES[i]}" data-hd-lane="${i}"><div class="h"><b>Lane ${i + 1}</b><span class="hd-led${lit ? ' hit' : ''}" aria-hidden="true"></span></div><div class="t">${lap ? (lap / 1000).toFixed(3) : '—'}</div><small>${hits ? (lap ? 'last lap · ' : 'seen · ') + ago(T.last[i]) : o.waiting || 'no car yet'}</small><div class="sensor">${o.sensors && o.sensors[i] !== undefined ? 'sensor ' + LETTERS[o.sensors[i]] + ' · ' : ''}${hits} ${hits === 1 ? 'crossing' : 'crossings'}</div></div>`;
-    }).join('')}</div>`;
-  }
-
   // ---- devices set aside as "not timing hardware" ----
   // keys like "2341:0043" (USB vendor:product); names: the USB names known for them
   function forgottenHtml(keys: unknown, nameOf: (key: string) => string = () => '') {
@@ -107,15 +86,12 @@ const HwDeskLib = (function (root: any) {
   }
 
   const api = {
-    LANES,
-    LETTERS,
     DEVICES,
     ICON,
     deviceOf,
     standing,
     cardHtml,
     heroHtml,
-    laneCardsHtml,
     forgottenHtml
   };
   root.HwDesk = api;

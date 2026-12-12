@@ -1,60 +1,8 @@
-// App Settings › Timing Hardware as a Timing Desk (2.4.0, SlotForgeRestyle.md "Timing Desk"): the overview with the big card and the live lanes, the interfaces
+// App Settings › Timing Hardware as a Timing Desk (2.4.0, SlotForgeRestyle.md "Timing Desk"): the overview with the big card, the interfaces
 // as cards with Connect & use, every interface page under the same big card with its sections as tabs (SettingsRail, secTabs), Diagnostics behind a switch,
 // and the Forgotten devices. The words and the cards are made by renderer/hwdesk.js.
 // Uses the page's globals (state, api, render, setTimingHw, timingConnectedNow, the connect and close functions of every interface page).
 
-// ---- the crossings since the app started, from the interface that counts the laps (every lane: hits, last crossing, last lap) ----
-const HwLive = (() => {
-  let T: SF.SensorTally | null = null,
-    off: (() => void) | null = null,
-    key = '',
-    timer: any = 0; // any: a timer (the tests' Node can unref it)
-  const listeners = new Set<(lane: number) => void>();
-  const lanes = () => deskLanes().lanes;
-  function watch() {
-    if (typeof SensorTest === 'undefined' || typeof state === 'undefined' || !state.settings) return;
-    const chosen = Hardware.timingChosen(state.settings),
-      src = chosen === 'none' ? null : SensorTest.source(chosen, state.settings),
-      on = !!(src && src.connected()),
-      n = lanes(),
-      k = [chosen, on, n].join('|');
-    if (k === key) return;
-    key = k;
-    if (off) off();
-    off = null;
-    if (!T || T.lanes !== n) T = SensorTest.createTally(n);
-    if (src && on)
-      off = src.listen((lane: number, _at: number, measured: number | undefined) => {
-        SensorTest.hit(T!, lane, typeof performance !== 'undefined' ? performance.now() : Date.now(), measured);
-        listeners.forEach(f => {
-          try {
-            f(lane);
-          } catch (x) {
-            /* a page that is gone */
-          }
-        });
-      });
-  }
-  function start() {
-    if (timer) return;
-    watch();
-    timer = setInterval(watch, 1500);
-    if (timer && timer.unref) timer.unref(); // (a test without a window ends)
-  }
-  return {
-    start,
-    watch,
-    tally: () => T,
-    total: () => (T ? T.hits.reduce((a: number, b: number) => a + b, 0) : 0),
-    on(f: (lane: number) => void) {
-      listeners.add(f);
-      return () => listeners.delete(f);
-    },
-    reset() {
-      T = SensorTest.createTally(lanes());
-    }
-  };
-})();
 // the lanes to show: the track of the next race (Home), else the lanes set on the interface, else 4
 function deskLanes() {
   const r = (typeof state !== 'undefined' && state.raceCheckInput) || {};
@@ -145,8 +93,6 @@ function deskHero(id: string) {
 }
 function renderTimingDesk(box: HTMLElement) {
   clearInterval(deskTimer);
-  HwLive.start();
-  HwLive.watch();
   const ids = ['overview', ...HwDesk.DEVICES.map(d => d.id), 'forgotten'];
   if (!ids.includes(state.hwSub)) state.hwSub = 'overview';
   const ctx = deskStanding();
@@ -186,16 +132,7 @@ function renderTimingDesk(box: HTMLElement) {
     diag = document.getElementById('hwdiag');
   if (state.hwSub !== 'forgotten') hero.innerHTML = deskHero(state.hwSub);
   hero.onclick = (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => deskAct(ev.target.closest('[data-hd-act]'), box);
-  // the live lanes of what counts the laps: on the overview, and on its own page
-  const drawLanes = () => {
-    const lanesBox = document.getElementById('hd-lanes');
-    if (!lanesBox || !lanesBox.isConnected) return;
-    const T = HwLive.tally(),
-      on = ctx.chosen !== 'none' && (timingConnectedNow() as Record<string, boolean>)[ctx.chosen];
-    const html = on ? HwDesk.laneCardsHtml(T, { now: performance.now(), sensors: null }) : '';
-    if (lanesBox.innerHTML !== html) lanesBox.innerHTML = html;
-  };
-  // the page follows a connection that changes (a port chosen below, a cable pulled): the big card, the tabs and the lanes are drawn again
+  // the page follows a connection that changes (a port chosen below, a cable pulled): the big card and the tabs are drawn again
   const sigOf = () => JSON.stringify([Hardware.timingChosen(state.settings), timingConnectedNow()]);
   const sig = sigOf();
   deskTimer = setInterval(() => {
@@ -205,10 +142,8 @@ function renderTimingDesk(box: HTMLElement) {
       clearInterval(deskTimer);
       return renderHardwareArea(box);
     }
-    drawLanes();
   }, 500);
   if (deskTimer && deskTimer.unref) deskTimer.unref();
-  drawLanes();
   if (state.hwSub === 'overview') {
     body.innerHTML = `<div class="hd-h"><h3>Interfaces</h3><span>One counts the laps at a time. Connect &amp; use connects it and puts it in use.</span></div><div class="hd-cards">${HwDesk.DEVICES.map(
       d =>
@@ -219,7 +154,6 @@ function renderTimingDesk(box: HTMLElement) {
               : d.id !== ctx.chosen && !!ctx.remembered[d.id] && !(ctx.connected as Record<string, boolean>)[ctx.chosen]
         })
     ).join('')}</div>`;
-    drawLanes();
     body.onclick = (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
       const open = ev.target.closest('[data-hd-open]'),
         use = ev.target.closest('[data-hd-use]');
@@ -269,13 +203,6 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
     if ((await setTimingHw('none')) === false) return;
     return renderHardwareArea(box);
   }
-  if (act === 'test')
-    return SensorTest.openDialog({
-      lanes: deskLanes().lanes,
-      hw: ctx.chosen,
-      name: (HwDesk.deviceOf(ctx.chosen) || {}).name,
-      settings: state.settings
-    });
   // (audit 2026-11) while a race is open the timing hardware is not disconnected or remapped from here (it would end the race, or count laps for the wrong car)
   if ((act === 'disconnect' || act === 'use') && typeof raceKept === 'function' && raceKept()) {
     deskNote = 'Finish or leave the race before disconnecting or changing the timing hardware.';

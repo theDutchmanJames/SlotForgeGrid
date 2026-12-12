@@ -368,7 +368,6 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'hardwarepage.js',
   'racecheck.js',
   'mainbar.js',
-  'sensortest.js',
   'hwdesk.js',
   'hwdeskview.js',
   'app.js'

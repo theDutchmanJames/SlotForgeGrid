@@ -225,57 +225,6 @@ declare namespace SF {
     sums: Record<string, BackupSummary>;
     qTimer?: ReturnType<typeof setTimeout>;
   }
-  /** the sensor test's tally (sensortest.ts createTally): per lane its crossings, the last crossing, the lap and the best (ms); the stray crossings,
-   * the lane asked for in order, a lane that lit instead (swap), the pit sensors, the Track call and the track power */
-  interface SensorTally {
-    lanes: number;
-    hits: number[];
-    last: (number | null)[];
-    lap: (number | null)[];
-    best: (number | null)[];
-    stray: number;
-    strayLanes: number[];
-    order: boolean;
-    wrong: (number | null)[];
-    swap: { lane: number; lit: number; sensor: number | null } | null;
-    pit: boolean[];
-    pitLit: (number | null)[];
-    pitSel: number | null;
-    call: number | null;
-    power: { off: boolean; on: boolean };
-  }
-  /** a crossing as the sensor test hears it (sensortest.ts source): the lane from 0, when (ms), the lap time the hardware measured, the sensor that lit */
-  type SensorCrossing = (lane: number, at: number, measuredMs?: number, sensor?: number) => void;
-  /** where the sensor test's crossings come from (sensortest.ts source): one shape for every timing interface; each listen gives its off */
-  interface SensorSource {
-    connected(): boolean;
-    listen(cb: SensorCrossing): () => void;
-    status?: (cb: () => void) => unknown;
-    pits?: ((cb: (lane: number) => void) => unknown) | null;
-    calls?: (cb: (at: number) => void) => unknown;
-    power?: { get(): unknown; set(v: boolean): unknown } | null;
-    /** the pit sensors: the setting that maps them to lanes, a light when a car is on one, the map now, and setting it */
-    pitSensors?: { key: string; listen(cb: (sensor: number, on: boolean) => void): unknown; of(): number[]; apply(m: number[]): unknown };
-    /** the lane order: the setting, the map now, and setting it */
-    map?: { key: string; of(): number[]; apply?(m: number[]): unknown };
-  }
-  /** what the sensor test panel is told (sensortest.ts mount, openDialog): the lanes, the hardware and its name, the settings, a lane's colour, and what to
-   * do to connect, to open Timing Hardware and to save a lane map; the dialog it is in */
-  interface SensorTestOptions {
-    lanes?: number;
-    hw?: string;
-    name?: string;
-    note?: string;
-    settings?: Settings;
-    global?: any; // any: the page's window, read for the timing interfaces by name
-    color?: (i: number) => string;
-    layout?: unknown;
-    dialog?: HTMLDialogElement;
-    onStatusLink?: (f: () => void) => unknown;
-    connect?: () => void;
-    openHardware?: () => void;
-    saveMap?: (key: string, map: number[]) => Settings | Promise<Settings>;
-  }
   /** a field of a shared-library car as its schema rules it (paddock:shared-car; paddockshared.ts changes) */
   interface SharedCarFieldRule {
     type: string;

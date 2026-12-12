@@ -324,7 +324,7 @@ const GeneralPage = (() => {
           'One text file for a bug report; look it over before you send it',
           [get('diagmsg'), get('diagsave')].filter(Boolean)
         ),
-        R('Setup guide', 'A track, drivers, cars, the hardware, a sensor test and a 3-lap test race', get('guiderun'))
+        R('Setup guide', 'A track, drivers, cars, the device, the controllers and a 3-lap test race', get('guiderun'))
       ]);
     }
     requestAnimationFrame(() => K.folds(page));

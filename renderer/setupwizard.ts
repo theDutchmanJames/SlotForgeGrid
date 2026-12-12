@@ -1,6 +1,6 @@
 // SlotForge Digital (product plan §9): the timing device comes first, then its controllers are paired (oXigen) or the car addresses checked
 // (Carrera), then the drivers: track → timing hardware → controllers → drivers → cars → commentary → a 3-lap test race.
-// The setup guide (2.3.0): a fresh install walks through track → drivers → cars → timing hardware → sensor test → a 3-lap test race, instead of
+// The setup guide (2.3.0): a fresh install walks through track → drivers → cars → the device → the controllers → a 3-lap test race, instead of
 // "Create a race setup in the Race Setup tab". Every step can be skipped, and so can the whole guide ("Skip the guide": it does not come back by itself).
 // It shows on Home while no race setup exists and the guide was neither finished nor skipped; App Settings, General can start it again.
 // Progress is kept in the setting setupGuide ({ step, trackId, driverIds, carIds }), so going to a hardware page to connect, or closing the app, comes back
@@ -114,11 +114,10 @@ const SetupWizardLib = (function (root: any) {
       .filter((v: string) => v && !seen.has(v.toLocaleLowerCase()) && seen.add(v.toLocaleLowerCase()));
   };
 
-  // ---- drawing (uses the app: api, state, render, setTimingHw, Hardware, SensorTest, TIMING_NAMES) ----
-  let sensors: ReturnType<typeof SensorTest.mount> | null = null; // the sensor test panel while it listens
-  const stopSensors = () => {
-    if (sensors) sensors.close();
-    sensors = null;
+  // ---- drawing (uses the app: api, state, render, setTimingHw, Hardware, Pairing, TIMING_NAMES) ----
+  // (SlotForge Digital) the controllers step listens for a controller to pair; leaving the guide stops it
+  const stopListening = () => {
+    if (typeof Pairing !== 'undefined') Pairing.stop();
   };
   async function save(patch: Partial<SF.Settings>) {
     state.settings = await api.setSettings(patch);
@@ -126,14 +125,14 @@ const SetupWizardLib = (function (root: any) {
   const keep = (p: object, more: object = {}) => save({ setupGuide: { ...p, ...more, v: VERSION } });
   let showHwCards = false; // (2.4.0) the hardware step: all interfaces as cards, or the big card of the chosen one
   async function finish(how: 'done' | 'skipped') {
-    stopSensors();
+    stopListening();
     await save({ setupGuide: how });
   }
 
   // view: the Home element; o: { tracks, drivers, cars } (the lists Home has read)
   async function draw(view: any, o: SF.SetupGuideLists = {}) {
     // any: the Home element; its handlers are set in bind
-    stopSensors();
+    stopListening();
     const S = state,
       p = progressOf(S.settings),
       step = STEPS[p.step][0],
@@ -266,18 +265,9 @@ const SetupWizardLib = (function (root: any) {
         <p class="muted">You can change this at any time on Home: every car's line shows its controller.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors') {
-      const hw = Hardware.timingChosen(S.settings);
-      body = `<h2>Lanes &amp; sensors</h2><p class="muted">Drive a car over the line in lane 1, then lane 2, and so on. A lane that lights another lane's sensor is swapped in one click. Then the pit lane, the Track call button and the track power, if your hardware has them. Home has this test too (Test sensors).</p>
-        <div id="wz-sensors"></div>${nav('Next')}`;
-      view.innerHTML = `<section class="card wz-card">${head}${body}</section>`;
-      sensors = SensorTest.mount(document.getElementById('wz-sensors'), {
-        lanes: lanes || 2,
-        hw,
-        name: (TIMING_NAMES as Record<string, string>)[hw] || hw,
-        settings: S.settings
-      });
-      bind(view, o, p, lanes);
-      return;
+      // (SlotForge Digital) no device that pairs is chosen: nothing to pair or check yet
+      body = `<h2>Controllers</h2><p class="muted">No oXigen dongle or Carrera Control Unit is chosen, so there are no controllers to pair yet. Go back a step to choose one (a virtual one is fine), or go on: laps can be counted with the keys or simulated cars, and the controllers can be paired later on Home.</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'audio') {
       // (2.4.0) how much the voice says: a preset as an audio set for the test race, the voice, Hear it; or a set of your own; or none
       const A = p.audio || { preset: 'Club', voice: '', setId: '', own: '', none: false };
@@ -440,7 +430,7 @@ const SetupWizardLib = (function (root: any) {
         return;
       }
       if (what === 'connect') {
-        stopSensors();
+        stopListening();
         S.guideBack = { step: p.step, title: STEPS[p.step][1] }; // (2.4.0: the pill that brings you back)
         S.tab = 'settings';
         S.settingsSub = 'hardware';
@@ -516,17 +506,7 @@ const SetupWizardLib = (function (root: any) {
           return await go(7, { audio: A });
         }
         if (step === 'sensors') {
-          const s: { ok: boolean; text?: string } = sensors ? SensorTest.summary(sensors.tally) : { ok: true };
-          if (
-            !s.ok &&
-            !(await Dialog.confirm(s.text + '\n\nGo on anyway? You can test again on Home before a race.', {
-              ok: 'Go on',
-              cancel: 'Test again'
-            }))
-          )
-            return;
-          stopSensors();
-          if (typeof Pairing !== 'undefined') Pairing.stop();
+          stopListening();
           return await go(4);
         }
         if (step === 'finish') {
@@ -586,7 +566,7 @@ const SetupWizardLib = (function (root: any) {
     assignmentRows,
     namesOf,
     render: draw,
-    stop: stopSensors,
+    stop: stopListening,
     pill
   };
   root.SetupWizard = guide;

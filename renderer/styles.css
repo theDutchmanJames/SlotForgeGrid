@@ -2566,19 +2566,10 @@ dialog.appdlg h3{margin:0 0 8px}
 dialog.appdlg .appdlg-body p{margin:0 0 10px;white-space:pre-wrap}
 dialog.appdlg .appdlg-buttons{justify-content:flex-end;margin-top:14px;gap:8px}
 dialog.appdlg-danger{border-top:4px solid var(--accent)}
-/* the sensor test (sensortest.js): a tile per lane that lights up when its sensor sees a car */
-.st-dialog,.wz-card{--st-ok:#3ecf8e;--st-warn:#ffb84d}
-[data-theme="light"] :is(.st-dialog,.wz-card),[data-theme="ocean"] :is(.st-dialog,.wz-card),[data-tone="light"] :is(.st-dialog,.wz-card){--st-ok:#1e8a4c;--st-warn:#9a6a00}
-dialog.st-dialog{width:min(640px,94vw)}
-.st-lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
-.st-lane{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:8px;background:var(--panel);transition:background .15s}
-.st-lane .st-num{font-weight:700}
-.st-lane .st-count,.st-lane .st-lap{color:var(--muted);font-size:.9em;min-height:1.2em}
-.st-lane.st-seen{border-left-color:var(--st-ok)}
-.st-lane.st-flash{background:color-mix(in srgb,var(--st-ok) 35%,var(--panel))}
-.st-sum{font-weight:600;margin:6px 0}
-.st-sum.st-ok{color:var(--st-ok)}
-.st-sum.st-warn,.st-off{color:var(--st-warn)}
+/* the setup guide's warnings (setupwizard.js): a step that cannot be done yet */
+.wz-card{--st-ok:#3ecf8e;--st-warn:#ffb84d}
+[data-theme="light"] .wz-card,[data-theme="ocean"] .wz-card,[data-tone="light"] .wz-card{--st-ok:#1e8a4c;--st-warn:#9a6a00}
+.st-off{color:var(--st-warn)}
 /* timing hardware that was plugged in (hwdetect.js): a card under the Home header, like the update notice */
 .hm-detect{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px;border-left:6px solid var(--accent)}
 .hm-detect>div:first-child{display:flex;flex-direction:column;gap:2px;flex:1 1 320px}
@@ -2678,7 +2669,6 @@ dialog.ss-choose{width:min(620px,94vw)}
 #hmc-start>.hm-go{grid-area:go;margin:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:18px 20px;border-top:0;border-left:1px solid var(--line)}
 #hmc-start>.hm-go .hm-grow{display:none}
 #hmc-start>.hm-go #start{order:-2;justify-content:center;font:italic 700 24px/1 var(--hm-cond);text-transform:uppercase;letter-spacing:.04em;padding:15px 26px;border-radius:12px}
-#hmc-start>.hm-go #sensortest{order:-1;justify-content:center}
 #hmc-start>.hm-go .hs-status{justify-content:center;font-size:12.5px;padding:5px 12px}
 /* 5 lanes and more: the lanes get a row of their own, across the bar */
 #hmc-start:has(>.hs-lanes>.lane:nth-child(5)){grid-template-columns:minmax(0,1fr) minmax(190px,max-content);grid-template-areas:"head go" "sub sub" "lanes lanes"}
@@ -4630,49 +4620,6 @@ html #view .wz-hwopt{padding-right:30px}
 .wz-added{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .wz-added>span{display:inline-flex;align-items:center;gap:9px;height:32px;padding-right:12px;border-radius:7px;overflow:hidden;background:color-mix(in srgb,var(--bg) 50%,var(--panel));border:1px solid var(--line);font-weight:600;font-size:13.5px}
 .wz-added .wz-lane{width:30px;font-size:16px}
-/* 2.4.0 Lane Check (sensortest.js): the sensor test as a row of lane columns in their colour, a sensor light each that turns green on a crossing */
-dialog.st-dialog{width:min(760px,94vw)}
-.st-head{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 14px}
-.st-link{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-weight:600;font-size:13px;background:color-mix(in srgb,currentColor 12%,var(--panel))}
-.st-link::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
-.st-link.st-on{color:var(--st-ok)}
-html .st-lanes{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 14px}
-html .st-lane{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 10px 14px;border:1px solid var(--line);border-left:1px solid var(--line);border-radius:11px;overflow:hidden;background:color-mix(in srgb,var(--bg) 45%,var(--panel));text-align:center}
-html .st-lane .st-num{display:flex;align-items:center;justify-content:center;gap:8px;align-self:stretch;margin:0 -10px 8px;padding:7px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--c) 14%,var(--panel));font:600 12px "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-html .st-lane .st-num i{display:grid;place-items:center;width:22px;height:22px;border-radius:5px;background:var(--c);color:#111418;font:italic 700 15px 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:0}
-.st-light{width:38px;height:38px;border-radius:50%;background:#1b1f25;box-shadow:inset 0 3px 6px rgba(0,0,0,.65),0 0 0 4px color-mix(in srgb,var(--panel) 70%,#000);transition:background .15s,box-shadow .15s}
-.st-lane.st-seen .st-light{background:radial-gradient(circle at 40% 35%,#9ff2c8,#3ecf8e 55%,#1f8a58);box-shadow:0 0 16px rgba(62,207,142,.55),0 0 0 4px color-mix(in srgb,var(--panel) 70%,#000)}
-html .st-lane.st-flash{background:color-mix(in srgb,var(--st-ok) 22%,var(--panel))}
-html .st-lane.st-flash .st-light{background:#d9ffe9;box-shadow:0 0 26px rgba(62,207,142,.95),0 0 0 4px color-mix(in srgb,var(--panel) 70%,#000)}
-html .st-lane .st-count{margin-top:4px;font-size:12.5px;color:var(--muted)}
-html .st-lane .st-count b{display:block;font:600 26px/1 'SF Roboto Mono',Consolas,monospace;color:var(--ink)}
-html .st-lane .st-lap{font:500 11.5px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
-html .st-lane .st-lap:empty{display:none}
-.st-foot{display:flex;align-items:center;gap:12px;justify-content:space-between}
-html .st-foot .st-sum{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px}
-html .st-foot .st-sum::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
-html .st-foot .btn{flex:none}
-@media (prefers-reduced-motion:reduce){.st-light{transition:none}}
-html .st-lane.st-seen{border-color:color-mix(in srgb,var(--st-ok) 45%,var(--line))}
-html dialog .st-body>.row.st-foot{flex-direction:row;justify-content:space-between;margin:0;padding:0;border:0}
-html .st-lanes{grid-template-columns:repeat(auto-fit,minmax(120px,200px));justify-content:center}
-html .st-lanes{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));max-width:calc(var(--n,4) * 210px);margin-left:auto;margin-right:auto}
-/* 2.4.0 review, SlotForgeRestyle.md "Pit Lights" (sensortest.js): a light per pit sensor that lights up when a car is on it; click it, then choose its lane */
-html .lc-pits{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 45%,var(--panel))}
-html .lc-pithint{margin:0 0 10px;font-size:13px}
-html .lc-pitgrid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px}
-html .lc-pitsensor{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
-html .lc-pitsensor:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
-html .lc-pitsensor b{font-size:13px}
-html .lc-pitsensor small{font-size:12px;color:var(--muted)}
-.lc-pitlight{width:22px;height:22px;border-radius:50%;margin-bottom:4px;background:var(--sf-lightoff,#1b1f25);box-shadow:var(--sf-lightoff-in,inset 0 2px 4px rgba(0,0,0,.6));transition:background .15s,box-shadow .15s}
-html .lc-pitsensor.lc-lit{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,var(--panel))}
-html .lc-pitsensor.lc-lit .lc-pitlight{background:radial-gradient(circle at 40% 35%,#fde68a,#f59e0b 60%,#b45309);box-shadow:0 0 14px rgba(245,158,11,.6)}
-html .lc-pitsensor.lc-lit small{color:#fbbf24}
-html .lc-pitsensor.lc-sel{outline:2px solid var(--accent);outline-offset:1px}
-html .lc-pitpick{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
-html .lc-pitpick small{margin-left:auto;font-size:12px}
-@media (prefers-reduced-motion:reduce){.lc-pitlight{transition:none}}
 /* 2.4.0 Flag Dialog (dialogs.js): the app's own Yes / No and message windows. A badge in front of the title says the kind (? a question, i a message,
    ! an action that cannot be undone), the text lines up with the title, and a dangerous action is a filled red button */
 html dialog.appdlg{width:min(470px,94vw);padding:22px 24px 18px;border-top:1px solid var(--line)}
@@ -4693,8 +4640,6 @@ html dialog.appdlg .appdlg-choice b{display:block;font-weight:700}
 html dialog.appdlg .appdlg-choice small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
 html dialog.appdlg .appdlg-choice:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 html dialog.appdlg .appdlg-choice.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
-html dialog.appdlg.st-dialog>h3:first-child::before{content:none}
-html dialog.appdlg.st-dialog>h3:first-child{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
 /* the update notice on Home: a download badge, the same card as the others */
 html .hm-update{position:relative;padding-left:76px;border-left:1px solid var(--line);background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 14%,var(--panel)),var(--panel) 55%)}
 html .hm-update::before{content:'';position:absolute;left:20px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:10px;background:var(--accent-fill,var(--accent)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/22px no-repeat}
@@ -4866,14 +4811,12 @@ html .parallel-setup .pp-seg>button:hover{color:var(--ink)}
 html .parallel-setup .pp-seg>button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 13%,var(--panel));color:var(--ink)}
 html .parallel-setup .pp-seg>button{background:transparent!important;color:var(--muted)!important}
 html .parallel-setup .pp-seg>button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 13%,var(--panel))!important;color:var(--ink)!important}
-html dialog.appdlg.st-dialog{width:min(760px,94vw)}
 /* 2.4.0 light themes (Light, Ocean, a light Custom theme): the dark tracks behind groups and switches, and the unlit lights, follow the page */
 :root{--sf-track:rgba(0,0,0,.22);--sf-lightoff:#1b1f25;--sf-lightoff-ring:color-mix(in srgb,var(--panel) 70%,#000);--sf-lightoff-in:inset 0 2px 4px rgba(0,0,0,.6)}
 :root:is([data-theme="light"],[data-theme="ocean"],[data-tone="light"]){--sf-track:color-mix(in srgb,var(--ink) 7%,transparent);--sf-lightoff:#d5d9df;--sf-lightoff-ring:color-mix(in srgb,var(--ink) 8%,var(--panel));--sf-lightoff-in:inset 0 2px 4px rgba(0,0,0,.18)}
 html body.app-shell>header>#tabs .mb-grp,html body.app-shell>header>#tabs .mb-lights,html .paddock-browser .pb-toolbar .seg,html .parallel-setup .pp-seg,.lv-airphase,.mb-strip .mb-sphase{background:var(--sf-track)}
 html #view .wz-step>i{background:var(--sf-lightoff);box-shadow:var(--sf-lightoff-in),0 0 0 3px var(--sf-lightoff-ring)}
 html #view .wz-steps::before{background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.st-light{background:var(--sf-lightoff);box-shadow:var(--sf-lightoff-in),0 0 0 4px var(--sf-lightoff-ring)}
 :root:is([data-theme="light"],[data-theme="ocean"],[data-tone="light"]) .lv-air.on .lv-airphase{background:rgba(255,255,255,.6)}
 html body.app-shell>header.mb-t6{gap:10px;padding:0 10px}
 html body.app-shell>header.mb-t6>#tabs{gap:3px}
@@ -7307,56 +7250,13 @@ html .calc-content.cb-on .cb-fm .calc-worked b{display:block;margin-bottom:2px;f
 html .calc-content.cb-on .cb-fm .calc-worked span:empty::before{content:'Change Try it to see your numbers here.';color:var(--muted)}
 html .calc-content.cb-on .cb-flash{box-shadow:0 0 0 3px var(--cb)}
 @media (max-width:1100px){html .calc-content.cb-on .cb-bench{grid-template-columns:1fr}html .calc-content.cb-on .cb-rules{position:static;max-height:none}html .calc-content.cb-on>header.cb-hd{grid-template-columns:1fr}html .calc-content.cb-on .cb-find input{width:100%}}
-/* Lane Check rework (2.4.0, SlotForgeRestyle.md "Lane Check"): the lanes one at a time, a swapped lane found, the pit lane, the Track call button, track power, Connect */
-html dialog.st-dialog{width:min(880px,94vw)}
+/* (the Lane Check of the analogue app is gone; these rules still shape the race car cards' head and switches) */
 html .lc-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
-html .lc-head .lc-k{font:600 11px 'SF Roboto Mono',Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 html .lc-head h3{margin:2px 0 0;font:800 italic 28px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
-html .lc-pill{display:inline-flex;align-items:center;gap:7px;height:28px;margin-left:auto;padding:0 12px;border-radius:999px;font:600 12px 'SF Roboto Mono',Consolas,monospace;text-transform:uppercase;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
-html .lc-pill[hidden]{display:none}
-html .lc-pill i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
-html .lc-pill.lc-pon{--c:var(--st-ok)}
-html .lc-pill.lc-poff{--c:var(--st-warn)}
-html .lc-offbox{display:grid;gap:8px;justify-items:start;margin:0 0 14px;padding:14px 16px;border:1px dashed color-mix(in srgb,var(--st-warn) 55%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--st-warn) 7%,var(--panel))}
-html .lc-offbox b{font:800 italic 20px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
-html .lc-offbox p{margin:0;color:var(--muted);font-size:13px}
-html .lc-offbox .row{display:flex;gap:8px;margin:0}
-html .lc-note{margin:0 0 10px;font-size:13px}
-html .lc-onote{margin:0 0 10px}
-html .lc-steps{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;margin:0 0 12px}
-html .lc-step{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--bg) 50%,var(--panel));font-size:13px;font-weight:600}
-html .lc-step em{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font:700 11px 'SF Roboto Mono',Consolas,monospace;font-style:normal;background:color-mix(in srgb,var(--muted) 25%,transparent);color:var(--muted)}
-html .lc-step.lc-done em{background:var(--st-ok);color:#08130d}
-html .lc-step.lc-now{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-html .lc-step small{margin-left:auto;font:500 11px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
-html .st-lane .st-count small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
-html .st-lane .st-count b.lc-go{color:var(--accent-text)}
-html .st-lane .st-count b.lc-q{color:var(--st-warn)}
-html .st-lane.lc-want{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-html .st-lane.lc-wrong{border-color:color-mix(in srgb,var(--st-warn) 60%,var(--line))}
-html .st-lane.lc-wrong .st-light{background:radial-gradient(circle at 40% 35%,#ffe7a3,#f2b705 55%,#a07400);box-shadow:0 0 16px rgba(242,183,5,.55),0 0 0 4px color-mix(in srgb,var(--panel) 70%,#000)}
-html .st-lane .lc-pit{display:flex;justify-content:space-between;align-self:stretch;margin:6px -10px -14px;padding:7px 10px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--muted)}
-html .st-lane .lc-pit b{font:600 11px 'SF Roboto Mono',Consolas,monospace}
-html .st-lane .lc-pit b.lc-yes{color:var(--st-ok)}
-html .lc-swap{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--st-warn) 55%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--st-warn) 9%,var(--panel))}
-html .lc-swap>div{flex:1;min-width:0}
-html .lc-swap b{font:800 italic 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;color:var(--st-warn)}
-html .lc-swap p{margin:3px 0 0;font-size:13px}
-html .lc-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 12px}
-html .lc-box{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 50%,var(--panel))}
-html .lc-box .lc-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-size:17px}
-html .lc-box b{display:block;font-size:14px}
-html .lc-box small{color:var(--muted);font-size:12px}
-html .lc-box .lc-r{margin-left:auto;display:flex;align-items:center}
-html .lc-yes{font:600 12px 'SF Roboto Mono',Consolas,monospace;text-transform:uppercase;color:var(--st-ok)}
-html .lc-wait{font:600 12px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
 html .lc-seg{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
 html .lc-seg button{height:26px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
 html .lc-seg button.on{background:var(--st-ok);color:#08130d;font-weight:700}
 html .lc-seg button:disabled{opacity:.5;cursor:default}
-html .lc-foot{display:flex;align-items:center;gap:10px;margin:4px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
-html .lc-foot .st-sum{flex:1;min-width:0}
-html dialog .st-body>.row.lc-foot{padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:700px){html .lc-steps{grid-template-columns:1fr 1fr}html .lc-swap{flex-wrap:wrap}}
 /* Setup guide rework (2.4.0, SlotForgeRestyle.md "Start Lights"): connect inside the guide, cars from the shared library, the Commentary step, Back to the guide */
 html #view .wz-step>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

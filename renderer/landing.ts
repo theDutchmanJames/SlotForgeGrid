@@ -1088,7 +1088,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
       ${homeMsg ? `<p class="hint2 hm-msg" role="status">${esc(homeMsg)}</p>` : ''}
       ${otherIssues.length ? `<ul class="issues">${otherIssues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <div class="hm-go">${display ? waitHtml : lightsHtml}<span class="hm-grow"></span>${!tokens && track && lanes && !raceOn ? '<button type="button" class="btn" id="sensortest" title="Drive a car over every lane before the race: each lane lights up when its sensor sees a car">Test sensors</button>' : ''}<button class="btn primary big" id="start" ${issues.length || raceOn ? 'disabled' : ''}${raceOn ? ' title="A race is still running. Open the Race tab to finish or stop it first."' : ''}>${Icons.svg('racesetups', { size: 20 })}<span>${tokens ? 'Open the session' : solo ? 'Start solo' : 'Start race'}</span></button></div>`
+      <div class="hm-go">${display ? waitHtml : lightsHtml}<span class="hm-grow"></span><button class="btn primary big" id="start" ${issues.length || raceOn ? 'disabled' : ''}${raceOn ? ' title="A race is still running. Open the Race tab to finish or stop it first."' : ''}>${Icons.svg('racesetups', { size: 20 })}<span>${tokens ? 'Open the session' : solo ? 'Start solo' : 'Start race'}</span></button></div>`
       : '<h3>Start a race</h3><p class="muted">Create a race setup in the Race Setup tab to get started, or let the setup guide walk you through it.</p><div class="row"><button type="button" class="btn primary" id="guideagain">Start the setup guide</button></div>') +
     `</section>
     <div class="hm-grid" id="homegrid" style="grid-template-columns:repeat(${grid.cols},minmax(0,1fr))">${otherCells}</div>`;
@@ -1684,18 +1684,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     if (b.id === 'guideagain') {
       state.settings = await api.setSettings({ setupGuide: { step: 0 } });
       return renderHome();
-    }
-    if (b.id === 'sensortest') {
-      // (2.3.0: every lane lights up when its sensor sees a car; a lane that saw none is named)
-      const id = Hardware.timingChosen(state.settings);
-      await SensorTest.openDialog({
-        lanes,
-        hw: id,
-        name: (TIMING_NAMES as Record<string, string>)[id] || id,
-        settings: state.settings,
-        color: typeof laneHue === 'function' ? laneHue : undefined
-      });
-      return;
     }
     if (b.id === 'start') {
       if (resume?.race?.resources) {

@@ -114,10 +114,7 @@ const RaceCheckLib = (function (root: any) {
             : /none|no timing/i.test(tm.text)
               ? 'Laps are only counted by hand (the number keys) or simulated'
               : 'Laps are not counted until it is connected',
-        fix:
-          lvl === 'ok'
-            ? { go: 'sensors', label: 'Test sensors' }
-            : { go: 'hardware', label: /none|no timing/i.test(tm.text) ? 'Choose hardware' : 'Connect it' }
+        fix: lvl === 'ok' ? undefined : { go: 'hardware', label: /none|no timing/i.test(tm.text) ? 'Choose hardware' : 'Connect it' }
       });
     }
     const unused = chip('unused');

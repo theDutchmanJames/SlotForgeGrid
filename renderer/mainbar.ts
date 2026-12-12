@@ -170,11 +170,6 @@ const MainBar = (() => {
     else if (go === 'setup') {
       state.tab = 'setup';
       state.setupSub = 'racesetups';
-    } else if (go === 'sensors') {
-      state.tab = 'home';
-      render();
-      setTimeout(() => document.getElementById('sensortest')?.click(), 400);
-      return;
     } else {
       state.tab = 'settings';
       state.settingsSub =
@@ -350,7 +345,6 @@ const MainBar = (() => {
       const setup = ((state.refs && state.refs.racesetups) || []).find((x: SF.RaceSetup) => x.id === (state.settings || {}).lastSetupId);
       return [
         { id: 'start', t: 'Start the race', w: 'Home', icon: 'lights', sub: setup ? setup.name : '' },
-        { id: 'sensors', t: 'Test the sensors', w: 'Home', icon: 'check', sub: 'Lane Check' },
         { id: 'live', t: 'Open the Live Race on a second screen', w: 'Live Race', icon: 'screen' },
         { id: 'backup', t: 'Back up now', w: 'Backups', icon: 'shield', sub: lastBackup },
         { id: 'add:drivers', t: 'Add a driver', w: 'Database', icon: 'plus', words: ['new driver'] },
@@ -697,7 +691,6 @@ const MainBar = (() => {
     };
     const doIt = async (id: string) => {
       if (id === 'live') return api.liveOpen && api.liveOpen();
-      if (id === 'sensors') return homeThen('#sensortest');
       if (id === 'start') return homeThen('#start');
       if (id === 'help') {
         if (!(await leave())) return;

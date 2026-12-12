@@ -236,7 +236,6 @@
     "renderer/ruleplugin.ts",
     "renderer/safetycar.ts",
     "renderer/season.ts",
-    "renderer/sensortest.ts",
     "renderer/settingsindex.js",
     "renderer/settingspage.ts",
     "renderer/settingssheet.ts",

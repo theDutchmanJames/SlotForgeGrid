@@ -120,32 +120,6 @@ const HardwareLib = (function (root: any) {
         .slice(0, 40) || 'serial-device'
     }-capture-log.txt`;
 
-  // Which lane each sensor (A, B...) counts for: a list where item n is the lane (0-based) of sensor n. Anything missing or wrong falls back to "sensor n = lane n".
-  function laneMap(saved: unknown, count = 8) {
-    const out = Array.from({ length: count }, (_, i) => i),
-      seen = new Set();
-    if (Array.isArray(saved) && saved.length) {
-      const ok =
-        saved.slice(0, count).every(v => Number.isInteger(v) && v >= 0 && v < count) &&
-        new Set(saved.slice(0, count)).size === Math.min(saved.length, count);
-      if (ok)
-        saved.slice(0, count).forEach((v, i) => {
-          out[i] = v;
-        });
-    }
-    out.forEach(v => seen.add(v));
-    if (seen.size !== count) return Array.from({ length: count }, (_, i) => i);
-    return out;
-  }
-  // give sensor `sensor` the lane `lane`; the sensor that had that lane gets the lane this one had (so no lane is ever used twice)
-  function swapLane(map: number[], sensor: number, lane: number) {
-    const m = map.slice(),
-      other = m.indexOf(lane);
-    if (other >= 0 && other !== sensor) m[other] = m[sensor];
-    m[sensor] = lane;
-    return m;
-  }
-
   // ---- which timing hardware the app uses: one at a time ----
   // The setting timingHw is the choice. Before anything was chosen it is None (SlotForge Digital: no analogue Trackmate default).
   const TIMING = [['none', 'None (keys or simulated cars)']];
@@ -162,8 +136,6 @@ const HardwareLib = (function (root: any) {
   const api = {
     TIMING,
     timingChosen,
-    laneMap,
-    swapLane,
     cmd,
     hex,
     ascii,

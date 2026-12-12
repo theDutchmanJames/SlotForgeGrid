@@ -22,46 +22,13 @@ interface RichLap {
   durationMs: number;
   endedAtMs: number;
 }
-// Phase 2 (race night, 2.3.0): the sensor test, the virtual DS box, the DS choice of what a pause does with laps that are driven during it,
+// Phase 2 (race night, 2.3.0): the virtual DS box, the DS choice of what a pause does with laps that are driven during it,
 // timing hardware that is found when it is plugged in, and the setup guide of a fresh install.
 const { test } = require('node:test'),
   assert = require('node:assert/strict');
-const ST = require('../renderer/sensortest.js'),
-  HD = require('../renderer/hwdetect.js'),
+const HD = require('../renderer/hwdetect.js'),
   WZ = require('../renderer/setupwizard.js'),
   SCHEMA = require('../schema.js');
-
-// ---- the sensor test ----
-test('the sensor test counts crossings per lane, ignores a bouncing sensor, and names the lanes that saw no car', () => {
-  const T = ST.createTally(4);
-  assert.equal(ST.summary(T).text, 'No lane has seen a car yet. Drive a car over the line in every lane.');
-  ST.hit(T, 0, 1000);
-  ST.hit(T, 0, 1100); // (a bounce: 100 ms later)
-  ST.hit(T, 0, 6200);
-  ST.hit(T, 2, 1500);
-  assert.deepEqual(T.hits, [2, 0, 1, 0]);
-  assert.equal(T.lap[0], 5200, 'the lap time is from the first crossing, not the bounce');
-  assert.deepEqual(ST.summary(T), { ok: false, text: 'Lanes 2 and 4 have not seen a car yet.' });
-  ST.hit(T, 1, 2000);
-  assert.equal(ST.summary(T).text, 'Lane 4 has not seen a car yet.');
-  ST.hit(T, 3, 2500);
-  ST.hit(T, 5, 2600); // (a sensor of a lane that this race does not have)
-  const s = ST.summary(T);
-  assert.equal(s.ok, true);
-  assert.match(s.text, /Every lane has seen a car\..*lane 6, which this race does not have/);
-});
-
-test('a lap time the hardware measured itself (DS) is used as it is', () => {
-  const T = ST.createTally(2);
-  ST.hit(T, 1, 500, undefined);
-  ST.hit(T, 1, 520, 5432.1); // (a DS frame can arrive right after the previous one: its own measured time counts)
-  assert.equal(T.hits[1], 2);
-  assert.equal(T.lap[1], 5432.1);
-});
-
-test('no timing interface yet: the sensor test has no source, also for retired analogue hardware', () => {
-  for (const hw of ['none', 'trackmate', 'ds', undefined]) assert.equal(ST.source(hw, {}, {}), null, String(hw));
-});
 
 // ---- hardware found when it is plugged in ----
 test('a plugged-in USB device is left alone while SlotForge Digital knows no device kinds (the oXigen and Carrera links of phase 3)', () => {

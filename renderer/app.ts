@@ -746,7 +746,7 @@ async function renderGeneralSettings(box: HTMLElement, only?: string[]) {
       <div class="field" style="max-width:640px"><label>Diagnostics</label>
       <span class="muted hint">Saves one text file that helps with a bug report: the app and system versions, the timing hardware and connections, the storage, the settings (without passwords, names or pictures) and recent errors. Look it over before you send it to anyone.</span>
       <div class="row"><button type="button" class="btn" id="diagsave">Save diagnostics…</button></div><p class="muted" id="diagmsg" role="status"></p>
-      <div class="field" style="max-width:560px"><label>Setup guide</label><div class="row"><button type="button" class="btn" id="guiderun">Start the setup guide again</button></div><span class="muted hint">Walks through a track, drivers, cars, the timing hardware, a sensor test and a 3-lap test race, on Home. What you already have stays.</span></div></div>`
+      <div class="field" style="max-width:560px"><label>Setup guide</label><div class="row"><button type="button" class="btn" id="guiderun">Start the setup guide again</button></div><span class="muted hint">Walks through a track, drivers, cars, the device, the controllers and a 3-lap test race, on Home. What you already have stays.</span></div></div>`
     );
   // (2.4.0) General has a second side list with its topics and a canvas of its own (generalpage.js), not the sheet of the other pages
   if (typeof GeneralPage !== 'undefined') GeneralPage.build(box, only);
@@ -1365,7 +1365,7 @@ async function render() {
   if (state.raceCheckInput && (state.tab === 'database' || state.tab === 'setup')) state.raceCheckInput.stale = true;
   view.onclick = null;
   view.onchange = null; // each screen sets up its own handlers
-  if (typeof SetupWizard !== 'undefined') SetupWizard.stop(); // (the sensor test of the setup guide stops listening)
+  if (typeof SetupWizard !== 'undefined') SetupWizard.stop(); // (the controllers step of the setup guide stops listening)
   if (typeof SetupWizard !== 'undefined' && SetupWizard.pill) SetupWizard.pill(); // (2.4.0: Back to the guide, on the page the guide sent you to)
   LiveView.unmount();
   if (state.tab !== 'race' && typeof live !== 'undefined' && live && live.alive && !raceActive()) {
