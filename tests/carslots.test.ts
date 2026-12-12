@@ -101,3 +101,11 @@ test('a car slot is called a car, not a lane', () => {
   });
   assert.ok(sheet.includes('<th>Car 1</th><th>Car 2</th>') && sheet.includes('2 cars') && !sheet.includes('2 lanes'), 'the heat list');
 });
+
+test('the PDF race report colours every car as the app does', () => {
+  const RR = require('../renderer/racereport.js');
+  for (let slot = 0; slot < Cars.MAX_CARS; slot++) {
+    assert.equal(RR.carColor(slot), Cars.colourAt(Cars.APP, slot), `car ${slot + 1}`);
+    assert.equal(RR.laneColor(slot + 1), Cars.colourAt(Cars.APP, slot), `column ${slot + 1} of the heat list`);
+  }
+});
