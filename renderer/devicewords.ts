@@ -19,17 +19,19 @@ const DeviceWordsLib = (function (root: any) {
 
   // ---- Track Call: where a press of a call button goes ----
   /** o.mode: the setup's trackCallAction; o.named: a call names its car (trackCallName, oXigen); o.car: the index of the car whose controller
-   * called (-1: none, or a call that is not a controller's); o.flag: the race's flag; o.callAt: the time of the last first press (0: none);
-   * o.t: now; o.win: the second-press window (ms); o.racing: the race runs or is paused. → act: 'power' (switch the track power), 'yellow' (the
-   * yellow flag on or off), 'red', 'call' (a call for car o.car: the yellow flag and the call card), 'none'; callAt: the first press to keep */
+   * called (-1: none, or a call that is not a controller's); o.director: the press is the Race Director's; o.flag: the race's flag; o.callAt:
+   * the time of the last first press of the same controller (race.ts keeps one per car; 0: none); o.t: now; o.win: the second-press window
+   * (ms); o.racing: the race runs or is paused. → act: 'power' (switch the track power), 'yellow' (the yellow flag on or off), 'red', 'call' (a
+   * call for car o.car: the yellow flag and the call card), 'none'; callAt: the first press to keep for that controller */
   function callRoute(o: SF.CallRouteInput): { act: 'power' | 'yellow' | 'red' | 'call' | 'none'; callAt: number } {
     if (o.mode === 'power') return { act: 'power', callAt: o.callAt };
     if (!o.racing || o.mode === 'none') return { act: 'none', callAt: o.callAt };
-    const named = !!o.named && Number.isInteger(o.car) && o.car >= 0;
+    // (review) under red a controller's press does nothing: only the Race Director lifts red (a press of his restarts the race)
+    if (o.flag === 'red') return o.director ? { act: 'red', callAt: 0 } : { act: 'none', callAt: 0 };
+    const named = !o.director && !!o.named && Number.isInteger(o.car) && o.car >= 0;
     if (o.mode === 'yellow') return { act: named ? 'call' : 'yellow', callAt: o.callAt };
     if (o.mode === 'red') return { act: 'red', callAt: o.callAt };
-    // Yellow, then Red: a press under red, or a second press within the window, is the red flag (a named call too: the second press of any car)
-    if (o.flag === 'red') return { act: 'red', callAt: 0 };
+    // Yellow, then Red: a second press of the same controller (or of the Race Director) within the window is the red flag
     if (o.callAt && o.t - o.callAt <= o.win) return { act: 'red', callAt: 0 };
     return { act: named ? 'call' : 'yellow', callAt: o.t };
   }
