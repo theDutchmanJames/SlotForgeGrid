@@ -117,6 +117,7 @@ const WidgetViewLib = (function (root: any) {
     },
     // Media and SVG charts already size their own content with CSS/viewBox.
     media: () => {},
+    ghost: () => {}, // (the ghost and pace car widgets: blocks laid out in em, at the widget's text size; ghostview.ts)
     chart: () => {},
     flow: (n: SF.WidgetViewNode) => get('Frame').fit(n.el, { ...n.w, layoutKind: 'text' })
   };

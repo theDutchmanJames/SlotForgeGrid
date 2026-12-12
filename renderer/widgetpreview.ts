@@ -68,7 +68,11 @@ const WidgetPreviewLib = (function (root: any) {
           { id: 'prototype', name: 'Prototype', color: '#c6a5f0', points: [25, 18, 15] }
         ]
       }),
-      entries
+      entries,
+      // (SlotForge Digital, phase 7) the ghost widgets: a Beat the Ghost race with the Carrera ghost car 7 at 10.150 s a lap
+      ...(scenario === 'ghost'
+        ? { virtualRivals: [dep('virtualrival', 'VirtualRival').ghostEntry({ format: 'beat', lapMs: 10150, drive: 'cu', id: 6, safe: 8 })] }
+        : {})
     });
     eng.start(0);
     const history = scenario === 'history';
@@ -92,6 +96,15 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
+    // (SlotForge Digital, phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint), the pace car out under a yellow flag
+    if (scenario === 'ghost' && eng.ghostLap) {
+      for (let k = 0; k <= 7; k++) eng.ghostLap(k * 10490, k ? 10490 : undefined);
+      eng.cars.forEach((car: SF.Car) => {
+        car.dev = { kind: 'carrera', fuel: 11 };
+      });
+      eng.logEvent('cu-pace-car', -1, 40500, { out: true, flag: 'yellow', phase: 'running' });
+      [41200, 52400, 63600, 74800].forEach(cuMs => eng.logEvent('cu-pace', -1, cuMs, { address: 8, cuMs }));
+    }
     // (SlotForge Digital, phase 7) sector times from two Check Lanes, for the Sector times widget: three sectors a lap, a little different each lap
     const St = dep('sectortimes', 'SectorTimes');
     if (St && !playing) {
@@ -183,9 +196,20 @@ const WidgetPreviewLib = (function (root: any) {
   function state(w: any = {}, options: SF.PreviewOptions = {}) {
     // any: a widget, or a preview's copy of one with its preview context and scenario (read as they are)
     const requested = options.scenario || w.previewScenario;
-    const scenario = ['race', 'laps', 'rows', 'history', 'long', 'warning', 'pit', 'red', 'finished', 'swap-soon', 'swap-due'].includes(
-      requested
-    )
+    const scenario = [
+      'race',
+      'laps',
+      'rows',
+      'history',
+      'long',
+      'warning',
+      'pit',
+      'red',
+      'finished',
+      'swap-soon',
+      'swap-due',
+      'ghost'
+    ].includes(requested)
       ? requested
       : ['racelaps', 'lap', 'lapstogo', 'distance', 'distleft', 'info'].includes(w.type)
         ? 'laps'
@@ -197,7 +221,9 @@ const WidgetPreviewLib = (function (root: any) {
               ? ['race', 'swap-soon', 'swap-due'][(w.lane || 0) % 3]
               : ['lastlap', 'racechart'].includes(w.type)
                 ? 'history'
-                : 'race';
+                : ['ghostcar', 'ghostfield', 'ghostdelta'].includes(w.type)
+                  ? 'ghost'
+                  : 'race';
     // (2.4.0) a sample race that moves (play) comes in ready, through the options or the editor's preview context
     const played = options.play || (w.previewContext && w.previewContext.play);
     if (!played && !scenarios.has(scenario)) scenarios.set(scenario, context(scenario));

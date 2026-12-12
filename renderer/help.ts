@@ -1420,6 +1420,7 @@ const Help = (() => {
           <li><b>Carrera host throttle</b> (firmware 3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. If SlotForge goes quiet the car stops within a second. Untested on a real Control Unit: try it on a bench first.</li>
           <li>No hardware: the ghost laps on the race clock.</li>
           <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out and brings it in. It needs a pit lane.</li>
+          <li><b>Widgets</b> (Layout Editor, <b>Ghost and Pace Car</b>): <b>Ghost Car</b> (its state, target, last lap, speed; or the pace car, on oXigen the pace speed), <b>Ghost vs the Field</b> (best laps against the ghost, laps beaten) and <b>You vs the Ghost</b> (a car's last lap against it).</li>
         </ul>`
         },
         {

@@ -8305,6 +8305,74 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .car-roundel::before{content:attr(data-car)}
 .car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
+/* (SlotForge Digital, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
+   'ghost': not fitted). 1 em is the widget's text; the title sits on top, so the blocks start under it */
+.lw-val>:is(.gc,.gt,.yd){--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
+.gw-pill{--gw-ok:#3ecf8e;--gw-amber:#f0b04a;--gw-red:#ff6b70;display:inline-flex;align-items:center;gap:.45em;padding:.15em .75em;border-radius:999px;border:1px solid var(--line);font:700 .8em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.gw-pill::before{content:'';width:.6em;height:.6em;border-radius:50%;background:currentColor}
+.gw-pill.on{color:var(--gw-ok);border-color:color-mix(in srgb,var(--gw-ok) 45%,var(--line));background:color-mix(in srgb,var(--gw-ok) 13%,var(--panel))}
+.gw-pill.stand{color:var(--gw-amber);border-color:color-mix(in srgb,#f0a020 45%,var(--line));background:color-mix(in srgb,#f0a020 13%,var(--panel))}
+.gw-pill.desl{color:var(--gw-red);border-color:color-mix(in srgb,#e5484d 50%,var(--line));background:color-mix(in srgb,#e5484d 13%,var(--panel))}
+.gw-pill.in{color:var(--muted)}
+.gw-pill.out{color:#111418;border-color:#f5c211;background:#f5c211}
+.gw-k{font:600 .74em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gw-n{font:600 1.3em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:.35em;white-space:nowrap}
+.gw-d{--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;--gw-purple:#c79bff;font:600 .62em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;padding:.08em .45em;border-radius:999px;white-space:nowrap}
+.gw-d.up{background:color-mix(in srgb,var(--gw-faster) 18%,transparent);color:var(--gw-faster)}
+.gw-d.down{background:color-mix(in srgb,var(--gw-slower) 18%,transparent);color:var(--gw-slower)}
+.gw-d.best{background:color-mix(in srgb,#b57aff 20%,transparent);color:var(--gw-purple)}
+html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:#17804f;--gw-amber:#9a5b00;--gw-red:#b4232a;--gw-faster:#17804f;--gw-slower:#c0262d;--gw-purple:#7c4dff}
+/* 1 · the Ghost car card (also the pace car) */
+.gc{display:flex;flex-direction:column;gap:.7em;padding:2.2em 1em .85em;box-sizing:border-box}
+.gc-head{display:flex;align-items:center;gap:.7em;min-width:0}
+.gc-head .car-roundel{font-size:1.6em}
+.gc-name{min-width:0;flex:1}
+.gc-name b{display:block;font:italic 700 1.6em/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.gc-name small{display:block;margin-top:.25em;font-size:.85em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.gc-nums>div{padding:.5em .6em;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:.2em;min-width:0;overflow:hidden}
+.gc-nums>div:first-child{border-left:0;padding-left:0}
+.gc-foot{display:flex;align-items:center;gap:.7em;font-size:.88em;color:var(--muted);min-height:1.5em;white-space:nowrap;overflow:hidden}
+.gc-foot>span:only-child{white-space:normal;line-height:1.25}
+.gc-speed{flex:1;display:flex;align-items:center;gap:.6em;min-width:0}
+.gc-v{color:var(--ink);font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.gc-bar{position:relative;flex:1;height:.6em;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.gc-bar>span{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--ink);opacity:.75}
+.gc-bar>i{position:absolute;top:-.15em;bottom:-.15em;width:2px;background:#f0b04a}
+.gc-seg{display:flex;gap:2px;flex:1}
+.gc-seg>i{flex:1;height:.7em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.gc-seg>i.on{background:color-mix(in srgb,var(--ink) 75%,transparent)}
+.gc-hint{margin-left:auto;color:#f0b04a;font-weight:600}
+html[data-theme="light"] .gc-hint{color:#9a5b00}
+.gc.gc-none{display:grid;place-items:center;color:var(--muted);font-size:.95em;text-align:center}
+/* 2 · Ghost vs the field: a timing tower */
+.gt{display:flex;flex-direction:column;gap:.22em;padding:2.05em .75em .75em;box-sizing:border-box;overflow:hidden}
+.gt-row{display:grid;grid-template-columns:1.5em 1.9em minmax(0,1fr) 4.6em 4.9em 3.5em;align-items:center;gap:.6em;padding:.3em .6em;border-radius:.5em;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.gt-row.hd{background:none;padding-top:0;padding-bottom:0}
+.gt-row.hd>span{font:600 .7em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
+.gt-row.hd>span:nth-child(3){text-align:left;overflow:hidden;text-overflow:ellipsis}
+.gt-row.ghost{background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 35%,var(--line))}
+.gt-row .p{font:italic 700 1.1em 'SF Barlow Condensed','Bahnschrift',sans-serif;color:var(--muted);text-align:right}
+.gt-row .car-roundel{font-size:1.05em}
+.gt-row>b{text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt-tg{color:var(--muted);font-weight:400}
+.gt-row .t{font:500 .96em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right}
+.gt-row .c{text-align:right}
+.gt-row .c .gw-d{font-size:.88em}
+.gt-row .bt{font:600 .88em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right;color:var(--muted)}
+.gt-row .bt b{color:var(--ink)}
+.gt-row.beat{box-shadow:inset 3px 0 0 var(--gw-faster,#3ecf8e)}
+/* 3 · You vs the ghost: the delta, a bar per lap, the laps beaten */
+.yd{position:relative;display:grid;grid-template-rows:1fr auto;gap:.3em;padding:2em .9em .75em;box-sizing:border-box;text-align:center}
+.yd>.yd-title{position:absolute;left:.9em;right:.9em;top:.45em;font-size:1.2em;font-weight:400;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.yd-big{display:flex;align-items:center;justify-content:center;font:700 3.2em/1 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+.yd-big.up{color:var(--gw-faster,#3ecf8e)}.yd-big.down{color:var(--gw-slower,#ff6b6b)}
+.yd-foot{display:flex;justify-content:center;gap:.9em;margin-top:.45em;font-size:.88em;color:var(--muted);align-items:center}
+.yd-foot b{color:var(--ink);font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.yd-beat{display:flex;gap:2px;justify-content:center;min-height:.9em}
+.yd-beat i{width:.5em;height:.9em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.yd-beat i.y{background:var(--gw-faster,#3ecf8e)}
+.yd .gw-none{color:var(--muted)}
 /* (SlotForge Digital) the Filter Strip of the car table (carfilter.ts, lanecards.ts table mode): the state as a Gear Selector with live counts,
    the classes as Toggle Chips in their colour, the search (/), the sort and "Showing x of y · Clear". Sticky over the rows */
 .lc .cf{grid-column:1 / -1;order:-2;position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:7px;margin:0 0 5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(6px)}

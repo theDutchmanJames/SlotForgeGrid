@@ -348,6 +348,7 @@ module.exports = [
   ['sectortimes.test.js', 'node-test'],
   ['devicefields.test.js', 'node-test'],
   ['carfilter.test.js', 'node-test'],
+  ['ghostview.test.js', 'node-test'],
   ['devicecalls.test.js', 'node-test'],
   ['pluginapi2.test.js', 'node-test'],
 ];

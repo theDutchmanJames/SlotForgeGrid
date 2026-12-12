@@ -413,6 +413,8 @@
     "tests/devicefields.test.ts",
     "renderer/carfilter.ts",
     "tests/carfilter.test.ts",
+    "tests/ghostview.test.ts",
+    "tools/qa/device-ui-shots-electron.cts",
     "tests/pluginapi2.test.ts"
   ]
 }

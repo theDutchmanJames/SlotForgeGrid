@@ -454,7 +454,8 @@ const TimingLib = (function (root: any) {
       ...damageVars(S, c, t),
       ...failureVars(S, c, t),
       ...distLaneVars(S, c),
-      ...Ww.laneVars(c, E_)
+      ...Ww.laneVars(c, E_),
+      ...GV.laneVars(E_, c) // (SlotForge Digital, phase 7: the car against the ghost)
     };
   }
   function raceVars(S: SF.TimingFrame, t: number) {
@@ -498,6 +499,7 @@ const TimingLib = (function (root: any) {
       trackrecord: rec(tr),
       trackrecordby: by(tr),
       yellowtarget: S.eng.yellow && S.eng.yellow.target > 0 ? E.fmtTime(S.eng.yellow.target) : '',
+      ...GV.raceVars(S.eng, t), // (SlotForge Digital, phase 7: the ghost car and the pace car)
       ...Ww.raceVars(S.eng, t)
     };
   }
@@ -1262,6 +1264,8 @@ const TimingLib = (function (root: any) {
       }
       case 'sectortimes':
         return { html: sectorTimesHtml(S, c!, opt) };
+      case 'ghostdelta':
+        return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Digital, phase 7: You vs the ghost, ghostview.ts)
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':
@@ -1746,6 +1750,10 @@ const TimingLib = (function (root: any) {
           parts.push(`next ${S.heat.final ? 'final ' + S.heat.final : 'heat'} in ${mmss(S.heat.breakLeft! * 1000)}`);
         return { html: esc(parts.join(' · ')) };
       }
+      case 'ghostcar':
+        return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Digital, phase 7: the ghost car, or the pace car; ghostview.ts)
+      case 'ghostfield':
+        return { html: GV.towerHtml(S.eng, opt) }; // (SlotForge Digital, phase 7: Ghost vs the field)
       case 'rcbanner': {
         // (2026-12) the Race Control banner: the race state as a coloured block and a message, as on a Grand Prix broadcast
         const st = flagStateOf(S),

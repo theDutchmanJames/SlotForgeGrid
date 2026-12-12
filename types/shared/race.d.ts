@@ -21,6 +21,13 @@ declare namespace SF {
     low?: boolean;
     fuel?: number | null;
   }
+  /** (SlotForge Digital, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
+   * and '0', oldest first (at most 20) */
+  interface CarGhostBeat {
+    laps: number;
+    driven: number;
+    recent: string;
+  }
   /** a car in the race (engine.ts carState, on top of its entry), with what the race systems add while it runs. (A car restored from an
    * older snapshot, engine.ts R.restore, is its entry plus what the snapshot kept: the code reads the lists with a `|| []` fallback, keep it.) */
   interface Car extends RaceEntry {
@@ -29,6 +36,8 @@ declare namespace SF {
     splits?: CarSplits;
     /** (SlotForge Digital) what the timing device reports about the car (CarDevice) */
     dev?: CarDevice;
+    /** (SlotForge Digital, phase 7) the laps the car beat the ghost on */
+    ghostBeat?: CarGhostBeat;
     /** per lap: it was slower than the deslot time */
     bad: boolean[];
     points: number;
