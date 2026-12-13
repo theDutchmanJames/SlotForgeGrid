@@ -432,7 +432,7 @@ test('Race Control: the pills of the weather and the chips of each car (the grip
     WG.chips(r, 0, 200).map((c: Rec) => c.text),
     ['S 78 % · brake 55']
   );
-  r.cars[1].refuelHold = true;
+  r.cars[1].holds = { refuel: { at: 0 } };
   r.cars[1].failWarn = { k: 0, lap: 1 };
   r.cars[1].twBrake = 60;
   const ch = WG.chips(r, 1, 200);

@@ -2538,9 +2538,19 @@ const RaceEngineLib = (function (root: any) {
       if (!blocked) c.repairedAt = c.blockAt; // (a failure is cleared, or it ends the car, in the same stop as the damage)
     }
     // the damage points of a deslot: the Damage System's, × the wet factor while Wet (race systems rework WT2: halves add up to whole points)
+    // (race systems) the one place a deslot's cost is worked out. The damage points: the Damage System's for its time off the slot (DP2,
+    // damage.ts deslotCost) × the wet factor while Wet (WT2, 0.5) × the rookie factor of a protected Kid or Rookie (BC3, 0.5): a wet rookie
+    // deslot costs a quarter, and the halves and quarters add up to whole points on the car (weathergrip.ts carry). The free deslot limit of
+    // the penalties (DP6, penaltyrules.ts): the base × the wet factor (1.5) + the rookie's more free (2). Each factor is applied here once
+    R.deslotRules = (i: number) => {
+      const c = R.cars[i],
+        wet = R.wetFactors!(),
+        rk = c && Rk() ? Rk()!.factors(c, cfg.rookie) : { deslotPoints: 1, freeDeslots: 0 };
+      return { points: wet.points * rk.deslotPoints, freeX: wet.free, freePlus: rk.freeDeslots };
+    };
     function deslotPoints(c: SF.Car, entry: SF.LedgerEntry) {
       const n = Dm.deslotCost(DM, entry),
-        f = R.wetFactors!().points;
+        f = R.deslotRules!(R.cars.indexOf(c)).points;
       return !(n > 0) || f === 1 ? n : WG().carry(c, n * f);
     }
     // after every lap: the automatic damage points of a deslot, and the penalty points of a car that is late for the pits
@@ -2589,7 +2599,7 @@ const RaceEngineLib = (function (root: any) {
           k.contact.off = { ...(k.contact.off || {}), [i]: x.ms as number };
       // (race systems DP2) graded by the time off the slot: the cost is known now that the car is back
       if (DM && Dm.graded(DM) && systemOn('damage') && !c.done && !c.dmgOut && !c.failOut && c.blockAt === null) {
-        const n = Dm.deslotCost(DM, x);
+        const n = deslotPoints(c, x);
         if (n > 0) R.addDamage(i, n, end, 'deslot');
       }
       return true;

@@ -58,7 +58,7 @@ test('one hold for every kind of pit work: hold, free, expire, and the start of 
   assert.equal(PH.holdText('swap'), 'Driver swap');
   // car control: a hold is 0 %, also with car control off
   assert.equal(CC.limitOf({ holds: { swap: { at: 0 } } }, CC.options({})).pct, 0);
-  assert.equal(CC.chipText(CC.limitOf({ holds: { swap: { at: 0 } } }, CC.options({})).why[0]), 'Service Stop');
+  assert.equal(CC.chipText(CC.limitOf({ holds: { swap: { at: 0 } } }, CC.options({})).why[0]), 'Held · Driver swap', 'the hold says why');
   // the start of a stop
   assert.equal(PH.stopStart({ blockAt: 1000, standing: null, device: true, block: 2000, t: 9000 }), null, 'a device: not until it stands');
   assert.equal(PH.stopStart({ blockAt: 1000, standing: 1700, device: true, block: 2000, t: 1800 }), 1700, 'at the standstill');

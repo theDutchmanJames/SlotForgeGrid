@@ -263,7 +263,9 @@ const ResourcesLib = (function (root: any) {
     R.hook('deslot', (i: number, t: number) => {
       const c: SF.Car = R.cars[i];
       if (!profile.deslotOn || !profile.repairsOn || !c || !owner(p, c)) return;
-      const free = profile.deslotFree + (RK() ? RK()!.factors(c, cfg.rookie).freeDeslots : 0),
+      // (race systems) the free deslots as every race system counts them (engine.ts deslotRules): × the wet factor, + a rookie's more
+      const f = typeof R.deslotRules === 'function' ? R.deslotRules(i) : null,
+        free = f ? profile.deslotFree * f.freeX + f.freePlus : profile.deslotFree + (RK() ? RK()!.factors(c, cfg.rookie).freeDeslots : 0),
         n = IL().deslotsSince(c).length;
       if (n <= free) return;
       const ok = spend(s, c, heat, { repair: 1 }, 'Deslot over the limit', t);

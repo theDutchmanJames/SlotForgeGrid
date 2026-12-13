@@ -86,6 +86,8 @@ declare namespace SF {
     wxDry?: number | null;
     /** (WT2) the wet factors every race system reads: damage points and the free deslot limit */
     wetFactors?(): { on: boolean; points: number; free: number };
+    /** (race systems) the factors of a deslot of car i: its damage points (wet × rookie), the free limit (× wet, + rookie) */
+    deslotRules?(i: number): { points: number; freeX: number; freePlus: number };
     /** (FF3) the refuelling of car i ends now (the round button, or the Race Director) */
     refuelEnd?(i: number, t: number, by?: string): boolean;
     /** (FF3) is the refuelling held in this race now (oXigen, the fuel system on, no Service Stop) */

@@ -268,8 +268,7 @@ const DamageLib = (function (root: any) {
       else if (c.holds && typeof PenaltyRules !== 'undefined' && PenaltyRules.holdView(c, t)) {
         const h = PenaltyRules.holdView(c, t)!; // (race systems DP5: the device holds the car for the work of its stop)
         note = `Held in the pit lane: ${h.label}${h.left === null ? '' : `, ${secClock(h.left)} more`}`;
-      }
-      else if (d.standLeft !== null) note = `Repairing: stand still for ${secClock(d.standLeft)} more`;
+      } else if (d.standLeft !== null) note = `Repairing: stand still for ${secClock(d.standLeft)} more`;
       else if (d.level >= 0) {
         const lv = cfg.levels[d.level];
         note =

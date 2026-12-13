@@ -11,8 +11,9 @@
 //              of a few seconds. oXigen limits the car's pit-lane speed while it has one to serve; Carrera drives it through (carrerarace.ts)
 //   DP10       a jump start by car: oXigen a trigger over N % while the lights are red (oxigenlink.ts); Carrera the CU's lamp, picked on the
 //              jump-start card (cuJumpRule). The rule is applied when the race starts
-//   DP11       a place gained at the line under yellow costs points (or must be given back by the next crossing), unless the car passed was
-//              in the pit lane or off the slot; it replaces the Safety Car's lap-time target where a device times the laps
+//   DP11       a place gained at the line under a plain yellow costs points (or must be given back by the next crossing), unless the car
+//              passed was in the pit lane or off the slot; it replaces the plain yellow's lap-time target where a device times the laps. Under
+//              the Safety Car its own package judges the places instead (safetycar.ts FS1), so a pass is penalised once
 // The contact cards (DP3) live in the engine's call list (engine.ts R.contactCall); their points are the Damage System's (damage.ts).
 // The engine calls these with itself (R) at its moments (a deslot, a crossing, its tick, the start), so the rules stay here, small edits there.
 // Pure over the engine's state; tested in Node with the virtual devices (tests/penaltyrules.test.ts).
@@ -143,6 +144,12 @@ const PenaltyRulesLib = (function (root: any) {
   }
 
   // ---- the deslot limit and the repeat offender (DP6, DP7) ----
+  /** the free deslots of car i now: the setup's base × the wet factor (WT2) + a protected rookie's more (BC3), from the engine's one place
+   * for a deslot's cost (engine.ts deslotRules). A share (4.5) is fine: the count is whole, so the 5th deslot is the first that costs */
+  function freeOf(R: Eng, i: number, base: number) {
+    const f = typeof R.deslotRules === 'function' ? R.deslotRules(i) : null;
+    return f ? base * f.freeX + f.freePlus : base;
+  }
   /** car i had a deslot at t (a device deslot as it left the slot, or an estimated one): the limit's points and the repeat offender */
   function deslot(R: Eng, i: number, t: number) {
     const P = of(R),
@@ -150,10 +157,11 @@ const PenaltyRulesLib = (function (root: any) {
     if (!P || !P.deslots || !c || c.done || R.status !== 'running' || !penOn(R)) return;
     const all = IL().deslotsSince(c),
       n = all.length,
-      D = P.deslots;
-    if (n > D.free && D.points > 0) {
+      D = P.deslots,
+      free = freeOf(R, i, D.free);
+    if (n > free && D.points > 0) {
       const added = R.addPoints(i, D.points, t, 'deslots');
-      R.logEvent('deslotlimit', i, t, { n, free: D.free, points: added ? D.points : 0 });
+      R.logEvent('deslotlimit', i, t, { n, free, points: added ? D.points : 0 });
     }
     const rp = D.repeat;
     if (rp.count > 0) {
@@ -211,7 +219,9 @@ const PenaltyRulesLib = (function (root: any) {
       st.back = keep;
     }
     const yellow = R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt;
-    if (!yellow || prev === undefined) return;
+    // (one rule for a place gained under yellow) while the Safety Car is out its own package judges the places at the line (safetycar.ts FS1:
+    // points, give it back, or nothing); this rule judges a plain yellow. A pass is never judged twice
+    if (!yellow || prev === undefined || (typeof R.scOut === 'function' && R.scOut())) return;
     R.cars.forEach((o: SF.Car, j: number) => {
       if (j === i || !o || o.done || o.retired || o.laps.length !== n - 1) return;
       const s2 = o.dpen && o.dpen.seq;
@@ -226,7 +236,8 @@ const PenaltyRulesLib = (function (root: any) {
       }
     });
   }
-  /** the Safety Car's lap-time target is left out: a device times the laps and the yellow overtakes are judged instead (DP11) */
+  /** a plain yellow's lap-time target is left out: a device times the laps and the yellow overtakes are judged instead (DP11; the Safety
+   * Car's own target follows its package, safetycar.ts targetApplies) */
   const yellowByPlaces = (R: Eng) => {
     const P = of(R);
     return !!P && P.yellow.rule !== 'none';
@@ -396,7 +407,11 @@ const PenaltyRulesLib = (function (root: any) {
         name: String(c.driverName || ''),
         at: best ? best.at : null,
         off: ms,
-        points: entry && R.damage ? Dm().deslotCost(R.damage, entry) : 0,
+        // (the deslot's damage points as the engine counts them: × the wet and the rookie factors, engine.ts deslotRules)
+        points:
+          entry && R.damage
+            ? Math.round(Dm().deslotCost(R.damage, entry) * (typeof R.deslotRules === 'function' ? R.deslotRules(i).points : 1) * 100) / 100
+            : 0,
         word: entry && R.damage ? Dm().deslotWord(R.damage, ms) : ''
       };
     };
@@ -448,7 +463,9 @@ const PenaltyRulesLib = (function (root: any) {
       if (n > 0)
         out.push({
           system: 'Flags',
-          incident: 'A place gained at the line under yellow',
+          incident: s.safetyCar
+            ? 'A place gained at the line under a yellow (the Safety Car has its own line)'
+            : 'A place gained at the line under yellow',
           cost: back ? `${pl(n)} unless given back by the next crossing` : `${pl(n)} a place`
         });
     }

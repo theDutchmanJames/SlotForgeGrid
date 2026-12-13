@@ -104,12 +104,12 @@ test('FF3 on the virtual oXigen dongle: the stop starts at standstill, the car i
   x.sim.throttle(1, 0);
   x.run(600);
   assert.ok(a.pit, 'standing still: the stop starts');
-  assert.equal(a.refuelHold, true);
+  assert.ok(a.holds && a.holds.refuel, 'held for the refuelling (the shared hold API)');
   assert.equal(x.last(1, 'maxSpeed'), 0, 'held at 0 % (also with car control off)');
   assert.ok(x.R.events.some((e: Rec) => e.type === 'refuelhold' && e.car === 0));
   const need = (120 - a.pit.fuel0) / 10;
   x.run(need * 1000 + 600);
-  assert.equal(a.refuelHold, false, 'full: released');
+  assert.equal(a.holds, undefined, 'full: released');
   assert.equal(x.last(1, 'maxSpeed'), 255);
   near(x.R.fuelOf(0, x.t), 120, 1e-6, 'a full tank');
   assert.ok(x.R.events.some((e: Rec) => e.type === 'refuelfull' && e.car === 0 && !e.ended));
@@ -122,11 +122,11 @@ test('FF3 on the virtual oXigen dongle: the stop starts at standstill, the car i
   x.run(1000);
   x.sim.throttle(1, 0);
   x.run(1000);
-  assert.equal(a.refuelHold, true);
+  assert.ok(a.holds && a.holds.refuel);
   const at = a.fuel;
   x.sim.press(1, 'round', 200);
   x.run(500);
-  assert.equal(a.refuelHold, false, 'the round button: released at once');
+  assert.equal(a.holds, undefined, 'the round button: released at once');
   assert.ok(x.R.events.some((e: Rec) => e.type === 'refuelend' && e.by === 'button'));
   assert.ok(x.logs.some((l: Rec) => l.kind === 'oxigen-refuelend'));
   x.sim.car(1).power = undefined;
@@ -143,10 +143,13 @@ test('FF3: with a Service Stop the Service Stop holds; without the fuel system n
   r.block(0, 5000);
   r.tick(8000);
   assert.ok(r.cars[0].pit, 'the 2 s block, as before');
-  assert.notEqual(r.cars[0].refuelHold, true);
+  assert.equal(r.cars[0].holds, undefined);
   assert.equal(r.refuelEnd(0, 9000), false);
-  assert.deepEqual(CC.limitOf({ refuelHold: true }, CC.options({})), { pct: 0, why: [{ src: 'refuel', pct: 0 }] });
-  assert.equal(CC.chipText({ src: 'refuel', pct: 0 }), 'Refuelling');
+  assert.deepEqual(CC.limitOf({ holds: { refuel: { at: 0 } } }, CC.options({})), {
+    pct: 0,
+    why: [{ src: 'pithold', pct: 0, name: 'Refuelling' }]
+  });
+  assert.equal(CC.chipText({ src: 'pithold', pct: 0, name: 'Refuelling' }), 'Held · Refuelling');
 });
 
 // ---- FF4 fuel weight by default ----

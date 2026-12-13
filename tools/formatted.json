@@ -447,6 +447,7 @@
     "tests/racesystemsweather.test.ts",
     "tests/racesystemsfuel.test.ts",
     "tests/support/racesystems-rigs.ts",
+    "tests/racesystems-combined.test.ts",
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
     "renderer/ghostlevel.ts",

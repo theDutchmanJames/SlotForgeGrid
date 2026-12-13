@@ -140,7 +140,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           contact: e.calls.filter(c => c.open && c.contact).length, flag: e.flag,
           card: (document.querySelector('.rc-contact') || {}).textContent || '',
           chips: [...document.querySelectorAll('#rctower .rc-chip')].map(x => x.textContent),
-          held: !!e.cars[2].workHold, speed3: qaSim.speedOf(3), dmg: e.cars.map(c => c.dmg) };`);
+          held: !!(e.cars[2].holds && e.cars[2].holds.repair), speed3: qaSim.speedOf(3), dmg: e.cars.map(c => c.dmg) };`);
       console.log('  race control:', JSON.stringify(rc));
       assert.equal(rc.contact, 1, 'DP3: a contact card');
       assert.equal(rc.flag, '', 'DP3: no flag for a contact');
@@ -186,7 +186,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(after.how, 'contact-a');
       // the hold ends after the repair's 10 s
       await wait(9000);
-      const rel = await run(`const e = live.engine(); return { held: !!e.cars[2].workHold, dmg: e.cars[2].dmg };`);
+      const rel = await run(`const e = live.engine(); return { held: !!(e.cars[2].holds && e.cars[2].holds.repair), dmg: e.cars[2].dmg };`);
       assert.deepEqual(rel, { held: false, dmg: 0 }, 'released after the repair, repaired');
       const errors = await run(`return qaErrors;`);
       assert.deepEqual(errors, [], 'no window error');

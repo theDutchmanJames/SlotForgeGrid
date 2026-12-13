@@ -1881,7 +1881,7 @@ module.exports = {
           ['back', 'Give it back']
         ],
         showIf: ON_DEVICE(['oxigen', 'carrera'], RACING),
-        hint: "Not when the car ahead was in the pit lane or off the slot. Give it back: the points only when the place is not given back by the next crossing. It replaces the Safety Car's lap-time target. Needs a penalty system."
+        hint: "Not when the car ahead was in the pit lane or off the slot. Give it back: the points only when the place is not given back by the next crossing. Under the Safety Car its own No overtaking rule counts the place instead. Needs a penalty system."
       },
       {
         key: 'yellowPassPoints',

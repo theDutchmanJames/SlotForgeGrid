@@ -1521,14 +1521,79 @@ Notes: ______________________________________________
 **Do**
 
 1. oXigen: knock car 1 into car 2 so both leave the slot.
-2. Under yellow, let car 2 pass car 1 at the line; then again while car 1 is in the pit lane.
+2. Under a plain yellow (a race without a Safety Car system, or after "Only a yellow"), let car 2 pass car 1 at the line; then again while car 1 is in the pit lane.
 
 **Watch**
 
 - A contact card on Race Control (no flag), "Car 1 caused it" gives car 1 its 2 damage points.
-- The first pass costs car 2 two penalty points; the second nothing.
+- The first pass costs car 2 two penalty points; the second nothing. Under the Safety Car only the Safety Car's own rule counts the place (R3).
 
 **Write down:** card? · the two times off on it · points for the pass?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+## The race systems together
+
+All the race systems on at once (Damage, Penalties, Weather, Tyre Wear, Fuel, Car Failures, a Safety Car system, Balance of Power, a class,
+rookie protection, an endurance race with two drivers on one car, Push and Save), Car control on. Each test checks that what the systems ask of
+the car comes to one thing on the device.
+
+### [ ] R1 · One stop for all the work (oXigen, Carrera host throttle)
+
+*Must · 20 min · for the shared pit hold*
+
+**Do**
+
+1. oXigen: wait until car 1's driver swap is due, give it Light damage, and pit it with fuel used; stop in the pit lane and keep the trigger pressed after a few seconds.
+2. Carrera (firmware 3.38/3.39, host-throttle holds on): the same with car 1 (Carrera refuels by itself).
+
+**Watch**
+
+- The car cannot move from the moment it stood (oXigen) or entered (Carrera) until the last of the repair, the refuel, the tyres and the swap is done, then drives off at once.
+- Race Control shows one hold chip for the car (and on oXigen the refuelling with its Release button), never a moment of speed in between.
+
+**Write down:** held without a gap? · released with the last work? · the round button ends only the refuelling?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] R2 · A rookie's deslots in the rain (oXigen)
+
+*Should · 15 min · for the deslot points*
+
+**Do**
+
+1. Put the weather to Wet. A Rookie driver (rookie protection on) takes the car off for about 4 s, twice; then short offs until the seventh deslot.
+
+**Watch**
+
+- Race Control: the first crash adds no damage, the second one point (a quarter each: 2 points × 0.5 for the rain × 0.5 for the rookie).
+- The first six deslots are free, the seventh costs the penalty points (3 free × 1.5 + 2).
+
+**Write down:** damage after 1 and 2? · the deslot that first cost points?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] R3 · A place gained under the Safety Car, then under a plain yellow (oXigen)
+
+*Should · 15 min · for the yellow overtakes*
+
+**Do**
+
+1. Raise the Safety Car; let car 2 pass car 1 at the line.
+2. Press "Only a yellow"; let car 2 pass car 1 again.
+
+**Watch**
+
+- The first pass: the Safety Car's line in the log, its points once (no yellow-pass line). The second: the yellow-pass line, its points once.
+- Under the Safety Car the dongle holds every car at its pace, and a car's own lower speed (damage, rain, rookie) stays lower.
+
+**Write down:** points for each pass? · pace and the lower speed?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1609,5 +1674,8 @@ Notes: ______________________________________________
 | D4 A drive-through through the pit lane | | |
 | D5 A jump start by car (oXigen) | | |
 | D6 Two cars off together, and an overtake under yellow | | |
+| R1 One stop for all the work | | |
+| R2 A rookie's deslots in the rain | | |
+| R3 A place gained under the Safety Car, then under a plain yellow | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

@@ -151,14 +151,14 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(800);
       await run(`oxu.port.sim.throttle(5, 0);`);
       await wait(1200);
-      const held = await run(`return live.engine().cars[4].refuelHold;`);
+      const held = await run(`return !!(live.engine().cars[4].holds && live.engine().cars[4].holds.refuel);`);
       assert.equal(held, true, 'car 5 is held for its refuelling');
       await run(
         `const e = live.engine(); e.giveFailure(1, 1, performance.now()); e.cars[2].failWarn = { k: 3, lap: e.cars[2].laps.length };`
       );
       await wait(1500);
       const t2 = await run(`return document.getElementById('rctower').textContent;`);
-      assert.match(t2, /Refuelling|Held for the stop/);
+      assert.match(t2, /Refuelling/);
       assert.match(t2, /Release/);
       assert.match(t2, /Slow Puncture \d+ %/);
       assert.match(t2, /Sounds rough|Engine Failure 70 %/);
@@ -166,7 +166,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await shot('rs-fuel-race-control');
       await run(`document.querySelector('[data-rc-chip="refuelend"]').click();`);
       await wait(800);
-      assert.equal(await run(`return live.engine().cars[4].refuelHold;`), false, 'Release ends the refuelling');
+      assert.equal(await run(`return !!(live.engine().cars[4].holds && live.engine().cars[4].holds.refuel);`), false, 'Release ends the refuelling');
       await run(`oxu.port.sim.car(5).power = undefined; oxu.port.sim.pit(5, false);`);
       // the widgets on the race screen
       await run(`const b = document.querySelector('[data-rc="fullscreen"]'); if (b) b.click();`);

@@ -75,10 +75,11 @@ test('DP4: each damage level has its top speed and brake; Carrera J0 steps; car 
   const oldCar = { laps: [], dmgLvl: 0, dmgCap: Dm.capOf(old, 0) };
   assert.equal(CC.limitOf(oldCar, o).pct, 85, 'the old step: 100 − 15 × 1');
   assert.equal(CC.limitOf(car, CC.options({ carControl: 'off' })).pct, 100, 'car control off: no damage slow-down');
-  const held = { laps: [], workHold: { at: 0, from: 0, until: 9, why: 'repair', label: 'Repair Light' } };
+  const held = { laps: [], holds: { repair: { at: 0, until: 9 }, tyres: { at: 0, until: 5 } } };
   const hl = CC.limitOf(held, CC.options({ carControl: 'off' }));
   assert.equal(hl.pct, 0, 'the pit-work hold acts with car control off too');
-  assert.equal(CC.chipText(hl.why[0]), 'Held · Repair Light');
+  assert.equal(hl.why.filter((w: Rec) => w.pct === 0).length, 1, 'one hold however many kinds of work (the shared hold API)');
+  assert.equal(CC.chipText(hl.why[0]), 'Held · Repair, Tyre change');
   assert.equal(CC.settingsOf({ laps: [], dtPit: 35 }, o).values.pitSpeed, CC.speedValue(35), 'DP8: the pit-lane speed of a drive-through');
 });
 
@@ -285,20 +286,19 @@ test('oXigen: a repair holds the car in the pit lane for exactly its time from t
   x.run(500);
   x.sim.pit(1);
   x.run(1500); // (it drives through the pit lane for a moment)
-  assert.equal(a.workHold, undefined, 'driving in the pit lane: not held yet');
+  assert.equal(a.holds, undefined, 'driving in the pit lane: not held yet');
   x.sim.throttle(1, 0); // (the driver stops)
   const standAt = x.t;
   x.run(600);
-  assert.ok(a.workHold, 'standing: held');
-  assert.equal(a.workHold.why, 'repair');
+  assert.ok(a.holds && a.holds.repair, 'standing: held for the repair');
   assert.equal(x.lastCmd(1, 'maxSpeed'), 0, 'held at 0 % (command 2)');
-  assert.ok(a.ccLimit.why.some((w: Rec) => w.src === 'pitwork'));
+  assert.ok(a.ccLimit.why.some((w: Rec) => w.src === 'pithold'));
   x.sim.car(1).power = undefined; // (the driver pulls the trigger: the car cannot move)
   x.run(8000);
-  assert.ok(a.workHold, 'still held after 8 s');
+  assert.ok(a.holds, 'still held after 8 s');
   // (the hold never ends before the engine's repair: a car that stood at once is held until the stop's own time is up too)
   x.run(2000);
-  assert.equal(a.workHold, null, 'released after the 10 s');
+  assert.equal(a.holds, undefined, 'released after the 10 s');
   const held = ev(x.R, 'workheld', 0)[0];
   assert.ok(held && Math.abs(held.t - (standAt + 10000)) <= 400, `released 10 s after it stood: ${held && held.t - standAt}`);
   assert.equal(a.dmg, 0, 'repaired');
@@ -318,10 +318,10 @@ test('oXigen: a car that stands at once is held until the repair is done, then l
   x.sim.pit(1);
   x.sim.throttle(1, 0); // (it stops the moment it enters)
   x.run(600);
-  assert.ok(a.workHold);
+  assert.ok(a.holds);
   x.sim.car(1).power = undefined;
   // the driver leaves the moment the hold ends
-  for (let k = 0; k < 200 && a.workHold; k++) x.run(100);
+  for (let k = 0; k < 200 && a.holds; k++) x.run(100);
   x.sim.pit(1, false);
   x.run(1000);
   assert.equal(ev(x.R, 'repairearly').length, 0);
@@ -462,11 +462,11 @@ test('oXigen: a drive-through not served within 3 laps becomes a 5 s stop-go, he
   x.run(1000);
   x.sim.throttle(1, 0);
   x.run(600);
-  assert.equal(a.workHold && a.workHold.why, 'stopgo', 'held for the stop-go');
+  assert.ok(a.holds && a.holds.stopgo, 'held for the stop-go');
   assert.equal(x.lastCmd(1, 'maxSpeed'), 0);
   x.sim.car(1).power = undefined;
   x.run(5000);
-  assert.equal(a.workHold, null);
+  assert.equal(a.holds, undefined);
   assert.equal(a.pending.length, 0);
   assert.equal(ev(x.R, 'leftearly').length, 0);
   x.b.off();
@@ -498,12 +498,12 @@ test('crash recovery: the contact card, the hold and the penalty state come back
   x.run(800);
   x.sim.throttle(1, 0);
   x.run(1000);
-  assert.ok(x.R.cars[0].workHold);
+  assert.ok(x.R.cars[0].holds);
   const snap = JSON.parse(JSON.stringify(x.R.snapshot(x.t)));
   x.b.off();
   const R2 = RE.createRace(x.cfg);
   assert.equal(R2.restore(snap), true);
-  assert.deepEqual(R2.cars[0].workHold, x.R.cars[0].workHold);
+  assert.deepEqual(R2.cars[0].holds, x.R.cars[0].holds);
   assert.deepEqual(R2.cars[0].dmgCap, x.R.cars[0].dmgCap);
   const card = R2.calls.find((c: Rec) => c.contact && c.open);
   assert.ok(card, 'the open contact card');
@@ -523,7 +523,7 @@ function yRig(rule = 'points') {
     device: 'oxigen',
     penalty: RE.penaltyConfig(PEN),
     pr: PR.options({ penalty: PEN, setup: { yellowPass: rule }, device: 'oxigen' }),
-    safetycar: { on: true, target: 9, points: 3 },
+    yellow: { target: 9, points: 3 }, // (a plain yellow's lap target, no Safety Car system: the places are judged instead)
     entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'D' + i }))
   });
   R.start(0);
@@ -543,7 +543,7 @@ test('yellow: a place gained at the line costs 2 points, unless the car passed w
   R.cross(0, 16500);
   assert.equal(R.cars[1].points, 2, 'car 2 passed car 1 under yellow');
   assert.equal(ev(R, 'yellowpass', 1)[0].passed, 0);
-  assert.equal(ev(R, 'yellowfast').length, 0, "the Safety Car's lap target is left out: the places are judged instead");
+  assert.equal(ev(R, 'yellowfast').length, 0, "the yellow's lap target is left out: the places are judged instead");
   // car 3 passes car 1, which was off the slot in that lap
   R.cross(2, 21000);
   R.cross(1, 21300);
@@ -575,6 +575,37 @@ test('yellow, "give it back": no points when the place is given back by the next
   R.cross(1, 31000); // (and keeps it)
   assert.equal(R.cars[1].points, 2, 'kept: the points');
   assert.equal(ev(R, 'yellowpass', 1).filter((e: Rec) => e.kept).length, 1);
+});
+
+test('under the Safety Car a place gained is judged once: by its own package (FS1), not by the yellow rule (DP11)', () => {
+  const R = RE.createRace({
+    type: 'timed',
+    duration: 3600,
+    laps: 0,
+    minLap: 800,
+    deviceLaps: true,
+    device: 'oxigen',
+    penalty: RE.penaltyConfig(PEN),
+    pr: PR.options({ penalty: PEN, setup: { yellowPass: 'points' }, device: 'oxigen' }),
+    safetycar: { on: true, target: 9, points: 3 },
+    entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'D' + i }))
+  });
+  R.start(0);
+  R.cars.forEach((c: Rec) => (c.started = true));
+  R.cross(0, 5000);
+  R.cross(1, 5300);
+  R.cross(2, 5600);
+  R.setFlag('yellow', 6000); // (the Race Director's yellow: the Safety Car)
+  assert.equal(R.scOut(), true);
+  R.cross(0, 11000);
+  R.cross(1, 11300);
+  R.cross(2, 11600);
+  R.cross(1, 16000); // (car 2 passes car 1 at the line)
+  R.cross(0, 16500);
+  assert.equal(R.cars[1].points, 2, 'the package: 2 points, once');
+  assert.equal(ev(R, 'scpass', 1).length, 1);
+  assert.equal(ev(R, 'yellowpass').length, 0, 'the yellow rule leaves it to the Safety Car');
+  assert.equal(ev(R, 'yellowfast').length, 0, 'oXigen holds the pace: no lap target');
 });
 
 // ---- the real engine and the Carrera Control Unit (CarreraSim with Check Lanes, through the real binding) ----
@@ -749,13 +780,13 @@ test('Carrera: a stop-go is held by host throttle for its seconds from the pit e
   const inAt = x.t;
   x.link.emit({ type: 'pit', address: 1, inPit: true });
   x.run(500);
-  assert.equal(a.workHold.why, 'stopgo');
-  assert.equal(a.workHold.label, 'Stop-go 10 s, then repair');
+  assert.deepEqual(Object.keys(a.holds).sort(), ['repair', 'stopgo'], 'the stop-go and the repair, each its own key');
+  assert.equal(ev(x.R, 'workhold', 0)[0].label, 'Stop-go 10 s, then Repair Light');
   assert.ok(throttles(x.sent).slice(-1)[0][0] === 0, 'address 1 held at 0 by host throttle');
   x.run(18500);
-  assert.ok(a.workHold, 'held for the stop-go and the repair (20 s)');
+  assert.ok(a.holds && a.holds.repair && !a.holds.stopgo, 'the stop-go is over, the repair still holds it (20 s)');
   x.run(1500);
-  assert.equal(a.workHold, null);
+  assert.equal(a.holds, undefined);
   assert.ok(Math.abs(ev(x.R, 'workheld', 0)[0].t - (inAt + 20000)) <= 200);
   assert.equal(a.dmg, 0);
   assert.equal(a.pending.length, 0);

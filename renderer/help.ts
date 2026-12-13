@@ -718,7 +718,7 @@ const Help = (() => {
           note: 'Fuel as the car drives, the held refuelling, failures earned by abuse',
           body: `<ul>
           <li><b>oXigen</b>: the fuel follows the <b>trigger</b>, added up as the car drives: coasting 40 % of the fuel per lap, 75 % trigger 100 %, flat out 120 %. The tank falls while the car runs; off the slot it burns nothing. <b>Once a lap</b> uses the lap's mean trigger.</li>
-          <li><b>Hold a car while it refuels</b>: the stop starts when the car stands still in the pit lane; it is held until the tank is full. The <b>round button</b> (or Release on Race Control) ends it early.</li>
+          <li><b>Hold a car while it refuels</b>: the stop starts when the car stands still in the pit lane; it is held until the tank is full, and longer while a repair, the tyres or a swap still run. The <b>round button</b> (or Release on Race Control) ends the refuelling early.</li>
           <li><b>Fuel weight</b>: a full tank costs 4 % top speed. <b>Carrera</b>: the Control Unit's tank is the fuel by default; its weight is one speed level on a full tank.</li>
           <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera: one speed level, two for an engine.</li>
           <li><b>The chance grows with abuse</b>: rolled each lap; an engine × 1.2 per 10 % of the race above 60 % at full throttle, a puncture +1.5 % per deslot. <b>Warn one lap before</b>: "sounds rough" and −3 %.</li>
@@ -824,9 +824,9 @@ const Help = (() => {
           body: `<ul>
           <li>A penalty system's part <b>Deslots</b>: the first 3 deslots of a race are free, then each costs 2 penalty points. <b>Repeat offender</b>: 3 deslots within 5 laps. oXigen slows the car to 85 % for 2 laps; a Carrera car gets a <b>drive-through</b>.</li>
           <li>A <b>drive-through</b> is served by driving from the pit entry to the pit exit within 3 laps (oXigen limits the pit-lane speed, on Carrera Grid drives the car through). Not served: a <b>stop-go</b> of 5 s.</li>
-          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Carrera from the pit entry), then let it go. Race Control shows the countdown.</li>
+          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Carrera from the pit entry), then let it go. It is <b>one hold</b> with the refuelling: the car moves when the last of them is done. Race Control shows the countdown.</li>
           <li><b>Jump start</b> (Start and flags): on oXigen a trigger over 15 % at red is caught per car; on Carrera tap the car on the jump-start card. It gets nothing, time, a drive-through or a point when the race starts.</li>
-          <li><b>Under yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). It replaces the Safety Car's lap-time target.</li>
+          <li><b>Under a plain yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). Under the <b>Safety Car</b> its own rule (No overtaking) counts the place instead, so a pass is never penalised twice.</li>
           </ul>`
         },
         {

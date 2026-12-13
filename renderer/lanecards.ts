@@ -136,7 +136,7 @@ const LaneCards = (() => {
           k: 'amber'
         });
       // (race systems DP5, DP8, DP9) the hold in the pit lane counting down, a drive-through with its laps left
-      if (typeof PenaltyRules !== 'undefined' && eng.elapsed)
+      if (typeof PenaltyRules !== 'undefined')
         for (const x of PenaltyRules.chipsOf(c, t)) chips.push({ t: x.text, k: x.kind === 'slow' ? 'red' : 'amber' });
       if (drow && (drow.points > 0 || drow.kind !== 'ok')) chips.push({ t: drow.chip, k: kindOf(drow.kind) });
       if (frow && frow.chip !== 'No failure') chips.push({ t: frow.chip, k: kindOf(frow.kind) });
