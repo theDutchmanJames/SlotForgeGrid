@@ -1107,7 +1107,15 @@ const LiveView = (() => {
     // the calls that wait: the list is only rebuilt when they change, so a button never changes under your finger
     const open = (eng.calls || []).filter((c: SF.RaceCall) => c.open),
       list = $('dir-calls'),
-      key = open.map((c: SF.RaceCall) => `${c.id}:${c.car}${eng.cars[c.car] && eng.cars[c.car].dq ? 'd' : ''}`).join() || '-';
+      // (race systems DP3) a contact card's words follow the cars' time off the slot
+      cInfo = (c: SF.RaceCall) => (c.contact && typeof PenaltyRules !== 'undefined' ? PenaltyRules.contactInfo(eng, c) : null),
+      key =
+        open
+          .map((c: SF.RaceCall) => {
+            const ci = cInfo(c);
+            return `${c.id}:${c.car}${eng.cars[c.car] && eng.cars[c.car].dq ? 'd' : ''}${ci ? `:${ci.a.off}/${ci.b.off}` : ''}`;
+          })
+          .join() || '-';
     if (list.dataset.key !== key) {
       list.dataset.key = key;
       list.innerHTML = open.length
@@ -1115,6 +1123,13 @@ const LiveView = (() => {
             .map((c: SF.RaceCall) => {
               const car = eng.cars[c.car];
               if (!car) return '';
+              const ci = cInfo(c);
+              if (c.contact) {
+                if (!ci) return '';
+                const offW = (x: { lane: number; off: number | null; points: number }) =>
+                  `car ${x.lane + 1} off ${x.off === null ? 'still' : (x.off / 1000).toFixed(1) + ' s'}${x.off === null ? '' : ` (${x.points} pt${x.points === 1 ? '' : 's'})`}`;
+                return `<li class="dir-contact">${dirCar(ci.a.lane)}${dirCar(ci.b.lane)}<b>Contact? · ${esc(ci.a.name)} and ${esc(ci.b.name)}</b><span class="muted">${esc(`lap ${ci.lap} · ${(ci.apart / 1000).toFixed(1)} s apart · ${offW(ci.a)}, ${offW(ci.b)}`)}</span><span class="lv-grow"></span><button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="contact-a">Car ${ci.a.lane + 1} caused it · +${ci.points}</button><button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="contact-b">Car ${ci.b.lane + 1} caused it · +${ci.points}</button><button class="btn" data-cmd="callresolve" data-id="${c.id}" data-how="incident">Racing incident</button></li>`;
+              }
               // (SlotForge Grid) the car's roundel, who called and when, and how: a controller's call button or the Race Director
               const sec = Math.max(0, Math.floor((eng.elapsed ? eng.elapsed(c.t) : 0) / 1000)),
                 when = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} · lap ${eng.lapsOf(car) + 1}`,

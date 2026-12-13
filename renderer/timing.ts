@@ -1608,6 +1608,13 @@ const TimingLib = (function (root: any) {
         const d = damageLook(S, c!, t);
         if (!d) return { html: '\u2013' };
         if (d.out) return { html: opt.show === 'clock' ? '' : d.out === 'dq' ? 'DQ' : 'OUT' };
+        // (race systems DP5) the device holds the car in the pit lane for its work: the seconds it is still held
+        const hold = typeof PenaltyRules !== 'undefined' ? PenaltyRules.holdView(c, S.eng.elapsed(t)) : null;
+        if (hold) {
+          const bg = opt.standColor || '#3ddc84',
+            clock = Dm.secClock(hold.left);
+          return { html: esc(opt.show === 'clock' ? clock : `Held · ${clock}`), bg, color: contrast(bg) };
+        }
         if (d.standLeft !== null) {
           const bg = opt.standColor || '#3ddc84',
             clock = Dm.secClock(d.standLeft);
@@ -1674,12 +1681,16 @@ const TimingLib = (function (root: any) {
         const sec = S.eng.penMs(c!) / 1000,
           secText = `+${Number.isInteger(sec) ? sec : sec.toFixed(1)} s`;
         const main = opt.show === 'time' ? secText : opt.show === 'both' ? `${c!.points} (${secText})` : String(c!.points);
+        // (race systems DP8, DP9) a drive-through with its laps left, a stop-go, a car held in the pit lane: its state, else the names
+        const state = typeof PenaltyRules !== 'undefined' ? PenaltyRules.chipsOf(c, S.eng.elapsed(t)).map(x => x.text) : [];
         return {
           html:
             main +
-            (c!.pending && c!.pending.length
-              ? `<small class="rn">${esc(c!.pending.map((p: SF.PendingPenalty) => p.name).join(', '))}</small>`
-              : '')
+            (state.length
+              ? `<small class="rn">${esc(state.join(', '))}</small>`
+              : c!.pending && c!.pending.length
+                ? `<small class="rn">${esc(c!.pending.map((p: SF.PendingPenalty) => p.name).join(', '))}</small>`
+                : '')
         }; // a penalty still to be served is shown under the points
       }
       case 'pitstop': {

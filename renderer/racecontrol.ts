@@ -184,6 +184,29 @@ const RaceControlLib = (function (root: any) {
       })
       .join('');
   }
+  /** (race systems DP3) a contact card: two cars off the slot together; the Race Director picks who caused it, or a racing incident.
+   * c: { id, at (the race clock), apart (ms), lap, points, a and b: { lane, name, color, off (ms, null while off), points } } */
+  function contactHtml(c: {
+    id: number;
+    at: string;
+    apart: number;
+    lap: number;
+    points: number;
+    a: { lane: number; name: string; color?: string | null; off: number | null; points: number };
+    b: { lane: number; name: string; color?: string | null; off: number | null; points: number };
+  }) {
+    const mark = (x: typeof c.a) =>
+      C
+        ? C.roundel(x.lane, x.color || null).replace('class="car-roundel', 'class="car-roundel rc-cl-lane')
+        : `<span class="rc-cl-lane">${esc(x.lane + 1)}</span>`;
+    const pt = (n: number) => `${n} damage point${n === 1 ? '' : 's'}`,
+      up = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+    const off = (x: typeof c.a) =>
+      `${carWord(x.lane)} off ${x.off === null ? 'still' : (x.off / 1000).toFixed(1) + ' s'}${x.off === null ? '' : ` (${pt(x.points)})`}`;
+    return `<div class="rc-call rc-contact" data-contact="${esc(c.id)}"><div class="rc-cl-pair">${mark(c.a)}${mark(c.b)}</div><div class="rc-cl-w"><h3>Contact? · ${esc(c.a.name)} and ${esc(c.b.name)}</h3><p>${esc(
+      `Both left the slot ${(c.apart / 1000).toFixed(1)} s apart at ${c.at}, lap ${c.lap}. ${up(off(c.a))}, ${off(c.b)}. Who caused it?`
+    )}</p></div><span class="rc-cl-t">${esc(c.at)}</span><div class="rc-cl-acts"><button type="button" class="btn" data-call="contact-a" data-id="${esc(c.id)}">${esc(up(carWord(c.a.lane)))} caused it · +${esc(c.points)}</button><button type="button" class="btn" data-call="contact-b" data-id="${esc(c.id)}">${esc(up(carWord(c.b.lane)))} caused it · +${esc(c.points)}</button><button type="button" class="btn" data-call="incident" data-id="${esc(c.id)}">Racing incident</button><input type="text" maxlength="120" data-call-note="${esc(c.id)}" aria-label="Note for the log" placeholder="Note for the log"><span class="hint">Answer later: the card waits in the call list</span></div></div>`;
+  }
   const C: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
   // the order of the race: rows = [{ pos, name, car, lane, color, laps, last, best, gap, chips: [{ text, kind }] }]; o.fastest: the best lap of all
   // (SlotForge Grid, phase 4) the car is its roundel (number and colour). More than 8 cars: compact rows; more than 20: two columns (CSS)
@@ -209,7 +232,20 @@ const RaceControlLib = (function (root: any) {
     return `<span class="rc-live"><i></i>On screen</span><b>Race screen</b><small>${esc(layoutName || '')}</small><span class="rc-seg" role="group" aria-label="Size of the race screen">${SIZES.map(([k, t]) => `<button type="button" data-rc-size="${k}" aria-pressed="${k === sizeOf(size)}" class="${k === sizeOf(size) ? 'on' : ''}">${t}</button>`).join('')}</span><button type="button" class="btn rc-fs" data-rc="fullscreen" title="Full screen: only the race screen, as large as the window allows (F). Esc closes it." aria-label="Full screen">⛶</button>`;
   }
 
-  const api = { COLOR, stateOf, controlsOf, shell, parts, barHtml, callsHtml, towerHtml, monitorHead, sizeOf, SIZES };
+  const api = {
+    contactHtml,
+    COLOR,
+    stateOf,
+    controlsOf,
+    shell,
+    parts,
+    barHtml,
+    callsHtml,
+    towerHtml,
+    monitorHead,
+    sizeOf,
+    SIZES
+  };
   root.RaceControl = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

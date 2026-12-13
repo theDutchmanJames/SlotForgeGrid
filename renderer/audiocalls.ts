@@ -67,6 +67,42 @@ const AudioCallsLib = (function (root: any) {
       ['driver', 'requiredstop'],
       '{driver}, your unserved pit penalty is now {requiredstop}.'
     ],
+    // (race systems, damage and penalties: the penalty rules that read the device, penaltyrules.ts; off until a set turns them on)
+    [
+      'contactcard',
+      'Damage & failures',
+      'Two cars off the slot together: a contact card for the Race Director (oXigen)',
+      ['driver'],
+      'Contact involving {driver}. The Race Director decides.'
+    ],
+    [
+      'repeatoffender',
+      'Penalty Systems',
+      'Repeat offender: too many deslots within a few laps',
+      ['driver', 'consequence'],
+      '{driver}, too many deslots: {consequence}.'
+    ],
+    [
+      'drivethrough',
+      'Penalty Systems',
+      'A drive-through to serve by a pass of the pit lane',
+      ['driver', 'lapsremaining'],
+      '{driver}, drive-through penalty. Serve it within {lapsremaining} laps.'
+    ],
+    [
+      'jumpstart',
+      'Penalty Systems',
+      'A jump start caught by the device',
+      ['driver', 'consequence'],
+      '{driver} jumped the start: {consequence}.'
+    ],
+    [
+      'yellowpass',
+      'Flags & Safety Car',
+      'A place gained at the line under yellow',
+      ['driver', 'consequence'],
+      '{driver} gained a place under yellow: {consequence}.'
+    ],
     ['safetyout', 'Flags & Safety Car', 'Safety Car deployed', [], 'Safety Car deployed.'],
     ['safetyin', 'Flags & Safety Car', 'Safety Car in', [], 'Safety Car in.'],
     [
@@ -890,6 +926,33 @@ const AudioCallsLib = (function (root: any) {
                   ? 'Disqualified'
                   : 'No additional penalty'
           });
+        // (race systems) the penalty rules that read the device
+        if (x.type === 'contactcard') emit('contactcard', v());
+        if (x.type === 'repeatoffender')
+          emit('repeatoffender', {
+            ...v(),
+            consequence:
+              x.act === 'slow' ? `slowed to ${x.pct} % for ${x.for} laps` : x.act === 'drive' ? 'a drive-through' : 'penalty points'
+          });
+        if (x.type === 'assigned' && x.automatic && x.kind === 'drivethrough') {
+          const p = (c.pending || []).find((q: SF.PendingPenalty) => q.kind === 'drivethrough' && Number.isInteger(q.dueLap));
+          emit('drivethrough', { ...v(), lapsremaining: p ? Math.max(0, (p.dueLap as number) - c.laps.length) : 3 });
+        }
+        if (x.type === 'jumpstart')
+          emit('jumpstart', {
+            ...v(),
+            consequence:
+              x.rule === 'time'
+                ? `${x.secs} seconds added`
+                : x.rule === 'drive'
+                  ? 'a drive-through'
+                  : x.rule === 'points'
+                    ? 'a penalty point'
+                    : 'noted'
+          });
+        if (x.type === 'yellowpass' && !x.kept)
+          emit('yellowpass', { ...v(), consequence: x.back ? 'give it back' : x.points ? `${x.points} penalty points` : 'noted' });
+        if (x.type === 'yellowpass' && x.kept) emit('yellowpass', { ...v(), consequence: `not given back, ${x.points} penalty points` });
         if (x.type === 'penalty' && x.delta > 0) {
           const pending = c.pending?.filter((p: SF.PendingPenalty) => p.ladderTier) || [],
             stop = pending.reduce((n: number, p: SF.PendingPenalty) => n + (p.seconds || 0), 0);
