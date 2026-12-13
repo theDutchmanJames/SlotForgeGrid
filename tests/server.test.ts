@@ -37,7 +37,8 @@ const call = (port: number, method: string, url: string, data?: unknown): Promis
   r = await get('/%2e%2e/db.js'); ok('...not even with an escaped path', r.code !== 200 && !r.text.includes('class Database'));
   r = await get('/node_modules/electron/package.json'); ok('...nor other packages', r.code !== 200);
   r = await get('/api/settings'); ok('settings are shared without the password', r.code === 200 && r.json.theme === 'midnight' && r.json.rules === 'Be kind.' && !('netPassword' in r.json) && !r.text.includes('secret'));
-  r = await get('/api/list/drivers'); ok('the database can be read', r.code === 200 && r.json[0].entity === 'drivers');
+  r = await get('/api/list/tracks'); ok('the database can be read', r.code === 200 && r.json[0].entity === 'tracks');
+  r = await get('/api/list/drivers'); ok('...but of the people only those in the race that is on, without a login (long-run check, 2026-12)', r.code === 200 && Array.isArray(r.json) && r.json.length === 0);
   r = await get('/api/list/settings'); ok('...but only its tables', r.code === 404);
   r = await get('/api/list/tyrewearsystems'); ok('...the tyre wear systems too (1.40.0: a phone that runs a race needs them) and the scripts of the tyre widgets are served', r.code === 200 && r.json[0].entity === 'tyrewearsystems' && (await get('/tyrewear.js')).text.includes('TyreWear') && (await get('/tyrewidgets.js')).text.includes('TyreWidgets'));
   r = await get('/api/list/safetycarsystems'); ok('...and the safety car systems (1.53.0), with the script of their rules', r.code === 200 && r.json[0].entity === 'safetycarsystems' && (await get('/safetycar.js')).text.includes('SafetyCar'));

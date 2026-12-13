@@ -1099,6 +1099,9 @@ async function renderSharedLibraryResults(box: HTMLElement, note = '') {
   });
 }
 
+// (long-run check, 2026-12) the Race Director password is typed hidden, and is at least this long (a short one is soon guessed on the club wifi)
+const NET_PASSWORD_MIN = 8,
+  NET_PASSWORD_HINT = `At least ${NET_PASSWORD_MIN} characters. Leave this empty to keep Race Director controls on this computer. Other devices can still watch when sharing is enabled.`;
 // (2.4.0, Settings Hub) the password, pairing a phone and the warning: a part of the Race Director page ("Phones and tablets")
 function netAccessHtml() {
   const S = state.settings || {};
@@ -1106,7 +1109,7 @@ function netAccessHtml() {
     ${netAccessBody()}</section>`;
 }
 function netAccessBody() {
-  return `<div class="settings-network-fields"><div class="field"><label for="net-pass">Password for the Race Director</label><input id="net-pass" type="text" maxlength="40" value="${esc(state.settings.netPassword || '')}" placeholder="none: the Race Director stays on this computer"></div></div><p class="muted">Leave this empty to keep Race Director controls on this computer. Other devices can still watch when sharing is enabled.</p>
+  return `<div class="settings-network-fields"><div class="field"><label for="net-pass">Password for the Race Director</label><input id="net-pass" type="password" autocomplete="new-password" minlength="${NET_PASSWORD_MIN}" maxlength="40" value="${esc(state.settings.netPassword || '')}" placeholder="none: the Race Director stays on this computer" aria-describedby="net-pass-hint"></div></div><p class="muted" id="net-pass-hint">${NET_PASSWORD_HINT}</p>
     <div class="row"><button type="button" class="btn" id="net-pairbtn">Pair a phone…</button><span class="muted">A QR code that logs one phone or tablet in to the Race Director, without typing the password.</span></div><div id="net-pair"></div>
     <p class="muted net-warn">The connection is not encrypted (http), as with most club timing programs: use it on your own club or home wifi, not on a public network. Anyone on the same wifi can watch the race, and could see the password while it is typed; pairing by QR code keeps the password off the phone.</p>`;
 }
@@ -1221,7 +1224,25 @@ function bindNetAccess(after?: () => Promise<unknown>) {
       el.innerHTML = `<p class="error" role="alert">Could not make a QR code: ${esc((e as Error).message)}</p>`;
     }
   };
-  document.getElementById('net-pass').onchange = (ev: SF.DomEventOn<HTMLInputElement>) => setNet({ netPassword: ev.target.value });
+  document.getElementById('net-pass').onchange = (ev: SF.DomEventOn<HTMLInputElement>) => {
+    const v = String(ev.target.value || ''),
+      hint = document.getElementById('net-pass-hint');
+    if (v && v.length < NET_PASSWORD_MIN) {
+      // (too short: not saved; the password of before stays, and the hint says why)
+      if (hint) {
+        hint.textContent = `Not saved: the password needs at least ${NET_PASSWORD_MIN} characters (this one has ${v.length}). The password of before still works.`;
+        hint.classList.add('error');
+        hint.setAttribute('role', 'alert');
+      }
+      return;
+    }
+    if (hint) {
+      hint.textContent = NET_PASSWORD_HINT;
+      hint.classList.remove('error');
+      hint.removeAttribute('role');
+    }
+    return setNet({ netPassword: v });
+  };
 }
 
 // Racing Rules: one text for the whole app (a club's code of conduct, for example) with a little formatting, saved as you type.

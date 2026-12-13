@@ -5918,11 +5918,18 @@ Undo puts it back while the race runs.`,
         heats ? String(heat.idx) : '',
         eng.cars.reduce((n: number, c: SF.Car) => n + c.laps.length + c.points + (c.en ? c.en.swaps : 0) + (c.blockAt !== null ? 1 : 0), 0)
       ].join('|');
+    // (long-run check, 2026-12) the time between two grows with what the last one cost, and one never waits behind another (race/checkpoint.ts)
     if (
-      !force &&
-      !resourceChanged &&
-      live.cpAt !== undefined &&
-      (t - live.cpAt < 2000 / speed || (sig === live.cpSig && t - live.cpAt < 5000 / speed))
+      !RaceCheckpoint.due({
+        force: force || resourceChanged,
+        now: t,
+        last: live.cpAt,
+        sig,
+        lastSig: live.cpSig,
+        costMs: live.cpCost,
+        busy: live.cpBusy,
+        speed
+      })
     )
       return live.cpPromise || Promise.resolve(true);
     live.cpAt = t;
@@ -5935,6 +5942,13 @@ Undo puts it back while the race runs.`,
           : `between ${lc(heat.raceName(heat.idx - 1))} and ${lc(heat.raceName(heat.idx))}`
         : `${Endurance.clock(eng.elapsed(t))} into ${lc(heat.raceName(heat.idx))}${heat.idx < heat.count ? ' of ' + heat.count : ''}`; // (for the note on the Home tab)
     if (resourceState) live.resourceSent = resourceState.revision;
+    const L = live,
+      started = Date.now(),
+      settle = () => {
+        L.cpBusy = false;
+        L.cpCost = Date.now() - started;
+      };
+    L.cpBusy = true;
     try {
       live.cpPromise = Promise.resolve(
         api.saveResume({
@@ -5978,9 +5992,11 @@ Undo puts it back while the race runs.`,
           live.cpOkAt = Date.now();
           return true;
         })
-        .catch(resourceSaveFailed);
+        .catch(resourceSaveFailed)
+        .finally(settle);
       return live.cpPromise;
     } catch (x) {
+      settle();
       return Promise.resolve(resourceSaveFailed(x));
     }
   }

@@ -3,8 +3,9 @@
 // In the app itself window.api already exists, so nothing here runs.
 (function () {
   if (typeof window === 'undefined' || window.api) return;
+  // (long-run check, 2026-12) the Race Director's login goes along with every read: the full lists, the history and the custom fields are for it only
   const getJson = async (u: string) => {
-    const r = await fetch(u, { cache: 'no-store' });
+    const r = await fetch(u, { cache: 'no-store', ...(token ? { headers: { 'X-Director-Token': String(token) } } : {}) });
     if (!r.ok) throw new Error(r.statusText);
     return r.json();
   };
