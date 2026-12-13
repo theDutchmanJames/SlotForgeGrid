@@ -272,6 +272,7 @@ const TimingLib = (function (root: any) {
   // car and the pace car get rows of their own. opt.devMode: 'fold' (Live Race, two tables side by side) or 'phone' (Live Race on a phone)
   const DF = (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib;
   const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
+  const CV = (typeof module !== 'undefined' ? require!('./carreraview.js') : root.CarreraView) as typeof CarreraViewLib; // (SlotForge Grid: the Carrera Control Unit widgets)
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
     const kind = DF.kindOf(S.eng.cars),
       mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
@@ -1266,6 +1267,8 @@ const TimingLib = (function (root: any) {
         return { html: sectorTimesHtml(S, c!, opt) };
       case 'ghostdelta':
         return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
+      case 'cubox':
+        return { html: CV.boxHtml(c) }; // (SlotForge Grid, Carrera C2: the box call of one car, carreraview.ts)
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':
@@ -1750,6 +1753,12 @@ const TimingLib = (function (root: any) {
           parts.push(`next ${S.heat.final ? 'final ' + S.heat.final : 'heat'} in ${mmss(S.heat.breakLeft! * 1000)}`);
         return { html: esc(parts.join(' · ')) };
       }
+      case 'cufuel':
+        return { html: CV.fuelHtml(S.eng as never, opt) }; // (SlotForge Grid, Carrera C2: the CU fuel strategy)
+      case 'cujump':
+        return { html: CV.jumpHtml(S.eng as never) }; // (Carrera C20: the jump start)
+      case 'cuhold':
+        return { html: CV.holdHtml(S.eng as never) }; // (Carrera C1, C21, the pit limiter: held cars)
       case 'ghostcar':
         return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Grid, phase 7: the ghost car, or the pace car; ghostview.ts)
       case 'ghostfield':

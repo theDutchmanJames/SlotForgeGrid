@@ -1314,7 +1314,7 @@ const Help = (() => {
           <li><b>Ctrl / Addr</b>: the controller ID (oXigen) or the car's address (Carrera), outlined when it was paired by hand.</li>
           <li><b>Link</b> and <b>Batt</b> (oXigen): a green dot while the controller sends, <b>Off</b> after 15 s of silence, <b>LOW</b> when its battery says so. oXigen sends no signal strength and no battery level.</li>
           <li><b>Pit</b>: the car is in the pit lane. <b>Limit</b> (oXigen, car control on): the speed the car is held at, with the reason.</li>
-          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 15, when the race uses it; else SlotForge's fuel.</li>
+          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 14 (EMPTY · no laps at 0), when the race uses it; else SlotForge's fuel.</li>
           <li><b>Ghost car and pace car rows</b>: the ghost car and the Carrera pace car as slim rows under the field, never classified.</li>
           <li>Above 20 cars (two tables) and on a phone the columns fold into the ID and one <b>Device</b> cell that shows only what is wrong.</li>
         </ul>`
@@ -1380,6 +1380,21 @@ const Help = (() => {
           <li><b>Program car (Carrera)</b>, in a car's More menu in the Garage, writes speed, brake and tank to its chip <b>for good</b>: one car on the track.</li>
           <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
           <li><b>Bluetooth:</b> choose <b>Bluetooth (AppConnect)</b> on the page (the cable is recommended), close the Carrera app on phones, press <b>Find AppConnect</b>. A link silent for 3.5 s is lost and reconnects.</li>
+        </ul>`
+        },
+        {
+          id: 'carreraextras',
+          title: 'Carrera Control Unit extras',
+          note: 'Holding cars, the fuel strategy, the jump start, programming the field',
+          body: `<ul>
+          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car.</li>
+          <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. Fill the tanks at a new race or every start (device page › Race).</li>
+          <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it.</li>
+          <li><b>Program the field</b> (device page): every car from a driver level, or all six with the Control Unit's keys (hardware 8, the tank of cars 5 and 6). <b>Code a car</b> presses CODE for you.</li>
+          <li><b>Slow-downs</b> (opt-in): a Virtual Safety Car, a dry or finished car, by the speed word; each makes the Control Unit save for 1.5 s.</li>
+          <li><b>Keep awake</b>, the <b>sensor test</b> and the <b>firmware</b> are on the device page.</li>
+          <li><b>Widgets</b> (Carrera Control Unit): <b>CU Fuel Strategy</b>, <b>Box Call</b>, <b>Jump Start</b>, <b>Held Cars</b>.</li>
+          <li>Marked <i>waits for a hardware test</i>: built, not yet checked on a real Control Unit.</li>
         </ul>`
         },
         {

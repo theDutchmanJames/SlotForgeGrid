@@ -8806,3 +8806,32 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .gl-note{margin:6px 0 10px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,var(--panel));font-size:12.5px;color:var(--muted);line-height:1.5}
 .gl-note b{color:var(--ink);font-weight:600}
 .gl-card .btn,.gl-notice .btn,.gl-adv .btn{min-height:28px;height:28px;padding:0 10px;font-size:12.5px}
+/* (SlotForge Grid, Carrera: the firmware-study features) a choice built but not yet checked on a real Control Unit */
+.hw-wait{display:inline-block;margin-left:.4em;padding:.05em .55em;border-radius:999px;font-size:.78em;font-weight:600;background:color-mix(in srgb,#f5c211 22%,transparent);color:color-mix(in srgb,#f5c211 70%,var(--ink));white-space:nowrap}
+/* the Control Unit's five lamps (the jump-start card, the Jump Start widget): the false starter's blinks */
+.cuface,.cuw-lamps{display:inline-flex;gap:.35em;align-items:center}
+.cuface i,.cuw-lamps i{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;font:600 .62em 'Segoe UI',system-ui,sans-serif;font-style:normal;color:var(--muted);background:color-mix(in srgb,var(--ink) 10%,var(--panel));border:1px solid var(--line)}
+.cuface i.blink,.cuw-lamps i.blink{background:#e5484d;color:#fff;border-color:#e5484d;animation:cuw-blink .45s steps(1) infinite}
+@keyframes cuw-blink{50%{background:transparent;color:var(--muted)}}
+@media (prefers-reduced-motion:reduce){.cuface i.blink,.cuw-lamps i.blink{animation:none}}
+.cu-jump .chipline{display:flex;flex-wrap:wrap;gap:.35em;margin:0 .6em}
+.cu-kv{display:grid;grid-template-columns:max-content 1fr max-content;gap:.35em 1em;margin:.4em 0 .8em}
+.cu-kv .ok-t{color:#3ecf8e}.cu-kv .wa-t{color:#f5c211}
+.cu-key{display:inline-block;min-width:5.5em;padding:.1em .5em;border-radius:.35em;font:600 .78em 'Segoe UI',system-ui,sans-serif;text-align:center;background:color-mix(in srgb,var(--ink) 10%,var(--panel))}
+/* the Carrera Control Unit widgets (carreraview.ts) */
+.cuw-none{color:var(--muted);font-size:.9em;padding:.4em}
+.cuw-fuel,.cuw-hold{display:grid;gap:.3em}
+.cuw-row{display:grid;grid-template-columns:1.9em minmax(0,1fr) auto 3.2em 4em minmax(6em,auto);align-items:center;gap:.6em;padding:.3em .6em;border-radius:.5em;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+.cuw-hold .cuw-row{grid-template-columns:1.9em minmax(0,1fr) auto}
+.cuw-name{display:flex;flex-direction:column;min-width:0}.cuw-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cuw-name small{color:var(--muted);font-size:.75em}
+.cuw-cells{display:inline-grid;grid-template-columns:repeat(14,.42em);gap:.12em}
+.cuw-cells i{height:.9em;border-radius:.12em;background:color-mix(in srgb,var(--ink) 12%,var(--panel))}
+.cuw-cells i.f{background:#3ecf8e}.cuw-cells.low i.f{background:#f5c211}.cuw-cells.crit i.f{background:#e5484d}
+.cuw-v{font-variant-numeric:tabular-nums;text-align:right}
+.cuw-box,.cuw-tag{padding:.15em .6em;border-radius:999px;font-size:.8em;font-weight:600;text-align:center;background:color-mix(in srgb,var(--ink) 8%,var(--panel))}
+.cuw-box.now,.cuw-box.empty,.cuw-tag.stop{background:#e5484d;color:#fff}.cuw-box.soon{background:#f5c211;color:#1c1504}.cuw-box.refuel{background:#3b82f6;color:#fff}
+.cuw-call{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;border-radius:.4em;padding:.2em .5em}
+.cuw-call b{font-size:1.1em}.cuw-call small{color:var(--muted);font-size:.6em}
+.cuw-call.now,.cuw-call.empty{background:#e5484d;color:#fff}.cuw-call.soon{background:#f5c211;color:#1c1504}.cuw-call.refuel{background:#3b82f6;color:#fff}
+.cuw-call.now small,.cuw-call.empty small,.cuw-call.refuel small{color:inherit;opacity:.85}
+.cuw-jump{display:flex;flex-direction:column;align-items:center;gap:.5em;padding:.4em}.cuw-jump small{color:var(--muted)}

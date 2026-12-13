@@ -17,6 +17,8 @@ const ALWAYS = [
   'ghostlevel.js',
   'ghostview.js',
   'devicefields.js',
+  'carrerafuel.js',
+  'carreraview.js',
   'carfilter.js',
   'devicewords.js',
   'qualgrid.js'
