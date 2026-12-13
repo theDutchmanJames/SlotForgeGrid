@@ -415,6 +415,7 @@
     "tests/oxigenlink.test.ts",
     "tests/pairing.test.ts",
     "tests/oxigenrace.test.ts",
+    "tests/livesharegrowth.test.ts",
     "tests/carcontrol.test.ts",
     "renderer/carcontrol.ts",
     "tests/devicecalls.test.ts",

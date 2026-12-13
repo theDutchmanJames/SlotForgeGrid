@@ -693,7 +693,10 @@ declare namespace SF {
   /** what liveshare.ts sender() remembers the other side has: the lists it sent (laps and bad per car, the events written out) */
   interface LiveSentLists {
     raceId: unknown;
-    events: string[];
+    /** the race log entries the other side has (the same objects) */
+    events: unknown[];
+    /** the last few of them as they were sent, as text */
+    evTail: string[];
     cars: Record<string, unknown[]>[];
   }
 }
