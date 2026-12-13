@@ -13,6 +13,8 @@ if (process.env.SF_QA_REAL_LOCALAPPDATA !== '1' && !process.env.SF_QA_LOCALAPPDA
   process.env.SF_QA_LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-qa-localappdata-'));
 }
 if (process.env.SF_QA_LOCALAPPDATA) process.env.LOCALAPPDATA = process.env.SF_QA_LOCALAPPDATA;
+// - no automatic backups: they would go to the person's real Documents folder (set SF_QA_AUTO_BACKUP=1 for a check that tests them)
+if (process.env.SF_QA_AUTO_BACKUP !== '1') process.env.SF_NO_AUTO_BACKUP = '1';
 if (process.versions.electron && process.type === 'browser') {
   const AWAY = -32000;
   process.on('uncaughtException', e => {
