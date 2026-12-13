@@ -81,7 +81,7 @@ const openRace = async (setup: object, track: unknown, r: unknown, extra: object
     await E('frm').onsubmit({ preventDefault() {} }); await wait(20);
     const r = (added[0] || [])[1] || {};
     say('saving keeps the name and the three numbers as numbers', added.length === 1 && added[0][0] === 'safetycarsystems' && r.name === 'Club GP' && r.target === 20 && r.points === 3 && r.pitPercent === 30);
-    say('...and the race reads them back as the same rules (seconds in milliseconds)', same_(SC().clean(r), { target: 20000, points: 3, pit: 30 })); }
+    say('...and the race reads them back as the same rules (seconds in milliseconds)', same_(SC().clean(r), { target: 20000, points: 3, pit: 30, pace: 45, lanes: 'locked', overtake: 'points', passPoints: 2, cuMode: 'vsc' })); }
 
   // ---------- the Home tab: the Rules of this race card ----------
   { store.racesetups = [{ ...setupSc, track: 't1' }];
@@ -96,7 +96,7 @@ const openRace = async (setup: object, track: unknown, r: unknown, extra: object
   // ---------- the race window ----------
   store.racesetups = [setupSc];
   await openRace(setupSc, store.tracks[0], rows(1, 2)); await wait(50);
-  say('a race with a safety car system gets its rules in the engine (seconds in milliseconds)', same_(eng().safetyCar, { target: 15000, points: 2, pit: 50 }) && eng().scOut() === false && eng().cfg.safetycar.target === 15000);
+  say('a race with a safety car system gets its rules in the engine (seconds in milliseconds)', same_(eng().safetyCar, { target: 15000, points: 2, pit: 50, pace: 45, lanes: 'locked', overtake: 'points', passPoints: 2, cuMode: 'vsc' }) && eng().scOut() === false && eng().cfg.safetycar.target === 15000);
   say('...they replace the Yellow flag fields of the setup (the engine judges the laps by the system)', same_({ t: eng().yellow.target, p: eng().yellow.points }, { t: 15000, p: 2 }));
   say('...the Yellow flag button of the race screen says Safety Car (for the whole race, before the flag goes up too)', (node('yellow').val.innerHTML + node('yellow').val.textContent).includes('Safety Car') && !(node('yellow').val.innerHTML + node('yellow').val.textContent).includes('Yellow flag'));
   { const other = { ...setupSc, yellowTarget: 5, yellowPoints: 9 }; await openRace(other, store.tracks[0], rows(1, 2)); await wait(30);

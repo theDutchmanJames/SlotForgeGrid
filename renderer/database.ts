@@ -89,22 +89,22 @@ function openForm(e: string, item?: any, preset?: any) {
           ? 'legacy'
           : item[f.key] === undefined && (RS_REWORK[e] || []).includes(f.key)
             ? f.default // (race systems rework: a setting saved before it existed shows what the race uses for it, its default)
-          : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallAction'
-            ? legacyTrackCall[0]
-            : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallYellowPower'
-              ? legacyTrackCall[1]
-              : e === 'slotcars' && f.key === 'lapsSinceService'
-                ? CarStats.sinceOf(item)
-                : e === 'slotcars' && f.key === 'lapsDriven'
-                  ? CarStats.lapsDriven(item)
-                  : e === 'slotcars' && f.key === 'servicesDone'
-                    ? CarStats.servicesOf(item)
-                    : e === 'damagesystems' &&
-                        f.type === 'number' &&
-                        (item[f.key] === undefined || item[f.key] === '') &&
-                        typeof Damage !== 'undefined'
-                      ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
-                      : item[f.key]
+            : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallAction'
+              ? legacyTrackCall[0]
+              : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallYellowPower'
+                ? legacyTrackCall[1]
+                : e === 'slotcars' && f.key === 'lapsSinceService'
+                  ? CarStats.sinceOf(item)
+                  : e === 'slotcars' && f.key === 'lapsDriven'
+                    ? CarStats.lapsDriven(item)
+                    : e === 'slotcars' && f.key === 'servicesDone'
+                      ? CarStats.servicesOf(item)
+                      : e === 'damagesystems' &&
+                          f.type === 'number' &&
+                          (item[f.key] === undefined || item[f.key] === '') &&
+                          typeof Damage !== 'undefined'
+                        ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
+                        : item[f.key]
         : preset && !f.custom && preset[f.key] !== undefined
           ? preset[f.key]
           : f.default;

@@ -28,9 +28,9 @@ ok('the redesigned form has the reference Track, global-rule toggles and Random 
 });
 
 ok('the three global rules can independently be switched off without changing legacy systems', () => {
-  assert.deepEqual(Sc.clean({ targetOn: 'off', pitOn: 'off' }), { target: 0, points: 0, pit: 0 });
-  assert.deepEqual(Sc.clean({ target: 18, pointsOn: 'off', pitPercent: 40 }), { target: 18000, points: 0, pit: 40 });
-  assert.deepEqual(Sc.clean({ target: 18, points: 3, pitPercent: 40 }), { target: 18000, points: 3, pit: 40 });
+  assert.deepEqual(Sc.clean({ targetOn: 'off', pitOn: 'off' }), { target: 0, points: 0, pit: 0, pace: 45, lanes: 'locked', overtake: 'points', passPoints: 2, cuMode: 'vsc' });
+  assert.deepEqual(Sc.clean({ target: 18, pointsOn: 'off', pitPercent: 40 }), { target: 18000, points: 0, pit: 40, pace: 45, lanes: 'locked', overtake: 'points', passPoints: 2, cuMode: 'vsc' });
+  assert.deepEqual(Sc.clean({ target: 18, points: 3, pitPercent: 40 }), { target: 18000, points: 3, pit: 40, pace: 45, lanes: 'locked', overtake: 'points', passPoints: 2, cuMode: 'vsc' });
 });
 
 ok('plain words make the Track reference, yellow Track Call scope and Random Flag instructions explicit', () => {

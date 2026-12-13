@@ -2414,10 +2414,10 @@ async function renderRace() {
               ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
               car: car.carName || '',
               // (FS1) under the Safety Car the call says what holds the field (its pace, its lanes), not the plain yellow's
-            effect:
-              typeof SafetyCarUi !== 'undefined' && scView()?.out
-                ? 'the Safety Car holds the field: ' + SafetyCarUi.lineOf(scView())
-                : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
+              effect:
+                typeof SafetyCarUi !== 'undefined' && scView()?.out
+                  ? 'the Safety Car holds the field: ' + SafetyCarUi.lineOf(scView())
+                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
             };
           }),
           { penalty: penCfg.on }

@@ -4150,7 +4150,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
       (html().match(/class="audcall"/g) || []).length === run('Announcer.CALLS.length') &&
-        run('Announcer.CALLS.length') === 157 && // (SlotForge Grid: 89 calls and 68 more, of which 26 are the calls of the digital devices; the lane-change lock has its source since the oXigen race rules; one waits for a source)
+        run('Announcer.CALLS.length') === 160 && // (race systems rework: + scauto, scinlap, scpass; SlotForge Grid: 89 calls and 68 more, of which 26 are the calls of the digital devices; the lane-change lock has its source since the oXigen race rules; one waits for a source)
         html().indexOf('<details class="audgroup"') < html().indexOf('class="audcall"')
     );
     await E('setupbox').onclick({ target: { closest: () => ({ dataset: { openall: '1' } }) } });
@@ -4708,7 +4708,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         [...fold().matchAll(/<details class="ambsection" data-section="([^"]*)"/g)].map(m => m[1]).join('|') ===
           'On the track|Pit lane|The start|Flags|Race moments|The crowd|Trouble|Driver swaps and time tokens|Background sounds|Weather' &&
         run('Announcer.AMBIENT.every(d => document.getElementById("setupbox").innerHTML.includes(\'data-on="\' + d.id + \'" checked\'))') &&
-        (h().match(/class="audcall"/g) || []).length === 157
+        (h().match(/class="audcall"/g) || []).length === 160
     );
     say('...the header counts the sounds that have a file (none in a new set)', fold().includes('0 of 41 sounds have a file'));
     say(
@@ -5042,7 +5042,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 157 && Number(m[1]) === on && on < 157 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 160 && Number(m[1]) === on && on < 160 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
@@ -6484,8 +6484,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 161
-    ); // (race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box)
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 175
+    ); // (race systems rework: + the automatic Safety Car's 5, rookie protection's 9; race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6779,7 +6779,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 160 && // (Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
+        sch.fields.length === 174 && // (race systems rework: + 5 and 9; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -7308,6 +7308,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'How much more or less the tyres and fuel are used up at full push and full save',
           1,
           ['tyreExtra', 'tyreSave', 'fuelExtra', 'fuelSave']
+        ],
+        [
+          'effort',
+          'Effort and push-to-pass',
+          'Where the effort is read from, and what a push-to-pass costs',
+          1,
+          ['effort', 'trigPush', 'trigSave', 'pushFuel', 'pushTyre']
         ],
         ['laps', 'Which laps count', 'The start of the race, very slow laps and the yellow flag', 0, ['from', 'slow', 'yellowSave']]
       ],
@@ -9210,7 +9217,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           '...the words at the top: the sentence of the design, the pills (the lap limit is marked) and Ready to use',
           words().includes('The Safety Car is out while the yellow flag is up') &&
             words().includes(
-              'Cars must drive laps <b>slower than 15 seconds</b>, and a lap that is too fast gives <b>1 penalty point</b>.'
+              'cars must drive laps <b>slower than 15 seconds</b>, and a lap that is too fast gives <b>1 penalty point</b>.'
             ) &&
             words().includes('The work in a pit stop takes <b>50% less time</b>.') &&
             !words().includes('Random yellow flags') &&
@@ -9382,7 +9389,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           );
           say(
             '...the keys are the keys of the settings, no more and no less (16 and the name; no key for the bar)',
-            keys === want && !keys.split(',').includes('rndLine') && keys.split(',').length === 25
+            keys === want && !keys.split(',').includes('rndLine') && keys.split(',').length === 30 // (race systems rework: + pace, lanes, overtake, passPoints, cuMode)
           );
         }
       }
@@ -9714,7 +9721,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           );
           say(
             '...the keys are the keys of the settings, no more and no less (no key for the bar)',
-            keys === want && !keys.split(',').includes('paceLine') && keys.split(',').length === 15
+            keys === want && !keys.split(',').includes('paceLine') && keys.split(',').length === 20 // (race systems rework: + effort, trigPush, trigSave, pushFuel, pushTyre)
           );
         }
       }
