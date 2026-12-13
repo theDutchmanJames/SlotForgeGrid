@@ -438,22 +438,25 @@ async function mountManagerPage(box: any, e: SF.Entity) {
       ? `<span class="gx-gear gx-source" role="group" aria-label="Car database"><button type="button" class="on" aria-pressed="true">${direct ? 'Slotcar library' : 'Local database'}</button><button type="button" id="paddock-view" aria-pressed="false">Dealership cars</button></span>`
       : '';
   if (garage)
-    box.innerHTML = `<div class="gx"><div class="gx-top">${Garage.summary(e, items, gx)}${gxSource}</div>${Garage.stripHtml({
-      e,
-      label: s.label.toLowerCase(),
-      plural: s.plural.toLowerCase(),
-      placeholder: (
-        { slotcars: 'Find a car, a make or a number', drivers: 'Find a driver', tracks: 'Find a track', teams: 'Find a team' } as Record<
-          string,
-          string
-        >
-      )[e],
-      search: paging.search,
-      filters: gxFilters,
-      filter: gxFilter,
-      sort: gxSort,
-      mode
-    })}${bar}${gxBody}</div>`;
+    box.innerHTML = `<div class="gx"><div class="gx-top">${Garage.summary(e, items, gx, paged && page && typeof page.total === 'number' ? page.total : undefined)}${gxSource}</div>${Garage.stripHtml(
+      {
+        e,
+        total: paged && page && typeof page.total === 'number' ? page.total : undefined,
+        label: s.label.toLowerCase(),
+        plural: s.plural.toLowerCase(),
+        placeholder: (
+          { slotcars: 'Find a car, a make or a number', drivers: 'Find a driver', tracks: 'Find a track', teams: 'Find a team' } as Record<
+            string,
+            string
+          >
+        )[e],
+        search: paging.search,
+        filters: gxFilters,
+        filter: gxFilter,
+        sort: gxSort,
+        mode
+      }
+    )}${bar}${gxBody}</div>`;
   else {
     // (2026-12 design review) an empty system page shows the Empty Card: what the system adds, a picture, the one red button and ready-made starts
     const ecShow =

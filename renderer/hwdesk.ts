@@ -74,7 +74,7 @@ const HwDeskLib = (function (root: any) {
   function forgottenHtml(keys: unknown, nameOf: (key: string) => string = () => '') {
     const list = (Array.isArray(keys) ? keys : []).filter(Boolean);
     if (!list.length)
-      return `<div class="gx-empty small"><div><h3>No forgotten devices</h3><p>When a USB device is plugged in, Timing asks if it is timing hardware. A device you answer "Not timing hardware" for is listed here, so you can change your mind.</p></div></div>`;
+      return `<div class="gx-empty small"><div><h3>No forgotten devices</h3><p>When a USB device is plugged in, Grid asks if it is timing hardware. A device you answer "Not timing hardware" for is listed here, so you can change your mind.</p></div></div>`;
     return `<div class="hd-forgot">${list
       .map(
         k =>

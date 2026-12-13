@@ -10,7 +10,7 @@ class WorkGate {
   }
   run<T>(fn: () => T | PromiseLike<T>) {
     if (this.closing)
-      return Promise.reject(Object.assign(Error('Timing is closing. Reopen it before trying again.'), { code: 'APP_CLOSING' }));
+      return Promise.reject(Object.assign(Error('Grid is closing. Reopen it before trying again.'), { code: 'APP_CLOSING' }));
     const job = Promise.resolve().then(fn);
     this.jobs.add(job);
     job.then(

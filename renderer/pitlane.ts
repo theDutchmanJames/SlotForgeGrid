@@ -13,8 +13,8 @@ const PitLaneLib = (function (root: any) {
   // the reason of a result or a connection in plain words (the engine's words stay in the title of the row)
   const REASONS: [RegExp, string][] = [
     [/captured driver boundary/i, 'A lap has no driver change recorded, so Paddock cannot share this race.'],
-    [/time token/i, 'Time Token sessions stay in Timing.'],
-    [/without captured|older race/i, 'This race is from before Paddock sharing, so it stays in Timing.'],
+    [/time token/i, 'Time Token sessions stay in Grid.'],
+    [/without captured|older race/i, 'This race is from before Paddock sharing, so it stays in Grid.'],
     [/UNAUTHENTICATED|password|unauthori[sz]ed/i, 'The Dealership did not accept the password.'],
     [/DATABASE_MISMATCH|different Paddock database/i, 'That is another Paddock database than the one these results belong to.'],
     [/cooldown|limiting connection|rate.?limit/i, 'Paddock asked to wait a moment before trying again.'],
@@ -124,7 +124,7 @@ const PitLaneLib = (function (root: any) {
             c: G,
             line: input.remembered
               ? 'Password remembered on this computer. Reconnects by itself.'
-              : 'Connected until Timing closes. Remember the password to reconnect by itself.'
+              : 'Connected until Grid closes. Remember the password to reconnect by itself.'
           }
         : {
             state: `OFFLINE · ${c.name}${hostOf(c.address) ? ' ' + hostOf(c.address) : ''}`,

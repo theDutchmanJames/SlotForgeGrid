@@ -126,18 +126,18 @@ function renderChartForm(box: HTMLElement) {
         `<span class="seg chart-style-choices" role="group" aria-label="Kind of chart">${ChartWidgets.STYLES.map(([v, label]) => `<button type="button" class="btn${v === d.style ? ' on' : ''}" data-chart-style="${v}" aria-pressed="${v === d.style}">${label}</button>`).join('')}</span>`
       ) +
       `<div class="pb-grp end"><label class="pb-tool pb-toggle" title="See how the chart looks in a narrow widget"><input type="checkbox" id="chart-narrow"${ed.narrow ? ' checked' : ''}>${pbIcon('screen')}<span>Narrow widget</span></label></div>`
-  })}<div class="chart-editor-grid"><div><div class="chart-preview-head"><span id="chart-preview-description">Sample race · ${sampleCars.length} available lanes · ${Math.max(0, ...sampleCars.map((c: { laps: unknown[] }) => c.laps.length))} completed laps per lane</span>${typeof WidgetThemes !== 'undefined' ? `<label>Widget theme<select id="chart-preview-theme">${WidgetThemes.THEMES.map(([k, t]) => `<option value="${esc(k)}"${k === (ed.previewTheme || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}</div><div class="chart-preview-frame"><div id="chart-preview" class="chart-preview${ed.narrow ? ' narrow' : ''}"></div></div><div class="chart-words"><b>IN PLAIN WORDS</b><p id="chart-words"></p></div></div><aside class="chart-settings">${folder(
+  })}<div class="chart-editor-grid"><div><div class="chart-preview-head"><span id="chart-preview-description">Sample race · ${sampleCars.length} available cars · ${Math.max(0, ...sampleCars.map((c: { laps: unknown[] }) => c.laps.length))} completed laps per car</span>${typeof WidgetThemes !== 'undefined' ? `<label>Widget theme<select id="chart-preview-theme">${WidgetThemes.THEMES.map(([k, t]) => `<option value="${esc(k)}"${k === (ed.previewTheme || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}</div><div class="chart-preview-frame"><div id="chart-preview" class="chart-preview${ed.narrow ? ' narrow' : ''}"></div></div><div class="chart-words"><b>IN PLAIN WORDS</b><p id="chart-words"></p></div></div><aside class="chart-settings">${folder(
     'Compare',
     `<div id="chart-metric">${select('metric', 'Value', ChartWidgets.METRICS)}</div>` +
       toggle('virtual', 'Include virtual rivals') +
       select('drivers', 'Drivers', [
-        ['all', 'All active lanes'],
-        ['selected', 'Selected lanes'],
-        ['one', 'One lane']
+        ['all', 'All active cars'],
+        ['selected', 'Selected cars'],
+        ['one', 'One car']
       ]) +
-      `<div id="chart-lanes" class="chart-lanes">${Array.from({ length: Cars.MAX_CARS }, (_, i) => `<label><input type="checkbox" data-chart-lane="${i}"${d.lanes.includes(i) ? ' checked' : ''}>Lane ${i + 1}</label>`).join('')}</div><div id="chart-one">${select(
+      `<div id="chart-lanes" class="chart-lanes">${Array.from({ length: Cars.MAX_CARS }, (_, i) => `<label><input type="checkbox" data-chart-lane="${i}"${d.lanes.includes(i) ? ' checked' : ''}>Car ${i + 1}</label>`).join('')}</div><div id="chart-one">${select(
         'lane',
-        'Lane',
+        'Car',
         Array.from({ length: Cars.MAX_CARS }, (_, i) => [i, 'Car ' + (i + 1)])
       )}</div><div id="chart-aggregate">${select('aggregate', 'Calculate using', [
         ['all', 'All eligible laps so far'],
@@ -221,7 +221,7 @@ function renderChartForm(box: HTMLElement) {
         ['auto', 'Automatic range'],
         ['fixed', 'Fixed range']
       ]) +
-      `<div id="chart-limits" class="formgrid">${number('min', 'Minimum (seconds)', -3600, 3600, 0.1)}${number('max', 'Maximum (seconds)', -3600, 3600, 0.1)}</div><p class="muted">Lane colours follow the layout. Comparison bars always start at zero.</p>`
+      `<div id="chart-limits" class="formgrid">${number('min', 'Minimum (seconds)', -3600, 3600, 0.1)}${number('max', 'Maximum (seconds)', -3600, 3600, 0.1)}</div><p class="muted">Car colours follow the layout. Comparison bars always start at zero.</p>`
   )}</aside></div></div>`;
   const preview = box.querySelector('#chart-preview'),
     message = box.querySelector('#chart-save-message');
@@ -235,7 +235,7 @@ function renderChartForm(box: HTMLElement) {
       sample.eng = { ...sample.eng, cars: sample.eng.cars.filter((c: { lane: number }) => c.lane < Number(track.lanes)), rivals: [] };
     }
     box.querySelector('#chart-preview-description').textContent =
-      `Sample race · ${sample.eng.cars.length} preview lanes · ${Math.max(0, ...sample.eng.cars.map((c: { laps: unknown[] }) => c.laps.length))} completed laps per lane`;
+      `Sample race · ${sample.eng.cars.length} preview cars · ${Math.max(0, ...sample.eng.cars.map((c: { laps: unknown[] }) => c.laps.length))} completed laps per car`;
     // (2026-12) the look of a widget theme, as a placed chart has it: the preview is the widget (a preview only, nothing is saved)
     const theme = typeof WidgetThemes !== 'undefined' ? WidgetThemes.clean(ed.previewTheme) || '' : '';
     const cw = { type: 'racechart', options: {}, lane: null } as unknown as SF.Widget,

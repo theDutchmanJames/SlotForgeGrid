@@ -271,7 +271,7 @@ async function garageRetire(items: SF.Driver[], retired: boolean) {
 // merge a driver into another: the other keeps the name and gets every race, lap and record of this one; this one is gone
 async function garageMerge(from: SF.Driver, all: SF.Driver[]) {
   if (typeof api.mergeDrivers !== 'function') {
-    await Dialog.alert('This version of Timing cannot merge drivers.');
+    await Dialog.alert('This version of Grid cannot merge drivers.');
     return false;
   }
   const others = all.filter((d: SF.Driver) => d.id !== from.id),
@@ -284,7 +284,7 @@ async function garageMerge(from: SF.Driver, all: SF.Driver[]) {
   const v = await garageAsk({
     title: `Merge ${from.name || 'this driver'}`,
     lead: `Choose the driver to keep. ${from.name || 'This driver'}'s races, laps, records, teams and championship places move to them, and ${from.name || 'this driver'} is removed.`,
-    body: `<label class="gx-asklab">Keep<select data-into>${ordered.map((d, n) => `<option value="${esc(d.id)}">${esc(d.name || 'Unnamed')}${n < alike.length ? ' · looks the same' : ''}</option>`).join('')}</select></label><p class="muted">This can't be undone. Make a backup first if you are unsure (App Settings › Import and Export).</p>`,
+    body: `<label class="gx-asklab">Keep<select data-into>${ordered.map((d, n) => `<option value="${esc(d.id)}">${esc(d.name || 'Unnamed')}${n < alike.length ? ' · looks the same' : ''}</option>`).join('')}</select></label><p class="muted">This can't be undone. Make a backup first if you are unsure (App Settings › Backups and storage).</p>`,
     ok: 'Merge drivers',
     okDanger: true,
     read: (d: HTMLDialogElement) => d.querySelector('[data-into]').value

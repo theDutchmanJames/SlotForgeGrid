@@ -80,7 +80,7 @@ const DistanceLib = (function (root: any) {
   // It needs the track length, as a sentence for the Home tab ('no length' is in the sentence, as in swapProblem); '' when nothing is missing.
   function compareProblem(setup: DistSetup, track: DistTrack, _lanes?: unknown): string {
     if (!compareOn(setup) || !track || pos(Sp.laneLength(track))) return '';
-    return 'The cars are compared by distance, so the track length is needed. The track has no length. Add the track length in the Database.';
+    return 'The cars are compared by distance, so the track length is needed. The track has no length. Add it in the Database, under Tracks.';
   }
 
   // Sectors (1.66.0): the track says how many sectors it has (a whole number from 2; empty, 0 or 1 = none) and, if it wants, a name for each, separated by commas, in driving order. Sector 1 starts at the timing line.
@@ -104,7 +104,7 @@ const DistanceLib = (function (root: any) {
     if (!isOn(setup)) return compareProblem(setup, track, lanes); // (a race by time that is compared by distance needs the track length too)
     if (!pos(setup!.distance)) return 'This race setup has no distance. Add it in Race Setup.';
     if (!track || pos(Sp.laneLength(track))) return '';
-    return 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.';
+    return 'The track has no length, so the laps for the distance cannot be worked out. Add it in the Database, under Tracks.';
   }
 
   // What keeps driver swaps that are counted in distance (1.35.1) from working: the distance a car has driven is its laps times the track length, so the
@@ -112,7 +112,7 @@ const DistanceLib = (function (root: any) {
   function swapProblem(setup: DistSetup, track: DistTrack, _lanes?: unknown): string {
     if (!setup || (setup.sessionType !== 'endurance' && setup.ofType !== 'endurance') || setup.swapUnit !== 'distance' || !track) return ''; // (the race screen and Home work with the setup as Endurance.effective makes it: a race, with ofType 'endurance')
     if (pos(Sp.laneLength(track))) return '';
-    return 'The driver swaps are counted in distance, so the track length is needed. The track has no length. Add the track length in the Database.';
+    return 'The driver swaps are counted in distance, so the track length is needed. The track has no length. Add it in the Database, under Tracks.';
   }
 
   // The laps a car has to drive in this setup's lane (0 when it has no limit), for the engine and for the widgets.

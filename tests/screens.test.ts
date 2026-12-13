@@ -2172,7 +2172,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   E('side').onchange({ target: { id: 's-showtitle', checked: true, dataset: {} } });
   E('side').oninput({ target: { id: 's-tsize', value: '20', dataset: {} } });
   say('title size is adjustable', widgets()[1].titleSize === 20 && E('canvas').innerHTML.includes('font-size:2cqw'));
-  say('side panel offers lanes 1 to 8', E('side').innerHTML.includes('Lane 8'));
+  say('side panel offers cars 1 to 8', E('side').innerHTML.includes('Car 8'));
   // ---- finer handles ----
   const css2 = fs.readFileSync(R + 'renderer/styles.css', 'utf8');
   say('corner handles are smaller', /\.lw \.h\{[^}]*width:8px/.test(css2) && !/\.lw \.h\{[^}]*width:12px/.test(css2));
@@ -2344,7 +2344,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   E('e-guides').onclick();
   say(
     'Guidelines button asks for the number of lanes and a direction',
-    E('dlg').innerHTML.includes('Number of lanes (2 to 20)') &&
+    E('dlg').innerHTML.includes('Number of columns or rows (2 to 20)') &&
       E('dlg').innerHTML.includes('Vertical lines') &&
       E('dlg').innerHTML.includes('Horizontal lines') &&
       E('dlg').innerHTML.includes('Both')
@@ -2384,8 +2384,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   // ---- lane colours ----
   E('e-lanecolors').onclick();
   say(
-    'Lane colours lists the 20 colours of the palette with text and background colours',
-    (E('dlg').innerHTML.match(/Lane \d+ text colour/g) || []).length === 20 && E('dlg').innerHTML.includes('Theme')
+    'Car colours lists the 20 colours of the palette with text and background colours',
+    (E('dlg').innerHTML.match(/Car \d+ text colour/g) || []).length === 20 && E('dlg').innerHTML.includes('Theme')
   );
   document.getElementById('lc-t-0').value = '#ff0000';
   document.getElementById('lc-tt-0').checked = false;
@@ -4123,7 +4123,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       openCount = () => (html().match(/<details class="audgroup"[^>]* open/g) || []).length,
       all = () => (html().match(/<details class="audgroup"/g) || []).length;
     say(
-      'the calls are in folders, one per group, all closed to start, each saying how many of its calls are on (the calls that talk a lot are off in the default set)',
+      'the calls are in folders, one per group, all closed to start, each saying how many of its calls are on (the calls that talk a lot are off: a new set is the Club preset)',
       all() === run('new Set(Announcer.CALLS.map(c=>c.group)).size') &&
         openCount() === 0 &&
         html().includes('<strong>Car Failures</strong> <span class="muted">7 of 7 calls on</span>') &&
@@ -4139,7 +4139,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         html().includes('<strong>Safety</strong> <span class="muted">0 of 1 call on</span>') &&
         html().includes('<strong>Laps and records</strong> <span class="muted">3 of 5 calls on</span>') &&
         html().includes('<strong>Pit and fuel</strong> <span class="muted">4 of 6 calls on</span>') &&
-        html().includes('<strong>Penalties</strong> <span class="muted">3 of 6 calls on</span>')
+        html().includes('<strong>Penalties</strong> <span class="muted">2 of 6 calls on</span>')
     );
     say(
       '...and the folders of the talkative calls say how many are off in a new set (Race progress 8 of 10, Gaps and battles 0 of 3)',
@@ -5042,7 +5042,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 155 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 155 && Number(m[1]) === on && on < 155 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
@@ -6128,10 +6128,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     g('f-track').value = 't1';
     typed('f-laps', '12');
     say(
-      '...typing the laps and choosing a track changes the sentence at once: 12 laps, Living room, 2 lanes, Ready to race',
+      '...typing the laps and choosing a track changes the sentence at once: 12 laps, Living room, 2 cars, Ready to race',
       box().includes('12 laps') &&
         box().includes('Living room') &&
-        box().includes('2 lanes') &&
+        box().includes('2 cars') &&
         box().includes('Ready to race') &&
         box().includes('<b>race</b> of <b>12 laps</b> on <b>Living room</b>') &&
         box().includes('The first car to finish the 12 laps wins.')
@@ -6272,8 +6272,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     typed('f-name', '');
     say(
-      '...a missing name turns The race amber (it says Missing), and typing it turns it green again',
-      dot('race') === 'rsdot todo' && g('rs-dot-race').textContent === 'Missing' && (typed('f-name', 'Sprint'), dot('race') === 'rsdot ok')
+      '...a missing name asks for it softly (The race says Name it, beside Ready to race), and typing it turns it green again',
+      dot('race') === 'rsdot name' && g('rs-dot-race').textContent === 'Name it' && (typed('f-name', 'Sprint'), dot('race') === 'rsdot ok')
     );
     typed('f-laps', '');
     say(
@@ -6314,14 +6314,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     typed('f-carControl', 'on');
     say(
       'Advanced turns green when a part of it is changed from the standard, and says which',
-      dot('advanced') === 'rsdot ok' && note('advanced') === 'Car control' && rowNote('advanced').includes('Changed: car control.')
+      dot('advanced') === 'rsdot ok' && note('advanced') === 'Systems slow the cars' && rowNote('advanced').includes('Changed: car control.')
     );
     typed('f-carControl', 'off');
     changed('f-sessionType', 'tokens');
     say(
       '...a setting that is hidden counts for nothing: with a Time Token Session the yellow flag has nothing to show, so Advanced is an open ring again and names only what is left (Trackmate: the box and the pads are not for a Time Token Session either)',
       dot('advanced') === 'rsdot off' &&
-        note('advanced') === 'Car control' &&
+        note('advanced') === 'Lap times only' &&
         rowNote('advanced') === 'Car control. Nothing changed.' &&
         !rowNote('advanced').toLowerCase().includes('yellow') &&
         off('advanced') === false
@@ -10986,7 +10986,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...in the records too: the lane and the scale speed of the lap',
       heads(h, 'data-folder="results:tracks"').join() ===
-        'Track,Driver,Lap time,Car,Average speed,Average scale speed,Session,Lane,Set on,' && h.includes('<td>173 km/h</td>')
+        'Track,Driver,Lap time,Car,Average speed,Average scale speed,Session,Car number,Set on,' && h.includes('<td>173 km/h</td>')
     );
     {
       run("state.settings.speedUnit='mph'");
@@ -11137,7 +11137,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'a stint has the average lap and the average speed besides its old columns (the lane 2 of a track with equal lanes: 10 m)',
       heads(h, 'data-folder="tresults:sessions"').join() ===
-        'Driver,Car,Lane,Time bought,Laps,Late laps,Best lap,Total time,Average lap,Average speed' &&
+        'Driver,Car,Car number,Time bought,Laps,Late laps,Best lap,Total time,Average lap,Average speed' &&
         h.includes('<td>5.100</td>') &&
         h.includes('<td>7.1 km/h</td>')
     );
@@ -12332,7 +12332,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...the button says Open the session, and a line explains how time is added',
       hh.includes('Open the session') &&
         !hh.includes('>Start race<') &&
-        hh.includes('A Time Token Session starts with every lane switched off')
+        hh.includes('A Time Token Session starts with no time on any car')
     );
     store.racesetups = [{ id: 'k2', name: 'Friday', sessionType: 'race', track: 't1', laps: 5 }];
     run("state.settings.lastSetupId = 'k2'");
@@ -12420,7 +12420,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...the start lights: one for every lane, lit when the lane has its driver and car, with the words',
       (hh.match(/<i class="on" style="--c:/g) || []).length === 2 &&
         (hh.match(/<i style="--c:/g) || []).length === 1 &&
-        hh.includes('2 of 3 lanes are ready.')
+        hh.includes('2 of 3 cars are ready.')
     );
     say(
       '...the Start button is the big one, and still disabled while a lane is not ready',
@@ -12433,7 +12433,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...every lane filled in but a car on two lanes: all the lights are lit, they say "filled in" (not ready), and the button stays off',
       (hh.match(/<i class="on" style="--c:/g) || []).length === 3 &&
-        hh.includes('All 3 lanes are filled in.') &&
+        hh.includes('All 3 cars are filled in.') &&
         !hh.includes('are ready.') &&
         hh.includes('A car is used more than once.') &&
         /id="start" disabled/.test(hh)
@@ -12446,7 +12446,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...with every lane ready and nothing else wrong all the lights are lit, they say ready, and the Start button works',
       (hh.match(/<i class="on" style="--c:/g) || []).length === 3 &&
-        hh.includes('All 3 lanes are ready.') &&
+        hh.includes('All 3 cars are ready.') &&
         !hh.includes('class="issues"') &&
         /<button class="btn primary big" id="start" >/.test(hh)
     );
@@ -12631,7 +12631,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'a Time Token Session has every light lit, and its sessions never show on Home as a race',
       (hh.match(/<i class="on" style="--c:/g) || []).length === 3 &&
-        hh.includes('All 3 lanes are ready.') &&
+        hh.includes('All 3 cars are ready.') &&
         side().includes('class="card hm-empty"') &&
         !side().includes('Record to beat')
     );
@@ -14450,7 +14450,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'Team Name widget: a choice of the team to show (the team of the lane, or one of the teams of the database; a name is written safely)',
       run('state.editing.sel[0].type') === 'teamname' &&
         sd.includes('data-opt="team"') &&
-        sd.includes('<option value="">The team of the lane</option>') &&
+        sd.includes('<option value="">The team of the car</option>') &&
         sd.includes('<option value="T1">Red Bulls</option>') &&
         sd.includes('Blue &lt;Moons&gt;') &&
         sd.includes('Choose a team from the database to always show that team')
@@ -14973,7 +14973,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...the preview cannot be used by mistake (it is inert and hidden from a screen reader), and the page says where the values are used',
       g().includes('id="pad-preview" inert aria-hidden="true"') &&
-        g().includes('lane card') &&
+        g().includes('car card') &&
         g().includes('Adjust folder') &&
         g().includes('race review')
     );
@@ -15510,11 +15510,11 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       ['measure', 'compare', 'targetLane', 'decimals', 'style', 'arrow', 'fasterColor', 'slowerColor', 'equalColor'].every(k =>
         sd.includes('data-opt="' + k + '"')
       ) &&
-        sd.includes('<option value="static" selected>This lane\'s personal best against theirs</option>') &&
-        sd.includes("This lane's last lap against its own personal best") &&
+        sd.includes('<option value="static" selected>This car\'s personal best against theirs</option>') &&
+        sd.includes("This car's last lap against its own personal best") &&
         ['lane', 'leader', 'fastest', 'track', 'session'].every(k => sd.includes('<option value="' + k + '"')) &&
-        sd.includes('The next lane (the last lane with lane 1)') &&
-        sd.includes('Lane 8') &&
+        sd.includes('The next car (the last car with Car 1)') &&
+        sd.includes('Car 8') &&
         sd.includes('Colour when faster') &&
         sd.includes('Look of the badge') &&
         sd.includes('Arrow in the badge')
@@ -15540,7 +15540,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the whole sentence of the choice shows under the box (the box itself is narrow in the side panel)',
-      /<span class="muted hint">This lane's last lap against its own personal best\.<\/span>/.test(sd)
+      /<span class="muted hint">This car's last lap against its own personal best\.<\/span>/.test(sd)
     );
     E('side').onchange({ target: { dataset: { opt: 'measure' }, value: 'live' } });
     sd = E('side').innerHTML;
@@ -15550,7 +15550,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the sentence follows the choice',
-      /<span class="muted hint">This lane's last lap against their personal best\.<\/span>/.test(sd) &&
+      /<span class="muted hint">This car's last lap against their personal best\.<\/span>/.test(sd) &&
         !/against its own personal best\./.test(sd)
     );
     E('side').oninput({ target: { dataset: { opt: 'targetLane' }, value: '2', type: 'select-one' } });
@@ -15578,14 +15578,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         sd.includes('data-opt="measure"') &&
         sd.includes('data-opt="showName"') &&
         sd.includes('data-opt="fasterColor"') &&
-        sd.includes("This lane's best lap against the session record")
+        sd.includes("This car's best lap against the session record")
     );
     run("editorAdd('dpitstop')");
     sd = E('side').innerHTML;
     say(
       'a Pitstop Time Delta has a single way to compare, said in a note, and no records to compare with',
       !sd.includes('data-opt="measure"') &&
-        sd.includes("This lane's pit stop time against theirs.") &&
+        sd.includes("This car's pit stop time against theirs.") &&
         sd.includes('The fastest pit stop') &&
         !sd.includes('<option value="track"')
     );
@@ -15605,7 +15605,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !sd.includes('data-opt="compare"') &&
         !sd.includes('data-opt="targetLane"') &&
         !sd.includes('data-opt="leftShows"') &&
-        sd.includes("This lane's last lap against the lap before it.") &&
+        sd.includes("This car's last lap against the lap before it.") &&
         !sd.includes('data-opt="holdSeconds"') &&
         !sd.includes('data-opt="pbColor"') &&
         sd.includes('data-opt="fasterColor"') &&
@@ -16813,7 +16813,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ).length === 8 &&
         html().includes('The Avatar widget shows the picture of the driver') &&
         html().includes('keep their transparency') &&
-        html().includes('General > Pictures')
+        html().includes('Display and units > Pictures')
     );
     await E('setupbox').onchange({ target: { dataset: { slot: '3' }, files: [{}] } });
     say(
@@ -17704,7 +17704,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     say(
       'a track without lanes has no plan, and the missing lanes are reported as before',
-      !E('view').innerHTML.includes('Heat plan') && E('view').innerHTML.includes('The track has no number of lanes')
+      !E('view').innerHTML.includes('Heat plan') && E('view').innerHTML.includes('The track has no number of cars that race at once')
     );
     Object.assign(store, { racesetups: keep.racesetups, tracks: keep.tracks, drivers: keep.drivers, slotcars: keep.slotcars });
     run(
@@ -18576,8 +18576,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await removeBtn.onclick!();
     await new Promise(r => setTimeout(r, 10));
     say(
-      '...Remove asks, takes the race off the list and says the race stays in Timing',
-      removed === 's9' && h().includes('The race stays in Timing') && h().includes('data-library-none')
+      '...Remove asks, takes the race off the list and says the race stays in Grid',
+      removed === 's9' && h().includes('The race stays in Grid') && h().includes('data-library-none')
     );
     delete api.libraryResultsRemove;
     api.libraryStatus = keepStatus;

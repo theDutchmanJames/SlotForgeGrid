@@ -781,7 +781,7 @@ class WorkingStore extends SqliteStore {
       rows = this.lapsFor(sessionId);
     const state = this.paddockState();
     const before = JSON.stringify(state.paddock);
-    PaddockRecords.withdraw(state, session, 'Session deleted in Timing.');
+    PaddockRecords.withdraw(state, session, 'Session deleted in Grid.');
     this.counters(rows, session, -1);
     for (const row of rows) this.erase('laps', row.id);
     this.erase('sessions', sessionId);

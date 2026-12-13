@@ -20,7 +20,7 @@ const SettingsOverview = (() => {
     home: 'home',
     hardware: 'timing',
     director: 'director',
-    sharing: 'parallel',
+    sharing: 'share',
     calculations: 'sliders',
     transfer: 'database',
     paddock: 'garage',
@@ -67,7 +67,7 @@ const SettingsOverview = (() => {
         ? { line: 'None: keys or simulated cars', tone: 'warn', note: 'No timing hardware chosen' }
         : { line: hw.name + (hw.device ? ' · remembered' : ''), tone: 'ok' };
     t.director = {
-      line: `${x.cards === false ? 'Folders' : 'Lane cards'} · ${S.netPassword ? 'phones with a password' : 'this computer only'}`,
+      line: `${x.cards === false ? 'Folders' : 'Car cards'} · ${S.netPassword ? 'phones with a password' : 'this computer only'}`,
       tone: S.netPassword ? 'ok' : ''
     };
     t.sharing = S.netOn ? { line: `On · port ${S.netPort || 8787}`, tone: 'ok' } : { line: 'Off: nothing follows the race' };

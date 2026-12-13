@@ -473,13 +473,13 @@ function createServer(o: SF.NetServerOptions) {
     res: import('node:http').ServerResponse & { addr?: string; lagSince?: number }
   ) {
     try {
-      if (work.closing && !req.complete) return send(res, 503, { error: 'Timing is closing', code: 'APP_CLOSING' });
+      if (work.closing && !req.complete) return send(res, 503, { error: 'Grid is closing', code: 'APP_CLOSING' });
       if (!localHost(req.headers.host)) return send(res, 421, { error: 'Open this page by the address of the timing computer' }); // (a page from an outside web address may not read the race: DNS rebinding)
       const url = new URL(req.url!, 'http://x'),
         p = decodeURIComponent(url.pathname);
       if (req.method === 'GET' && p === '/events') {
         // live updates (server-sent events)
-        if (work.closing) return send(res, 503, { error: 'Timing is closing', code: 'APP_CLOSING' });
+        if (work.closing) return send(res, 503, { error: 'Grid is closing', code: 'APP_CLOSING' });
         // (more browsers than a club needs, or more than a few from one device: the newest waits, so nobody can push the others off; this computer itself has no per-device limit)
         const addr = req.socket.remoteAddress;
         let mine = 0;
@@ -604,7 +604,7 @@ function createServer(o: SF.NetServerOptions) {
           !padCommand(cmd)
         )
           return send(res, 400, { error: 'bad command' });
-        if (work.closing) return send(res, 503, { error: 'Timing is closing', code: 'APP_CLOSING' });
+        if (work.closing) return send(res, 503, { error: 'Grid is closing', code: 'APP_CLOSING' });
         await o.onCommand(cmd);
         return send(res, 200, { ok: true });
       }
@@ -635,7 +635,7 @@ function createServer(o: SF.NetServerOptions) {
   const server = http.createServer((req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => {
     if (work.closing) {
       res.setHeader('Retry-After', '2');
-      send(res, 503, { error: 'Timing is closing', code: 'APP_CLOSING' });
+      send(res, 503, { error: 'Grid is closing', code: 'APP_CLOSING' });
       req.resume();
       return;
     }

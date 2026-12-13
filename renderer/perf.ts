@@ -846,7 +846,7 @@ const PerfLib = (function (root: typeof globalThis) {
         const dfn = m.database.file;
         if (!dfn.on && dfn.maxMs >= 150)
           n.push(
-            `Saving the whole database (${sizeText(dfn.bytes)}) took up to ${f0(dfn.maxMs)} ms, and the core waits for it. Settings are written apart and in the background; a change to a driver, a car, a race setup or a finished race writes the whole file. Switch on 'Save changes to the database in the background' (App Settings > General > Performance) and the core can go on while the file is written.`
+            `Saving the whole database (${sizeText(dfn.bytes)}) took up to ${f0(dfn.maxMs)} ms, and the core waits for it. Settings are written apart and in the background; a change to a driver, a car, a race setup or a finished race writes the whole file. Switch on 'Save changes to the database in the background' (App Settings > Performance) and the core can go on while the file is written.`
           );
         if (dfn.on && dfn.bgMaxMs >= 100)
           n.push(

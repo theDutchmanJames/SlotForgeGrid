@@ -34,11 +34,11 @@
     q('.paddock-shell nav').append(advancedNav);
     const panel = document.createElement('section');
     panel.id = 'paddock-transfers';
-    panel.innerHTML = `<h3>Share existing Timing cars</h3><p>Keep your Timing car IDs, race history and simulation settings. Paddock reviews each proposed new car or link before Timing applies it. Linking never overwrites the existing Paddock car.</p><div class="pl-panel"><label>Local Timing cars <small>(choose up to 25; Ctrl or Cmd selects more)</small><select multiple size="5" data-transfer-cars></select></label><label>What should Paddock do?<select data-transfer-target><option value="">Create new cars for review</option></select></label><p class="muted">For a single car, you can choose an existing physical car to link. Matching model names do not identify the same physical car. Load the catalogue to see available targets.</p><button class="btn primary" data-transfer-create>Send to Paddock for review</button><p class="muted">Transfers include basic specifications, the race class and main picture (up to 8 MiB per car). History, custom fields, other pictures and simulation settings stay in Timing.</p></div><div class="row"><button class="btn" data-transfer-refresh>Refresh transfers</button><span class="muted">Approve or reject cars in Paddock’s Review screen.</span></div><div data-transfer-list></div>`;
+    panel.innerHTML = `<h3>Share existing Grid cars</h3><p>Keep your Grid car IDs, race history and simulation settings. Paddock reviews each proposed new car or link before Grid applies it. Linking never overwrites the existing Paddock car.</p><div class="pl-panel"><label>Local Grid cars <small>(choose up to 25; Ctrl or Cmd selects more)</small><select multiple size="5" data-transfer-cars></select></label><label>What should Paddock do?<select data-transfer-target><option value="">Create new cars for review</option></select></label><p class="muted">For a single car, you can choose an existing physical car to link. Matching model names do not identify the same physical car. Load the catalogue to see available targets.</p><button class="btn primary" data-transfer-create>Send to Paddock for review</button><p class="muted">Transfers include basic specifications, the race class and main picture (up to 8 MiB per car). History, custom fields, other pictures and simulation settings stay in Grid.</p></div><div class="row"><button class="btn" data-transfer-refresh>Refresh transfers</button><span class="muted">Approve or reject cars in Paddock’s Review screen.</span></div><div data-transfer-list></div>`;
     advanced.append(panel);
     const guided = document.createElement('button');
     guided.className = 'btn primary';
-    guided.textContent = 'Use existing Timing collection';
+    guided.textContent = 'Use existing Grid collection';
     guided.onclick = () => root.PaddockCollection.open(api);
     panel.prepend(guided);
     const transferForm = panel.querySelector('.pl-panel'),
@@ -92,7 +92,7 @@
         linked: 'Approved and linked',
         rejected: 'Rejected',
         cancelled: 'Cancelled',
-        conflict: 'Timing car changed · review needed',
+        conflict: 'Grid car changed · review needed',
         unavailable: 'Approved car unavailable',
         attention: 'Needs attention'
       };
@@ -137,7 +137,7 @@
     q('[data-local-forget]').onclick = async () => {
       if (
         !(await Dialog.confirm(
-          'Forget this service connection? Linked cars, race history and pending transfers stay in Timing and remain tied to the original Paddock database.',
+          'Forget this service connection? Linked cars, race history and pending transfers stay in Grid and remain tied to the original Paddock database.',
           { ok: 'Forget connection', danger: true }
         ))
       )
@@ -148,15 +148,15 @@
       const ids = [...q('[data-transfer-cars]').selectedOptions].map(o => o.value),
         target = state().catalog.find((c: SF.PaddockCatalogCar) => c.id === q('[data-transfer-target]').value);
       if (!ids.length) {
-        await Dialog.alert('Choose at least one local Timing car.');
+        await Dialog.alert('Choose at least one local Grid car.');
         return;
       }
       const databaseId = state().status.connection?.databaseId;
       if (
         !(await Dialog.confirm(
           target
-            ? `Ask Paddock to link this Timing car to “${target.name}”? Confirm this is the same physical car. Paddock’s details will be used after approval; Timing history stays with its existing ID.`
-            : `Send ${ids.length} car(s) to Paddock for review? Each approved car will be available in both apps. Existing Timing IDs and history are retained.`,
+            ? `Ask Paddock to link this Grid car to “${target.name}”? Confirm this is the same physical car. Paddock’s details will be used after approval; Grid history stays with its existing ID.`
+            : `Send ${ids.length} car(s) to Paddock for review? Each approved car will be available in both apps. Existing Grid IDs and history are retained.`,
           { title: target ? 'Link to a Paddock car' : 'Send to Paddock', ok: target ? 'Ask to link' : 'Send for review' }
         ))
       )
@@ -183,7 +183,7 @@
               r.carId +
               '\nStatus: ' +
               r.status +
-              '\n\nFor a pending review, reject or cancel it in Paddock before retrying a replacement request. For an approved origin, restore the Timing backup containing the original transfer journal. Timing will not recreate or silently relink an approved physical car.',
+              '\n\nFor a pending review, reject or cancel it in Paddock before retrying a replacement request. For an approved origin, restore the Grid backup containing the original transfer journal. Grid will not recreate or silently relink an approved physical car.',
             { title: 'Original Paddock review' }
           );
         });
@@ -219,10 +219,10 @@
             .join('\n');
           if (
             await Dialog.confirm(
-              'Timing changed after transfer:\n' +
+              'Grid changed after transfer:\n' +
                 (differences || 'Other local fields changed.') +
-                '\n\nUse the approved Paddock specifications now? Timing IDs, history and simulation settings stay local.',
-              { title: 'Review changed car', ok: 'Use Paddock specifications', cancel: 'Keep Timing details', danger: true }
+                '\n\nUse the approved Paddock specifications now? Grid IDs, history and simulation settings stay local.',
+              { title: 'Review changed car', ok: 'Use Paddock specifications', cancel: 'Keep Grid details', danger: true }
             )
           )
             await api.paddockTransferAccept(review.dataset.transferReview, p.expected);

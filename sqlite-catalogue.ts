@@ -181,10 +181,16 @@ function page(s: SF.SqliteWorkSession, entity: string, options: unknown) {
         : 0
     }));
     const last = rows[Math.min(rows.length, o.limit) - 1];
+    // (SlotForge Grid) every match of the search, on all pages, for "48 of 64 cars shown"
+    const total =
+      s
+        .statement(`SELECT count(*) AS n FROM catalogue_index WHERE entity=? AND local=1${o.query ? ' AND instr(search,?)>0' : ''}`)
+        .get(...(o.query ? [entity, o.query] : [entity]))?.n ?? items.length;
     return {
       items,
       revision: rev,
-      next: rows.length > o.limit ? { entity, query: o.query, revision: rev, key: last.sortKey, id: last.id } : null
+      next: rows.length > o.limit ? { entity, query: o.query, revision: rev, key: last.sortKey, id: last.id } : null,
+      total
     };
   });
 }

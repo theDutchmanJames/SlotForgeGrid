@@ -207,7 +207,7 @@ declare namespace SF {
 
   /** what setupwords.ts describe and rail are told besides the setup: its track, how to say a distance, and for the rail the standard values and which settings are shown */
   interface SetupWordsContext {
-    track?: { name?: string; lanes?: string | number } | null;
+    track?: { name?: string; cars?: string | number; lanes?: string | number } | null;
     dist?: (n: number) => string;
     defaults?: Record<string, string | number | null | undefined>;
     shown?: (key: string) => boolean;

@@ -7,7 +7,7 @@ Stage 3 adds separately installed **widgets, pages and tools** to the existing t
 ## Using a plugin
 
 1. Install its `.slotforge-plugin` in **App Settings → Plugins**. Review and explicitly start it. No example plugin is installed automatically.
-2. In **Customization → Layout Editor → Plugins**, add **Plugin lane widget** (it shows an API 1 lane widget or an API 2 car widget, for the car slot it is set to) or **Plugin race widget**. Choose the contributed widget in **Content**, then set its inputs. Existing typography, appearance, border, accent, layout and scaling controls apply.
+2. In **Customization → Layout Editor → Plugins**, add **Plugin car widget** (it shows an API 1 lane widget or an API 2 car widget, for the car slot it is set to) or **Plugin race widget**. Choose the contributed widget in **Content**, then set its inputs. Existing typography, appearance, border, accent, layout and scaling controls apply.
 3. Open **Customization → Plugin Pages & Tools** for contributed pages and tools. Pages refresh automatically after you apply inputs. Tools run only when you press **Run tool**; they are locked during races/results review and while the same plugin owns a timing connection.
 
 The Layout Editor uses a clearly separate sample race. Pages use the open race, or label their sample data when no race is open. Missing or disabled plugins leave explanatory placeholders. Their selection and inputs remain in saved layouts, including imported layouts. Exporting a layout or Content Pack does **not** include executable code: share/install the plugin package separately.

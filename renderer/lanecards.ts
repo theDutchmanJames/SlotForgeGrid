@@ -334,7 +334,7 @@ const LaneCards = (() => {
         undo: btn('btn lc-undo', 'Undo', { 'data-lc-undo': 1, title: 'Take the last pad press back' }),
         wx: h('div', 'lc-wx', { hidden: true }),
         logBtn: btn('btn lc-logbtn', 'Log ▸', { 'data-lc-logbtn': 1, 'aria-expanded': 'false', title: 'The log of what happened' }),
-        stripBox: h('div', 'lc-strip', { role: 'group', 'aria-label': 'Choose a lane' }),
+        stripBox: h('div', 'lc-strip', { role: 'group', 'aria-label': 'Choose a car' }),
         cardsBox: h('div', 'lc-cards'),
         log: h('ol', 'lv-log lc-loglist'),
         logCount: h('span', 'lc-logn muted'),
@@ -1154,7 +1154,7 @@ const LaneCards = (() => {
         Promise.resolve(
           typeof Dialog === 'undefined' ||
             Dialog.confirm(
-              `${car.driverName || 'The car on lane ' + (lane! + 1)} is out of the race with the laps so far, listed as DNF (about ${laps} lap${laps === 1 ? '' : 's'}). The race no longer waits for this car.`,
+              `${car.driverName || 'Car ' + (lane! + 1)} is out of the race with the laps so far, listed as DNF (about ${laps} lap${laps === 1 ? '' : 's'}). The race no longer waits for this car.`,
               { title: `Retire car ${lane! + 1}?`, ok: 'Retire car', cancel: 'Keep it racing', danger: true }
             )
         ).then(yes => {

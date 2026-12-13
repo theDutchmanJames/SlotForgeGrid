@@ -11,9 +11,9 @@ async function main(){
   extraMetadata:{main:'tools/qa/startup-electron.cts'},
   files:[...pkg.build.files,'tools/qa/startup-electron.cts','tools/qa/qa-completion.cts','tools/qa/file-diagnostics.cts'],
   directories:{output:path.join(out,'package')},electronDist:path.join(root,'node_modules/electron/dist'),npmRebuild:false,
-  portable:{...pkg.build.portable,artifactName:'Timing-Startup-QA.exe'}
+  portable:{...pkg.build.portable,artifactName:'Grid-Startup-QA.exe'}
  }});
- for(const [mode,executable] of [['portable','package/Timing-Startup-QA.exe'],['installed-payload','package/win-unpacked/SlotForge Timing.exe']]){
+ for(const [mode,executable] of [['portable','package/Grid-Startup-QA.exe'],['installed-payload','package/win-unpacked/SlotForge Grid.exe']]){
   const evidence=path.join(out,mode);fs.mkdirSync(evidence,{recursive:true});
   const runId=randomUUID(),completion=path.join(evidence,'completion.json'),env: NodeJS.ProcessEnv={...process.env,SF_STARTUP_QA_MODE:mode,SF_STARTUP_QA_OUTPUT:evidence,SF_UI_QA_RUN_ID:runId,SF_UI_QA_COMPLETION:completion};
   delete env.ELECTRON_RUN_AS_NODE;delete env.SF_STARTUP_QA_APP_ROOT;

@@ -96,7 +96,7 @@ class SharedLibraryClient {
         () => engine.open({ ...options, application: 'SlotForge Grid', installationId: reopenAs }),
         {
           onMoved: ({ movedTo }: { movedTo?: string }) =>
-            console.warn('The shared library was moved by Paddock; Timing follows it to ' + (movedTo || 'its new folder') + '.')
+            console.warn('The shared library was moved by Paddock; Grid follows it to ' + (movedTo || 'its new folder') + '.')
         }
       );
       const client = new SharedLibraryClient(handle, installationId, storage);
@@ -503,7 +503,7 @@ class SharedLibraryClient {
     if (!row || row.transport !== 'engine') throw Error('Not a direct shared-library operation.');
     if (row.state !== 'pending') return row;
     const r = row.request;
-    if (r.sourceId !== this.installationId) throw Error('This operation belongs to another Timing installation.');
+    if (r.sourceId !== this.installationId) throw Error('This operation belongs to another Grid installation.');
     let result: any; // any: wire data (the library's receipt, checked below)
     try {
       const s = await this.status();

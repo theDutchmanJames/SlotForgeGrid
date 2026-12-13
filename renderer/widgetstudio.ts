@@ -196,7 +196,7 @@ const WidgetStudio = (() => {
           if (o.type === 'select') return control(E(o.label), choice(attr, o.choices || [], value));
           if (o.type === 'imageset' || o.type === 'team') {
             const rows = o.type === 'team' ? ed.teams || [] : (ed.images || []).filter((r: { kind?: string }) => r.kind === o.kind);
-            const empty = o.type === 'team' ? 'Team of this lane' : n.component === 'avatar' ? 'Standard avatars' : 'Standard appearance';
+            const empty = o.type === 'team' ? 'Team of this car' : n.component === 'avatar' ? 'Standard avatars' : 'Standard appearance';
             const choices = [
               ['', empty],
               ...(n.component === 'avatar' ? [['none', 'No avatar (initial only)']] : []),
@@ -391,7 +391,7 @@ const WidgetStudio = (() => {
           `<span class="pb-select">${choice(
             'id="wc-scope"',
             [
-              ['textlane', 'One driver / lane'],
+              ['textlane', 'One driver / car'],
               ['textrace', 'The whole race']
             ],
             d.type

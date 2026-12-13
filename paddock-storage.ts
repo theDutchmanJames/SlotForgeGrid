@@ -526,11 +526,11 @@ class JsonPaddockStorage {
     const existing = this.db.data.slotcars.find(
       (c: any) => c.paddock?.databaseId === profile.databaseId && c.paddock.carId === profile.car.id // any: a car of db.ts's data, with its Paddock link (not in SF.Slotcar)
     );
-    if (existing && localId && existing.id !== localId) throw Error('This Paddock car is already linked to another Timing car.');
+    if (existing && localId && existing.id !== localId) throw Error('This Paddock car is already linked to another Grid car.');
     const id = localId || existing?.id;
     const row = id ? this.check(id, revision) : null;
     if (row?.paddock && (row.paddock.databaseId !== profile.databaseId || row.paddock.carId !== profile.car.id))
-      throw Error('This Timing car is already linked.');
+      throw Error('This Grid car is already linked.');
     return this.mutate((remember: (row: Record<string, unknown>) => void, created: unknown[]) => {
       const patch = profilePatch(profile, this.db.data.raceclasses);
       if (row) {

@@ -31,7 +31,7 @@ test('the Overview: every page with how it stands, and the band on top', () => {
   );
   assert.equal(t.display.line, '100% · Soft lift · km/h · metres');
   assert.deepEqual(t.hardware, { line: 'Trackmate Interface · remembered', tone: 'ok' });
-  assert.equal(t.director.line, 'Lane cards · phones with a password');
+  assert.equal(t.director.line, 'Car cards · phones with a password');
   assert.deepEqual(t.sharing, { line: 'On · port 8799', tone: 'ok' });
   assert.deepEqual(t.transfer, { line: 'Backed up today, 14:43 · SQLite', tone: 'warn', note: 'The backups are on the same drive' });
   assert.equal(t.packs.line, '2 packs installed');
@@ -54,7 +54,7 @@ test('the side list by task, and the old pages open where they are now', () => {
   assert(
     has(
       flat(app),
-      "['overview','Overview','home'],['display','Displayandunits','screen'],['theme','AppTheme','paint'],['home','Homeandclub','home'],['hardware','TimingHardware','timing'],['director','RaceDirector','director'],['sharing','Sharetherace','parallel']"
+      "['overview','Overview','home'],['display','Displayandunits','screen'],['theme','AppTheme','paint'],['home','Homeandclub','home'],['hardware','TimingHardware','timing'],['director','RaceDirector','director'],['sharing','Sharetherace','share']"
     )
   );
   assert(
@@ -90,7 +90,7 @@ test('what moved: Database storage, the Race Director password, Paddock and Cont
   assert(has(code('renderer/transferui.js'), "tf('storage', 'Database storage',"));
   assert(has(code('renderer/transferui.js'), "GeneralPage.storageOn(box.querySelector('[data-storage-body]'))"));
   assert(has(code('renderer/padui.js'), "typeof netAccessHtml === 'function' ? netAccessHtml() : ''"));
-  assert(has(code('renderer/settingspage.js'), "['phones', 'Phones and tablets', 'Password and pairing a phone', 'parallel']"));
+  assert(has(code('renderer/settingspage.js'), "['phones', 'Phones and tablets', 'Password and pairing a phone', 'share']"));
   assert(has(app, "${part === 'sharing' ? '' : `<section data-settings-group=\"access\">"), 'Share the race has no password');
   assert(has(app, "if (state.settingsSub === 'paddock')") && has(app, "if (state.settingsSub === 'packs')"));
 });

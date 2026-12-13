@@ -9,7 +9,7 @@ const LiveView = (() => {
     ['database', 'Database', 'Tracks, drivers, cars and results (read only)'],
     ['rules', 'Racing rules', 'The rules for this club'],
     ['director', 'Race Director', 'Start, pause, flags, stop and penalty points'],
-    ['tokens', 'Tokens', 'Add time to the lanes (Time Token Session)']
+    ['tokens', 'Tokens', 'Add time to the cars (Time Token Session)']
   ];
   // The pages that change the race (the others only show it). They get a look of their own: a tinted tile with a "Control" badge, and a tinted header on the page.
   const CONTROLS = ['director', 'tokens'];
@@ -236,6 +236,14 @@ const LiveView = (() => {
   };
 
   // ---- the pages ----
+  // a Time Token Session is running (the static part of the race says so): only then is the Tokens tile offered
+  const tokenSessionOn = () => {
+    try {
+      return !!(live() && V.stat() && V.stat().tokenUi);
+    } catch {
+      return false;
+    }
+  };
   function draw(fresh: boolean) {
     const body = $('lv-body');
     if (!body) return;
@@ -256,7 +264,7 @@ const LiveView = (() => {
           .map(tile)
           .join('')}</div></section>
         <section class="lv-group lv-run"><h3 class="lv-gh">Run the race<small>These pages change the race</small></h3><div class="lv-tiles">${TILES.filter(
-          t => isControl(t[0])
+          t => isControl(t[0]) && (t[0] !== 'tokens' || tokenSessionOn()) // (the Tokens tile only in a Time Token Session)
         )
           .map(tile)
           .join('')}</div></section></div>`;
@@ -393,12 +401,12 @@ const LiveView = (() => {
       /* the host is not reachable: show the form anyway */
     }
     if (!info.passwordSet) {
-      body.innerHTML = `<div id="lv-login" class="card"><p>${page === 'tokens' ? 'The Tokens page' : 'The Race Director'} can only be used on the main computer, because no password is set. Set one in App Settings > Connections > Race Sharing.</p></div>`;
+      body.innerHTML = `<div id="lv-login" class="card"><p>${page === 'tokens' ? 'The Tokens page' : 'The Race Director'} can only be used on the main computer, because no password is set. Set one in App Settings > Race Director > Phones and tablets.</p></div>`;
       return;
     }
     body.innerHTML = `<form id="lv-login" class="card" style="max-width:360px"><div class="field"><label for="lv-pass">${page === 'tokens' ? 'Password for the Tokens page (the same as for the Race Director)' : 'Password for the Race Director'}</label><input id="lv-pass" type="password" autocomplete="current-password"></div>
       <div class="row"><button class="btn primary" type="submit">Log in</button><span id="lv-loginmsg" class="error" role="alert">${esc((api.pairError && api.pairError()) || '')}</span></div>
-      <p class="muted">Quicker: in App Settings > Connections on the timing computer, press <em>Pair a phone</em> and scan the QR code.</p></form>`;
+      <p class="muted">Quicker: in App Settings > Race Director > Phones and tablets on the race computer, press <em>Pair a phone</em> and scan the QR code.</p></form>`;
     $('lv-login').onsubmit = async (ev: SubmitEvent) => {
       ev.preventDefault();
       try {
@@ -775,8 +783,8 @@ const LiveView = (() => {
         <div class="card"><h3>Calls</h3>
           <div class="dir-calls">${st.cfg.entries.map((e: SF.RaceEntry) => `<button class="btn" data-cmd="call" data-lane="${e.lane}" title="A call for this car: raises the yellow flag">${dirCar(e.lane)}<span>Call · ${esc(String(e.driverName || Cars.label(e.lane)).split(' ')[0])}</span></button>`).join('')}</div>
           <ul id="dir-calls" class="lv-calls"></ul></div>
-        ${st.tokenUi ? '' : useCards ? folder('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each lane', 'plain', '<div id="dir-cards"></div>') : folder('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one lane', 'plain', '<div id="dir-adj"></div>')}
-        ${useCards ? '' : folder('penalties', 'Penalties', 'Points and penalties for each lane', 'yellow', pen ? PenaltyPanel.tableHtml(st.cfg.entries, st.cfg.penalty.types) : PenaltyPanel.NONE)}
+        ${st.tokenUi ? '' : useCards ? folder('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each car', 'plain', '<div id="dir-cards"></div>') : folder('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one car', 'plain', '<div id="dir-adj"></div>')}
+        ${useCards ? '' : folder('penalties', 'Penalties', 'Points and penalties for each car', 'yellow', pen ? PenaltyPanel.tableHtml(st.cfg.entries, st.cfg.penalty.types) : PenaltyPanel.NONE)}
         ${st.cfg.bop && !useCards ? folder('bop', 'Balance of Power', 'Even out fast and slow cars', 'white', '<div id="dir-bop" class="boppanel"></div>') : ''}
         ${st.cfg.damage && !useCards ? folder('damage', 'Damage', 'Incidents and repairs', 'red', '<div id="dir-dm" class="boppanel"></div>') : ''}
         ${st.cfg.damage && st.cfg.damage.failures && !useCards ? folder('failures', 'Car Failures', 'Give a car a failure, or clear it', 'red', '<div id="dir-fl" class="boppanel"></div>') : ''}

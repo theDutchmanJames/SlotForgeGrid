@@ -38,6 +38,6 @@ const rail = Words.rail({ sessionType: 'race', raceBy: 'laps', laps: 10, lightsM
 assert(rail.length.rail.includes('10 laps'));
 assert(rail.race.rail.includes('10 laps'));
 assert.equal(rail.start.rail, 'Lights 1–5 s · Track Call yellow, then red');
-assert.equal(rail.advanced.rail, 'Car control');
+assert.equal(rail.advanced.rail, 'Lap times only');
 
 console.log('RACE SETUP REWRITE TESTS PASSED');

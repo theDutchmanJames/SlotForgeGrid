@@ -40,8 +40,8 @@ const AdjustPanel = (() => {
     function draw() {
       const s = S(),
         lay = AdjustPad.layoutOf(s);
-      box.innerHTML = `${o.title ? `<div class="bophead"><strong>${esc(o.title)}</strong><span class="muted">Penalty points, damage points, time, laps and championship points for one lane</span></div>` : ''}
-        <div class="adj-lanes" role="group" aria-label="Choose a lane">${lanes.map((l: number) => `<button type="button" class="btn adj-lane" data-adj-lane="${l}" aria-pressed="false"><strong>Lane ${l + 1}</strong><small></small></button>`).join('')}</div>
+      box.innerHTML = `${o.title ? `<div class="bophead"><strong>${esc(o.title)}</strong><span class="muted">Penalty points, damage points, time, laps and championship points for one car</span></div>` : ''}
+        <div class="adj-lanes" role="group" aria-label="Choose a car">${lanes.map((l: number) => `<button type="button" class="btn adj-lane" data-adj-lane="${l}" aria-pressed="false"><strong>Car ${l + 1}</strong><small></small></button>`).join('')}</div>
         <p class="adj-who" id="${pre}-who" aria-live="polite"></p>
         <div class="adj-pads" id="${pre}-pads">${AdjustPad.padsHtml(s, {})}</div>
         <p class="adj-line"><span id="${pre}-last" class="muted" aria-live="polite"></span> <button type="button" class="btn" data-adj-undo>Undo</button></p>
@@ -135,7 +135,7 @@ const AdjustPanel = (() => {
         ? 'The pads work while the race is running or paused.'
         : car
           ? `Car ${car.lane + 1} · ${car.driverName}`
-          : 'Choose a lane. The pads act on that lane.';
+          : 'Choose a car. The pads act on that car.';
       box.querySelectorAll('.pad').forEach((p: HTMLElement) => {
         const id = p.dataset.pad;
         p.hidden =

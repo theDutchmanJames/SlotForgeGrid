@@ -368,7 +368,7 @@ const RaceOverLib = (function (root: any) {
         ? ''
         : used.length === 1
           ? dist(used[0]) + ' lap'
-          : `lanes ${dist(Math.min(...used))} to ${dist(Math.max(...used))}`;
+          : `${dist(Math.min(...used))} to ${dist(Math.max(...used))} a lap`;
     // the line under the strip: the first car behind the winner on the strip; a dead heat; or nobody within a lap
     const next = at.slice(1).find(a => a.on);
     const say = !next

@@ -24,7 +24,7 @@ const PenaltyPanel = (() => {
   const tableHtml = (
     entries: SF.RaceEntry[],
     types: SF.PenaltyType[] | null | undefined
-  ) => `<div class="wrap"><table class="fields"><thead><tr><th>Lane</th><th>Driver</th><th>Points</th><th>Time penalty</th><th>Scoring laps lost</th><th>Not served yet</th><th></th></tr></thead><tbody>${entries
+  ) => `<div class="wrap"><table class="fields"><thead><tr><th>Car</th><th>Driver</th><th>Points</th><th>Time penalty</th><th>Scoring laps lost</th><th>Not served yet</th><th></th></tr></thead><tbody>${entries
     .map(
       (e: SF.RaceEntry) =>
         `<tr data-row="${e.lane}"><td>${e.lane + 1}</td><td>${esc(e.driverName)}</td><td class="num dir-pts"></td><td class="num dir-sec"></td><td class="num dir-laps"></td><td class="dir-pend"></td>

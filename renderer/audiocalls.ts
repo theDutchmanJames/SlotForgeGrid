@@ -413,7 +413,7 @@ const AudioCallsLib = (function (root: any) {
     tokenwarning: 'Paid time running low',
     tokenout: 'Paid time expired',
     tokenadded: 'Paid time added',
-    tokenfree: 'Lane available'
+    tokenfree: 'Car available'
   };
   const VALUES = {
     resourcejob: ['Work blocked by exhausted supplies', 'Failure repair'],

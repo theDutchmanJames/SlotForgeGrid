@@ -162,7 +162,7 @@ function sync(s: WorkingStore) {
 }
 function read(s: WorkingStore, id: string, saved: unknown, options: { exportAll?: boolean; offset?: number }) {
   const summary = s.statement('SELECT total,figures FROM history_details WHERE id=?').get(id);
-  if (!summary) throw Error('Session history index is incomplete. Reopen Timing to check storage.');
+  if (!summary) throw Error('Session history index is incomplete. Reopen Grid to check storage.');
   const token = s.statement('SELECT token FROM history_sessions WHERE id=?').get(id).token;
   const rows = options.exportAll
     ? s.statement(LAP_SQL).all(id, token)

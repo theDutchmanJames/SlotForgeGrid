@@ -243,7 +243,7 @@ const ChartWidgetsLib = (function (root: any) {
       h = Math.max(0, Math.round(height));
     const empty = (message: string) => `<div class="race-chart-empty">${esc(message)}</div>`;
     if (w < 240 || h < 160) return empty('Enlarge chart to at least 240 × 160 px');
-    if (!series.length) return empty('No selected lanes in this race');
+    if (!series.length) return empty('No selected cars in this race');
     if (X.styles.includes(d.style)) return X.html(m, w, h);
     const bars = d.style === 'bars',
       isDelta = d.style === 'delta',
@@ -397,7 +397,7 @@ const ChartWidgetsLib = (function (root: any) {
       )[d.reference];
     const refText =
       d.reference !== 'none' && d.reference !== 'personal' && references.length ? `${refName} ${fmt(references[0])} s` : refName;
-    const note = `${refText}${missing ? ' · reference unavailable for some lanes' : ''}${bars ? ' · axis starts at zero' : `${m.excluded ? ' · ' + m.excluded + ' excluded laps' : ''}${clipped ? ' · ' + clipped + ' outside range' : ''}`}`;
+    const note = `${refText}${missing ? ' · reference unavailable for some cars' : ''}${bars ? ' · axis starts at zero' : `${m.excluded ? ' · ' + m.excluded + ' excluded laps' : ''}${clipped ? ' · ' + clipped + ' outside range' : ''}`}`;
     return `<div class="race-chart" role="group" aria-label="${esc(d.name)}"><svg viewBox="0 0 ${w} ${svgH}" width="${w}" height="${svgH}" role="img" aria-label="${esc(METRICS.find(x => x[0] === d.metric)![1])}${isDelta ? ' difference from reference, negative is faster' : ''}"><title>${esc(d.name)}</title>${text(left, 15, isDelta ? 'DELTA (s) · below zero is faster' : 'LAP TIME (s)', 'start', 'chart-axis')}${parts.join('')}</svg>${d.legend && !bars ? `<div class="chart-legend">${series.map((s: SF.ChartWidgetSeries) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>L${s.lane + 1} · ${esc(s.name)}${s.dq ? ' · DQ' : ''}</span>`).join('')}</div>` : ''}<div class="chart-note" title="${esc(note)}">${esc(note)}</div></div>`;
   }
   function sampleState() {

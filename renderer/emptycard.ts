@@ -33,7 +33,7 @@ const EmptyCardLib = (function (root: any) {
         'What happens when it runs dry: the car retires, its laps stop counting, or it carries on'
       ],
       picture: { kind: 'bars', unit: '%', rows: [[1, 78], [2, 41], [3, 12, true], [4, 93]] },
-      caption: 'The Fuel widgets and the lane cards show it during the race.',
+      caption: 'The Fuel widgets and the car cards show it during the race.',
       starts: [
         {
           name: 'Club night',
@@ -63,7 +63,7 @@ const EmptyCardLib = (function (root: any) {
         'Disqualification at a points limit, if you want it'
       ],
       picture: { kind: 'chips', rows: [[1, 'All clear'], [2, '2 points', 'amber'], [3, 'All clear'], [4, 'Stop and go to serve', 'amber']] },
-      caption: 'The lane cards and the race screen show the points and what is still to serve.',
+      caption: 'The car cards and the race screen show the points and what is still to serve.',
       starts: [
         { name: 'Time penalties', say: 'Penalty points add time to the result.', values: { name: 'Time penalties', ruleMode: 'time' } },
         { name: 'Pit stop penalties', say: 'Penalty points send the car into the pits.', values: { name: 'Pit stop penalties', ruleMode: 'pit' } },
@@ -85,7 +85,7 @@ const EmptyCardLib = (function (root: any) {
         'The repair in the pit stop, and Car Failures at random if you want them'
       ],
       picture: { kind: 'chips', rows: [[1, 'No damage'], [2, '3 points: minor damage', 'amber'], [3, 'No damage'], [4, '7 points: heavy damage', 'red']] },
-      caption: 'The lane cards and the race screen show the damage of every car.',
+      caption: 'The car cards and the race screen show the damage of every car.',
       starts: [
         {
           name: 'Light',
@@ -115,7 +115,7 @@ const EmptyCardLib = (function (root: any) {
         'What happens at 0%: nothing, penalty points, the lap not counting, or the car retiring'
       ],
       picture: { kind: 'bars', unit: '%', rows: [[1, 64], [2, 88], [3, 22, true], [4, 51]] },
-      caption: 'The Tyres widgets and the lane cards show it during the race.',
+      caption: 'The Tyres widgets and the car cards show it during the race.',
       starts: [
         {
           name: 'Club night',
@@ -222,15 +222,15 @@ const EmptyCardLib = (function (root: any) {
       tone: 'ss-vr',
       icon: 'clock',
       one: 'virtual rival system',
-      lead: 'Start with a saved race or practice recording: its laps come back as an opponent in a lane.',
-      adds: ['A saved race or practice run, replayed lap by lap', 'An opponent in a free lane, in the order and the results']
+      lead: 'Start with a saved race or practice recording: its laps come back as an opponent in a car slot.',
+      adds: ['A saved race or practice run, replayed lap by lap', 'An opponent in a free car slot, in the order and the results']
     },
     rotation: {
       tone: 'ss-rot',
       icon: 'rotation',
       one: 'rotation setup',
       lead: 'Make one, then choose it in a Heat-based race setup under Session.',
-      adds: ['Which participant races in which heat', 'In which lane, so every driver gets a fair share', 'Lane fairness, worked out for you']
+      adds: ['Which participant races in which heat', 'In which car, so every driver gets a fair share', 'Fairness, worked out for you']
     },
     championship: {
       tone: 'ss-ch',

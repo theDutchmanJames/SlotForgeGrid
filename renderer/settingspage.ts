@@ -4,7 +4,7 @@ const AppSettingsPage = (() => {
   const views = new Map();
   const pages = {
     contentpacks: {
-      title: 'Import and Export · Content Packs',
+      title: 'Content Packs',
       icon: 'custom',
       pills: ['Share collections', 'Versioned library', 'Editable copies'],
       description:
@@ -31,7 +31,7 @@ const AppSettingsPage = (() => {
       ]
     },
     general: {
-      title: 'General',
+      title: 'Display and units',
       icon: 'settings',
       pills: ['Display & units', 'Home appearance', 'Performance'],
       description: 'Set how this app looks and reads, personalise Home, and choose how pictures and performance are handled.',
@@ -61,19 +61,19 @@ const AppSettingsPage = (() => {
     director: {
       title: 'Race Director',
       icon: 'rules',
-      pills: ['Lane cards or folders', 'Adjustment values', 'Live preview'],
+      pills: ['Car cards or folders', 'Adjustment values', 'Live preview'],
       description: 'Choose the Race Director view, the amounts used by adjustment buttons, and how those buttons are arranged.',
       help: 'Adjustment values are shared with race review. The pad preview is for looking only; it cannot change a race.',
       sections: [
-        ['view', 'Director view', 'Lane cards or folders', 'drivers'],
+        ['view', 'Director view', 'Car cards or folders', 'drivers'],
         ['values', 'Adjustment values', 'Points, time and laps', 'settings'],
         ['layout', 'Pad layout', 'Horizontal or vertical', 'custom'],
         ['preview', 'Preview', 'See your adjustment pads', 'timing'],
-        ['phones', 'Phones and tablets', 'Password and pairing a phone', 'parallel'] // (2.4.0, Settings Hub: was Director access under Connections)
+        ['phones', 'Phones and tablets', 'Password and pairing a phone', 'share'] // (2.4.0, Settings Hub: was Director access under Connections)
       ]
     },
     network: {
-      title: 'Race Sharing',
+      title: 'Share the race',
       icon: 'live',
       pills: ['Local network', 'Read-only spectators', 'Protected Race Director'],
       description:
@@ -86,7 +86,7 @@ const AppSettingsPage = (() => {
       ]
     },
     transfer: {
-      title: 'Import and Export',
+      title: 'Backups and storage',
       icon: 'database',
       pills: ['Every backup listed', 'Restore any of them', 'Share selected items'],
       description:

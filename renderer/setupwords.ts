@@ -109,7 +109,7 @@ const SetupWordsLib = (function (root: any) {
     // any: the setup or the values of its form (every value may be text), read by name
     if (by === 'time')
       return s.compareBy === 'distance'
-        ? 'The car that drove the furthest wins (laps times the length of its lane); with equal distance, the shortest total time.'
+        ? 'The car that drove the furthest wins (laps times the track length); with equal distance, the shortest total time.'
         : 'The car with the most laps wins; with equal laps, the shortest total time.';
     if (by === 'distance') return 'The first car to drive the distance wins.';
     return `The first car to finish ${laps || 'the laps'} wins.`;
@@ -208,7 +208,7 @@ const SetupWordsLib = (function (root: any) {
       'race'
     );
     const tn = c.track && String(c.track.name || '').trim(),
-      lanes = c.track ? pos(c.track.lanes) : null;
+      lanes = c.track ? pos(c.track.cars) || pos(c.track.lanes) : null; // (SlotForge Grid: the cars that race at once, else an older track's lanes)
     const say: { t: string; b: boolean }[] = [],
       add = (x: string, b?: boolean) => {
         if (x) say.push({ t: x, b: !!b });
@@ -230,9 +230,9 @@ const SetupWordsLib = (function (root: any) {
       ...(format ? [{ text: format, tone: 'red' }] : []),
       ...(limitPill ? [{ text: limitPill, tone: '' }] : []),
       ...(tn ? [{ text: tn, tone: '' }] : []),
-      ...(lanes ? [{ text: plural(lanes, 'lane', 'lanes'), tone: '' }] : [])
+      ...(lanes ? [{ text: plural(lanes, 'car', 'cars'), tone: '' }] : [])
     ];
-    const place = tn ? (lanes ? `${tn}, ${plural(lanes, 'lane', 'lanes')}` : tn) : '';
+    const place = tn ? (lanes ? `${tn}, ${plural(lanes, 'car', 'cars')}` : tn) : '';
     // the pills of a card: the kind is its eyebrow, so they start at the format, and the track and its lanes are one pill
     const cardPills = [
       ...(format ? [{ text: format, tone: 'red' }] : []),
@@ -448,7 +448,7 @@ const SetupWordsLib = (function (root: any) {
   // an open ring = nothing changed from the standard. This file works out the notes and the dots from the values of the form and nothing else, so they can be tested on their own.
   //   s: the values of the form, by setting (every value may be text)
   //   ctx: { track, dist (see describe), defaults: { setting: its standard value }, shown: setting => is it shown now? (a setting that is hidden counts for nothing) }
-  //   -> { id: { rail, row, state: 'ok' | 'todo' | 'plain' } } for the sections session, heats, length, endurance, rules, service, screens and advanced
+  //   -> { id: { rail, row, state: 'ok' | 'todo' | 'name' | 'plain' } } for the sections session, heats, length, endurance, rules, service, screens and advanced
   const SYSTEMS = [
     ['fuelRules', 'Fuel', 'fuel system', 'fuel'],
     ['penaltySystem', 'Penalty', 'penalty system', 'penalty'],
@@ -503,7 +503,7 @@ const SetupWordsLib = (function (root: any) {
       p.kind === 'race'
         ? ['Race', heated ? 'heats' : 'one race', swaps ? 'driver swaps' : 'no driver swaps', tn ? `on ${tn}` : 'no track chosen']
         : [kindName, tn ? `on ${tn}` : 'no track chosen'],
-      named && tn ? 'ok' : 'todo'
+      tn ? (named ? 'ok' : 'name') : 'todo' // (SlotForge Grid: a missing name is asked for softly, "Name it"; the header still says Ready to race)
     );
     // Heats: how they are planned and who races together
     {
@@ -684,7 +684,7 @@ const SetupWordsLib = (function (root: any) {
             ['fixed service stop, penalties add time'],
             'ok'
           )
-        : make(['Off', 'follow sensor'], ['service stop off; normal pit rules'], changed(['pitHold']).length ? 'ok' : 'plain');
+        : make(['Off', 'normal pit stops'], ['service stop off; normal pit rules'], changed(['pitHold']).length ? 'ok' : 'plain');
     // Screens and sound: the layouts and the audio set that are chosen
     {
       const on = [
@@ -704,8 +704,15 @@ const SetupWordsLib = (function (root: any) {
     {
       const here = ADVANCED.filter(a => a[3].some(shown)),
         did = here.filter(a => changed(a[3]).length);
+      // (SlotForge Grid) the rail says how it is set, not the title of the section again ("Car control · Car control")
+      const ghostName =
+        ({ beat: 'Beat the Ghost', pacer: 'Pacer ghost', smart: 'Smart ghost' } as Record<string, string>)[text(s.ghost)] || '';
+      const how = cleanParts([
+        shown('carControl') ? (text(s.carControl) === 'on' ? 'systems slow the cars' : 'lap times only') : '',
+        shown('ghost') ? ghostName : ''
+      ]).join(' · ');
       out.advanced = {
-        rail: (did.length ? did : here).map(a => a[1]).join(' · '),
+        rail: how ? cap(how) : (did.length ? did : here).map(a => a[1]).join(' · '),
         row: cap(here.map(a => a[2]).join(', ') + '. ' + (did.length ? `Changed: ${did.map(a => a[2]).join(', ')}.` : 'Nothing changed.')),
         state: did.length ? 'ok' : 'plain'
       };
@@ -715,7 +722,7 @@ const SetupWordsLib = (function (root: any) {
     {
       const join = (a: string, b: string) => [a, b].filter(Boolean).join(' · ');
       const heatScore = heated ? out.length : null;
-      const st = (s: string) => (s === 'todo' ? 'todo' : 'ok');
+      const st = (s: string) => (s === 'todo' || s === 'name' ? s : 'ok');
       out.race = {
         rail: join(out.session.rail, heated ? '' : out.length.rail.replace(/ · lights [^·]*$/, '')),
         row: cap([out.session.row, heated ? '' : out.length.row.replace(/, lights out after.*$/, '')].filter(Boolean).join('; ')),

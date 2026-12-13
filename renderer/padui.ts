@@ -13,12 +13,12 @@ function renderPadSettings(box: any) {
       <input id="pad-${g.id}" type="text" inputmode="decimal" autocomplete="off" data-padlist="${g.id}" value="${esc(AdjustPad.listText(AdjustPad.valuesOf(S, g.id)))}" aria-describedby="pad-${g.id}-hint">
       <span class="muted hint" id="pad-${g.id}-hint">Up to ${AdjustPad.MAXV} values, separated by commas. ${g.whole ? 'Whole numbers.' : 'Use a dot for decimals (a comma also works: 0,5).'} The standard is ${esc(AdjustPad.listText(g.defaults))}.</span></div>`;
   box.innerHTML = `<section data-settings-group="view"><h3>Race Director view</h3><p class="muted" style="max-width:70ch">The Race Director adds or takes off penalty points, race time, laps and championship points with pads: a <strong>+</strong> button, a value and a <strong>−</strong> button.
-      Choose the values here. One press of a <strong>+</strong> or <strong>−</strong> on a lane card adds or takes off the first (smallest) value; the other values, and a field for any other amount, are in the pop-up that opens when you click the number. The same values are used on the Adjust folder (the folders view) and in the race review.
+      Choose the values here. One press of a <strong>+</strong> or <strong>−</strong> on a car card adds or takes off the first (smallest) value; the other values, and a field for any other amount, are in the pop-up that opens when you click the number. The same values are used on the Adjust folder (the folders view) and in the race review.
       Existing race setups with their own pad values continue to use those values for that pad, and these values for the rest.</p>
     <div class="row padview" role="group" aria-label="Race Director view">
-      <button type="button" class="btn" data-dview="cards" aria-pressed="${cards}">Lane cards</button>
+      <button type="button" class="btn" data-dview="cards" aria-pressed="${cards}">Car cards</button>
       <button type="button" class="btn" data-dview="folders" aria-pressed="${!cards}">Folders</button></div>
-    <span class="muted hint">Lane cards: one card for each lane with its pads, penalties, damage, failure and Balance of Power, so two to four lanes fit on the screen without scrolling (a phone shows one lane at a time). Folders: the folders Adjust, Penalties, Balance of Power, Damage and Car Failures, as before. The change counts from the next race (and when the Race Director page is opened again). This is kept on this device.</span>
+    <span class="muted hint">Car cards: one card for each car with its pads, penalties, damage, failure and Balance of Power; up to eight cars side by side, more as the rows of a table (a phone shows one car at a time). Folders: the folders Adjust, Penalties, Balance of Power, Damage and Car Failures, as before. The change counts from the next race (and when the Race Director page is opened again). This is kept on this device.</span>
     </section><section data-settings-group="values"><h3>Values</h3>
     ${AdjustPad.GROUPS.map(field).join('')}
     <div class="row"><button type="button" class="btn" id="pad-reset">Back to the standard values</button></div>

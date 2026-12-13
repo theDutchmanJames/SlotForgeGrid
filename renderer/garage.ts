@@ -422,27 +422,32 @@ const GarageLib = (function (root: any) {
     return `<div class="gx-tr${o.picked ? ' sel' : ''}${ctx.archived(i) || i.retired ? ' dim' : ''}" role="row" data-view="${esc(i.id)}" tabindex="0" aria-label="View ${esc(t)}"><span><input type="checkbox" class="gx-cb" data-pick="${esc(i.id)}" aria-label="Choose ${esc(t)}"${o.picked ? ' checked' : ''}></span><span class="th">${thumb}</span><span class="n"><b>${o.logo || ''}${esc(t)}</b><small>${esc(f.eye)}${chip ? ` <i class="chip${chip[1] ? ' ' + chip[1] : ''}">${esc(chip[0])}</i>` : ''}</small></span>${(o.cells || []).map((c: string) => `<span class="x">${c}</span>`).join('')}${f.stats.map(([, v, c]) => `<span class="m${v ? (c ? ' ' + c : '') : ' none'}">${v ? esc(v) : '—'}</span>`).join('')}<span class="acts"><button class="btn sm" type="button" data-edit="${esc(i.id)}">${ICON.edit}Edit</button><button class="btn sm ghost icon gx-more" type="button" data-more="${esc(i.id)}" aria-haspopup="menu" aria-label="More for ${esc(t)}" title="More">${ICON.more}</button></span></div>`;
   }
   // the line under the title: what is in the list, in figures
-  function summary(e: string, items: any, ctx: any) {
+  // total: every record of the kind when the list shows one page of them (the catalogue's total): then it says "48 of 64 cars shown",
+  // and the other figures are those of the page
+  function summary(e: string, items: any, ctx: any, total?: number) {
     // any: the records of the list, as in filters; any: garageContext's answers, as in filters
     const parts = [];
     const n = (v: unknown, what: string) => parts.push(`<span><b>${esc(v)}</b>${esc(what)}</span>`);
+    const paged = typeof total === 'number' && total > items.length;
+    const head = (one: string, many: string) =>
+      paged ? n(`${count(items.length)} of ${count(total)}`, `${many} shown`) : n(count(items.length), items.length === 1 ? one : many);
     if (e === 'slotcars') {
-      n(count(items.length), items.length === 1 ? 'car' : 'cars');
+      head('car', 'cars');
       const laps = items.reduce((a: number, i: any) => a + (ctx.laps(i) || 0), 0); // any: a record of the list
       if (laps) n(count(laps), 'laps driven');
       const due = items.filter((i: any) => ctx.due(i)).length; // any: a record of the list
       if (due) parts.push(`<span class="due"><b>${due}</b>${due === 1 ? 'due for a service' : 'due for a service'}</span>`);
     } else if (e === 'drivers') {
-      n(count(items.length), items.length === 1 ? 'driver' : 'drivers');
+      head('driver', 'drivers');
       const raced = items.filter((i: any) => (ctx.stat(i) || {}).races).length; // any: a record of the list
       if (raced) n(count(raced), 'have raced');
       const v: number = items.filter((i: any) => i.driverType === 'virtual').length; // any: a record of the list
       if (v) n(count(v), v === 1 ? 'virtual rival' : 'virtual rivals');
     } else if (e === 'tracks') {
-      n(count(items.length), items.length === 1 ? 'track' : 'tracks');
+      head('track', 'tracks');
       const most = items.find((i: any) => i.id === ctx.most); // any: a record of the list
       if (most) n(ctx.title(most), 'raced most');
-    } else n(count(items.length), items.length === 1 ? 'team' : 'teams');
+    } else head('team', 'teams');
     return `<div class="gx-sum">${parts.join('')}</div>`;
   }
   const EMPTY = {
@@ -461,7 +466,7 @@ const GarageLib = (function (root: any) {
     tracks: [
       'track',
       'No tracks yet',
-      'Add the track you race on: its lanes and its length. Records and races are kept per track.',
+      'Add the track you race on: its length and how many cars race at once. Records and races are kept per track.',
       'Add a track'
     ],
     teams: [
@@ -488,9 +493,12 @@ const GarageLib = (function (root: any) {
       list = ic('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
       plus = ic('<path d="M12 5v14M5 12h14"/>', 15),
       upload = ic('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>');
+    // (SlotForge Grid) one page of a longer list: the All chip counts every record, the others what is on this page
+    const all = (o.filters || []).find((f: SF.GarageFilter) => f.id === 'all'),
+      paged = typeof o.total === 'number' && !!all && o.total > all.n;
     const chips =
       (o.filters || []).length > 1
-        ? `<div class="gx-chips" role="group" aria-label="Show">${o.filters.map((f: SF.GarageFilter) => `<button type="button" class="gx-chip${f.id === o.filter ? ' on' : ''}${f.tone ? ' ' + f.tone : ''}" data-gx-filter="${esc(f.id)}" aria-pressed="${f.id === o.filter}">${f.tone === 'amber' ? '<i aria-hidden="true"></i>' : ''}${esc(f.label)}<small>${count(f.n)}</small></button>`).join('')}</div>`
+        ? `<div class="gx-chips" role="group" aria-label="${paged ? 'Show (counted on this page)' : 'Show'}">${o.filters.map((f: SF.GarageFilter) => `<button type="button" class="gx-chip${f.id === o.filter ? ' on' : ''}${f.tone ? ' ' + f.tone : ''}" data-gx-filter="${esc(f.id)}" aria-pressed="${f.id === o.filter}"${paged && f.id !== 'all' ? ' title="Counted on this page"' : ''}>${f.tone === 'amber' ? '<i aria-hidden="true"></i>' : ''}${esc(f.label)}<small>${count(paged && f.id === 'all' ? o.total : f.n)}</small></button>`).join('')}</div>`
         : '';
     const sorts = (SORTS as Record<string, string[][]>)[o.e] || [];
     return `<div class="gx-strip">

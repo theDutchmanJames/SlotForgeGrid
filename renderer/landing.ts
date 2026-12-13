@@ -308,11 +308,11 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ? ''
       : ([...MultiClass.entryIssues(mc, [r], { cars, drivers, teams }), ...MultiClass.validate(mc, [mcRows[i]])][0] || '').replace(
           /^(Entry|Team) 1/,
-          (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') : 'Lane ') + (i + 1)
+          (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') : 'Car ') + (i + 1)
         )
   );
   const mcHtml = mc
-    ? `<details class="mc-home"><summary>${esc(mc.name)} · Classes of this race</summary><p class="muted">Choose the class of every entry in its lane; it is kept with this race setup's entry list, so the next race starts with it. ${mc.assignment === 'roster' ? 'The defaults come from the Multi-Class System, and only cars with the class label can be chosen.' : 'The defaults come from the ' + esc(mc.assignment) + '.'} Classes lock when the event starts.</p>${
+    ? `<details class="mc-home"><summary>${esc(mc.name)} · Classes of this race</summary><p class="muted">Choose the class of every entry on its car's line; it is kept with this race setup's entry list, so the next race starts with it. ${mc.assignment === 'roster' ? 'The defaults come from the Multi-Class System, and only cars with the class label can be chosen.' : 'The defaults come from the ' + esc(mc.assignment) + '.'} Classes lock when the event starts.</p>${
         mc.assignment === 'roster'
           ? '<button type="button" class="btn sm" data-mc-copy>Copy these classes to the Multi-Class System as defaults</button>'
           : ''
@@ -388,7 +388,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     const noLimit = typeof SetupWords !== 'undefined' && SetupWords.limitMissing ? SetupWords.limitMissing(rawSetup) : '';
     if (noLimit)
       issues.push(`This race setup has no ${noLimit}, so the race would never end by itself. Set it in Race Setup.`); // (audit 2026-11)
-    else if (!lanes) issues.push('The track has no number of lanes. Add it in the Database.');
+    else if (!lanes) issues.push('The track has no number of cars that race at once. Add it in the Database, under Tracks.');
     const distProblem = Distance.problem(setup, track, lanes);
     if (distProblem) issues.push(distProblem); // (1.35.0: a race by distance needs the length of the lanes)
     const swapProblem = Distance.swapProblem(setup, track, lanes);
@@ -602,7 +602,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     typeShort ? `<span class="hs-chip hs-type"><b>${esc(typeShort)}</b></span>` : '',
     lenText ? `<span class="hs-chip">${esc(lenText)}</span>` : '',
     track ? `<span class="hs-chip">${Icons.svg('pin', { size: 14 })}${esc(track.name)}</span>` : '',
-    lanes ? `<span class="hs-chip">${lanes} lane${lanes === 1 ? '' : 's'}</span>` : '',
+    lanes ? `<span class="hs-chip">${lanes} car${lanes === 1 ? '' : 's'}</span>` : '',
     classCounts
   ].join('');
   // a row: the team (only in a session with teams: the team is the participant, or the team of an Endurance Race), the driver (the drivers of the team when there is one) and the car
@@ -652,7 +652,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     const m = new Map();
     rows.forEach((x: SF.HomeLaneRow, k: number) => {
       if (k !== i && !x.absent && x[key] && !m.has(x[key]))
-        m.set(x[key], heats || shoot ? `${byTeam ? 'team' : 'participant'} ${k + 1}` : `on lane ${k + 1}`);
+        m.set(x[key], heats || shoot ? `${byTeam ? 'team' : 'participant'} ${k + 1}` : `in ${Cars.label(k)}`);
     });
     return m;
   };
@@ -877,7 +877,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         tokens,
         ready: (r: SF.HomeLaneRow) => (rowMsgs[rows.indexOf(r)] ? false : isRival(r) ? allowRival && !!rivalFor(r) : null)
       },
-      heats || shoot ? (byTeam ? 'team' : 'participant') : 'lane',
+      heats || shoot ? (byTeam ? 'team' : 'participant') : 'car',
       issues.length > 0
     ),
     shown = rows.map((r: SF.HomeLaneRow, i: number) => ({ r, i })).filter(x => !x.r.absent);
@@ -890,7 +890,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         : heats
           ? `${rows.length} ${byTeam ? 'teams' : 'participants'} race, ${lanes} ${lanes === 1 ? 'car' : 'cars'} in a heat. ${seats ? 'No car to choose: they drive the car of the car slot.' : 'Pick who takes part.'}`
           : enduSingle
-            ? 'Every lane is a team with its starting driver.'
+            ? 'Every car is a team with its starting driver.'
             : 'Choose a human driver and car, or a Virtual Rival and its replay.';
   const rowSaid = new Set(Object.values(rowMsgs)),
     otherIssues = issues.filter(x => !rowSaid.has(x) && !(champNow && champNow.bad.includes(x))); // (the list under the rows keeps what is not about one row; the championship band says its own)
@@ -919,7 +919,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       missing.push('Its audio set was deleted: nothing is announced.');
     if (solo && layout && !(layout.widgets || []).some((w: SF.Widget) => w && w.follow))
       missing.push(
-        'Its layout has no Followed widgets, so the race screen does not follow the lane the car is on. Mark them Followed in the Layout Editor.'
+        'Its layout has no Followed widgets, so the race screen does not follow the car that races. Mark them Followed in the Layout Editor.'
       ); // (2.5.2)
     if (setup && !tokens && !solo)
       for (const [k, n] of SYS) {
@@ -1103,10 +1103,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       }
       ${rotHtml}
       ${seats && track && lanes ? laneCarsHtml() : ''}
-      ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Lanes'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
+      ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Cars'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
       ${(heats || shoot) && track ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
       ${mcHtml}${heatPlanHtml}${shootPlanHtml}
-      ${tokens ? '<p class="hint2">A Time Token Session starts with every lane switched off. You add paid time to a lane on the race screen, and can change the driver there too. Here you can already put a driver and a car on a lane.</p>' : ''}
+      ${tokens ? '<p class="hint2">A Time Token Session starts with no time on any car; you add time to a car on the race screen, and can change the driver there too. Here you can already choose the driver and the car of each car slot.</p>' : ''}
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
       ${homeMsg ? `<p class="hint2 hm-msg" role="status">${esc(homeMsg)}</p>` : ''}
       ${otherIssues.length ? `<ul class="issues">${otherIssues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}

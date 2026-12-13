@@ -11,7 +11,7 @@ const WeatherPanel = (() => {
     box.hidden = false;
     box.innerHTML = `<div class="bophead"><strong>Weather</strong><span data-wx="info" class="muted"></span></div>
       ${buttons ? `<div class="tkbtns wxbtns" role="group" aria-label="Weather">${Wx.STATES.map(([s, t]: string[]) => `<button class="btn" type="button" data-wx="${s}" aria-pressed="false">${(ICON as Record<string, string>)[s]} ${t}</button>`).join('')}</div>` : ''}
-      <div class="wrap"><table class="fields boptable wxtable"><thead><tr><th>Lane</th><th>Driver</th><th>Tyres</th><th>To do</th><th>Hindered</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields boptable wxtable"><thead><tr><th>Car</th><th>Driver</th><th>Tyres</th><th>To do</th><th>Hindered</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-wx="who"></td><td><span class="tyrechip" data-wx="tyre"></span></td><td data-wx="todo"></td><td data-wx="hinder"></td></tr>`

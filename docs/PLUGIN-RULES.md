@@ -6,9 +6,9 @@ Install, configure and start the plugin in App Settings → Plugins before openi
 
 ## Execution model
 
-The executable Node plugin runs `rules(context)` once, **before racing**, with a two-second deadline. It returns a data-only program. The app validates, copies and freezes the program, package fingerprint, version and settings, then runs its bounded expressions synchronously in the existing engine. There is no worker callback, IPC request, timer or network dependency at each sensor crossing.
+The executable Node plugin runs `rules(context)` once, **before racing**, with a two-second deadline. It returns a data-only program. The app validates, copies and freezes the program, package fingerprint, version and settings, then runs its bounded expressions synchronously in the existing engine. There is no worker callback, IPC request, timer or network dependency at each crossing of the line.
 
-This is intentionally a defined API, not arbitrary replacement of engine functions. API 1 supports fuel/tyre consumption modifiers, per-lap time consequences, competition-point bonuses and (SlotForge Grid) a top-speed cap per car. It does not expose arbitrary event listeners, direct power commands (the speed cap goes through car control), forced pit actions, custom finishing conditions or full replacement classification algorithms. Timing and display plugins retain their separate APIs. Authors may calculate a program using executable code during preparation, but cannot inject renderer JavaScript through it.
+This is intentionally a defined API, not arbitrary replacement of engine functions. API 1 supports fuel/tyre consumption modifiers, per-lap time consequences, competition-point bonuses and (SlotForge Grid) a top-speed cap per car. It does not expose arbitrary event listeners, direct power commands (the speed cap goes through car control), forced pit actions, custom finishing conditions or full replacement classification algorithms. Display plugins retain their separate API. Authors may calculate a program using executable code during preparation, but cannot inject renderer JavaScript through it.
 
 A failed, malformed, missing, stopped or timed-out plugin blocks preparation of a new race. After successful preparation the executable worker is no longer required for rule evaluation. Worker failure cannot change the frozen rules. It may still require pausing if the same plugin is also the timing driver; the timing API handles that independently.
 
@@ -42,7 +42,7 @@ speedCap: { op: 'if', args: [{ op: 'lt', args: [{ var: 'deslots' }, 3] }, 100, 6
 
 ## Order and effects
 
-1. Existing formation-lap, minimum-lap and Service Stop sensor gates run first.
+1. Existing formation-lap, minimum-lap and Service Stop pit-lane gates run first.
 2. Fuel and tyre multiplier expressions receive the same snapshot from before the accepted crossing. Built-in Fuel, Balance of Power, Weather, Push & Save and tyre-temperature calculations still run in their normal order. The plugin multiplies the resulting consumption by a factor clamped to **0–10**. An absent or disabled system stays absent/disabled. Existing out-of-fuel and worn-tyre retirement/no-lap rules still apply.
 3. A counted crossing stores its raw duration unchanged. A valid lap may add **0–3,600,000 ms** of rule time, rounded to integer milliseconds. Pit laps, resumed/red-interrupted laps and laps above the track maximum do not receive this consequence. Every counted lap stores its factors and consequence in `car.pluginLaps`.
 4. Rule time is added to effective race time alongside native penalties and director adjustments. Best laps, personal bests and track records use raw eligible times. Practice and qualifying still rank by best legal lap.

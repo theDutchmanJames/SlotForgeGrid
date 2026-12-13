@@ -16,7 +16,7 @@ const EndurancePanel = (() => {
     const getE = () => (typeof o.eng === 'function' ? o.eng() : o.eng);
     box.hidden = false;
     box.innerHTML = `<div class="bophead"><strong>Endurance: driver swaps</strong><span class="muted" data-en="info"></span></div>
-      <div class="wrap"><table class="fields entable"><thead><tr><th>Lane</th><th>Team</th><th>At the wheel</th><th>Swap</th><th>Next driver</th><th></th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields entable"><thead><tr><th>Car</th><th>Team</th><th>At the wheel</th><th>Swap</th><th>Next driver</th><th></th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-en="team"></td><td><span data-en="driver"></span> <span class="muted" data-en="stint"></span></td>

@@ -35,7 +35,7 @@ const call = async (channel, ...args) => {
     if (writes) writeEpoch++;
   }
   if (value && value.__sfAppClosing === true)
-    throw Object.assign(Error('Timing is closing. Reopen it before trying again.'), { code: 'APP_CLOSING' });
+    throw Object.assign(Error('Grid is closing. Reopen it before trying again.'), { code: 'APP_CLOSING' });
   return value;
 };
 /** @param {string} channel @param {...any} args */

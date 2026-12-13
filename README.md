@@ -107,7 +107,7 @@ You need **Node.js 22.18 or newer** (the LTS version from [nodejs.org](https://n
 
 The quick files skip the automated checks; the normal files run them first. From a terminal: `npm install`, then `npm start` to run the app, or `npm test` for the checks.
 
-The [source guide](docs/BUILDING-FROM-SOURCE.md) explains each step, and [native build and platform details](docs/DESKTOP-RELEASES.md) covers the packaging. Both guides were written for SlotForge Timing and still use its names; the steps are the same for Grid.
+The [source guide](docs/BUILDING-FROM-SOURCE.md) explains each step, and [native build and platform details](docs/DESKTOP-RELEASES.md) covers the packaging.
 
 Windows builds are unsigned, and the Mac app is only ad-hoc signed: macOS may ask you to confirm the first start under **System Settings → Privacy & Security → Open Anyway**.
 

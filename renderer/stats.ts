@@ -48,11 +48,11 @@ const StatsLib = (function (root: any) {
     { key: 'sectors', label: 'Best sectors', on: true, note: 'only when the race had sector times: the best time in every sector' },
     { key: 'theoretical', label: 'Theoretical best lap', on: true, note: 'only when the race had sector times: the best sectors added up' }
   ];
-  // A stint of a Time Token Session (one driver, one lane, one paid time)
+  // A stint of a Time Token Session (one driver, one car, one paid time)
   const STINT_COLUMNS = [
     { key: 'driver', label: 'Driver', on: true },
     { key: 'car', label: 'Car', on: true },
-    { key: 'lane', label: 'Lane', on: true },
+    { key: 'lane', label: 'Car number', on: true },
     { key: 'bought', label: 'Time bought', on: true },
     { key: 'laps', label: 'Laps', on: true },
     { key: 'late', label: 'Late laps', on: true },
@@ -74,7 +74,7 @@ const StatsLib = (function (root: any) {
     { key: 'speed', label: 'Average speed', on: true },
     { key: 'scalespeed', label: 'Average scale speed', on: false },
     { key: 'session', label: 'Session', on: true },
-    { key: 'lane', label: 'Lane', on: false },
+    { key: 'lane', label: 'Car number', on: false },
     { key: 'lapno', label: 'Lap number', on: false },
     { key: 'date', label: 'Set on', on: true }
   ];
@@ -552,7 +552,7 @@ const StatsLib = (function (root: any) {
   // the line under the stints that says how they are counted
   const tyreStintsNote = (session: SF.Session | null | undefined) =>
     ((session && session.standings) || []).some((x: any) => x.tyres && x.tyres.unit === 'distance') // any: a row of the standings: its saved tyres are read as they are
-      ? 'The stints are counted in distance (the length of the lane), with the life that was left when each set came off. The wear shows here and in the Tyres column only: lap times, best laps and records are the measured values.'
+      ? 'The stints are counted in distance (the track length), with the life that was left when each set came off. The wear shows here and in the Tyres column only: lap times, best laps and records are the measured values.'
       : 'Every bar is a set of tyres, with the life that was left when it came off ("off") and at the end of the race ("flag"). The wear shows here and in the Tyres column only: lap times, best laps and records are the measured values.';
 
   // The sentences under a table that explain the figures in it (keys: the columns that are shown)
@@ -565,8 +565,7 @@ const StatsLib = (function (root: any) {
       out.push('Consistency is how much the lap times vary (the population standard deviation of eligible laps): the lower, the steadier.');
     if (k.has('speed') || k.has('scalespeed') || k.has('distance'))
       out.push(
-        'Speeds and the distance come from the length of the lane the car drove in' +
-          (k.has('scalespeed') ? '; the scale speed is that speed at full size.' : '.')
+        'Speeds and the distance come from the track length' + (k.has('scalespeed') ? '; the scale speed is that speed at full size.' : '.')
       );
     return out;
   }
@@ -579,7 +578,7 @@ const StatsLib = (function (root: any) {
   // a race limited by a time whose cars were ranked by the distance they drove says so under its result (1.64.0)
   const compareText = (session: SF.Session | null | undefined) =>
     session && session.compareBy === 'distance'
-      ? 'The places go to the car that drove the furthest (the laps times the length of its lane). With the same distance, the shortest time wins.'
+      ? 'The places go to the car that drove the furthest (the laps times the track length). With the same distance, the shortest time wins.'
       : '';
   // (2.4.0, SlotForgeRestyle.md "Finalize Review") what the director's final check changed before the result was saved, a line per race:
   // ["Heat 1: run again once; only the run that was finalized counts.", "Heat 2: Anna lap 2 taken out of the records (6.840); Bjorn +1 s, 1st → 2nd."]

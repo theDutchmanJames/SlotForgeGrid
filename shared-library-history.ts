@@ -241,7 +241,7 @@ function reconvert(db: any, s: any) {
 function dismiss(s: any) {
   // any: a stored race with its Paddock journal and delivery (read by field)
   const d = s.paddockDelivery;
-  if (!neverShared(d)) throw Error('This race is already in the shared library. Correct or delete the race in Timing instead.');
+  if (!neverShared(d)) throw Error('This race is already in the shared library. Correct or delete the race in Grid instead.');
   s.paddockDelivery = {
     transport: 'engine',
     name: d.name,

@@ -287,7 +287,7 @@ declare namespace SF {
     /** Red on a Carrera track */
     cuRedNote?: unknown;
     /** Under red the Control Unit */
-    cuRed?: "pace" | "start";
+    cuRed?: "pace";
     /** A car must be in the pit lane this long to start a pit stop (seconds) */
     pitHold?: Num;
     /** When a driver presses the call button */
@@ -340,9 +340,9 @@ declare namespace SF {
     pitServiceWork?: "systems" | "overlap" | "add";
     /** Fixed service time (seconds) */
     pitHoldSeconds?: Num;
-    /** Timing Page/Race Screen — Main */
+    /** Race screen — Main */
     layout?: string;
-    /** Timing Page/Race Screen — Second Display */
+    /** Race screen — Second Display */
     layout2?: string;
     /** Audio Set (announcements) */
     audioSet?: string;

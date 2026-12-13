@@ -2,14 +2,15 @@
 
 ## Setup
 
-Enable Service Stop in a Race Setup to use a fixed stop timer. Off retains the normal sensor-controlled pit behaviour and race-system timers. Service Stop works in practice, qualifying, heats and endurance. Time Token Sessions do not offer pits.
+Enable Service Stop in a Race Setup to use a fixed stop timer. Off retains the normal pit behaviour (the pit lane the timing device reports) and race-system timers. Service Stop works in practice, qualifying, heats and endurance. Time Token Sessions do not offer pits.
 
-- **Pit entry: sensor confirmation time** confirms arrival before the service countdown starts.
-- **Fixed service time:** 30 seconds by default, from 1 to 86,400 seconds. This time is the same for every lane.
+- **Pit entry:** the car must be in the pit lane for the confirmation time before the service countdown starts.
+- **Fixed service time:** 30 seconds by default, from 1 to 86,400 seconds. This time is the same for every car.
 - **Timer ends pit stop:** release automatically at the deadline.
 - **Race Director ends pit stop:** wait for the director's Release car action.
-- **Driver ends pit stop:** remove the car, return it to the sensor, then drive off to end the stop regardless of the remaining timer. Requires hardware that reports sensor presence; button-only pits use director release.
 - **Fuel, tyres and repairs:** retain each system's sequencing, run together, or run one after another.
+
+The stop lasts until it is released, even when the car leaves the pit lane. With oXigen, the dongle holds the car at standstill until then. Laps and pit-lane signals of that car are ignored until the release.
 
 ## Actual service work
 
@@ -19,16 +20,16 @@ Early release retains fuel already added and completed work. An unfinished tyre 
 
 Stop-and-Go penalties add their standing time to automatic release. Drivethroughs add no standing time. Existing penalty points and result-time adjustments retain their normal rules.
 
-## Release and sensors
+## Release
 
-The Race Director can release a car in any mode, including before work or the timer has finished. Random Flag pit-exit holds must clear first. In driver mode, removing or returning the car alone does not release it: departure after the return is required. Raw sensor monitoring continues during service, while lap counting suppresses the service movements.
+The Race Director can release a car in any mode, including before work or the timer has finished. Random Flag pit-exit holds must clear first. The device keeps reporting the pit lane during service, while lap counting ignores it.
 
-After release, a covered sensor must clear before it rearms. Unknown or disconnected sensor state cannot establish a driver departure. Use director release when the hardware cannot report presence.
+After release, a car still in the pit lane must leave it before a new stop can start ("Leave the pit lane to rearm"). An unknown or disconnected device cannot start a stop; use director release then.
 
-The Race and authenticated Race Director pages expose the same release controls. Recorded pit duration includes the entry-confirmation period. Timer-based release uses its actual deadline, so a delayed UI update does not add extra standing time to one lane.
+The Race and authenticated Race Director pages expose the same release controls. Recorded pit duration includes the entry-confirmation period. Timer-based release uses its actual deadline, so a delayed UI update does not add extra standing time to one car.
 
 ## Pause and recovery
 
-Pauses and red flags freeze race time and the service countdown. Saved recovery state preserves remaining service and penalty time; sensor-driven release requires fresh sensor evidence. Ending a race closes each pit once.
+Pauses and red flags freeze race time and the service countdown. Saved recovery state preserves remaining service and penalty time. Ending a race closes each pit once.
 
-Software regressions cover release modes, interrupted work, pauses, penalties, recovery, sensor transitions and delayed updates. Physical hardware timing accuracy still requires testing on the track.
+Software regressions cover release modes, interrupted work, pauses, penalties, recovery, pit-lane transitions and delayed updates. Physical timing with the oXigen dongle or the Carrera Control Unit still requires testing on the track ([the race-night hardware tests](RACE-NIGHT-HARDWARE-TESTS.md)).

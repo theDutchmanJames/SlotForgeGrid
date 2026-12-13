@@ -384,7 +384,7 @@ const Review = (() => {
       return `<article class="rfinish-card${wins(x) ? ' winner' : ''}${c.dq ? ' dq' : ''}${open ? ' picked' : ''}" role="listitem" style="--c:${esc(color(c.lane))}">
         <div class="rf-row">
           <span class="rfinish-place">${c.dq ? 'DQ' : x.pos}</span>
-          <div class="rf-who"><strong>${wins(x) ? Icons.trophy({ size: 16 }) + ' ' : ''}${esc(c.driverName)}</strong><span class="muted">Lane ${c.lane + 1}${c.carName ? ` · ${esc(c.carName)}` : ''} · <b class="rfinish-state">${esc(state)}</b></span>${chips ? `<span class="rf-chips">${chips}</span>` : ''}</div>
+          <div class="rf-who"><strong>${wins(x) ? Icons.trophy({ size: 16 }) + ' ' : ''}${esc(c.driverName)}</strong><span class="muted">Car ${c.lane + 1}${c.carName ? ` · ${esc(c.carName)}` : ''} · <b class="rfinish-state">${esc(state)}</b></span>${chips ? `<span class="rf-chips">${chips}</span>` : ''}</div>
           <button type="button" class="rf-spark" data-rv="laps" data-excl="1" data-car="${i}" title="The laps of ${esc(c.driverName)}" aria-label="Open the laps of ${esc(c.driverName)}">${lapChart(c, { cls: 'rf-sparkline', h: 32, med, sc: !!eng.safetyCar, label: `Laps of ${c.driverName}` })}</button>
           ${num('Laps', eng.lapsOf(c), c.adjLaps ? `${c.laps.length} driven` : '')}${num('Total', c.dq ? 'DQ' : fmt(total), gap)}${num('Best lap', c.best === null || c.best === undefined ? '–' : fmt(c.best))}${champ ? num('Points', ((o.champ!.list || [])[x.pos - 1] || 0) + (c.adjPoints || 0) + ((eng.pluginPointsOf?.(c, x.pos) as number) || 0)) : ''}${on ? num('Penalties', `${c.points || 0} pts`) : ''}
           <div class="rfinish-actions"><button class="btn sm${open ? ' on' : ''}" data-rv="laps" data-excl="1" data-car="${i}" aria-expanded="${open}">${open ? 'Hide laps' : 'Review laps'}${redCount ? ` (${redCount} red-flag ${redCount === 1 ? 'lap' : 'laps'})` : ''}</button>${canAdjust ? `<button class="btn sm" data-rv="adjopen" data-car="${i}" aria-expanded="${adjOpen}">${adjOpen ? 'Hide adjustments' : 'Adjust result'}</button>` : ''}${on && c.points ? `<button class="btn sm" data-rv="nullify" data-car="${i}">Clear points</button>` : ''}${on && c.undoPoints ? `<button class="btn sm" data-rv="restorepoints" data-car="${i}">Restore points</button>` : ''}${c.retiredBy === 'director' && !c.dq ? `<button class="btn sm" data-rv="undnf" data-car="${i}" title="Classify this car by its laps again">Undo DNF</button>` : ''}${c.dq ? `<button class="btn sm" data-rv="undq" data-car="${i}">Reinstate driver</button>` : `<button class="btn sm danger" data-rv="dq" data-car="${i}">Disqualify driver</button>`}</div>
@@ -489,7 +489,7 @@ const Review = (() => {
         const open = ui.open.has(i),
           last = c.laps.length ? fmt(c.laps[c.laps.length - 1]) : '–',
           best = c.best === null || c.best === undefined ? '–' : fmt(c.best);
-        return `<div class="rv-car"><div class="rv-head"><strong>Lane ${c.lane + 1}</strong> <span>${esc(c.driverName)}${c.dq ? ' <span class="muted">(disqualified)</span>' : ''}</span>
+        return `<div class="rv-car"><div class="rv-head"><strong>Car ${c.lane + 1}</strong> <span>${esc(c.driverName)}${c.dq ? ' <span class="muted">(disqualified)</span>' : ''}</span>
           <span class="muted rv-sum">${c.laps.length} ${c.laps.length === 1 ? 'lap' : 'laps'} · last ${last} · best ${best}</span>
           <button class="btn" data-rv="laps" data-car="${i}" aria-expanded="${open}">${open ? 'Hide laps' : 'Laps'}</button></div>
         ${open ? lapListHtml(c, i, true, o.late ? (n: number) => o.late!(i, n) : null, !!eng.safetyCar) : ''}</div>`;
@@ -507,7 +507,7 @@ const Review = (() => {
       r = sec % 60;
     return !r ? `${m} min` : m ? `${m} min ${r} s` : `${r} s`;
   };
-  const STINT_END = { expired: 'Time ran out', cleared: 'Lane switched off', driver: 'Driver changed', session: 'Session ended' };
+  const STINT_END = { expired: 'Time ran out', cleared: 'Car switched off', driver: 'Driver changed', session: 'Session ended' };
   const stintLapsHtml = (s: SF.TokenClosedStint) =>
     `<div class="rv-laps">${
       s.laps
@@ -547,7 +547,7 @@ const Review = (() => {
       })
       .join('');
     return `<h3>Session review</h3><p class="muted">The session is over. Check the stints and fix the laps if needed, then press Finalize to save them as Token Records. Nothing is saved before that.</p>
-      <div class="wrap"><table class="fields rv-table"><thead><tr><th>Lane</th><th>Driver</th><th>Time bought</th><th>Laps</th><th>Best lap</th><th>Ended</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="wrap"><table class="fields rv-table"><thead><tr><th>Car</th><th>Driver</th><th>Time bought</th><th>Laps</th><th>Best lap</th><th>Ended</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       ${o.failed ? `<p class="muted" role="alert">${esc(o.failed)}</p>` : ''}
       <div class="row"><button class="btn primary" data-rv="finalize">Finalize results</button> <button class="btn danger" data-rv="discard" data-what="session" title="Nothing from this session is saved in the database">Delete all data</button></div>`;
   }
@@ -588,7 +588,7 @@ const Review = (() => {
         const name = d.name || 'this heat';
         if (
           !(await Dialog.confirm(
-            `Run ${name} again?\n\nThe laps of this run of ${name} are set aside and not saved, and the grid of ${name} comes back with the same drivers in the same lanes.\n\nThe races that were already finalized stay saved.`,
+            `Run ${name} again?\n\nThe laps of this run of ${name} are set aside and not saved, and the grid of ${name} comes back with the same drivers in the same cars.\n\nThe races that were already finalized stay saved.`,
             { ok: `Run ${name} again`, cancel: 'Keep reviewing' }
           ))
         )

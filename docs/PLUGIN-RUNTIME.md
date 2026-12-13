@@ -1,8 +1,8 @@
 # Code plugins — runtime API 1
 
-Stage 1 provides separately installed, **trusted Node.js background code**. It includes a manager, generated settings, command buttons, session logs, local storage, compatibility checks, manual updates and rollback. Timing API 1 now adds hardware registration and generated setup pages. Display and bounded rule APIs are now available: see the plan (`PLUGIN-PLAN.md`, a working note that is not part of the published source).
+Stage 1 provides separately installed, **trusted Node.js background code**. It includes a manager, generated settings, command buttons, session logs, local storage, compatibility checks, manual updates and rollback. Display and bounded rule APIs are now available: see the plan (`PLUGIN-PLAN.md`, a working note that is not part of the published source).
 
-No third-party plugins ship with SlotForge. Installing one does not change the app source or require rebuilding. `.slotforge-pack` files remain data-only collections under Import and Export; they are never executed by this loader.
+No third-party plugins ship with SlotForge. Installing one does not change the app source or require rebuilding. `.slotforge-pack` files remain data-only collections under App Settings → Content Packs; they are never executed by this loader.
 
 ## For users
 
@@ -84,11 +84,11 @@ exports.deactivate = async context => {
 
 The frozen context exposes `id`, `version`, a settings snapshot, `dataDir`, `log(text)`, `status(text)` and `storage.get(key)` / `storage.set(key, value)`. Storage keys are lowercase identifiers up to 40 characters; values are JSON of at most 64 KB each. Missing keys return `null`. Store files in `dataDir`, not the installed package: modifying package files prevents future activation. The storage helper is a convenience, not an access restriction on trusted Node.js code.
 
-Keep background work asynchronous. The supervisor checks heartbeats and bounds incoming log/message traffic (120 messages or 64 KB per second for ordinary plugins; timing drivers allow 512 messages or 128 KB per second); it is not a CPU, memory or disk quota. Plugins that intentionally bypass supervision are outside this trust model.
+Keep background work asynchronous. The supervisor checks heartbeats and bounds incoming log/message traffic (120 messages or 64 KB per second); it is not a CPU, memory or disk quota. Plugins that intentionally bypass supervision are outside this trust model.
 
-## Timing drivers
+## Timing hardware
 
-An optional `manifest.timing` contribution registers a driver under Timing Hardware → Plugin Interface. See [Timing API 1](PLUGIN-TIMING.md) for sensor levels, timestamps, output leases and a separately installed simulator. General commands are unavailable while that plugin owns a timing connection. Plugin mutations are locked while a timing race is reserved, including its ready screen.
+SlotForge Grid has no timing-driver plugins: the oXigen dongle and the Carrera Control Unit are built in. A `manifest.timing` contribution is not used. Plugin mutations are locked while a race is reserved, including its ready screen.
 
 ## Widgets, pages and tools
 

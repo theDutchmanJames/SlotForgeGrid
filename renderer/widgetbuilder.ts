@@ -3,9 +3,9 @@
 let wbEd: any = null; // any: the widget being edited: { id, draft, dirty } (the draft is read and written by dynamic keys)
 
 const wbKinds = [
-  ['textlane', 'Text, per lane (one for each car)'],
+  ['textlane', 'Text, per car'],
   ['textrace', 'Text, race (one for the whole race)'],
-  ['imagelane', 'Image, per lane'],
+  ['imagelane', 'Image, per car'],
   ['imagerace', 'Image, race']
 ];
 const wbIsImage = (t: unknown) => t === 'imagelane' || t === 'imagerace';
@@ -64,7 +64,7 @@ async function renderWidgetBuilder(box: any) {
               label = r.composition
                 ? r.type === 'textrace'
                   ? 'Composed · whole race'
-                  : 'Composed · per lane'
+                  : 'Composed · per car'
                 : (wbKinds.find(k => k[0] === r.type) || [0, ''])[1] +
                   (wbIsImage(r.type) ? ' · ' + ((r.rules || []) as unknown[]).length + ' rule(s)' : '');
             return `<div class="card lcard"><div class="lsketch lwidget wc-saved-preview">${Widgets.sampleOf(Widgets.def(r.type), 0, w)}</div><div class="lbody"><h3>${esc(r.name)}</h3><p class="muted">${esc(label)}</p></div><div class="lactions"><button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-dup="${esc(r.id)}">Duplicate</button><button class="btn danger" data-del="${esc(r.id)}">Delete</button></div></div>`;

@@ -9,6 +9,8 @@ const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'h
 const CU = ['carrera'];
 const NOT_CU = ['oxigen', 'none', ''];
 const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
+// (SlotForge Grid) "Power off: hold START" under red on a Carrera track waits for hardware test T6 (docs/RACE-NIGHT-HARDWARE-TESTS.md): false hides it
+const CU_POWER_OFF = false;
 // a heat-based race: a Heat-based race, or an Endurance Race that is heat-based (extra: the other conditions that must match)
 const HEATED = (extra: object = {}) => [
   { sessionType: ['heats'], ...extra },
@@ -630,7 +632,7 @@ module.exports = {
       },
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
-      { id: 'screens', title: 'Screen and sound', note: 'Timing Page layouts and the Audio Set' },
+      { id: 'screens', title: 'Screen and sound', note: 'Race screen layouts and the Audio Set' },
       {
         id: 'trackmate',
         title: 'Car control',
@@ -766,7 +768,7 @@ module.exports = {
         type: 'ref',
         ref: 'tracks',
         featured: true,
-        hint: 'Its lanes are the lanes of the race.'
+        hint: 'How many cars race comes from its Cars that race at once.'
       },
       {
         key: 'tokenSystem',
@@ -1263,7 +1265,7 @@ module.exports = {
           ['distance', 'Distance']
         ],
         showIf: [{ sessionType: ['endurance'] }],
-        hint: 'Every length below (the swap interval, the moments, the shortest and longest stint, the least and most a driver drives, the warning) is in minutes, in laps or in distance, as chosen here. A distance is worked out from the laps a car has driven and the length of its lane (the lane lengths are in the Database, under Tracks).'
+        hint: 'Every length below (the swap interval, the moments, the shortest and longest stint, the least and most a driver drives, the warning) is in minutes, in laps or in distance, as chosen here. A distance is worked out from the laps a car has driven and the track length (in the Database, under Tracks).'
       },
       {
         key: 'swapWhere',
@@ -1625,14 +1627,18 @@ module.exports = {
         ui: 'seg',
         type: 'select',
         default: 'pace',
-        options: [
-          ['pace', 'Pace car out'],
-          ['start', 'Power off: hold START']
-        ],
-        disable: ['start'], // (START held at all red waits for hardware test T6: shown, not chosen; the race uses the pace car)
-        tag: 'Power off waits for hardware test T6',
+        // (START held at all red waits for hardware test T6: until then the choice is not offered and the race uses the pace car; the race
+        // already knows 'start', so passing T6 only needs CU_POWER_OFF set to true)
+        options: CU_POWER_OFF
+          ? [
+              ['pace', 'Pace car out'],
+              ['start', 'Power off: hold START']
+            ]
+          : [['pace', 'Pace car out']],
         showIf: ON_DEVICE(CU, RACING),
-        hint: "Power off holds START at all red. It also resets the Control Unit's clock and pit flags and fills its tanks; Resume runs its start lights."
+        hint: CU_POWER_OFF
+          ? "Power off holds START at all red. It also resets the Control Unit's clock and pit flags and fills its tanks; Resume runs its start lights."
+          : 'Red and Pause send the pace car out; the cars slow down and keep their places. Resume brings the pace car in.'
       },
       {
         key: 'pitHold',
@@ -1934,11 +1940,11 @@ module.exports = {
         showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], serviceStop: ['on'] }],
         hint: 'Starts once pit entry is confirmed. Pausing the race pauses this timer. Timer mode ends at the deadline, even with the car still in the pit lane. The Race Director can release at any time. Recorded pit duration also includes pit-entry confirmation time.'
       },
-      { key: 'layout', group: 'screens', label: 'Timing Page/Race Screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
+      { key: 'layout', group: 'screens', label: 'Race screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
       {
         key: 'layout2',
         group: 'screens',
-        label: 'Timing Page/Race Screen — Second Display',
+        label: 'Race screen — Second Display',
         type: 'ref',
         ref: 'layouts',
         blank: 'Same as main screen'
@@ -1959,7 +1965,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        hint: 'Off: they change the lap times and the fuel only, as in an analogue race. Each car gets the lowest speed of its sources; the Race Director sees why.'
+        hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.'
       },
       {
         key: 'ccEmpty',

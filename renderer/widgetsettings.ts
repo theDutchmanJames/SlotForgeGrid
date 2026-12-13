@@ -10,7 +10,7 @@ const WidgetSettings = (() => {
     gradient: 'Gradient',
     none: 'None',
     theme: 'Theme',
-    lane: 'Lane colour',
+    lane: 'Car colour',
     custom: 'Custom',
     shade: 'Shade of background',
     subtle: 'Subtle',
@@ -135,7 +135,7 @@ const WidgetSettings = (() => {
       if (Frame.modern?.(w, layout)) {
         const a = Frame.appearance(w, layout);
         add(
-          ({ theme: 'Theme surface', lane: 'Lane colour', custom: 'Own colour' } as Record<string, string>)[a.source] || '',
+          ({ theme: 'Theme surface', lane: 'Car colour', custom: 'Own colour' } as Record<string, string>)[a.source] || '',
           a.source !== 'theme',
           x => Frame.appearance(x, layout).source
         );
@@ -360,7 +360,7 @@ const WidgetSettings = (() => {
           'stripe',
           reset('accent')
         ) +
-        '<p class="muted hint">Lane colour uses this widget’s lane. Without a saved lane palette, the standard lane colours are used. Global widgets use the theme background and have no lane accent.</p>',
+        '<p class="muted hint">Car colour uses this widget’s car. Without saved car colours, the standard car colours are used. Global widgets use the theme background and have no car accent.</p>',
       advanced:
         section(
           'shape',
@@ -385,7 +385,7 @@ const WidgetSettings = (() => {
           : section(
               'reuse',
               'Reuse appearance',
-              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copy includes colours, border, accent, depth and spacing. Lane, content and text settings stay unchanged.</p>',
+              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copy includes colours, border, accent, depth and spacing. Car, content and text settings stay unchanged.</p>',
               'layers'
             )),
       status:
@@ -397,7 +397,7 @@ const WidgetSettings = (() => {
             'lapEnabled',
             'Enable Lap Highlights',
             null,
-            'A single inward pulse on this lane’s widgets when a lap is recorded. Race-wide widgets stay steady; leaderboards highlight the driver’s row.'
+            'A single inward pulse on this car’s widgets when a lap is recorded. Race-wide widgets stay steady; leaderboards highlight the driver’s row.'
           ) +
             (a.lapEnabled
               ? ap('lapAppearance', 'Appearance', [
@@ -409,7 +409,7 @@ const WidgetSettings = (() => {
                 ap('lapDuration', 'Duration') +
                 ap('lapSource', 'Colour source', [
                   ['event', 'Event colours'],
-                  ['lane', 'Lane colour']
+                  ['lane', 'Car colour']
                 ]) +
                 (a.lapSource === 'lane' ? ap('lapKeepRecords', 'Keep event colours for best laps & records') : '') +
                 (a.lapSource === 'event' ? ap('lapColor', 'Lap recorded colour') : '') +

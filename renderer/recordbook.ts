@@ -103,7 +103,7 @@ const RecordBookLib = (function (root: any) {
       beaten = r.history.length - 1,
       now = o.now || new Date().toISOString(),
       fresh = cur.date && daysBetween(cur.date, now) < 3;
-    return `<article class="rb-rec" data-rec="${esc(r.track.id)}" tabindex="0" aria-label="The record of ${esc(r.track.name)}: ${esc(lap(cur.time))} by ${esc(cur.name)}">${fresh ? '<span class="rb-new">New</span>' : ''}<div class="rb-rtop">${o.trackSvg ? o.trackSvg(r.track.lanes as SF.Num) : ''}<div><b>${esc(r.track.name || 'Track')}</b><small>${r.track.lanes ? esc(r.track.lanes) + ' lanes · ' : ''}${r.races} ${r.races === 1 ? 'race' : 'races'}</small></div></div>
+    return `<article class="rb-rec" data-rec="${esc(r.track.id)}" tabindex="0" aria-label="The record of ${esc(r.track.name)}: ${esc(lap(cur.time))} by ${esc(cur.name)}">${fresh ? '<span class="rb-new">New</span>' : ''}<div class="rb-rtop">${o.trackSvg ? o.trackSvg(r.track.lanes as SF.Num) : ''}<div><b>${esc(r.track.name || 'Track')}</b><small>${r.races} ${r.races === 1 ? 'race' : 'races'}</small></div></div>
 <div class="rb-rmid"><div class="rb-time">${esc(lap(cur.time))}</div><div class="rb-who">${o.helmet ? o.helmet(cur.driverId) : ''}<span><b>${esc(cur.name || 'Unknown')}</b><small>${esc(cur.car)}</small></span></div></div>
 <div class="rb-rbot"><span${cur.date ? ` title="Stood ${daysBetween(cur.date, now)} days"` : ''}>${cur.date ? `Set ${esc(day(cur.date))}` : ''}</span><button type="button" class="rb-link" data-rec-history="${esc(r.track.id)}">${o.icon || ''}${beaten ? `Beaten ${beaten}×` : 'History'}</button><button type="button" class="btn sm ghost icon rb-more" data-rec-more="${esc(r.track.id)}" aria-haspopup="menu" aria-label="More for the record of ${esc(r.track.name)}" title="More">${o.more || '⋯'}</button></div></article>`;
   }
@@ -501,7 +501,7 @@ const RecordBookLib = (function (root: any) {
     return [head.join(','), ...lines].join('\r\n') + '\r\n';
   }
   function driverCsv(d: { rows: RBRow[] }, _name: string): string {
-    const head = ['Date', 'Session', 'Kind', 'Track', 'Place', 'Laps', 'Best lap', 'Points', 'Car', 'Lane']; // (2.5.4: the car and the lane)
+    const head = ['Date', 'Session', 'Kind', 'Track', 'Place', 'Laps', 'Best lap', 'Points', 'Car', 'Car no.']; // (2.5.4: the car and the lane; SlotForge Grid: the car slot)
     return (
       [
         head.join(','),

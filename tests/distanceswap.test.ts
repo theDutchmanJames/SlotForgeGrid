@@ -232,8 +232,8 @@ const keys = (vals: Record<string, string>) => raceSchema.fields.filter((f: SF.S
 // ---- Home, the lists and the results ----
 {
   const s = { ...base, sessionType: 'endurance' };
-  ok('Home warns about a track with no length when the swaps are counted in distance (and about nothing else; old lane lengths do not count)', Ds.swapProblem(s, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2).includes('The track has no length. Add the track length in the Database.')
-    && Ds.swapProblem(s, { lanes: 2 }, 2).includes('The track has no length. Add the track length in the Database.')
+  ok('Home warns about a track with no length when the swaps are counted in distance (and about nothing else; old lane lengths do not count)', Ds.swapProblem(s, { lanes: 2, laneModifier: 'measured', laneLengths: ', 10' }, 2).includes('The track has no length. Add it in the Database, under Tracks.')
+    && Ds.swapProblem(s, { lanes: 2 }, 2).includes('The track has no length. Add it in the Database, under Tracks.')
     && Ds.swapProblem(En.effective({ ...s, enduranceBy: 'laps', laps: 8 }), { lanes: 2 }, 2).includes('The track has no length') && Ds.swapProblem({ ...En.effective(s), swapUnit: 'laps' }, { lanes: 2 }, 2) === '' && Ds.swapProblem(s, track, 2) === '' && Ds.swapProblem({ ...s, swapUnit: 'laps' }, { lanes: 2 }, 2) === '' && Ds.swapProblem({ sessionType: 'race' }, { lanes: 2 }, 2) === '' && Ds.swapProblem(s, null, 2) === '' && Ds.swapProblem(null, track, 2) === '');
   const rule = (setup: Record<string, unknown>, unit: string) => (Hs.rules(setup, { typeLabel: 'Endurance Race', distUnit: unit }).find((x: string[]) => x[0] === 'Driver swaps') || [])[1];
   ok('the rules on Home say the swaps: every 50 m at the line, anywhere, fixed distances, free; in feet when the unit says feet', rule(s, 'm') === 'Every 50 m, at the line' && rule({ ...s, swapWhere: 'anywhere' }, 'm') === 'Every 50 m, anywhere on the track' && rule({ ...s, swapMode: 'moments', swapMomentsDist: '100, 250' }, 'm') === 'At 100 m, 250 m, at the line'

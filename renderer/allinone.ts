@@ -12,7 +12,7 @@ const AllInOneLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
   const DEFINITIONS: [string, string, number, number, string[]][] = [
-    ['aiolane', 'Lane Card', 340, 175, ['avatar', 'car', 'gap']],
+    ['aiolane', 'Car Card', 340, 175, ['avatar', 'car', 'gap']],
     ['aiotiming', 'Timing Bar', 440, 145, ['last']],
     ['aiodriver', 'Driver Dashboard', 450, 360, ['avatar', 'car', 'fuel', 'tyres', 'pace', 'last', 'history', 'stint']],
     ['aiopit', 'Pit & Service Card', 360, 310, ['repairs', 'penalties', 'mandatory']],
@@ -181,7 +181,7 @@ const AllInOneLib = (function (root: any) {
         key: 'sizeNote',
         type: 'note',
         label:
-          'Content reflows without tiny text. Enlarge the widget if its selected fields cannot fit. Lane colour, stripe, radius and border use the normal widget controls.'
+          'Content reflows without tiny text. Enlarge the widget if its selected fields cannot fit. Car colour, stripe, radius and border use the normal widget controls.'
       }
     ];
   }

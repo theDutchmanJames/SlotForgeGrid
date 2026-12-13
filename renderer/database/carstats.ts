@@ -6,7 +6,7 @@ const CAR_STATS = [
   {
     key: '_mileage',
     label: 'Mileage',
-    hint: 'The distance this car has driven, worked out as the Car Mileage card on Home does: every lap that counts, times the length of its lane. Laps on a track without a length are left out.'
+    hint: 'The distance this car has driven, worked out as the Car Mileage card on Home does: every lap that counts, times the track length. Laps on a track without a length are left out.'
   },
   {
     key: '_mileageSince',

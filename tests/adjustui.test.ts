@@ -42,7 +42,7 @@ const hidden = (pg: AdjTestPage) => pg.pads.map(p => p.hidden).join();
   let pg = page(), panel = make(pg); panel.update();
   say('the panel draws a button for every lane, the five pads, Undo and the layout buttons', ['data-adj-lane="0"', 'data-adj-lane="2"'].every(x => pg.box.innerHTML.includes(x)) && ['points', 'damage', 'time', 'laps', 'champ'].every(g => pg.box.innerHTML.includes(`data-pad="${g}"`)) && pg.box.innerHTML.includes('data-adj-undo') && pg.box.innerHTML.includes('data-adj-layout="v"'));
   const pt = page(); make(pt, { title: 'Adjust' }); say('...a title makes a heading', pt.box.innerHTML.includes('<strong>Adjust</strong>'));
-  say('a lane without a car has no button; nothing is picked, so every pad is off and Undo too', pg.laneB.map(b => b.hidden).join() === 'false,false,true' && pg.pads.every(p => p.btns.every(b => b.disabled)) && pg.undoB.disabled === true && (els as Record<string, { textContent: string }>)['u-who'].textContent.includes('Choose a lane') && (els as Record<string, { textContent: string }>)['u-last'].textContent === 'Nothing adjusted yet.');
+  say('a lane without a car has no button; nothing is picked, so every pad is off and Undo too', pg.laneB.map(b => b.hidden).join() === 'false,false,true' && pg.pads.every(p => p.btns.every(b => b.disabled)) && pg.undoB.disabled === true && (els as Record<string, { textContent: string }>)['u-who'].textContent.includes('Choose a car') && (els as Record<string, { textContent: string }>)['u-last'].textContent === 'Nothing adjusted yet.');
   say('the pads of this race: penalty points, time and laps (no damage system, no championship points)', hidden(pg) === 'false,true,false,false,true');
   say('usable: there is something to adjust', panel.usable() === true);
   pg.click('[data-adj-lane]', { adjLane: '1' });
@@ -54,7 +54,7 @@ const hidden = (pg: AdjTestPage) => pg.pads.map(p => p.hidden).join();
   pg.click('[data-adj-undo]', {});
   say('...and with nothing to undo it sends nothing', sent.length === 2);
   pg.click('[data-adj-lane]', { adjLane: '0' }); pg.click('[data-pad-do]', { padDo: 'laps', v: '1', sign: '1' });
-  say('a new race (or heat) starts again: no lane picked, nothing to undo', (key = 'r2', panel.update(), (els as Record<string, { textContent: string }>)['u-who'].textContent.includes('Choose a lane') && pg.undoB.disabled === true && (els as Record<string, { textContent: string }>)['u-last'].textContent === 'Nothing adjusted yet.'));
+  say('a new race (or heat) starts again: no lane picked, nothing to undo', (key = 'r2', panel.update(), (els as Record<string, { textContent: string }>)['u-who'].textContent.includes('Choose a car') && pg.undoB.disabled === true && (els as Record<string, { textContent: string }>)['u-last'].textContent === 'Nothing adjusted yet.'));
 
   // ---- phases, types, systems ----
   phase = 'ready'; panel.update();

@@ -240,7 +240,7 @@
         e => {
           pairError =
             e.code === 'pair'
-              ? 'This QR code was already used or is too old. Make a new one in App Settings on the timing computer, or log in with the password.'
+              ? 'This QR code was already used or is too old. Make a new one in App Settings on the race computer, or log in with the password.'
               : 'Could not pair: ' + e.message;
           return false;
         }

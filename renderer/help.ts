@@ -47,13 +47,13 @@ const Help = (() => {
           id: 'sqlitestorage',
           title: 'SQLite storage and conversion',
           note: 'Choose when to convert an existing database',
-          body: `<ul><li>New installations use SQLite automatically. Existing JSON users can choose <b>Convert and continue</b>, <b>Remind me in a week</b>, or <b>Keep using JSON</b>. Closing the prompt postpones it for a week. Keeping JSON stops reminders.</li><li>You can still convert under <b>App Settings → Backups and storage → Database storage → Convert to SQLite and restart</b>. Finish races and Paddock operations first.</li><li>Timing verifies a separate copy before switching. Your original JSON database, settings and recovery files are retained. Space is estimated before conversion/restore; keep room for originals and recovery copies. Large collections take longer.</li><li>SQLite shares identical media bodies and uses bounded list previews; full views and exports keep originals. Database storage shows shared media savings and reusable pages; deleting pictures may not shrink the file.</li><li>After conversion, new changes go only to SQLite. Old JSON files no longer represent your current database. See <b>SQLite backups and recovery</b> before restoring or downgrading.</li></ul>`
+          body: `<ul><li>New installations use SQLite automatically. Existing JSON users can choose <b>Convert and continue</b>, <b>Remind me in a week</b>, or <b>Keep using JSON</b>. Closing the prompt postpones it for a week. Keeping JSON stops reminders.</li><li>You can still convert under <b>App Settings → Backups and storage → Database storage → Convert to SQLite and restart</b>. Finish races and Paddock operations first.</li><li>Grid verifies a separate copy before switching. Your original JSON database, settings and recovery files are retained. Space is estimated before conversion/restore; keep room for originals and recovery copies. Large collections take longer.</li><li>SQLite shares identical media bodies and uses bounded list previews; full views and exports keep originals. Database storage shows shared media savings and reusable pages; deleting pictures may not shrink the file.</li><li>After conversion, new changes go only to SQLite. Old JSON files no longer represent your current database. See <b>SQLite backups and recovery</b> before restoring or downgrading.</li></ul>`
         },
         {
           id: 'sqlitebackups',
           title: 'SQLite backups and recovery',
           note: 'Keep recovery copies and restore safely',
-          body: `<ul><li>Under <b>App Settings → Backups and storage → Backups</b>, <b>For large collections</b>, choose a <b>native backup folder</b>. Keep the entire folder together. JSON compatibility backups remain available for smaller collections, with a runtime limit of about 512 MiB.</li><li>Restoring restarts Timing, retains the previous SQLite generation and a safety snapshot, and selects a verified copy. Allow disk space for all copies.</li><li>Failed conversion or restore offers to close and retry, or cancel and reopen the previous database. Interrupted first installation retries next launch; it has no previous database. A damaged selected database never silently falls back to older JSON.</li><li>Before downgrading, export a current JSON compatibility backup within its size limit and restore it in a compatible build. Native backup folders require SQLite-capable Timing. Keep the whole profile when investigating recovery; do not delete storage markers or copy an open database file alone.</li></ul>`
+          body: `<ul><li>Under <b>App Settings → Backups and storage → Backups</b>, <b>For large collections</b>, choose a <b>native backup folder</b>. Keep the entire folder together. JSON compatibility backups remain available for smaller collections, with a runtime limit of about 512 MiB.</li><li>Restoring restarts Grid, retains the previous SQLite generation and a safety snapshot, and selects a verified copy. Allow disk space for all copies.</li><li>Failed conversion or restore offers to close and retry, or cancel and reopen the previous database. Interrupted first installation retries next launch; it has no previous database. A damaged selected database never silently falls back to older JSON.</li><li>Before downgrading, export a current JSON compatibility backup within its size limit and restore it in a compatible build. Native backup folders require SQLite-capable Grid. Keep the whole profile when investigating recovery; do not delete storage markers or copy an open database file alone.</li></ul>`
         },
         {
           id: 'sqliteperformance',
@@ -78,7 +78,7 @@ const Help = (() => {
           title: 'Multi-Class Systems',
           note: 'Entry classes and separate competitions',
           body: `<ul>
-          <li>The class of every entry is picked <b>in its lane on Home</b> and kept with the race setup; the system's driver list is the default.</li><li>Create a system in <b>Race Setup › Multi-Class Systems</b>. Add named, coloured classes. Select the system under <b>Race Setup › Race systems</b>.</li><li>In <b>Database → Slotcars → Basics → Race Class</b>, choose or create a label such as GT3 or Prototype, then save the car. Multi-Class setups list all Race Class labels; only classes with labelled slotcars can enter a new driver-assigned system. Select the competing classes and assign each participating driver to one class. Home offers only assigned drivers and matching slotcars; changing the driver clears an incompatible car. Every driver sharing a team/endurance car must be assigned to the same class. Missing assignments or mismatched cars block starting. Existing systems keep their legacy rules until you choose <b>Use driver assignments and matching cars</b> and save.</li><li>Assignments lock at event start, survive driver swaps, and are saved with results. Later database changes do not rewrite history.</li><li>Mixed heats share the track. Separate heats split the existing plan by class, keeping every car slot; this can add heats and empty car slots. Separate class heats cannot use overall A/B finals.</li><li>One shared race clock and finish rule remain in force. Virtual rivals are comparisons, without official class positions or points.</li></ul>`
+          <li>The class of every entry is picked <b>on its car's line on Home</b> and kept with the race setup; the system's driver list is the default.</li><li>Create a system in <b>Race Setup › Multi-Class Systems</b>. Add named, coloured classes. Select the system under <b>Race Setup › Race systems</b>.</li><li>In <b>Database → Slotcars → Basics → Race Class</b>, choose or create a label such as GT3 or Prototype, then save the car. Multi-Class setups list all Race Class labels; only classes with labelled slotcars can enter a new driver-assigned system. Select the competing classes and assign each participating driver to one class. Home offers only assigned drivers and matching slotcars; changing the driver clears an incompatible car. Every driver sharing a team/endurance car must be assigned to the same class. Missing assignments or mismatched cars block starting. Existing systems keep their legacy rules until you choose <b>Use driver assignments and matching cars</b> and save.</li><li>Assignments lock at event start, survive driver swaps, and are saved with results. Later database changes do not rewrite history.</li><li>Mixed heats share the track. Separate heats split the existing plan by class, keeping every car slot; this can add heats and empty car slots. Separate class heats cannot use overall A/B finals.</li><li>One shared race clock and finish rule remain in force. Virtual rivals are comparisons, without official class positions or points.</li></ul>`
         },
         {
           id: 'classlabels',
@@ -90,14 +90,14 @@ const Help = (() => {
           id: 'classpoints',
           title: 'Class points and displays',
           note: 'Overall and class scores are never combined',
-          body: `<ul><li>Choose overall points, class points, or both. Class positions determine class points. An empty class table uses the heat or championship table. Each class can override it.</li><li>Heat bonuses, best/dropped heats and ties are recalculated inside each class. Championship guests, fastest-lap and pole bonuses, sprint shares, dropped rounds and team rules use their existing rules within the class.</li><li>Award or undo a saved championship session once for every classification. Use the classification selector to preview its class awards and view class season standings.</li><li>The Leaderboard Editor can show overall, one class or grouped classes. Add Class, Class position, Class gap, Class points and Class best lap cells. Results retain the overall Victory Spotlight and show class winners.</li><li>Enable class announcements in both the system and the Audio Set. Class colours are badges; lane colours retain their usual meaning.</li></ul>`
+          body: `<ul><li>Choose overall points, class points, or both. Class positions determine class points. An empty class table uses the heat or championship table. Each class can override it.</li><li>Heat bonuses, best/dropped heats and ties are recalculated inside each class. Championship guests, fastest-lap and pole bonuses, sprint shares, dropped rounds and team rules use their existing rules within the class.</li><li>Award or undo a saved championship session once for every classification. Use the classification selector to preview its class awards and view class season standings.</li><li>The Leaderboard Editor can show overall, one class or grouped classes. Add Class, Class position, Class gap, Class points and Class best lap cells. Results retain the overall Victory Spotlight and show class winners.</li><li>Enable class announcements in both the system and the Audio Set. Class colours are badges; car colours retain their usual meaning.</li></ul>`
         },
         {
           id: 'virtualrivals',
           title: 'Virtual Rival Systems',
           note: 'Recorded opponents linked to drivers',
           body: `<ul>
-          <li>On Home, a free lane's driver list has <b>Add a virtual rival</b>: pick a Rival Setup and its virtual driver is made for you. What a rival still needs is said in its lane.</li><li>In <b>Race Setup › Virtual Rival Systems</b>, choose a saved session, driver and (for heats) one heat. Select a lap range and whether to retain pit laps. Invalid and red-flag laps are excluded.</li><li>The recording is copied into the system: deleting the source session does not break it.</li><li>Create a separate driver in <b>Database › Drivers</b>, choose <b>Virtual</b> and link the system. On Home, choose this virtual driver in a normal lane row. That lane has a <b>Rival Setup</b> selector instead of a car: keep the driver default or choose a saved replay for this race setup. The override does not change the driver in the Database. The replay fills that car's place and ignores the laps of the device. It must match the track. Keep at least one human driver in each race or heat; team swaps and Time Token sessions require human drivers.</li><li>100% replays original speed; 110% divides lap times by 1.1. Choose finish, repeat, or continue at a reference lap.</li></ul>`
+          <li>On Home, a free car's driver list has <b>Add a virtual rival</b>: pick a Rival Setup and its virtual driver is made for you. What a rival still needs is said on its line.</li><li>In <b>Race Setup › Virtual Rival Systems</b>, choose a saved session, driver and (for heats) one heat. Select a lap range and whether to retain pit laps. Invalid and red-flag laps are excluded.</li><li>The recording is copied into the system: deleting the source session does not break it.</li><li>Create a separate driver in <b>Database › Drivers</b>, choose <b>Virtual</b> and link the system. On Home, choose this virtual driver in a normal car row. That row has a <b>Rival Setup</b> selector instead of a car: keep the driver default or choose a saved replay for this race setup. The override does not change the driver in the Database. The replay fills that car's place and ignores the laps of the device. It must match the track. Keep at least one human driver in each race or heat; team swaps and Time Token sessions require human drivers.</li><li>100% replays original speed; 110% divides lap times by 1.1. Choose finish, repeat, or continue at a reference lap.</li></ul>`
         },
         {
           id: 'rivalracing',
@@ -111,8 +111,8 @@ const Help = (() => {
           note: 'Pick a race and start it',
           body: `
         <ul>
-          <li>Pick a <b>race setup</b>, then choose a <b>driver</b> and a <b>car</b> for every lane. A lane has the colour of its layout.</li>
-          <li>The start lights under the lanes light up as lanes get ready. A row says what it needs; the rest is above the button, so you know why <b>Start race</b> is greyed out.</li>
+          <li>Pick a <b>race setup</b>, then choose a <b>driver</b> and a <b>car</b> for every car slot (Car 1, Car 2 …). A car has the colour of its layout.</li>
+          <li>The start lights under the cars light up as cars get ready. A row says what it needs; the rest is above the button, so you know why <b>Start race</b> is greyed out.</li>
           <li>If a <b>qualifying</b> was driven on the same track, Home shows its <b>starting grid</b>.</li>
           <li>The band at the top: the date, the track, and lights for the <b>timing hardware</b>, the network and the <b>audio set</b>.</li>
           <li>The cards: the <b>record to beat</b> on this track, the <b>last race</b>, <b>At a glance</b>, <b>Recent races</b> (click one to open its results), <b>Fastest laps this week</b>, <b>Records on all tracks</b>, <b>Top drivers</b>, <b>Personal bests</b>, <b>Rules of this race</b> and <b>Shortcuts</b>, <b>Car Mileage</b> (laps and distance per slot car) and <b>Service Due</b> (click a car to open it), <b>Grid form</b>, <b>Head to head</b>, <b>Championship</b>, <b>Heat standings</b>, <b>Milestones</b>. Most come from saved races. <b>Weather</b>, <b>Tyres Available</b> and <b>Notes</b> are for show: you type them in <b>Customize</b>, as <b>Countdown</b>.</li>
@@ -128,7 +128,7 @@ const Help = (() => {
           <li><b>Fix it</b> connects to the Dealership again, sends what waits, then opens the race that needs a look.</li>
           <li>Each race is <b>Delivered</b>, <b>Waiting</b> (sent by itself later), <b>Needs a look</b> (open it, or <b>Leave out</b> a race never shared) or <b>Stays here</b> (Time Token sessions, older races). Corrections replace earlier results.</li>
           <li><b>Connect</b>: choose a Dealership found on your network (or type its address) and enter its <b>Dealership password</b> (case-sensitive). The check shows each step.</li>
-          <li><b>Remember it on this computer</b> keeps the password encrypted by Windows: Timing reconnects by itself, also when Paddock moved to another port.</li>
+          <li><b>Remember it on this computer</b> keeps the password encrypted by Windows: Grid reconnects by itself, also when Paddock moved to another port.</li>
           <li>Too many wrong passwords start a cooldown; results stay queued. Another Paddock database: forget the old host first. A missing receipt: Paddock may be restored to an older backup.</li>
           <li><b>Older connections and repair</b> holds the tools of before: linking cars, the older local service, forgetting a host and the delivery log.</li></ul>`
         },
@@ -142,55 +142,55 @@ const Help = (() => {
           id: 'paddocksharededit',
           title: 'Edit cars in your collection',
           note: 'Direct saves and fitted-part conflicts',
-          body: `<ul><li><b>Add slotcar</b> and <b>Edit car</b> save directly to the shared record, without Review. Only changed fields are sent. Photos stay intact; manage pictures and fitted inventory in Paddock. Timing keeps simulation settings and its race history.</li><li>Another edit or fitted part may prevent a save. Your draft remains open. Inspect the explanation and deliberately reload the current record before editing again. Changing an inventory-controlled motor or tyre requires resolving it in Paddock’s workshop.</li><li>Only controls you change are sent. Shortened text and unparsed measurements stay untouched unless you deliberately replace them.</li><li>Archiving removes a car from new race choices, while keeping historical results. Restore the car before editing it again.</li></ul>`
+          body: `<ul><li><b>Add slotcar</b> and <b>Edit car</b> save directly to the shared record, without Review. Only changed fields are sent. Photos stay intact; manage pictures and fitted inventory in Paddock. Grid keeps simulation settings and its race history.</li><li>Another edit or fitted part may prevent a save. Your draft remains open. Inspect the explanation and deliberately reload the current record before editing again. Changing an inventory-controlled motor or tyre requires resolving it in Paddock’s workshop.</li><li>Only controls you change are sent. Shortened text and unparsed measurements stay untouched unless you deliberately replace them.</li><li>Archiving removes a car from new race choices, while keeping historical results. Restore the car before editing it again.</li></ul>`
         },
         {
           id: 'paddockhistory',
           title: 'Read collection race history',
           note: 'Classification, laps and car statistics',
-          body: `<ul><li>With the same-computer collection connected, <b>Database → Results and Records → Racing Records</b> shows finalised sessions. Updated libraries list newest first, with name and active/withdrawn filters. Open a session for classification and paged laps.</li><li>Expanded history separates overall, class, heat, final and championship awards. It preserves adjustments, teams and unknown values. Personal-best and track-record eligibility are independent.</li><li><b>Collection statistics for selected car</b> shows accepted laps, averages, bests, distance and separate overall/class wins. Invalid/pit laps do not enter averages. Unknown distance is marked. Manual records and opening counters are excluded; central totals are never added to local totals.</li><li>Previously opened pages work offline, labelled as cached. Background sync refreshes changed sessions and survives restarts. Racing pauses requests. Use <b>Refresh history</b> for updated results.</li><li>Matching delivered sessions appear once; <b>Open local race tools</b> reveals Timing's tools. Record tables below remain local. Read support does not enable richer writes, historical approval or central correction tools.</li></ul>`
+          body: `<ul><li>With the same-computer collection connected, <b>Database → Results and Records → Racing Records</b> shows finalised sessions. Updated libraries list newest first, with name and active/withdrawn filters. Open a session for classification and paged laps.</li><li>Expanded history separates overall, class, heat, final and championship awards. It preserves adjustments, teams and unknown values. Personal-best and track-record eligibility are independent.</li><li><b>Collection statistics for selected car</b> shows accepted laps, averages, bests, distance and separate overall/class wins. Invalid/pit laps do not enter averages. Unknown distance is marked. Manual records and opening counters are excluded; central totals are never added to local totals.</li><li>Previously opened pages work offline, labelled as cached. Background sync refreshes changed sessions and survives restarts. Racing pauses requests. Use <b>Refresh history</b> for updated results.</li><li>Matching delivered sessions appear once; <b>Open local race tools</b> reveals Grid's tools. Record tables below remain local. Read support does not enable richer writes, historical approval or central correction tools.</li></ul>`
         },
         {
           id: 'paddockhistorical',
           title: 'Submit older races for Historical Review',
           note: 'Pending evidence is not accepted history',
-          body: `<ul><li>Connect to the same-computer collection. In <b>Database → Results and Records → Racing Records</b>, expand a local session and choose <b>Historical Review…</b>. Check the preview, then submit. Older races are never submitted automatically.</li><li><b>Received is not accepted.</b> Pending evidence adds no laps, mileage, wins or records. Approval remains disabled until joint verification; decisions belong to <b>Paddock → Review → Historical imports</b>.</li><li>Timing preserves the original session and laps before sending. Unknown configurations, lane lengths, boundaries and links remain unknown. Current car details are not substituted. Saved classifications accompany the laps. Unmapped awards and virtual summaries stay in the original evidence. Token stints are not supported.</li><li>The folder shows queued, pending, approved, rejected, cancelled or conflicting submissions. An approved receipt confirms the original acceptance only; Collection race history shows later corrections or withdrawal. Timing does not add those laps again to its local totals. <b>Check status / retry</b> recovers the original request. <b>Cancel pending submission</b> waits for confirmation. Changed evidence can be deliberately submitted after rejection/cancellation; unchanged evidence is never duplicated.</li><li>One session per submission, up to 50,000 laps and 8 MiB. See <b>Resume history transfers</b> for interruptions and recovery.</li></ul>`
+          body: `<ul><li>Connect to the same-computer collection. In <b>Database → Results and Records → Racing Records</b>, expand a local session and choose <b>Historical Review…</b>. Check the preview, then submit. Older races are never submitted automatically.</li><li><b>Received is not accepted.</b> Pending evidence adds no laps, mileage, wins or records. Approval remains disabled until joint verification; decisions belong to <b>Paddock → Review → Historical imports</b>.</li><li>Grid preserves the original session and laps before sending. Unknown configurations, lane lengths, boundaries and links remain unknown. Current car details are not substituted. Saved classifications accompany the laps. Unmapped awards and virtual summaries stay in the original evidence. Token stints are not supported.</li><li>The folder shows queued, pending, approved, rejected, cancelled or conflicting submissions. An approved receipt confirms the original acceptance only; Collection race history shows later corrections or withdrawal. Grid does not add those laps again to its local totals. <b>Check status / retry</b> recovers the original request. <b>Cancel pending submission</b> waits for confirmation. Changed evidence can be deliberately submitted after rejection/cancellation; unchanged evidence is never duplicated.</li><li>One session per submission, up to 50,000 laps and 8 MiB. See <b>Resume history transfers</b> for interruptions and recovery.</li></ul>`
         },
         {
           id: 'paddockhistoryuploads',
           title: 'Resume history transfers',
           note: 'Saved chunks, cancellation and restore protection',
-          body: `<ul><li>Large result and historical-evidence uploads use saved, checksummed chunks when Paddock advertises support. Restarting resumes missing chunks. Older hosts retain the original submission method.</li><li>Timing checks the original receipt before retrying. Lost replies never create a new session or submission identity. Limits remain 8 MiB and 50,000 laps.</li><li>Historical upload completion means <b>awaiting Review</b>, not approval. Cancelling unfinished staging removes the temporary upload. If delivery already completed, cancellation applies only to pending Review items.</li><li>Background checks use small receipts and pause during racing. Restore or identity mismatches stop automatic retries: compare the retained evidence before reconciling. Full backups preserve the journal and exact upload bytes.</li><li>Ordinary finalised results retain their separate delivery, correction and withdrawal workflow. Only an accepted result receipt counts as delivered race history.</li></ul>`
+          body: `<ul><li>Large result and historical-evidence uploads use saved, checksummed chunks when Paddock advertises support. Restarting resumes missing chunks. Older hosts retain the original submission method.</li><li>Grid checks the original receipt before retrying. Lost replies never create a new session or submission identity. Limits remain 8 MiB and 50,000 laps.</li><li>Historical upload completion means <b>awaiting Review</b>, not approval. Cancelling unfinished staging removes the temporary upload. If delivery already completed, cancellation applies only to pending Review items.</li><li>Background checks use small receipts and pause during racing. Restore or identity mismatches stop automatic retries: compare the retained evidence before reconciling. Full backups preserve the journal and exact upload bytes.</li><li>Ordinary finalised results retain their separate delivery, correction and withdrawal workflow. Only an accepted result receipt counts as delivered race history.</li></ul>`
         },
         {
           id: 'paddocksharedsaves',
           title: 'Recover car saves',
           note: 'Receipts, interrupted saves and restored libraries',
-          body: `<ul><li><b>Save history &amp; recovery</b> shows saved requests and their outcomes. A lost response is recovered using the same operation identity. A restored library blocks old requests; compare the restored data before acknowledging a recovery conflict. Acknowledgement never resends it. Cars archived from Timing can be reopened/restored from their saved receipt; other archived cars remain manageable in Paddock.</li><li>Pending saves retry automatically outside racing. Check / retry saved request looks up the original receipt first. Do not make another create request when the outcome is uncertain.</li><li>A complete Timing backup includes the durable save journal. A failed local journal save prevents a network write. Results keep their separate delivery queue.</li></ul>`
+          body: `<ul><li><b>Save history &amp; recovery</b> shows saved requests and their outcomes. A lost response is recovered using the same operation identity. A restored library blocks old requests; compare the restored data before acknowledging a recovery conflict. Acknowledgement never resends it. Cars archived from Grid can be reopened/restored from their saved receipt; other archived cars remain manageable in Paddock.</li><li>Pending saves retry automatically outside racing. Check / retry saved request looks up the original receipt first. Do not make another create request when the outcome is uncertain.</li><li>A complete Grid backup includes the durable save journal. A failed local journal save prevents a network write. Results keep their separate delivery queue.</li></ul>`
         },
         {
           id: 'paddocktransfers',
-          title: 'Share existing Timing cars',
+          title: 'Share existing Grid cars',
           note: 'Paddock reviews new cars and links before applying them',
-          body: `<ul><li>For an older local-service connection, open <b>App Settings → Paddock → Older connections and repair → Share existing Timing cars</b>. Select up to 25 cars. For one selected car, you can choose an existing physical Paddock car to link instead. Matching names do not prove physical identity.</li><li>Paddock's Review screen approves or rejects each car. <b>Awaiting Paddock approval</b> means received, not linked. Links cannot overwrite Paddock's existing fields.</li><li>Timing keeps the exact request before sending and resumes interrupted transfers. Original car IDs, race history and simulation settings stay in Timing.</li><li>If a Timing car changes before approval, choose <b>Review changed car</b> before adopting Paddock's specifications. <b>Cancel pending review</b> cancels only undecided items; approved cars remain intact.</li><li>Transfers include basic specifications, race class and one main picture within the 8 MiB request limit. Extra pictures, custom fields, history and simulation settings are not transferred. Reduce an oversized main picture before making a new request; Timing never silently removes it.</li></ul>`
+          body: `<ul><li>For an older local-service connection, open <b>App Settings → Paddock → Older connections and repair → Share existing Grid cars</b>. Select up to 25 cars. For one selected car, you can choose an existing physical Paddock car to link instead. Matching names do not prove physical identity.</li><li>Paddock's Review screen approves or rejects each car. <b>Awaiting Paddock approval</b> means received, not linked. Links cannot overwrite Paddock's existing fields.</li><li>Grid keeps the exact request before sending and resumes interrupted transfers. Original car IDs, race history and simulation settings stay in Grid.</li><li>If a Grid car changes before approval, choose <b>Review changed car</b> before adopting Paddock's specifications. <b>Cancel pending review</b> cancels only undecided items; approved cars remain intact.</li><li>Transfers include basic specifications, race class and one main picture within the 8 MiB request limit. Extra pictures, custom fields, history and simulation settings are not transferred. Reduce an oversized main picture before making a new request; Grid never silently removes it.</li></ul>`
         },
         {
           id: 'paddockreconcile',
           title: 'Older local-service recovery',
           note: 'Keep original identities after restarts and restores',
-          body: `<ul><li>For an older local-service connection, Timing reads the new protected local credential after a Paddock restart. This never redirects results or transfers to another database.</li><li>A missing previously acknowledged receipt pauses the transfer. Timing will not create another car. Check whether Paddock was restored to an older backup.</li><li><b>Find original review</b> looks up the saved Timing car identity in Paddock. It shows the original review and physical car ID without applying a link. A pending original review can be rejected or cancelled in Paddock before retrying its replacement.</li><li>For an approved original review whose Timing journal was lost, reconcile with the original Timing backup. Do not delete and recreate the physical car to bypass its identity. Ordinary connection failures only need <b>Check / retry</b>.</li><li>Backups preserve transfer journals; selected-car exports do not transfer connection credentials. The local discovery credential is never saved inside Timing's database.</li></ul>`
+          body: `<ul><li>For an older local-service connection, Grid reads the new protected local credential after a Paddock restart. This never redirects results or transfers to another database.</li><li>A missing previously acknowledged receipt pauses the transfer. Grid will not create another car. Check whether Paddock was restored to an older backup.</li><li><b>Find original review</b> looks up the saved Grid car identity in Paddock. It shows the original review and physical car ID without applying a link. A pending original review can be rejected or cancelled in Paddock before retrying its replacement.</li><li>For an approved original review whose Grid journal was lost, reconcile with the original Grid backup. Do not delete and recreate the physical car to bypass its identity. Ordinary connection failures only need <b>Check / retry</b>.</li><li>Backups preserve transfer journals; selected-car exports do not transfer connection credentials. The local discovery credential is never saved inside Grid's database.</li></ul>`
         },
         {
           id: 'paddockcatalogue',
           title: 'Paddock catalogue updates and offline cars',
           note: 'Lightweight refresh checks without interrupting racing',
-          body: `<ul><li>The visible browser checks every 30 seconds. Newer hosts send changed details; photos load separately. Older hosts refresh the catalogue. <b>Refresh now</b> checks immediately. Checks pause during racing or while hidden.</li><li>Failures slow retries to once every five minutes; authentication cooldowns can take longer. The last complete catalogue stays visible. Expired change history triggers a full refresh.</li><li>Cars with saved configurations can race offline. Uncached cars need a connection. Known archived or removed cars retain history but cannot start a new linked race.</li><li>Open a linked car for <b>Paddock specifications</b>: grouped public fields, installed components and the saved capture date. They are read-only and available offline. Empty groups are hidden; components are paged. For a local shared library, use <b>Edit car</b> on the Slotcars page. For network hosts, edit in Paddock, then use <b>Refresh linked cars</b>.</li><li>Paddock owns specifications, pictures and Race Class. Timing keeps simulation settings and local history. Selecting a car refreshes its details without changing configurations captured for ongoing or saved races.</li><li>Use the host’s Dealership password. Paddock distributes accepted results to connected club copies.</li></ul>`
+          body: `<ul><li>The visible browser checks every 30 seconds. Newer hosts send changed details; photos load separately. Older hosts refresh the catalogue. <b>Refresh now</b> checks immediately. Checks pause during racing or while hidden.</li><li>Failures slow retries to once every five minutes; authentication cooldowns can take longer. The last complete catalogue stays visible. Expired change history triggers a full refresh.</li><li>Cars with saved configurations can race offline. Uncached cars need a connection. Known archived or removed cars retain history but cannot start a new linked race.</li><li>Open a linked car for <b>Paddock specifications</b>: grouped public fields, installed components and the saved capture date. They are read-only and available offline. Empty groups are hidden; components are paged. For a local shared library, use <b>Edit car</b> on the Slotcars page. For network hosts, edit in Paddock, then use <b>Refresh linked cars</b>.</li><li>Paddock owns specifications, pictures and Race Class. Grid keeps simulation settings and local history. Selecting a car refreshes its details without changing configurations captured for ongoing or saved races.</li><li>Use the host’s Dealership password. Paddock distributes accepted results to connected club copies.</li></ul>`
         },
         {
           id: 'paddockfiles',
           title: 'Import Paddock cars or link them live?',
           note: 'Independent file copies versus shared car records',
-          body: `<ul><li><b>Link live:</b> use <b>Database → Slotcars → Dealership Cars</b> to refresh specifications and return finalized results to the original Paddock car. Choose an existing Timing car when linking to preserve its local race history.</li><li><b>Import copies:</b> in Paddock 0.18.0 or later, export selected cars using <b>SlotForge Timing</b> format. In Timing, open <b>App Settings → Backups and storage → Import</b>, choose the JSON file and confirm. No network connection is needed.</li><li>Supported specifications, race classes, the main picture and optional extra pictures come across. Current motor, rear tyres, gearing and weight are included where present. Saved setups, private records and performance history are not transferred.</li><li>Every file import creates new cars and class definitions with new IDs. Reimporting creates additional copies; it does not update existing cars, establish a live link or send results back.</li></ul>`
+          body: `<ul><li><b>Link live:</b> use <b>Database → Slotcars → Dealership Cars</b> to refresh specifications and return finalized results to the original Paddock car. Choose an existing Grid car when linking to preserve its local race history.</li><li><b>Import copies:</b> in Paddock 0.18.0 or later, export selected cars using <b>SlotForge Timing</b> format. In Grid, open <b>App Settings → Backups and storage → Import</b>, choose the JSON file and confirm. No network connection is needed.</li><li>Supported specifications, race classes, the main picture and optional extra pictures come across. Current motor, rear tyres, gearing and weight are included where present. Saved setups, private records and performance history are not transferred.</li><li>Every file import creates new cars and class definitions with new IDs. Reimporting creates additional copies; it does not update existing cars, establish a live link or send results back.</li></ul>`
         },
         {
           id: 'database',
@@ -356,7 +356,7 @@ const Help = (() => {
           <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and the break between them.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
           <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit lane time and the Service Stop.</li>
-          <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
+          <li><b>Screen and sound</b> chooses the main Race screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
           <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Championships; then More. A dot marks a system in use.</li>
         </ul>`
         },
@@ -466,7 +466,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>On the <b>Teams</b> page of the Database you make a team: a name, a picture and its drivers, in the order they take their turn. A driver can be in more than one team. A driver who is deleted leaves his teams.</li>
-          <li>On the <b>Home tab</b> a session with teams (an Endurance Race, or heats whose participants are teams) has a <b>Team</b> on every lane; the driver is then one of the team. A session without teams has no Team choice. The <b>Team Name</b> and <b>Team Picture</b> widgets show the team of the lane (or one team you choose), {team} works in custom texts and audio calls, and the results get a Team column.</li>
+          <li>On the <b>Home tab</b> a session with teams (an Endurance Race, or heats whose participants are teams) has a <b>Team</b> on every car; the driver is then one of the team. A session without teams has no Team choice. The <b>Team Name</b> and <b>Team Picture</b> widgets show the team of the car (or one team you choose), {team} works in custom texts and audio calls, and the results get a Team column.</li>
           <li>The participants of a heat race can be <b>teams</b>: choose Teams in the race setup (<b>The heats are raced by</b>). On Home you choose a team and a car for each. In every heat one driver of the team drives: <b>in turn</b>, <b>by lot</b>, or the one you choose before the heat.</li>
           <li>A driver who is in two teams drives for one of them in a heat. The result has a row per team with the drivers who drove for it; every lap still counts for the driver who drove it.</li>
         </ul>`
@@ -477,7 +477,7 @@ const Help = (() => {
           note: 'Teams that swap drivers in the pits',
           body: `
         <ul>
-          <li>Choose <b>Race</b> and turn on <b>Teams swap drivers in the pits</b> (an Endurance Race). A team shares one car, and its drivers take turns. Give every lane a <b>Team</b> on Home. The race is by time, by laps, or heat by heat (the Format <b>Heats</b>).</li>
+          <li>Choose <b>Race</b> and turn on <b>Teams swap drivers in the pits</b> (an Endurance Race). A team shares one car, and its drivers take turns. Give every car a <b>Team</b> on Home. The race is by time, by laps, or heat by heat (the Format <b>Heats</b>).</li>
           <li>The folder <b>Driver swaps</b> of the race setup says when a swap is due: <b>every so often</b>, <b>at fixed moments</b> (30 minutes, 2 hours), or <b>free</b> within the shortest and longest stint. Count them in minutes, in laps or in distance (see Distance races). You can also set the least and the most a driver drives in the whole race.</li>
           <li>The swap is made when the car stops in the pit lane, or when <b>Swap done</b> is pressed on the Race Director page or a phone. The driver who steps in is the next one in the team's order, chosen at each swap, or picked by lot.</li>
           <li>When the swap is late, the laps keep counting or stop counting, and the team can get penalty points (they need a penalty system), again and again if you like.</li>
@@ -603,7 +603,7 @@ const Help = (() => {
           <li>A race keeps running when you open another tab. A <b>Race</b> tab with a green dot takes you back to it. The keys above only work on the Race tab. Only one race can run at a time.</li>
           <li><b>Review laps</b> marks a lap invalid or deletes it during the race. After a race or heat <b>Director's Final Check</b> opens: review laps, disqualify, adjust race time, laps and championship points, then <b>Finalize</b>. <b>Your changes</b> lists every correction and what it did to the place (<b>Undo the last change</b>). A heat can be <b>run again</b>; <b>Delete the whole race</b> also deletes the heats already saved.</li>
           <li>The second screen, and the finished timing page, show the <b>Results Wall</b> Victory Spotlight until a new race starts. It celebrates the winner and compares the facts chosen in Customization.</li>
-          <li>Coloured Race Director folders offer Track actions, lane cards, Weather, Tyre Change and Endurance when the race uses them.</li>
+          <li>Coloured Race Director folders offer Track actions, car cards, Weather, Tyre Change and Endurance when the race uses them.</li>
         </ul>`
         },
         {
@@ -626,12 +626,12 @@ const Help = (() => {
           body: `
         <ul>
           <li>The <b>Race Director</b> page (Live Race tab) has Start, Pause, Yellow, Red and Stop, the calls and folders. It also works on a phone or tablet, behind a password.</li>
-          <li>The standard view uses <b>lane cards</b>. In <b>Folders</b> view (App Settings, Race Director), open <b>Adjust</b>: pick a lane, then press the pads, <b>[+] value [−]</b>: penalty points, damage points, time, laps, championship points, also during the race. Undo takes the last one back. Values and layout: App Settings, Race Director.</li>
+          <li>The standard view uses <b>car cards</b>. In <b>Folders</b> view (App Settings, Race Director), open <b>Adjust</b>: pick a car, then press the pads, <b>[+] value [−]</b>: penalty points, damage points, time, laps, championship points, also during the race. Undo takes the last one back. Values and layout: App Settings, Race Director.</li>
           <li><b>Penalty points</b> use the selected system’s consequence table: added time, deducted scoring laps, mandatory pit stops or a combination. The highest reached level sets the consequence.; <b>Disqualification and automatic points</b> controls limits and empty-tank points.</li>
           <li><b>Special penalties</b> are named buttons that add points and/or time, deduct scoring laps or require a pit stop. Older saved Drivethrough and Stop-and-Go rules retain their original behavior.</li>
-          <li>A <b>call from a lane</b> raises the yellow flag and waits for the Race Director, who dismisses it or gives a penalty point.</li>
+          <li>A <b>call from a driver</b> raises the yellow flag and waits for the Race Director, who dismisses it or gives a penalty point.</li>
           <li><b>Safety Car target lap time</b> is set in Safety Car Systems. A full lap under yellow that is too fast is called out, marked in lap review and can cost penalty points. Start and flags chooses Track Call behavior; the retired Yellow flag setup fields are ignored.</li>
-          <li>The <b>Track Call</b> button can raise the flags and switch the track power. You choose how in the race setup.</li>
+          <li>The <b>Track Call</b> button can raise the flags and stop or release the cars. You choose how in the race setup.</li>
         </ul>`
         },
         {
@@ -640,7 +640,7 @@ const Help = (() => {
           note: 'The Race Director, a card for each car',
           body: `
         <ul>
-          <li>The Race Director (race screen and Race Director page) has a <b>card for each lane</b>: the driver and the car, a chip that says how the car is doing (<i>All clear</i>, <i>+5 s</i>, damage, a failure, <i>Disqualified</i>) and a pad for each of penalty points, time, laps, damage points and championship points that the race has. Two lanes: two cards with the log next to them. Three or four lanes: the log is a drawer (<b>Log</b>). A phone shows one lane: pick it above the card.</li>
+          <li>The Race Director (race screen and Race Director page) has a <b>card for each car</b>: the driver and the car, a chip that says how the car is doing (<i>All clear</i>, <i>+5 s</i>, damage, a failure, <i>Disqualified</i>) and a pad for each of penalty points, time, laps, damage points and championship points that the race has. Two cars: two cards with the log next to them. Three cars or more: the log is a drawer (<b>Log</b>); from nine cars the cards are the rows of a table. A phone shows one car: pick it above the card.</li>
           <li><b>[&minus;]</b> and <b>[+]</b> take off or add the <b>first (smallest) value</b> of the list of the pad: 1 point, 5 s, 1 lap, 1 damage point and 1 championship point as the standard. Click the number for the other values and a field for any other amount (<b>Give</b>, <b>Take back</b> or Enter). The lists: App Settings, Race Director (a race setup can have its own).</li>
           <li><b>Undo</b> takes the last press back. <b>Penalty</b> gives a special penalty (it costs points), <b>Damage</b> an incident, <b>Failure</b> a failure (chosen or <b>At random</b>, then <b>Give</b>; <b>Clear</b> takes it away). <b>Hinder</b>, <b>Off</b>, <b>Auto</b> and <b>Help</b> are Balance of Power; the tyre opens Tyre Change. The weather buttons are in the bar above.</li>
           <li>Everything works while the race runs or is paused, with the rules of the old folders. App Settings, Race Director, <b>Race Director view</b> brings the old folders back: <b>Adjust</b>, <b>Penalties</b>, <b>Balance of Power</b>, <b>Damage</b> and <b>Car Failures</b>.</li>
@@ -694,8 +694,8 @@ const Help = (() => {
           <li><b>Balance of Power</b> (BoP) hinders a car that is too fast and helps a car that is too slow. It works through the fuel rules, so the race setup needs a <b>fuel system</b> and Balance of Power set to On (races, timed races and heat races).</li>
           <li>A car hindered by 20% uses 20% more fuel a lap and refuels 20% slower (and, if you choose, has a 20% smaller tank), so it pits sooner or has to drive slower. A helped car gets the opposite. It counts from the next lap and the next pit stop.</li>
           <li>Race Setup, <b>Balance of Power</b>: the rail opens <b>Who decides</b>, <b>How much</b>, <b>What changes</b> and <b>Suggest and Automatic</b>. Cards and switches choose the rules; the slider previews both cars. <b>In plain words</b> reads the settings back. Every change is saved immediately. It fine-tunes: a car that is seconds a lap faster will not be caught by fuel alone.</li>
-          <li><b>Manual</b>: the Race Director presses Hinder, Help or Off for a lane. <b>Suggest</b>: the app proposes and he presses Accept. <b>Automatic</b>: the app applies it at the lap time difference you set and removes it a little below that. A lane you press stays as you set it until you press Auto.</li>
-          <li>The race screen and the Race Director page have the lane buttons. The <b>Balance of Power</b> widget shows it per lane, and the audio set can say it comes on and goes off. The result says what it did, for example hindered 20% (from the start to lap 12).</li>
+          <li><b>Manual</b>: the Race Director presses Hinder, Help or Off for a car. <b>Suggest</b>: the app proposes and he presses Accept. <b>Automatic</b>: the app applies it at the lap time difference you set and removes it a little below that. A car you press stays as you set it until you press Auto.</li>
+          <li>The race screen and the Race Director page have the buttons of every car. The <b>Balance of Power</b> widget shows it per car, and the audio set can say it comes on and goes off. The result says what it did, for example hindered 20% (from the start to lap 12).</li>
         </ul>`
         },
         {
@@ -840,12 +840,12 @@ const Help = (() => {
           note: 'Layouts, results, audio and widgets',
           body: `
         <ul>
-          <li><b>Layout Editor</b> makes the Timing Page/Race Screen and a separate Second Display. Drag, resize, align, layer, copy, Undo and Redo widgets for lap times, flags, fuel, speed and more.</li>
+          <li><b>Layout Editor</b> makes the Race screen and a separate Second Display. Drag, resize, align, layer, copy, Undo and Redo widgets for lap times, flags, fuel, speed and more.</li>
           <li><b>Leaderboard Editor</b> arranges row designs used by widgets and the Live Race Leaderboard grid.</li>
           <li><b>Race Results Screen</b> picks the look of the screen after a race.</li>
           <li><b>Results Wall</b> configures the finished-race <b>Victory Spotlight</b>: choose the large featured fact, optional supporting facts and a TV-size comparison chart. Laps, Total time driven, Gap to leader, Heat points and live Championship points are available when the race has them. For five or more results, choose either cards or <b>Victory Spotlight + leaderboard rows</b>, then choose a design made in the Leaderboard Editor. The winner stays featured and the complete classification—including first place—uses that row design. If the design is deleted, results safely return to cards.</li>
           <li><b>Audio sets</b> chooses what the race says. <b>Picture sets</b> stores picture sets for lights, flags, fuel, avatars, tyres, weather and track conditions; anything left empty is drawn by the app.</li>
-          <li>An Avatar widget uses the driver's picture, then its lane avatar. Widget titles and values can align left, centre or right; the widget content scales to fit the available space.</li>
+          <li>An Avatar widget uses the driver's picture, then its car's avatar. Widget titles and values can align left, centre or right; the widget content scales to fit the available space.</li>
           <li><b>Widget Builder</b> composes values, icons, meters and standard widgets. Simple text and image widgets remain available.</li>
         </ul>`
         },
@@ -855,10 +855,10 @@ const Help = (() => {
           note: 'Where a widget is used, Add to a layout, Simple or Canvas, Play a race, the Fuel Strip',
           body: `<ul>
           <li>The Widget Builder shows every widget as a card on a race screen, with <b>Used in</b>: the layouts and leaderboard rows that have it.</li>
-          <li><b>Add to a layout…</b> puts the widget on a layout you choose (at the top left; a per-driver widget on the next lane that does not have it yet). Move it in the Layout Editor.</li>
+          <li><b>Add to a layout…</b> puts the widget on a layout you choose (at the top left; a per-driver widget on the next car that does not have it yet). Move it in the Layout Editor.</li>
           <li>When you save a widget that layouts use, it asks to <b>update</b> them: their copies take the new content and keep their place and size. Choose <b>Keep their copies</b> to leave them as they are.</li>
           <li><b>Simple / Canvas</b> beside Save: a simple text widget becomes a canvas with one text block, and a canvas with one text block becomes simple again.</li>
-          <li>The preview shows all eight lanes in their colours. <b>Play a race</b> lets the sample values move like a real race: laps, lap times and fuel.</li>
+          <li>The preview shows eight cars in their colours. <b>Play a race</b> lets the sample values move like a real race: laps, lap times and fuel.</li>
           <li>A picture rule can have more conditions with <b>+ and…</b>: all of them must hold (a trophy when the position is 1 and more than 5 laps are done).</li>
           <li><b>Fuel Strip</b>: the Fuel widget as a slim strip with FUEL, a bar from green to the fuel colour and the value. Pick Fuel Strip in the Layout Editor (Slotcar), or choose Fuel Strip as the Fuel Bar style of a Fuel Level widget.</li>
         </ul>`
@@ -905,7 +905,7 @@ const Help = (() => {
           note: 'Pit stops, fuel range, gaps and lap validity',
           body: `
         <ul>
-          <li>Add these per-lane widgets in the <b>Layout Editor</b> or <b>Leaderboard Editor</b>. Switch off <b>Show supporting detail</b> for compact layouts.</li>
+          <li>Add these per-car widgets in the <b>Layout Editor</b> or <b>Leaderboard Editor</b>. Switch off <b>Show supporting detail</b> for compact layouts.</li>
           <li><b>Pit Stops → Service Stop</b> shows the fixed timer plus penalty time. READY waits for director release; HOLD means a pause or a Random Flag restriction. GO appears only when release conditions permit.</li>
           <li><b>Pit Stops → Penalty to Serve</b> shows outstanding pit penalties, including drive-throughs. It is separate from time already added to the result.</li>
           <li><b>Slotcar → Fuel Range</b> estimates laps left from actual consumption over 3–20 recent clean laps. It needs three samples; refuelling changes the range. Red-flag, pit and excluded laps are ignored. Changed conditions take new samples to settle.</li>
@@ -922,7 +922,7 @@ const Help = (() => {
         <ul>
           <li><b>Layout Editor → Pit Stops → Needs Attention</b> shows damage, failures, pit penalties, low fuel, worn or hot tyres, weather tyre changes, mandatory stops, driver swaps, blocked resources, release conditions and track calls. Resolved issues disappear. Finished and virtual drivers have no service alerts. Fuel warns at 25%, critical at 10%; tyre warnings follow the system.</li>
           <li><b>Recent Events</b> keeps history even with audio off: flags, penalties, fuel, damage, tyres, pit stops, swaps, weather, resource shortages and system switches. Times and driver names stay fixed across pauses and swaps. Older events without elapsed time show a dash. Active alerts use engine rules; ordinary pace and classification changes do not flood history.</li>
-          <li>Each widget has independent lane/category filters, row limits, details and lane labels, plus shared appearance settings and second-display support. Small frames show fewer rows and a more indicator. Up to 50 records per category/lane are retained in the display index; a widget shows up to 20. The full race log is unchanged.</li>
+          <li>Each widget has independent car/category filters, row limits, details and car labels, plus shared appearance settings and second-display support. Small frames show fewer rows and a more indicator. Up to 50 records per category/car are retained in the display index; a widget shows up to 20. The full race log is unchanged.</li>
         </ul>`
         },
         {
@@ -933,7 +933,7 @@ const Help = (() => {
         <ul>
           <li>Open <b>Customization → Chart Editor</b> to create, name, save, duplicate or delete a chart design. It is separate from Layout Editor. Add <b>Charts → Race Chart</b> in Layout Editor and select that saved design; position and resize it like any widget.</li>
           <li><b>Lap Trend</b> plots completed laps. <b>Driver Comparison</b> compares the latest eligible value per driver with bars starting at zero. <b>Delta Trend</b> subtracts a reference: below zero is faster, above is slower.</li>
-          <li>Choose lap time, best lap so far, average or median; all lanes, selected lanes or one lane. Average and median can use all eligible laps or a recent-lap window. History controls which completed lap numbers are visible, not the calculation window.</li>
+          <li>Choose lap time, best lap so far, average or median; all cars, selected cars or one car. Average and median can use all eligible laps or a recent-lap window. History controls which completed lap numbers are visible, not the calculation window.</li>
         </ul>`
         },
         {
@@ -951,7 +951,7 @@ const Help = (() => {
           note: 'Crossing order and pace across laps',
           body: `<ul>
           <li><b>Position History</b> shows recorded lap-count order at common race-clock crossings, with first at the top. It excludes penalties, review changes, sectors and comparison-only rivals, so it is not final classification. Its history limit counts recent crossings across the selected drivers.</li>
-          <li><b>Lap Heatmap</b> compares laps with the track target or each driver’s median over the selected history: blue faster, amber slower. Invalid or missing laps keep their original columns. Narrow widgets show fewer recent columns; the caption identifies the visible range. Turn lap labels off for a denser overview. All styles offer virtual-rival inclusion and lane selection.</li>
+          <li><b>Lap Heatmap</b> compares laps with the track target or each driver’s median over the selected history: blue faster, amber slower. Invalid or missing laps keep their original columns. Narrow widgets show fewer recent columns; the caption identifies the visible range. Turn lap labels off for a denser overview. All styles offer virtual-rival inclusion and car selection.</li>
         </ul>`
         },
         {
@@ -961,20 +961,20 @@ const Help = (() => {
           body: `
         <ul>
           <li>References use the current race track target, track record, each driver's personal best or a manual time in seconds. Missing references remain unavailable. Pit laps are optional; invalid, removed, red-flag and interrupted laps always stay out of statistics. Excluded laps appear as gaps and optional crosses.</li>
-          <li>Lane colours follow the layout. Adjust point markers, line patterns, thickness and axis range. Fixed ranges report omitted values. Tiny widgets ask for more room instead of shrinking labels beyond readability. Long races reduce drawing detail while retaining statistical values and local extrema.</li>
+          <li>Car colours follow the layout. Adjust point markers, line patterns, thickness and axis range. Fixed ranges report omitted values. Tiny widgets ask for more room instead of shrinking labels beyond readability. Long races reduce drawing detail while retaining statistical values and local extrema.</li>
           <li>Saving updates all widgets using that design, including the running race and second display. Duplicate a design for an independent variation. Deleting it leaves a clear prompt on linked widgets. Designs travel with layouts during export/import and complete backups. All chart settings are display-only.</li>
         </ul>`
         },
         {
           id: 'allinone',
           title: 'All-in-One widgets',
-          note: 'Ready-made lane, timing, service, strategy and results cards',
+          note: 'Ready-made car, timing, service, strategy and results cards',
           body: `
         <ul>
-          <li>Open <b>Customization → Layout Editor → All-in-One</b>. Lane Card combines driver, position and completed laps. Timing Bar combines current lap, gap and best legal lap. Driver Dashboard combines both, with optional fuel, tyres and Push &amp; Save.</li>
+          <li>Open <b>Customization → Layout Editor → All-in-One</b>. Car Card combines driver, position and completed laps. Timing Bar combines current lap, gap and best legal lap. Driver Dashboard combines both, with optional fuel, tyres and Push &amp; Save.</li>
           <li>Pit &amp; Service Card follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
           <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows estimated fuel/tyre range and pace multipliers. Driver Results Card follows the current race or heat, including review changes; championship/heat points are optional and unavailable points stay blank. Results remain provisional until finalized.</li>
-          <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme. Without a layout, a 2- or 4-lane track uses a built-in card layout.</li>
+          <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme.</li>
         </ul>`
         },
         {
@@ -982,8 +982,8 @@ const Help = (() => {
           title: 'All-in-One settings',
           note: 'Readable sizes, optional fields and system availability',
           body: `<ul>
-          <li>Choose <b>Compact, Standard or Detailed</b>, then adjust optional fields individually. Selecting a preset resets those field choices. Avatar uses the driver's picture or the lane's standard avatar; car description comes from the car raced.</li>
-          <li><b>Automatic</b> arrangement follows the card's shape: side by side in a strip, stacked when square or tall. Wide, Stacked and Compact are optional. Text and spacing fit together as the card resizes, preserving the hierarchy and selected fields. The card requests more room only when it cannot fit at your minimum size. These cards use the existing lane colours, stripes, rounded corners and border settings.</li>
+          <li>Choose <b>Compact, Standard or Detailed</b>, then adjust optional fields individually. Selecting a preset resets those field choices. Avatar uses the driver's picture or the car's standard avatar; car description comes from the car raced.</li>
+          <li><b>Automatic</b> arrangement follows the card's shape: side by side in a strip, stacked when square or tall. Wide, Stacked and Compact are optional. Text and spacing fit together as the card resizes, preserving the hierarchy and selected fields. The card requests more room only when it cannot fit at your minimum size. These cards use the existing car colours, stripes, rounded corners and border settings.</li>
           <li>Fuel, tyres and pace can be shown separately. A disabled system displays <b>Off</b> in its existing place. Estimates need usable lap history; they do not predict future weather or strategy. The cards are read-only and do not change race rules or hardware behavior.</li>
         </ul>`
         },
@@ -995,7 +995,7 @@ const Help = (() => {
           <li>Select a Race Clock in the Layout Editor and open <b>Appearance → Clock style</b>. <b>Original</b> uses your normal text settings. <b>Digital</b> draws seven-segment alarm-clock digits with fixed spacing; no extra font is needed. <b>Pit Wall</b> separates the tenths and labels the race state. Small Pit Wall widgets show only the time. <b>LED board</b> shows glowing dots on its own black board.</li>
           <li>The <b>Start Lights</b> widget has a <b>Light style</b> under Appearance too: Original, Gantry, LED cluster, Light bar, Neon rings, Classic bulbs or Tower (stacked, for a tall widget), each in the colour of the race state.</li>
           <li><b>Follow flags</b>, under Content, defaults to green text while racing, yellow under a yellow flag and red under a red flag. Ready, paused and finished states use theme text. This takes priority over custom text colour and is independent of surface highlights. Turn it off to use your chosen text colour (LED board: red). Your background and accent remain unchanged; choosing Text + Border under Race-state colours also colours the border.</li>
-          <li>Timed sessions count down by default. Disable the countdown to show elapsed time. Red flags still pause the engine's clock; changing a style never changes timing. Manual value sizing controls digit size, with fitting to the available space in the styles that draw their own digits. Older Timing display layouts open as Pit Wall; Classic and Minimal open as Original.</li>
+          <li>Timed sessions count down by default. Disable the countdown to show elapsed time. Red flags still pause the engine's clock; changing a style never changes timing. Manual value sizing controls digit size, with fitting to the available space in the styles that draw their own digits. Older Grid display layouts open as Pit Wall; Classic and Minimal open as Original.</li>
         </ul>`
         },
         {
@@ -1023,10 +1023,10 @@ const Help = (() => {
           title: 'Widget appearance',
           note: 'Backgrounds, gradients, borders, accents and depth',
           body: `<ul>
-          <li>Select a widget in the Layout Editor. <b>Content</b> chooses what it shows; <b>Appearance</b> controls its surface. Choose Solid, Gradient or None, then Theme, Lane colour or Custom. Choose the background colour first. Gradient colour is separate: it fades to transparent over that background, including a custom white background in a dark theme. Gradient opacity sets its strength; Background opacity fades the whole surface.</li>
-          <li>Titles stay at the top without shifting values. Lane labels sit outside cards in the editor and never affect fitting.</li>
-          <li>Choose one of eight gradient directions, type an angle from 0 to 359 degrees, or reverse it. Zero points up, 90 right, 180 down and 270 left. Border and accent colours are independent: use a shade of the background, lane colour, custom colour or none. Accents can follow the top, left or right edge.</li>
-          <li><b>Appearance</b> separates Background, Border and Accent stripe into softly coloured groups. Each includes its own opacity and a reset for that group. Folder headings use matching icons and quiet accents; these colours organise settings and do not change lane colours.</li>
+          <li>Select a widget in the Layout Editor. <b>Content</b> chooses what it shows; <b>Appearance</b> controls its surface. Choose Solid, Gradient or None, then Theme, Car colour or Custom. Choose the background colour first. Gradient colour is separate: it fades to transparent over that background, including a custom white background in a dark theme. Gradient opacity sets its strength; Background opacity fades the whole surface.</li>
+          <li>Titles stay at the top without shifting values. Car labels sit outside cards in the editor and never affect fitting.</li>
+          <li>Choose one of eight gradient directions, type an angle from 0 to 359 degrees, or reverse it. Zero points up, 90 right, 180 down and 270 left. Border and accent colours are independent: use a shade of the background, car colour, custom colour or none. Accents can follow the top, left or right edge.</li>
+          <li><b>Appearance</b> separates Background, Border and Accent stripe into softly coloured groups. Each includes its own opacity and a reset for that group. Folder headings use matching icons and quiet accents; these colours organise settings and do not change car colours.</li>
           <li><b>Advanced</b> contains shape, depth, spacing and appearance copying. Depth can follow App Settings or have a widget override. Text stays visible when the background fades. Accents follow the widget's corners.</li>
         </ul>`
         },
@@ -1058,15 +1058,15 @@ const Help = (() => {
           body: `<ul>
           <li>In the Layout Editor, open <b>Widget appearance → Race states &amp; Lap Highlights</b> to set layout defaults. Select a widget and open the same folder in its options to override them. <b>Use layout / original Lap Highlights</b> clears just this group of overrides.</li>
           <li>Enabled by default: white for a recorded lap, green for a personal best, purple for a track record. A track record wins over a personal best, so one lap gives one pulse. Personal bests use the driver's earlier eligible laps on this track, including saved records; virtual replays receive ordinary confirmation only.</li>
-          <li>Choose surface illumination, inward border glow, or both; adjust intensity and duration. Lane colour can replace the ordinary pulse while retaining special colours for best laps and records. Preview buttons demonstrate the effect without creating a lap.</li>
+          <li>Choose surface illumination, inward border glow, or both; adjust intensity and duration. Car colour can replace the ordinary pulse while retaining special colours for best laps and records. Preview buttons demonstrate the effect without creating a lap.</li>
         </ul>`
         },
         {
           id: 'laphighlightbehaviour',
           title: 'Which widgets and laps highlight?',
-          note: 'Lane scope, records and saved layouts',
+          note: 'Car scope, records and saved layouts',
           body: `<ul>
-          <li>Lane widgets, All-in-One cards and Builder widgets highlight together. Leaderboards highlight only the affected row; race-wide clocks and charts stay steady. Backgrounds, gradients, accent stripes, text sizing and fuel/tyre colours remain intact.</li>
+          <li>Per-car widgets, All-in-One cards and Builder widgets highlight together. Leaderboards highlight only the affected row; race-wide clocks and charts stay steady. Backgrounds, gradients, accent stripes, text sizing and fuel/tyre colours remain intact.</li>
           <li>A formation crossing or a rejected crossing does not flash. An accepted invalid or too-slow lap gets only ordinary confirmation, never a record highlight. Opening a display does not replay past highlights. Existing explicitly saved Lap Time record colours are retained until replaced here. The finished-lap value hold is still controlled separately under Content.</li>
         </ul>`
         },
@@ -1098,15 +1098,15 @@ const Help = (() => {
           note: 'Shared appearance with individual overrides',
           body: `<ul>
           <li>The toolbar's <b>Widget appearance</b> button sets defaults for this layout, including future widgets. Save defaults to apply them; Cancel discards the dialog changes. A widget's own setting wins. <b>Use layout / original background</b>, <b>border</b> or <b>accent</b> clears only that group's overrides, including opacity, and restores its layout defaults or original settings. Other groups stay unchanged. Depth and spacing still offer individual resets.</li>
-          <li><b>Copy appearance</b> and <b>Paste appearance</b> transfer the surface, border, accent, depth and spacing. They do not change lane, content, position or typography. Select several widgets to apply a change together. Undo and Redo restore settings.</li>
-          <li>Existing layouts retain their original styling until you change it. New Lane colour controls use the standard lane palette if no colour is saved. A global widget has no lane accent. Leaderboard row designs keep their own row controls; outer widget appearance is separate.</li>
+          <li><b>Copy appearance</b> and <b>Paste appearance</b> transfer the surface, border, accent, depth and spacing. They do not change car, content, position or typography. Select several widgets to apply a change together. Undo and Redo restore settings.</li>
+          <li>Existing layouts retain their original styling until you change it. New Car colour controls use the standard car colours if no colour is saved. A global widget has no car accent. Leaderboard row designs keep their own row controls; outer widget appearance is separate.</li>
         </ul>`
         },
         {
           id: 'widgetstyles',
           title: 'Saved widget styles',
           note: 'Reusable looks with independent copies or linked updates',
-          body: `<ul>          <li><b>Saved appearance styles</b> (Advanced) save colours, fonts, spacing and text effects. Apply a copy for independent editing, or Apply &amp; link to update several widgets together. <b>Update linked widgets</b> replaces their appearance with the selected widget's appearance. Unlink keeps the current look. Styles belong to the layout and travel with its export; export/import a style separately to reuse it in another layout. Content, lane, position, number formatting and rules are never changed by a style.</li></ul>`
+          body: `<ul>          <li><b>Saved appearance styles</b> (Advanced) save colours, fonts, spacing and text effects. Apply a copy for independent editing, or Apply &amp; link to update several widgets together. <b>Update linked widgets</b> replaces their appearance with the selected widget's appearance. Unlink keeps the current look. Styles belong to the layout and travel with its export; export/import a style separately to reuse it in another layout. Content, car, position, number formatting and rules are never changed by a style.</li></ul>`
         },
         {
           id: 'widgetformat',
@@ -1129,9 +1129,9 @@ const Help = (() => {
           <li>A widget you drag <b>snaps</b> to the grid (5 units), to the edges of other widgets and to your guidelines. The magnet is small: it pulls from 3 units away. A <b>pink line</b> shows where an edge lines up exactly.</li>
           <li>Hold <b>Ctrl</b> (Cmd on a Mac) while you drag or resize to snap to the grid only, without the magnets. Untick <b>Snap to grid, widgets and guidelines</b> to move freely.</li>
           <li><b>Arrange</b> (side panel): <b>Tidy to grid</b> moves every edge of the selected widgets to the nearest grid line, so widgets that touch keep touching. With nothing selected the button is <b>Tidy all widgets to the grid</b>. Undo puts them back.</li>
-          <li>Select several widgets with Shift-click or a rectangle, or all with Ctrl+A. <b>Duplicate</b> makes copies for the next lane.</li>
-          <li><b>Try it</b> (above the canvas, or on a layout's card) plays a sample race: the lights, laps, a yellow or red flag, a pit stop, the finish, with 2 to 8 cars, at 1× or 4×. Lanes the race does not have fade. Nothing is saved.</li>
-          <li>A custom text with a word it does not know (<b>{lapsleft}</b> on a lane) is ringed in amber; the side panel says which word to use. The chip beside <b>Saved</b> lists the race setups that use the layout, and <b>Delete</b> asks what they use instead.</li>
+          <li>Select several widgets with Shift-click or a rectangle, or all with Ctrl+A. <b>Duplicate</b> makes copies for the next car.</li>
+          <li><b>Try it</b> (above the canvas, or on a layout's card) plays a sample race: the lights, laps, a yellow or red flag, a pit stop, the finish, with 2 to 8 cars, at 1× or 4×. Cars the race does not have fade. Nothing is saved.</li>
+          <li>A custom text with a word it does not know (<b>{lapsleft}</b> on a car) is ringed in amber; the side panel says which word to use. The chip beside <b>Saved</b> lists the race setups that use the layout, and <b>Delete</b> asks what they use instead.</li>
         </ul>`
         },
         {
@@ -1142,7 +1142,7 @@ const Help = (() => {
         <ul>
           <li>Select several widgets (Shift-click, a rectangle, or Ctrl+A). In <b>Arrange</b> (side panel): <b>Align</b> to the selection (one widget aligns with the page), <b>Spread out evenly</b> across or down (three or more; the outer two stay) and <b>Width</b> and <b>Height</b> to give them all one size.</li>
           <li>A dashed frame with four corner handles shows round the selection. Drag a corner to <b>resize them all together</b>: every widget scales with the frame. It snaps like a single widget does (Ctrl: the grid only).</li>
-          <li><b>Mirror</b>: <b>In the selection</b> swaps left and right inside the frame, <b>Flip top to bottom</b> does the same up and down, <b>Across the page</b> moves each widget to the other side of the middle of the page. Made copies for the next lane with <b>Duplicate</b>? Select them and mirror them across the page for a symmetrical layout.</li>
+          <li><b>Mirror</b>: <b>In the selection</b> swaps left and right inside the frame, <b>Flip top to bottom</b> does the same up and down, <b>Across the page</b> moves each widget to the other side of the middle of the page. Made copies for the next car with <b>Duplicate</b>? Select them and mirror them across the page for a symmetrical layout.</li>
           <li><b>Layer</b> changes which overlapping widget is on top: bring it to the front or forward one layer, or send it backward or all the way to the back. Its shadows follow the same order on the timing page, second display and fullscreen view.</li>
           <li>Mirroring left to right also swaps left and right text alignment and flips the pictures that have a Mirror setting (slotcar picture, avatar, race flag).</li>
           <li>Each action is one step: <b>Undo</b> brings everything back.</li>
@@ -1150,26 +1150,26 @@ const Help = (() => {
         },
         {
           id: 'lanestyles',
-          title: 'Lane colour styles',
+          title: 'Car colour styles',
           note: 'Full backgrounds or stripes on either edge',
           body: `
         <ul>
-          <li>In the Layout Editor toolbar, <b>Lane colour style</b> selects <b>Full Widget</b>, <b>Top Stripe</b>, <b>Left Stripe</b> or <b>Right Stripe</b>. Existing layouts start with Full Widget.</li>
-          <li>The stripe uses the lane's background colour from <b>Lane colours</b>. A lane set to Theme has no coloured stripe. Stripe widgets use a neutral theme background and text unless you chose custom widget colours.</li>
-          <li>Select a widget and open <b>Appearance</b> for independent Background, Border colour and Accent colour settings. Choose Lane colour for the accent and select its edge. These explicit settings override the original lane treatment. Leaderboard row designs keep their own lane styling.</li>
-          <li>Both leaderboard formats apply the treatment per lane row. Row-design status colours remain. Warnings, record flashes, flags and time's-up colours still work.</li>
+          <li>In the Layout Editor toolbar, <b>Car colour style</b> selects <b>Full Widget</b>, <b>Top Stripe</b>, <b>Left Stripe</b> or <b>Right Stripe</b>. Existing layouts start with Full Widget.</li>
+          <li>The stripe uses the car's background colour from <b>Car colours</b>. A car set to Theme has no coloured stripe. Stripe widgets use a neutral theme background and text unless you chose custom widget colours.</li>
+          <li>Select a widget and open <b>Appearance</b> for independent Background, Border colour and Accent colour settings. Choose Car colour for the accent and select its edge. These explicit settings override the original car treatment. Leaderboard row designs keep their own car styling.</li>
+          <li>Both leaderboard formats apply the treatment per car row. Row-design status colours remain. Warnings, record flashes, flags and time's-up colours still work.</li>
           <li>Stripes are part of the widget frame: they follow its corners and transparency without covering text or pictures. The same styles show in the editor, race, fullscreen and shared Live Race pages. Save, copy, Undo and Redo preserve the choices.</li>
         </ul>`
         },
         {
           id: 'delta',
           title: 'Delta Timers',
-          note: 'How far a lane is from another time',
+          note: 'How far a car is from another time',
           body: `
         <ul>
-          <li>A folder of widgets in the Layout Editor: a time on the left and a badge on the right that shows how far a lane is from another time. Green with ▲ and a minus (▲ −0.045) is faster, red with ▼ and a plus (▼ +0.321) is slower. <b>Value and badge</b> can put them <b>top and bottom</b> instead: the time on top, the badge below it.</li>
-          <li><b>What is compared</b>: a lane's value against theirs, its last lap against theirs, or its last lap against its own value. <b>Compare with</b>: a chosen lane, the leader, the fastest in the race, the track record or the session record.</li>
-          <li><b>Left (or top) value shows</b>: this lane's own value (the standard), or the value it is compared with, for example lane 2's time. The badge always says how far this lane is from it.</li>
+          <li>A folder of widgets in the Layout Editor: a time on the left and a badge on the right that shows how far a car is from another time. Green with ▲ and a minus (▲ −0.045) is faster, red with ▼ and a plus (▼ +0.321) is slower. <b>Value and badge</b> can put them <b>top and bottom</b> instead: the time on top, the badge below it.</li>
+          <li><b>What is compared</b>: a car's value against theirs, its last lap against theirs, or its last lap against its own value. <b>Compare with</b>: a chosen car, the leader, the fastest in the race, the track record or the session record.</li>
+          <li><b>Left (or top) value shows</b>: this car's own value (the standard), or the value it is compared with, for example Car 2's time. The badge always says how far this car is from it.</li>
           <li>The look: a solid block or only an outline, the size of the whole badge, the thickness of the outline, bold and italic text, the arrow, the number of decimals and the three colours. The arrow and the number shrink by themselves to stay inside the badge when the widget is small or narrow.</li>
           <li>The Session Record and Track Record deltas always compare with that record, and show it on the left.</li>
           <li><b>Lap to Lap Delta</b> shows the last lap and how far it is from the lap before it (on lap 10 it shows lap 9, against lap 8). It needs two laps, so the badge is a dash until then. The time stays for the whole lap.</li>
@@ -1282,12 +1282,12 @@ const Help = (() => {
           note: 'Follow the race on another screen',
           body: `
         <ul>
-          <li>The Live Race tab follows the race that is running, with a tile per page: <b>Race timing</b>, <b>Leaderboard</b>, <b>Race results</b>, <b>Driver stats</b>, <b>Database</b> (read only), <b>Racing rules</b>, and the control pages <b>Race Director</b> and <b>Tokens</b>.</li>
+          <li>The Live Race tab follows the race that is running, with a tile per page: <b>Race timing</b>, <b>Leaderboard</b>, <b>Race results</b>, <b>Driver stats</b>, <b>Database</b> (read only), <b>Racing rules</b>, and the control pages <b>Race Director</b> and <b>Tokens</b> (token sessions).</li>
           <li><b>Open on a second screen</b> puts the pages in a window for a TV: <b>Home</b> until a race starts. <b>Full screen</b> fills it.</li>
           <li>The <b>Race timing</b> page shows only the widget layout. Move the mouse or touch the screen to bring back the bar.</li>
           <li>The <b>Leaderboard</b> page is a grid: under <b>Customize</b> pick the number of columns and rows with the little squares, and choose a leaderboard for every cell (a row design or the classic table). A board can cover more cells and show only some places (5 to 8). <b>Order by</b> sorts a board by a value (best lap for a fastest laps board, laps, points, penalties), best or worst first. <b>Count over</b> set to <i>All heats and rounds so far</i> lets a heat race or championship board show all drivers in the overall order, with time, laps, best and average lap, points added up.</li>
           <li>The <b>Live Race</b> button in the top bar has its red light on while a race is on, and is greyed out with the light off when no race is running. It opens the pages either way.</li>
-          <li>Only the Race Director and Tokens pages change anything, so they look different. On the Race Director page the Calls come first, then the lane cards (see Lane cards), Weather, Tyre Change and Endurance (brown) in an Endurance Race.</li>
+          <li>Only the Race Director and Tokens pages change anything, so they look different. On the Race Director page the Calls come first, then the car cards (see Car cards), Weather, Tyre Change and Endurance (brown) in an Endurance Race.</li>
         </ul>`
         },
         {
@@ -1296,12 +1296,12 @@ const Help = (() => {
           note: 'One driver, in a grid of your own',
           body: `
         <ul>
-          <li>The <b>Driver stats</b> page of Live Race shows one driver at a time: pick the lane at the top. It is a grid, like the Leaderboard page.</li>
+          <li>The <b>Driver stats</b> page of Live Race shows one driver at a time: pick the car at the top. It is a grid, like the Leaderboard page.</li>
           <li>Under <b>Customize</b> pick the grid with the little squares (up to 4 columns and 8 rows). Then pick a cell and choose what it shows. A cell can cover more columns and rows, and its label can be switched off.</li>
           <li>A cell can show the position, the laps, the last, best, average and median lap, the gap, the record lap, the speed, laps to go, the distance, the Swap Signal and Swap Timer, the current and next driver, fuel, tyres, damage, the pitstop time, penalty points, the flag, the start lights, the points and the list of laps.</li>
           <li>A cell the race has nothing for (no driver swaps, no fuel) is left blank, and a row with nothing in it is left out, so a phone does not waste room.</li>
           <li>The grid you set on the computer is the <b>default for every device</b>. A phone that changes it keeps its own grid, and <b>Use the computer's layout again</b> gives it the computer's back.</li>
-          <li>A phone also <b>remembers its lane</b>. Switch that off in Customize, under Remember my lane.</li>
+          <li>A phone also <b>remembers its car</b>. Switch that off in Customize, under Remember my car on this device.</li>
         </ul>`
         },
         {
@@ -1431,7 +1431,7 @@ const Help = (() => {
         <li><b>Add to my content</b> imports editable copies with their dependencies. Find them in the usual editors. <b>Apply theme</b> changes your Custom palette only when you choose it.</li>
         <li>Disable or remove a pack to stop using its library. Existing copies, edits and applied themes remain. An update refreshes the library only; one previous version is available for rollback.</li>
         <li><b>Create and share</b> exports selected content and dependencies. Personal database links must be removed first. Export installed packs separately when backing them up; database backups contain your copied content, not the library. Pack changes are locked during a race and results review.</li>
-        <li><b>Plugins</b> runs separately installed trusted JavaScript with settings, commands, logs and storage. Install a <b>.slotforge-plugin</b>, then explicitly start it. Code has your operating-system access; only start trusted plugins. Stop disables future automatic startup. Updates and rollback stay disabled. Timing drivers are available under Timing Hardware. See <b>Plugin widgets, pages and tools</b> for display features. See <b>Plugin race rules</b>.</li>
+        <li><b>Plugins</b> runs separately installed trusted JavaScript with settings, commands, logs and storage. Install a <b>.slotforge-plugin</b>, then explicitly start it. Code has your operating-system access; only start trusted plugins. Stop disables future automatic startup. Updates and rollback stay disabled. See <b>Plugin widgets, pages and tools</b> for display features. See <b>Plugin race rules</b>.</li>
       </ul>`
         },
         {
@@ -1440,7 +1440,7 @@ const Help = (() => {
           note: 'Extend displays with separately installed code',
           body: `<ul>
         <li>Install and start a trusted <b>.slotforge-plugin</b> under <b>App Settings → Plugins</b>. Plugins are separate from the app and from data-only Content Packs.</li>
-        <li>In the Layout Editor, open <b>Plugins</b> and add a <b>Plugin lane widget</b> or <b>Plugin race widget</b>. Choose the contribution under Content. Its own inputs appear below; ordinary fonts, backgrounds, borders, accents and scaling still apply.</li>
+        <li>In the Layout Editor, open <b>Plugins</b> and add a <b>Plugin car widget</b> or <b>Plugin race widget</b>. Choose the contribution under Content. Its own inputs appear below; ordinary fonts, backgrounds, borders, accents and scaling still apply.</li>
         <li>A plugin lane widget shows one car: set it to the car's slot. Newer plugins (Display API 2) can show any of up to 39 cars, with the car's number, colour, controller and what the timing device saw: deslots, the pit lane and its speed limit. Older plugins (API 1) still show cars 1–8 only.</li>
         <li>Previews use sample data. Main and second race screens use live data, refreshed at most twice a second. Network viewers receive display data only. A missing, disabled or failed plugin shows an explanation; saved layouts and inputs remain.</li>
         <li><b>Customization → Plugin Pages &amp; Tools</b> lists contributed pages and tools. Apply inputs to refresh a page. Run tool is explicit and unavailable during a race or results review. With no race open, pages label their sample data.</li>
@@ -1453,7 +1453,7 @@ const Help = (() => {
           note: 'Frozen calculations and competition bonuses',
           body: `<ul>
         <li>Install, configure and start a trusted rule plugin in <b>App Settings → Plugins</b>. Select it in <b>Race Setup → Race systems → Plugin race rules</b>. None keeps the built-in rules. Time Token Sessions do not support these plugins.</li>
-        <li>Before racing, SlotForge validates and freezes the plugin's rule plan and settings. It can modify fuel use and tyre wear, add time for valid laps and award competition-point bonuses. Its formulas can read the car and what the timing device saw (deslots, resets, link drops, the pit lane, the car's speed limit). With <b>Car control</b> on, it can also cap a car's top speed: on oXigen the car is slowed. Existing system switches still apply. No plugin process is called at each sensor crossing.</li>
+        <li>Before racing, SlotForge validates and freezes the plugin's rule plan and settings. It can modify fuel use and tyre wear, add time for valid laps and award competition-point bonuses. Its formulas can read the car and what the timing device saw (deslots, resets, link drops, the pit lane, the car's speed limit). With <b>Car control</b> on, it can also cap a car's top speed: on oXigen the car is slowed. Existing system switches still apply. No plugin process is called at each crossing of the line.</li>
         <li>Raw lap times and records remain unchanged. Rule time is separate; the finalize page shows it. Invalidating or removing a lap removes its rule-time consequence, but does not refund historical fuel or tyre use.</li>
         <li>Bonuses add to heat/class or championship scoring, following eligibility and sprint/team rules. They do not replace the ordinary race winner rules.</li>
         <li>Saved races keep the program, version and fingerprint. Resume requires that exact installed package, then uses the saved plan without running plugin code again. Missing or changed dependencies block resume. Viewing saved results needs no plugin.</li>

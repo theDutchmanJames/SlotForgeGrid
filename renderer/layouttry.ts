@@ -248,7 +248,7 @@ const LayoutTry = (() => {
                   `<button type="button" data-lt-setup="${esc(u.id)}"><b>${esc(u.name)}</b><small>${(SCREEN as Record<string, string>)[u.screen]}</small></button>`
               )
               .join('')
-          : '<p>No race setup uses this layout. Choose it in a race setup, under Timing Page/Race Screen.</p>'
+          : '<p>No race setup uses this layout. Choose it in a race setup, under Race screen.</p>'
       }</div></details>`
     );
     host.querySelector('.lt-used').onclick = async (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {

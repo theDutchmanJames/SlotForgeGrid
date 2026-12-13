@@ -86,14 +86,12 @@ test('the Carrera binding shares the pace car: out under red and a pause, in at 
   assert.equal(b.paceOut(), false, 'green: the pace car goes in');
 });
 
-test('the race setup form on a Carrera track: the red flag warning, and "Under red the Control Unit" with the START hold shown but not chosen', () => {
+test('the race setup form on a Carrera track: the red flag warning, and "Under red the Control Unit" without the START hold until hardware test T6', () => {
   const F: Rec[] = schema.racesetups.fields,
     f = F.find(x => x.key === 'cuRed')!;
   assert.equal(f.group, 'start');
-  assert.deepEqual(f.options, [
-    ['pace', 'Pace car out'],
-    ['start', 'Power off: hold START']
-  ]);
+  assert.deepEqual(f.options, [['pace', 'Pace car out']]);
+  assert.equal(f.tag, undefined, 'no developer tag on the form');
   assert.equal(f.default, 'pace');
   assert.deepEqual(
     f.showIf.map((c: Rec) => c.device),
@@ -101,9 +99,9 @@ test('the race setup form on a Carrera track: the red flag warning, and "Under r
     'only on a Carrera track'
   );
   const html = FU.field({ ...f, id: 'cuRed' }, 'pace', { label: f.label, hint: f.hint });
-  assert.match(html, /Under red the Control Unit <span class="fu-tag">Power off waits for hardware test T6<\/span>/);
+  assert(!html.includes('hardware test T6') && !html.includes('fu-tag'), 'no developer tag');
   assert.match(html, /data-val="pace">Pace car out<\/button>/);
-  assert.match(html, /data-val="start" disabled>Power off: hold START<\/button>/, 'the START hold cannot be picked before test T6');
+  assert(!html.includes('data-val="start"'), 'the START hold is not offered before test T6');
   assert.match(
     DW.note('cured', { get: () => '' }),
     /<div class="dvnote warn"><span class="dvt">CU<\/span><b>Red does not switch a Carrera track off\.<\/b>/

@@ -173,7 +173,7 @@ test('Race over: the Photo finish shows where every car was when the winner cros
   assert(h.includes('Sven beat Bjorn &lt;b&gt; by 4.5 m.'));
   const ft = RO.photoFinish(f, { photo: { lens: [12], unit: 'ft' } });
   assert(ft.includes('<em>14.8 ft behind</em>') && ft.includes('39.4 ft lap'), 'in feet on a screen in feet; a lane without its own length uses the length of the track');
-  assert(RO.photoFinish(f, { photo: { lens: [10.1, 11.4, 12.7, 13.9] } }).includes('lanes 10.1 m to 13.9 m'), 'lanes of different lengths: the shortest and the longest');
+  assert(RO.photoFinish(f, { photo: { lens: [10.1, 11.4, 12.7, 13.9] } }).includes('10.1 m to 13.9 m a lap'), 'lengths that differ: the shortest and the longest');
   const none = RO.photoFinish(f, { photo: { lens: [], unit: 'm' } });
   assert(none.includes('<b>Bjorn &lt;b&gt;</b><small>+0.385 s</small></span>') && !none.includes(' m behind') && none.includes('Sven beat Bjorn &lt;b&gt; by 0.385 s.'), 'a track without a length: the time only');
   assert.equal(RO.photoFinish(f, {}), '', 'a race by points, Time Tokens or Solo: no Photo finish (race.js passes no photo)');

@@ -312,7 +312,7 @@ const SETTINGS_TABS = [
   ['home', 'Home and club', 'home'],
   ['hardware', 'Timing Hardware', 'timing'],
   ['director', 'Race Director', 'director'],
-  ['sharing', 'Share the race', 'parallel'],
+  ['sharing', 'Share the race', 'share'],
   ['calculations', 'Calculations', 'sliders'],
   ['transfer', 'Backups and storage', 'database'],
   ['paddock', 'Paddock', 'garage'],
@@ -495,7 +495,7 @@ function mountHwDetect() {
       Dialog.confirm(
         `Set ${HwDetect.describe(offer.info).name} aside?
 
-Timing will not ask about it again. You can bring it back under App Settings, Timing Hardware, Forgotten devices.`,
+Grid will not ask about it again. You can bring it back under App Settings, Timing Hardware, Forgotten devices.`,
         {
           title: 'Not timing hardware',
           ok: 'Set it aside',
@@ -608,7 +608,7 @@ async function settingsStorageHtml() {
     : '';
   return {
     backend: storage.backend,
-    html: `<div class="row"><strong>${storage.backend === 'sqlite' ? 'SQLite database' : 'JSON database'}</strong></div><p>Saved in: <code>${esc(path)}</code></p>${storage.backend === 'sqlite' ? '<p>Changes are saved by the SQLite worker. Any pre-conversion JSON files are retained, but no longer receive updates. Make a backup before moving to an older build.</p>' : '<p>SQLite saves individual records without rewriting the whole collection. Timing will restart, convert and verify a separate copy, then switch storage. Your original files are kept. Allow enough disk space for the original files, recovery copy and SQLite database.</p><button class="btn" id="sqliteactivate">Convert to SQLite and restart…</button>'}${storageUsage}<p id="storagemsg" role="status"></p>`
+    html: `<div class="row"><strong>${storage.backend === 'sqlite' ? 'SQLite database' : 'JSON database'}</strong></div><p>Saved in: <code>${esc(path)}</code></p>${storage.backend === 'sqlite' ? '<p>Changes are saved by the SQLite worker. Any pre-conversion JSON files are retained, but no longer receive updates. Make a backup before moving to an older build.</p>' : '<p>SQLite saves individual records without rewriting the whole collection. Grid will restart, convert and verify a separate copy, then switch storage. Your original files are kept. Allow enough disk space for the original files, recovery copy and SQLite database.</p><button class="btn" id="sqliteactivate">Convert to SQLite and restart…</button>'}${storageUsage}<p id="storagemsg" role="status"></p>`
   };
 }
 function settingsStorageBind() {
@@ -668,7 +668,7 @@ async function renderGeneralSettings(box: HTMLElement, only?: string[]) {
       <span class="muted hint">Colour keeps the page white and uses colour only in thin lines and pale tints. Monochrome uses no colour at all: the lanes are numbers in a ring, the best lap is underlined. Export to PDF of a race can change it too.</span></div>
     <div class="field" style="max-width:480px"><label for="distunit">Distance unit (the distance driven in the tables and on Home, and the lengths of a track)</label>
       <select id="distunit">${Speed.DIST_UNITS.map(([k, t]) => `<option value="${k}"${k === du ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <span class="muted hint">Feet and miles show the distance in the tables and on the At a glance card in feet (up to a mile) and miles, and you type the length of a track, its lanes and its pieces in feet and inches. Everything stays saved in metres, so you can change this at any time and nothing is lost.</span></div>`
+      <span class="muted hint">Feet and miles show the distance in the tables and on the At a glance card in feet (up to a mile) and miles, and you type the length of a track and its pieces in feet and inches. Everything stays saved in metres, so you can change this at any time and nothing is lost.</span></div>`
     ) +
     sf(
       'names',
@@ -1048,7 +1048,7 @@ async function renderSharedLibraryResults(box: HTMLElement, note = '') {
   const rows = view.results
     .map(
       (r: { name: string; status: string; error?: string; removable?: boolean; sessionId: string }) =>
-        `<div class="paddock-delivery" data-library-result><b>${esc(r.name)}</b><span>${r.status === 'attention' ? 'Needs attention' : 'Waiting to send again'}</span>${r.error ? `<p>${esc(r.error)}</p>` : ''}${r.removable && api.libraryResultsRemove ? `<button type="button" class="btn small" data-library-remove="${esc(r.sessionId)}" title="The race stays in Timing; only its copy for the shared library is dropped">Remove from this list</button>` : ''}</div>`
+        `<div class="paddock-delivery" data-library-result><b>${esc(r.name)}</b><span>${r.status === 'attention' ? 'Needs attention' : 'Waiting to send again'}</span>${r.error ? `<p>${esc(r.error)}</p>` : ''}${r.removable && api.libraryResultsRemove ? `<button type="button" class="btn small" data-library-remove="${esc(r.sessionId)}" title="The race stays in Grid; only its copy for the shared library is dropped">Remove from this list</button>` : ''}</div>`
     )
     .join('');
   box.innerHTML = `<section data-settings-group="library-results"><h3>Race results in the shared library</h3><p class="muted">Finished races are sent to the shared slotcar library by themselves. A result that could not be sent is listed here with the reason.</p>
@@ -1081,7 +1081,7 @@ async function renderSharedLibraryResults(box: HTMLElement, note = '') {
     x.onclick = async () => {
       if (
         !(await Dialog.confirm(
-          'Remove this race from the shared library list? The race stays in Timing; it is only not sent to the shared library.',
+          'Remove this race from the shared library list? The race stays in Grid; it is only not sent to the shared library.',
           { ok: 'Remove', danger: true }
         ))
       )
@@ -1090,7 +1090,7 @@ async function renderSharedLibraryResults(box: HTMLElement, note = '') {
       let msg;
       try {
         await api.libraryResultsRemove!(x.dataset.libraryRemove);
-        msg = 'Removed from the list. The race stays in Timing.';
+        msg = 'Removed from the list. The race stays in Grid.';
       } catch (error: unknown) {
         msg = 'Could not remove it: ' + (error as Error).message;
       }

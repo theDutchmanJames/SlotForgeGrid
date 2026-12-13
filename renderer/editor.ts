@@ -391,14 +391,14 @@ const SETUP_NOTES = {
     'Make profiles for different nights; a race setup with Balance of Power on chooses one.'
   ],
   tokens: [
-    'The Time Token System sells track time: a lane is switched on with paid time and turns red when the time is up.',
+    'The Time Token System sells track time: a car drives on paid time and turns red when the time is up; on oXigen the car is then stopped, on Carrera its laps no longer count.',
     '',
     'Make profiles for different events; a Time Token Session chooses one.'
   ],
   virtualrivals: [
-    'A Virtual Rival replays a saved lap sequence as an opponent in a lane.',
+    'A Virtual Rival replays a saved lap sequence as an opponent in a car slot.',
     'Make one from a saved race or practice recording, then link it to a virtual driver in Database. On Home, the car selector of that driver becomes the Rival Setup selector.',
-    'Choose its virtual driver in a lane on Home.'
+    'Choose its virtual driver for a car on Home.'
   ],
   multiclass: [
     'Multi-Class: race together, compete within your class.',
@@ -407,7 +407,7 @@ const SETUP_NOTES = {
   ],
   resources: [
     'A Resource System is a shared supply box for each driver, slotcar or team: tyre sets, repair credits and replacement components.',
-    'Balances follow the owner, not the lane.',
+    'Balances follow the owner, not the car.',
     'Choose one in a race setup (Rules and Systems).'
   ]
 };
@@ -572,7 +572,7 @@ const CUSTOM_NOTES = {
   widgets: [
     'Build your own widgets: values, icons, meters and pictures, arranged the way you like.',
     'A canvas widget is drawn freely, with groups, layers and snapping. A simple widget is one line of text with variables such as {name} and {best}, or a picture that changes with a rule (a trophy when the position is 1). Each card says which layouts use the widget; when you save a change, those layouts can follow it (or keep their own copy).',
-    'Saved widgets appear under My widgets in the Layout Editor (and the Leaderboard Editor, for per-lane widgets).'
+    'Saved widgets appear under My widgets in the Layout Editor (and the Leaderboard Editor, for per-car widgets).'
   ],
   resultscreen: [
     'The screen the race page shows when a race ends: the winner, the classification, the photo finish and the race story.',
@@ -916,7 +916,7 @@ const SET_KINDS = [
   ['fuel', 'Fuel (pictures from full to empty)'],
   ['flag', 'Race flag (one picture per state)'],
   ['lights', 'Start lights (a picture per light and per race state)'],
-  ['avatars', 'Avatars (a picture per lane)'],
+  ['avatars', 'Avatars (a picture per car)'],
   ['tyres', 'Tyres (a picture per tyre)'],
   ['weather', 'Weather (a picture per state of the weather)'],
   ['conditions', 'Track conditions (an icon per item)']
@@ -1133,7 +1133,7 @@ function renderImageSetEditor(box: any) {
     saveId: 'is-save',
     save: 'Save picture set'
   })}<div class="ps-cols"><div class="ps-main">${kinds}
-    <div class="ps-head"><span class="ps-eye">Pictures</span>${fuel ? `<label class="ps-steps">How many<input type="number" id="is-steps" min="2" max="20" value="${Widgets.clampInt(d.steps, 2, 20, 10)}"></label>` : ''}<p class="ps-note">${fuel ? 'The first picture shows when the tank is full, the last when it is empty.' : d.kind === 'lights' ? 'Every light can have its own picture for every state of the race. A cell you leave empty uses the dimmed picture shown in it: the "All lights" picture of its row. Every row stands on its own: the Countdown pictures are only for the countdown, and a state with no picture is drawn as plain round lights (Lights off is for every light that is off, in every state). A light with no picture at all is drawn as a plain round light.' : d.kind === 'avatars' ? 'One avatar for each lane (up to 8). The Avatar widget shows the picture of the driver; a driver without a picture gets the avatar of the lane he or she drives in. A lane you leave empty uses the standard avatar shown dimmed in it.' : d.kind === 'tyres' ? 'One picture for each tyre. A tyre you leave empty is drawn in the colours of Formula 1 (the standard picture shown dimmed in it).' : d.kind === 'weather' ? 'One picture for each state of the weather. A state you leave empty is drawn (the standard picture is shown dimmed in it).' : d.kind === 'conditions' ? 'An icon for each item of the Track Conditions widget. An item you leave empty is drawn (the standard icon is shown dimmed in it). Draw the wind direction pointing up: it is turned to the direction the wind blows.' : 'A state without a picture shows its name as text.'} Pictures keep their transparency (a PNG stays a PNG).${Picture.NOTE}</p></div>
+    <div class="ps-head"><span class="ps-eye">Pictures</span>${fuel ? `<label class="ps-steps">How many<input type="number" id="is-steps" min="2" max="20" value="${Widgets.clampInt(d.steps, 2, 20, 10)}"></label>` : ''}<p class="ps-note">${fuel ? 'The first picture shows when the tank is full, the last when it is empty.' : d.kind === 'lights' ? 'Every light can have its own picture for every state of the race. A cell you leave empty uses the dimmed picture shown in it: the "All lights" picture of its row. Every row stands on its own: the Countdown pictures are only for the countdown, and a state with no picture is drawn as plain round lights (Lights off is for every light that is off, in every state). A light with no picture at all is drawn as a plain round light.' : d.kind === 'avatars' ? `One avatar for each tile; car 9 takes the avatar of car 1, car 10 that of car 2, and so on (a tile says which cars: Car 1 · 9 · 17 · 25 · 33). The Avatar widget shows the picture of the driver; a driver without a picture gets the avatar of the car he or she drives. A car you leave empty uses the standard avatar shown dimmed in it.` : d.kind === 'tyres' ? 'One picture for each tyre. A tyre you leave empty is drawn in the colours of Formula 1 (the standard picture shown dimmed in it).' : d.kind === 'weather' ? 'One picture for each state of the weather. A state you leave empty is drawn (the standard picture is shown dimmed in it).' : d.kind === 'conditions' ? 'An icon for each item of the Track Conditions widget. An item you leave empty is drawn (the standard icon is shown dimmed in it). Draw the wind direction pointing up: it is turned to the direction the wind blows.' : 'A state without a picture shows its name as text.'} Pictures keep their transparency (a PNG stays a PNG).${Picture.NOTE}</p></div>
     ${d.kind === 'lights' ? lightsGridHtml(d) : `<div class="ps-tiles">${slots.map(tile).join('')}</div>`}
     <div class="ps-prog"><span>${have} of ${all} pictures</span><span class="ps-bar"><i style="width:${all ? Math.round((100 * have) / all) : 0}%"></i></span><span>${have >= all ? 'Complete' : 'Drop a file on a tile to fill it'}</span></div></div>
     <aside class="ps-preview" aria-label="Preview"><header><strong>Live preview</strong></header><div id="is-pvbox">${pv()}</div></aside></div></div>`;
@@ -1846,7 +1846,7 @@ function sideHtml() {
                   ''
                 )}</select>${d0.type === 'avatar' || (state.editing!.imageSets || []).some((r: SF.ImageSet) => r.kind === o.kind) ? '' : '<p class="muted">No sets yet. Make one under Customization > Picture sets.</p>'}${!setIn(v, d0) && sameType && ownPictures(w0) ? '<button class="btn" type="button" data-saveset="1">Save this widget\'s pictures as a set</button>' : ''}</div>`;
             if (o.type === 'team')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the lane</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">A team of the lane is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
+              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the car</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">The team of the car is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
             if (o.type === 'chartdesign')
               return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Choose a chart design</option>${v && !(state.editing!.chartDesigns || []).some((r: SF.ChartDesign) => r.id === v) ? `<option value="${esc(v)}" selected>Missing design — choose another</option>` : ''}${(state.editing!.chartDesigns || []).map((r: SF.ChartDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><p class="muted">Create and edit designs under Customization → Chart Editor. Shared designs update every widget using them.</p>${(state.editing!.chartDesigns || []).find((c: SF.ChartDesign) => c.id === v)?.style === 'track' ? `<label for="chart-preview-track">Preview track (editor only)</label><select id="chart-preview-track" data-chart-preview><option value="">Sample oval</option>${(state.editing!.previewTracks || []).map((t: SF.Track) => `<option value="${esc(t.id)}"${t.id === state.editing!.previewTrackId ? ' selected' : ''}>${esc(t.name)}${t.hasTrackDesign || t.trackDesign ? '' : ' · no imported design'}</option>`).join('')}</select><p class="muted">Racing uses the track selected in Race Setup. This choice only previews the layout; it is not saved with the widget.</p>` : ''}</div>`;
             if (o.type === 'rowdesign')
@@ -1956,7 +1956,7 @@ function sideHtml() {
   const ownLaneStyle = common((w: SF.Widget) => Frame.ownLaneStyle(w));
   const laneStyleBox =
     !row && defs.some((d: SF.WidgetKind) => d.perLane || d.type === 'leaderboard')
-      ? `<div class="field"><label for="s-lanestyle">Lane colour style</label><select id="s-lanestyle">${ownLaneStyle === undefined ? '<option value="mixed" selected disabled>(different)</option>' : ''}${[['', 'Follow layout (' + Frame.LANE_STYLES.find(x => x[0] === Frame.layoutLaneStyle(state.editing!.draft))![1] + ')'], ...Frame.LANE_STYLES, ['none', 'No lane colour']].map(([key, label]) => `<option value="${key}"${key === ownLaneStyle ? ' selected' : ''}>${label}</option>`).join('')}</select><span class="muted hint">Only the lane treatment changes. Custom backgrounds and race status colours keep their roles. Leaderboards apply it per row.</span></div>`
+      ? `<div class="field"><label for="s-lanestyle">Car colour style</label><select id="s-lanestyle">${ownLaneStyle === undefined ? '<option value="mixed" selected disabled>(different)</option>' : ''}${[['', 'Follow layout (' + Frame.LANE_STYLES.find(x => x[0] === Frame.layoutLaneStyle(state.editing!.draft))![1] + ')'], ...Frame.LANE_STYLES, ['none', 'No lane colour']].map(([key, label]) => `<option value="${key}"${key === ownLaneStyle ? ' selected' : ''}>${label}</option>`).join('')}</select><span class="muted hint">Only the lane treatment changes. Custom backgrounds and race status colours keep their roles. Leaderboards apply it per row.</span></div>`
       : '';
   const frameBox =
     laneStyleBox +
@@ -2025,9 +2025,9 @@ function sideHtml() {
       return `<label for="s-fx-${k}">${label}</label><select id="s-fx-${k}" data-fx="${k}">${same ? '' : '<option value="" selected>(different)</option>'}${list.map(([key, t]) => `<option value="${key}"${same && key === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
     };
     const HINT: Record<string, string> = {
-      trail: 'A glowing line in the lane colour under the text.',
-      wash: 'The lane colour bleeding in from one side.',
-      outline: 'The text drawn as a glowing outline in the lane colour.'
+      trail: 'A glowing line in the car colour under the text.',
+      wash: 'The car colour bleeding in from one side.',
+      outline: 'The text drawn as a glowing outline in the car colour.'
     };
     return (
       WidgetThemes.FX_PARTS.map(([k, t]) => {
@@ -2044,7 +2044,7 @@ function sideHtml() {
         // (2026-12: one line each: the switch, its strength and ⋯ for its details; the explanation is the switch's tooltip)
         return `<div class="field fx-row"><label class="inline fx-on" title="${esc(HINT[k])}"><input type="checkbox" id="s-fx-${k}" data-fx="${k}"${on ? ' checked' : ''}${some ? ' data-mixed="1"' : ''}> ${t}</label>${on ? `<input id="s-fx-${k}-strength" class="fx-strength" type="range" data-fx="${k}Strength" min="${WidgetThemes.FX.min}" max="${WidgetThemes.FX.max}" step="5" value="${n}" aria-label="${t} strength"><output id="s-fx-${k}-strength-v" class="fx-pct">${same ? n + '%' : '–'}</output>${more ? `<details class="fx-more"><summary title="More settings" aria-label="More settings for ${t}">⋯</summary><div class="fx-more-body">${more}</div></details>` : ''}` : ''}</div>`;
       }).join('') +
-      '<span class="muted hint">In the lane colour (a widget without a lane: the accent colour), in every widget theme. Night Race has the wash on its names; switch it off here.</span>'
+      '<span class="muted hint">In the car colour (a widget without a car: the accent colour), in every widget theme. Night Race has the wash on its names; switch it off here.</span>'
     );
   })();
   // (the theme's own touches for this kind of widget, each a switch: on unless it is switched off)
@@ -2144,13 +2144,13 @@ function sideHtml() {
         'Look',
         S.section('theme', 'Widget theme', themeBox, 'sliders') +
           take('background', 'border', 'accent', 'shape', 'spacing') +
-          (d0.type === 'leaderboard' ? S.section('rows', 'Leaderboard row lane colours', laneStyleBox, 'lines') : ''),
+          (d0.type === 'leaderboard' ? S.section('rows', 'Leaderboard row car colours', laneStyleBox, 'lines') : ''),
         sum('frame')
       ) +
       group(
         'effects',
         'Effects',
-        S.section('fx', 'Lane light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders') + take('effects'),
+        S.section('fx', 'Car light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders') + take('effects'),
         sum('effects')
       ) +
       group('status', 'Race states', take('rules', 'lap-highlights', 'warnings'), sum('status')) +
@@ -2210,7 +2210,7 @@ function sideHtml() {
       group(
         'effects',
         'Effects',
-        S.section('fx', 'Lane light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders'),
+        S.section('fx', 'Car light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders'),
         sum('effects')
       )
     );
@@ -2251,20 +2251,20 @@ function sideHtml() {
       ? `<div class="field"><label>Same size for all</label><div class="arrsize">${sizeIn('w', 'Width')}${sizeIn('h', 'Height')}</div><span class="muted hint">A widget stops at the edge of the page. Drag a corner of the frame round the selection to resize them all together.</span></div>`
       : '') +
     `<div class="field arrf"><label>Mirror</label><div class="arr">${many ? abtn('mirror-sel', 'In the selection', 'Left to right inside the box that holds the selection') : ''}${abtn('mirror-page', 'Across the page', 'To the other side of the middle of the page')}${many ? abtn('flip-sel', 'Flip top to bottom', 'Top to bottom inside the box that holds the selection') : ''}</div>
-      <span class="muted hint">Mirroring left to right also swaps left and right text alignment and flips the pictures that have a Mirror setting. Made copies for the next lane with Duplicate? Mirror them across the page.</span></div>` +
+      <span class="muted hint">Mirroring left to right also swaps left and right text alignment and flips the pictures that have a Mirror setting. Made copies for the next car with Duplicate? Mirror them across the page.</span></div>` +
     (row
       ? ''
       : `<div class="field arrf"><label>Layer</label><div class="arr">${abtn('layer-front', 'Bring to front', 'Place over every other widget')}${abtn('layer-forward', 'Bring forward', 'Move one layer closer to the front')}${abtn('layer-backward', 'Send backward', 'Move one layer closer to the back')}${abtn('layer-back', 'Send to back', 'Place behind every other widget')}</div><span class="muted hint">Layers decide which widget and shadow is on top where widgets overlap. The same order is used on every live race screen.</span></div>`);
   // (2.4.0, SlotForgeRestyle.md "Editor Panels") the head: what kind of widget, its name, and its lane as eight buttons (the Lane list stays, hidden, and does the work)
-  const kindLine = single ? `${row ? 'Row cell' : d0.perLane ? 'Per lane' : 'Once on screen'} · ${esc(d0.group || '')}` : 'Selection';
+  const kindLine = single ? `${row ? 'Row cell' : d0.perLane ? 'Per car' : 'Once on screen'} · ${esc(d0.group || '')}` : 'Selection';
   const laneBtns = allLane
-    ? `<div class="insp-lanes" role="group" aria-label="Lane">${Array.from(
+    ? `<div class="insp-lanes" role="group" aria-label="Car">${Array.from(
         { length: Widgets.LANES },
         (_, l) =>
-          `<button type="button" data-lanebtn="${l}" aria-pressed="${l === lane && follow !== true}" title="Lane ${l + 1}">${l + 1}</button>`
+          `<button type="button" data-lanebtn="${l}" aria-pressed="${l === lane && follow !== true}" title="${esc(Cars.label(l))}">${l + 1}</button>`
       ).join(
         ''
-      )}<button type="button" class="insp-follow" data-lanebtn="follow" aria-pressed="${follow === true}" title="Followed: in a Solo session the lane the car is on; in other races lane ${lane === undefined ? 1 : (lane as number) + 1}">Followed</button></div>` // (a lane of null counts as 0 here: lane 1)
+      )}<button type="button" class="insp-follow" data-lanebtn="follow" aria-pressed="${follow === true}" title="Followed: in a Solo session the car that races; in other races ${esc(Cars.label(lane === undefined ? 0 : (lane as number)))}">Followed</button></div>` // (a lane of null counts as 0 here: lane 1)
     : '';
   return `<header class="ed-insp"><span class="insp-k">${kindLine}</span><h3>${single ? esc(d0.label) : sel.length + ' widgets selected'}</h3>${laneBtns}</header>
     ${allLane ? `<div class="field insp-lanefield" hidden><label for="s-lane">Car</label><select id="s-lane">${lane === undefined || follow === undefined ? '<option value="" selected>(different)</option>' : ''}${Array.from({ length: Widgets.LANES }, (_, l) => `<option value="${l}"${l === lane && follow === false ? ' selected' : ''}>${esc(Cars.label(l))}</option>`).join('')}<option value="follow"${follow === true ? ' selected' : ''}>Followed (Solo)</option></select></div>` : ''}
@@ -2290,7 +2290,7 @@ function sideHtml() {
         : ''
     }
     ${settings ? taskFolders() : row && typeof WidgetSettings !== 'undefined' ? rowFolders() : group('title', row ? 'Header' : 'Title', titleBox) + group('text', 'Text', textBox + (typeof WidgetFonts !== 'undefined' ? WidgetFonts.panel(w0, state.editing!.draft, sel) : '')) + group('frame', row ? 'Colour' : 'Background and border', frameBox) + group('opts', d0.optsLabel || d0.label + ' settings', opts)}
-    <div class="row"><button class="btn" id="s-dup">Duplicate${allLane ? ' (next lane)' : ''}</button><button class="btn danger" id="s-del">Remove</button></div>`;
+    <div class="row"><button class="btn" id="s-dup">Duplicate${allLane ? ' (next car)' : ''}</button><button class="btn danger" id="s-del">Remove</button></div>`;
 }
 
 // drawing the editor: decorations, rows, geometry, the canvas and the side panel
@@ -2949,9 +2949,9 @@ function edPalette({
         return;
       }
       dlg.innerHTML = `<form id="gform"><h3>Guidelines</h3><p class="muted">Evenly spaced lines that widgets stick to. They only show in the editor.</p>
-      <div class="field"><label for="g-n">Number of lanes (2 to ${GUIDE_MAX})</label><input id="g-n" type="number" min="2" max="${GUIDE_MAX}" value="2"></div>
-      <div class="field"><label><input type="radio" name="g-dir" id="g-dir-v" checked> Vertical lines (lanes side by side)</label>
-        <label><input type="radio" name="g-dir" id="g-dir-h"> Horizontal lines (one row per lane)</label><label><input type="radio" name="g-dir" id="g-dir-b"> Both</label></div>
+      <div class="field"><label for="g-n">Number of columns or rows (2 to ${GUIDE_MAX})</label><input id="g-n" type="number" min="2" max="${GUIDE_MAX}" value="2"></div>
+      <div class="field"><label><input type="radio" name="g-dir" id="g-dir-v" checked> Vertical lines (cars side by side)</label>
+        <label><input type="radio" name="g-dir" id="g-dir-h"> Horizontal lines (one row per car)</label><label><input type="radio" name="g-dir" id="g-dir-b"> Both</label></div>
       <p class="error" id="gerr" role="alert"></p><div class="row"><button class="btn primary" type="submit">Place guidelines</button><button class="btn" type="button" id="g-cancel">Cancel</button></div></form>`;
       $('g-cancel').onclick = () => dlg.close();
       $('gform').onsubmit = (ev: Event) => {
@@ -2976,10 +2976,10 @@ function edPalette({
     $('e-lanecolors').onclick = () => {
       const row = (i: number) => {
         const c = (d.laneColors || [])[i] || {};
-        return `<tr><td>Lane ${i + 1}</td><td><input type="color" id="lc-t-${i}" value="${esc(c.text || '#ffffff')}" aria-label="Lane ${i + 1} text colour"> <label><input type="checkbox" id="lc-tt-${i}" ${c.text ? '' : 'checked'}> Theme</label></td>
-        <td><input type="color" id="lc-b-${i}" value="${esc(c.bg || '#333333')}" aria-label="Lane ${i + 1} background colour"> <label><input type="checkbox" id="lc-bt-${i}" ${c.bg ? '' : 'checked'}> Theme</label></td></tr>`;
+        return `<tr><td>${esc(Cars.label(i))}</td><td><input type="color" id="lc-t-${i}" value="${esc(c.text || '#ffffff')}" aria-label="${esc(Cars.label(i))} text colour"> <label><input type="checkbox" id="lc-tt-${i}" ${c.text ? '' : 'checked'}> Theme</label></td>
+        <td><input type="color" id="lc-b-${i}" value="${esc(c.bg || '#333333')}" aria-label="${esc(Cars.label(i))} background colour"> <label><input type="checkbox" id="lc-bt-${i}" ${c.bg ? '' : 'checked'}> Theme</label></td></tr>`;
       };
-      dlg.innerHTML = `<form id="lform"><h3>Lane colours</h3><p class="muted">Every widget of a lane uses these colours, unless the widget has its own.</p>
+      dlg.innerHTML = `<form id="lform"><h3>Car colours</h3><p class="muted">Every widget of a car uses these colours, unless the widget has its own.</p>
       <table class="fields"><tr><th></th><th>Text</th><th>Background</th></tr>${Array.from({ length: COLOUR_ROWS }, (_, i) => row(i)).join('')}</table>
       <div class="row"><button class="btn primary" type="submit">Apply</button><button class="btn" type="button" id="l-cancel">Cancel</button></div></form>`;
       $('l-cancel').onclick = () => dlg.close();
@@ -4198,7 +4198,7 @@ function renderEditor() {
         ? field(
             'Widget theme',
             `<select id="e-rowtheme"><option value="">The leaderboard's theme</option><option value="classic"${d.rowTheme === 'classic' ? ' selected' : ''}>Always Classic</option></select>`,
-            'In a themed layout (or a leaderboard with a theme of its own) every cell takes the theme, as the lane widgets do'
+            'In a themed layout (or a leaderboard with a theme of its own) every cell takes the theme, as the per-car widgets do'
           ) +
           field(
             'Preview in',
@@ -4233,7 +4233,7 @@ function renderEditor() {
         'The corners of every widget: 0 is square, 50 is fully round. Empty keeps the classic small corners. A widget can have its own setting.'
       ) +
       field(
-        'Lane colour style',
+        'Car colour style',
         `<select id="e-lanestyle">${Frame.LANE_STYLES.map(([key, label]) => `<option value="${key}"${key === Frame.layoutLaneStyle(d) ? ' selected' : ''}>${label}</option>`).join('')}</select>`
       );
   const toggle = (id: string, on: boolean, icon: string, label: string, title: string) =>
@@ -4256,7 +4256,7 @@ function renderEditor() {
       'Look',
       row
         ? `<button class="pb-tool" type="button" id="e-rowcolors">${pbIcon('paint')}<span>Colours</span></button>${toggle('e-header', S!.header, 'alignleft', 'Header row', 'A header row above the drivers')}`
-        : `${typeof WidgetSettings !== 'undefined' ? `<button class="pb-tool" type="button" id="e-appearance">${pbIcon('paint')}<span>Widget appearance</span></button>` : ''}<button class="pb-tool" type="button" id="e-background" aria-pressed="${Backdrop.has(d)}" title="A picture behind all the widgets, with blur and other filters">${pbIcon('square')}<span>Background</span></button><button class="pb-tool" type="button" id="e-lanecolors">${pbIcon('lines')}<span>Lane colours</span></button>`
+        : `${typeof WidgetSettings !== 'undefined' ? `<button class="pb-tool" type="button" id="e-appearance">${pbIcon('paint')}<span>Widget appearance</span></button>` : ''}<button class="pb-tool" type="button" id="e-background" aria-pressed="${Backdrop.has(d)}" title="A picture behind all the widgets, with blur and other filters">${pbIcon('square')}<span>Background</span></button><button class="pb-tool" type="button" id="e-lanecolors">${pbIcon('lines')}<span>Car colours</span></button>`
     ) +
     `<details class="pb-pop" id="e-pagesettings"${ed.pbOpen ? ' open' : ''}><summary class="pb-tool">${pbIcon('sliders')}<span>${row ? 'Row settings' : 'Page settings'}</span></summary><div class="pb-popbody"><span class="pb-eye">${row ? 'Row settings' : 'Page settings'}</span>${pageSettings}</div></details>`;
   view.innerHTML = `${pitBoard({

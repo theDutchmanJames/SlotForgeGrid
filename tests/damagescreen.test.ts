@@ -172,7 +172,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
     const box = E('adjpanel').innerHTML;
     say('while the race runs the folder is there with a button for every lane, the five pads in order, Undo and the layout buttons (the folder has the name, the panel needs no title)', E('fd-adjust').hidden === false && !box.includes('<strong>Adjust</strong>') && ['data-adj-lane="0"', 'data-adj-lane="1"'].every(x => box.includes(x))
       && ['points', 'damage', 'time', 'laps', 'champ'].map(g => box.indexOf(`data-pad="${g}"`)).every((x, i, a) => x > 0 && (i === 0 || x > a[i - 1])) && box.includes('data-adj-undo') && box.includes('data-adj-layout="v"') && box.includes('pad-h'));
-    say('...no lane is picked yet: it says so, every pad and Undo are switched off', E('radj-who').textContent.includes('Choose a lane') && A.pads.every(p => p.btns.every(b => b.disabled)) && A.undoB.disabled === true && E('radj-last').textContent === 'Nothing adjusted yet.');
+    say('...no lane is picked yet: it says so, every pad and Undo are switched off', E('radj-who').textContent.includes('Choose a car') && A.pads.every(p => p.btns.every(b => b.disabled)) && A.undoB.disabled === true && E('radj-last').textContent === 'Nothing adjusted yet.');
     say('...the pads of this race: penalty points, damage points, time and laps; no championship points (no heat race)', A.pads.map(p => p.hidden).join() === 'false,false,false,false,true');
     const nm = car(1).driverName;
     await A.clickA('[data-adj-lane]', { adjLane: '1' });

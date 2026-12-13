@@ -274,7 +274,7 @@ const BopLib = (function (root: typeof globalThis) {
       sec = (x: number) => (Math.round(x * 100) / 100).toFixed(2) + ' s';
     const info =
       cfg.mode === 'manual'
-        ? 'Manual: press Hinder or Help for a lane.'
+        ? 'Manual: press Hinder or Help for a car.'
         : (cfg.mode === 'auto' ? 'Automatic' : 'Suggest') +
           ': ' +
           (eng.bopActive

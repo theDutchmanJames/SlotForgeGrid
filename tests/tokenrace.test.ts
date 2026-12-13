@@ -781,7 +781,7 @@ const openRace = async (setup: object, track: unknown, r: unknown) => { setup = 
     await openRace(setupTok, store.tracks[1], rows(1, 2));
     const host = document.createElement('div'); await run<TokenLiveViewMount>('LiveView.mount')(host, {});
     const T = () => run<number>('live.engine().elapsed(performance.now())'), fresh = () => { cbs.dyn.forEach((f) => f(plain(sent.dyn))); };
-    say('the Live Race page has a Tokens tile, with its own picture', E('lv-body').innerHTML.includes('data-go="tokens"') && E('lv-body').innerHTML.includes('Add time to the lanes') && E('lv-body').innerHTML.includes(run('Icons.PATHS.tokens')));
+    say('the Live Race page has a Tokens tile, with its own picture', E('lv-body').innerHTML.includes('data-go="tokens"') && E('lv-body').innerHTML.includes('Add time to the cars') && E('lv-body').innerHTML.includes(run('Icons.PATHS.tokens')));
     run<(page: string) => void>('LiveView.go')('tokens'); await wait(50);
     const html = () => E('lv-tokens').innerHTML;
     say('the page lists the 4 lanes of the track, the time buttons of this session, and the drivers (and Guest) to choose from', (html().match(/<tr data-lane="/g) || []).length === 4 && html().includes('+5 min') && html().includes('+30 min') && !html().includes('+10 min') && !html().includes('+60 min') && html().includes('\u22121 min') && html().includes('\u221210 min') && ['Alex', 'Sam', 'Kim', 'Lee', 'Guest'].every(n => html().includes('>' + n + '<')) && html().includes('Pause all') && html().includes('End time now') && html().includes('Undo'));

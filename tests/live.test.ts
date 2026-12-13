@@ -1209,14 +1209,14 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     say('the Live Race pages open even when the race data cannot be fetched', !err && body().innerHTML.includes('lv-tiles')); api.liveGet = realGet;
   }
   { // the eight tiles draw the pictures of icons.js, the same ones the tabs use, at the size they always had
-    const ids = ['timing', 'board', 'results', 'driver', 'database', 'rules', 'director', 'tokens'];
+    const ids = ['timing', 'board', 'results', 'driver', 'database', 'rules', 'director']; // (SlotForge Grid: the Tokens tile only in a Time Token Session)
     await run<LiveTestFn>('LiveView.mount')(host, {}); const tiles = body().innerHTML;
     const badge = '<span class="lv-badge">Control</span>', control = (id: string) => id === 'director' || id === 'tokens';
     const hasTileIcon = (id: string) => id === 'results'
       ? tiles.includes('<button class="lv-tile" data-go="results"><svg class="trophy" viewBox="0 0 24 24" width="40" height="40"')
       : tiles.includes(`<button class="lv-tile${control(id) ? ' special' : ''}" data-go="${id}">${control(id) ? badge : ''}<svg class="lv-ico" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${run(`Icons.PATHS.${id}`)}</svg><strong>`);
-    say('the Live Race page has eight tiles, each with its own picture (40 pixels; the Results tile uses its gold trophy) in front of the title', (tiles.match(/<button class="lv-tile( special)?"/g) || []).length === 8 && ids.every(hasTileIcon));
-    say('the Race Director and Tokens tiles are the special ones: a Control badge and the class special, and no other tile has either', (tiles.match(/lv-tile special/g) || []).length === 2 && (tiles.match(/class="lv-badge"/g) || []).length === 2 && ['director', 'tokens'].every(id => tiles.includes(`<button class="lv-tile special" data-go="${id}">${badge}`)) && ['timing', 'board', 'driver', 'database', 'rules'].every(id => tiles.includes(`<button class="lv-tile" data-go="${id}">`)));
+    say('the Live Race page has seven tiles without a Time Token Session (no Tokens tile), each with its own picture (40 pixels; the Results tile uses its gold trophy) in front of the title', (tiles.match(/<button class="lv-tile( special)?"/g) || []).length === 7 && ids.every(hasTileIcon) && !tiles.includes('data-go="tokens"'));
+    say('the Race Director tile is the special one (Tokens too, in a Time Token Session): a Control badge and the class special, and no other tile has either', (tiles.match(/lv-tile special/g) || []).length === 1 && (tiles.match(/class="lv-badge"/g) || []).length === 1 && ['director'].every(id => tiles.includes(`<button class="lv-tile special" data-go="${id}">${badge}`)) && ['timing', 'board', 'driver', 'database', 'rules'].every(id => tiles.includes(`<button class="lv-tile" data-go="${id}">`)));
     { const css = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'styles.css'), 'utf8');
       say('...the style sheet tints the special tile and header with the theme accent (so it follows every theme), and draws the badge in the accent colours', /\.lv-tile\.special\{[^}]*border-left:4px solid var\(--accent\)[^}]*color-mix\(in srgb,var\(--accent\)/.test(css) && /\.lv-head\.special\{[^}]*border-left:4px solid var\(--accent\)[^}]*color-mix/.test(css) && /\.lv-badge\{[^}]*background:var\(--accent-fill,var\(--accent\)\);color:var\(--on-accent\)/.test(css)); }
     for (const id of ['director', 'tokens']) { run<LiveTestFn>('LiveView.go')(id); say(`...the ${id} page has a tinted header with the Control badge and a way back`, host.innerHTML.includes('class="lv-head special"') && host.innerHTML.includes(badge) && host.innerHTML.includes('id="lv-back"')); }
@@ -1326,7 +1326,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     const sentCar = (i: number) => run<LiveStateCar>(`__sent.dyn.cars[${i}]`);
     cbs.dyn.forEach((f) => f(plain(sent.dyn)));
     say('the Adjust folder has the normal colours of the theme, not the accent (plain)', page.includes('<details class="dbfolder dirfolder dir-plain" data-dirf="adjust"'));
-    say('no lane picked yet: the page says so, every pad is switched off, and Undo too', E('adj-who').textContent.includes('Choose a lane') && pads.every(p => p.btns.every(b => b.disabled)) && undoB.disabled === true && E('adj-last').textContent === 'Nothing adjusted yet.');
+    say('no car picked yet: the page says so, every pad is switched off, and Undo too', E('adj-who').textContent.includes('Choose a car') && pads.every(p => p.btns.every(b => b.disabled)) && undoB.disabled === true && E('adj-last').textContent === 'Nothing adjusted yet.');
     say('...the pads that this race can use are shown: penalty points (there is a penalty system), time and laps; no damage points (no damage system) and no championship points (this is no heat race)', pads.map(p => p.hidden).join() === 'false,true,false,false,true');
     const nm = eng().cars[1].driverName, c0 = cmds.length;
     clickA('[data-pad-do]', { padDo: 'time', v: '10', sign: '1' });

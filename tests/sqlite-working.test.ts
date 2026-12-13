@@ -173,7 +173,7 @@ test('Paddock correction and withdrawal match existing builder, preserving froze
   assert.throws(() => s.command({ ...correction, id: 'stale' }), /version conflict/);
   assert.throws(() => s.command({ ...correction, id: 'duration', expectedRevision: 2, edits: [{ lapId, flags: { time: 1 } }] }), /eligibility flags/);
   s.command({ id: 'withdraw', type: 'deleteSession', sessionId, expectedRevision: 2 });
-  PaddockRecords.withdraw(state, expected, 'Session deleted in Timing.');
+  PaddockRecords.withdraw(state, expected, 'Session deleted in Grid.');
   assert.deepEqual(s.get('@meta', 'paddock', true).value, state.paddock);
   assert.equal(state.paddock.withdrawals[0].payload.revision, 3);
 });

@@ -147,14 +147,14 @@ async function renderPitLane(box: HTMLElement, note = '') {
         : '<p class="pl-empty">No Dealership answered. Start Dealership hosting in Paddock, or type its address.</p>'
   }<div class="pl-row"><button type="button" class="btn sm ghost" data-pl="find">Look again</button><button type="button" class="btn sm ghost" data-pl="typeaddr">Type an address instead…</button></div><label class="pl-f" id="pl-addrbox"${plTyped !== null ? '' : ' hidden'}>Address and port<input id="pl-addr" placeholder="192.168.1.20:51234" value="${esc(plTyped || '')}" autocomplete="off"></label></div></div><div class="pl-side"><label class="pl-f">Dealership password<input id="pl-code" type="password" maxlength="128" autocomplete="off" spellcheck="false" placeholder="The password set in Paddock"></label><label class="pl-chk"><input type="checkbox" id="pl-remember"${(data.keep as { remembered?: boolean; canRemember?: boolean }).canRemember === false ? ' disabled' : ' checked'}> ${
     (data.keep as { remembered?: boolean; canRemember?: boolean }).canRemember === false
-      ? 'Windows cannot keep it encrypted here: it is kept until Timing closes'
+      ? 'Windows cannot keep it encrypted here: it is kept until Grid closes'
       : 'Remember it on this computer (kept encrypted by Windows)'
   }</label><button type="button" class="btn${K.dealer.on ? '' : ' primary'}" data-pl="connect"${plBusy ? ' disabled' : ''}>${K.dealer.on ? 'Connect again' : 'Connect'}${pick ? ' to ' + esc(pick.name) : ''}</button>${
     plSteps
       ? `<ul class="pl-steps">${plSteps.map(s => `<li class="${s.state}"><i>${s.state === 'ok' ? '✓' : s.state === 'bad' ? '!' : s.state === 'busy' ? '…' : '·'}</i>${esc(s.text)}</li>`).join('')}</ul>`
       : ''
   }<p class="pl-fine">Passwords are case-sensitive. ${(data.keep as { remembered?: boolean; canRemember?: boolean }).remembered ? 'A password is remembered on this computer. <button type="button" class="pl-link" data-pl="forgetpw">Forget it</button>' : ''}</p></div></div></div>`;
-  const older = `<details class="pl-older" id="paddock-older"><summary>Older connections and repair</summary><p>Linking Paddock cars to your own Timing cars, the local integration service of Paddock before 2.0, forgetting a host, and the delivery log.</p><div data-pl-older></div></details>`;
+  const older = `<details class="pl-older" id="paddock-older"><summary>Older connections and repair</summary><p>Linking Paddock cars to your own Grid cars, the local integration service of Paddock before 2.0, forgetting a host, and the delivery log.</p><div data-pl-older></div></details>`;
   box.innerHTML = `<div class="pl">${hero}${trio}${results}${connect}${older}</div>`;
   if (plHosts === null && !(c && data.status.connected)) plFind(box);
   box.querySelector('#paddock-older').ontoggle = (ev: SF.DomEventOn<HTMLDetailsElement>) => {
@@ -179,7 +179,7 @@ async function renderPitLane(box: HTMLElement, note = '') {
     }
     if (q.plOpen) return plOpenRace(q.plOpen);
     if (q.plLeave) {
-      if (!(await Dialog.confirm('Leave this race out of Paddock?\n\nIt stays in Timing; it is only not shared.', { ok: 'Leave it out' })))
+      if (!(await Dialog.confirm('Leave this race out of Paddock?\n\nIt stays in Grid; it is only not shared.', { ok: 'Leave it out' })))
         return;
       try {
         await api.libraryResultsRemove!(q.plLeave);

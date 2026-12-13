@@ -214,7 +214,7 @@ const TransferViews = (() => {
     const nav = document.createElement('div');
     nav.className = 'transfer-views';
     nav.setAttribute('role', 'group');
-    nav.setAttribute('aria-label', 'Import and Export workflow');
+    nav.setAttribute('aria-label', 'Backups and storage workflow');
     nav.innerHTML = `<button class="btn" data-transfer-view="items" aria-pressed="${mode === 'items'}"><strong>Items and database backups</strong><small>Share selected items, import copies or restore a backup</small></button><button class="btn" data-transfer-view="packs" aria-pressed="${mode === 'packs'}"><strong>Content Packs</strong><small>Share named collections with versions and a reusable library</small></button>`;
     nav.querySelectorAll('button').forEach(
       b =>

@@ -85,7 +85,7 @@ ok('...a heat race has no Total time, and Result and Final only when it has them
 
 // ---- the notes under a table ----
 ok('notes explain the lap figures and consistency, only when they are in the table', S.notes(['avg']).length === 1 && S.notes(['spread']).length === 2 && S.notes(['pos', 'driver']).length === 0);
-ok('...and the speeds', S.notes(['speed']).some((n: string) => n.includes('length of the lane')) && S.notes(['scalespeed']).some((n: string) => n.includes('full size')) && !S.notes(['speed']).some((n: string) => n.includes('full size')));
+ok('...and the speeds', S.notes(['speed']).some((n: string) => n.includes('the track length')) && S.notes(['scalespeed']).some((n: string) => n.includes('full size')) && !S.notes(['speed']).some((n: string) => n.includes('full size')));
 
 // ---- one lap (a record) ----
 const cars2 = [{ id: 'c1', scale: '1:24' }];

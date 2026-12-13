@@ -118,6 +118,8 @@ declare namespace SF {
     placeholder?: string;
     sort?: string;
     mode?: string;
+    /** (SlotForge Grid) every record of the kind when the list shows one page: the All chip counts them, the other chips say they count this page */
+    total?: number;
   }
   /** a line of a Garage menu (garage.ts menuHtml) */
   interface GarageMenuItem {

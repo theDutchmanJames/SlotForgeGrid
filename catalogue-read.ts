@@ -101,7 +101,8 @@ function jsonPage(db: Database, entity: string, value: unknown) {
   return {
     items,
     revision,
-    next: remaining.length > o.limit ? { entity, query: o.query, revision, key: last.key, id: last.row.id } : null
+    next: remaining.length > o.limit ? { entity, query: o.query, revision, key: last.key, id: last.row.id } : null,
+    total: selected.length // (SlotForge Grid: every match of the search, on all pages, for "48 of 64 cars shown")
   };
 }
 function jsonPicture(db: Database, entity: string, id: string, revision: string) {

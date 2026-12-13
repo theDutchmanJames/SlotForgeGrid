@@ -67,7 +67,7 @@ const RaceCheckLib = (function (root: any) {
               : o.kind === 'teams'
                 ? `${plural(o.entries, 'team', 'teams')} with a car`
                 : o.kind === 'seats'
-                  ? `${plural(o.entries, 'participant', 'participants')}, a car on every lane`
+                  ? `${plural(o.entries, 'participant', 'participants')}, a car in every car slot`
                   : o.kind === 'heats'
                     ? `${plural(o.entries, 'participant', 'participants')} with a car`
                     : `Drivers and cars on ${o.entries === o.lanes ? 'all ' : ''}${plural(o.entries, 'lane', 'lanes')}`,

@@ -82,11 +82,11 @@ const LayoutCheckLib = (function (root: any) {
   }
   // one line of advice for a word
   function advice(x: SF.LayoutWord, type: string) {
-    const where = type === 'textlane' ? 'a lane' : 'the whole race';
+    const where = type === 'textlane' ? 'a car' : 'the whole race';
     if (x.other === 'race')
-      return `{${x.word}} is a word of the whole race, not of a lane. ${x.suggest ? `On a lane use {${x.suggest}}, or put it in a race text widget.` : 'Put it in a race text widget.'}`;
+      return `{${x.word}} is a word of the whole race, not of a car. ${x.suggest ? `On a car use {${x.suggest}}, or put it in a race text widget.` : 'Put it in a race text widget.'}`;
     if (x.other === 'lane')
-      return `{${x.word}} is a word of a lane, not of the whole race. ${x.suggest ? `Use {${x.suggest}}, or put it in a lane text widget.` : 'Put it in a lane text widget.'}`;
+      return `{${x.word}} is a word of a car, not of the whole race. ${x.suggest ? `Use {${x.suggest}}, or put it in a per-car text widget.` : 'Put it in a per-car text widget.'}`;
     return `{${x.word}} is not a word of ${where}.${x.suggest ? ` Did you mean {${x.suggest}}?` : ''} It shows as typed.`;
   }
   // the race setups that use a layout: [{ id, name, screen: 'main' | 'second' }]

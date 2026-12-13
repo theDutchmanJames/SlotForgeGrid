@@ -17,7 +17,7 @@ const PictureLib = (function (root: any) {
   const DEFAULT_LEVEL = 'original';
   const CAPS = { original: 4000, high: 2000 };
   const MAX_KEEP = 12 * 1024 * 1024; // a file bigger than this is always re-saved smaller
-  const NOTE = ' How sharp uploaded pictures stay is set in App Settings > General > Pictures.';
+  const NOTE = ' How sharp uploaded pictures stay is set in App Settings > Display and units > Pictures.';
   const levelOf = (v: string | undefined) => (LEVELS.some(l => l[0] === v) ? v : DEFAULT_LEVEL);
   // file: { type, size }; dim: { width, height }; max: the size this place was made for (used by "standard")
   // Gives { keep: true } (save the file as it is) or { keep: false, width, height, mime, quality } (draw it at that size and save it again).

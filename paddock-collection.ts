@@ -71,12 +71,12 @@ module.exports = {
         }
         if (row.state === 'linked') await update(i, { state: 'linked', ref: row.id, carId: row.targetId, error: '' });
         else if (['rejected', 'cancelled'].includes(row.state))
-          await update(i, { state: 'excluded', ref: row.id, error: 'Paddock review ' + row.state + '. Original Timing car stays local.' });
+          await update(i, { state: 'excluded', ref: row.id, error: 'Paddock review ' + row.state + '. Original Grid car stays local.' });
         else if (['attention', 'conflict', 'unavailable'].includes(row.state))
           await update(i, {
             state: 'attention',
             ref: row.id,
-            error: row.error || 'Resolve this car in Share Timing cars, then resume the collection.'
+            error: row.error || 'Resolve this car in Share Grid cars, then resume the collection.'
           });
         else await update(i, { state: 'queued', ref: row.id, error: row.error || '' });
       } catch (e: unknown) {
