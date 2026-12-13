@@ -52,7 +52,9 @@ class DisplayHost {
   }
   async render(snapshot: unknown, requests: unknown) {
     if (this.busy || Date.now() - this.last < 200) throw Error('Display refresh is already in progress.');
-    if (!Array.isArray(requests) || requests.length > 32) throw Error('Display request limit is 32.');
+    const limit = D.maxRequests(),
+      bytes = D.maxBytes();
+    if (!Array.isArray(requests) || requests.length > limit) throw Error(`Display request limit is ${limit}.`);
     const clean = D.cleanSnapshot(snapshot);
     this.busy = true;
     this.last = Date.now();
@@ -92,9 +94,12 @@ class DisplayHost {
           }
         })
       );
-      if (JSON.stringify(result).length > 128000)
+      if (JSON.stringify(result).length > bytes)
         return Object.fromEntries(
-          requests.map(r => [r.key, { error: 'Combined plugin displays exceed 128 KB. Use fewer or simpler widgets.' }])
+          requests.map(r => [
+            r.key,
+            { error: `Combined plugin displays exceed ${Math.round(bytes / 1000)} KB. Use fewer or simpler widgets.` }
+          ])
         );
       return result;
     } finally {

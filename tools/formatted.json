@@ -152,6 +152,7 @@
     "tests/qualgrid.test.ts",
     "tests/ghost.test.ts",
     "tests/carslots.test.ts",
+    "tests/logicfindings.test.ts",
     "bluetooth-pick.ts",
     "tests/bluetoothpick.test.ts",
     "tests/backupformats.test.ts",

@@ -82,6 +82,10 @@ const PluginDisplayLib = (function (root: any) {
   const maxCars = (): number => (root.Cars || (node ? require!('./cars') : null))?.MAX_CARS || 39;
   /** the highest slot a car widget of a plugin of this display API may name */
   const lastSlot = (displayApi: unknown) => (displayApi === 2 ? maxCars() - 1 : LANES - 1);
+  /** the most distinct plugin displays one race (or preview) asks for at once: three widgets for every car (117 for 39 cars) */
+  const maxRequests = () => maxCars() * 3;
+  /** the most bytes all those views together may take: 4 KB a view, as the 128 KB of 32 views were */
+  const maxBytes = () => maxRequests() * 4000;
   function descriptor(raw: any) {
     // any: a plugin's descriptor (untrusted), checked key by key
     keys(raw, ['api', 'widgets', 'pages', 'tools']);
@@ -399,6 +403,8 @@ const PluginDisplayLib = (function (root: any) {
     SNAPSHOT_V2_MAX,
     maxCars,
     lastSlot,
+    maxRequests,
+    maxBytes,
     descriptor,
     fields,
     inputs,
