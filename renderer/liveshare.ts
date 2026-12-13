@@ -71,9 +71,8 @@ const LiveShare = (() => {
     'splits', // (SlotForge Grid, phase 7: the sector times from the Check Lanes, sectortimes.ts)
     'dev', // (SlotForge Grid: what the timing device reports about the car: the oXigen link and battery, the Carrera fuel; devicefields.ts)
     'ruleSlow', // (SlotForge Grid, oXigen race rules: a slow-down penalty or the push-to-pass cap, carcontrol.ts and the Info column)
-    'oxShort', // (O17, R11: the short-lap and controller-reset marks of the lap list, review.ts)
+    'oxShort', // (O17, R11: the short-lap and controller-reset marks of the lap list, review.ts; they grow with the race: sent as LISTS)
     'oxReset',
-    'laneChanges', // (O15: the lane-change presses, for the statistics)
     'ghostBeat' // (SlotForge Grid, phase 7: the laps the car beat the ghost on, virtualrival.ts; the ghost widgets, ghostview.ts)
   ];
   const ENG = [
@@ -253,7 +252,12 @@ const LiveShare = (() => {
     { key: 'resumedLaps', of: field('resumedLaps') },
     { key: 'swapLaps', of: (car: SF.Car) => (car.en ? car.swapLaps : undefined) }, // (only a car that swaps)
     { key: 'fuelSamples', of: field('fuelSamples'), window: true },
-    { key: 'enStints', of: (car: SF.Car) => car.en?.stints, text: true, all: true }
+    { key: 'enStints', of: (car: SF.Car) => car.en?.stints, text: true, all: true },
+    // (SlotForge Grid, oXigen race rules) the short-lap and controller-reset marks (O17, R11: a lap number each) and the lane-change presses of
+    // each lap (O15: car.laneChanges.perLap, put back by the receiver; the entry of the lap being driven still counts up: compared as text)
+    { key: 'oxShort', of: field('oxShort') },
+    { key: 'oxReset', of: field('oxReset') },
+    { key: 'lanePerLap', of: (car: SF.Car) => car.laneChanges?.perLap, text: true }
   ];
   const LIST_KEYS = new Set(LISTS.map(s => s.key));
   const isGrowing = (k: string) => LIST_KEYS.has(k);
@@ -363,6 +367,8 @@ const LiveShare = (() => {
     ].forEach(k => {
       if (k in car) o[k] = number((car as unknown as Record<string, unknown>)[k]);
     });
+    // (O15) the lane-change totals; their list per lap goes as lanePerLap (LISTS)
+    if (car.laneChanges) o.laneChanges = { up: car.laneChanges.up, down: car.laneChanges.down, perLap: null };
     if (car.en)
       SWAP_KEYS.forEach(k => {
         if (k === 'en') {
@@ -544,6 +550,7 @@ const LiveShare = (() => {
         x = { ...c };
       for (const k of LIST_KEYS) if (c[k] !== undefined) x[k] = join(b && b[k], c[k]); // (an older sender without ps or invalid: left as it is)
       if (x.en && Array.isArray(x.enStints)) x.en = { ...x.en, stints: x.enStints }; // (the stints of an Endurance Race came as a list of their own)
+      if (x.laneChanges && Array.isArray(x.lanePerLap)) x.laneChanges = { ...x.laneChanges, perLap: x.lanePerLap }; // (O15: the same for the lane changes per lap)
       return x;
     });
     return { ok: true, state: { ...d, events, cars, after } };

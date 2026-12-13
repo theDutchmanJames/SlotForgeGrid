@@ -273,3 +273,33 @@ test('a stint closed in place, or a stop filled in after it was sent, reaches th
   assert.ok(a.ok);
   assert.equal(a.state.cars[0].en.stints[1].ms1, 400000);
 });
+
+test('the oXigen race rules: the short-lap and reset marks and the lane changes per lap go as additions, and the receiver puts them back', () => {
+  const r = pushSaveRace(2, 300),
+    S = LS.sender();
+  const c = r.cars[0] as SF.Car & { oxShort?: number[]; oxReset?: number[] };
+  c.oxShort = Array.from({ length: 150 }, (_, k) => k * 2);
+  c.oxReset = [3, 40];
+  c.laneChanges = { up: 300, down: 300, perLap: Array.from({ length: 300 }, () => 2) };
+  let st = LS.applyDynamic(null, wire(S.pack(cx(r, 4e6), 4e6))).state;
+  assert.deepEqual(st.cars[0].oxShort, c.oxShort);
+  assert.deepEqual(st.cars[0].laneChanges, wire(c.laneChanges));
+  // the lap being driven counts one more press, then a new lap with a short-lap mark: only that goes
+  c.laneChanges.up++;
+  c.laneChanges.perLap[299]++;
+  r.cross(0, 4e6);
+  c.oxShort.push(300);
+  c.laneChanges.perLap[300] = 1;
+  const m = wire(S.pack(cx(r, 4e6 + 100), 4e6 + 100));
+  const car = m.cars[0];
+  assert.deepEqual(car.oxShort, { from: 150, tail: [300] });
+  assert.ok(car.lanePerLap.from >= 296 && car.lanePerLap.tail.length <= 5, JSON.stringify(car.lanePerLap));
+  assert.equal(car.laneChanges.perLap, null, 'the totals go without the list');
+  assert.ok(JSON.stringify(m).length < 3000, JSON.stringify(m).length + ' bytes');
+  const a = LS.applyDynamic(st, m);
+  assert.ok(a.ok);
+  st = a.state;
+  assert.deepEqual(st.cars[0].oxShort, c.oxShort);
+  assert.deepEqual(st.cars[0].oxReset, [3, 40]);
+  assert.deepEqual(st.cars[0].laneChanges, wire(c.laneChanges));
+});
