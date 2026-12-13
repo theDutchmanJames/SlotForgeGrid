@@ -184,6 +184,7 @@ const RaceEngineLib = (function (root: any) {
     const PH = Ph && cfg.pitControl && Ph.clean(cfg.pitControl),
       heldPits = PH && PH.mode !== 'follow';
     const skipFirst = !!cfg.skipFirst,
+      partialFirst = !skipFirst && !!cfg.firstLapPartial, // (race.ts: the cars start behind the line, so a first lap timed from the start is a part of a lap)
       type = cfg.type,
       minLap = cfg.minLap ?? MIN_LAP,
       maxLap = Number(cfg.maxLap) > 0 ? Number(cfg.maxLap) : 0;
@@ -984,8 +985,11 @@ const RaceEngineLib = (function (root: any) {
       fuelNotice(i, t);
       const pitLap = c.outlap;
       c.outlap = false; // (the lap in which the car stood in the pits)
+      // (performance review) "the first crossing counts as a lap": the first lap is timed from the start, a part of a lap from a standing start.
+      // It counts as a lap, but is left out of best laps and records as a slow lap is
+      const fromStart = partialFirst && c.laps.length === 0 && lapStart === R.t0 && !Number.isFinite(measured);
       const wasResumed = !!c.resumed,
-        slow = (maxLap > 0 && dt > maxLap) || wasResumed;
+        slow = (maxLap > 0 && dt > maxLap) || wasResumed || fromStart;
       c.resumed = false; // too slow to be a real lap time: it counts as a lap, but is left out of best laps and averages
       if (fuelShort && F.empty === 'warn' && P.fuelPoints > 0) R.addPoints(R.cars.indexOf(c), P.fuelPoints, t); // a car that carries on with an empty tank gets the points of the penalty system for every such lap
       if (pitLap) c.pitLaps.push(c.laps.length);
@@ -3211,7 +3215,10 @@ const RaceEngineLib = (function (root: any) {
     return R;
   }
 
-  const api = { ...Basics, ...Heats, createRace };
+  // (performance review) a lap time as it is saved to the library: rounded to the microsecond, so a lap of the host clock (performance.now)
+  // has no float noise such as 1785.4000000059605
+  const lapRowMs = (ms: number) => Math.round(ms * 1000) / 1000;
+  const api = { ...Basics, ...Heats, createRace, lapRowMs };
   delete api.num; // (internal)
   root.RaceEngine = api;
   if (typeof module !== 'undefined') module.exports = api;

@@ -234,7 +234,7 @@ function raceSavedRows({ drivers, enduCfg, nameOf, r }: any) {
         ...extra,
         lane: c.lane + 1,
         lapNumber: x.n + 1,
-        time: x.time,
+        time: RaceEngine.lapRowMs(x.time),
         date,
         ...((c.pitLaps || []).includes(x.n) ? { pit: true } : {}),
         ...((c.redLaps || []).includes(x.n)
@@ -910,6 +910,7 @@ async function renderRace() {
       safetycar: scCfg,
       pushsave: psCfg,
       skipFirst: tokenSession || setup.firstLap === 'skip',
+      firstLapPartial: true, // (the first lap of "the first crossing counts as a lap" is no best lap or record)
       endurance: enduCfg,
       laneLengths: setup.endurance && setup.endurance.unit === 'distance' ? laneLens : null,
       rnd: state.rand || Math.random,
@@ -5221,7 +5222,7 @@ Undo puts it back while the race runs.`,
             stint: st.id,
             lane: st.lane + 1,
             lapNumber: n + 1,
-            time: l.t,
+            time: RaceEngine.lapRowMs(l.t),
             date, // (a lap taken out in the review is not saved)
             ...(l.bad ? { noTrackRecord: true, noPersonalBest: true, tooSlow: true } : {}),
             ...(l.late || l.invalid ? { noTrackRecord: true, noPersonalBest: true, invalid: true } : {}),
