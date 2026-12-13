@@ -897,7 +897,8 @@ async function renderRace() {
       device: raceDevice, // (SlotForge Grid: the Race Director page says what the flags do on this device; the engine does not read it)
       // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
       speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
-      fuelThrottle: raceDevice === 'oxigen' && setup.fuelThrottle === 'on',
+      fuelThrottle: raceDevice === 'oxigen' && setup.fuelThrottle !== 'off', // (race systems rework FF1: on by default)
+      grip: typeof FuelDrive !== 'undefined' ? FuelDrive.raceConfig(setup, raceDevice) : null, // (FF1 fuel as the car drives, FF3 the held refuelling)
       penalty: penCfg,
       damage: damCfg,
       type: engineType,
@@ -3435,7 +3436,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       sim: !!(ui('sim') && ui('sim').checked),
       fix: null,
       cp: cpPill(),
-      device: devicePills(cuStart)
+      device: [...(devicePills(cuStart) || []), ...(typeof WeatherGrip !== 'undefined' ? WeatherGrip.pills(eng) : [])] // (race systems rework: the grip, the wet tolerance, the cars on slicks)
     });
     const gp = rcGhostPill();
     if (gp) P.pills = gp + P.pills; // (ghost speed level: the ghost car 7, its level and the level to program)
@@ -3465,6 +3466,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           });
         if (c.dev && Number(c.dev.push) > 0) chips.push({ text: `Push ${c.dev.push} s`, kind: 'call' });
         if (c.dev && c.dev.send) chips.push({ text: 'To the pit lane', kind: 'pit' });
+        if (typeof WeatherGrip !== 'undefined') chips.push(...WeatherGrip.chips(eng, i, t)); // (race systems rework: refuelling, failures, grip)
         if (c.dq) chips.push({ text: 'DQ', kind: 'dq' });
         else if (c.retired) chips.push({ text: c.retiredBy === 'director' ? 'DNF' : 'Out', kind: 'out' });
         return {
@@ -3480,6 +3482,16 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           chips
         };
       });
+      if (!tw.dataset.rcChips) {
+        // (race systems rework FF3) Release on a car held for its refuelling: the refuelling ends now
+        tw.dataset.rcChips = '1';
+        tw.addEventListener('click', (ev: Event) => {
+          const b = (ev.target as HTMLElement).closest && ((ev.target as HTMLElement).closest('[data-rc-chip]') as HTMLElement | null);
+          if (!b || b.dataset.rcChip !== 'refuelend') return;
+          const k = eng.cars.findIndex((x: SF.Car) => x.lane === Number(b.dataset.rcLane));
+          if (k >= 0 && eng.refuelEnd && eng.refuelEnd(k, now(), 'director')) update();
+        });
+      }
       const html = RaceControl.towerHtml(rows, { fastest: Number.isFinite(fastest) ? fastest : null });
       if (live.rc.tower !== html) {
         live.rc.tower = html;
@@ -5140,6 +5152,12 @@ Undo puts it back while the race runs.`,
         pitStand: (i: number, on: boolean, at: number) => {
           if (i < 0 || tokens) return;
           eng.ledgerStand(i, on, Math.min(at, now()));
+        },
+        // (race systems rework FF3) the round button of a car held for its refuelling ends the refuelling
+        refuelEnd: (i: number) => {
+          const ok = i >= 0 && !!eng.refuelEnd && eng.refuelEnd(i, now(), 'button');
+          if (ok) update();
+          return ok;
         },
         crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result

@@ -26,8 +26,12 @@ const ALWAYS = [
   'devicewords.js',
   'qualgrid.js',
   'carcontrol.js',
-  'carcontrolui.js'
-]; // (incidents.js: race.ts saves what the device saw with every result; incidentledger.js: the incident ledger every race system reads; devicestats.js: the trigger and the lane changes, saved too; sectortimes.js: the sector times; ghostlevel.js, ghostview.js, oxigenrules.js (the oXigen race rules), devicefields.js: the device columns of the leaderboard, widgets.js reads them; carfilter.js: the Filter Strip of the car table; devicewords.js: the flag words per device; qualgrid.js: the starting grid; carcontrol.js, carcontrolui.js: car control on oXigen, its widgets and the Race Control folder)
+  'carcontrolui.js',
+  'tyredrive.js',
+  'failureacts.js',
+  'weathergrip.js',
+  'fueldrive.js'
+]; // (incidents.js: race.ts saves what the device saw with every result; incidentledger.js: the incident ledger every race system reads; devicestats.js: the trigger and the lane changes, saved too; sectortimes.js: the sector times; ghostlevel.js, ghostview.js, oxigenrules.js (the oXigen race rules), devicefields.js: the device columns of the leaderboard, widgets.js reads them; carfilter.js: the Filter Strip of the car table; devicewords.js: the flag words per device; qualgrid.js: the starting grid; carcontrol.js, carcontrolui.js: car control on oXigen, its widgets and the Race Control folder; tyredrive.js, failureacts.js, weathergrip.js, fueldrive.js: the race systems rework of the tyres, the failures, the weather and the fuel, which car control and the engine read)
 const expand = (list: string[]) => [
   ...ALWAYS.filter(f => order.includes(f) && !list.includes(f)),
   ...list.flatMap((f: string) => {

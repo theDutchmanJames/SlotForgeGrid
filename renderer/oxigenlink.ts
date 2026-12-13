@@ -1484,6 +1484,11 @@ const OxigenLinkLib = (function (root: any) {
       if (i < 0 || !RACING.includes(ctx.phase())) return;
       const c = carOf(i);
       if (e.type === 'round') {
+        // (race systems rework FF3) a car held for its refuelling: the round button ends the refuelling, the car leaves with what is in
+        if (c && c.refuelHold && ctx.refuelEnd) {
+          if (ctx.refuelEnd(i)) ctx.log('oxigen-refuelend', i, { id: e.id });
+          return;
+        }
         const r = rules();
         if (r.push === 'button' && ctx.phase() === 'running' && !ctx.flag() && (pushesLeft.get(c ? c.lane : i) ?? r.pushCount) > 0)
           pushWait.set(i, tnow());

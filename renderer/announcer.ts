@@ -343,6 +343,14 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       vars: ['driver', 'failure', 'when'],
       lines: ['{driver}, {failure}! Come into the pits, your car is finished', '{driver}, {failure}, box box']
     },
+    // (race systems rework FF7) one lap before a failure strikes: the warning
+    {
+      id: 'failurewarn',
+      group: 'Car Failures',
+      label: 'A car will have a failure next lap: the warning (it loses a little speed now)',
+      vars: ['driver', 'failure'],
+      lines: ['{driver} sounds rough', 'Something is not right with the car of {driver}']
+    },
     {
       id: 'failurelate',
       group: 'Car Failures',
@@ -1412,7 +1420,8 @@ const AnnouncerLib = (function (root: typeof globalThis) {
             when: e.urgent ? 'as fast as you can' : 'whenever you can'
           };
           ev(e.action === 'repair' ? 'failure' : 'failurecritical', v);
-        } else if (e.type === 'failurelate') ev('failurelate', { ...who(c), failure: e.name || '', points: e.points });
+        } else if (e.type === 'failurewarn') ev('failurewarn', { ...who(c), failure: e.name || '' });
+        else if (e.type === 'failurelate') ev('failurelate', { ...who(c), failure: e.name || '', points: e.points });
         else if (e.type === 'failureearly') ev('failureearly', { ...who(c), failure: e.name || '', points: e.extra });
         else if (e.type === 'failurerepaired') ev('failurerepaired', { ...who(c), failure: e.name || '', repair: speakGap(e.ms) });
         else if (e.type === 'failureout') ev(e.how === 'dq' ? 'failuredq' : 'failureout', { ...who(c), failure: e.name || '' });

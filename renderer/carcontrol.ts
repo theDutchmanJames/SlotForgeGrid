@@ -25,7 +25,7 @@ const CarControlLib = (function (root: any) {
       empty: 30,
       damage: 15,
       failure: 60,
-      fuelWeight: 0,
+      fuelWeight: 4, // (race systems rework FF4: fuel weight on by default)
       brakeFail: 50,
       brakeWet: 80,
       brakeAll: 100,
@@ -33,6 +33,23 @@ const CarControlLib = (function (root: any) {
       maxHinder: 15
     },
     FLOOR = 20; // (the lowest a damaged car goes: it can still limp to the pits)
+  /** (race systems rework WT6) a cold out-lap brakes this much lower (%) */
+  const TYRE_COLD = 10;
+  // (race systems rework FF5, FF7) what a car's failure does to it now (failureacts.ts), with the setup's numbers for a failure that does not say
+  const FAL = (): typeof FailureActsLib | null => root.FailureActs || (typeof module !== 'undefined' ? require!('./failureacts.js') : null);
+  function failAct(car: Partial<SF.Car>, o: { failure: number; brakeFail: number; pitSide: string }) {
+    const fa = FAL();
+    if (fa) return fa.act(car, { flat: o.failure, brakeFlat: o.brakeFail, pitSide: o.pitSide });
+    if (!car.fail) return null;
+    return {
+      pct: o.failure,
+      brake: /brake/i.test(String(car.fail.name || '')) ? o.brakeFail : 100,
+      min: 0,
+      lane: '' as const,
+      phase: 'flat',
+      does: 'flat'
+    };
+  }
   /** (O8) the driver levels: top speed and minimum speed (%); App Settings › Timing Hardware › oXigen can change them (settings.ccLevelTable) */
   const LEVELS: [string, string, number, number][] = [
     ['kid', 'Kid', 50, 8],
@@ -76,6 +93,8 @@ const CarControlLib = (function (root: any) {
       brakeFail: n(s.ccBrakeFail, DEFAULTS.brakeFail, 100),
       brakeWet: n(s.ccBrakeWet, DEFAULTS.brakeWet, 100),
       brakeAll: n(s.ccBrakeAll, DEFAULTS.brakeAll, 100),
+      /** (race systems rework FF5) the lane that leads to the pit lane (oXigen race rules: oxPitSide), for a failure that limps in */
+      pitSide: s.oxPitSide === 'up' ? 'up' : 'down',
       /** '' (no Balance of Power settings given: a hindered car is capped, as before), 'fuel', 'speed' or 'both' */
       via,
       speedBop,
@@ -122,6 +141,8 @@ const CarControlLib = (function (root: any) {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
     if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
+    // (race systems rework FF3) held for the refuelling until the tank is full (or the round button), also with car control off
+    if (car && car.refuelHold && !car.done) why.push({ src: 'refuel', pct: 0 });
     const man = manualOf(car);
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
     // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
@@ -136,7 +157,9 @@ const CarControlLib = (function (root: any) {
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
     if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
       why.push({ src: 'damage', pct: Math.max(FLOOR, pctOf(100 - o.damage * ((car.dmgLvl as number) + 1))) });
-    if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
+    // (race systems rework FF5, FF7) a failure acts in its own way (failureacts.ts): a cap, a fade, a limp; the warning lap costs 3 %
+    const fa = failAct(car, o);
+    if (fa && fa.pct < 100) why.push({ src: 'failure', pct: fa.pct, ...(fa.phase === 'warn' ? { name: 'warning' } : {}) });
     const rule = ruleCap(car);
     if (rule !== null && rule < 100) why.push({ src: 'rule', pct: pctOf(rule) });
     const lv = car.ccLevel as SF.CarLevel | null | undefined;
@@ -152,7 +175,7 @@ const CarControlLib = (function (root: any) {
       const base = 100 - (more.pushing ? 0 : o.room),
         comps: [string, number][] = [
           ['bop', o.via === 'fuel' ? 0 : Number(car.bop) || 0],
-          ['weather', Number(car.wx) || 0],
+          ['weather', Number(car.wxs ?? car.wx) || 0], // (race systems rework WT1: the weather's share of the speed; an older car: its handicap)
           ['tyres', Number(car.tw) || 0]
         ].filter(([, v]) => v !== 0) as [string, number][],
         sum = comps.reduce((a, [, v]) => a + v, 0);
@@ -177,9 +200,15 @@ const CarControlLib = (function (root: any) {
       man = manualOf(car);
     if (man.brake !== null && man.brake < 100) why.push({ src: 'manual', pct: man.brake });
     if (car && o.on) {
-      const f = car.fail as { name?: string } | null | undefined;
-      if (f && /brake/i.test(String(f.name || '')) && o.brakeFail < 100) why.push({ src: 'failure', pct: pctOf(o.brakeFail) });
-      if (more.wet && o.brakeWet < 100) why.push({ src: 'weather', pct: pctOf(o.brakeWet) });
+      // (race systems rework FF5) a brake failure drops the brake to its own number (an older one: the setup's)
+      const fa = failAct(car, o);
+      if (fa && fa.brake < 100) why.push({ src: 'failure', pct: fa.brake });
+      // (WT1) the brake of the car's tyre in this weather (the grip table); without one, the setup's wet brake while it is wet
+      const wb = Number.isFinite(Number(car.wxBrake)) ? pctOf(Number(car.wxBrake)) : more.wet ? pctOf(o.brakeWet) : 100;
+      if (wb < 100) why.push({ src: 'weather', pct: wb });
+      // (WT5, WT6) a worn set loses the brake with its grip, a cold out-lap brakes 10 lower
+      const tb = Math.min(Number.isFinite(Number(car.twBrake)) ? pctOf(Number(car.twBrake)) : 100, car.twOut ? 100 - TYRE_COLD : 100);
+      if (tb < 100) why.push({ src: 'tyres', pct: tb });
     }
     why.sort((a, b) => a.pct - b.pct);
     return { pct: why.length ? why[0].pct : 100, why };
@@ -188,6 +217,9 @@ const CarControlLib = (function (root: any) {
   function minOf(car: Partial<SF.Car> | null | undefined, o: Opts): { pct: number; src: string; lane: '' | 'up' | 'down' } {
     const man = manualOf(car);
     if (man.min !== null) return { pct: man.min, src: 'manual', lane: man.lane };
+    // (race systems rework FF5) a failure that limps in: it drives itself into the pit lane, the pit-side lane forced
+    const fa = car && o.on ? failAct(car, o) : null;
+    if (fa && fa.min > 0) return { pct: Math.min(50, fa.min), src: 'failure', lane: fa.lane };
     const lv = car && (car.ccLevel as SF.CarLevel | null | undefined);
     if (car && o.on && o.levels && lv && lv.min > 0) return { pct: Math.min(50, pctOf(lv.min)), src: 'driver', lane: '' };
     return { pct: 0, src: '', lane: '' };
@@ -268,6 +300,7 @@ const CarControlLib = (function (root: any) {
     token: 'time is up',
     manual: 'set by the Race Director',
     driver: 'driver level',
+    refuel: 'refuelling',
     fuelweight: 'fuel weight',
     penalty: 'slow-down penalty',
     push: 'push-to-pass'
@@ -297,7 +330,7 @@ const CarControlLib = (function (root: any) {
       case 'damage':
         return `Damage ${w.pct} %`;
       case 'failure':
-        return `Failure ${w.pct} %`;
+        return w.name === 'warning' ? `Sounds rough ${w.pct} %` : `Failure ${w.pct} %`;
       case 'fuel':
         return `Empty tank ${w.pct} %`;
       case 'rule':
@@ -306,6 +339,8 @@ const CarControlLib = (function (root: any) {
         return 'Retired';
       case 'pithold':
         return 'Service Stop';
+      case 'refuel':
+        return 'Refuelling';
       case 'token':
         return 'Time is up';
       default:

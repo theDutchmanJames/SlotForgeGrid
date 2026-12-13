@@ -61,7 +61,10 @@ const DamageLib = (function (root: any) {
     const incidents = (Array.isArray(s.incidents) ? s.incidents : [])
       .filter((x: { name?: unknown; points?: unknown }) => x && String(x.name || '').trim() && Math.floor(num(x.points, 0)) >= 1)
       .map((x: { name?: unknown; points?: unknown }) => ({ name: String(x.name).trim(), points: Math.floor(num(x.points, 0)) }));
-    const failures = Fl.clean({ on: s.failuresOn, list: s.failures, from: s.failFrom, to: s.failTo, max: s.failMax }, levels); // (1.43.0: Car Failures; null when they are off)
+    const failures = Fl.clean(
+      { on: s.failuresOn, list: s.failures, from: s.failFrom, to: s.failTo, max: s.failMax, ...Fl.actsOf(s) },
+      levels
+    ); // (1.43.0: Car Failures; null when they are off)
     return {
       on: true,
       stop: s.stop === 'add' ? 'add' : 'overlap',

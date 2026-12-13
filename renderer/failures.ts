@@ -21,6 +21,10 @@ type FailRule = {
   within?: number;
   action?: string;
   rules?: unknown;
+  /** (race systems rework FF5) what the car does: 'cap', 'fade', 'brake', 'limp' or 'flat' (the setup's one top speed for every failure) */
+  does?: string;
+  /** its number: the top speed of a cap, the start of a fade, the brake of a brake failure, the first top speed of a limp (%) */
+  pct?: number;
 };
 const FailuresLib = (function (root: any) {
   // any: the page's window or Node's globalThis: the module is set on it by name
@@ -29,19 +33,68 @@ const FailuresLib = (function (root: any) {
   const round2 = (x: number): number => Math.round(x * 100) / 100;
 
   // what a new Damage System starts with (they borrow the rules of the default levels of damage.js: Light, Heavy and Critical damage)
+  // (race systems rework FF5, docs/previews/race-systems-fuel-failures.html) each failure acts in its own way (does, with its number pct):
+  // Lift and Coast caps the car at 85 %, a puncture fades from 95 % by 5 % a lap to 80 %, the brakes drop to 40 %, an engine failure gives 70 %
+  // and then the car limps to the pit lane at 15 % (or stops where it is: the system's choice)
   const DEFAULT_FAILURES = [
-    { name: 'Lift and Coast', level: 'Light damage', chance: 10, seconds: 5 },
-    { name: 'Slow Puncture', level: 'Heavy damage', chance: 5, seconds: 10 },
-    { name: 'Brakes not working', level: 'Heavy damage', chance: 4, seconds: 15 },
-    { name: 'Engine Failure, Box to Retire', level: 'Critical damage', chance: 2, seconds: 0 }
+    { name: 'Lift and Coast', level: 'Light damage', chance: 10, seconds: 5, does: 'cap', pct: 85 },
+    { name: 'Slow Puncture', level: 'Heavy damage', chance: 5, seconds: 10, does: 'fade', pct: 95 },
+    { name: 'Brakes not working', level: 'Heavy damage', chance: 4, seconds: 15, does: 'brake', pct: 40 },
+    { name: 'Engine Failure, Box to Retire', level: 'Critical damage', chance: 2, seconds: 0, does: 'limp', pct: 70 }
   ];
+  /** (FF5) what a failure can do, with its number's default and its words */
+  const DOES: [string, string, number | null][] = [
+    ['cap', 'Top speed capped until the stop', 85],
+    ['fade', 'Top speed fades 5 % a lap, to 80 %', 95],
+    ['brake', 'The brake drops', 40],
+    ['limp', 'Top speed drops, then the car limps to the pit lane', 70],
+    ['flat', "The setup's top speed with a failure", null]
+  ];
+  const DOES_KEYS = DOES.map(d => d[0]);
+  /** (FF5) what a failure does when it does not say (a system saved before the rework): from its name, else the setup's one top speed */
+  function doesOf(f: { does?: unknown; name?: unknown } | null | undefined): string {
+    if (f && typeof f.does === 'string' && DOES_KEYS.includes(f.does)) return f.does;
+    const n = String((f && f.name) || '');
+    if (/punct|\btyre|\btire/i.test(n)) return 'fade';
+    if (/brake/i.test(n)) return 'brake';
+    if (/engine|gearbox|motor/i.test(n)) return 'limp';
+    if (/lift|coast/i.test(n)) return 'cap';
+    return 'flat';
+  }
+  const pctDefault = (does: string) => (DOES.find(d => d[0] === does) || DOES[DOES.length - 1])[2];
   const DEFAULTS = { on: false, from: 10, to: 90, max: 1 };
+  // (FF6, FF7, FF5 option A) the chance grows with abuse ('abuse') or stays as rolled at the start ('fixed'); an engine failure is × engineX
+  // per 10 % of the race above 60 % at full throttle, a puncture + punctureAdd % per deslot; a warning lap first; a car that must retire limps
+  // to the pit lane ('limp') or stops where it is ('stop')
+  const ACT_DEFAULTS = { chance: 'abuse', engineX: 1.2, punctureAdd: 1.5, warn: true, retire: 'limp' };
+  /** the act settings of a Damage System record (failChance, failEngineX, failPunctureAdd, failWarn, failRetire), for clean() */
+  const actsOf = (s: Record<string, unknown> | null | undefined) => ({
+    chance: s ? s.failChance : undefined,
+    engineX: s ? s.failEngineX : undefined,
+    punctureAdd: s ? s.failPunctureAdd : undefined,
+    warn: s ? s.failWarn : undefined,
+    retire: s ? s.failRetire : undefined
+  });
   const defaults = () => ({ ...DEFAULTS, list: DEFAULT_FAILURES.map(f => ({ ...f })) });
 
   // The failures of a Damage System record, as the engine wants them. raw: { on, list: [{ name, level, chance, seconds }], from, to, max }; levels: the cleaned levels of the same system
   // (damage.js clean). Gives null when the failures are switched off or there are none. A failure whose level cannot be found (renamed or removed) keeps the rules it borrowed when the system was last
   // saved (f.rules: { urgent, within, action }), so "Engine Failure, Box to Retire" still retires the car; only a failure that never had a level asks the least: pit whenever you can, no deadline, a repair.
-  function clean(raw: any, levels: any[] | null | undefined): { on: true; from: number; to: number; max: number; list: FailRule[] } | null {
+  function clean(
+    raw: any,
+    levels: any[] | null | undefined
+  ): {
+    on: true;
+    from: number;
+    to: number;
+    max: number;
+    list: FailRule[];
+    chance: string;
+    engineX: number;
+    punctureAdd: number;
+    warn: boolean;
+    retire: string;
+  } | null {
     // any: a stored Damage System (its failures are checked here); any: its levels, raw form rows or cleaned ones, read loosely
     if (!raw || typeof raw !== 'object' || !(raw.on === true || raw.on === 'on')) return null;
     const find = (name?: string | null) => {
@@ -65,6 +118,8 @@ const FailuresLib = (function (root: any) {
           seconds = round2(num(f.seconds, 0)),
           was = String(f.level || '').trim() && f.rules && typeof f.rules === 'object' ? f.rules : null,
           r = lv || was || {};
+        const does = doesOf(f),
+          pd = pctDefault(does);
         return {
           name: String(f.name || '').trim() || 'Failure ' + (i + 1),
           level: String(f.level || '').trim(),
@@ -75,14 +130,35 @@ const FailuresLib = (function (root: any) {
           ms: Math.round(seconds * 1000),
           urgent: !!r.urgent,
           within: Math.max(0, Math.floor(Number(r.within) || 0)),
-          action: ['repair', 'retire', 'dq'].includes(r.action) ? r.action : 'repair'
+          action: ['repair', 'retire', 'dq'].includes(r.action) ? r.action : 'repair',
+          does,
+          ...(pd === null ? {} : { pct: Math.round(Math.min(100, num(f.pct, pd))) })
         };
       });
     if (!list.length) return null;
     const from = Math.min(100, Math.floor(num(raw.from, DEFAULTS.from))),
       to = Math.max(from, Math.min(100, Math.floor(num(raw.to, DEFAULTS.to)))),
       max = Math.floor(num(raw.max, DEFAULTS.max)) >= 1 ? Math.floor(num(raw.max, DEFAULTS.max)) : DEFAULTS.max;
-    return { on: true, from, to, max, list };
+    const ex = Number(raw.engineX),
+      pa = Number(raw.punctureAdd);
+    return {
+      on: true,
+      from,
+      to,
+      max,
+      list,
+      chance: raw.chance === 'fixed' ? 'fixed' : ACT_DEFAULTS.chance,
+      engineX:
+        raw.engineX === '' || raw.engineX == null || !Number.isFinite(ex)
+          ? ACT_DEFAULTS.engineX
+          : Math.round(Math.max(1, Math.min(5, ex)) * 100) / 100,
+      punctureAdd:
+        raw.punctureAdd === '' || raw.punctureAdd == null || !Number.isFinite(pa)
+          ? ACT_DEFAULTS.punctureAdd
+          : Math.round(Math.max(0, Math.min(50, pa)) * 100) / 100,
+      warn: raw.warn !== 'off' && raw.warn !== false,
+      retire: raw.retire === 'stop' ? 'stop' : ACT_DEFAULTS.retire
+    };
   }
 
   // the Failure factor of a slot car: 1 = like the others, 2 = twice the chance, 0 = it never has a failure
@@ -291,6 +367,12 @@ const FailuresLib = (function (root: any) {
   const api = {
     DEFAULT_FAILURES,
     DEFAULTS,
+    DOES,
+    DOES_KEYS,
+    doesOf,
+    pctDefault,
+    ACT_DEFAULTS,
+    actsOf,
     defaults,
     clean,
     factorOf,

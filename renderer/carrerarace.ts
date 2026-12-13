@@ -81,6 +81,7 @@ const CarreraRaceLib = (function (root: any) {
   const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
+  const WGr = (): typeof WeatherGripLib | null => root.WeatherGrip || (typeof module !== 'undefined' ? require!('./weathergrip.js') : null);
   const HOLD_SRC = ['pithold', 'token', 'retired']; // (C1: the reasons a car must stand)
   const HOLD_WORDS: Record<string, string> = { pithold: 'Service Stop', token: 'time is up', retired: 'retired', red: 'red flag' };
   // (C21) the speed level (1-10) of each slow-down
@@ -980,7 +981,7 @@ const CarreraRaceLib = (function (root: any) {
       const su = ctx.setup || {};
       if (su.cuSlow !== 'on' || !(link.versionInfo && link.versionInfo.words)) return false;
       const key = { vsc: 'cuSlowVsc', dry: 'cuSlowDry', done: 'cuSlowDone', weight: 'cuSlowWeight' }[k];
-      return su[key] !== undefined ? su[key] === 'on' : k !== 'weight';
+      return su[key] !== undefined ? su[key] === 'on' : true; // (race systems rework FF4: the fuel weight is on by default too)
     };
     const slowSent = new Map<number, number>(), // (per address: the speed value last written)
       slowLevel = new Map<number, number>(); // (per address: the level of a slow-down that holds it, for the screens)
@@ -1011,6 +1012,9 @@ const CarreraRaceLib = (function (root: any) {
           if (slowOn('done') && c.done && !c.retired) levels.push(SLOW_LEVEL.done);
           if (slowOn('weight') && fuelSource() === 'cu' && f !== undefined && f >= 10)
             levels.push(Math.max(1, P.levelOfValue(base, 'speed') - 1));
+          // (race systems rework WT1, WT5, FF5) the rain, a worn set and a failure: their J0 steps below the car's own level (weathergrip.ts)
+          const g = WGr() ? WGr()!.cuSteps(c, eng as Partial<SF.Race>, ctx.setup || {}) : null;
+          if (g && g.steps) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - g.steps));
         }
         const value = levels.length ? Math.min(base, ...levels.map(l => P.valueOfLevel(l, 'speed'))) : base;
         const was = slowSent.get(a);

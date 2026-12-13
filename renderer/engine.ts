@@ -26,6 +26,11 @@ const RaceEngineLib = (function (root: any) {
   const Heats = typeof module !== 'undefined' ? require!('./engine/heats.js') : root.RaceEngineHeats;
   // (race systems) the incident ledger of each car (incidentledger.ts): deslots, contacts, pit-lane passes and standstills, the trigger per lap
   const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+  // (race systems rework WT, FF) the weather as grip, tyres that wear from what the car did, fuel from the trigger, failures that act
+  const WG = (): typeof WeatherGripLib => (typeof module !== 'undefined' ? require!('./weathergrip.js') : root.WeatherGrip);
+  const TD = (): typeof TyreDriveLib => (typeof module !== 'undefined' ? require!('./tyredrive.js') : root.TyreDrive);
+  const FD = (): typeof FuelDriveLib => (typeof module !== 'undefined' ? require!('./fueldrive.js') : root.FuelDrive);
+  const FA = (): typeof FailureActsLib => (typeof module !== 'undefined' ? require!('./failureacts.js') : root.FailureActs);
   const {
     fmtTime,
     num,
@@ -83,6 +88,8 @@ const RaceEngineLib = (function (root: any) {
         left: Tw.left(TWC, c.tyre, systemOn('weather') ? R.wxState : 'dry', c.twLife, TWC.laneLen[c.lane] || 0),
         pace: c.twPaceNow ? { ...c.twPaceNow, samples: (c.twPace || []).length } : null,
         stops: c.twStops,
+        brake: Number.isFinite(Number(c.twBrake)) ? Number(c.twBrake) : 100, // (race systems rework WT5)
+        why: c.twWhy || null, // (WT4: where the wear of the last lap came from)
         ...(resourceSets
           ? {
               setsMode: R.resources.profile.owner,
@@ -247,6 +254,13 @@ const RaceEngineLib = (function (root: any) {
     // Weather (cfg.weather, see weather.js): only in a race or a timed race. The tyres and the penalty points need no fuel; hurting a car on the wrong tyres (WXH) works through the fuel rules, like Balance of Power.
     const WXC = cfg.weather && (type === 'race' || type === 'timed') ? cfg.weather : null,
       WXH = WXC && (F.on || SPD) && WXC.hinder ? WXC : null;
+    // (WT1) Hinder through: the speed (car control on oXigen), the fuel, or both; 'auto' (and an older config) is the speed where the cars are
+    // controlled, else the fuel. The brake of the grip table acts with car control whatever this says
+    const WXV = !WXC ? '' : ['speed', 'fuel', 'both'].includes(WXC.via) ? WXC.via : SPD ? 'speed' : 'fuel',
+      wxFuel = WXV === 'fuel' || WXV === 'both',
+      wxSpeed = SPD && (WXV === 'speed' || WXV === 'both');
+    // (FF1, FF3) fuel from the trigger as the car drives, and the held refuelling (fueldrive.ts raceConfig: oXigen)
+    const GR: { fuelDrive?: boolean; refuelHold?: boolean } = cfg.grip || {};
     // Tyre Wear (cfg.tyrewear, see tyrewear.js): a race or a timed race (heats are those too), and a practice or qualifying when the system says so. The 0% rule and the display need no fuel; the grip curve (TWH) works through the fuel rules, like Balance of Power and the weather.
     const TWC =
         cfg.tyrewear &&
@@ -624,6 +638,17 @@ const RaceEngineLib = (function (root: any) {
       }
       state.disabled = [...systemsOff];
       R.syncSystems(state);
+      // (WT1, WT5) a system switched off no longer takes speed or brake from the cars
+      if (!enabled && key === 'weather')
+        R.cars.forEach((c: SF.Car) => {
+          c.wxs = 0;
+          delete c.wxBrake;
+        });
+      if (!enabled && key === 'tyrewear')
+        R.cars.forEach((c: SF.Car) => {
+          delete c.twBrake;
+          delete c.twOut;
+        });
       if (enabled && ['fuel', 'weather', 'tyrewear'].includes(key))
         R.cars.forEach((c: SF.Car) => {
           wxRefresh(c);
@@ -914,6 +939,8 @@ const RaceEngineLib = (function (root: any) {
           flCheck(R.cars[i], i, t);
           repairCheck(i, t);
           twCheck(i, t);
+          refuelCheck(i, t);
+          if (GR.fuelDrive && F.on) FD().step(R.cars[i], t, IL().offSince(R.cars[i]) !== null); // (FF1: the trigger, added up as the car drives)
         });
       rnCheck(t);
       if (R.status === 'running' && timeLimit && !R.timeUp && t - R.t0 >= timeLimit) R.timeUp = true;
@@ -974,9 +1001,14 @@ const RaceEngineLib = (function (root: any) {
               : Math.round(fuelUse(F, dt) * use * 1e6) / 1e6;
       // (SlotForge Grid, O10) the fuel of a lap follows its mean trigger on oXigen (cfg.fuelThrottle; o.throttle 0–1 from the dongle): a lap at 75 %
       // trigger uses the fuel per lap, full trigger 120 %, a lap at idle 40 % (carcontrol.ts throttleFactor)
-      const thrOn = !!(fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle)),
-        thr = thrOn ? throttleFactor(o!.throttle as number) : 1;
-      if (thr !== 1) c.lastThrottle = Math.round((o!.throttle as number) * 100);
+      // (race systems rework FF1) on oXigen the fuel of the lap is the trigger as the car drove it (the samples added up: fueldrive.ts); where
+      // they do not cover the lap, its mean trigger (O10)
+      if (GR.fuelDrive && fuelOn) FD().step(c, t, IL().offSince(c) !== null);
+      const driven = GR.fuelDrive && fuelOn ? FD().lapRate(c.fd, dt) : null;
+      if (GR.fuelDrive) FD().reset(c, t);
+      const thrOn = driven !== null || !!(fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle)),
+        thr = driven !== null ? driven : thrOn ? throttleFactor(o!.throttle as number) : 1;
+      if (thr !== 1 && o && Number.isFinite(o.throttle)) c.lastThrottle = Math.round((o.throttle as number) * 100);
       if (thrOn) {
         // (O10, devicestats.ts) the factors the trigger gave the laps, for "how the trigger drove the fuel" in the results
         const f = (c.thrFuel = c.thrFuel || { sum: 0, n: 0 });
@@ -1102,6 +1134,7 @@ const RaceEngineLib = (function (root: any) {
       if (DM) {
         damageLap(c, R.cars.indexOf(c), t, deslot);
         flCheck(c, i, t);
+        flLap(c, i, t, dt);
       }
       if (TWC && systemOn('tyrewear')) twLap(c, i, t, twGone, dt, paceClean);
       if (TWC && !systemOn('tyrewear')) {
@@ -1181,17 +1214,22 @@ const RaceEngineLib = (function (root: any) {
     // ---- pit stops ----
     // A car stopping on the sensor breaks the beam: that counts as a normal crossing. Once the sensor has been
     // blocked for pitHold, the pit stop starts (refuelling begins). The stop lasts until the car leaves.
+    // (race systems rework FF3) a held refuelling: on oXigen (fueldrive.ts raceConfig) without a Service Stop, while the fuel system is on
+    const refuelHeld = () => !!GR.refuelHold && !heldPits && F.on && systemOn('fuel');
     function pitCheck(i: number, t: number) {
       const c = R.cars[i];
-      if (c.blockAt === null || c.pit || t - c.blockAt < F.pitHold) return;
+      // (FF3) a held refuelling starts when the car stands still in the pit lane, not after the 2 s block
+      const standAt = refuelHeld() && c.blockAt !== null ? IL().standingSince(c) : null;
+      if (c.blockAt === null || c.pit || (refuelHeld() ? standAt === null : t - c.blockAt < F.pitHold)) return;
+      const startAt = refuelHeld() ? Math.max(c.blockAt, standAt as number) : c.blockAt + F.pitHold;
       c.resourceBlocks = {};
       c.resourceBlocked = ''; // Blocked work belongs to this stop, not a previous visit.
       const quick = !!TWC && systemOn('tyrewear') && TWC.changeMs <= 0; // Tyre Wear without a time to change tyres: the fresh set is on from the start of the stop
-      const tyres = TWC && systemOn('tyrewear') ? null : wxTyres(c, c.blockAt + F.pitHold); // (the tyres are changed when the stop starts; with Tyre Wear: at once when it takes no time, else when the time is up: twCheck)
-      const fit = quick ? twFit(c, c.blockAt + F.pitHold) : null;
+      const tyres = TWC && systemOn('tyrewear') ? null : wxTyres(c, startAt); // (the tyres are changed when the stop starts; with Tyre Wear: at once when it takes no time, else when the time is up: twCheck)
+      const fit = quick ? twFit(c, startAt) : null;
       if (quick) tempUpdate(c, t); // (the new set is on before the stop works out the refuelling speed and the tank)
       c.pit = {
-        start: c.blockAt + F.pitHold,
+        start: startAt,
         fuel0: c.fuel,
         full: false,
         ...(hasFx(c) ? { rate: F.rate * fx(c).rate, tank: tankOf(c) } : {})
@@ -1216,14 +1254,51 @@ const RaceEngineLib = (function (root: any) {
       log('pitstart', i, c.pit.start);
       if (tyres) log('tyres', i, c.pit.start, tyres);
       if (fit) twFitLog(i, c.pit.start, 0, fit);
+      if (refuelHeld()) {
+        c.refuelHold = true; // (FF3: held at 0 % until the tank is full and the work is done, or the round button ends the refuelling)
+        log('refuelhold', i, c.pit.start, { fuel: Math.round(c.fuel * 10) / 10, tank: c.pit.tank ?? F.tank });
+        refuelCheck(i, t);
+      }
     }
     function fuelAt(i: number, t: number) {
       const c = R.cars[i];
       if (!F.on || (!systemOn('fuel') && !(c.pit && pitJob(c, 'fuel')))) return null;
-      if (!c.pit || !pitJob(c, 'fuel')) return c.fuel;
-      const te = R.status === 'paused' ? R.pausedAt : R.status === 'finished' ? R.endAt : t;
+      // (FF1) out of the pits the tank falls while the car drives: what this lap has burnt so far comes off
+      if (!c.pit || !pitJob(c, 'fuel'))
+        return GR.fuelDrive && systemOn('fuel') && !c.done ? Math.max(0, c.fuel - FD().burnt(c, F.perLap * fx(c).use)) : c.fuel;
+      const te = Math.min(R.status === 'paused' ? R.pausedAt : R.status === 'finished' ? R.endAt : t, c.pit.fuelEnd ?? Infinity); // (FF3: the round button ended it)
       return Math.min(c.pit.tank ?? F.tank, c.pit.fuel0 + ((c.pit.rate ?? F.rate) * Math.max(0, te - c.pit.start)) / 1000);
     }
+    // (FF3) a held refuelling: the car is released when the tank is full (or the refuelling was ended), the repair is done and the tyres are on
+    function refuelCheck(i: number, t: number) {
+      const c = R.cars[i];
+      if (!c.refuelHold) return;
+      if (!c.pit || c.blockAt === null || c.done || !refuelHeld()) {
+        c.refuelHold = false;
+        return;
+      }
+      const tank = c.pit.tank ?? F.tank,
+        rep = repairAt(c),
+        tyre = twAt(c),
+        fuelDone = !pitJob(c, 'fuel') || c.pit.fuelEnd !== undefined || (fuelAt(i, t) ?? tank) >= tank - 1e-9;
+      const done = FD().holdDone({
+        fuel: fuelDone,
+        repair: rep === null || c.repairedAt === c.blockAt || t >= rep,
+        tyres: tyre === null || t >= tyre
+      });
+      if (!done) return;
+      c.refuelHold = false;
+      log('refuelfull', i, t, { fuel: Math.round((fuelAt(i, t) ?? c.fuel) * 10) / 10, tank, ended: c.pit.fuelEnd !== undefined });
+    }
+    // (FF3) the refuelling of car i ends now (the round button of its controller, or the Race Director): it leaves with what is in
+    R.refuelEnd = (i: number, t: number, by = 'button') => {
+      const c = R.cars[i];
+      if (!c || !c.refuelHold || !c.pit || R.status !== 'running' || c.pit.fuelEnd !== undefined) return false;
+      c.pit.fuelEnd = Math.max(c.pit.start, t);
+      log('refuelend', i, t, { by, fuel: Math.round((fuelAt(i, t) ?? c.fuel) * 10) / 10 });
+      refuelCheck(i, t);
+      return true;
+    };
     function fuelNotice(i: number, t: number) {
       const c = R.cars[i];
       if (!systemOn('fuel') || !F.on || c.virtualRival || c.virtual) return;
@@ -1259,6 +1334,7 @@ const RaceEngineLib = (function (root: any) {
       }
       c.blockAt = null;
       c.pit = null;
+      if (c.refuelHold) c.refuelHold = false;
       if (wasHeld) {
         c.pitHold = null;
         // (review) a device counts the laps itself, and its line can be in the pit lane: a car released there is not rearmed, or its next lap is lost
@@ -1333,11 +1409,34 @@ const RaceEngineLib = (function (root: any) {
     // The forecast: a state begins when the leader has completed its laps, or when its time has gone (when the Race Director decides, nothing happens by itself)
     function wxEval(t: number) {
       if (!systemOn('weather')) return;
-      if (!WXC || R.status !== 'running' || !R.wxPlan || R.wxPlan.director) return;
-      const x = R.wxPlan.unit === 'laps' ? leaderLaps() : t - R.t0,
-        st = R.wxPlan.stages;
-      while (R.wxStage < st.length && x >= st[R.wxStage].at) R.wxSet(st[R.wxStage++].state, t, 'forecast');
+      if (!WXC || R.status !== 'running') return;
+      if (R.wxPlan && !R.wxPlan.director) {
+        const x = R.wxPlan.unit === 'laps' ? leaderLaps() : t - R.t0,
+          st = R.wxPlan.stages;
+        while (R.wxStage < st.length && x >= st[R.wxStage].at) R.wxSet(st[R.wxStage++].state, t, 'forecast');
+      }
+      wxDrying(t);
     }
+    // (race systems rework WT3) during Clearing the track dries in equal steps: the grip moves from the wet row to the dry row (weather.ts
+    // dryFrac); where Clearing began comes from the race log (also after a restore)
+    let wxFrom: { lap: number; at: number } | null = null;
+    function wxDrying(t: number) {
+      if (R.wxState !== 'clearing') {
+        if (R.wxDry !== null && R.wxDry !== undefined) R.wxDry = null;
+        wxFrom = null;
+        return;
+      }
+      if (!wxFrom) wxFrom = WG().clearingFrom(R.events);
+      const d = wxFrom
+        ? W.dryFrac(WXC, WXC.unit === 'laps' ? wxFrom.lap : wxFrom.at, WXC.unit === 'laps' ? leaderLaps() : R.elapsed(t))
+        : null;
+      if (d === (R.wxDry ?? null)) return;
+      R.wxDry = d;
+      R.cars.forEach((c: SF.Car) => wxRefresh(c));
+    }
+    R.wxDry = null;
+    // (WT2) the wet factors every race system reads (Damage: the deslot points, Penalties: the free deslot limit): 1 and 1 unless it is Wet
+    R.wetFactors = () => (WXC && systemOn('weather') ? W.wetFactors(WXC, R.wxState) : { on: false, points: 1, free: 1 });
     // The weather becomes state ('dry' | 'cloudy' | 'wet' | 'clearing'). Cars that have to change tyres now get the reaction time (the laps they have to pit in); the cars are hindered, or not, for their tyres.
     R.wxSet = (state, t, by?: string) => {
       if (!systemOn('weather') || !WXC || !W.STATES.some((s: string[]) => s[0] === state) || state === R.wxState || R.status === 'finished')
@@ -1346,6 +1445,9 @@ const RaceEngineLib = (function (root: any) {
       const was = R.wxState;
       R.wxState = state;
       log('weather', -1, t || 0, { state, was, lap: leaderLaps(), at: R.status === 'ready' ? 0 : (t || 0) - R.t0, by: by || 'director' });
+      // (WT3) Clearing begins as wet as it was: it dries in steps from here
+      wxFrom = state === 'clearing' ? { lap: leaderLaps(), at: R.status === 'ready' ? 0 : R.elapsed(t || 0) } : null;
+      R.wxDry = state === 'clearing' ? W.dryFrac(WXC, 0, 0) : null;
       R.cars.forEach((c: SF.Car) => {
         c.wxDue = null;
         const k = W.need(state, c.tyre, c.tyreOwn);
@@ -1357,8 +1459,14 @@ const RaceEngineLib = (function (root: any) {
     // the percentage the weather takes from a car on its tyres (negative: hindered); a tank that gets smaller keeps only what fits
     function wxRefresh(c: SF.Car) {
       if (!systemOn('weather')) return;
+      // (race systems rework WT1) the grip of the car's tyre in this weather (drying in steps during Clearing, WT3): its brake (car control
+      // reads it), its top speed when the weather hinders through the speed, the fuel handicap when it hinders through the fuel
+      const g = WXC && WXC.hinder ? W.gripOf(WXC, R.wxState, c.tyre, R.wxDry ?? null) : null;
+      if (g) c.wxBrake = g.brake;
       if (!WXH || (!systemOn('fuel') && !SPD)) return;
-      const pct = -W.hinderOf(WXH, R.wxState, c.tyre);
+      const spd = wxSpeed && g ? g.speed - 100 : 0;
+      c.wxs = spd === 0 ? 0 : spd;
+      const pct = wxFuel && g ? -g.hinder : 0;
       if (pct === (c.wx || 0)) return;
       c.wx = pct === 0 ? 0 : pct;
       if (F.on && !c.pit) c.fuel = Math.min(c.fuel, tankOf(c));
@@ -1442,6 +1550,8 @@ const RaceEngineLib = (function (root: any) {
     // the percentage the tyres of a car give it now (negative: hinder); a tank that gets smaller keeps only what fits
     function twRefresh(c: SF.Car) {
       if (!systemOn('tyrewear')) return;
+      // (race systems rework WT5) the grip curve sets the brake too, twice its effect (car control reads it)
+      if (TWC && TWC.effect) c.twBrake = TD().brakeOf(TWC.drive, Tw.effectPct(TWC, c.tyre, c.twLife));
       if (!TWH || (!systemOn('fuel') && !SPD)) return;
       const pct = Tw.effectLever(TWC, c.tyre, c.twLife);
       if (pct === (c.tw || 0)) return;
@@ -1553,10 +1663,18 @@ const RaceEngineLib = (function (root: any) {
           ? Tw.paceMultiplier(TWC, c.twPace || [], lapMs)
           : { multiplier: 1, median: Tw.paceReference(TWC, c.twPace || []), ready: false };
       c.twPaceNow = { ...pace, valid: !!paceValid, lap: lapMs };
+      // (race systems rework WT4, WT6) what the car did in this lap, from the incident ledger: its trigger (oXigen), its lane changes and its
+      // deslots (device or estimated); wear counted by laps only leaves them out
+      const lapK = c.laps.length - 1,
+        drv = TWC.drive,
+        lapTr = drv && drv.car ? IL().triggerOfLap(c, lapK) : null,
+        lapLanes = IL().lanesOfLap(c, lapK),
+        lapDeslots = IL().deslotsOfLap(c, lapK).length;
       let thermalWear = 1;
       if (TWC.temperature) {
         const before = Number.isFinite(c.twTemp) ? c.twTemp : Tw.Temperature.settings(TWC.temperature, c.tyre).start;
-        const kind = systemOn('pushsave') ? Tw.Temperature.intensity(PSC, c.psNow) : 0;
+        const heat = drv && drv.car ? TD().heat(lapTr, lapLanes) : null; // (WT6: the heat from the trigger, where it is known)
+        const kind = heat !== null ? heat : systemOn('pushsave') ? Tw.Temperature.intensity(PSC, c.psNow) : 0;
         if (paceValid && R.flag !== 'yellow' && !c.pit) c.twTemp = Tw.Temperature.lap(thermalConfig(), c.tyre, before, kind, tempWeather());
         thermalWear = Tw.Temperature.view(TWC.temperature, c.tyre, (before + (c.twTemp ?? before)) / 2).multiplier;
         c.twTempWear = thermalWear;
@@ -1564,23 +1682,31 @@ const RaceEngineLib = (function (root: any) {
       }
       if (c.twLife > 0) {
         const base = Tw.wearPerLap(TWC, c.tyre, systemOn('weather') ? R.wxState : 'dry', TWC.laneLen[c.lane] || 0);
-        c.twLife = Math.max(
-          0,
-          Math.round(
-            (c.twLife -
-              base *
-                pace.multiplier *
-                (PSC && c.psNow ? c.psNow.t : 1) *
-                thermalWear *
-                (rulePlugin ? (c.pluginLaps?.[c.laps.length - 1]?.tyreMultiplier ?? 1) : 1)) *
-              1e6
-          ) / 1e6
-        );
+        // (WT4) base × 0.7–1.3 by the time at full throttle (where the trigger is known it replaces Push & Save's lap-time factor), + per
+        // lane change, + per deslot
+        const w = TD().lapWear(drv, {
+          base,
+          mult: pace.multiplier * thermalWear * (rulePlugin ? (c.pluginLaps?.[c.laps.length - 1]?.tyreMultiplier ?? 1) : 1),
+          ps: PSC && c.psNow ? c.psNow.t : 1,
+          tr: lapTr,
+          lanes: lapLanes,
+          deslots: lapDeslots
+        });
+        c.twWhy = {
+          base: Math.round(base * 1000) / 1000,
+          trigger: w.trigger,
+          lanes: w.lanes,
+          deslots: w.deslots,
+          extra: w.extra,
+          wear: Math.round(w.wear * 1000) / 1000
+        };
+        c.twLife = Math.max(0, Math.round((c.twLife - w.wear) * 1e6) / 1e6);
         if (c.twLife <= 0) log('tyreworn', i, t, { tyre: c.tyre, lap: c.laps.length, rule: TWC.zero });
         twLevels(c, i, t);
       }
       if (paceValid) (c.twPace || (c.twPace = [])).push(lapMs);
       st.life = c.twLife;
+      if (c.twOut && !c.pit) c.twOut = false; // (WT6: the out-lap is over)
       twRefresh(c);
     }
     // the moment the tyres of the car on the sensor are changed (null: no change is under way: no stop yet, the change is done, or it takes no time)
@@ -1684,6 +1810,8 @@ const RaceEngineLib = (function (root: any) {
         wxRefresh(c);
       }
       tempReset(c, at ?? c.twTempAt);
+      // (race systems rework WT6) a fresh set that is cold brakes 10 lower on its out-lap (car control reads it)
+      if (TWC.temperature) c.twOut = Tw.Temperature.view(TWC.temperature, c.tyre, c.twTemp ?? 0).state === 'cold';
       c.twLife = 100;
       c.twStops++;
       c.twDoneAt = c.blockAt;
@@ -2170,7 +2298,7 @@ const RaceEngineLib = (function (root: any) {
       if (c.pit && F.on && pitJob(c, 'fuel')) {
         const rate = c.pit.rate ?? F.rate,
           tank = c.pit.tank ?? F.tank;
-        if (rate > 0) at = Math.max(at, c.pit.start + (Math.max(0, tank - c.pit.fuel0) / rate) * 1000);
+        if (rate > 0) at = Math.max(at, Math.min(c.pit.fuelEnd ?? Infinity, c.pit.start + (Math.max(0, tank - c.pit.fuel0) / rate) * 1000)); // (FF3: or when the refuelling was ended)
       }
       if (c.en && EN && EN.confirm !== 'button') {
         if (c.enSwapAt === c.blockAt) at = Math.max(at, c.enSwapDoneAt ?? at);
@@ -2239,11 +2367,18 @@ const RaceEngineLib = (function (root: any) {
       else if (fj) flRepair(c, i, t, fj, ms);
       if (!blocked) c.repairedAt = c.blockAt; // (a failure is cleared, or it ends the car, in the same stop as the damage)
     }
+    // the damage points of a deslot: the Damage System's, × the wet factor while Wet (race systems rework WT2: halves add up to whole points)
+    function deslotPoints(c: SF.Car, entry: SF.LedgerEntry) {
+      const n = Dm.deslotCost(DM, entry),
+        f = R.wetFactors!().points;
+      return !(n > 0) || f === 1 ? n : WG().carry(c, n * f);
+    }
     // after every lap: the automatic damage points of a deslot, and the penalty points of a car that is late for the pits
     function damageLap(c: SF.Car, i: number, t: number, deslot: SF.LedgerEntry | null) {
       if (!systemOn('damage')) return;
       if (c.dmgOut || c.failOut || c.done) return;
-      if (deslot && Dm.deslotCost(DM, deslot) > 0) R.addDamage(i, Dm.deslotCost(DM, deslot), t, 'deslot'); // (an estimated deslot of the ledger: a slow lap)
+      const dn = deslot ? deslotPoints(c, deslot) : 0;
+      if (dn > 0) R.addDamage(i, dn, t, 'deslot'); // (an estimated deslot of the ledger: a slow lap)
       if (c.dmg > 0 && c.dmgDue !== null && c.laps.length > c.dmgDue) {
         const lv = dmgLevel(c),
           added = DM.latePoints > 0 && R.addPoints(i, DM.latePoints, t, 'damagelate'); // (no points, or no penalty system: nothing is added)
@@ -2265,7 +2400,7 @@ const RaceEngineLib = (function (root: any) {
       if (!got) return false;
       for (const j of got.contacts) log('contact', i, t, { with: j, lap: got.entry.lap + 1 });
       if (!DM || !systemOn('damage') || c.dmgOut || c.failOut || c.blockAt !== null) return false;
-      const n = Dm.deslotCost(DM, got.entry);
+      const n = deslotPoints(c, got.entry);
       return n > 0 ? R.addDamage(i, n, t, 'deslot') : false;
     };
     // (race systems) the device saw car i back on the slot: its time off is known (a pause is not part of it)
@@ -2316,8 +2451,8 @@ const RaceEngineLib = (function (root: any) {
         rebest(c);
         rebuildPace(c);
       }
-      if (DM && systemOn('damage') && !c.dmgOut && !c.failOut && Dm.deslotCost(DM, entry) > 0)
-        R.addDamage(i, Dm.deslotCost(DM, entry), t, 'deslot');
+      const sn = DM && systemOn('damage') && !c.dmgOut && !c.failOut ? deslotPoints(c, entry) : 0;
+      if (sn > 0) R.addDamage(i, sn, t, 'deslot');
       return true;
     };
     // (race systems) the incident ledger of car i, with the questions a race system asks (IncidentLedger.view)
@@ -2508,8 +2643,71 @@ const RaceEngineLib = (function (root: any) {
     function flRoll() {
       if (!FL) return;
       R.cars.forEach((c: SF.Car) => {
-        if (!c.flPlan) c.flPlan = Fl.roll(FL, { laps: limitOf(c), ms: limitOf(c) > 0 ? 0 : timeLimit }, c.failureFactor, flRnd);
+        // (race systems rework FF6) with a chance that grows with abuse nothing is rolled at the start: each lap rolls (flLap)
+        if (!c.flPlan)
+          c.flPlan =
+            FL.chance === 'abuse' ? [] : Fl.roll(FL, { laps: limitOf(c), ms: limitOf(c) > 0 ? 0 : timeLimit }, c.failureFactor, flRnd);
       });
+    }
+    // (race systems rework FF5–FF7) after a lap that counted: a warned failure strikes; an engine failure of a system whose retiring cars stop
+    // where they are retires the car; the dice of a chance that grows with abuse (failureacts.ts lapRoll); the warning lap before a failure
+    function flLap(c: SF.Car, i: number, t: number, lapMs: number) {
+      if (!FL || !systemOn('damage') || R.status !== 'running' || c.done || c.dq || c.dmgOut || c.failOut) return;
+      const fj = flJob(c);
+      if (c.fail && fj && FA().stopsNow(c, fj, FL.retire)) {
+        flRetire(c, i, t, fj);
+        return;
+      }
+      if (c.fail || c.blockAt !== null) return;
+      const w = c.failWarn;
+      if (w && c.laps.length > w.lap) {
+        flStart(c, i, t, w.k); // (the lap after the warning: it strikes)
+        return;
+      }
+      if (w) return;
+      const k = FA().lapRoll(c, FL, {
+        laps: c.laps.length - (c.swapLost || 0),
+        limit: limitOf(c),
+        elapsed: R.elapsed(t),
+        timeMs: limitOf(c) > 0 ? 0 : timeLimit,
+        lapMs,
+        factor: c.failureFactor,
+        had: c.flHad || [],
+        count: c.failN || 0,
+        rnd: flRnd
+      });
+      if (k >= 0) {
+        if (FL.warn) flWarn(c, i, t, k);
+        else flStart(c, i, t, k);
+        return;
+      }
+      // (FF7, a chance that is fixed) the warning lap before the next failure of the start's plan
+      const nx = FL.warn && c.flPlan && c.flPlan.length ? c.flPlan[0] : null;
+      if (nx && (limitOf(c) > 0 ? c.laps.length - (c.swapLost || 0) >= nx.at - 1 : R.elapsed(t) + lapMs >= nx.at)) flWarn(c, i, t, nx.k);
+    }
+    function flWarn(c: SF.Car, i: number, t: number, k: number) {
+      const f = FL.list[k];
+      if (!f) return;
+      c.failWarn = { k, lap: c.laps.length };
+      log('failurewarn', i, t, { name: f.name, lap: c.laps.length });
+    }
+    // (FF5 option B) the car stops where it is: retired at once, as the stop in the pits would have done
+    function flRetire(c: SF.Car, i: number, t: number, fj: SF.FailRule) {
+      const rec = { at: t, ms: 0, name: fj.name, lap: c.fail!.lap };
+      c.fail = null;
+      c.failWarn = null;
+      c.failures!.push({ ...rec, out: fj.action });
+      c.failOut = fj.action;
+      c.failWas = { done: c.done, retired: c.retired };
+      if (fj.action === 'dq') {
+        c.dq = true;
+        c.dqWasDone = c.done;
+        c.dqWasRetired = c.retired;
+      }
+      c.done = true;
+      c.retired = true;
+      log('failureout', i, t, { name: fj.name, ms: 0, how: fj.action, where: 'track' });
+      checkEnd(t);
     }
     // the next failure of the car starts when its lap (or time) has come; not while the car stands in the pits, not while it has a failure already, and not for a car that is out
     function flCheck(c: SF.Car, i: number, t: number) {
@@ -2536,10 +2734,22 @@ const RaceEngineLib = (function (root: any) {
       if (!systemOn('damage')) return;
       const f = FL.list[k];
       if (!f) return;
-      c.fail = { k, name: f.name, lap: c.laps.length, due: Dm.dueLap(null, c.laps.length, f) };
+      // (race systems rework FF5) what the failure does to the car, and how a car it retires leaves the track
+      c.fail = {
+        k,
+        name: f.name,
+        lap: c.laps.length,
+        due: Dm.dueLap(null, c.laps.length, f),
+        does: Fl.doesOf(f),
+        ...(Number.isFinite(f.pct) ? { pct: f.pct } : {}),
+        ...(FL.retire ? { retire: FL.retire } : {})
+      };
+      c.failWarn = null;
+      (c.flHad || (c.flHad = [])).push(k);
       c.failN = (c.failN || 0) + 1;
       log('failure', i, t, {
         name: f.name,
+        does: c.fail.does,
         level: f.level,
         lap: c.laps.length,
         seconds: f.seconds,
@@ -2634,6 +2844,7 @@ const RaceEngineLib = (function (root: any) {
     // The Race Director clears the failure of car i (a mistake, or a car that does not need to stop). A car that a failure put out is back in the race, as a car is when the damage that put it out is taken back.
     R.clearFailure = (i: number, t: number) => {
       const c = R.cars[i];
+      if (c && c.failWarn) c.failWarn = null; // (FF7: a warned failure is cleared too)
       if (!R.failureCan(i).clear) return false;
       if (c.fail) {
         const name = c.fail.name;

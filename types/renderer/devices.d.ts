@@ -60,6 +60,8 @@ declare namespace SF {
     /** (race systems) car i stands still in the pit lane (true) or moves again (false), for the incident ledger: oXigen the pit bit with the
      * trigger at 0 or the car held at 0 %, Carrera the pit bit and its clear on throttle */
     pitStand?(i: number, on: boolean, at: number): void;
+    /** (race systems rework FF3) the round button of car i while it is held for its refuelling: the refuelling ends (true: it did) */
+    refuelEnd?(i: number): boolean;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own); car: the index of the car whose controller called (oXigen), so the call

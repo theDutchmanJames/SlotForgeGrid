@@ -141,7 +141,17 @@ const TyreWearLib = (function (root: any) {
       mandPenalty: 'time',
       mandSeconds: 30,
       mandPoints: 3,
-      tempOn: 'off'
+      tempOn: 'off',
+      // (race systems rework WT4, option A) what wears a tyre: 'car' (what the car did: the trigger, the lane changes and the deslots of the lap,
+      // where the device reports them) or 'laps' (laps only, as before); the trigger scales the base wear from wearLow (no time at full
+      // throttle) to wearHigh (full throttle all lap); each lane change and each deslot of the lap adds its own % of life
+      wearFrom: 'car',
+      wearLow: 0.7,
+      wearHigh: 1.3,
+      wearLane: 0.5,
+      wearDeslot: 2,
+      // (WT5, option A) a worn set loses the brake too: 'curve' (the grip curve sets the brake, twice its effect) or 'stays'
+      wornBrake: 'curve'
     };
 
     const num = (v: unknown, d: number, lo: number, hi: number) => {
@@ -242,7 +252,21 @@ const TyreWearLib = (function (root: any) {
         warn: Math.round(num(rec.warn, DEFAULTS.warn, 0, 100)),
         crit: Math.round(num(rec.crit, DEFAULTS.crit, 0, 100)),
         calls: cleanCalls(rec),
-        mand: cleanMand(rec)
+        mand: cleanMand(rec),
+        drive: cleanDrive(rec)
+      };
+    }
+    // (WT4, WT5) what wears a tyre and what a worn set does to the brake, cleaned (a record from before the rework: what the car did, the curve)
+    function cleanDrive(rec: Partial<SF.TyreWearSystem> | null | undefined) {
+      const r: Record<string, unknown> = (rec || {}) as Record<string, unknown>;
+      const low = Math.round(num(r.wearLow, DEFAULTS.wearLow, 0, 3) * 100) / 100;
+      return {
+        car: r.wearFrom !== 'laps',
+        low,
+        high: Math.max(low, Math.round(num(r.wearHigh, DEFAULTS.wearHigh, 0, 3) * 100) / 100),
+        lane: Math.round(num(r.wearLane, DEFAULTS.wearLane, 0, 20) * 100) / 100,
+        deslot: Math.round(num(r.wearDeslot, DEFAULTS.wearDeslot, 0, 50) * 100) / 100,
+        brake: r.wornBrake === 'stays' ? 'stays' : 'curve'
       };
     }
 
@@ -614,6 +638,9 @@ const TyreWearLib = (function (root: any) {
           fitting: d.fitting,
           fitLeft: d.fitLeft,
           stops: d.stops,
+          // (race systems rework WT4, WT5) the brake of the set and where the wear of the last lap came from
+          brake: d.brake ?? 100,
+          whyText: d.why && root.TyreDrive ? root.TyreDrive.whyText(d.why, cfg.drive) : '',
           own: d.own,
           next: d.next,
           queued: d.queued || '',
@@ -634,6 +661,7 @@ const TyreWearLib = (function (root: any) {
       presetOf,
       MAND_PENALTIES,
       cleanMand,
+      cleanDrive,
       mandCheck,
       mandText,
       mandNote,
