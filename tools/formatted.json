@@ -432,6 +432,15 @@
     "tests/ghostview.test.ts",
     "tools/qa/device-ui-shots-electron.cts",
     "tests/pluginapi2.test.ts",
-    "tests/grid-library-sharing.test.ts"
+    "tests/grid-library-sharing.test.ts",
+    "tools/qa/perf/app-load-electron.cjs",
+    "tools/qa/perf/oxigen-long-race.cjs",
+    "tools/qa/perf/protocol-throughput.cjs",
+    "tools/qa/perf/reconnect-storm.cjs",
+    "tools/qa/perf/timer-accuracy.cjs",
+    "tools/qa/perf/lib/cuport.js",
+    "tools/qa/perf/lib/probe.js",
+    "tools/qa/perf/lib/racectx.js",
+    "tools/qa/perf/lib/vclock.js"
   ]
 }
