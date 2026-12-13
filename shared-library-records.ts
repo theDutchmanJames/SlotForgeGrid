@@ -90,6 +90,17 @@ function wrap(
         )
       ).filter(Boolean)
     );
+  // (SlotForge Grid) the library keeps no deslots for a car: they come from this app's own copy of its races (the device's count, else the
+  // slow laps), when this app raced the car; else nothing, and the figure stays "Not available"
+  const ownDeslots = async (id: string) => {
+    if (typeof base.carStatistics !== 'function') return {};
+    try {
+      const own = await base.carStatistics(id, { ownRaces: true });
+      return own && own.sessions > 0 && Number.isFinite(own.deslots) ? { deslots: own.deslots, deslotsSeen: own.deslotsSeen || 0 } : {};
+    } catch {
+      return {};
+    }
+  };
   const catalogueFlights = new Map<string, Promise<unknown>>();
   let transferCars: { revision: unknown; rows: object[] } | null = null, // { revision, rows }: the cars of the last transfer list, and the library revision they were read at
     transferFlight = null; // (the read under way)
@@ -208,7 +219,8 @@ function wrap(
       return Reads.historySession(base, client, pool, id, options);
     },
     async carStatistics(id: string) {
-      return Reads.carStatistics(client, id, await adapter.get('slotcars', id));
+      const shared = await Reads.carStatistics(client, id, await adapter.get('slotcars', id));
+      return shared ? { ...shared, ...(await ownDeslots(id)) } : shared;
     },
     async transferChoices(entity: string) {
       if (entity === 'raceclasses') return classes();

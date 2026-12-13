@@ -121,10 +121,11 @@ function sync(s: WorkingStore) {
   for (const row of affected.values()) part(s, row.carId, row.sessionId);
   for (const id of cars) total(s, id);
 }
-function read(s: WorkingStore, id: unknown) {
+// (SlotForge Grid) options.ownRaces: a car of the shared library, which this store may not keep: its figures from this store's races all the same
+function read(s: WorkingStore, id: unknown, options?: { ownRaces?: boolean }) {
   return s.transaction(() => {
     if (typeof id !== 'string') return null;
-    if (!s.statement("SELECT 1 FROM records WHERE entity='slotcars' AND id=?").get(id)) return null;
+    if (options?.ownRaces !== true && !s.statement("SELECT 1 FROM records WHERE entity='slotcars' AND id=?").get(id)) return null;
     const row = s.statement('SELECT summary FROM car_stat_totals WHERE carId=?').get(id);
     const wins = s.statement('SELECT count(*) n FROM history_wins WHERE carId=?').get(id).n;
     return S.details(

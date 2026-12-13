@@ -44,6 +44,15 @@ test('stored car statistics preserve existing calculations including pits, servi
  const expected=CarStats.details(db.data.slotcars[0],db.data.laps,db.data.sessions,db.data.tracks);
  const rounded=(x: unknown)=>JSON.parse(JSON.stringify(x,(_k,v)=>typeof v==='number'?Math.round(v*1e7)/1e7:v));assert.deepEqual(rounded(repo.carStatistics('c')),rounded(expected));assert.deepEqual(rounded(store.carStatistics('c')),rounded(expected));assert.equal(store.carStatistics('missing'),null);
 });
+test('(SlotForge Grid) a car this store does not keep (a shared-library car) has its figures from this store\'s races only when asked',(t: import('node:test').TestContext)=>{
+ const {repo,store}=fixture(t,(db)=>{db.data.sessions[5].standings.push({pos:2,driverId:'d',carId:'lib-car',incidents:{deslots:3}});db.data.laps.push({id:'lib-1',carId:'lib-car',sessionId:'s5',trackId:'t0',time:5100,lapNumber:1,lane:2},{id:'lib-2',carId:'lib-car',sessionId:'s5',trackId:'t0',time:5200,lapNumber:2,lane:2});});
+ for(const backend of [repo,store]){
+  assert.equal(backend.carStatistics('lib-car'),null,'not without asking');
+  const own=backend.carStatistics('lib-car',{ownRaces:true});
+  assert.equal(own.sessions,1);assert.equal(own.deslots,3);assert.equal(own.deslotsSeen,3);assert.equal(own.mileage.laps,2);
+  assert.equal(backend.carStatistics('never-raced',{ownRaces:true}).sessions,0);
+ }
+});
 test('cursors and selected session snapshots reject mutations, and indexes roll back with writes',(t: import('node:test').TestContext)=>{
  const {repo,store,db,work}=fixture(t),page=store.historyPage('racing'),json=repo.historyPage('racing');
  store.checkpoint=(step: string)=>{if(step==='before-commit')throw Error('fault');};

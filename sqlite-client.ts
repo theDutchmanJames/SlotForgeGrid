@@ -247,8 +247,8 @@ class SqliteClient {
   historySession(pool: string, id: string, options: unknown) {
     return this.request('historySession', pool, id, options);
   }
-  carStatistics(id: string) {
-    return this.request('carStatistics', id);
+  carStatistics(id: string, options?: { ownRaces?: boolean }) {
+    return this.request('carStatistics', id, options);
   }
   driverProgress(id: unknown) {
     return this.request('driverProgress', id);

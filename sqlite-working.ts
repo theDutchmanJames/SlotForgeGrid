@@ -223,8 +223,8 @@ class WorkingStore extends SqliteStore {
   historySession(pool: string, id: string, options: unknown) {
     return History.session(this, pool, id, options);
   }
-  carStatistics(id: string) {
-    return History.car(this, id);
+  carStatistics(id: string, options?: { ownRaces?: boolean }) {
+    return History.car(this, id, options);
   }
   driverProgress(id: string) {
     return require('./driver-progress').sqliteDriver(this, id);

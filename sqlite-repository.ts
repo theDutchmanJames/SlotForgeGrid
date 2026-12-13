@@ -44,8 +44,8 @@ class SqliteRepository {
   historySession(pool: string, id: string, options: unknown) {
     return this.client.historySession(pool, id, options);
   }
-  carStatistics(id: string) {
-    return this.client.carStatistics(id);
+  carStatistics(id: string, options?: { ownRaces?: boolean }) {
+    return this.client.carStatistics(id, options);
   }
   driverProgress(id: unknown) {
     return this.client.driverProgress(id);

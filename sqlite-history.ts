@@ -180,8 +180,8 @@ function session(s: SF.SqliteWorkSession, pool: string, id: string, value: unkno
     return { revision, session: saved, offset: o.offset, ...require('./sqlite-history-detail').read(s, id, saved, o) };
   });
 }
-function car(s: SF.SqliteWorkSession, id: string) {
-  return require('./sqlite-car-statistics').read(s, id);
+function car(s: SF.SqliteWorkSession, id: string, options?: { ownRaces?: boolean }) {
+  return require('./sqlite-car-statistics').read(s, id, options);
 }
 module.exports = { upgrade, sync, page, session, car, sessionValue, selected, RECORDS };
 export type {}; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3)

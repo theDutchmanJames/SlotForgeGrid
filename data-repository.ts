@@ -73,8 +73,8 @@ class DataRepository {
   historySession(pool: string, id: string, options: unknown) {
     return require('./history-read').jsonSession(this.db, pool, id, options);
   }
-  carStatistics(id: string) {
-    return require('./history-read').jsonCar(this.db, id);
+  carStatistics(id: string, options?: { ownRaces?: boolean }) {
+    return require('./history-read').jsonCar(this.db, id, options);
   }
   driverProgress(id: unknown) {
     return require('./driver-progress').jsonDriver(this.db, id);

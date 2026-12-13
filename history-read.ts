@@ -274,8 +274,10 @@ function jsonSession(db: SF.JsonDatabaseHandle, pool: string, id: string, value:
     refs: related
   };
 }
-function jsonCar(db: SF.JsonDatabaseHandle, id: string) {
-  const car = db.data.slotcars.find((c: SF.Slotcar) => c.id === id);
+// (SlotForge Grid) options.ownRaces: a car of the shared library, which this store may not keep: its figures from this store's races all the same
+function jsonCar(db: SF.JsonDatabaseHandle, id: string, options: { ownRaces?: boolean } = {}) {
+  const car =
+    db.data.slotcars.find((c: SF.Slotcar) => c.id === id) || (options?.ownRaces === true && typeof id === 'string' ? { id } : null);
   if (!car) return null;
   const dates = new Map<string | undefined, string | undefined>(db.data.sessions.map((s: SF.Session) => [s.id, s.date])),
     seen = new Map<string | undefined, Record<string, number> | null>(
