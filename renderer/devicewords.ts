@@ -95,6 +95,8 @@ const DeviceWordsLib = (function (root: any) {
       const v = paceSpeed(o.settings);
       return `<p class="hint dv-line">Pace speed: <b class="mono">${v}</b> of 255 (${pct(v)}&nbsp;%), set for the dongle in <button type="button" class="linkish" data-hw-open="oxigen">Timing Hardware › oXigen</button>.</p>`;
     }
+    const sp = speedNote(k);
+    if (sp) return sp;
     if (k === 'oxred')
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
     if (k === 'cuflags')
@@ -119,7 +121,21 @@ const DeviceWordsLib = (function (root: any) {
     return '';
   }
 
-  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
+  // (SlotForge Grid, oXigen speed effects) what waits for a hardware test, as the race setup form says it (the test ids of docs/RACE-NIGHT-HARDWARE-TESTS.md)
+  const HW_WAIT: Record<string, [string, string]> = {
+    oxbrake: [
+      'T15',
+      "Softer brakes: the car rolls further before it stops (command 5, the lower of every car's and its own value). How much it changes on a real car waits for a hardware test."
+    ]
+  };
+  /** the "waits for a hardware test" mark: a small tag with the test's id */
+  const hwTag = (test: string) =>
+    `<span class="hw-wait" title="Waits for hardware test ${esc(test)}">waits for a hardware test (${esc(test)})</span>`;
+  function speedNote(k: string) {
+    const w = HW_WAIT[k];
+    return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes ${hwTag(w[0])}</b><p>${esc(w[1])}</p></div>` : '';
+  }
+  const api = { hwTag, HW_WAIT, chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
   root.DeviceWords = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

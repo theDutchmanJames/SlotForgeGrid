@@ -19,8 +19,10 @@ const ALWAYS = [
   'devicefields.js',
   'carfilter.js',
   'devicewords.js',
-  'qualgrid.js'
-]; // (incidents.js: race.ts saves what the device saw with every result; sectortimes.js: the sector times; ghostlevel.js, ghostview.js, devicefields.js: the device columns of the leaderboard, widgets.js reads them; carfilter.js: the Filter Strip of the car table; devicewords.js: the flag words per device; qualgrid.js: the starting grid)
+  'qualgrid.js',
+  'carcontrol.js',
+  'carcontrolui.js'
+]; // (incidents.js: race.ts saves what the device saw with every result; sectortimes.js: the sector times; ghostlevel.js, ghostview.js, devicefields.js: the device columns of the leaderboard, widgets.js reads them; carfilter.js: the Filter Strip of the car table; devicewords.js: the flag words per device; qualgrid.js: the starting grid; carcontrol.js, carcontrolui.js: car control on oXigen, its widgets and the Race Control folder)
 const expand = (list: string[]) => [
   ...ALWAYS.filter(f => order.includes(f) && !list.includes(f)),
   ...list.flatMap((f: string) => {

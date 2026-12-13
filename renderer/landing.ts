@@ -231,7 +231,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ), // (2.4.0 review: a driver who was retired since is taken off the lane)
     carId: VirtualRival.isDriver(r, allDrivers) ? '' : known(cars, r.carId),
     rivalProfileId: typeof r.rivalProfileId === 'string' ? r.rivalProfileId : '',
-    ...(known(teams, r.teamId) ? { teamId: r.teamId } : {})
+    ...(known(teams, r.teamId) ? { teamId: r.teamId } : {}),
+    ...(['kid', 'rookie', 'club', 'pro'].includes(String(r.level)) ? { level: r.level } : {}) // (oXigen speed effects O8: this race's level)
   })); // (phase 6: a row is never "not here today" any more: that was for a rotation setup, which is gone)
   // (SlotForge Grid, phase 6) a race setup saved with a rotation setup (setup.rotation, from before lane rotations were removed) still opens
   // and runs: its heats are planned from its own heat settings, the nearest plan that is left, and Home says so (rotGone below)
@@ -715,6 +716,19 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         return w.length ? `<ul class="issues hs-pairwarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       })()}`
     : '';
+  // (oXigen speed effects O8, preview option A) the driver's level on the row, changeable for this race (carcontrolui.ts levelRowHtml)
+  const levelRow = (r: SF.HomeLaneRow, i: number) =>
+    !display && typeof CarControlUI !== 'undefined' && setup && !isRival(r)
+      ? CarControlUI.levelRowHtml(
+          setup,
+          Hardware.timingChosen(state.settings),
+          r,
+          i,
+          drivers.find((x: SF.Driver) => x.id === r.driverId),
+          state.settings,
+          raceOn
+        )
+      : '';
   const rowHtml = (r: SF.HomeLaneRow, i: number) => {
     const ready = rowOk.has(i) ? rowOk.get(i) : true,
       who = solo ? 'Solo, ' + Cars.label(0) : (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') : 'Car ') + (i + 1),
@@ -741,7 +755,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ]
       .filter(Boolean)
       .join(' ');
-    const more = ((heats || shoot) && rows.length > 2 ? `<button class="btn" data-remove="${i}">Remove</button>` : '') + pairRow(i);
+    const more =
+      ((heats || shoot) && rows.length > 2 ? `<button class="btn" data-remove="${i}">Remove</button>` : '') + pairRow(i) + levelRow(r, i);
     return `<div class="lane${byTeam ? ' byteam' : ''}${withTeam && !byTeam ? ' threesel' : ''}${!ready ? ' need' : ''}" data-row="${i}" style="--c:${esc(laneHue(li))}">
       <strong class="hs-num" style="--on:${onLane(laneHue(li))}" title="${esc(who)}"><span class="hs-vh">${esc(who)}</span><span aria-hidden="true">${li + 1}</span></strong>
       <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}">${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
@@ -1277,6 +1292,12 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     // any: a change of any control of Home: an input, a select or a textarea, read by its kind
     if (sharedSelecting) return;
     if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Grid: a car's controller)
+    if (ev.target.dataset?.ccLevel !== undefined) {
+      rows[Number(ev.target.dataset.ccLevel)].level = ev.target.value; // (O8: this race's level for the driver of the row)
+      persist();
+      renderHome();
+      return;
+    }
     if (ev.target.dataset?.mcEntry !== undefined) {
       rows[Number(ev.target.dataset.mcEntry)].raceClass = ev.target.value;
       persist();

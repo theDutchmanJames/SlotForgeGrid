@@ -114,6 +114,8 @@ declare namespace SF {
     driverType?: "human" | "virtual";
     /** Default racing class (physical racing) */
     raceClass?: string;
+    /** Level (oXigen) */
+    level?: "" | "kid" | "rookie" | "club" | "pro";
     /** Virtual Rival System */
     virtualRivalSystem?: string;
     /** Date of birth */
@@ -282,6 +284,8 @@ declare namespace SF {
     redFlagSeconds?: Num;
     /** After a red flag */
     restartAfterRed?: "resume" | "countdown";
+    /** After a yellow or red flag: seconds back to full speed (oXigen) */
+    oxSoftRestart?: Num;
     /** The first lap */
     firstLap?: "skip" | "count";
     /** Red on a Carrera track */
@@ -356,6 +360,20 @@ declare namespace SF {
     ccFailure?: Num;
     /** Balance of Power, weather and tyres slow the car */
     ccBop?: "off" | "on";
+    /** Fuel weight: a full tank costs (%) */
+    ccFuelWeight?: Num;
+    /** Use the drivers' levels */
+    ccLevels?: "off" | "on";
+    /** Brakes (command 5) */
+    ccBrakeNote?: unknown;
+    /** Brakes with a brake failure (%) */
+    ccBrakeFail?: Num;
+    /** Brakes on a wet track (%) */
+    ccBrakeWet?: Num;
+    /** Brakes of every car (%) */
+    ccBrakeAll?: Num;
+    /** Fuel use follows the trigger (oXigen) */
+    fuelThrottle?: "off" | "on";
     /** Ghost car */
     ghost?: "off" | "beat" | "pacer" | "smart";
     /** Ghost lap time (seconds) */

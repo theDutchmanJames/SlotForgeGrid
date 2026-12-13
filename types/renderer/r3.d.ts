@@ -33,6 +33,8 @@ declare namespace SF {
   }
   interface HomeLaneRow {
     raceClass?: string;
+    /** (oXigen speed effects O8) the driver level for this race ('' the driver's own) */
+    level?: string;
     driverId?: string;
     carId?: string;
     rivalProfileId?: string;
