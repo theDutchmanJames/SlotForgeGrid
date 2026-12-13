@@ -141,6 +141,8 @@ declare namespace SF {
     helmet: (id: string | undefined) => string;
     nameOfDriver: (id: string | undefined) => string;
     refs: RecordBookRefs;
+    /** (SlotForge Grid) the saved laps: the deslots guessed from slow laps where no device counted (the Record Book has none: no guess) */
+    laps?: LapFields[];
     back: () => void;
     /** the label of the back button (Record book when left out) */
     backLabel?: string;

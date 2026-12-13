@@ -11,7 +11,9 @@ const stView: {
   from: string | null;
   /** (2.6.1) the pages a link was followed from (a car's driver, a track's car…), for Back */
   trail: { kind: 'drivers' | 'cars' | 'tracks'; id: string; tab: string }[];
-} = { kind: 'drivers', id: null, tab: 'overview', q: '', sort: '', from: null, trail: [] };
+  /** (SlotForge Grid, device statistics) the drivers' controller figures per 100 laps ('p100') or as totals ('tot') */
+  per: string;
+} = { kind: 'drivers', id: null, tab: 'overview', q: '', sort: '', from: null, trail: [], per: 'p100' };
 // the saved laps, read once and kept while nothing is written (as the Record Book keeps its races)
 let stLapCache: { epoch: unknown; laps: SF.LapFields[] } | null = null;
 async function stLaps() {
@@ -231,10 +233,21 @@ async function renderStatistics(box: HTMLElement) {
       })
       .join('');
   }
+  // (SlotForge Grid, device-statistics preview §2) the drivers' figures from the oXigen controllers: deslots, trigger, lane changes
+  const controllers = () =>
+    typeof DeviceStats === 'undefined'
+      ? ''
+      : DeviceStats.driverTableHtml(
+          drivers.map((d: SF.Driver) => ({
+            who: `<span class="ds-who">${helmet(d.id)}<button type="button" class="rb-link" data-st-open="${esc(d.id)}"><b>${esc(d.name)}</b></button></span>`,
+            f: DeviceStats.driver(sessions, d.id)
+          })),
+          stView.per
+        );
   function picker() {
     const cards = stView.kind === 'cars' ? carCards() : stView.kind === 'tracks' ? trackCards() : driverCards();
     const ph = stView.kind === 'cars' ? 'Find a car' : stView.kind === 'tracks' ? 'Find a track' : 'Find a driver';
-    box.innerHTML = `<div class="st">${tabsBar()}${clubStrip()}${filterBar(ph)}<div class="st-grid" data-st-grid>${cards || `<p class="muted">Nothing matches “${esc(stView.q)}”.</p>`}</div></div>`;
+    box.innerHTML = `<div class="st">${tabsBar()}${clubStrip()}${stView.kind === 'drivers' ? controllers() : ''}${filterBar(ph)}<div class="st-grid" data-st-grid>${cards || `<p class="muted">Nothing matches “${esc(stView.q)}”.</p>`}</div></div>`;
     rbDriverPics(box, garage.revision);
   }
 
@@ -317,6 +330,9 @@ async function renderStatistics(box: HTMLElement) {
     `<div class="rb-back"><button type="button" class="btn ghost" data-st-back>${ST_ICON.back}${esc(label)}</button></div>`;
 
   // ---------------------------------------------------------------- a car
+  // (SlotForge Grid, device-statistics preview §1 A) a car's deslots (seen by the device, estimated from slow laps), trigger and lane changes
+  const controllersOf = (id: string) =>
+    typeof DeviceStats === 'undefined' ? '' : DeviceStats.sectionHtml(DeviceStats.car(sessions, id, { laps, trackOf }));
   function carPage(id: string) {
     const c = carRec(id) || ({ id } as SF.Slotcar),
       x = ClubStats.car(sessions, laps, id, statsOpts),
@@ -399,7 +415,7 @@ async function renderStatistics(box: HTMLElement) {
           ? trk
           : stView.tab === 'races'
             ? `<section class="st-box">${head('Every race', 'newest first')}${racesList(x.rows, 'driver')}</section>`
-            : tiles + `<div class="st-two">${form}${highlights}</div><div class="st-two">${drv}${trk}</div>`;
+            : tiles + controllersOf(id) + `<div class="st-two">${form}${highlights}</div><div class="st-two">${drv}${trk}</div>`;
     box.innerHTML = `<div class="st">${backBar(backText('Statistics · Cars'))}${hero}${tabs}${body}</div>`;
     rbDriverPics(box, garage.revision);
   }
@@ -498,6 +514,7 @@ async function renderStatistics(box: HTMLElement) {
       helmet,
       nameOfDriver,
       refs,
+      laps, // (SlotForge Grid: the deslots guessed from slow laps where no device counted)
       backLabel: backText('Statistics · Drivers'),
       back: () => void goBack(),
       // (a rival opened from Head to head is the page now: a race's Back or a personal best taken out comes back to them)
@@ -565,6 +582,10 @@ async function renderStatistics(box: HTMLElement) {
     }
     if (b.dataset.stSort) {
       stView.sort = b.dataset.stSort;
+      return draw();
+    }
+    if (b.dataset.stPer) {
+      stView.per = b.dataset.stPer;
       return draw();
     }
     if (b.dataset.stOpen) return open(stView.kind, b.dataset.stOpen);

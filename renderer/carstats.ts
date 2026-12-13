@@ -82,9 +82,13 @@ const CarStatsLib = (function (root: any) {
   const DEVICE_KEYS = ['deslots', 'resets', 'linkLost', 'battery', 'missed', 'trackCalls'] as const;
   // the deslots the device saw in session s, by car id ({} when it counted and nobody deslotted); null when it did not count them (then the
   // slow laps are the guess). A team's row counts only for a car that has no row of its own.
+  // did the device count the deslots of session s? One of those incidents for any car, or (SlotForge Grid, O12/O15) the trigger or the lane
+  // changes of the oXigen controllers, which report a deslot too: a race of theirs without a deslot had none
+  const counted = (s: Pick<SF.Session, 'standings'> | Partial<SF.Session> | null | undefined) =>
+    ((s && s.standings) || []).some(r => r && ((r.incidents && DEVICE_KEYS.some(k => Number(r.incidents![k]) > 0)) || r.trigger || r.lanes));
   function deviceDeslots(s: Pick<SF.Session, 'standings'> | Partial<SF.Session> | null | undefined): Record<string, number> | null {
     const rows = ((s && s.standings) || []).filter(r => r && r.carId);
-    if (!rows.some(r => r.incidents && DEVICE_KEYS.some(k => Number(r.incidents![k]) > 0))) return null;
+    if (!counted(s)) return null;
     const out: Record<string, number> = {},
       own = new Set(rows.filter(r => !r.asTeam).map(r => r.carId!));
     for (const r of rows) if (!r.asTeam || !own.has(r.carId!)) out[r.carId!] = (out[r.carId!] || 0) + (Number(r.incidents?.deslots) || 0);
@@ -142,6 +146,8 @@ const CarStatsLib = (function (root: any) {
       deslots:
         [...seen.values()].reduce((n: number, d) => n + (d ? d[id!] || 0 : 0), 0) +
         timed.filter(l => !seen.get(l.sessionId) && guessDeslot(l, trackOf(l.trackId!))).length,
+      // (preview device-statistics §1 A) of them, the ones the device saw: the screen names the source under the one number
+      deslotsSeen: [...seen.values()].reduce((n: number, d) => n + (d ? d[id!] || 0 : 0), 0),
       fastest: fast ? { time: fast.best, trackId: fast.trackId, trackName: fast.name } : null,
       tracks: rows
     };
@@ -201,6 +207,7 @@ const CarStatsLib = (function (root: any) {
     details,
     dueList,
     deviceDeslots,
+    counted,
     guessDeslot
   };
   if (typeof module !== 'undefined') module.exports = api;

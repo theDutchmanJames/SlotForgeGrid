@@ -170,7 +170,7 @@ const DeviceStatsLib = (function (root: any) {
       const rows = (s.standings || []).filter(r => r && !r.virtual && pick(r));
       if (!rows.length) continue;
       races++;
-      const counted = C ? C.deviceDeslots(s) !== null : false;
+      const counted = C ? C.counted(s) : false;
       let n = 0;
       for (const r of rows) n += Number(r.laps) || 0;
       laps += n;
@@ -284,7 +284,130 @@ const DeviceStatsLib = (function (root: any) {
     return `<div class="ds-tracebox"><h4>Trigger, lap ${l.lap + 1} <small>${esc([sec(l.ms), `${l.p.length} records`, `mean ${meanOf(l.p)} %`].filter(Boolean).join(' · '))}</small></h4>${traceSvg(l, b)}<div class="ds-legend"><span><i></i>this lap</span>${b && b !== l ? `<span><i class="d"></i>best lap (${l.lap === b.lap ? 'this one' : 'lap ' + (b.lap + 1)}${b.ms ? ', ' + esc(sec(b.ms)) : ''})</span>` : ''}<span>0–127 = the trigger of each record</span></div></div>`;
   }
 
+  // ---- the statistics (preview §1 A and §2) ----
+  type Fig = ReturnType<typeof figures>;
+  const num1 = (v: number | null) => (v === null ? '–' : v.toLocaleString('en-GB', { maximumFractionDigits: 1, minimumFractionDigits: 1 }));
+  const int = (v: number) => v.toLocaleString('en-GB');
+  /** "device 14 · estimated 3" under the one number of the deslots ('' when there is nothing to say) */
+  function sourceHtml(seen: number, guessed: number) {
+    return [
+      seen ? `<span class="src dev">device</span> ${int(seen)}` : '',
+      guessed ? `<span class="src est">estimated</span> ${int(guessed)}` : ''
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  /**
+   * The "From the controllers" block of a driver's or a car's page: the deslots (one number, the source under it) and, from the oXigen
+   * races, the trigger and the lane changes. '' when there is nothing to show (no deslot, and no race with a device).
+   */
+  function sectionHtml(f: Fig, o: { who?: string } = {}) {
+    const tile = (k: string, v: string, sub: string, cls = '') =>
+      `<div class="ds-tile${cls ? ' ' + cls : ''}"><small>${esc(k)}</small><b>${v}</b><em>${sub}</em></div>`;
+    const d = f.deslots,
+      tiles: string[] = [];
+    if (d.total || d.seen || f.ox.races)
+      tiles.push(tile('Deslots', int(d.total), sourceHtml(d.seen, d.guessed) || (f.ox.races ? 'none seen by the device' : '—'), 'wide'));
+    if (f.ox.races && f.ox.laps)
+      tiles.push(tile('Per 100 laps', num1(per100(f.ox.deslots, f.ox.laps)), `deslots seen in ${int(f.ox.laps)} laps`));
+    const t = f.trigger;
+    if (t) {
+      tiles.push(tile('Mean trigger', `${Math.round(t.mean)} %`, `over ${int(t.laps)} laps`));
+      tiles.push(tile('Full throttle', `${Math.round(t.full)} %`, 'of the time'));
+      tiles.push(tile('Lifts / lap', num1(liftsPerLap(t)), 'falls from flat out'));
+      if (Number.isFinite(t.fuel)) tiles.push(tile('Fuel from the trigger', `${t.fuel} %`, 'of the normal use per lap'));
+    }
+    const l = f.lanes;
+    if (l)
+      tiles.push(
+        tile('Lane changes', num1(l.laps ? round1(l.n / l.laps) : null) + ' <i>a lap</i>', `≥ ${int(l.n)} in ${int(l.laps)} laps`)
+      );
+    if (!tiles.length) return '';
+    const spark =
+      t && f.recent.length > 1
+        ? `<div class="ds-sparkrow"><small>Mean trigger, last ${f.recent.length} races</small>${sparkHtml(f.recent, 220, 34)}<span class="mono">${Math.round(f.recent[f.recent.length - 1])} %</span></div>`
+        : '';
+    const sub = f.ox.races
+      ? `oXigen races: ${int(f.ox.races)} · ${int(f.ox.laps)} laps${o.who ? ' · ' + esc(o.who) : ''}`
+      : 'deslots from slow laps: no race with an oXigen dongle yet';
+    return `<section class="ds-sec"><div class="ds-hd"><b>From the controllers</b><span>${sub}</span></div><div class="ds-tiles">${tiles.join('')}</div>${spark}${l ? '<p class="ds-note">Lane changes count each press of an arrow button: a floor, a very short press can fall between two records.</p>' : ''}</section>`;
+  }
+  /**
+   * The drivers' table of Statistics › Drivers (preview §2): per driver the laps, deslots, mean trigger, full throttle, lifts per lap, lane
+   * changes and the mean trigger of the last 10 races, from the oXigen races only. per: 'p100' (deslots and lane changes per 100 laps) or
+   * 'tot'. rows: { who (safe html: the helmet and name), f (figures) }, only drivers with an oXigen race. '' for none.
+   */
+  function driverTableHtml(rows: { who: string; f: Fig }[], per: string) {
+    const list = rows.filter(r => r.f.ox.races > 0).sort((a, b) => b.f.ox.laps - a.f.ox.laps);
+    if (!list.length) return '';
+    const p100 = per !== 'tot',
+      laps = list.reduce((a, r) => a + r.f.ox.laps, 0);
+    const v = (n: number, l: number) => (p100 ? num1(per100(n, l)) : int(n));
+    const lanesOn = list.some(r => r.f.lanes),
+      trigOn = list.some(r => r.f.trigger);
+    const head = `<tr><th>Driver</th><th class="n">Laps</th><th class="n">Deslots</th>${trigOn ? '<th class="n">Mean trigger</th><th class="n">Full throttle</th><th class="n">Lifts / lap</th>' : ''}${lanesOn ? '<th class="n">Lane changes</th>' : ''}${trigOn ? '<th>Trigger, last 10 races</th>' : ''}</tr>`;
+    const body = list
+      .map(({ who, f }) => {
+        const t = f.trigger,
+          l = f.lanes;
+        return `<tr><td>${who}</td><td class="n">${int(f.ox.laps)}</td><td class="n">${v(f.ox.deslots, f.ox.laps)}</td>${
+          trigOn
+            ? `<td class="n">${t ? Math.round(t.mean) + ' %' : '–'}</td><td class="n">${t ? Math.round(t.full) + ' %' : '–'}</td><td class="n">${t ? num1(liftsPerLap(t)) : '–'}</td>`
+            : ''
+        }${lanesOn ? `<td class="n">${l ? `${v(l.n, l.laps)}<span class="src est" title="A floor: a very short press can fall between two records">≥</span>` : '–'}</td>` : ''}${trigOn ? `<td>${sparkHtml(f.recent)}</td>` : ''}</tr>`;
+      })
+      .join('');
+    return `<section class="ds-drv"><div class="ds-hd"><b>From the controllers</b><span>oXigen races only · ${int(laps)} laps${p100 ? ' · per 100 laps' : ''}</span><span class="ds-seg" role="group" aria-label="Show"><button type="button" class="btn sm" data-st-per="p100" aria-pressed="${p100}">Per 100 laps</button><button type="button" class="btn sm" data-st-per="tot" aria-pressed="${!p100}">Totals</button></span></div><div class="ds-wrap"><table class="ds-table"><thead>${head}</thead><tbody>${body}</tbody></table></div></section>`;
+  }
+  /**
+   * (the race report, preview §2 and §4) "From the controllers": per car the deslots, the trigger, the lane changes and how the trigger
+   * drove the fuel. Only the columns that some car has; '' when no car has trigger or lane figures (a Carrera race).
+   */
+  function reportHtml(rows: (Row | null | undefined)[], o: { title?: string; device?: string } = {}) {
+    const list = (rows || []).filter((r): r is Row => !!r && !r.virtual && !!(r.trigger || r.lanes));
+    if (!list.length) return '';
+    const trig = list.some(r => r.trigger),
+      lanesOn = list.some(r => r.lanes),
+      fuelOn = list.some(r => r.trigger && Number.isFinite(r.trigger.fuel));
+    const cols: [string, (r: Row) => string][] = [
+      ['Pos', r => esc(r.pos ?? '')],
+      ['Driver', r => esc(r.driverName || '')],
+      ['Laps', r => esc(r.laps ?? '')],
+      ['Deslots', r => String(Number(r.incidents && r.incidents.deslots) || 0)]
+    ];
+    if (trig)
+      cols.push(
+        ['Mean trigger', r => (r.trigger ? Math.round(r.trigger.mean) + ' %' : '–')],
+        ['Full throttle', r => (r.trigger ? Math.round(r.trigger.full) + ' %' : '–')],
+        ['Lifts / lap', r => (r.trigger ? num1(liftsPerLap(r.trigger)) : '–')]
+      );
+    if (lanesOn)
+      cols.push(
+        ['Lane changes', r => (r.lanes ? int(laneTotal(r.lanes)) : '–')],
+        ['A lap', r => (r.lanes && Number(r.laps) > 0 ? num1(round1(laneTotal(r.lanes) / Number(r.laps))) : '–')],
+        ['Most in a lap', r => (r.lanes ? int(r.lanes.most || 0) : '–')]
+      );
+    if (fuelOn) cols.push(['Fuel from the trigger', r => (r.trigger && Number.isFinite(r.trigger.fuel) ? r.trigger.fuel + ' %' : '–')]);
+    return `<section class="page2 rp-device"><span class="rp-k">${esc(o.device || 'oXigen')}</span><h1>From the controllers</h1><p class="meta">${esc(o.title || 'Race')}: how each driver used the trigger (the mean of the records, the share at full trigger, the lifts) and the lane-change presses (a floor: a very short press can fall between two records).${fuelOn ? ' Fuel from the trigger: the fuel each lap used against the normal use, as the trigger drove it.' : ''}</p><table class="rp-tbl"><thead><tr>${cols.map(([h], k) => `<th${k > 1 ? ' class="r"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${list
+      .map(r => `<tr>${cols.map(([, f], k) => `<td${k > 1 ? ' class="r"' : ''}>${f(r)}</td>`).join('')}</tr>`)
+      .join('')}</tbody></table></section>`;
+  }
+  /** a result row's trigger in words: "71 % · flat out 58 % · 3.1 lifts a lap" ('' for none) */
+  const triggerWords = (t: SF.TriggerUse | null | undefined) =>
+    t && t.n > 0
+      ? `${Math.round(t.mean)} % · flat out ${Math.round(t.full)} %${liftsPerLap(t) !== null ? ` · ${num1(liftsPerLap(t))} lifts a lap` : ''}`
+      : '';
+  /** a result row's lane changes in words: "9 · 0.2 a lap" */
+  const laneWords = (l: SF.LaneUse | null | undefined, laps?: unknown) =>
+    l ? `${int(laneTotal(l))}${Number(laps) > 0 ? ` · ${num1(round1(laneTotal(l) / Number(laps)))} a lap` : ''}` : '';
+
   const api = {
+    sourceHtml,
+    sectionHtml,
+    driverTableHtml,
+    reportHtml,
+    triggerWords,
+    laneWords,
     MAX,
     FULL,
     HIGH,

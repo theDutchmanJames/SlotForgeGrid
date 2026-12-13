@@ -294,3 +294,109 @@ test('the virtual dongle with drivers: the trigger follows the lap (lifts, full 
   assert.ok(a.lifts >= 15, `lifts in two minutes: ${a.lifts}`);
   assert.ok(sim.car(1).laneChanges > 0 && presses > 0, `lane changes: ${sim.car(1).laneChanges}`);
 });
+
+test('the results table and the race report: Trigger use and Lane changes on an oXigen race, left out on a Carrera race', () => {
+  const St = require('../renderer/stats.js');
+  const RP = require('../renderer/report.js');
+  const ox = {
+    id: 's',
+    sessionType: 'race',
+    setupName: 'Club night',
+    standings: [
+      {
+        pos: 1,
+        driverId: 'a',
+        driverName: 'Anna',
+        laps: 40,
+        incidents: { deslots: 2 },
+        trigger: { mean: 71.2, full: 58.4, lifts: 124, laps: 40, n: 1700, fuel: 96 },
+        lanes: { up: 5, down: 3, most: 2 }
+      },
+      {
+        pos: 2,
+        driverId: 'b',
+        driverName: 'Ben',
+        laps: 39,
+        trigger: { mean: 64, full: 40, lifts: 160, laps: 39, n: 1650 },
+        lanes: { up: 0, down: 0, most: 0 }
+      }
+    ]
+  };
+  const figs = St.forSession(ox, [], [], []);
+  const keys = St.sessionColumns(ox, figs).map((c: { key: string }) => c.key);
+  assert.ok(keys.includes('trigger') && keys.includes('lanechanges'));
+  assert.equal(St.text('trigger', figs[0]), '71 % · flat out 58 % · 3.1 lifts a lap');
+  assert.equal(St.text('lanechanges', figs[0]), '8 · 0.2 a lap');
+  assert.equal(St.text('lanechanges', figs[1]), '0 · 0.0 a lap', 'an oXigen driver who never changed lane: 0, not a dash');
+  const cu = { id: 'c', sessionType: 'race', standings: [{ pos: 1, driverName: 'Cas', laps: 30, incidents: { pitLane: 2 } }] };
+  const cuKeys = St.sessionColumns(cu, St.forSession(cu, [], [], [])).map((c: { key: string }) => c.key);
+  assert.ok(!cuKeys.includes('trigger') && !cuKeys.includes('lanechanges'), 'Carrera reports neither: no empty columns');
+  // the race report's page
+  const page = DS.reportHtml(ox.standings, { title: 'Club night' });
+  assert.match(page, /From the controllers/);
+  assert.match(page, /<th class="r">Mean trigger<\/th>/);
+  assert.match(page, /Fuel from the trigger/);
+  assert.match(page, /96 %/);
+  assert.equal(DS.reportHtml(cu.standings), '', 'no page for a Carrera race');
+  const doc = RP.sessionHtml({ session: ox, laps: [], tracks: [], cars: [], options: {}, unit: 'kmh', distUnit: 'm' });
+  assert.match(doc, /rp-device/, 'the report carries the page');
+});
+
+test("the statistics screens: a driver's block (one number for the deslots, the source under it) and the drivers' table", () => {
+  const f = DS.figures(
+    [
+      {
+        id: 'o',
+        date: '2026-05-01',
+        standings: [
+          {
+            driverId: 'a',
+            laps: 100,
+            incidents: { deslots: 4 },
+            trigger: { mean: 70, full: 55, lifts: 300, laps: 100, n: 3000 },
+            lanes: { up: 6, down: 4, most: 2 }
+          }
+        ]
+      },
+      { id: 'c', date: '2026-04-01', standings: [{ driverId: 'a', laps: 50 }] }
+    ],
+    (r: { driverId?: string }) => r.driverId === 'a',
+    (l: { driverId?: string }) => l.driverId === 'a',
+    { laps: [{ sessionId: 'c', driverId: 'a', trackId: 't', time: 30000 }], trackOf: () => ({ deslotTime: 10 }) }
+  );
+  const html = DS.sectionHtml(f);
+  assert.match(html, /<b>5<\/b>/, 'one number');
+  assert.match(html, /<span class="src dev">device<\/span> 4 · <span class="src est">estimated<\/span> 1/);
+  assert.match(html, /Mean trigger/);
+  assert.match(html, /Lane changes/);
+  // a driver with only Carrera races: the deslots, no trigger or lane tiles
+  const cu = DS.figures(
+    [{ id: 'c', standings: [{ driverId: 'x', laps: 20 }] }],
+    () => true,
+    () => true,
+    {
+      laps: [{ sessionId: 'c', trackId: 't', time: 30000 }],
+      trackOf: () => ({ deslotTime: 10 })
+    }
+  );
+  const cuHtml = DS.sectionHtml(cu);
+  assert.match(cuHtml, /estimated/);
+  assert.doesNotMatch(cuHtml, /Mean trigger|Lane changes/);
+  assert.equal(
+    DS.sectionHtml(
+      DS.figures(
+        [{ id: 'c', standings: [{ driverId: 'x', laps: 20 }] }],
+        () => true,
+        () => true
+      )
+    ),
+    '',
+    'nothing to say: no empty box'
+  );
+  const table = DS.driverTableHtml([{ who: 'Anna', f }], 'p100');
+  assert.match(table, /oXigen races only · 100 laps · per 100 laps/);
+  assert.match(table, /<td class="n">4\.0<\/td>/, 'deslots per 100 laps of the oXigen races');
+  assert.match(table, /10\.0<span class="src est"/, 'lane changes per 100 laps, a floor');
+  assert.match(DS.driverTableHtml([{ who: 'Anna', f }], 'tot'), /<td class="n">10<span/);
+  assert.equal(DS.driverTableHtml([{ who: 'Cas', f: cu }], 'p100'), '', 'no oXigen race: no table');
+});

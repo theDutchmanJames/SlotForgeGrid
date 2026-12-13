@@ -9,6 +9,7 @@ const empty = (): SF.CarContribution => ({
   last: null,
   sessions: [],
   deslots: 0,
+  seen: 0,
   tracks: []
 });
 function contribution(
@@ -56,7 +57,8 @@ function contribution(
       }
     }
   }
-  for (const id of sessions) out.deslots += deslotsOf(id)?.[car.id] || 0;
+  for (const id of sessions) out.seen! += deslotsOf(id)?.[car.id] || 0;
+  out.deslots += out.seen!;
   out.sessions = [...sessions];
   out.tracks = [...tracks.values()];
   return out;
@@ -73,6 +75,7 @@ function merge(parts: SF.CarContribution[]) {
     if (p.last !== null && (out.last === null || p.last > out.last)) out.last = p.last;
     for (const id of p.sessions) sessions.add(id);
     out.deslots += p.deslots;
+    out.seen! += p.seen || 0;
     for (const r of p.tracks) {
       const old = tracks.get(r.trackId);
       if (!old) tracks.set(r.trackId, { ...r });
@@ -119,6 +122,7 @@ function details(value: SF.CarContribution, nameOf: (trackId: string | undefined
     sessions: value.sessionCount ?? value.sessions.length,
     wins,
     deslots: value.deslots,
+    deslotsSeen: value.seen || 0,
     fastest: fast ? { time: fast.best, trackId: fast.trackId, trackName: fast.name } : null,
     tracks: rows
   };
