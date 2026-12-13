@@ -111,6 +111,51 @@ const WxLib = (function (root: any) {
       }
     };
     const HINDER_PRESET_KEYS = Object.keys(HINDER_PRESETS);
+    // (race systems rework WT1, docs/previews/race-systems-weather-tyres.html option A) the grip table: what a car on a kind of tyre gets in a
+    // weather state, as its top speed (%) and its brake (%), each its own number. It acts through the cars themselves (oXigen car control:
+    // commands 2 and 5), beside the fuel handicap above, which stays as a choice (Hinder through: speed / fuel / both). Keys: dryOnDrySpeed,
+    // dryOnDryBrake, ... wetOnDrySpeed (slicks in the rain: 78 % and brake 55 in Standard)
+    const GKEYS: Record<string, string> = {};
+    STATE_KEYS.forEach(s =>
+      CLASSES.forEach(c => {
+        GKEYS[s + '/' + c + '/speed'] = s + 'On' + c[0].toUpperCase() + c.slice(1) + 'Speed';
+        GKEYS[s + '/' + c + '/brake'] = s + 'On' + c[0].toUpperCase() + c.slice(1) + 'Brake';
+      })
+    );
+    type GripTable = { speed: Record<string, Record<string, number>>; brake: Record<string, Record<string, number>> };
+    const GRIP: GripTable = {
+      speed: {
+        dry: { dry: 100, inter: 96, wet: 92 },
+        cloudy: { dry: 100, inter: 98, wet: 95 },
+        wet: { dry: 78, inter: 92, wet: 100 },
+        clearing: { dry: 92, inter: 100, wet: 90 }
+      },
+      brake: {
+        dry: { dry: 100, inter: 100, wet: 95 },
+        cloudy: { dry: 95, inter: 100, wet: 100 },
+        wet: { dry: 55, inter: 75, wet: 85 },
+        clearing: { dry: 80, inter: 95, wet: 90 }
+      }
+    };
+    // Gentle: half of what Standard takes from a car; Strong: twice the speed and one and a half times the brake (a floor of 10 %)
+    const scaleGrip = (sp: number, br: number): GripTable => {
+      const t: GripTable = { speed: {}, brake: {} };
+      STATE_KEYS.forEach(s => {
+        t.speed[s] = {};
+        t.brake[s] = {};
+        CLASSES.forEach(c => {
+          t.speed[s][c] = Math.max(10, Math.round(100 - (100 - GRIP.speed[s][c]) * sp));
+          t.brake[s][c] = Math.max(10, Math.round(100 - (100 - GRIP.brake[s][c]) * br));
+        });
+      });
+      return t;
+    };
+    const GRIP_PRESETS: Record<string, { name: string; note: string; table: GripTable }> = {
+      gentle: { name: 'Gentle', note: 'Half of what Standard takes from a car on the wrong tyre.', table: scaleGrip(0.5, 0.5) },
+      standard: { name: 'Standard', note: 'Slicks in the rain: 78 % and brake 55.', table: GRIP },
+      strong: { name: 'Strong', note: 'A pronounced cost: slicks in the rain lose twice the speed.', table: scaleGrip(2, 1.5) }
+    };
+    const GRIP_PRESET_KEYS = Object.keys(GRIP_PRESETS);
     const DEFAULTS: any = {
       // any: the defaults by field name, numbers and words (read by the forms and below by name)
       unit: 'laps',
@@ -134,11 +179,21 @@ const WxLib = (function (root: any) {
       hinder: 'on',
       hUse: 'on',
       hRate: 'on',
-      hTank: 'off'
+      hTank: 'off',
+      // (WT1) how the weather hinders a car: 'auto' is through its speed where the cars are controlled (oXigen with car control), else fuel
+      hVia: 'auto',
+      // (WT2) wet tolerance: while Wet, deslot damage points × 0.5 and the free deslot limit × 1.5
+      wetTol: 'on',
+      wetDeslotX: 0.5,
+      wetFreeX: 1.5,
+      // (WT3) when the rain stops, grip comes back in steps over Clearing ('steps') or at once ('once')
+      dryMode: 'steps'
     };
     STATE_KEYS.forEach(s =>
       CLASSES.forEach(c => {
         DEFAULTS[HKEYS[s + '/' + c]] = (TABLE as Record<string, Record<string, number>>)[s][c];
+        DEFAULTS[GKEYS[s + '/' + c + '/speed']] = GRIP.speed[s][c];
+        DEFAULTS[GKEYS[s + '/' + c + '/brake']] = GRIP.brake[s][c];
       })
     );
 
@@ -215,6 +270,17 @@ const WxLib = (function (root: any) {
           table[s][c] = Math.round(num(r[HKEYS[s + '/' + c]], DEFAULTS[HKEYS[s + '/' + c]], 0, MAXP));
         });
       });
+      const grip: GripTable = { speed: {}, brake: {} };
+      STATE_KEYS.forEach(s => {
+        grip.speed[s] = {};
+        grip.brake[s] = {};
+        CLASSES.forEach(c => {
+          const sk = GKEYS[s + '/' + c + '/speed'],
+            bk = GKEYS[s + '/' + c + '/brake'];
+          grip.speed[s][c] = Math.round(num(r[sk], DEFAULTS[sk], 100 - MAXP, 100));
+          grip.brake[s][c] = Math.round(num(r[bk], DEFAULTS[bk], 0, 100));
+        });
+      });
       const from = q(r.startFrom, DEFAULTS.startFrom, point),
         to = q(r.startTo, DEFAULTS.startTo, point),
         rmin = q(r.rainMin, DEFAULTS.rainMin, lo),
@@ -245,9 +311,55 @@ const WxLib = (function (root: any) {
         hinder: r.hinder !== 'off',
         levers: { use: r.hUse !== 'off', rate: r.hRate !== 'off', tank: r.hTank === 'on' },
         table,
+        grip,
+        via: pick(r.hVia, ['auto', 'speed', 'fuel', 'both'], DEFAULTS.hVia),
+        wetTol: {
+          on: r.wetTol !== 'off',
+          points: Math.round(num(r.wetDeslotX, DEFAULTS.wetDeslotX, 0, 2) * 100) / 100,
+          free: Math.round(num(r.wetFreeX, DEFAULTS.wetFreeX, 1, 5) * 100) / 100
+        },
+        dry: r.dryMode === 'once' ? 'once' : 'steps',
         cond: cleanCond(r),
         seed: Math.floor(Number(seed)) || 0
       };
+    }
+    // (WT2) the wet tolerance a race system reads (Damage: the deslot points, Penalties: the free deslot limit): { points, free } factors, 1 and
+    // 1 unless the weather is Wet and the system has wet tolerance on. One small function, so every system reads the same factors
+    function wetFactors(cfg: SF.WeatherSettings | null | undefined, state: string) {
+      const t = cfg && cfg.wetTol;
+      return state === 'wet' && t && t.on ? { on: true, points: t.points, free: t.free } : { on: false, points: 1, free: 1 };
+    }
+    // (WT1, WT3) the grip a car on tyre `tyre` gets in a weather state: { speed, brake } (%) and the fuel handicap (hinder, %). dry: during
+    // Clearing with the track drying in steps, how far it has dried (0 = as wet, 1 = dry; null: the Clearing row). A system that does not hinder
+    // gives full grip. An older race config without a grip table gives the speed of the handicap and no brake of its own
+    function gripOf(cfg: SF.WeatherSettings | null | undefined, state: string, tyre: string, dry?: number | null) {
+      if (!cfg || !cfg.hinder || !cfg.table[state]) return { speed: 100, brake: 100, hinder: 0 };
+      const cls = classOf(tyre),
+        g = cfg.grip;
+      const at = (s: string) => ({
+        speed: g && g.speed[s] ? g.speed[s][cls] : 100 - hinderOf(cfg, s, tyre),
+        brake: g && g.brake[s] ? g.brake[s][cls] : 100,
+        hinder: hinderOf(cfg, s, tyre)
+      });
+      if (state !== 'clearing' || dry === null || dry === undefined || !Number.isFinite(dry)) return at(state);
+      const f = Math.max(0, Math.min(1, dry)),
+        w = at('wet'),
+        d = at('dry'),
+        mix = (a: number, b: number) => Math.round(a + (b - a) * f);
+      return { speed: mix(w.speed, d.speed), brake: mix(w.brake, d.brake), hinder: mix(w.hinder, d.hinder) };
+    }
+    // (WT3) how far the track has dried during Clearing, in equal steps: Clearing of n laps moves 1/n a lap (of the leader); in minutes, one
+    // step a minute. since / now: where Clearing began and where the race is (laps of the leader, or ms of racing). null: no steps (the
+    // system dries at once, or Clearing has no length)
+    function dryFrac(cfg: SF.WeatherSettings | null | undefined, since: number, now: number) {
+      if (!cfg || cfg.dry === 'once' || !(cfg.clearing > 0) || !Number.isFinite(since) || !Number.isFinite(now)) return null;
+      if (cfg.unit === 'laps') {
+        const n = Math.max(1, Math.round(cfg.clearing));
+        return Math.max(0, Math.min(n, Math.floor(now - since + 1e-9))) / n;
+      }
+      const n = Math.max(1, Math.round(cfg.clearing)),
+        len = cfg.clearing * 60000;
+      return Math.max(0, Math.min(n, Math.floor(((now - since) / len) * n + 1e-9))) / n;
     }
 
     // ---- the forecast: when each state starts ----
@@ -513,7 +625,14 @@ const WxLib = (function (root: any) {
             own: tyreName(c.tyreOwn),
             todo: k === 'wet' ? 'Has to switch to Wet' : k === 'dry' ? `Has to switch back to ${tyreName(c.tyreOwn)}` : '',
             hinder: pct,
-            hinderText: pct > 0 ? `Hindered ${pct}%` : ''
+            hinderText: pct > 0 ? `Hindered ${pct}%` : '',
+            // (WT1) the grip the car gets through car control: its top speed and its brake (100: nothing taken)
+            speed: Math.max(0, Math.min(100, 100 + (Number(c.wxs) || 0))),
+            brake: Number.isFinite(Number(c.wxBrake)) ? Math.max(0, Math.min(100, Number(c.wxBrake))) : 100,
+            gripText:
+              (Number(c.wxs) || 0) < 0 || (Number(c.wxBrake) || 100) < 100
+                ? `Top speed ${Math.max(0, 100 + (Number(c.wxs) || 0))}% · brake ${Number.isFinite(Number(c.wxBrake)) ? Number(c.wxBrake) : 100}%`
+                : ''
           };
         });
       return {
@@ -560,6 +679,13 @@ const WxLib = (function (root: any) {
       TABLE,
       HINDER_PRESETS,
       HINDER_PRESET_KEYS,
+      GKEYS,
+      GRIP,
+      GRIP_PRESETS,
+      GRIP_PRESET_KEYS,
+      wetFactors,
+      gripOf,
+      dryFrac,
       MAXP,
       COND_ITEMS,
       CKEYS,

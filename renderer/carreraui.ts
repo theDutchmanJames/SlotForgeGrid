@@ -40,7 +40,8 @@ const CarreraUiLib = (function (root: any) {
   const G = (): typeof GarageLib | null =>
     root.Garage || (typeof module !== 'undefined' ? (require!('./garage.js') as typeof GarageLib) : null);
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
-  const options = () => ({ fuelSource: 'slotforge' as 'cu' | 'slotforge', tower: true, ...(settings().cuOptions || {}) });
+  // (race systems rework FF2) the Control Unit's own tank is the fuel by default
+  const options = () => ({ fuelSource: 'cu' as 'cu' | 'slotforge', tower: true, ...(settings().cuOptions || {}) });
   const save = async (patch: Partial<SF.Settings>) => {
     try {
       const s = await api.setSettings(patch);

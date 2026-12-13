@@ -99,7 +99,10 @@ const DamageLib = (function (root: any) {
       shortMs: Math.round(shortS * 1000),
       longMs: Math.round(longS * 1000)
     };
-    const failures = Fl.clean({ on: s.failuresOn, list: s.failures, from: s.failFrom, to: s.failTo, max: s.failMax }, levels); // (1.43.0: Car Failures; null when they are off)
+    const failures = Fl.clean(
+      { on: s.failuresOn, list: s.failures, from: s.failFrom, to: s.failTo, max: s.failMax, ...Fl.actsOf(s) },
+      levels
+    ); // (1.43.0: Car Failures; null when they are off)
     return {
       on: true,
       stop: s.stop === 'add' ? 'add' : 'overlap',
@@ -262,8 +265,10 @@ const DamageLib = (function (root: any) {
         d.out === 'dq' ? 'Disqualified' : d.out ? 'Retired' : d.level >= 0 ? d.name : d.points > 0 ? 'Minor damage' : 'No damage';
       let note = '';
       if (d.out) note = 'Put out by damage';
-      else if (c.workHold && eng.elapsed)
-        note = `Held in the pit lane: ${c.workHold.label}, ${secClock(Math.max(0, c.workHold.until - eng.elapsed(t)))} more`; // (race systems DP5)
+      else if (c.holds && typeof PenaltyRules !== 'undefined' && PenaltyRules.holdView(c, t)) {
+        const h = PenaltyRules.holdView(c, t)!; // (race systems DP5: the device holds the car for the work of its stop)
+        note = `Held in the pit lane: ${h.label}${h.left === null ? '' : `, ${secClock(h.left)} more`}`;
+      }
       else if (d.standLeft !== null) note = `Repairing: stand still for ${secClock(d.standLeft)} more`;
       else if (d.level >= 0) {
         const lv = cfg.levels[d.level];

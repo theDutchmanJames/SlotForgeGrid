@@ -1609,7 +1609,7 @@ const TimingLib = (function (root: any) {
         if (!d) return { html: '\u2013' };
         if (d.out) return { html: opt.show === 'clock' ? '' : d.out === 'dq' ? 'DQ' : 'OUT' };
         // (race systems DP5) the device holds the car in the pit lane for its work: the seconds it is still held
-        const hold = typeof PenaltyRules !== 'undefined' ? PenaltyRules.holdView(c, S.eng.elapsed(t)) : null;
+        const hold = typeof PenaltyRules !== 'undefined' ? PenaltyRules.holdView(c, t) : null;
         if (hold) {
           const bg = opt.standColor || '#3ddc84',
             clock = Dm.secClock(hold.left);
@@ -1682,7 +1682,7 @@ const TimingLib = (function (root: any) {
           secText = `+${Number.isInteger(sec) ? sec : sec.toFixed(1)} s`;
         const main = opt.show === 'time' ? secText : opt.show === 'both' ? `${c!.points} (${secText})` : String(c!.points);
         // (race systems DP8, DP9) a drive-through with its laps left, a stop-go, a car held in the pit lane: its state, else the names
-        const state = typeof PenaltyRules !== 'undefined' ? PenaltyRules.chipsOf(c, S.eng.elapsed(t)).map(x => x.text) : [];
+        const state = typeof PenaltyRules !== 'undefined' ? PenaltyRules.chipsOf(c, t).map(x => x.text) : [];
         return {
           html:
             main +

@@ -1,8 +1,9 @@
 // SlotForge Grid, race systems rework (docs/previews/race-systems-damage-penalties.html, option A of each): the penalty rules that read the
 // incident ledger (incidentledger.ts) and the device, so Race Control does the policing with nobody watching:
-//   DP5 / DP9  the device holds a car in the pit lane for its work: a stop-go, a repair (and a failure), a tyre change, a swap. oXigen: from
-//              the moment it stands (the trigger at 0 in the pit lane), Carrera (host throttle, cuHold): from the pit entry. CarControl source
-//              'pitwork' (0 %, also with car control off), so "left early" cannot happen
+//   DP5 / DP9  the device holds a car in the pit lane for its work: a stop-go, a repair (and a failure), a tyre change. oXigen: from
+//              the moment it stands (the trigger at 0 in the pit lane), Carrera (host throttle, cuHold): from the pit entry. Each kind of work
+//              is a key of the shared hold API (pithold.ts, beside the swap, the refuelling and the spare engine); car control holds the car
+//              while any is on (its 'pithold' source, 0 %, also with car control off), so "left early" cannot happen
 //   DP6        the deslot limit: the first deslots of a race are free, then each costs penalty points
 //   DP7        the repeat offender: N deslots within M laps slow the car on oXigen (the slow-down penalty O7), or give a drive-through
 //              (Carrera, an analogue track, or the setup's choice)
@@ -262,110 +263,102 @@ const PenaltyRulesLib = (function (root: any) {
     });
   }
 
-  // ---- the work hold (DP5, DP9) and the car's damage cap (DP4) ----
-  /** what holds car i in the pit lane now, and until when (race clock), or null */
+  // ---- the work holds (DP5, DP9) and the car's damage cap (DP4) ----
+  // The device holds the car under the shared hold API (pithold.ts, car.holds), one key per kind of work: 'stopgo', 'repair' (a damage
+  // level or a failure), 'tyres'. The driver swap holds under 'swap' (engine.ts enSensor), the held refuelling under 'refuel' (engine.ts
+  // FF3), the spare engine under 'engine' (resources.ts): car control holds the car once (its 'pithold' source) while any key is on, and the
+  // car moves when the last one is freed. The times are on the race's clock (t), as every hold's
+  const PH = (): typeof PitHoldLib => (typeof module !== 'undefined' ? require!('./pithold.js') : root.PitHold);
+  /** what holds car i in the pit lane, from `from` (the moment it stood, race clock): the keys and until when, or [] */
   function holdNeed(R: Eng, i: number, t: number, from: number) {
     const c = R.cars[i],
-      el = R.elapsed(t);
-    let ms = 0,
-      why = '',
-      label = '';
+      out: { key: string; until: number; label: string }[] = [];
     const stopGo = (c.pending as SF.PendingPenalty[])
       .filter(p => p.kind === 'stopgo' && !p.afterFinish)
       .reduce((a, p) => a + p.seconds * 1000, 0);
-    if (stopGo > 0) {
-      ms += stopGo;
-      why = 'stopgo';
-      label = `Stop-go ${Math.round(stopGo / 100) / 10} s`;
-    }
+    if (stopGo > 0) out.push({ key: 'stopgo', until: from + stopGo, label: `Stop-go ${Math.round(stopGo / 100) / 10} s` });
+    // the repair comes after the stop-go (one after the other, as the preview says)
+    let rms = 0,
+      rlabel = '';
     const d = R.damageOf ? R.damageOf(i, t) : null;
     if (d && d.standLeft !== null && d.standLeft > 0 && d.action === 'repair') {
       const lv = R.damage.levels[d.level];
-      const rms = lv ? lv.ms : d.standLeft;
-      ms += rms;
-      if (!why) why = 'repair';
-      label = label ? `${label}, then repair` : `Repair ${d.name.replace(/ damage$/i, '')}`;
+      rms = lv ? lv.ms : d.standLeft;
+      rlabel = `Repair ${d.name.replace(/ damage$/i, '')}`;
     } else if (c.fail && R.failures && c.repairedAt !== c.blockAt) {
       const fj = R.failures.list[c.fail.k];
       if (fj && fj.ms > 0 && (fj.action || 'repair') === 'repair') {
-        ms += fj.ms;
-        if (!why) why = 'repair';
-        label = label ? `${label}, then repair` : `Repair ${c.fail.name || 'failure'}`;
+        rms = fj.ms;
+        rlabel = `Repair ${c.fail.name || 'failure'}`;
       }
     }
-    let until = from + ms;
-    // (never before the engine's own repair is done: it counts from the pit entry plus the pit hold time, and a car let go before that
-    // would leave with its damage)
-    if (d && d.standLeft !== null && d.standLeft > 0) until = Math.max(until, el + d.standLeft);
+    if (rms > 0) {
+      // (never before the engine's own repair is done: it counts from the pit entry plus the pit hold time, and a car let go before that
+      // would leave with its damage)
+      const until = Math.max(from + stopGo + rms, d && d.standLeft !== null && d.standLeft > 0 ? t + d.standLeft : 0);
+      out.push({ key: 'repair', until, label: rlabel });
+    }
     const tw = R.twOf ? R.twOf(i, t) : null;
-    if (tw && tw.fitting && Number(tw.fitLeft) > 0) {
-      until = Math.max(until, el + Number(tw.fitLeft));
-      if (!why) why = 'tyres';
-      if (!label) label = 'Tyre change';
-    }
-    const en = R.enLook ? R.enLook(i, t) : null;
-    if (en && en.due && Number(en.standLeft) > 0) {
-      until = Math.max(until, el + Number(en.standLeft));
-      if (!why) why = 'swap';
-      if (!label) label = 'Driver swap';
-    }
-    return why && until > el ? { until, why, label } : null;
+    if (tw && tw.fitting && Number(tw.fitLeft) > 0) out.push({ key: 'tyres', until: t + Number(tw.fitLeft), label: 'Tyre change' });
+    return out.filter(x => x.until > t);
   }
-  /** every car: the device's hold in the pit lane (car.workHold), the damage cap (car.dmgCap) and a drive-through's pit-lane speed (car.dtPit) */
+  /** the device holds the pit work: oXigen (and Carrera with host throttle holds) by the rules, or a held refuelling (FF3) on its own */
+  const holdsWork = (R: Eng, P: Opts | null) => !!((P && P.hold) || (typeof R.refuelHeld === 'function' && R.refuelHeld()));
+  /** every car: the device's holds in the pit lane (car.holds), the damage cap (car.dmgCap) and a drive-through's pit-lane speed (car.dtPit) */
   function tick(R: Eng, t: number) {
     const P = of(R);
     const held = !!(R.pitControl && R.pitControl.mode && R.pitControl.mode !== 'follow'); // (a Service Stop holds the car itself)
+    const work = !held && holdsWork(R, P);
     R.cars.forEach((c: SF.Car, i: number) => {
       if (!c) return;
       const cap = R.damage ? Dm().capOf(R.damage, c.dmgLvl) : null;
       if (JSON.stringify(cap) !== JSON.stringify(c.dmgCap ?? null)) c.dmgCap = cap;
-      if (!P) return;
-      const dt = P.device === 'oxigen' && dtLeft(c) !== null && !c.done ? P.pitPct : null;
-      if (dt !== (c.dtPit ?? null)) c.dtPit = dt;
-      if (!P.hold || held) {
-        if (c.workHold) c.workHold = null;
-        return;
+      if (P) {
+        const dt = P.device === 'oxigen' && dtLeft(c) !== null && !c.done ? P.pitPct : null;
+        if (dt !== (c.dtPit ?? null)) c.dtPit = dt;
       }
-      if (R.status !== 'running') return; // (a pause keeps the hold: its times are on the race clock)
-      if (c.blockAt === null || c.done) {
-        if (c.workHold) c.workHold = null;
-        return;
-      }
-      const el = R.elapsed(t),
-        st = stateOf(c);
-      if (c.workHold && c.workHold.at === c.blockAt) {
-        if (el >= c.workHold.until) {
-          c.workHold = null;
-          st.held = c.blockAt;
-          R.logEvent('workheld', i, t, { why: 'done' });
-        }
-        return;
-      }
-      if (st.held === c.blockAt) return; // (one hold a stop)
+      if (!work || R.status !== 'running') return; // (a pause keeps the holds: they move with the race's clock)
+      if (c.blockAt === null || c.done) return; // (the stop's end frees every hold: engine.ts closePit)
+      const st = stateOf(c);
+      if (st.held === c.blockAt) return; // (the work of a stop is held once, from the moment the car stood)
       // oXigen: from the moment the car stands (the trigger at 0 in the pit lane); Carrera: from the pit entry
-      const standAt = P.device === 'oxigen' ? IL().standingSince(c) : c.blockAt;
+      const device = P ? P.device : 'oxigen';
+      const standAt = device === 'oxigen' ? IL().standingSince(c) : c.blockAt;
       if (standAt === null || standAt === undefined) return;
-      const from = Math.min(el, R.elapsed(standAt));
+      const from = Math.min(t, standAt);
       const need = holdNeed(R, i, t, from);
-      if (!need) return;
-      c.workHold = { at: c.blockAt, from, until: need.until, why: need.why, label: need.label };
-      R.logEvent('workhold', i, t, { why: need.why, label: need.label, ms: Math.round(need.until - from) });
+      if (!need.length) return;
+      st.held = c.blockAt;
+      for (const x of need) PH().hold(c, x.key, from, { until: x.until, why: x.label });
+      const until = Math.max(...need.map(x => x.until));
+      R.logEvent('workhold', i, t, {
+        why: need[0].key,
+        label: need.map(x => x.label).join(', then '),
+        ms: Math.round(until - from)
+      });
     });
   }
-  /** what a screen shows of the hold of car c at race time el (ms): the label and the seconds left, null when it is not held */
-  function holdView(c: SF.Car | null | undefined, el: number) {
-    const h = c && c.workHold;
-    if (!h) return null;
-    const left = Math.max(0, h.until - el);
-    return { why: h.why, label: h.label, left, text: `${h.label} · held ${Math.ceil(left / 1000)} s` };
+  /** what a screen shows of the holds of car c at t (race clock): the words, the seconds left (of the longest), null when it is not held.
+   * skip: keys another chip shows (Race Control's refuelling chip, with its Release button) */
+  function holdView(c: SF.Car | null | undefined, t: number, skip: string[] = []) {
+    if (!c || !c.holds) return null;
+    const keys = PH()
+      .heldBy(c)
+      .filter(k => !skip.includes(k));
+    if (!keys.length) return null;
+    const lefts = keys.map(k => PH().left(c, k, t)),
+      known = lefts.filter((x): x is number => x !== null),
+      left = known.length === lefts.length ? Math.max(...known) : null;
+    const label = keys.map(k => PH().holdText(k)).join(', ');
+    return { why: keys[0], keys, label, left, text: left === null ? `${label} · held` : `${label} · held ${Math.ceil(left / 1000)} s` };
   }
 
   // ---- what Race Control and the widgets show: the penalty state of a car ----
-  /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). el: the race clock */
-  function chipsOf(c: SF.Car | null | undefined, el: number): { text: string; kind: string }[] {
+  /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). t: the race's clock */
+  function chipsOf(c: SF.Car | null | undefined, t: number, o: { skip?: string[] } = {}): { text: string; kind: string }[] {
     if (!c) return [];
     const out: { text: string; kind: string }[] = [];
-    const h = holdView(c, el);
+    const h = holdView(c, t, o.skip || []);
     if (h) out.push({ text: h.text, kind: 'slow' });
     const dt = (c.pending || []).find(p => p.kind === 'drivethrough');
     if (dt) {

@@ -82,7 +82,15 @@ const SystemWordsLib = (function (root: any) {
   const failuresOf = (list: unknown) =>
     (Array.isArray(list) ? list : [])
       .filter(x => x && text(x.name).trim())
-      .map(x => ({ name: text(x.name).trim(), level: text(x.level).trim(), chance: num(x.chance, 0), seconds: num(x.seconds, 0) }));
+      .map(x => ({
+        name: text(x.name).trim(),
+        level: text(x.level).trim(),
+        chance: num(x.chance, 0),
+        seconds: num(x.seconds, 0),
+        // (race systems rework FF5) what it does and its number, as the form holds them
+        ...(text(x.does) ? { does: text(x.does) } : {}),
+        ...(text(x.pct).trim() !== '' ? { pct: num(x.pct, 0) } : {})
+      }));
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   // a table that is not empty and not the one a new system starts with counts as changed
   const changedList = (rows: unknown[], start: unknown) => rows.length > 0 && !same(rows, start);
@@ -359,6 +367,27 @@ const SystemWordsLib = (function (root: any) {
 
   // ---------------------------------------------------------------- Damage system
   const VERB = { repair: 'Repair', retire: 'Retires', dq: 'Disqualifies' };
+  // (race systems rework FF5–FF7) the failures in words: what each does, how the chance grows, the warning lap and how a retiring car leaves
+  function failActsSay(F: SF.FailureSettings) {
+    const FA = typeof module !== 'undefined' ? require!('./failureacts.js') : root.FailureActs,
+      out: { t: string; b?: boolean }[] = [];
+    const low = (x: string) => (x ? x.charAt(0).toLowerCase() + x.slice(1) : x),
+      acts = F.list.map(f => `${f.name.replace(/,.*$/, '')}: ${FA ? low(FA.doesText(f, F.retire)) : ''}`);
+    if (acts.length) {
+      out.push(T(' On a controlled car each acts its own way: '));
+      acts.forEach((a, i) => out.push(...(i ? [T('; ')] : []), B(a)));
+      out.push(T('.'));
+    }
+    if (F.chance === 'abuse')
+      out.push(
+        T(' The chance '),
+        B('grows with abuse'),
+        T(`: an engine × ${F.engineX} per 10 % of the race above 60 % at full throttle, a puncture +${F.punctureAdd} % per deslot.`)
+      );
+    else out.push(T(' The chance is '), B('fixed'), T(': each car is rolled once at the start.'));
+    if (F.warn) out.push(T(' One lap before, the car is '), B('warned'), T(' (−3 % and a call).'));
+    return out;
+  }
   function damageOf(v: SF.SystemFormValues) {
     const levels = levelsOf(v.levels),
       incidents = incidentsOf(v.incidents),
@@ -381,6 +410,11 @@ const SystemWordsLib = (function (root: any) {
         failFrom: v.failFrom,
         failTo: v.failTo,
         failMax: v.failMax,
+        failChance: v.failChance,
+        failEngineX: v.failEngineX,
+        failPunctureAdd: v.failPunctureAdd,
+        failWarn: v.failWarn,
+        failRetire: v.failRetire,
         levels,
         incidents,
         failures
@@ -509,7 +543,9 @@ const SystemWordsLib = (function (root: any) {
         B(`${D.failures.from}%`),
         T(' and '),
         B(`${D.failures.to}%`),
-        T(' of it.')
+        T(' of it.'),
+        // (race systems rework FF5–FF7) what each one does, the chance and the warning
+        ...failActsSay(D.failures)
       );
     else say.push(T(' Car failures are '), B('on'), T(', but no failures are listed yet.'));
     return { pills, say, ready: text(v.name).trim() ? READY.ok : READY.name, notes: {}, strip: stripOf(L) };
@@ -703,6 +739,34 @@ const SystemWordsLib = (function (root: any) {
     else if (wp > 0 && dp > 0) say.push(T(', and gets '), B(ppts(wp)), T(onDry + ' and '), B(ppts(dp)), T(onWet + ', '), B(rep), T('.'));
     else
       say.push(T(', and gets '), B(ppts(wp > 0 ? wp : dp)), T(wp > 0 ? onDry : onWet), T(', '), B(rep), T(' (the other costs no points).'));
+    // (race systems rework WT1–WT3) the grip, how it hinders, the wet tolerance and the drying track
+    if (W.hinder && W.grip) {
+      const via =
+        W.via === 'speed'
+          ? 'the speed'
+          : W.via === 'fuel'
+            ? 'the fuel'
+            : W.via === 'both'
+              ? 'the speed and the fuel'
+              : 'the speed where the cars are controlled, else the fuel';
+      say.push(
+        T(' Slicks in the rain get '),
+        B(`${W.grip.speed.wet.dry} % and brake ${W.grip.brake.wet.dry}`),
+        T('; the weather hinders through '),
+        B(via),
+        T('.')
+      );
+    }
+    if (W.wetTol && W.wetTol.on)
+      say.push(
+        T(' In the wet a deslot costs '),
+        B(`× ${W.wetTol.points}`),
+        T(' damage points and the free deslot limit is '),
+        B(`× ${W.wetTol.free}`),
+        T('.')
+      );
+    if (W.hinder && W.clearing > 0)
+      say.push(T(' When the rain stops the grip comes back '), B(W.dry === 'once' ? 'at once' : 'in steps over Clearing'), T('.'));
     // the hindrance
     if (!W.hinder) say.push(T(' The wrong tyres '), B('do not hinder'), T(' the cars.'));
     else {
@@ -812,7 +876,21 @@ const SystemWordsLib = (function (root: any) {
             ? `the wrong tyres make a car ${joinAnd(lv, 'and')} (up to ${worst}% hindered)`
             : 'switched on, but all three ways are off'
           : 'the wrong tyres do not hinder a car',
-        changed(['hinder', 'hUse', 'hRate', 'hTank', ...table]) ? 'ok' : 'plain'
+        changed([
+          'hinder',
+          'hUse',
+          'hRate',
+          'hTank',
+          'hVia',
+          'wetTol',
+          'wetDeslotX',
+          'wetFreeX',
+          'dryMode',
+          ...table,
+          ...Object.values(X.GKEYS)
+        ])
+          ? 'ok'
+          : 'plain'
       );
     }
     // Track conditions
@@ -960,6 +1038,18 @@ const SystemWordsLib = (function (root: any) {
         T(out.length ? `. ${joinAnd(out, 'and')} ${out.length === 1 ? 'is' : 'are'} not allowed in the race.` : '.')
       );
     }
+    // (race systems rework WT4, WT5) what wears a tyre, and the brake of a worn set
+    const drv = C.drive || TW.cleanDrive({});
+    if (drv.car)
+      say.push(
+        T(' Wear comes from '),
+        B('what the car did'),
+        T(
+          `: × ${drv.low} to × ${drv.high} by the time at full throttle, +${drv.lane} % per lane change and +${drv.deslot} % per deslot (on Carrera the laps and the guessed deslots).`
+        )
+      );
+    else say.push(T(' Wear comes from '), B('the laps only'), T('.'));
+    if (C.effect) say.push(T(' The brake of a worn set '), B(drv.brake === 'curve' ? 'follows the grip curve' : 'stays'), T('.'));
     // the warnings
     say.push(T(' The widgets turn amber at '), B(`${C.warn}%`), T(' life left and red at '), B(`${C.crit}%`), T('.'));
     const notes: Record<string, SF.SystemWordsNote> = {
@@ -1038,7 +1128,7 @@ const SystemWordsLib = (function (root: any) {
       out.effect = entry(
         `${C.effect ? 'Fuel rules' : 'No fuel rules'} · 0%: ${z}`,
         `${C.effect ? (lv.length ? `worn tyres hinder the car through ${joinAnd(lv, 'and')}` : 'switched on, but all three ways are off') : 'worn tyres do not change the car'}. At 0%: ${C.zero === 'points' ? (C.zeroPoints > 0 ? `${ppts(C.zeroPoints)} every lap` : 'no penalty points') : C.zero === 'lap' ? 'the lap does not count until the car pits' : C.zero === 'retire' ? 'the car retires' : 'nothing happens'}`,
-        changed(['effect', 'eUse', 'eRate', 'eTank', 'zero', 'zeroPoints']) ? 'ok' : 'plain'
+        changed(['effect', 'eUse', 'eRate', 'eTank', 'zero', 'zeroPoints', 'wornBrake']) ? 'ok' : 'plain'
       );
     }
     // Pit stops

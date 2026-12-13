@@ -12,12 +12,11 @@
 //   (O9) fuel weight: a full tank costs ccFuelWeight %, fading to 0 as the tank empties ('fuelweight')
 //   (R5) the Race Director's own value for the car (car.ccManual.max, the Race Control car panel) → that % ('manual'), also with car control off
 //   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
-//   (race systems DP5/DP9) the device's hold for the work of a stop without a Service Stop (penaltyrules.ts car.workHold: a stop-go, a repair,
-//   tyres, a swap) → 0 % for exactly its time, also with car control off ('pitwork')
 //   (race systems DP4) a damage level with its own top speed and brake (damage.ts capOf, car.dmgCap) → that %, else the step below
 //   a Time Token Session (tokens.ts): a car with no time bought, or whose time is up → 0 % until time is added, also with car control off
 //   (race systems, Service Stop) a hold of the shared hold API (pithold.ts, car.holds: a driver swap, the spare engine, a repair, a refuel, a
-//   stop-and-go) → 0 % ('pithold') while it lasts, also with car control off, as a held Service Stop
+//   stop-and-go, a tyre change; the device holds the pit work, penaltyrules.ts, and the refuelling, engine.ts FF3) → 0 % ('pithold') while
+//   any lasts, also with car control off, as a held Service Stop: one source however many kinds of work, so the car moves when the last ends
 //   (BC3) a protected Kid or Rookie (rookie.ts, car.rook): the speed earned with clean laps ('rookie') instead of the level's cap, and its minimum
 //   (BC4) the car's class (multiclass.ts, car.classCap): its top speed ('class'), its brake and its pit-lane speed
 //   (BC10) a used-up engine (resources.ts, car.engWorn): 90 % ('engine') until the next stop fits the spare
@@ -33,7 +32,7 @@ const CarControlLib = (function (root: any) {
       empty: 30,
       damage: 15,
       failure: 60,
-      fuelWeight: 0,
+      fuelWeight: 4, // (race systems rework FF4: fuel weight on by default)
       brakeFail: 50,
       brakeWet: 80,
       brakeAll: 100,
@@ -42,6 +41,23 @@ const CarControlLib = (function (root: any) {
     },
     FLOOR = 20, // (the lowest a damaged car goes: it can still limp to the pits)
     ENGINE_WORN = 90; // (BC10: a used-up engine runs on at this top speed until the spare is fitted)
+  /** (race systems rework WT6) a cold out-lap brakes this much lower (%) */
+  const TYRE_COLD = 10;
+  // (race systems rework FF5, FF7) what a car's failure does to it now (failureacts.ts), with the setup's numbers for a failure that does not say
+  const FAL = (): typeof FailureActsLib | null => root.FailureActs || (typeof module !== 'undefined' ? require!('./failureacts.js') : null);
+  function failAct(car: Partial<SF.Car>, o: { failure: number; brakeFail: number; pitSide: string }) {
+    const fa = FAL();
+    if (fa) return fa.act(car, { flat: o.failure, brakeFlat: o.brakeFail, pitSide: o.pitSide });
+    if (!car.fail) return null;
+    return {
+      pct: o.failure,
+      brake: /brake/i.test(String(car.fail.name || '')) ? o.brakeFail : 100,
+      min: 0,
+      lane: '' as const,
+      phase: 'flat',
+      does: 'flat'
+    };
+  }
   /** (O8) the driver levels: top speed and minimum speed (%); App Settings › Timing Hardware › oXigen can change them (settings.ccLevelTable) */
   const LEVELS: [string, string, number, number][] = [
     ['kid', 'Kid', 50, 8],
@@ -85,6 +101,8 @@ const CarControlLib = (function (root: any) {
       brakeFail: n(s.ccBrakeFail, DEFAULTS.brakeFail, 100),
       brakeWet: n(s.ccBrakeWet, DEFAULTS.brakeWet, 100),
       brakeAll: n(s.ccBrakeAll, DEFAULTS.brakeAll, 100),
+      /** (race systems rework FF5) the lane that leads to the pit lane (oXigen race rules: oxPitSide), for a failure that limps in */
+      pitSide: s.oxPitSide === 'up' ? 'up' : 'down',
       /** '' (no Balance of Power settings given: a hindered car is capped, as before), 'fuel', 'speed' or 'both' */
       via,
       speedBop,
@@ -130,7 +148,11 @@ const CarControlLib = (function (root: any) {
   ): { pct: number; why: Source[] } {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
-    if (car && (car.pitHold || (car.holds && Object.keys(car.holds).length)) && !car.done) why.push({ src: 'pithold', pct: 0 });
+    if (car && (car.pitHold || (car.holds && Object.keys(car.holds).length)) && !car.done) {
+      const keys = !car.pitHold && car.holds ? Object.keys(car.holds) : [],
+        PH = root.PitHold || (typeof module !== 'undefined' ? require!('./pithold.js') : null);
+      why.push({ src: 'pithold', pct: 0, ...(keys.length ? { name: keys.map(k => (PH ? PH.holdText(k) : k)).join(', ') } : {}) });
+    }
     const man = manualOf(car);
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
     // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
@@ -148,7 +170,9 @@ const CarControlLib = (function (root: any) {
       if (cap.speed < 100) why.push({ src: 'damage', pct: pctOf(cap.speed), name: cap.name });
     } else if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
       why.push({ src: 'damage', pct: Math.max(FLOOR, pctOf(100 - o.damage * ((car.dmgLvl as number) + 1))) });
-    if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
+    // (race systems rework FF5, FF7) a failure acts in its own way (failureacts.ts): a cap, a fade, a limp; the warning lap costs 3 %
+    const fa = failAct(car, o);
+    if (fa && fa.pct < 100) why.push({ src: 'failure', pct: fa.pct, ...(fa.phase === 'warn' ? { name: 'warning' } : {}) });
     const rule = ruleCap(car);
     if (rule !== null && rule < 100) why.push({ src: 'rule', pct: pctOf(rule) });
     const lv = car.ccLevel as SF.CarLevel | null | undefined,
@@ -170,7 +194,7 @@ const CarControlLib = (function (root: any) {
       const base = 100 - (more.pushing ? 0 : o.room),
         comps: [string, number][] = [
           ['bop', o.via === 'fuel' ? 0 : Number(car.bop) || 0],
-          ['weather', Number(car.wx) || 0],
+          ['weather', Number(car.wxs ?? car.wx) || 0], // (race systems rework WT1: the weather's share of the speed; an older car: its handicap)
           ['tyres', Number(car.tw) || 0]
         ].filter(([, v]) => v !== 0) as [string, number][],
         sum = comps.reduce((a, [, v]) => a + v, 0);
@@ -195,9 +219,15 @@ const CarControlLib = (function (root: any) {
       man = manualOf(car);
     if (man.brake !== null && man.brake < 100) why.push({ src: 'manual', pct: man.brake });
     if (car && o.on) {
-      const f = car.fail as { name?: string } | null | undefined;
-      if (f && /brake/i.test(String(f.name || '')) && o.brakeFail < 100) why.push({ src: 'failure', pct: pctOf(o.brakeFail) });
-      if (more.wet && o.brakeWet < 100) why.push({ src: 'weather', pct: pctOf(o.brakeWet) });
+      // (race systems rework FF5) a brake failure drops the brake to its own number (an older one: the setup's)
+      const fa = failAct(car, o);
+      if (fa && fa.brake < 100) why.push({ src: 'failure', pct: fa.brake });
+      // (WT1) the brake of the car's tyre in this weather (the grip table); without one, the setup's wet brake while it is wet
+      const wb = Number.isFinite(Number(car.wxBrake)) ? pctOf(Number(car.wxBrake)) : more.wet ? pctOf(o.brakeWet) : 100;
+      if (wb < 100) why.push({ src: 'weather', pct: wb });
+      // (WT5, WT6) a worn set loses the brake with its grip, a cold out-lap brakes 10 lower
+      const tb = Math.min(Number.isFinite(Number(car.twBrake)) ? pctOf(Number(car.twBrake)) : 100, car.twOut ? 100 - TYRE_COLD : 100);
+      if (tb < 100) why.push({ src: 'tyres', pct: tb });
       const cls = car.classCap as SF.ClassCap | null | undefined;
       if (cls && cls.brake < 100) why.push({ src: 'class', pct: pctOf(cls.brake), name: cls.name }); // (BC4)
       const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null; // (race systems DP4: the damage level's brake)
@@ -210,6 +240,9 @@ const CarControlLib = (function (root: any) {
   function minOf(car: Partial<SF.Car> | null | undefined, o: Opts): { pct: number; src: string; lane: '' | 'up' | 'down' } {
     const man = manualOf(car);
     if (man.min !== null) return { pct: man.min, src: 'manual', lane: man.lane };
+    // (race systems rework FF5) a failure that limps in: it drives itself into the pit lane, the pit-side lane forced
+    const fa = car && o.on ? failAct(car, o) : null;
+    if (fa && fa.min > 0) return { pct: Math.min(50, fa.min), src: 'failure', lane: fa.lane };
     const lv = car && (car.ccLevel as SF.CarLevel | null | undefined),
       rook = car && (car.rook as SF.RookieState | null | undefined);
     // (BC3) a protected driver's minimum speed (6 %: the car never stalls in a corner), or the level's own when that is higher
@@ -295,7 +328,6 @@ const CarControlLib = (function (root: any) {
     headroom: 'field cap',
     rule: 'race rules',
     pithold: 'Service Stop',
-    pitwork: 'held for the pit work',
     token: 'time is up',
     manual: 'set by the Race Director',
     driver: 'driver level',
@@ -330,12 +362,10 @@ const CarControlLib = (function (root: any) {
         return `Manual ${w.pct} %`;
       case 'damage':
         return w.name ? `${String(w.name).replace(/ damage$/i, '')} damage ${w.pct} %` : `Damage ${w.pct} %`;
-      case 'pitwork':
-        return w.name ? `Held · ${w.name}` : 'Held · pit work';
       case 'penalty':
         return `Slow-down ${w.pct} %`; // (O7, and the repeat offender DP7)
       case 'failure':
-        return `Failure ${w.pct} %`;
+        return w.name === 'warning' ? `Sounds rough ${w.pct} %` : `Failure ${w.pct} %`;
       case 'fuel':
         return `Empty tank ${w.pct} %`;
       case 'rule':
@@ -349,7 +379,7 @@ const CarControlLib = (function (root: any) {
       case 'retired':
         return 'Retired';
       case 'pithold':
-        return 'Service Stop';
+        return w.name ? `Held · ${w.name}` : 'Service Stop';
       case 'token':
         return 'Time is up';
       default:

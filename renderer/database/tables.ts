@@ -65,7 +65,7 @@ const diRows = (incs: SF.FormDraftRow[]) =>
 // the Car Failures of a damage system (1.43.0): one row each (a name, the level whose rules it borrows, the chance in percent, the seconds to stand still)
 const cfRows = (list: SF.FormDraftRow[], levels: SF.FormDraftRow[]) =>
   list.length
-    ? `<div class="ptrow cfrow pthead muted"><span>Name</span><span>Level (its rules)</span><span>Chance (%)</span><span>Stand still (s)</span><span></span></div>` +
+    ? `<div class="ptrow cfrow pthead muted"><span>Name</span><span>Level (its rules)</span><span>Chance (%)</span><span>Stand still (s)</span><span>What the car does</span><span>Its number (%)</span><span></span></div>` +
       list
         .map((x: SF.FormDraftRow, i: number) => {
           const names = levels.map((l: SF.FormDraftRow) => String(l.name || '').trim()).filter(Boolean),
@@ -85,6 +85,10 @@ const cfRows = (list: SF.FormDraftRow[], levels: SF.FormDraftRow[]) =>
     .join('')}${lost ? `<option value="${esc(x.level)}" selected>${esc(x.level)} (no such level)</option>` : ''}</select>
   <input type="number" min="0" max="100" step="any" data-cf="${i}" data-cfk="chance" value="${esc(x.chance)}" aria-label="Chance in percent that a car gets this failure in a race" title="The chance in percent that a car gets this failure at some point in the race (before the Failure factor of the slot car).">
   <input type="number" min="0" step="any" data-cf="${i}" data-cfk="seconds" value="${esc(x.seconds)}" aria-label="Seconds to stand still in the pit lane" title="How long the car must stand still in the pit lane to clear the failure. For a failure that retires or disqualifies the car: how long before that happens (0 = as soon as the pit stop starts).">
+  <select data-cf="${i}" data-cfk="does" aria-label="What the car does" title="How the failure changes the car (oXigen car control; on Carrera a speed level).">${Failures.DOES.map(
+    ([k, t]) => `<option value="${k}"${Failures.doesOf(x) === k ? ' selected' : ''}>${esc(t)}</option>`
+  ).join('')}</select>
+  <input type="number" min="0" max="100" step="1" data-cf="${i}" data-cfk="pct" value="${esc(x.pct ?? '')}" placeholder="${esc(Failures.pctDefault(Failures.doesOf(x)) ?? '')}" aria-label="Its number in percent" title="A cap or the start of a fade: the top speed; a brake failure: the brake; an engine: the top speed before it limps in. Empty: the standard."${Failures.doesOf(x) === 'flat' ? ' disabled' : ''}>
   <button type="button" class="btn ib" data-cfdel="${i}" aria-label="Remove ${esc(x.name || 'this failure')}" title="Remove">${Icons.svg('trash', { size: 16 })}</button></div>`;
         })
         .join('') +
@@ -317,6 +321,50 @@ const wxHinderMap = (get: SF.FormGet, focus: { state: string; cls: string } | nu
   return `<div class="wxhprofiles"><span><b>Start from a profile</b><small>You can still tune every cell.</small></span><div role="group" aria-label="Wrong-tyre fuel handicap profiles">${profiles}</div></div>${table}
     <div class="wxhpreview" id="wx-hinder-preview">${wxHinderPreview(get, focus)}</div>
     <p class="muted hint">The percentage is a fuel handicap for that tyre in that weather: 0 means no handicap; the combined effect never exceeds ${Wx.MAXP}%.</p>`;
+};
+// (race systems rework WT1) the grip table: a top speed and a brake for every weather and kind of tyre (24 ordinary settings, ids f-<key>), with the
+// three ready-made tables (Gentle, Standard, Strong) to fill them from
+const wxGripValue = (get: SF.FormGet, state: string, cls: string, what: 'speed' | 'brake') => {
+  const key = Wx.GKEYS[state + '/' + cls + '/' + what],
+    raw = String(get(key) ?? '').trim(),
+    n = Number(raw.replace(',', '.'));
+  return raw && Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : Wx.DEFAULTS[key];
+};
+const wxGripPresetOf = (get: SF.FormGet) =>
+  (Wx.GRIP_PRESET_KEYS || []).find((id: string) => {
+    const t = Wx.GRIP_PRESETS[id].table;
+    return Wx.STATES.every(([state]: string[]) =>
+      Wx.CLASSES.every(
+        (cls: string) =>
+          wxGripValue(get, state, cls, 'speed') === t.speed[state][cls] && wxGripValue(get, state, cls, 'brake') === t.brake[state][cls]
+      )
+    );
+  }) || 'own';
+const wxGripMap = (get: SF.FormGet) => {
+  const preset = wxGripPresetOf(get);
+  const profiles = [...(Wx.GRIP_PRESET_KEYS || []), 'own']
+    .map((id: string) => {
+      const p = id === 'own' ? { name: 'Own', note: 'Your own numbers' } : Wx.GRIP_PRESETS[id],
+        on = preset === id;
+      return `<button type="button" class="btn small${on ? ' on' : ''}" aria-pressed="${on}"${id === 'own' ? ' disabled' : ` data-wxgprofile="${id}"`} title="${esc(p.note)}">${esc(p.name)}</button>`;
+    })
+    .join('');
+  const cell = (state: string, name: string, cls: string, what: 'speed' | 'brake') => {
+    const key = Wx.GKEYS[state + '/' + cls + '/' + what];
+    return `<input class="wxin" id="f-${key}" data-wxg="1" type="number" step="1" min="${what === 'speed' ? 10 : 0}" max="100" value="${esc(get(key))}" placeholder="${esc(Wx.DEFAULTS[key])}" aria-label="${esc(name)} weather, ${esc(wxTyreName(cls).toLowerCase())}, ${what === 'speed' ? 'top speed' : 'brake'} percent">`;
+  };
+  const table =
+    `<div class="wxtab wxgmap"><div class="wxrow wxhead muted"><span>Weather</span>${Wx.CLASSES.map((c: string) => `<span>${wxTyreName(c)}<small>top speed / brake (%)</small></span>`).join('')}</div>` +
+    Wx.STATES.map(
+      ([state, name]: string[]) =>
+        `<div class="wxrow"><span class="wxname wxhstate wx-${state}">${esc(name)}</span>${Wx.CLASSES.map(
+          (cls: string) =>
+            `<label class="wxcell wxgcell">${cell(state, name, cls, 'speed')}<span class="wxgsep">/</span>${cell(state, name, cls, 'brake')}</label>`
+        ).join('')}</div>`
+    ).join('') +
+    `</div>`;
+  return `<div class="wxhprofiles"><span><b>Preset</b><small>Fills the table; every cell can still be changed.</small></span><div role="group" aria-label="Grip presets">${profiles}</div></div>${table}
+    <p class="muted hint">What a car gets in each weather on each tyre (oXigen car control: its top speed and its brake). Standard: slicks in the rain 78 % and brake 55.</p>`;
 };
 const wxCondTable = (vals: (key: string) => unknown, words: { temp: string; speed: string }) => {
   // the heading of a column, with the units (they follow the choice of units: data-condunit); on a narrow screen the heading row is hidden and every number has its own small heading (wxcl)

@@ -32,6 +32,7 @@ const Tw = require('./renderer/tyrewear.js'); // the standard numbers of a tyre 
 const Sc = require('./renderer/safetycar.js'); // the standard numbers of a safety car system (one place for them)
 const Ps = require('./renderer/pushsave.js'); // the standard numbers and the ready-made systems of a push and save system (one place for them)
 const Rk = require('./renderer/rookie.js'); // (race systems rework, BC3) the standard numbers of rookie protection
+const Fl = require('./renderer/failures.js'); // (race systems rework FF5–FF7) the standard act settings of Car Failures
 // the 12 numbers of the hindrance table of a weather system: the weather state by the kind of tyre
 const WX_TABLE: object[] = [];
 Wx.STATES.forEach(([state, stateName]: string[]) =>
@@ -46,6 +47,25 @@ Wx.STATES.forEach(([state, stateName]: string[]) =>
       label: `${stateName} weather, ${cls === 'dry' ? 'dry' : cls === 'inter' ? 'Intermediate' : 'Wet'} tyres (% hindered)`,
       showIf: [{ hinder: ['on'] }]
     })
+  )
+);
+// (race systems rework WT1) the grip table: a top speed and a brake (%) for every weather state and kind of tyre (24 numbers the table 'wxgrip' draws)
+const WX_GRIP: object[] = [];
+Wx.STATES.forEach(([state, stateName]: string[]) =>
+  Wx.CLASSES.forEach((cls: string) =>
+    (['speed', 'brake'] as const).forEach(what =>
+      WX_GRIP.push({
+        key: Wx.GKEYS[state + '/' + cls + '/' + what],
+        group: 'hinder',
+        ui: 'cell',
+        type: 'number',
+        min: what === 'speed' ? 10 : 0,
+        max: 100,
+        default: Wx.GRIP[what][state][cls],
+        label: `${stateName} weather, ${cls === 'dry' ? 'dry' : cls === 'inter' ? 'Intermediate' : 'Wet'} tyres (${what === 'speed' ? 'top speed' : 'brake'} %)`,
+        showIf: [{ hinder: ['on'] }]
+      })
+    )
   )
 );
 // The conditions on the track for every weather state (track temperature, air temperature, wind speed, wind direction): the Track Conditions widget shows them and the audio says them
@@ -2577,7 +2597,11 @@ module.exports = {
           ['cuSlowVsc', 'Virtual Safety Car: all cars to level 4 (the yellow flag, instead of the pace car)', 'on'],
           ['cuSlowDry', 'A car that ran dry: level 3 until it refuels', 'on'],
           ['cuSlowDone', 'A finished car: level 2', 'on'],
-          ['cuSlowWeight', "Fuel weight: one level less on a full tank (the Control Unit's fuel)", 'off']
+          ['cuSlowWeight', "Fuel weight: one level less on a full tank (the Control Unit's fuel)", 'on'],
+          // (race systems rework WT1, WT5, FF5) the rain, a worn set and a failure each take their own levels
+          ['cuSlowRain', 'Rain: every car one level less while it is wet (back halfway through Clearing)', 'on'],
+          ['cuSlowTyres', 'Worn tyres: one level less under 10 % tyre life', 'on'],
+          ['cuSlowFail', 'A failure: one level less (two for an engine failure)', 'on']
         ] as [string, string, string][]
       ).map(([key, label, d]) => ({
         key,
@@ -2696,9 +2720,9 @@ module.exports = {
         min: 0,
         max: 50,
         step: 1,
-        default: 0,
+        default: 4,
         showIf: [{ carControl: ['on'] }],
-        hint: 'Fading to 0 % as the tank empties. 0 = off. Needs a Fuel System.'
+        hint: 'Fading to 0 % as the tank empties: a full tank costs 4 % by default. 0 = off. Needs a Fuel System.'
       },
       {
         key: 'ccLevels',
@@ -2746,7 +2770,7 @@ module.exports = {
         step: 1,
         default: 80,
         showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }]),
-        hint: 'From the Weather System.'
+        hint: "A Weather System's grip table gives every car the brake of its tyre in each weather; this number is for a race without one."
       },
       {
         key: 'ccBrakeAll',
@@ -2767,13 +2791,43 @@ module.exports = {
         ui: 'switch',
         on: 'on',
         type: 'select',
-        default: 'off',
+        default: 'on',
         options: [
           ['off', 'Off'],
           ['on', 'On']
         ],
         showIf: ON_DEVICE(['oxigen']),
-        hint: 'The fuel of a lap scales with its mean trigger: 100 % at 75 % trigger, 120 % at full trigger, 40 % at idle. Saving fuel is real driving. Needs a Fuel System.'
+        hint: 'The fuel of a lap scales with the trigger: 100 % at 75 % trigger, 120 % at full trigger, 40 % at idle. Saving fuel is real driving. Needs a Fuel System.'
+      },
+      // (race systems rework FF1, FF3, docs/previews/race-systems-fuel-failures.html option A)
+      {
+        key: 'fuelCount',
+        group: 'trackmate',
+        label: 'The trigger is counted',
+        ui: 'seg',
+        type: 'select',
+        default: 'drive',
+        options: [
+          ['drive', 'As the car drives'],
+          ['lap', 'Once a lap']
+        ],
+        showIf: ON_DEVICE(['oxigen'], [{ fuelThrottle: ['on'] }]),
+        hint: 'As the car drives: every trigger sample burns at its own rate, the tank falls while the car runs, and a car off the slot burns nothing. Once a lap: the mean trigger of the lap.'
+      },
+      {
+        key: 'refuelHold',
+        group: 'trackmate',
+        label: 'Hold a car while it refuels (oXigen)',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(['oxigen']),
+        hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in. Needs a Fuel System; a Service Stop holds the car its own way.'
       },
       // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {
@@ -3538,6 +3592,76 @@ module.exports = {
         showIf: [{ failuresOn: ['on'] }],
         hint: 'When more failures come up for a car than this, a few are kept at random. A car has one failure at a time: the next comes after the stop that cleared the first.'
       },
+      // (race systems rework FF5–FF7, docs/previews/race-systems-fuel-failures.html option A)
+      {
+        key: 'failChance',
+        group: 'failures',
+        label: 'The chance',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Fl.ACT_DEFAULTS.chance,
+        options: [
+          ['fixed', 'Fixed'],
+          ['abuse', 'Grows with abuse']
+        ],
+        showIf: [{ failuresOn: ['on'] }],
+        hint: 'Fixed: each car is rolled once at the start. Grows with abuse: each lap is rolled; time at full throttle loads an engine failure, deslots a puncture. Over a race driven normally the chance is the one in the list.'
+      },
+      {
+        key: 'failEngineX',
+        group: 'failures',
+        label: 'Engine: × per 10 % of the race at full throttle',
+        type: 'number',
+        min: 1,
+        max: 5,
+        step: 0.05,
+        default: Fl.ACT_DEFAULTS.engineX,
+        showIf: [{ failuresOn: ['on'], failChance: ['abuse'] }],
+        hint: 'Over 60 % of the time at full throttle (oXigen).'
+      },
+      {
+        key: 'failPunctureAdd',
+        group: 'failures',
+        label: 'Puncture: + per deslot (%)',
+        type: 'number',
+        min: 0,
+        max: 50,
+        step: 0.1,
+        default: Fl.ACT_DEFAULTS.punctureAdd,
+        showIf: [{ failuresOn: ['on'], failChance: ['abuse'] }]
+      },
+      {
+        key: 'failWarn',
+        group: 'failures',
+        label: 'Warn one lap before',
+        ask: 'Warn one lap before',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        showIf: [{ failuresOn: ['on'] }],
+        hint: 'A call on the commentary ("Car 3 sounds rough") and −3 % top speed, one lap before the failure strikes.'
+      },
+      {
+        key: 'failRetire',
+        group: 'failures',
+        label: 'A car that must retire',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Fl.ACT_DEFAULTS.retire,
+        options: [
+          ['limp', 'Limps to the pit lane'],
+          ['stop', 'Stops where it is']
+        ],
+        showIf: [{ failuresOn: ['on'] }],
+        hint: 'Limps to the pit lane (oXigen car control): after a lap at its own top speed the car drives itself in at 15 %, the pit-side lane forced, and is held there. Stops where it is: the lap after it struck the car retires on the spot. On Carrera the car is held when it retires (Hold cars that must stand).'
+      },
       {
         key: 'latePoints',
         group: 'fines',
@@ -3717,6 +3841,67 @@ module.exports = {
           ['on', 'Tyre wear']
         ]
       },
+      // (race systems rework WT4, docs/previews/race-systems-weather-tyres.html option A) what wears a tyre
+      {
+        key: 'wearFrom',
+        group: 'basics',
+        label: 'Wear comes from',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Tw.DEFAULTS.wearFrom,
+        options: [
+          ['laps', 'Laps only'],
+          ['car', 'What the car did']
+        ],
+        hint: 'What the car did: on oXigen the trigger, the lane changes and the deslots of each lap; on Carrera the laps and the guessed deslots (a slow lap or sector). Where the trigger is known it replaces the lap-time factor of Push & Save.'
+      },
+      {
+        key: 'wearLow',
+        group: 'basics',
+        label: 'Wear at no throttle (×)',
+        type: 'number',
+        min: 0,
+        max: 3,
+        step: 0.05,
+        default: Tw.DEFAULTS.wearLow,
+        showIf: [{ wearFrom: ['car'] }]
+      },
+      {
+        key: 'wearHigh',
+        group: 'basics',
+        label: 'Wear at full throttle all lap (×)',
+        type: 'number',
+        min: 0,
+        max: 3,
+        step: 0.05,
+        default: Tw.DEFAULTS.wearHigh,
+        showIf: [{ wearFrom: ['car'] }],
+        hint: 'Between the two: by the time at full throttle.'
+      },
+      {
+        key: 'wearLane',
+        group: 'basics',
+        label: 'Per lane change (%)',
+        type: 'number',
+        min: 0,
+        max: 20,
+        step: 0.1,
+        default: Tw.DEFAULTS.wearLane,
+        showIf: [{ wearFrom: ['car'] }]
+      },
+      {
+        key: 'wearDeslot',
+        group: 'basics',
+        label: 'Per deslot (%)',
+        type: 'number',
+        min: 0,
+        max: 50,
+        step: 0.5,
+        default: Tw.DEFAULTS.wearDeslot,
+        showIf: [{ wearFrom: ['car'] }],
+        hint: 'A flat spot.'
+      },
       { key: 'tyres', group: 'tyres', label: 'Tyres', type: 'tyretable' },
       {
         key: 'tempOn',
@@ -3803,6 +3988,21 @@ module.exports = {
           ['on', 'Yes']
         ],
         showIf: [{ effect: ['on'] }]
+      },
+      // (race systems rework WT5, option A) a worn set loses the brake too
+      {
+        key: 'wornBrake',
+        group: 'effect',
+        label: 'The brake of a worn set',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Tw.DEFAULTS.wornBrake,
+        options: [
+          ['curve', 'Follows the grip curve'],
+          ['stays', 'Stays']
+        ],
+        hint: 'Follows the grip curve: the curve that sets the top speed (oXigen car control) sets the brake too, twice its effect: a Soft at 10 % runs at 80 % and brakes at 60 %. On Carrera a set under 10 % costs one speed level (Car control › Reprogram the speed during a race).'
       },
       {
         key: 'zero',
@@ -4782,8 +4982,8 @@ module.exports = {
       { id: 'tyres', title: 'Tyres and penalties', note: 'Which tyres a pit stop gives, and the points for staying on the wrong tyres' },
       {
         id: 'hinder',
-        title: 'Hindering the cars',
-        note: 'The fuel-strategy cost of the wrong tyres: fuel use, refuelling and tank size',
+        title: 'Grip and hindering the cars',
+        note: 'What a car gets on each tyre in each weather (top speed and brake), the wet tolerance, the drying track, and the fuel-strategy cost of the wrong tyres',
         open: true
       },
       {
@@ -4806,8 +5006,8 @@ module.exports = {
       { id: 'tyres', title: 'Tyres', ask: 'What a pit stop gives, and what the wrong tyres cost', icon: 'tyre', groups: ['tyres'] },
       {
         id: 'hinder',
-        title: 'Hindering the cars',
-        ask: 'What the wrong tyres cost in fuel',
+        title: 'Grip and hindering',
+        ask: 'Top speed and brake per weather and tyre, and what the wrong tyres cost in fuel',
         icon: 'wind',
         optional: true,
         open: true,
@@ -5105,6 +5305,84 @@ module.exports = {
           ['on', 'Yes']
         ],
         showIf: [{ hinder: ['on'] }]
+      },
+      // (race systems rework WT1–WT3, docs/previews/race-systems-weather-tyres.html option A)
+      {
+        key: 'wxGrip',
+        group: 'hinder',
+        label: 'Grip: top speed and brake per weather and tyre',
+        type: 'wxgrip',
+        showIf: [{ hinder: ['on'] }]
+      },
+      ...WX_GRIP,
+      {
+        key: 'hVia',
+        group: 'hinder',
+        label: 'Hinder through',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Wx.DEFAULTS.hVia,
+        options: [
+          ['auto', 'Automatic'],
+          ['speed', 'The speed'],
+          ['fuel', 'The fuel'],
+          ['both', 'Both']
+        ],
+        showIf: [{ hinder: ['on'] }],
+        hint: 'Automatic: the speed where the cars are controlled (oXigen with car control), else the fuel. The speed uses the grip table above; the fuel uses the fuel handicap map below. The brake of the grip table always acts on a controlled car. On Carrera the rain slows every car one level instead (Car control › Reprogram the speed during a race).'
+      },
+      {
+        key: 'wetTol',
+        group: 'hinder',
+        label: 'Deslots cost less in the wet',
+        ask: 'Deslots cost less in the wet',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: Wx.DEFAULTS.wetTol,
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        hint: 'While the weather is Wet: the damage points of a deslot are multiplied by the first number, the free deslot limit of the penalties by the second. A lower brake makes deslots more likely by itself; this keeps it fair.'
+      },
+      {
+        key: 'wetDeslotX',
+        group: 'hinder',
+        label: 'Damage points of a wet deslot ×',
+        type: 'number',
+        min: 0,
+        max: 2,
+        step: 0.1,
+        default: Wx.DEFAULTS.wetDeslotX,
+        showIf: [{ wetTol: ['on'] }]
+      },
+      {
+        key: 'wetFreeX',
+        group: 'hinder',
+        label: 'Free deslots in the wet ×',
+        type: 'number',
+        min: 1,
+        max: 5,
+        step: 0.1,
+        default: Wx.DEFAULTS.wetFreeX,
+        showIf: [{ wetTol: ['on'] }]
+      },
+      {
+        key: 'dryMode',
+        group: 'hinder',
+        label: 'When the rain stops, grip comes back',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: Wx.DEFAULTS.dryMode,
+        options: [
+          ['steps', 'In steps over Clearing'],
+          ['once', 'At once']
+        ],
+        showIf: [{ hinder: ['on'] }],
+        hint: 'In steps: during Clearing the grip moves from the Wet row to the Dry row in equal steps, one a lap (or one a minute). At once: the Clearing row applies for the whole of Clearing.'
       },
       { key: 'wxHinder', group: 'hinder', label: 'Wrong-tyre fuel handicap map', type: 'wxhinder', showIf: [{ hinder: ['on'] }] }, // (the table of the 12 numbers: drawn by the form, the numbers are the settings below)
       ...WX_TABLE,

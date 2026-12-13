@@ -18,11 +18,12 @@ test('off (the default): every car keeps full speed, whatever happens to it', ()
 
 test('the settings: the defaults, and numbers out of range kept in range', () => {
   const more = {
-    fuelWeight: 0,
+    fuelWeight: 4, // (race systems rework FF4: on by default)
     levels: false,
     brakeFail: 50,
     brakeWet: 80,
     brakeAll: 100,
+    pitSide: 'down',
     via: '',
     speedBop: false,
     room: 0,
@@ -46,7 +47,11 @@ test('each source and the lowest wins, with every reason kept (lowest first)', (
   assert.equal(CC.limitOf({ dmgLvl: 0 }, on).pct, 85);
   assert.equal(CC.limitOf({ dmgLvl: 1 }, on).pct, 70);
   assert.equal(CC.limitOf({ dmgLvl: 9 }, on).pct, CC.FLOOR, 'never below the floor: the car can limp to the pits');
-  assert.equal(CC.limitOf({ fail: { k: 0, name: 'Puncture', lap: 2, due: null } }, on).pct, 60);
+  assert.equal(
+    CC.limitOf({ fail: { k: 0, name: 'Mystery fault', lap: 2, due: null } }, on).pct,
+    60,
+    "a failure that does not say what it does: the setup's top speed"
+  );
   assert.equal(CC.limitOf({ bop: -8 }, on).pct, 92);
   assert.equal(CC.limitOf({ bop: -5, wx: -10, tw: -3 }, on).pct, 82, 'Balance of Power, weather and tyres add up');
   assert.equal(CC.limitOf({ bop: 10 }, on).pct, 100, 'a helped car stays at full speed');
@@ -161,7 +166,7 @@ test('the binding: with car control off nothing is sent, and off() gives limited
   off.go('running');
   assert.deepEqual(off.cmds, []);
   const t = rig({ carControl: 'on' });
-  t.cars[1].fail = { k: 0, name: 'Puncture', lap: 1, due: null };
+  t.cars[1].fail = { k: 0, name: 'Mystery fault', lap: 1, due: null };
   t.go('running');
   assert.deepEqual(t.cmds, [[2, 'maxSpeed', 153]]);
   t.b.off();

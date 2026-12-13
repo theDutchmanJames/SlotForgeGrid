@@ -62,6 +62,8 @@ declare namespace SF {
     pitStand?(i: number, on: boolean, at: number): void;
     /** (race systems DP10) the device saw car i move before green (oXigen: a trigger over the setup's % during the lights) */
     jumpStart?(i: number, at: number): void;
+    /** (race systems rework FF3) the round button of car i while it is held for its refuelling: the refuelling ends (true: it did) */
+    refuelEnd?(i: number): boolean;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own); car: the index of the car whose controller called (oXigen), so the call

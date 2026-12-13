@@ -713,6 +713,18 @@ const Help = (() => {
       </ul>`
         },
         {
+          id: 'fuelfailures',
+          title: 'Fuel from the trigger, failures that act',
+          note: 'Fuel as the car drives, the held refuelling, failures earned by abuse',
+          body: `<ul>
+          <li><b>oXigen</b>: the fuel follows the <b>trigger</b>, added up as the car drives: coasting 40 % of the fuel per lap, 75 % trigger 100 %, flat out 120 %. The tank falls while the car runs; off the slot it burns nothing. <b>Once a lap</b> uses the lap's mean trigger.</li>
+          <li><b>Hold a car while it refuels</b>: the stop starts when the car stands still in the pit lane; it is held until the tank is full. The <b>round button</b> (or Release on Race Control) ends it early.</li>
+          <li><b>Fuel weight</b>: a full tank costs 4 % top speed. <b>Carrera</b>: the Control Unit's tank is the fuel by default; its weight is one speed level on a full tank.</li>
+          <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera: one speed level, two for an engine.</li>
+          <li><b>The chance grows with abuse</b>: rolled each lap; an engine × 1.2 per 10 % of the race above 60 % at full throttle, a puncture +1.5 % per deslot. <b>Warn one lap before</b>: "sounds rough" and −3 %.</li>
+        </ul>`
+        },
+        {
           id: 'bop',
           title: 'Balance of Power',
           note: 'Even out fast and slow cars',
@@ -828,6 +840,20 @@ const Help = (() => {
           title: 'Custom tyres',
           note: 'Create compounds for your club and track',
           body: `<ul><li>Use <b>Add custom tyre</b> to choose a name, a standard icon and colour, and a Dry, Intermediate or Wet category. Set its life, weather wear and available sets. Custom choices belong to this Tyre Wear System; select the same system in the Race Setup. Choose them as a car's starting tyre or queue them in Race Director → Tyre Change. A queued rain tyre is fitted when the weather calls for its category; otherwise it waits.</li><li>Renaming a tyre keeps its identity. Deleting it affects future races: a car whose saved compound is unavailable starts on Medium. Current races and newly saved results keep their starting definitions.</li></ul>`
+        },
+        {
+          id: 'racegrip',
+          title: 'Weather and tyres as grip',
+          note: 'Top speed and brake per weather and tyre, wear from what the car did',
+          body: `<ul>
+          <li><b>Grip table</b> (Weather System, Grip and hindering): each tyre in each weather has a <b>top speed</b> and a <b>brake</b>. Standard: slicks in the rain 78 % and brake 55. Presets Gentle, Standard, Strong.</li>
+          <li><b>Hinder through</b>: automatic (the speed on oXigen with car control, else the fuel), the speed, the fuel or both. The brake always acts on a controlled car.</li>
+          <li><b>Deslots cost less in the wet</b>: half the damage points, a free deslot limit × 1.5. <b>When the rain stops</b> the grip comes back in steps over Clearing (4 laps: a quarter a lap), or at once.</li>
+          <li><b>Tyre wear from what the car did</b>: the base wear × 0.7 to 1.3 by the time at full throttle, +0.5 % per lane change, +2 % per deslot. On Carrera: the laps and the guessed deslots.</li>
+          <li><b>A worn set loses the brake</b> with its grip curve (Soft at 10 %: 80 % and brake 60). On oXigen the tyre temperature follows the trigger; a cold fresh set brakes 10 lower on its out-lap.</li>
+          <li><b>Carrera</b> (Car control › Reprogram the speed): rain is one speed level less for every car, back halfway through Clearing; a set under 10 % one more.</li>
+          <li>Race Control shows the grip and the cars on slicks; the widgets <b>Current Tyres</b> and <b>Weather Forecast</b> can show it, {grip} and {drying} in texts.</li>
+        </ul>`
         },
         {
           id: 'safetycar',

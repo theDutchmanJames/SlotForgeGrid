@@ -36,7 +36,7 @@ const LV = Dm.clean(Dm.defaults(), 0).levels;
   ok('...the latest is never before the earliest; nothing goes over 100; a maximum below 1 is 1', win({ from: 80, to: 30 }).to === 80 && win({ from: 150, to: 200 }).from === 100 && win({ from: 150, to: 200 }).to === 100 && win({ max: 0 }).max === 1 && win({ max: 'x' }).max === 1);
   ok('the cleaned system of the Damage System has the failures only when they are on (an old system is as it was)', !('failures' in Dm.clean(Dm.defaults(), 0)) && !('failures' in Dm.clean({ ...Dm.defaults(), failuresOn: 'off' }, 0)) && 'failures' in Dm.clean({ ...Dm.defaults(), failuresOn: 'on' }, 0) && Dm.clean({ ...Dm.defaults(), failuresOn: 'on' }, 0).failures.list.length === 4);
   ok('...a Damage System record from before (no failure fields) has none', !('failures' in Dm.clean({ name: 'Old', levels: [{ name: 'L', from: 3, seconds: 5 }] }, 0)));
-  ok('...it takes the failures from the record: the list, and the window and the maximum from failFrom, failTo and failMax', same(Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failFrom: 20, failTo: 60, failMax: 2 }, 0).failures, { on: true, from: 20, to: 60, max: 2, list: Fl.clean({ on: true, list: Fl.DEFAULT_FAILURES }, LV).list })); }
+  ok('...it takes the failures from the record: the list, and the window and the maximum from failFrom, failTo and failMax', same(Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failFrom: 20, failTo: 60, failMax: 2 }, 0).failures, { on: true, from: 20, to: 60, max: 2, list: Fl.clean({ on: true, list: Fl.DEFAULT_FAILURES }, LV).list, chance: 'abuse', engineX: 1.2, punctureAdd: 1.5, warn: true, retire: 'limp' })); }
 
 // ---- the rules: the factor of a slot car ----
 ok('the Failure factor: 1 when empty or wrong, 0 and more as typed', Fl.factorOf('') === 1 && Fl.factorOf(undefined) === 1 && Fl.factorOf(null) === 1 && Fl.factorOf('x') === 1 && Fl.factorOf(0) === 0 && Fl.factorOf('2') === 2 && Fl.factorOf(0.5) === 0.5 && Fl.factorOf(-3) === 0);
@@ -88,7 +88,7 @@ interface FailRaceOptions {
 }
 const mk = (o: FailRaceOptions = {}) => RE.createRace({ type: o.type || 'race', laps: o.type === 'timed' ? 0 : (o.laps ?? 10), duration: o.duration || 10, minLap: 800, rnd: o.rnd || seq(0, 0.3),
   penalty: o.penalty === false ? undefined : RE.penaltyConfig({ everyPoints: 5, everySeconds: 5 }),
-  damage: o.damage === null ? undefined : Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failFrom: 0, failTo: 100, failures: [F1(100, 8)], ...(o.rec || {}) }, 0), entries: o.entries || [entry(0), entry(1, { failureFactor: 0 })] });
+  damage: o.damage === null ? undefined : Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failChance: 'fixed', failWarn: 'off', failFrom: 0, failTo: 100, failures: [F1(100, 8)], ...(o.rec || {}) }, 0), entries: o.entries || [entry(0), entry(1, { failureFactor: 0 })] });
 const types = (R: SF.Race, ty: string, car?: unknown) => R.events.filter((e: SF.RaceEvent) => e.type === ty && (car === undefined || e.car === car));
 const drive = (R: SF.Race, i: number, from: number, to: number, lapMs = 30 * SEC) => { for (let t = from + lapMs; t <= to; t += lapMs) R.cross(i, t); };
 const started = (o?: FailRaceOptions) => { const R = mk(o); R.start(0); R.cars.forEach((c: SF.Car) => { c.started = true; }); return R; };
@@ -116,7 +116,7 @@ const CRIT = { failures: [F1(100, 0, 'Critical damage', 'Engine Failure, Box to 
   const E = started({ entries: [entry(0), entry(1)], rnd: seq(0, 0.3, 0.9, 0.7) });
   ok('every car is rolled by itself with the numbers that come (car 1 gets a failure too, later: lap 7)', same(E.cars[0].flPlan, [{ k: 0, at: 3 }]) && same(E.cars[1].flPlan, [{ k: 0, at: 7 }]));
   ok('the lap limit of a car is its own (a Distance Race: laps differ per lane): the failure falls inside its laps', (() => { const D = RE.createRace({ type: 'race', laps: 20, minLap: 800, rnd: seq(0, 0.5), distance: { lanes: [{ length: 5, laps: 20 }, { length: 10, laps: 10 }], max: 0 },
-      damage: Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failFrom: 0, failTo: 100, failures: [F1(100, 8)] }, 0), entries: [entry(0), entry(1)] }); D.start(0); return same(D.cars[0].flPlan, [{ k: 0, at: 10 }]) && same(D.cars[1].flPlan, [{ k: 0, at: 5 }]); })()); }
+      damage: Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failChance: 'fixed', failWarn: 'off', failFrom: 0, failTo: 100, failures: [F1(100, 8)] }, 0), entries: [entry(0), entry(1)] }); D.start(0); return same(D.cars[0].flPlan, [{ k: 0, at: 10 }]) && same(D.cars[1].flPlan, [{ k: 0, at: 5 }]); })()); }
 
 // a failure starts at its lap
 { const R = started();
@@ -362,7 +362,7 @@ const TXT = (eng: SF.Race, at: number, lane: number, text = '{failure}|{failures
   ok('a slot car has a Failure factor, next to the Damage factor: a number from 0, empty = 1, in the technical details', f && f.type === 'number' && f.min === 0 && f.group === 'technical' && f.default === 1 && f.optional === true && schema.slotcars.fields.indexOf(f) === schema.slotcars.fields.indexOf(g) + 1 && /Car Failures/.test(f.label)); }
 { const ds = schema.damagesystems, k = (n: string) => ds.fields.find((x: SF.SchemaFieldDef) => x.key === n);
   ok('the Damage System has a folder Car Failures between Incidents and Penalty points', ds.groups.map((g: { id: string }) => g.id).join() === 'basics,levels,incidents,failures,fines' && ds.groups.find((g: { id: string }) => g.id === 'failures').title === 'Car Failures');
-  ok('...with the switch (off to begin with), the table, the earliest and latest moment, and the most for a car', ds.fields.filter((x: { group?: string }) => x.group === 'failures').map((x: SF.SchemaFieldDef) => x.key).join() === 'failuresOn,failures,failFrom,failTo,failMax' && k('failuresOn').default === 'off' && k('failuresOn').options.map((o: string[]) => o[0]).join() === 'off,on' && k('failures').type === 'carfailures');
+  ok('...with the switch (off to begin with), the table, the earliest and latest moment, and the most for a car (race systems rework FF5–FF7: + the chance, its two numbers, the warning and how a retiring car leaves)', ds.fields.filter((x: { group?: string }) => x.group === 'failures').map((x: SF.SchemaFieldDef) => x.key).join() === 'failuresOn,failures,failFrom,failTo,failMax,failChance,failEngineX,failPunctureAdd,failWarn,failRetire' && k('failuresOn').default === 'off' && k('failuresOn').options.map((o: string[]) => o[0]).join() === 'off,on' && k('failures').type === 'carfailures');
   ok('...the table and the numbers are only shown when Car Failures are on', ['failures', 'failFrom', 'failTo', 'failMax'].every(n => JSON.stringify(k(n).showIf) === JSON.stringify([{ failuresOn: ['on'] }])) && !k('failuresOn').showIf);
   ok('...10% to 90% and one failure to begin with', k('failFrom').default === 10 && k('failTo').default === 90 && k('failMax').default === 1 && k('failMax').min === 1 && k('failFrom').max === 100 && k('failTo').max === 100); }
 

@@ -245,9 +245,6 @@ declare namespace SF {
     dev?: CarDevice;
     /** (race systems DP4) what the car's damage level does to its top speed and brake (damage.ts capOf), set by the engine */
     dmgCap?: DamageCap | null;
-    /** (race systems DP5/DP9) the device holds the car in the pit lane for its work (penaltyrules.ts): the stop (blockAt), from and until
-     * (race clock, ms), and what for */
-    workHold?: { at: number; from: number; until: number; why: string; label: string } | null;
     /** (race systems DP8) oXigen: the pit-lane speed (%) of a car with a drive-through to serve */
     dtPit?: number | null;
     /** (race systems) the penalty rules' state of the car (penaltyrules.ts) */

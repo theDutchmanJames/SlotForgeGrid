@@ -1137,6 +1137,22 @@ function openForm(e: string, item?: any, preset?: any) {
         });
       return;
     } // (1.54.0: a ready-made push and save system changes the four wear numbers)
+    if (d.wxgprofile) {
+      // (race systems rework WT1) a grip preset fills the 24 ordinary settings of the grip table
+      const pr = Wx.GRIP_PRESETS && Wx.GRIP_PRESETS[d.wxgprofile];
+      if (!pr) return;
+      Wx.STATES.forEach(([state]: string[]) =>
+        Wx.CLASSES.forEach((cls: string) =>
+          (['speed', 'brake'] as const).forEach(what => {
+            const el = byId('f-' + Wx.GKEYS[state + '/' + cls + '/' + what]);
+            if (el) el.value = pr.table[what][state][cls];
+          })
+        )
+      );
+      const map = byId('wx-grip-map');
+      if (map) map.innerHTML = wxGripMap(getValue);
+      return;
+    }
     if (d.wxhprofile) {
       // a profile is only a quick way to fill the twelve ordinary, independently saved weather values
       const profile = Wx.HINDER_PRESETS && Wx.HINDER_PRESETS[d.wxhprofile];
@@ -1214,7 +1230,7 @@ function openForm(e: string, item?: any, preset?: any) {
       return;
     }
     if (d.cfadd) {
-      cfails.push({ name: '', level: dlevels.length ? String(dlevels[0].name || '') : '', chance: 5, seconds: 10 });
+      cfails.push({ name: '', level: dlevels.length ? String(dlevels[0].name || '') : '', chance: 5, seconds: 10, does: 'cap', pct: 85 });
       byId('cf-box').innerHTML = cfRows(cfails, dlevels);
       return;
     }
@@ -1559,6 +1575,10 @@ function openForm(e: string, item?: any, preset?: any) {
     if (t && t.dataset && t.dataset.cf !== undefined) {
       const fl = cfails[Number(t.dataset.cf)];
       if (fl) fl[t.dataset.cfk] = t.value;
+      if (fl && t.dataset.cfk === 'does') {
+        delete fl.pct; // (another act: its own standard number)
+        byId('cf-box').innerHTML = cfRows(cfails, dlevels);
+      }
       return;
     }
     if (t && t.dataset && t.dataset.di !== undefined) {
@@ -1687,6 +1707,7 @@ function openForm(e: string, item?: any, preset?: any) {
         f.type === 'pspresets' ||
         BAR_TYPES.includes(f.type) ||
         f.type === 'wxhinder' ||
+        f.type === 'wxgrip' ||
         f.type === 'wxcond'
       )
         continue; // (worked out or drawn for the form, not kept)
@@ -1745,6 +1766,11 @@ function openForm(e: string, item?: any, preset?: any) {
             level: String(x.level || '').trim(),
             chance: Math.min(100, Math.max(0, Math.round((Number(x.chance) || 0) * 100) / 100)),
             seconds: Math.max(0, Math.round((Number(x.seconds) || 0) * 100) / 100),
+            // (race systems rework FF5) what the car does, and its number (empty: the standard of what it does)
+            does: Failures.doesOf(x),
+            ...(String(x.pct ?? '').trim() !== '' && Number.isFinite(Number(x.pct))
+              ? { pct: Math.min(100, Math.max(0, Math.round(Number(x.pct)))) }
+              : {}),
             ...(r => (r ? { rules: r } : {}))(
               String(x.level || '').trim()
                 ? Failures.rulesOf(x.level, dlevels) ||

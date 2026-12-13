@@ -4126,7 +4126,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'the calls are in folders, one per group, all closed to start, each saying how many of its calls are on (the calls that talk a lot are off: a new set is the Club preset)',
       all() === run('new Set(Announcer.CALLS.map(c=>c.group)).size') &&
         openCount() === 0 &&
-        html().includes('<strong>Car Failures</strong> <span class="muted">7 of 7 calls on</span>') &&
+        html().includes('<strong>Car Failures</strong> <span class="muted">8 of 8 calls on</span>') &&
         html().includes('<strong>Tyre wear</strong> <span class="muted">6 of 6 calls on</span>') &&
         html().includes('<strong>Endurance</strong> <span class="muted">4 of 5 calls on</span>') &&
         html().includes('<strong>Damage</strong> <span class="muted">7 of 8 calls on</span>') &&
@@ -7216,14 +7216,22 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ],
         [
           'hinder',
-          'Hindering the cars',
-          'The fuel-strategy cost of the wrong tyres: fuel use, refuelling and tank size',
+          'Grip and hindering the cars',
+          'What a car gets on each tyre in each weather (top speed and brake), the wet tolerance, the drying track, and the fuel-strategy cost of the wrong tyres',
           1,
           [
             'hinder',
             'hUse',
             'hRate',
             'hTank',
+            // (race systems rework WT1–WT3) the grip table and its four choices
+            'wxGrip',
+            ...['dry', 'cloudy', 'wet', 'clearing'].flatMap(st => ['Dry', 'Inter', 'Wet'].flatMap(c => [st + 'On' + c + 'Speed', st + 'On' + c + 'Brake'])),
+            'hVia',
+            'wetTol',
+            'wetDeslotX',
+            'wetFreeX',
+            'dryMode',
             'wxHinder',
             ...['dry', 'cloudy', 'wet', 'clearing'].flatMap(st => ['Dry', 'Inter', 'Wet'].map(c => st + 'On' + c))
           ]
@@ -7241,7 +7249,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ]
       ],
       tyrewearsystems: [
-        ['basics', 'Counting', 'Per lap or per distance, and where wear counts', 1, ['name', 'unit', 'practice', 'qualifying']],
+        [
+          'basics',
+          'Counting',
+          'Per lap or per distance, and where wear counts',
+          1,
+          ['name', 'unit', 'practice', 'qualifying', 'wearFrom', 'wearLow', 'wearHigh', 'wearLane', 'wearDeslot'] // (race systems rework WT4)
+        ],
         ['tyres', 'Tyres', 'How long a fresh set lasts at normal pace', 1, ['tyres']],
         [
           'temperature',
@@ -7255,7 +7269,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'What worn tyres do',
           'Helping and hindering the car through the fuel rules, and what happens at 0%',
           1,
-          ['effect', 'eUse', 'eRate', 'eTank', 'zero', 'zeroPoints']
+          ['effect', 'eUse', 'eRate', 'eTank', 'wornBrake', 'zero', 'zeroPoints'] // (race systems rework WT5: wornBrake)
         ],
         ['pit', 'Tyre change', 'How long changing tyres takes', 0, ['changeSeconds', 'stop']],
         [
@@ -7351,7 +7365,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Car Failures',
           'Failures that strike a car at random during a race (off to begin with)',
           0,
-          ['failuresOn', 'failures', 'failFrom', 'failTo', 'failMax']
+          ['failuresOn', 'failures', 'failFrom', 'failTo', 'failMax', 'failChance', 'failEngineX', 'failPunctureAdd', 'failWarn', 'failRetire'] // (race systems rework FF5–FF7)
         ],
         ['fines', 'Penalty points', 'For a stop that is late, and for leaving too early', 0, ['latePoints', 'earlyPoints']]
       ]
@@ -7817,9 +7831,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         saved &&
           JSON.stringify(saved[2].failures.map(({ rules, ...x }: { rules: unknown; [k: string]: unknown }) => x)) ===
             JSON.stringify([
-              { name: 'Flat tyre', level: 'Medium damage', chance: 12.5, seconds: 7 },
-              { name: 'Brakes not working', level: 'Heavy damage', chance: 100, seconds: 0 },
-              { name: 'Engine Failure, Box to Retire', level: 'Critical damage', chance: 0, seconds: 0 }
+              // (race systems rework FF5: what each one does and its number, kept from the standard row it was made from)
+              { name: 'Flat tyre', level: 'Medium damage', chance: 12.5, seconds: 7, does: 'cap', pct: 85 },
+              { name: 'Brakes not working', level: 'Heavy damage', chance: 100, seconds: 0, does: 'brake', pct: 40 },
+              { name: 'Engine Failure, Box to Retire', level: 'Critical damage', chance: 0, seconds: 0, does: 'limp', pct: 70 }
             ])
       );
       say(
@@ -7842,7 +7857,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           cf.includes('data-cfstd="1"') &&
           cf.includes('id="f-failuresOn"') &&
           /id="f-failuresOn"[\s\S]*?<option value="off"( selected)?>Off<\/option>/.test(cf) &&
-          !/<option value="on" selected>/.test(cf)
+          !/<select id="f-failuresOn"[^>]*>(?:(?!<\/select>)[\s\S])*<option value="on" selected>/.test(cf) // (the warning lap of the rework is on: only the switch of Car Failures is asked)
       );
     }
     // 1.73.0: the forms of the Penalty and Damage systems have the frame of a race setup: the header words, the rail with a note and a dot for every section, Used by, and the words that follow what is typed
@@ -8179,7 +8194,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
             f.indexOf('id="rs-rail-tyres"') < f.indexOf('id="rs-optional"') &&
             f.indexOf('id="rs-optional"') < f.indexOf('id="rs-rail-hinder"') &&
             f.indexOf('id="rs-rail-hinder"') < f.indexOf('id="rs-rail-conditions"') &&
-            ['The rain', 'Tyres', 'Hindering the cars', 'Track conditions'].every(t => f.includes('<strong>' + t + '</strong>'))
+            ['The rain', 'Tyres', 'Grip and hindering', 'Track conditions'].every(t => f.includes('<strong>' + t + '</strong>'))
         );
         say(
           '...the sections that open at once are The rain and the hindering; Tyres and the conditions are closed in the markup (the page opens them all)',
@@ -8458,7 +8473,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
                   .join()
               : '';
           const want = run(
-            "state.schema.weathersystems.fields.filter(f => !['wxtimeline','wxhinder','wxcond'].includes(f.type)).map(f => f.key).sort().join()"
+            "state.schema.weathersystems.fields.filter(f => !['wxtimeline','wxhinder','wxgrip','wxcond'].includes(f.type)).map(f => f.key).sort().join()"
           );
           say(
             '...saving stores the values as before: every setting of the system under its own name, as edited',
@@ -9027,8 +9042,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
               upd[3].sets.W === 2
           );
           say(
-            '...the keys are the keys of the settings, no more and no less (the old group Where it applies is part of Basics: practice and qualifying are still saved under their own names)',
-            keys === want && keys.split(',').length === 28 && upd![3].practice !== undefined && upd![3].qualifying !== undefined
+            '...the keys are the keys of the settings, no more and no less (the old group Where it applies is part of Basics: practice and qualifying are still saved under their own names; race systems rework: + the six of wear and the worn brake)',
+            keys === want && keys.split(',').length === 34 && upd![3].practice !== undefined && upd![3].qualifying !== undefined
           );
         }
       }

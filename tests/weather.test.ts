@@ -200,13 +200,13 @@ const evs = (r: SF.Race, ...types: string[]) => r.events.filter(e => types.inclu
   ok('...after the reaction time it costs the 2 points for switching back (its own number)', r.cars[0].points === p0 + 2 && evs(r, 'tyredue').filter((e: SF.RaceEvent) => e.kind === 'dry').length === 1 && evs(r, 'tyredue').filter((e: SF.RaceEvent) => e.kind === 'dry')[0].car === 0); }
 { const r = race({ ...REC, dryPoints: 5, wetPoints: 1 }); drive(r, 8);
   ok('the two kinds of points are their own numbers (1 for not switching to wet, 5 for not switching back)', evs(r, 'tyredue').every((e: SF.RaceEvent) => e.kind === 'wet' && e.points === 1) && r.cars[0].points === 1); }
-{ const r = race(REC); drive(r, 3); pit(r, 0, 40000); r.unblock(0, 43000); drive(r, 3); // clearing
+{ const r = race({ ...REC, dryMode: 'once' }); drive(r, 3); pit(r, 0, 40000); r.unblock(0, 43000); drive(r, 3); // clearing (the track dries at once: the Clearing row)
   ok('in Clearing nothing has to be changed (the track is still damp), wet tyres cost 10%, dry tyres 10%', r.wxState === 'clearing' && r.cars[0].wxDue === null && r.cars[1].wxDue === null && r.cars[0].wx === -10 && r.cars[1].wx === -10);
   pit(r, 0, 70000);
   ok('a stop in Clearing gives the car its own tyres back, and then it has nothing to change when it is dry (no points)', r.cars[0].tyre === 'S' && r.cars[0].wx === -10 && (drive(r, 6), r.wxState === 'dry' && r.cars[0].wx === 0 && r.cars[0].wxDue === null && evs(r, 'tyredue').filter((e: SF.RaceEvent) => e.car === 0 && e.kind === 'dry').length === 0)); }
 
 // Intermediate for Cloudy and Clearing
-{ const r = race({ ...REC, cloudyTyre: 'inter', clearingTyre: 'inter' });
+{ const r = race({ ...REC, cloudyTyre: 'inter', clearingTyre: 'inter', dryMode: 'once' });
   at(r, 0, 10000); at(r, 1, 10000); at(r, 0, 20000); pit(r, 1, 20500); r.unblock(1, 23000);
   ok('with Intermediate for Cloudy a stop in Cloudy gives Intermediate; on the dry track it costs 5%', r.cars[1].tyre === 'INT' && r.cars[1].wx === -5 && evs(r, 'tyres')[0].tyre === 'INT');
   at(r, 0, 30000);

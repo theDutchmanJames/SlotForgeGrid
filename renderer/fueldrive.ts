@@ -1,0 +1,103 @@
+// SlotForge Grid, race systems rework FF1–FF4 (docs/previews/race-systems-fuel-failures.html, option A): the fuel a car really used.
+//   FF1 on oXigen the fuel is the trigger, added up as the car drives: every trigger sample of the binding (about four a second, car.thr)
+//       burns at its own rate (40 % of the fuel per lap at no trigger, 100 % at 75 %, 120 % at full trigger), and a lap uses the fuel per lap
+//       times the mean of those rates over the lap's time. While the car is off the slot it burns nothing (no current reaches it); a car
+//       that stands in the pit lane with the trigger at 0 burns at idle, as a real engine would. The tank falls while the car runs (the
+//       gauge moves smoothly, not once a lap). Where the samples do not cover the lap (a lost link), the lap's mean trigger is used (O10)
+//   FF2 on Carrera the Control Unit's own tank (0–14) is the fuel by default (carreraui.ts options)
+//   FF3 refuelling is held: the stop starts when the car stands still in the pit lane (not after a 2 s block), the car is held at 0 % while
+//       the fuel goes in at the refuel rate, and released when the tank is full and the other work of the stop is done. On oXigen the round
+//       button ends the refuelling early: the car leaves with what is in. Carrera refuels by itself in the pit lane (no hold)
+//   FF4 fuel weight on by default: a full tank costs 4 % top speed, fading as it empties (carcontrol.ts DEFAULTS.fuelWeight)
+// Pure functions over a car and the race setup; the engine (engine.ts) calls them. Tested in Node (tests/racesystemsfuel.test.ts).
+const FuelDriveLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  'use strict';
+  /** the rate of no trigger and of full trigger (× the fuel per lap); 75 % trigger is 1 */
+  const IDLE = 0.4,
+    FULL = 1.2;
+  /** a gap between two samples longer than this is not covered (a pause, a lost link) */
+  const GAP_MS = 1000;
+  /** a lap whose samples cover less than this share of its time falls back to its mean trigger */
+  const COVER = 0.5;
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  /** the fuel rate of a trigger t (0–1): 0.4 at none, 1 at 75 %, 1.2 at full (the same line as the engine's O10 factor) */
+  const rateOf = (t: number) => r3(Math.max(IDLE, Math.min(FULL, IDLE + 0.8 * t)));
+
+  /** what the race gets of the fuel rules of a setup on a device: { fuelDrive, refuelHold } (oXigen only) */
+  function raceConfig(setup: Partial<SF.RaceSetup> | null | undefined, device: string | null | undefined) {
+    const s = (setup || {}) as Record<string, unknown>,
+      ox = device === 'oxigen';
+    return {
+      fuelDrive: ox && s.fuelThrottle !== 'off' && s.fuelCount !== 'lap',
+      refuelHold: ox && s.refuelHold !== 'off'
+    };
+  }
+  /** the trigger of car c now as a share (0–1), or null when the device says none (car.thr: %, from the binding) */
+  const triggerOf = (c: Partial<SF.Car> | null | undefined) =>
+    c && typeof c.thr === 'number' && Number.isFinite(c.thr) ? Math.max(0, Math.min(1, c.thr / 100)) : null;
+  /**
+   * (FF1) car c drove from its last sample to t: the time is added to the lap, at the rate of the trigger it had (none while off the slot).
+   * off: the car is off the slot now. A gap longer than GAP_MS, or no trigger at all, is not covered
+   */
+  function step(c: Partial<SF.Car> | null | undefined, t: number, off: boolean) {
+    if (!c || !Number.isFinite(t)) return;
+    const fd = (c.fd = c.fd || { at: t, s: 0, ms: 0 });
+    const dt = t - fd.at;
+    fd.at = t;
+    if (!(dt > 0) || dt > GAP_MS) return;
+    const tr = triggerOf(c);
+    if (tr === null && !off) return;
+    fd.s = r3(fd.s + (off ? 0 : rateOf(tr as number)) * dt);
+    fd.ms = Math.round(fd.ms + dt);
+  }
+  /** (FF1) the rate of a lap of lapMs from what was added up: the mean over the time the samples cover (time off the slot is covered, at 0),
+   * or null when they cover less than half of the lap */
+  function lapRate(fd: SF.FuelDrive | null | undefined, lapMs: number) {
+    if (!fd || !(lapMs > 0) || !(fd.ms >= lapMs * COVER)) return null;
+    return r3(fd.s / fd.ms);
+  }
+  /** a new lap: nothing added up yet (from t) */
+  function reset(c: Partial<SF.Car> | null | undefined, t: number) {
+    if (c) c.fd = { at: Number.isFinite(t) ? t : 0, s: 0, ms: 0 };
+  }
+  /** (FF1) what the car burnt of this lap so far, for the gauge: perLap × the rates so far over the time of its last lap (0 before a lap) */
+  function burnt(c: Partial<SF.Car> | null | undefined, perLap: number) {
+    const fd = c && c.fd,
+      laps = (c && Array.isArray(c.laps) ? c.laps : []) as number[],
+      ref = laps.length ? laps[laps.length - 1] : 0;
+    if (!fd || !(ref > 0) || !(perLap > 0)) return 0;
+    return Math.min(perLap * FULL, (perLap * fd.s) / ref);
+  }
+
+  // ---- FF3 the held refuelling ----
+  /** whether the work of a held stop is done: the fuel (full, or ended by the button), the repair and the tyres */
+  const holdDone = (w: { fuel: boolean; repair: boolean; tyres: boolean }) => w.fuel && w.repair && w.tyres;
+  /** what Race Control says of a car held for its refuelling: "74 / 120 · full in 4.6 s" */
+  function holdText(fuel: number | null, tank: number, rate: number) {
+    if (fuel === null || !(tank > 0)) return '';
+    const left = rate > 0 ? Math.max(0, (tank - fuel) / rate) : Infinity;
+    return `${Math.floor(fuel)} / ${Math.round(tank)}${Number.isFinite(left) && left > 0 ? ` · full in ${left.toFixed(1)} s` : ''}`;
+  }
+
+  // ---- the race setup's summary "What an incident costs" (incidentledger.ts costs) ----
+  const IL: typeof IncidentLedgerLib | null =
+    (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
+  if (IL)
+    IL.costs.add('fuel', 'Fuel', o => {
+      const s = (o.setup || {}) as Record<string, unknown>;
+      if (!s.fuelRules) return null;
+      const out: SF.IncidentCostLine[] = [];
+      if (s.fuelThrottle !== 'off')
+        out.push({ system: 'Fuel', incident: 'Time off the slot (oXigen)', cost: 'no fuel: the tank follows the trigger' });
+      if (s.refuelHold !== 'off')
+        out.push({ system: 'Fuel', incident: 'A refuelling stop (oXigen)', cost: 'held until the tank is full; the round button ends it' });
+      return out;
+    });
+
+  const api = { IDLE, FULL, GAP_MS, COVER, rateOf, raceConfig, triggerOf, step, lapRate, reset, burnt, holdDone, holdText };
+  root.FuelDrive = api;
+  if (typeof module !== 'undefined') module.exports = api;
+  return api;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var FuelDrive: typeof FuelDriveLib;

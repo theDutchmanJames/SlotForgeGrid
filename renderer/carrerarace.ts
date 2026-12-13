@@ -81,14 +81,9 @@ const CarreraRaceLib = (function (root: any) {
   const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
-  const HOLD_SRC = ['pithold', 'pitwork', 'token', 'retired']; // (C1: the reasons a car must stand; race systems DP5/DP9: the pit work)
-  const HOLD_WORDS: Record<string, string> = {
-    pithold: 'Service Stop',
-    pitwork: 'pit work',
-    token: 'time is up',
-    retired: 'retired',
-    red: 'red flag'
-  };
+  const WGr = (): typeof WeatherGripLib | null => root.WeatherGrip || (typeof module !== 'undefined' ? require!('./weathergrip.js') : null);
+  const HOLD_SRC = ['pithold', 'token', 'retired']; // (C1: the reasons a car must stand; every kind of pit work holds by the shared hold API: pithold)
+  const HOLD_WORDS: Record<string, string> = { pithold: 'Service Stop', token: 'time is up', retired: 'retired', red: 'red flag' };
   // (C21) the speed level (1-10) of each slow-down
   const SLOW_LEVEL = { vsc: 4, dry: 3, done: 2 };
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
@@ -988,7 +983,7 @@ const CarreraRaceLib = (function (root: any) {
       const su = ctx.setup || {};
       if (su.cuSlow !== 'on' || !(link.versionInfo && link.versionInfo.words)) return false;
       const key = { vsc: 'cuSlowVsc', dry: 'cuSlowDry', done: 'cuSlowDone', weight: 'cuSlowWeight' }[k];
-      return su[key] !== undefined ? su[key] === 'on' : k !== 'weight';
+      return su[key] !== undefined ? su[key] === 'on' : true; // (race systems rework FF4: the fuel weight is on by default too)
     };
     // (FS5) a race with a Safety Car system: while the Safety Car is out it is the virtual Safety Car by default (every car one speed level down,
     // J0), the PACE CAR key when the system says so; a plain yellow (FS3) follows the setup's own choice (cuSlowVsc), as before
@@ -1037,6 +1032,9 @@ const CarreraRaceLib = (function (root: any) {
           // (race systems DP4) a damage level: its J0 steps below the car's programmed level, with car control on (damage.ts capOf)
           const cap = c.dmgCap && c.dmgCap.level === c.dmgLvl ? c.dmgCap : null;
           if (cap && cap.steps && damageSlow() && !c.done) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - cap.steps));
+          // (race systems rework WT1, WT5, FF5) the rain, a worn set and a failure: their J0 steps below the car's own level (weathergrip.ts)
+          const g = WGr() ? WGr()!.cuSteps(c, eng as Partial<SF.Race>, ctx.setup || {}) : null;
+          if (g && g.steps) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - g.steps));
         }
         const value = levels.length ? Math.min(base, ...levels.map(l => P.valueOfLevel(l, 'speed'))) : base;
         const was = slowSent.get(a);

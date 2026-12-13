@@ -20,7 +20,7 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
   // drawGhostAdvice); its level field is a control of formui.ts (ghostlevel)
   if (f.type === 'ghostadvice')
     return `<div class="field full gl-advfield" data-key="${f.id}"><div id="${id}" class="gl-advbox" aria-live="polite"></div></div>`;
-  if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxcond') {
+  if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxgrip' || f.type === 'wxcond') {
     // visual/transient fields
     const body =
       f.type === 'pstimeline'
@@ -29,7 +29,9 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
           ? '<div id="rs-strip"></div>'
           : f.type === 'wxhinder'
             ? `<div id="wx-hinder-map">${wxHinderMap((extra && extra.value) || (() => ''), extra && extra.wxhFocus)}</div>`
-            : wxCondTable((extra && extra.value) || (() => ''), (extra && extra.words) || { temp: '°C', speed: 'km/h' });
+            : f.type === 'wxgrip'
+              ? `<div id="wx-grip-map">${wxGripMap((extra && extra.value) || (() => ''))}</div>`
+              : wxCondTable((extra && extra.value) || (() => ''), (extra && extra.words) || { temp: '°C', speed: 'km/h' });
     return `<div class="field full fu wxfield" data-key="${f.id}"><span class="fu-q">${esc(ffl(f))}${BAR_TYPES.includes(f.type) && fh(f) ? `<small class="muted">${esc(fh(f))}</small>` : ''}</span>${body}</div>`;
   }
   const lab = `<label for="${id}">${f.icon ? `<span class="field-label-icon" aria-hidden="true">${Icons.svg(f.icon, { size: 16, stroke: 1.8 })}</span>` : ''}${esc(ffl(f))}${f.optional && f.optionalMark !== false ? ' <span class="muted">(optional)</span>' : ''}</label>`;
@@ -99,7 +101,7 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
       inp = `<p class="muted hint">Buttons for the Race Director (on the race screen, the Race Director page and the phones): each gives a car these damage points. A deslot is counted by itself: on oXigen the car reports it; with Carrera and with laps counted by hand, a lap slower than the track's deslot time counts as one.</p><div id="di-box">${diRows((extra && extra.dincs) || [])}</div><button type="button" class="btn" data-diadd="1">Add an incident</button>`;
       break;
     case 'carfailures':
-      inp = `<p class="muted hint">Each failure has a chance (in percent) that a car gets it, at a random moment of the race. It borrows the rules of a level: pit whenever you can or as fast as you can, the deadline in laps, and what the stop does (repair, retire or disqualify the car). Stand still is the time the car must stand still in the pit lane to clear it. A failure adds no damage points.</p><div id="cf-box">${cfRows((extra && extra.cfails) || [], (extra && extra.dlevels) || [])}</div><button type="button" class="btn" data-cfadd="1">Add a failure</button> <button type="button" class="btn" data-cfstd="1">Add the standard failures</button>`;
+      inp = `<p class="muted hint">Each failure has a chance (in percent) that a car gets it, at a random moment of the race. It borrows the rules of a level: pit whenever you can or as fast as you can, the deadline in laps, and what the stop does (repair, retire or disqualify the car). Stand still is the time the car must stand still in the pit lane to clear it. A failure adds no damage points. What the car does (oXigen car control): caps the speed at its number, fades from its number by 5 % a lap to 80 %, drops the brake to its number, or runs at its number for a lap and then limps into the pit lane at 15 %.</p><div id="cf-box">${cfRows((extra && extra.cfails) || [], (extra && extra.dlevels) || [])}</div><button type="button" class="btn" data-cfadd="1">Add a failure</button> <button type="button" class="btn" data-cfstd="1">Add the standard failures</button>`;
       break; // (1.43.0)
     case 'tyretemperature':
       inp = `<div id="tt-box">${TemperatureEditor.html(extra?.tt || {}, extra?.twt || {})}</div>`;

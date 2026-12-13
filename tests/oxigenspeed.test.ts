@@ -76,8 +76,10 @@ test('O1 in the engine: BoP, weather and tyre percentages exist without the Fuel
   });
   wx.start(0);
   wx.wxSet('wet', 100);
-  assert.ok((wx.cars[0].wx || 0) < 0, 'slicks in the rain: hindered without fuel, through the top speed');
+  assert.ok((wx.cars[0].wxs || 0) < 0, 'slicks in the rain: hindered without fuel, through the top speed');
+  assert.equal(wx.cars[0].wx, 0, '(race systems rework WT1) Hinder through: the speed on oXigen, not the fuel');
   assert.equal(CC.limitOf(wx.cars[0], CC.options({ carControl: 'on' })).why[0].src, 'weather');
+  assert.equal(CC.limitOf(wx.cars[0], CC.options({ carControl: 'on' })).pct, 78, 'the grip table: slicks in the rain 78 %');
 });
 
 test('O8 driver levels, O9 fuel weight, R5 the Race Director, and the brakes (O13)', () => {
@@ -111,7 +113,12 @@ test('O8 driver levels, O9 fuel weight, R5 the Race Director, and the brakes (O1
   assert.equal(car.ccManual, undefined, 'back to the driver');
   // brakes: a brake failure, a wet track, the lowest wins
   const b = CC.options({ carControl: 'on' });
-  assert.equal(CC.brakeOf({ fail: { name: 'Brakes not working' } }, b).pct, 50);
+  assert.equal(
+    CC.brakeOf({ fail: { name: 'Brakes not working' } }, b).pct,
+    40,
+    '(race systems rework FF5) a brake failure drops the brake to 40 %'
+  );
+  assert.equal(CC.brakeOf({ fail: { name: 'Brakes not working', does: 'flat' } }, b).pct, 50, "one that does not act: the setup's brake");
   assert.equal(CC.brakeOf({ fail: { name: 'Puncture' } }, b).pct, 100);
   assert.equal(CC.brakeOf({}, b, { wet: true }).pct, 80);
   assert.equal(CC.brakeOf({ fail: { name: 'Brakes not working' } }, b, { wet: true }).why.length, 2);
