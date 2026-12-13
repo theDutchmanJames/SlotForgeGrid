@@ -41,8 +41,9 @@ async function oxOpen(port: any, name: string, virtual: boolean) {
   oxu.message = '';
   oxRedraw();
   try {
-    const o = oxOptions(),
-      ok = await L.open(port, { name, virtual, idle: o.idle, lapTime: o.lapTime });
+    const o = oxOptions();
+    L.rf = o.rfPower; // (R3: the radio power chosen for a shared room goes out after the sync)
+    const ok = await L.open(port, { name, virtual, idle: o.idle, lapTime: o.lapTime });
     oxu.port = port;
     oxu.name = name;
     oxu.message = ok ? L.warning : L.error;
@@ -156,6 +157,47 @@ if (typeof navigator !== 'undefined' && oxSerial() && oxSerial().addEventListene
   oxSerial().addEventListener('connect', () => void oxRetryNow());
 
 // ---- the page ----
+// a firmware text ("4.15") older than v (416 = 4.16)
+const oxOlder = (text: string, v: number) => {
+  const m = /^(\d+)\.(\d+)/.exec(String(text || ''));
+  return !!m && Number(m[1]) * 100 + Number(m[2]) < v;
+};
+// (R1, R2, R3) the Dongle section: the firmware of the dongle, the controllers and the cars; restart; the radio power of the controllers
+function oxDongleHtml() {
+  const L = oxLink(),
+    on = L.connected,
+    rows = L.cars(),
+    o = oxOptions();
+  const span = (list: string[]) => {
+    const n = (x: string) => Number(x.replace(/^(\d+)\.(\d+).*$/, (_m, a, b) => String(Number(a) * 100 + Number(b)))) || 0,
+      v = [...new Set(list.filter(Boolean))].sort((a, b) => n(a) - n(b));
+    return v.length ? (v.length === 1 ? v[0] : `${v[0]}–${v[v.length - 1]}`) : '–';
+  };
+  const ctl = rows.map(r => r.fwController),
+    car = rows.map(r => r.fwCar),
+    oldCtl = ctl.filter(v => v && oxOlder(v, 416)).length,
+    seenCar = car.filter(Boolean).length;
+  const tile = (k: string, v: string, sub: string, warn = false) =>
+    `<div class="ox-tile${warn ? ' warn' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b><small>${esc(sub)}</small></div>`;
+  const tiles = `<div class="ox-tiles">${tile('Dongle', L.version ? L.version.text : '–', L.version ? (oxOlder(L.version.text, 414) ? 'older than 4.14: update it' : 'races (4.13+)') : 'not connected', !!L.version && oxOlder(L.version.text, 414))}${tile('Controllers', span(ctl), rows.length ? (oldCtl ? `${oldCtl} older than 4.16` : 'all 4.16 or later') : 'none reported', oldCtl > 0)}${tile('Cars', span(car), rows.length ? `${seenCar} of ${rows.length} seen` : 'none reported')}</div>`;
+  const restart = `<div class="ox-restart"><div><strong>Restart the dongle</strong><small>Use it when laps stop arriving or values look wrong. Grid closes the port, opens it again and starts the dongle as on Connect (STOP, or PAUSE during a race; DTR, the version, the sync, the race state and every limit again). The race keeps its laps.</small></div><button class="btn" id="ox-restart"${on && !oxu.busy ? '' : ' disabled'}>Restart</button></div>
+    <div class="ox-restart off"><div><strong>Restart the dongle's radio</strong> ${typeof OxigenRules !== 'undefined' ? OxigenRules.hwTag('reboot') : ''}<small>ChronO2's Reboot Dongle sends the dongle its own reset. Capture first: Grid sends nothing undocumented until a serial capture (hardware test O18 / oXigen T19) shows what ChronO2 sends and O24 (T25) shows that the laps and the race timer survive it.</small></div><button class="btn" disabled>Restart radio</button></div>`;
+  const levels: [number, string, string][] = [
+    [3, 'Full', 'SCP-2 0 dBm · SCP-3 +4 dBm'],
+    [2, 'Reduced', '−6 dBm · 0 dBm'],
+    [1, 'Low', '−12 dBm · −4 dBm'],
+    [0, 'Lowest', '−18 dBm · −8 dBm']
+  ];
+  const radio = `<div class="field"><span class="fu-q">Radio power of the controllers (command 4, all cars) ${typeof OxigenRules !== 'undefined' ? OxigenRules.hwTag('radio') : ''}</span><div class="seg ox-radio" role="group" aria-label="Radio power">${levels
+    .map(
+      ([v, t, d]) =>
+        `<button type="button" class="btn${o.rfPower === v ? ' on' : ''}" data-ox-rf="${v}" aria-pressed="${o.rfPower === v}"><b>${t} (${v})</b><small>${d}</small></button>`
+    )
+    .join(
+      ''
+    )}</div><span class="muted hint">Leave it at Full. Lower it only when a second oXigen track in the same room picks up these controllers; check every controller still reports after the change.</span></div>`;
+  return tiles + restart + radio;
+}
 const oxSecs = (ms: number | null) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(3));
 function oxCarsHtml() {
   const L = oxLink(),
@@ -166,10 +208,15 @@ function oxCarsHtml() {
   const t = performance.now(),
     yes = (b: boolean, word: string) => (b ? esc(word) : '–'),
     paired = (id: string | number) => (typeof Pairing !== 'undefined' ? Pairing.pairedText(oxSettings(), 'oxigen', Number(id)) : '');
-  return `<table class="tbl ox-cars"><thead><tr><th>Controller</th><th>Drives</th><th>Link</th><th>Last seen</th><th>Battery</th><th>On track</th><th>In pit</th><th>Laps</th><th>Last lap</th><th>Firmware</th></tr></thead><tbody>${rows
+  // (R1) the controller's and the car's firmware apart (each record carries one of them, b8 bit 7), marked when older than 4.16
+  const fw = (v: string, who: string) =>
+    v
+      ? `${esc(v)}${oxOlder(v, 416) ? ` <span class="ox-old" title="Older than 4.16, which Slot.it's Chrono 4.14.2 asks for: update the ${who} with the Slot.it software">older than 4.16</span>` : ''}`
+      : '<span class="muted">not yet seen</span>';
+  return `<table class="tbl ox-cars"><thead><tr><th>Controller</th><th>Drives</th><th>Link</th><th>Last seen</th><th>Battery</th><th>On track</th><th>In pit</th><th>Laps</th><th>Last lap</th><th>Controller fw</th><th>Car fw</th></tr></thead><tbody>${rows
     .map(
       r =>
-        `<tr data-ox-car="${r.id}"${r.batteryLow || !r.online ? ' class="ox-attn"' : ''}><td><b>${r.id}</b></td><td>${esc(paired(r.id) || (r.id ? 'Not paired' : 'ID 0 cannot be paired'))}</td><td>${r.online ? 'OK' : '<b>Offline</b>'}</td><td>${r.lastSeenAt !== null ? `${((t - r.lastSeenAt) / 1000).toFixed(1)} s ago` : '–'}</td><td>${r.batteryLow ? '<b>Low</b>' : 'OK'}</td><td>${yes(r.onTrack, 'Yes')}</td><td>${yes(r.inPit, 'In pit')}</td><td>${r.laps ?? '–'}</td><td>${oxSecs(r.lastLapMs)}</td><td>${esc(r.firmware || '–')}${r.resets ? ` <span class="muted">${r.resets} reset${r.resets === 1 ? '' : 's'}</span>` : ''}${r.glitches ? ` <span class="muted">${r.glitches} doubtful record${r.glitches === 1 ? '' : 's'}</span>` : ''}</td></tr>`
+        `<tr data-ox-car="${r.id}"${r.batteryLow || !r.online ? ' class="ox-attn"' : ''}><td><b>${r.id}</b></td><td>${esc(paired(r.id) || (r.id ? 'Not paired' : 'ID 0 cannot be paired'))}</td><td>${r.online ? 'OK' : '<b>Offline</b>'}</td><td>${r.lastSeenAt !== null ? `${((t - r.lastSeenAt) / 1000).toFixed(1)} s ago` : '–'}</td><td>${r.batteryLow ? '<b>Low</b>' : 'OK'}</td><td>${yes(r.onTrack, 'Yes')}</td><td>${yes(r.inPit, 'In pit')}</td><td>${r.laps ?? '–'}</td><td>${oxSecs(r.lastLapMs)}</td><td>${fw(r.fwController, 'controller')}</td><td>${fw(r.fwCar, 'car')}${r.resets ? ` <span class="muted">${r.resets} reset${r.resets === 1 ? '' : 's'}</span>` : ''}${r.glitches ? ` <span class="muted">${r.glitches} doubtful record${r.glitches === 1 ? '' : 's'}</span>` : ''}</td></tr>`
     )
     .join('')}</tbody></table>`;
 }
@@ -255,6 +302,14 @@ function oxRender(box: HTMLElement) {
         open: true,
         body: carsBody
       },
+      {
+        id: 'dongle',
+        title: 'Dongle',
+        icon: '⚙',
+        note: 'Firmware, restart, radio power',
+        open: false,
+        body: `<div id="ox-dongle">${oxDongleHtml()}</div>`
+      },
       { id: 'race', title: 'Race settings', icon: '⚑', note: 'Pit lane, speeds, pauses', open: false, body: raceBody },
       { id: 'monitor', title: 'Monitor', icon: '≋', note: 'The data to and from the dongle', ready: on, body: monitorBody }
     ],
@@ -285,9 +340,40 @@ function oxRender(box: HTMLElement) {
     if (cars && cars.innerHTML !== html) cars.innerHTML = html;
     const st = $('ox-stats');
     if (st) st.textContent = oxStats();
+    const dg = $('ox-dongle'),
+      dh = oxDongleHtml();
+    if (dg && dg.dataset.html !== dh) {
+      dg.dataset.html = dh;
+      dg.innerHTML = dh;
+    }
     logShow();
   }, 500);
   $('ox-find').onclick = () => void oxFind();
+  // (R2 A, R3) the Dongle section: restart with the documented start-up; the radio power (sent at once, and after every connect and start)
+  const dongle = $('ox-dongle');
+  if (dongle)
+    dongle.addEventListener('click', async (ev: MouseEvent) => {
+      const b = (ev.target as Element).closest('button') as HTMLButtonElement | null;
+      if (!b || b.disabled) return;
+      if (b.id === 'ox-restart') {
+        oxu.busy = true;
+        oxu.message = 'Restarting the dongle…';
+        oxRedraw();
+        try {
+          const ok = await oxLink().restart();
+          oxu.message = ok
+            ? 'The dongle was restarted. The laps go on from before.'
+            : oxLink().error || 'The dongle could not be restarted.';
+        } finally {
+          oxu.busy = false;
+          oxRedraw();
+        }
+      } else if (b.dataset.oxRf !== undefined) {
+        const v = Number(b.dataset.oxRf);
+        oxLink().globalCommand('rfPower', v);
+        opt({ rfPower: v });
+      }
+    });
   $('ox-virtual').onclick = () => void oxUseVirtual();
   $('ox-conn').onclick = async () => {
     if (oxLink().connected) return oxClose();
