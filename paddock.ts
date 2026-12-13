@@ -1095,7 +1095,7 @@ class Paddock {
     return this.exclusive(async () => {
       if (localId && (await this.connection()).connection?.mode === 'local') {
         const row = (await this.storage.cars({ ids: [localId] }))[0];
-        if (row && !row.value.paddock) throw Error('Use Share existing Timing cars to request this link through Paddock’s Review screen.');
+        if (row && !row.value.paddock) throw Error('Use Share existing Grid cars to request this link through Paddock’s Review screen.');
       }
       return this.linkNow(carId, localId);
     });
@@ -1114,10 +1114,10 @@ class Paddock {
         )
       )
         throw Error(
-          'This car has an existing Timing transfer. Complete its review under Share existing Timing cars to preserve the original car and history.'
+          'This car has an existing Grid transfer. Complete its review under Share existing Grid cars to preserve the original car and history.'
         );
     }
-    if (existing && localId && existing.value.id !== localId) throw Error('This Paddock car is already linked to another Timing car.');
+    if (existing && localId && existing.value.id !== localId) throw Error('This Paddock car is already linked to another Grid car.');
     const target = localId ? (await this.storage.cars({ ids: [localId] }))[0] : existing;
     if (localId && !target) throw Error('Local car no longer exists.');
     const p = await this.profile(carId);

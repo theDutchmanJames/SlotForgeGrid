@@ -141,7 +141,7 @@ ok('SlotForge Grid has its own name and data folder, never copies another app\'s
   ok('the installers carry no placeholder: the app id is his GitHub name, the maintainer of the Linux package is a real person with an address, and the copyright says whose the program is', pkg.build.appId === 'io.github.thedutchmanjames.slotforgegrid' && /^[a-z0-9.-]+$/.test(pkg.build.appId)
     && linux.maintainer === 'James <thedutchmanjames@gmail.com>' && pkg.build.copyright === 'Copyright © 2026 theDutchmanJames' && !/example\.|\.invalid|noreply/.test(JSON.stringify(pkg)));
   ok('LICENSE uses the SlotForge terms for Timing, including internal business use and the no-sale restriction', lic.startsWith('SlotForge Source-Available License 1.0')
-    && lic.includes('first-party SlotForge Timing source code') && lic.includes('internal business') && lic.includes('3. No Software Sales or Paid Access') && lic.includes('7. Warranty and Liability') && lic.includes('8. Compliance and Separate Permission'));
+    && lic.includes('first-party SlotForge Grid source code') && lic.includes('internal business') && lic.includes('3. No Software Sales or Paid Access') && lic.includes('7. Warranty and Liability') && lic.includes('8. Compliance and Separate Permission'));
   const locked = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
   ok('package and lockfile agree on the custom licence', locked.packages[''].license === pkg.license);
   ok('...it is in the installer too, and the QR code library keeps the licence it came with', patterns.includes('LICENSE') && fs.existsSync(path.join(root, 'vendor', 'QRCode', 'LICENSE-qrcode-terminal.txt')));

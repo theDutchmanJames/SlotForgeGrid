@@ -305,7 +305,7 @@
       add(
         'freeform-runtime',
         'warning',
-        'FreeForm uses draft.8. Timing needs the FreeForm-aware runtime; open or invalid drafts do not supply racing routes.'
+        'FreeForm uses draft.8. Grid needs the FreeForm-aware runtime; open or invalid drafts do not supply racing routes.'
       );
     if (
       pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.routed) &&
@@ -315,14 +315,14 @@
         'routed-runtime',
         'warning',
         pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.squeeze?.version === 2)
-          ? 'Smooth apex squeezes use integration contract 1.0.0-draft.7. Timing needs the apex-aware runtime to preserve the gradual spacing profile.'
+          ? 'Smooth apex squeezes use integration contract 1.0.0-draft.7. Grid needs the apex-aware runtime to preserve the gradual spacing profile.'
           : pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.squeeze)
-            ? 'Squeezed lanes use integration contract 1.0.0-draft.6. Timing needs the squeeze-aware shared runtime; slot spacing varies along the section.'
+            ? 'Squeezed lanes use integration contract 1.0.0-draft.6. Grid needs the squeeze-aware shared runtime; slot spacing varies along the section.'
             : pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.routed?.constructionMode === 'table')
-              ? 'Tabletop routing uses integration contract 1.0.0-draft.5. Timing needs the tabletop-aware runtime; wood clearances apply to the table boundary.'
+              ? 'Tabletop routing uses integration contract 1.0.0-draft.5. Grid needs the tabletop-aware runtime; wood clearances apply to the table boundary.'
               : pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.type === 'routed-spline')
-                ? 'Flowing curves use integration contract 1.0.0-draft.4. Timing needs the flowing-curve runtime; normal offsets use adaptive sampled geometry.'
-                : 'Routed layouts use integration contract 1.0.0-draft.3. Timing needs the routed-aware shared runtime; lengths follow user-entered geometry.'
+                ? 'Flowing curves use integration contract 1.0.0-draft.4. Grid needs the flowing-curve runtime; normal offsets use adaptive sampled geometry.'
+                : 'Routed layouts use integration contract 1.0.0-draft.3. Grid needs the routed-aware shared runtime; lengths follow user-entered geometry.'
       );
     if (pieces.some((p: SF.TrackPlacement) => defs[p.definitionId].parameters.laneChange))
       add(
@@ -339,7 +339,7 @@
       for (const issue of F.Elevation.checks(pieces, defs, F)) add(issue.code, 'warning', issue.message);
     } else add('elevation-order-unavailable', 'warning', 'This is a flat drawing. Elevation, bridges and crossing order are not modelled.');
     if (!roads.some((p: SF.TrackPlacement) => p.id === startFinish?.pieceId) || offsets(net, startFinish).length !== net.routes.length)
-      add('start-finish-unset', 'warning', 'Set or confirm a timing line before Live Tracker playback in Timing.');
+      add('start-finish-unset', 'warning', 'Set or confirm a timing line before Live Tracker playback in Grid.');
     return {
       liveTracker: net.closed ? 'through-routes' : 'unavailable',
       components,

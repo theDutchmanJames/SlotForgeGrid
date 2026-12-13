@@ -68,10 +68,10 @@ function resultContext(session: any, heats: any[], mapping: Map<string, SF.Paddo
     'Reviewed Timing result. Durations use whole milliseconds. Classification already includes race adjustments; do not apply them again.'
   ];
   const text = (v?: unknown) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : '');
-  if (session.multiclass) lines.push('Class standings and class awards remain in Timing; Paddock v1 receives overall classification only.');
+  if (session.multiclass) lines.push('Class standings and class awards remain in Grid; Paddock v1 receives overall classification only.');
   if (session.scoring || session.finals)
     lines.push(
-      'Heat/final scoring determines position in Timing. Exported laps, elapsed time and points are recorded overall totals, not a reconstruction of the scoring formula.'
+      'Heat/final scoring determines position in Grid. Exported laps, elapsed time and points are recorded overall totals, not a reconstruction of the scoring formula.'
     );
   if (session.endedBy) lines.push('Session ended: ' + text(session.endedBy));
   if (session.weatherNote) lines.push('Weather: ' + text(session.weatherNote));
@@ -85,7 +85,7 @@ function resultContext(session: any, heats: any[], mapping: Map<string, SF.Paddo
   }
   let notes = lines.join('\n');
   if (notes.length > 4000) {
-    const suffix = '\n[Further session context omitted; full details remain in Timing.]';
+    const suffix = '\n[Further session context omitted; full details remain in Grid.]';
     notes = notes.slice(0, 4000 - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix;
   }
   return { adjustments, notes };

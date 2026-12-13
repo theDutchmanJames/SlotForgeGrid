@@ -99,12 +99,12 @@ function linkPaddockCar(
     WHERE a.entity='slotcars' AND a.path='["paddock","databaseId"]' AND a.json=? AND b.path='["paddock","carId"]' AND b.json=?`
     )
     .get(JSON.stringify(profile.databaseId), JSON.stringify(profile.car.id));
-  if (linked && localId && linked.id !== localId) throw Error('This Paddock car is already linked to another Timing car.');
+  if (linked && localId && linked.id !== localId) throw Error('This Paddock car is already linked to another Grid car.');
   const id = localId || linked?.id;
   const row = id ? s.get('slotcars', id)?.value : null;
   if (id) s.expect('slotcars', id, expectedRevision);
   if (row?.paddock && (row.paddock.databaseId !== profile.databaseId || row.paddock.carId !== profile.car.id))
-    throw Error('This Timing car is already linked.');
+    throw Error('This Grid car is already linked.');
   const classes = s
       .statement("SELECT id,json FROM fields WHERE entity='raceclasses' AND path='[\"name\"]'")
       .all()

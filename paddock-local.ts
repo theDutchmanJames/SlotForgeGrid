@@ -6,7 +6,7 @@ const automaticStates = new Set<string>(['queued', 'pending', 'approved', 'unava
 const credentialCodes = ['UNAUTHENTICATED', 'INSTANCE_CHANGED', 'DATABASE_MISMATCH', 'LOCAL_UNAVAILABLE'];
 function safeError(e: unknown) {
   return ['UNAUTHENTICATED', 'INSTANCE_CHANGED'].includes((e as { code: string }).code)
-    ? 'Paddock restarted or changed its local credential. Timing will rediscover the selected library.'
+    ? 'Paddock restarted or changed its local credential. Grid will rediscover the selected library.'
     : (e as Error).message;
 }
 module.exports = {
@@ -96,7 +96,7 @@ module.exports = {
     )
       throw Object.assign(Error('Local Paddock identity or permissions could not be verified.'), { code: 'DATABASE_MISMATCH' });
     this.active();
-    if (this.quiescing) throw Error('Timing is closing.');
+    if (this.quiescing) throw Error('Grid is closing.');
     if (this.localDescriptor?.instanceId !== d.instanceId) {
       this.closeLocalEvents();
       this.localDirty = true;
@@ -355,7 +355,7 @@ module.exports = {
           if (x.receipt)
             throw Object.assign(
               Error(
-                'Paddock no longer has this previously acknowledged transfer. Reconcile the original library or backup; Timing will not create the car again.'
+                'Paddock no longer has this previously acknowledged transfer. Reconcile the original library or backup; Grid will not create the car again.'
               ),
               { code: 'LOCAL_RECONCILE' }
             );

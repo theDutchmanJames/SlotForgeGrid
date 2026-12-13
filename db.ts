@@ -984,7 +984,7 @@ class Database {
     const session = this.data.sessions.find((s: SF.Session) => s.id === id);
     if (session) {
       try {
-        PaddockRecords.withdraw(this.data, session, 'Session deleted in Timing.');
+        PaddockRecords.withdraw(this.data, session, 'Session deleted in Grid.');
       } catch (x) {
         this.putBack(saved);
         this.touchAll();

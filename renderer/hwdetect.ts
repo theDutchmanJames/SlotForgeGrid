@@ -127,14 +127,14 @@ const HwDetectLib = (function (root: any) {
     }
     chips.push(d.name.replace(/ \([0-9A-F:]+\)$/, ''), idOf(o.info));
     if (d.hint) chips.push(d.hint.replace(/\.$/, ''));
-    return { kicker: 'Plugged in · new to Timing', chips };
+    return { kicker: 'Plugged in · new to Grid', chips };
   }
   // a failed connect in plain words
   function failText(hw: string | null | undefined, error: unknown) {
     const e = String(error || ''),
       an = /^[AEIOU]/i.test(nameOfHw(hw) as string) ? 'an' : 'a';
     if (/in use|busy|access|denied|already open|failed to open/i.test(e))
-      return 'The port is in use by another program (often a second copy of Timing, or the Arduino IDE). Close it, or unplug the cable and plug it in again.';
+      return 'The port is in use by another program (often a second copy of Grid). Close it, or unplug the cable and plug it in again.';
     if (/timeout|did not answer|no answer|version/i.test(e))
       return `It did not answer as ${an} ${nameOfHw(hw)}. Is it switched on, and is it really ${an} ${nameOfHw(hw)}?`;
     return `The port did not open as ${an} ${nameOfHw(hw)}. Unplug the cable and plug it in again, or choose what it is once more.`;
@@ -146,7 +146,7 @@ const HwDetectLib = (function (root: any) {
         const { name } = describe(o.info),
           r = reason(o, ctx);
         if (o.action === 'aside')
-          return `<div class="dx-thin" data-detect="${esc(o.key)}"><span aria-hidden="true">✓</span><span><b>${esc(name)}</b> is set aside: Timing will not ask about it again.</span><button type="button" class="btn sm" data-detect-undo>Undo</button><button type="button" class="btn sm ghost" data-detect-forgotten>Forgotten devices</button><button type="button" class="btn sm ghost icon" data-detect-later aria-label="Close" title="Close">×</button></div>`;
+          return `<div class="dx-thin" data-detect="${esc(o.key)}"><span aria-hidden="true">✓</span><span><b>${esc(name)}</b> is set aside: Grid will not ask about it again.</span><button type="button" class="btn sm" data-detect-undo>Undo</button><button type="button" class="btn sm ghost" data-detect-forgotten>Forgotten devices</button><button type="button" class="btn sm ghost icon" data-detect-later aria-label="Close" title="Close">×</button></div>`;
         if (o.action === 'failed')
           return `<section class="card hm-detect dx dx-fail" data-detect="${esc(o.key)}"><span class="dx-ic" aria-hidden="true">!</span><div><span class="dx-k">${esc(nameOfHw(o.hw))} · USB ${esc(idOf(o.info))}</span><h3>Could not connect the ${esc(nameOfHw(o.hw))}</h3><p>${esc(failText(o.hw, o.error))}</p>
             <div class="dx-foot"><button type="button" class="btn primary sm" data-detect-use="${esc(o.hw)}">Try again</button><button type="button" class="btn sm" data-detect-other>It is something else</button><span class="dx-sp"></span><button type="button" class="btn sm ghost" data-detect-page="${esc(o.hw)}">Open its page</button><button type="button" class="btn sm ghost" data-detect-later>Not now</button></div></div></section>`;
@@ -154,7 +154,7 @@ const HwDetectLib = (function (root: any) {
           return `<section class="card hm-detect dx dx-switch" data-detect="${esc(o.key)}"><span class="dx-ic" aria-hidden="true">⇄</span><div><span class="dx-k">${esc(r.kicker)}</span><h3>The ${esc(nameOfHw(o.hw))} is here</h3><div class="dx-why">${r.chips.map(chip).join('')}</div><p>${esc((NAMES as Record<string, string>)[o.hw as string])} is plugged in. Its laps only count when it is the timing hardware in use.</p>
             <div class="dx-foot"><button type="button" class="btn primary sm" data-detect-use="${esc(o.hw)}">Use ${esc((NAMES as Record<string, string>)[o.hw as string])} for races</button><button type="button" class="btn sm" data-detect-later>${ctx.chosen && ctx.chosen !== 'none' && ctx.chosen !== o.hw ? `Keep the ${esc(nameOfHw(ctx.chosen))}` : 'Not now'}</button></div></div></section>`;
         const order = o.hw ? [o.hw, ...Object.keys(NAMES).filter(k => k !== o.hw)] : Object.keys(NAMES);
-        return `<section class="card hm-detect dx dx-ask" data-detect="${esc(o.key)}"><span class="dx-ic" aria-hidden="true">USB</span><div><span class="dx-k">${esc(r.kicker)}</span><h3>What is this device?</h3><div class="dx-why">${r.chips.map(chip).join('')}</div><p>A USB device was plugged in: ${esc(name)}. Timing asks because it has not seen it before. Choose what it is: Timing connects it and counts the laps with it from now on.</p>
+        return `<section class="card hm-detect dx dx-ask" data-detect="${esc(o.key)}"><span class="dx-ic" aria-hidden="true">USB</span><div><span class="dx-k">${esc(r.kicker)}</span><h3>What is this device?</h3><div class="dx-why">${r.chips.map(chip).join('')}</div><p>A USB device was plugged in: ${esc(name)}. Grid asks because it has not seen it before. Choose what it is: Grid connects it and counts the laps with it from now on.</p>
           <div class="dx-opts">${order
             .map(
               k =>

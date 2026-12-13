@@ -73,7 +73,7 @@ module.exports = {
       cap.operations !== BASE + '/car-operations' ||
       cap.car !== BASE + '/cars/{carId}'
     )
-      throw Error('This Paddock version does not support editing cars from Timing. Update Paddock; cached cars remain available.');
+      throw Error('This Paddock version does not support editing cars from Grid. Update Paddock; cached cars remain available.');
     const schema = await this.call(BASE + '/car-schema', undefined, 131072);
     if (
       schema.databaseId !== c.databaseId ||

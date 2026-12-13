@@ -167,7 +167,7 @@ function renderTimingDesk(box: HTMLElement) {
   }
   if (state.hwSub === 'forgotten') {
     hero.innerHTML = '';
-    body.innerHTML = `<div class="hd-h"><h3>Forgotten devices</h3><span>USB devices you said are not timing hardware. Timing does not ask about them again until you choose Ask again.</span></div>${HwDesk.forgottenHtml(state.settings.hwIgnored, (k: string) => (typeof HwDetect !== 'undefined' && (HwDetect as any).nameOf ? (HwDetect as any).nameOf(k) : ''))}`; // any: HwDetect has no nameOf (yet): it is read only when there; any: the same
+    body.innerHTML = `<div class="hd-h"><h3>Forgotten devices</h3><span>USB devices you said are not timing hardware. Grid does not ask about them again until you choose Ask again.</span></div>${HwDesk.forgottenHtml(state.settings.hwIgnored, (k: string) => (typeof HwDetect !== 'undefined' && (HwDetect as any).nameOf ? (HwDetect as any).nameOf(k) : ''))}`; // any: HwDetect has no nameOf (yet): it is read only when there; any: the same
     body.onclick = async (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
       const b = ev.target.closest('[data-hd-unforget]');
       if (!b) return;

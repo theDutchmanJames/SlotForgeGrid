@@ -106,7 +106,7 @@ function change(a: any, o: any) {
           targets.has(target.id) ||
           p.cars.some((x: SF.CollectionInventoryCar) => x.paddock?.databaseId === c.databaseId && x.paddock!.carId === target!.id)
         )
-          throw Error('Two Timing cars cannot silently become the same physical car.');
+          throw Error('Two Grid cars cannot silently become the same physical car.');
         targets.add(target.id);
       } else if (car.matches.length && choice?.action !== 'create')
         throw Error('Choose whether each possible match is the same physical car, a new car, or should stay local.');

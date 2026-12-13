@@ -45,20 +45,20 @@ jobs:
           node <<'NODE'
           const fs=require('fs'),build=require('./package.json').build;
           fs.mkdirSync('.tmp-test',{recursive:true});
-          const mac={...build.mac,target:[{target:'dmg',arch:['x64']},{target:'zip',arch:['x64']}],artifactName:'SlotForgeTiming-${version}-mac-x64.${ext}',identity:'-'};
+          const mac={...build.mac,target:[{target:'dmg',arch:['x64']},{target:'zip',arch:['x64']}],artifactName:'SlotForgeGrid-${version}-mac-x64.${ext}',identity:'-'};
           fs.writeFileSync('.tmp-test/mac-intel.json',JSON.stringify({...build,mac}));
           NODE
       - name: Build Intel DMG and ZIP
         run: node tools/build.cts && node_modules/.bin/electron-builder --mac --x64 --config .tmp-test/mac-intel.json --publish never
       - name: Check architecture and signature
         run: |
-          test "$(lipo -archs 'dist/mac/SlotForge Timing.app/Contents/MacOS/SlotForge Timing')" = x86_64
-          codesign --verify --deep --strict 'dist/mac/SlotForge Timing.app'
+          test "$(lipo -archs 'dist/mac/SlotForge Grid.app/Contents/MacOS/SlotForge Grid')" = x86_64
+          codesign --verify --deep --strict 'dist/mac/SlotForge Grid.app'
       - name: Smoke test packaged Intel application
         run: |
           node <<'NODE'
           const fs=require('fs'),file='tools/qa/desktop-package.cts';
-          fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('mac-universal/SlotForge Timing.app','mac/SlotForge Timing.app'));
+          fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('mac-universal/SlotForge Grid.app','mac/SlotForge Grid.app'));
           NODE
           node_modules/.bin/electron tools/qa/desktop-package.cts
       - name: Collect exact-tag packages and checksums
@@ -66,7 +66,7 @@ jobs:
           node <<'NODE'
           const fs=require('fs'),crypto=require('crypto'),cp=require('child_process'),version=require('./package.json').version;
           const dir='dist/intel-downloads';fs.mkdirSync(dir,{recursive:true});
-          const assets=['dmg','zip'].map(ext=>{const name=`SlotForgeTiming-${version}-mac-x64.${ext}`,b=fs.readFileSync('dist/'+name);if(b.length<1000000)throw Error('Package too small');fs.writeFileSync(dir+'/'+name,b);return {name,size:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex')};});
+          const assets=['dmg','zip'].map(ext=>{const name=`SlotForgeGrid-${version}-mac-x64.${ext}`,b=fs.readFileSync('dist/'+name);if(b.length<1000000)throw Error('Package too small');fs.writeFileSync(dir+'/'+name,b);return {name,size:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex')};});
           fs.writeFileSync(dir+'/SHA256SUMS-mac-x64.txt',assets.map(a=>`${a.sha256}  ${a.name}`).join('\n')+'\n');
           fs.writeFileSync(dir+'/manifest.json',JSON.stringify({version,commit:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),assets}));
           NODE
@@ -104,7 +104,7 @@ jobs:
             const r=(await github.rest.repos.getReleaseByTag({...context.repo,tag})).data;
             assert(!r.draft&&!r.immutable,'Release must be published and mutable');
             const existing=await github.paginate(github.rest.repos.listReleaseAssets,{...context.repo,release_id:r.id,per_page:100});
-            assert.deepEqual(m.assets.map(a=>a.name),['dmg','zip'].map(ext=>`SlotForgeTiming-${m.version}-mac-x64.${ext}`));
+            assert.deepEqual(m.assets.map(a=>a.name),['dmg','zip'].map(ext=>`SlotForgeGrid-${m.version}-mac-x64.${ext}`));
             const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
             const assets=m.assets.map(a=>{const b=fs.readFileSync('downloads/'+a.name);assert.equal(b.length,a.size);assert.equal(digest(b),a.sha256);return {...a,data:b};});
             const name='SHA256SUMS-mac-x64.txt',data=Buffer.from(m.assets.map(a=>`${a.sha256}  ${a.name}`).join('\n')+'\n');

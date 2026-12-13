@@ -92,7 +92,7 @@ async function prepare({
 async function run(client: SF.SharedLibraryReadClient, profile: string) {
   const j = read(profile);
   if (!j || ['complete', 'held'].includes(j.phase)) return null;
-  if (j.sourceId !== client.installationId) throw Error('This restore belongs to another Timing installation.');
+  if (j.sourceId !== client.installationId) throw Error('This restore belongs to another Grid installation.');
   if (j.phase === 'restored') return j.result;
   if ((await A.digest(j.request.source)) !== j.sha256) throw Error('The retained restore input changed. Nothing was restored.');
   const result = await client.handle.restore(j.request);

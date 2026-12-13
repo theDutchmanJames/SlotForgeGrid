@@ -360,9 +360,9 @@ const PaddockHistory = (() => {
           if (notice) {
             notice.hidden = false;
             notice.textContent = info.error
-              ? 'History synchronisation paused: ' + info.error + ' Timing will retry automatically.'
+              ? 'History synchronisation paused: ' + info.error + ' Grid will retry automatically.'
               : info.history?.pending
-                ? 'Updating saved collection history in the background. You can keep using Timing.'
+                ? 'Updating saved collection history in the background. You can keep using Grid.'
                 : 'The collection or connection changed. Refresh history to see updated results.';
           }
         }

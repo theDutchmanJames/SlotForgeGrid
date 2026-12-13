@@ -38,7 +38,7 @@ function remove(d: Partial<SF.DatabaseFile>, entity: string, id: string, removeL
                       (entity === 'drivers' && (e.changes || []).some((change: { driverId?: string }) => change.driverId === id))
                   )
                 )));
-      if (affected) PaddockRecords.withdraw(d, s, 'Timing records were removed from this session.');
+      if (affected) PaddockRecords.withdraw(d, s, 'Grid records were removed from this session.');
     }
   if (entity === 'raceclasses') {
     // Remove current catalogue links, never frozen race/heat/championship history.
@@ -145,7 +145,7 @@ function merge(
       (s.standings || []).some((row: SF.Standing) => row.driverId === fromId) ||
       linked('sessions', s).length > 0 ||
       (s.paddockJournal?.heats || []).some((h: SF.PaddockJournalHeat) => (h.entries || []).some(named));
-    if (affected) PaddockRecords.withdraw(d, s, 'Timing records were changed in this session.');
+    if (affected) PaddockRecords.withdraw(d, s, 'Grid records were changed in this session.');
   }
   relabelLapsWhere(
     (l: SF.Lap) => l.driverId === fromId,

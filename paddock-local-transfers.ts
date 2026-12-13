@@ -142,16 +142,16 @@ function create(a: any, { databaseId, selections }: any) {
     selections.length > 25 ||
     new Set<unknown>(selections.map(c => c.localId)).size !== selections.length
   )
-    throw Error('Choose 1–25 distinct Timing cars.');
+    throw Error('Choose 1–25 distinct Grid cars.');
   const existing = a.list(),
     active = existing.filter((s: SF.LocalTransferJournal['summary']) => !terminal.has(s.state));
   if (active.length + selections.length > 200) throw Error('Finish pending car reviews before sending more cars.');
   const targets = new Set<string>(),
     created: SF.LocalTransferJournal[] = [];
   for (const choice of selections) {
-    if (!choice || typeof choice.localId !== 'string') throw Error('Invalid Timing car selection.');
+    if (!choice || typeof choice.localId !== 'string') throw Error('Invalid Grid car selection.');
     const car = a.car(choice.localId);
-    if (!car || car.paddock) throw Error('Choose an unlinked local Timing car.');
+    if (!car || car.paddock) throw Error('Choose an unlinked local Grid car.');
     if (existing.some((s: SF.LocalTransferJournal['summary']) => s.localId === car.id && !['cancelled', 'rejected'].includes(s.state)))
       throw Error('This car already has a transfer. Resume its existing review.');
     if (choice.target) {
@@ -237,7 +237,7 @@ function change(a: any, input: any) {
     if (x.receipt?.cars[0].status !== 'approved' || x.summary.state !== 'conflict')
       throw Error('Choose an approved transfer that needs review.');
     const car = a.car(x.summary.localId);
-    if (!car || car.paddock || carRevision(a, car) !== input.expected) throw Error('The Timing car changed again. Reopen the comparison.');
+    if (!car || car.paddock || carRevision(a, car) !== input.expected) throw Error('The Grid car changed again. Reopen the comparison.');
     a.part(input.transferId, 'localRevision', input.expected);
     a.part(input.transferId, 'versioned', a.revision(car.id) !== null);
     return writeSummary(a, x, { state: 'approved', error: '' });
@@ -264,7 +264,7 @@ function change(a: any, input: any) {
     )
       return writeSummary(a, x, {
         state: 'conflict',
-        error: 'This Timing car changed after transfer. Review the saved and current details before using the approved Paddock car.'
+        error: 'This Grid car changed after transfer. Review the saved and current details before using the approved Paddock car.'
       });
     validateProfile(input.profile);
     if (input.profile.databaseId !== x.request.databaseId || input.profile.car.id !== r.paddockCarId || input.profile.car.archived)
@@ -314,7 +314,7 @@ function preview(a: any, id: string) {
   // any: the transfer store (sqlAdapter below, or the JSON storage's; what it reads is untyped)
   const x = entry(a, id),
     car = a.car(x.summary.localId);
-  if (!car) throw Error('The original Timing car was deleted. Its race history is unchanged.');
+  if (!car) throw Error('The original Grid car was deleted. Its race history is unchanged.');
   const original = a.get(id, true).request.export.items.slotcars[0];
   const clean = (c: Record<string, unknown>) => Object.fromEntries(FIELDS.filter(k => k !== 'picture').map(k => [k, c[k] ?? '']));
   return { original: clean(original), current: clean(car), expected: carRevision(a, car) };

@@ -119,7 +119,7 @@ const { WorkGate, Shutdown } = require('./work-gate'),
 // checks and channel contracts remain inside the accepted operation.
 const registerIpc = ipcMain.handle.bind(ipcMain);
 // Once closing has begun, a request from a page that is still polling is answered with a marker instead of an error: the preload turns it back into the
-// same "Timing is closing" error for the caller, and the log is not filled with "Error occurred in handler" lines while the app shuts down.
+// same "Grid is closing" error for the caller, and the log is not filled with "Error occurred in handler" lines while the app shuts down.
 // (for developers: SF_IPC_TRACE=<file> writes every request of the window with how long the core took for it, one JSON line each)
 const ipcTrace = process.env.SF_IPC_TRACE
   ? (channel: string, ms: number) =>
@@ -569,7 +569,7 @@ async function openStorageAndPaddock() {
   if (require('./shared-library-activation').enabled) {
     const descriptor = require('./integration/timing-legacy/index.cjs').describe(app.getPath('userData'));
     const sourceId = await paddock.storage.localRead({ kind: 'source' });
-    if (!sourceId && !descriptor?.originKey) throw Error('Cannot identify this Timing profile for shared library adoption.');
+    if (!sourceId && !descriptor?.originKey) throw Error('Cannot identify this Grid profile for shared library adoption.');
     const thumbnailEncoder = require('./shared-thumbnail-encoder')({ ipcMain, getMain: () => mainWin });
     const libraryOptions = require('./shared-library-client').gridOpenOptions({
       thumbnailEncoder,
@@ -634,7 +634,7 @@ async function openStorageAndPaddock() {
 function registerLibraryHandlers() {
   paddockOwner = (e: Electron.IpcMainInvokeEvent) => {
     if (!mainWin || e.sender !== mainWin.webContents || e.senderFrame !== mainWin.webContents.mainFrame)
-      throw Error('Use the main Timing window.');
+      throw Error('Use the main Grid window.');
   };
   paddockIdle = (e: Electron.IpcMainInvokeEvent) => {
     paddockOwner(e);
@@ -735,7 +735,7 @@ function registerLibraryHandlers() {
     const d = (await paddock.storage.summary()).deliveries.find(
       (x: { sessionId: string; transport?: string }) => x.sessionId === sessionId && x.transport === 'engine'
     );
-    if (!d?.neverShared) throw Error('This race is already in the shared library. Correct or delete the race in Timing instead.');
+    if (!d?.neverShared) throw Error('This race is already in the shared library. Correct or delete the race in Grid instead.');
     await records.libraryResult(sessionId, 'remove');
     return { removed: true };
   });
@@ -946,7 +946,7 @@ function registerDatabaseHandlers() {
     const answer = await dialog.showMessageBox(mainWin, {
       type: 'question',
       title: 'Switch to SQLite',
-      message: 'Convert a verified copy and restart Timing?',
+      message: 'Convert a verified copy and restart Grid?',
       detail:
         'Your JSON database and recovery files will be kept. After conversion, new changes go to SQLite only. Older builds will not see them; export a current backup before downgrading. Conversion may take time and needs space for both copies.',
       buttons: ['Cancel', 'Convert and restart'],
@@ -1215,7 +1215,7 @@ function registerBackupHandlers() {
               .replace(/[\\/:*?"<>|]/g, ' ')
               .trim()
               .replace(/(\.json)?$/i, '.json')
-          : 'slotforge-digital-export.json', // (2.4.0: a name made from what is in it)
+          : 'slotforge-grid-export.json', // (2.4.0: a name made from what is in it; SlotForge Grid: older files named slotforge-digital-export still import, by their format)
       filters: [{ name: 'SlotForge export', extensions: ['json'] }]
     });
     if (canceled || !filePath) return { saved: false };
@@ -1336,14 +1336,14 @@ function registerBackupHandlers() {
           title: 'Restore the shared car library',
           message: 'Replace the car library and racing history used by both apps?',
           detail:
-            'This restores all Paddock library data from this backup. Timing settings, drivers and current recovery data stay as they are. A complete before-restore backup is retained. Old pending saves will be held for review, never automatically replayed into the restored library. Timing will restart to perform the restore.',
+            'This restores all Paddock library data from this backup. Timing settings, drivers and current recovery data stay as they are. A complete before-restore backup is retained. Old pending saves will be held for review, never automatically replayed into the restored library. Grid will restart to perform the restore.',
           buttons: ['Cancel', 'Restore shared library and restart'],
           defaultId: 0,
           cancelId: 0
         });
     if (answer.response !== 1) return { canceled: true };
     paddockIdle(e);
-    if (appWork.jobs.size !== 1) throw Error('Wait for the other Timing operations to finish before restoring.');
+    if (appWork.jobs.size !== 1) throw Error('Wait for the other Grid operations to finish before restoring.');
     appWork.stop();
     net.server?.quiesce();
     paddock.quiesce();
@@ -1383,7 +1383,7 @@ function registerBackupHandlers() {
       return r;
     }
     const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
-      defaultPath: `slotforge-digital-backup-${localDate()}.json`,
+      defaultPath: `slotforge-grid-backup-${localDate()}.json`, // (a backup named slotforge-digital-backup still restores: it is read by its mark, not its name)
       filters: [{ name: 'SlotForge backup', extensions: ['json'] }]
     });
     if (canceled || !filePath) return { saved: false };
@@ -1683,7 +1683,7 @@ function registerBackupHandlers() {
       title: 'Restore native SQLite backup',
       message: 'Replace the database with this backup on restart?',
       detail:
-        'Timing will copy and verify the backup before switching. The current database and a before-restore snapshot are kept. Allow disk space for all copies. This backup is for SQLite-capable builds.',
+        'Grid will copy and verify the backup before switching. The current database and a before-restore snapshot are kept. Allow disk space for all copies. This backup is for SQLite-capable builds.',
       buttons: ['Cancel', 'Restore and restart'],
       defaultId: 0,
       cancelId: 0

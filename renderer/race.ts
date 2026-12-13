@@ -3234,7 +3234,7 @@ async function renderRace() {
   async function recoveryInfo() {
     if (live.cpFailed) {
       const ok = await Dialog.confirm(
-        `The race could not be saved for recovery${live.cpError ? ' (' + live.cpError + ')' : ''}. If Timing stopped now, this race could not be brought back.
+        `The race could not be saved for recovery${live.cpError ? ' (' + live.cpError + ')' : ''}. If Grid stopped now, this race could not be brought back.
 
 Racing goes on, and saving is tried again with every change. To be safe, save the results so far to a file.`,
         { title: 'Recovery save failed', ok: 'Save results to a file…', cancel: 'Close' }
@@ -3243,7 +3243,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       return;
     }
     await Dialog.alert(
-      `Timing saves the race every few seconds while it runs${live.cpOkAt ? ', last at ' + new Date(live.cpOkAt).toLocaleTimeString() : ''}. After a crash or a power cut, Home offers to go on where it stopped.`,
+      `Grid saves the race every few seconds while it runs${live.cpOkAt ? ', last at ' + new Date(live.cpOkAt).toLocaleTimeString() : ''}. After a crash or a power cut, Home offers to go on where it stopped.`,
       { title: 'Saved for recovery' }
     );
   }

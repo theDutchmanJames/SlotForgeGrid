@@ -225,10 +225,10 @@ function bvRestoreHtml(pick: SF.BackupPick, counts: SF.BackupCounts | null | und
           return `<tr><td>${esc((BV_WORDS as Record<string, string[]>)[k][1][0].toUpperCase() + (BV_WORDS as Record<string, string[]>)[k][1].slice(1))}</td><td>${a}</td><td${a !== b ? ' class="bv-diff"' : ''}>${b}</td></tr>`;
         })
         .join('')}</tbody></table>`
-    : `<p class="muted">${pick.folder ? 'A backup folder of the shared library: the car library and the racing history of both apps, and the settings of Timing.' : 'What it holds could not be read.'}</p>`;
+    : `<p class="muted">${pick.folder ? 'A backup folder of the shared library: the car library and the racing history of both apps, and the settings of Grid.' : 'What it holds could not be read.'}</p>`;
   return `<h3>Restore the backup of ${esc(when)}?</h3><div class="appdlg-body"><p>The app goes back to how it was then.${counts ? ' Next to what you have now:' : ''}</p>${table}
     <div class="bv-lost"><b>What is lost</b><span>${esc(bvLost(counts, now, pick.lost))}</span></div>
-    <p class="muted bv-safe">What you have now is first saved as a backup “Before a restore”, so you can come back to it from the list. Timing restarts to restore.</p></div>
+    <p class="muted bv-safe">What you have now is first saved as a backup “Before a restore”, so you can come back to it from the list. Grid restarts to restore.</p></div>
     <div class="row appdlg-buttons"><button type="button" class="btn" data-bv-answer="">Keep what I have</button><button type="button" class="btn danger" data-bv-answer="yes">Restore the backup of ${esc(isNaN(new Date(e.date as string) as any) ? '' : new Date(e.date as string).toLocaleDateString([], { day: 'numeric', month: 'short' }))} and restart</button></div>`; // any: isNaN wants a number (a Date converts)
 }
 function bvAsk(html: string) {
@@ -338,7 +338,7 @@ async function renderTransferSettings(box: any) {
     ${bvScheduleHtml(abSt)}
     ${
       sqlite && !shared
-        ? '<div class="bv-card bv-large"><div class="bv-ch"><h4>For large collections</h4><small>a native SQLite backup folder, without the size limit of one file</small></div><p class="muted">Keep the entire folder together. Restoring verifies a separate copy on restart and keeps the previous database. It needs a Timing that can use SQLite.</p><div class="row"><button class="btn" id="bk-native-save">Create native backup folder…</button><button class="btn" id="bk-native-restore">Restore native backup folder…</button></div></div>'
+        ? '<div class="bv-card bv-large"><div class="bv-ch"><h4>For large collections</h4><small>a native SQLite backup folder, without the size limit of one file</small></div><p class="muted">Keep the entire folder together. Restoring verifies a separate copy on restart and keeps the previous database. It needs a Grid that can use SQLite.</p><div class="row"><button class="btn" id="bk-native-save">Create native backup folder…</button><button class="btn" id="bk-native-restore">Restore native backup folder…</button></div></div>'
         : ''
     }`;
   // ---- Export ----

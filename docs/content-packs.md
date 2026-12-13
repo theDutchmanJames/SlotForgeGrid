@@ -1,8 +1,8 @@
 # Content packs — API 1
 
-Content packs are versioned collections for the existing import/export system. They add a reusable library and compatibility metadata, but do not add new app functionality. Find them under **App Settings → Import and Export → Content Packs**.
+Content packs are versioned collections for the existing import/export system. They add a reusable library and compatibility metadata, but do not add new app functionality. Find them under **App Settings → Content Packs**.
 
-Separately installed executable extensions use the [plugin runtime](PLUGIN-RUNTIME.md), with APIs for [timing interfaces](PLUGIN-TIMING.md), [widgets, pages and tools](PLUGIN-DISPLAYS.md), and [race rules](PLUGIN-RULES.md). Third-party plugin code remains outside SlotForge's source and standard build. Content Packs remain data-only: sharing a layout does not install or activate its code-plugin dependencies.
+Separately installed executable extensions use the [plugin runtime](PLUGIN-RUNTIME.md), with APIs for [widgets, pages and tools](PLUGIN-DISPLAYS.md) and [race rules](PLUGIN-RULES.md). Third-party plugin code remains outside SlotForge's source and standard build. Content Packs remain data-only: sharing a layout does not install or activate its code-plugin dependencies.
 
 ## Using a pack
 

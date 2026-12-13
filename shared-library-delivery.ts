@@ -73,7 +73,7 @@ class SharedLibraryDelivery {
             if (now.recoveryId !== op.recoveryId)
               throw fault('RECOVERY_CHANGED', 'The library was restored. Retain this result for deliberate recovery.');
             if (op.sourceId !== this.client.installationId || (!original && op.editor.installationId !== this.client.installationId))
-              throw fault('HISTORY_REVIEW_REQUIRED', 'This result belongs to another Timing installation.');
+              throw fault('HISTORY_REVIEW_REQUIRED', 'This result belongs to another Grid installation.');
             let r;
             try {
               r = await this.client.handle.receipt({ operationId: op.operationId, databaseId: op.databaseId, recoveryId: op.recoveryId });

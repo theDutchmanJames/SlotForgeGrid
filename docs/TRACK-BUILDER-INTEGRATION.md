@@ -1,6 +1,6 @@
 # SlotForge Circuit integration
 
-SlotForge Timing uses the Circuit 0.3.16 geometry runtime and accepts contracts
+SlotForge Grid uses the Circuit 0.3.16 geometry runtime and accepts contracts
 `1.0.0-draft.1` through `1.0.0-draft.10`, plus documented legacy v1 layouts.
 Older SlotForge Track Builder exports remain supported.
 The importer accepts JSON data only, up to 5 MiB, with at most 500 pieces and
@@ -15,7 +15,7 @@ the imported route geometry when available; the oval is a fallback only.
 3. Choose a new track or explicitly select the existing destination. For an
    existing track, copying the name, lane count, nominal lengths and picture is
    opt-in. Updating a design never replaces the database track ID or records.
-4. Map physical timing lanes to unique routes. Select the sensor's road piece,
+4. Map physical timing lanes to unique routes. Select the timing line's road piece,
    position within that piece, and direction. Verify the preview arrows and
    confirm the mapping. An unconfirmed/open design can be saved for its picture,
    but cannot drive the tracker. Disable nominal-length copying for open designs.
@@ -38,17 +38,17 @@ or supplied SVG/JavaScript execute. Reference pieces never supply timing routes.
 
 | Field | Purpose |
 | --- | --- |
-| `version: 1` | Timing's saved configuration version |
+| `version: 1` | Grid's saved configuration version |
 | `document` | Normalized, self-contained Builder source and timing metadata |
 | `laneRoutes` | Route ID for each physical timing lane, starting at lane 1 |
 | `confirmedMappingRevision` | Confirmed topology hash, or null |
 
 Prepared geometry and supplied lane lengths are never trusted: the vendored
 runtime regenerates them from validated piece templates. Track Builder's design
-identity remains separate from Timing's track identity. Replacing topology,
-changing the lane count, sensor placement or direction requires confirmation.
+identity remains separate from Grid's track identity. Replacing topology,
+changing the lane count, timing-line placement or direction requires confirmation.
 A latched Builder remapping flag does not repeatedly invalidate a topology that
-the user has already confirmed in Timing.
+the user has already confirmed in Grid.
 
 Reopening an unfinished mapping preserves its selected routes and blank lanes;
 confirmation is a separate step. Saves capture the document and destination and
@@ -59,7 +59,7 @@ the whole import if validation fails.
 Nominal lengths are converted from millimetres to metres and follow the selected
 lane mapping. Opting into them writes the existing per-lane length fields and
 sets `laneLengthSource: 'track-builder-nominal'`. This provenance does not alter
-speed calculations. Measured lengths are otherwise untouched. Removing the
+speed calculations: a digital car changes lanes, so Grid races on the track length. Measured lengths are otherwise untouched. Removing the
 linked design retains the track, lengths, picture and race history.
 
 Track export/import and database backups carry the configuration with the track.
@@ -87,7 +87,7 @@ If geometry, confirmation or a displayed driver's mapping is unavailable, the
 chart falls back to the original oval with a reason. Second displays receive the track
 once in the static race snapshot, not in each dynamic update.
 
-This is an estimate between sensors, not physical position sensing. Only through
+This is an estimate between crossings of the timing line, not physical position sensing. Only through
 routes are supported. Digital lane switching, alternate pit routes, elevations
 and bridge drawing order are not simulated.
 
@@ -120,18 +120,18 @@ straight speed therefore determine both motion within the lap and its estimated
 duration. Other pace choices scale the profile to the measured/target lap time.
 Virtual rivals retain replay durations. Missing or unconfirmed geometry cannot
 provide a profile duration. Cars wait near the line when overdue, and only actual
-sensor crossings create race laps. Pauses, pits and finish states still apply.
+crossings of the timing line create race laps. Pauses, pits and finish states still apply.
 
 ## Circuit 0.3.16 geometry update
 
 Routed wood tracks, flowing curves, tabletop layouts, FreeForm circuits and both
 legacy and smooth-apex lane squeezes use the shared generated lane geometry.
-FreeForm circuits are one section: sensor position is reference-lane arc distance
+FreeForm circuits are one section: the timing-line position is reference-lane arc distance
 around the whole drawing. Flowing and squeezed sections use reference fractions
-for the common sensor cross-section; never multiply the fraction by lane length.
+for the common timing-line cross-section; never multiply the fraction by lane length.
 
 This remains a 2D tracker. Height metadata is retained by the shared runtime so
-valid drawings can be imported, but Timing adds no height/bridge simulation.
+valid drawings can be imported, but Grid adds no height/bridge simulation.
 Nominal lane lengths are plan-view lengths. Both appearances and all existing
 pace choices follow the same lane paths; the tuning profile shapes movement and
 other pace choices scale that movement to their lap-time benchmark.

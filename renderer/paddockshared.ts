@@ -313,7 +313,7 @@
               (c: string, _n: number) =>
                 `<button type="button" class="gx-sw${looks.colors.includes(c) ? ' on' : ''}" style="--sw:${c}" data-look="${c}" aria-pressed="${looks.colors.includes(c)}" aria-label="Colour ${c}"></button>`
             )
-            .join('')}<small class="muted">Up to two: the body, then the stripe. Kept by Timing.</small></span></div>`
+            .join('')}<small class="muted">Up to two: the body, then the stripe. Kept by Grid.</small></span></div>`
         : '';
       const timing = loaded.timing
         ? `<section class="bs-sec" data-sec="race"><h3>In the race</h3><p class="bs-q">How the race systems treat this car: its tyre in the weather, how fast it takes damage, how often it fails.</p><div class="bs-g">${loaded.timing.fields
@@ -626,7 +626,7 @@
     const d = document.createElement('dialog');
     d.className = 'paddock-dialog';
     d.innerHTML =
-      '<header><h2>Save history</h2><button class="btn" data-close>Close</button></header><p>Unresolved saves and the latest 200 completed saves are shown. Pending saves are recovered automatically. A restored library blocks old requests; Timing never recreates them automatically.</p><p data-error role="status"></p><div data-list></div>';
+      '<header><h2>Save history</h2><button class="btn" data-close>Close</button></header><p>Unresolved saves and the latest 200 completed saves are shown. Pending saves are recovered automatically. A restored library blocks old requests; Grid never recreates them automatically.</p><p data-error role="status"></p><div data-list></div>';
     document.body.append(d);
     d.showModal();
     d.querySelector('[data-close]').onclick = () => d.close();

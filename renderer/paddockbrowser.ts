@@ -109,7 +109,7 @@
       }
       q('[data-summary]').textContent =
         source === 'local'
-          ? 'Your Timing cars'
+          ? 'Your Grid cars'
           : (data.connection ? data.connection.name + ' · ' + (data.connected ? 'Connected' : 'Offline') : 'No Dealership connected') +
             (data.lastUpdated ? ' · Updated ' + new Date(data.lastUpdated).toLocaleString() : '');
       q('[data-guidance]').textContent = options.shared
