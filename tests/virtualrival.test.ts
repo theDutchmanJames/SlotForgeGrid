@@ -75,8 +75,9 @@ test('physical penalties and review corrections survive display classification',
  assert.deepEqual(r.displayStandings().filter((x: VRTestDisplayRow)=>!x.car.virtualRival).map((x: VRTestDisplayRow)=>x.gap),r.standings().map((x: SF.RaceStanding)=>x.gap));
  const competing=mk({virtualRivals:[entry(profile({mode:'competitor'}))]});competing.cross(0,9100);competing.adjust(0,{ms:3000});assert.equal(competing.displayStandings()[1].gap,'+4.000');
 });
-test('distance rounding and equal-lap distance races use the configured finish rule',()=>{
- for(const [distance,count] of [[{distance:49,round:'nearest',lanes:[{lane:0,length:20,laps:2}]},2],[{distance:49,round:'up',lanes:[{lane:0,length:20,laps:3}]},3],[{distance:49,mode:'laps',lanes:[{lane:0,length:30,laps:2}]},2]]) {
+// (SlotForge Grid: no per-lane distance modes; an old config that still says mode 'laps' drives the distance like any other)
+test('distance rounding uses the configured finish rule',()=>{
+ for(const [distance,count] of [[{distance:49,round:'nearest',lanes:[{lane:0,length:20,laps:2}]},2],[{distance:49,round:'up',lanes:[{lane:0,length:20,laps:3}]},3],[{distance:49,mode:'laps',lanes:[{lane:0,length:20,laps:3}]},3]]) {
   const r=mk({distance});r.tick(50000);assert.equal(r.rivals[0].laps.length,count);
  }
 });

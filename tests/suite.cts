@@ -363,4 +363,5 @@ module.exports = [
   ['bluetoothpick.test.js', 'node-test'],
   ['backupformats.test.js', 'node-test'],
   ['grid-library-sharing.test.js', 'node-test'],
+  ['logicfindings.test.js', 'node-test'],
 ];

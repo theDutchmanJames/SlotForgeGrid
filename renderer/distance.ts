@@ -1,5 +1,7 @@
 // Distance Racing (1.35.0): a race that is driven for a distance, instead of laps or time. This file holds the sums and nothing else (no screen, no clock of its own),
-// so they can be tested on their own. A timing sensor sees a car once a lap, so a distance is always worked out from the laps: the laps a car has driven times the length of its lane.
+// so they can be tested on their own. A timing device sees a car once a lap, so a distance is always worked out from the laps: the laps a car has driven times the track length
+// (SlotForge Grid: a digital car changes lanes, so every car drives the same distance; a race setup has no distance per lane, and one saved with the
+// old per-lane modes, distanceMode and laneDistances, races the same distance for every car).
 // The race engine (engine.js) is given the laps every lane has to drive (cfg.distance); the widgets (timing.js) use look() and text().
 //
 // All lengths are metres here. How a length is shown (metres or feet) is the setting Distance unit of App Settings: text() takes the unit.
@@ -10,8 +12,7 @@ type DistTrack = Partial<SF.Track> | null | undefined;
 const DistanceLib = (function (root: any) {
   // any: the page's window or Node's globalThis: its modules are read by name
   const Sp: typeof SpeedLib = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
-  const MODES = ['same', 'laps', 'manual'],
-    ROUNDS = ['up', 'nearest'];
+  const ROUNDS = ['up', 'nearest'];
   const EPS = 1e-6;
   const pos = (v: unknown): number => {
     const n = Number(v);
@@ -29,18 +30,7 @@ const DistanceLib = (function (root: any) {
     );
   }
 
-  const modeOf = (s: DistSetup): 'same' | 'laps' | 'manual' =>
-    s && MODES.includes(s.distanceMode as string) ? (s.distanceMode as 'same' | 'laps' | 'manual') : 'same';
   const roundOf = (s: DistSetup): 'up' | 'nearest' => (s && ROUNDS.includes(s.distanceRound as string) ? s.distanceRound! : 'up');
-
-  // The length that is meant when it is said "the track": the length of the track (the outside lane), or without one the longest lane.
-  function reference(track: DistTrack, lanes: unknown): number {
-    const own = pos(track && track.length);
-    if (own) return own;
-    let best = 0;
-    for (let l = 0; l < Math.max(1, Math.floor(Number(lanes)) || 1); l++) best = Math.max(best, pos(Sp.laneLength(track || {}, l)));
-    return best;
-  }
 
   // How many laps it takes to drive a distance on a lane of this length: at least the distance ('up', the default) or the number of laps that comes closest ('nearest'). Never less than one lap.
   function lapsFor(distance: unknown, length: unknown, round?: string): number {
@@ -51,34 +41,22 @@ const DistanceLib = (function (root: any) {
     return Math.max(1, round === 'nearest' ? Math.round(x + EPS) : Math.ceil(x - EPS));
   }
 
-  // The distance the race setup asks for, per lane (setup: the race setup as the race screen has it; the final of a heat race passes its own distance in setup.distance).
-  //   mode 'same':   every lane drives the same distance (the laps differ with the length of the lane)
-  //   mode 'laps':   every lane drives the same number of laps: the laps it takes to drive the distance on a lane of the track length
-  //   mode 'manual': every lane has the distance typed in setup.laneDistances (lane 1 first); a lane without one drives the distance of the setup
-  // -> null when the race is not limited by a distance. Otherwise { mode, round, distance (the asked one), max (minutes, 0 = no limit), lanes: [{ lane, length, asked, laps, distance }] } with one entry for every lane:
+  // The distance the race setup asks for (setup: the race setup as the race screen has it; the final of a heat race passes its own distance in setup.distance):
+  // every car drives it, in the laps it takes on the track length.
+  // -> null when the race is not limited by a distance. Otherwise { round, distance (the asked one), max (minutes, 0 = no limit), lanes: [{ lane, length, asked, laps, distance }] } with one entry for every car slot:
   //   length: the lane in metres (0 when it is not known), asked: the distance the lane was asked to drive, laps: the laps it has to drive (0 when it cannot be worked out),
   //   distance: what it really drives, the laps times the length (it is a little more than asked when the distance is not a whole number of laps, and a little less with 'nearest').
   function config(setup: DistSetup, track: DistTrack, lanes: unknown) {
     if (!isOn(setup)) return null;
     const n = Math.max(1, Math.floor(Number(lanes)) || 1),
-      mode = modeOf(setup),
       round = roundOf(setup),
-      main = pos(setup!.distance),
-      ref = reference(track, n);
-    const own = Sp.parseLaneLengths(setup!.laneDistances);
+      main = pos(setup!.distance);
     const out = Array.from({ length: n }, (_, l) => {
       const length = pos(Sp.laneLength(track || {}, l)),
-        asked = mode === 'manual' ? pos(own[l]) || main : main;
-      const laps = mode === 'laps' ? lapsFor(main, ref, round) : lapsFor(asked, length, round);
-      return {
-        lane: l,
-        length,
-        asked: mode === 'laps' ? (length ? laps * length : 0) : asked,
-        laps: length && laps ? laps : 0,
-        distance: length && laps ? laps * length : 0
-      };
+        laps = lapsFor(main, length, round);
+      return { lane: l, length, asked: main, laps: length && laps ? laps : 0, distance: length && laps ? laps * length : 0 };
     });
-    return { mode, round, distance: main, max: pos(setup!.distanceMax), lanes: out };
+    return { round, distance: main, max: pos(setup!.distanceMax), lanes: out };
   }
 
   // Cars compared by distance (1.64.0): a race, a heat or an Endurance Race that is limited by a TIME can rank its cars by the distance they drove (the laps times the length of their lane) instead of by laps.
@@ -99,14 +77,10 @@ const DistanceLib = (function (root: any) {
     const n = Math.max(1, Math.floor(Number(lanes)) || 1);
     return { by: 'distance', lanes: Array.from({ length: n }, (_, l) => ({ lane: l, length: pos(Sp.laneLength(track || {}, l)) })) };
   }
-  // Every lane needs a length for it, as a sentence for the Home tab ('no length' is in every sentence, as in swapProblem); '' when nothing is missing.
-  function compareProblem(setup: DistSetup, track: DistTrack, lanes: unknown): string {
-    if (!compareOn(setup) || !track) return '';
-    const n = Math.max(1, Math.floor(Number(lanes)) || 1),
-      missing = [];
-    for (let l = 0; l < n; l++) if (!pos(Sp.laneLength(track, l))) missing.push(l + 1);
-    if (!missing.length) return '';
-    return `The cars are compared by distance, so the lane lengths are needed. ${missing.length === n ? 'The track has no length' : missing.length === 1 ? 'Lane ' + missing[0] + ' has no length' : 'Lanes ' + missing.join(', ') + ' have no length'}. Add ${missing.length === n ? 'the track length' : 'the lane lengths'} in the Database.`;
+  // It needs the track length, as a sentence for the Home tab ('no length' is in the sentence, as in swapProblem); '' when nothing is missing.
+  function compareProblem(setup: DistSetup, track: DistTrack, _lanes?: unknown): string {
+    if (!compareOn(setup) || !track || pos(Sp.laneLength(track))) return '';
+    return 'The cars are compared by distance, so the track length is needed. The track has no length. Add the track length in the Database.';
   }
 
   // Sectors (1.66.0): the track says how many sectors it has (a whole number from 2; empty, 0 or 1 = none) and, if it wants, a name for each, separated by commas, in driving order. Sector 1 starts at the timing line.
@@ -127,31 +101,18 @@ const DistanceLib = (function (root: any) {
 
   // What keeps a distance race from being raced on this track, as a sentence for the Home tab; '' when nothing does.
   function problem(setup: DistSetup, track: DistTrack, lanes: unknown): string {
-    if (!isOn(setup)) return compareProblem(setup, track, lanes); // (a race by time that is compared by distance needs the lane lengths too)
-    const n = Math.max(1, Math.floor(Number(lanes)) || 1),
-      mode = modeOf(setup);
+    if (!isOn(setup)) return compareProblem(setup, track, lanes); // (a race by time that is compared by distance needs the track length too)
     if (!pos(setup!.distance)) return 'This race setup has no distance. Add it in Race Setup.';
-    if (!track) return '';
-    if (mode === 'laps')
-      return reference(track, n)
-        ? ''
-        : 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.';
-    const missing = [];
-    for (let l = 0; l < n; l++) if (!pos(Sp.laneLength(track, l))) missing.push(l + 1);
-    if (!missing.length) return '';
-    return missing.length === n
-      ? 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.'
-      : `${missing.length === 1 ? 'Lane ' + missing[0] + ' has' : 'Lanes ' + missing.join(', ') + ' have'} no length, so the laps for the distance cannot be worked out. Add the lane lengths in the Database.`;
+    if (!track || pos(Sp.laneLength(track))) return '';
+    return 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.';
   }
 
-  // What keeps driver swaps that are counted in distance (1.35.1) from working: the distance a car has driven is its laps times the length of its lane, so every lane needs a length. '' when nothing does.
-  function swapProblem(setup: DistSetup, track: DistTrack, lanes: unknown): string {
+  // What keeps driver swaps that are counted in distance (1.35.1) from working: the distance a car has driven is its laps times the track length, so the
+  // track needs a length. '' when nothing does.
+  function swapProblem(setup: DistSetup, track: DistTrack, _lanes?: unknown): string {
     if (!setup || (setup.sessionType !== 'endurance' && setup.ofType !== 'endurance') || setup.swapUnit !== 'distance' || !track) return ''; // (the race screen and Home work with the setup as Endurance.effective makes it: a race, with ofType 'endurance')
-    const n = Math.max(1, Math.floor(Number(lanes)) || 1),
-      missing = [];
-    for (let l = 0; l < n; l++) if (!pos(Sp.laneLength(track, l))) missing.push(l + 1);
-    if (!missing.length) return '';
-    return `The driver swaps are counted in distance, so the lane lengths are needed. ${missing.length === n ? 'The track has no length' : missing.length === 1 ? 'Lane ' + missing[0] + ' has no length' : 'Lanes ' + missing.join(', ') + ' have no length'}. Add ${missing.length === n ? 'the track length' : 'the lane lengths'} in the Database.`;
+    if (pos(Sp.laneLength(track))) return '';
+    return 'The driver swaps are counted in distance, so the track length is needed. The track has no length. Add the track length in the Database.';
   }
 
   // The laps a car has to drive in this setup's lane (0 when it has no limit), for the engine and for the widgets.
@@ -217,11 +178,9 @@ const DistanceLib = (function (root: any) {
     return v < 1000 ? fix(v) + ' m' : (v / 1000).toFixed(2) + ' km';
   }
 
-  // The length of a race in words, for a summary: "100 m", "328 ft", with what is special about it ("the same laps in every lane", "a distance for each lane").
+  // The length of a race in words, for a summary: "100 m", "328 ft".
   function lengthText(setup: DistSetup, unit: string): string {
-    const base = text(pos(setup && setup.distance), unit),
-      mode = modeOf(setup);
-    return mode === 'laps' ? `${base}, the same laps in every lane` : mode === 'manual' ? `${base} (a distance for each lane)` : base;
+    return text(pos(setup && setup.distance), unit);
   }
 
   // ---- the widgets ----
@@ -297,12 +256,9 @@ const DistanceLib = (function (root: any) {
   const smoothOn = (opt: { update?: unknown } | null | undefined): boolean => !(opt && opt.update === 'exact');
 
   const api = {
-    MODES,
     ROUNDS,
     isOn,
-    modeOf,
     roundOf,
-    reference,
     lapsFor,
     config,
     problem,

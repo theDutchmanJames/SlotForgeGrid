@@ -426,13 +426,13 @@ const WidgetThemesLib = (function (root: any) {
     }
     return !!root.Widgets?.colorsOf?.(w, l)?.bg || Number(F.solidity?.(w, l)) < 0.5;
   };
-  // what the style sheet needs to know: the kind of widget, its lane (1 to 8) and the lane colour
+  // what the style sheet needs to know: the kind of widget, its car (1 to 39) and the car's colour
   function attrs(
     w: SF.Widget,
     l: SF.WidgetLayout | null | undefined
   ): { data: { wtK?: string; wtLane?: string; wtOwn?: string }; lane: string } {
     if (!of(w, l) && !borrows(w, l)) return { data: {}, lane: '' };
-    const lane = Number.isInteger(w.lane) && (w.lane as number) >= 0 && (w.lane as number) < 8 ? (w.lane as number) : null;
+    const lane = laneOf(w);
     const colour = lane === null ? '' : root.Frame?.laneColour?.(w, l) || '';
     return {
       data: { wtK: w.type, ...(lane === null ? {} : { wtLane: String(lane + 1) }), ...(ownLook(w, l) ? { wtOwn: '1' } : {}) },

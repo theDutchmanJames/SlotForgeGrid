@@ -11,10 +11,11 @@ const WidgetPreviewLib = (function (root: any) {
   // Only the fixed scenario keys below are cached. Saved designs/assets are
   // applied to a fresh view on every render, never retained by these engines.
   const scenarios = new Map();
-  // (2.4.0, SlotForgeRestyle.md "Try It") scenario 'play' is a sample race that moves: o.lanes cars (2 to 8), o.t ms of race time, o.moment
+  // (2.4.0, SlotForgeRestyle.md "Try It") scenario 'play' is a sample race that moves: o.lanes cars (1 to PLAY_MAX), o.t ms of race time, o.moment
   // ('lights', 'racing', 'yellow', 'red', 'pit', 'finished'). It is built again for every frame (a few hundred crossings), never cached.
+  const PLAY_MAX = 20; // (SlotForge Grid: the Layout Editor tries a layout with up to 20 cars, LayoutTry.lanesOf)
   function context(scenario = 'race', o: SF.PreviewPlay = {}) {
-    const n = scenario === 'play' ? Math.max(1, Math.min(8, Math.round(Number(o.lanes) || 4))) : 8,
+    const n = scenario === 'play' ? Math.max(1, Math.min(PLAY_MAX, Math.round(Number(o.lanes) || 4))) : 8,
       playing = scenario === 'play',
       moment = o.moment || 'racing',
       T = Math.max(0, Number(o.t) || 0);
@@ -22,7 +23,9 @@ const WidgetPreviewLib = (function (root: any) {
       En = dep('endurance', 'Endurance'),
       D = dep('damage', 'Damage');
     const names = ['James', 'Bjornie', 'Maria', 'Sam', 'Alex', 'Kim', 'Lee', 'Robin'];
-    const entries = names.slice(0, n).map((name, lane) => ({
+    // (car 9 on: the eight names again with a number, "James 2", so every car of a big sample race has a name of its own)
+    const nameOf = (lane: number) => names[lane % 8] + (lane >= 8 ? ' ' + (Math.floor(lane / 8) + 1) : '');
+    const entries = Array.from({ length: n }, (_, lane) => nameOf(lane)).map((name, lane) => ({
       lane,
       driverId: 'preview-' + lane,
       driverName: scenario === 'long' ? 'Alexandria van den Berg-Richardson' : name,

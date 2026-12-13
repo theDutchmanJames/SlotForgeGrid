@@ -106,7 +106,9 @@ listen(async (/** @type {any} */ message) => {
           );
         };
         const result = p.tool ? await invoke(p.tool) : await Promise.all(p.requests.map(invoke));
-        if (JSON.stringify(result).length > 128000) throw Error('Display batch exceeds 128 KB.');
+        // (the same bound as the host's: 4 KB for each of the views one race may ask for, PluginDisplay.maxBytes)
+        const most = D.maxBytes();
+        if (JSON.stringify(result).length > most) throw Error(`Display batch exceeds ${Math.round(most / 1000)} KB.`);
         send({ type: 'display-result', request: message.request, result });
       } catch (/** @type {any} */ e) {
         send({ type: 'display-result', request: message.request, error: bounded(e.message || e) });

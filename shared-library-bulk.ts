@@ -68,7 +68,9 @@ function wrap(
       return out;
     },
     async importItems(bundle: unknown) {
-      await require('./shared-library-import').prepare(client, profile, bundle);
+      // (the library's cars: a copy of a car with the same name is told apart, "(imported)")
+      const others = { slotcars: (await records.transferChoices('slotcars').catch(() => [])) || [] };
+      await require('./shared-library-import').prepare(client, profile, bundle, others);
       return require('./shared-library-import').resume(client, records, profile);
     }
   };

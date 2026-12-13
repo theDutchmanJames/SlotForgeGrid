@@ -9,6 +9,8 @@ const PluginDisplayClient = (() => {
     timer: ReturnType<typeof setInterval> | null = null,
     catalogAt = 0,
     page: SF.PluginDisplayPage | null = null;
+  // three plugin widgets for every car (PluginDisplay.maxRequests; the host checks the same number)
+  const limitOf = (): number => (typeof D.maxRequests === 'function' ? D.maxRequests() : 117);
   const session = (S: { raceId?: unknown; preview?: unknown }) => String(S.raceId || (S.preview ? 'preview' : 'race'));
   function read(req: { key: string }, S: { raceId?: unknown; preview?: unknown }) {
     const owner = session(S),
@@ -110,9 +112,10 @@ const PluginDisplayClient = (() => {
       const owners = [...new Set([...demands.values()].map(v => v.owner))].slice(0, 2);
       for (const owner of owners) {
         const all = [...demands.values()].filter(v => v.owner === owner),
-          batch = all.slice(0, 32);
-        for (const x of all.slice(32))
-          cache.set(owner + '|' + x.req.key, { error: 'Limit: 32 distinct plugin displays per race or preview.' });
+          limit = limitOf(),
+          batch = all.slice(0, limit);
+        for (const x of all.slice(limit))
+          cache.set(owner + '|' + x.req.key, { error: `Limit: ${limit} distinct plugin displays per race or preview.` });
         if (!batch.length) continue;
         // Different contexts use alternating ticks so IPC is never a tight loop.
         if (owners.length > 1 && owner !== owners[Math.floor(now / 500) % owners.length]) continue;

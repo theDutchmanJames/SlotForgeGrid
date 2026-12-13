@@ -27,7 +27,7 @@ const CAR_STATS = [
   {
     key: '_deslots',
     label: 'Deslots',
-    hint: 'The laps slower than the deslot time of their track (Tracks, Lap time limits), laps with a pit stop left out. A track without a deslot time has none.'
+    hint: 'The deslots the oXigen dongle saw, saved with the results of each race. For a race where nothing was saved (Carrera, older results): the laps slower than the deslot time of their track (Tracks, Lap time limits), laps with a pit stop left out; a track without a deslot time has none there.'
   },
   {
     key: '_fastest',

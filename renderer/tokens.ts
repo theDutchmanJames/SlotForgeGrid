@@ -1,4 +1,6 @@
-// Time tokens: a lane is switched on for a paid time, and when the time runs out the lane turns red.
+// Time tokens: a car drives on paid time, and when the time runs out its clock turns red. On oXigen the dongle then stops the car (top speed 0,
+// carcontrol.ts 'token') until time is added; a car with no time bought stands still too. Carrera cannot stop a single car: there the time is up,
+// and the car's laps no longer count.
 // Pure: no screen, no clock of its own. Every call is given `T`, the time of the race clock (RaceEngine's elapsed time), so the token clocks
 // stand still when the race is paused (or under a red flag) and run again when it goes on.
 // A lane is idle (nothing bought), running, in its warning (the last seconds) or out (the time is up). One paid period of one driver on one lane is a
@@ -389,9 +391,17 @@ const TokensLib = (function (root: any) {
     return api;
   }
 
+  // what happens to a car when its time is up, said for the timing device in use (Hardware.timingChosen: 'oxigen', 'carrera', ...)
+  const endText = (device?: string | null) =>
+    device === 'oxigen'
+      ? 'When its time is up the car turns red and stops until time is added.'
+      : device === 'carrera'
+        ? "When its time is up the car turns red. Carrera cannot stop a single car, so time is up: the car's laps no longer count."
+        : 'When its time is up the car turns red and its laps no longer count.';
   const api = {
     create,
     view,
+    endText,
     parseIncrements,
     parseDecrements,
     settingsOf,

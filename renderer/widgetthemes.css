@@ -8,7 +8,7 @@
    - corners are always the layout's and the widget's Rounded corners;
    - the theme's own touches (a car-number plate, a roundel...) are switches of the widget: the class wt-x-<touch> is there while it is on;
      the Effects (Light trail, Lane wash, Outlined text) are the widget's own, for any widget: wfx-<effect>.
-   A themed widget has the classes wt and wt-<theme>, data-wt-k (its kind), data-wt-lane (1 to 8) and --lanec (its lane colour); a Position
+   A themed widget has the classes wt and wt-<theme>, data-wt-k (its kind), data-wt-lane (its car, 1 to 39) and --lanec (its car colour); a Position
    widget gets data-wt-p (its place), the fastest Best lap data-wt-fast and the leader's Gap data-wt-lead. The page behind the widgets has
    wt-canvas-<theme>. Clocks with their own display (Digital, Pit Wall, LED board) keep it. */
 

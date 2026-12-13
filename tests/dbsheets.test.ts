@@ -32,14 +32,13 @@ test('the lane strip: every lane has the track length (SlotForge Grid: the bends
     ]
   );
   assert.equal(top - low, 0);
-  assert.equal(S.laneSay(oval), 'Every lane is 24.50 m.');
-  assert.equal(S.laneSay({ ...oval, laneModifier: 'none' }), 'Every lane is 24.50 m.');
-  assert.equal(S.laneSay({ lanes: 2 }), 'Give the track a length to get speeds and distances.');
+  assert.equal(S.lengthSay(oval), 'Track length 24.50 m.');
+  assert.equal(S.lengthSay({ ...oval, laneModifier: 'none' }), 'Track length 24.50 m.');
+  assert.equal(S.lengthSay({ lanes: 2 }), 'Give the track a length to get speeds and distances.');
   const measured = S.laneRows({ ...oval, laneModifier: 'measured', laneLengths: '22.4, , 23.9' });
   assert(measured.rows.every((r: { len: number; from: string }) => r.len === 24.5 && r.from === 'the track length'));
-  const html = S.stripHtml({ ...oval, laneModifier: 'measured' }, {}, ['22.4', '23.1']);
-  assert(!html.includes('data-ts-lane'), 'no box per lane: a track has one length');
-  assert(S.stripHtml(oval, {}).includes('24.50 m<small>the track length</small>'));
+  assert.equal(S.stripHtml, undefined, 'no lane strip: a track has one length');
+  assert.equal(S.laneSay, undefined);
 });
 
 test('the header and the rail of a track, a driver and a team', () => {
@@ -158,7 +157,7 @@ test('the sheets: rails in the schema, the controls over the fields, More, lane 
   assert.equal(S.joinList(['15.4', '', '16', '', '']), '15.4, , 16');
   const db = code('renderer/database.js');
   assert(has(db, 'sheetUpdate = DbSheet.wire(dlg, e, {'));
-  assert(has(db, "DbSheet.listBoxes(dlg, 'laneDistances', {"));
+  assert(!has(db, "'laneDistances'"), 'no distance boxes per lane');
   assert(has(db, "DbSheet.listBoxes(dlg, 'swapMomentsDist', { grow: true,"));
   assert(has(code('renderer/systemsheet.js'), '.rsform:not(.sy):not(.ts-sheet)'));
   assert(has(code('renderer/index.html'), '<script src="database/sheets.js"></script>'));

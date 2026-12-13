@@ -26,11 +26,6 @@ const DbSheet = (() => {
   // a length in metres as it is shown: metres with two decimals, or feet (ctx.ft)
   const lenText = (m: number, ctx: SF.SheetContext | null | undefined) =>
     !(m > 0) ? '–' : ctx && ctx.ft && SP ? `${SP.lengthTyped(m, 'ft')} ft` : `${(Math.round(m * 100) / 100).toFixed(2)} m`;
-  const diffText = (m: number, ctx: SF.SheetContext | null | undefined) => {
-    if (!m) return '–';
-    const a = Math.abs(m);
-    return (m < 0 ? '−' : '+') + (ctx && ctx.ft && SP ? `${SP.lengthTyped(a, 'ft')} ft` : `${(Math.round(a * 100) / 100).toFixed(2)} m`);
-  };
 
   // ---- the track ----
   // every lane: its length (metres), the difference to the longest lane, and where the length comes from (SlotForge Grid: the track length, for every lane)
@@ -50,14 +45,10 @@ const DbSheet = (() => {
     });
     return { rows, mod, top, low };
   }
-  // the lane strip in one sentence: how much shorter the shortest lane is, and what that is over a race of 20 laps
-  function laneSay(v: SF.SheetValues, ctx: SF.SheetContext | null | undefined) {
-    const { rows, top, low } = laneRows(v);
-    if (!(top > 0)) return 'Give the track a length to get speeds and distances.';
-    if (rows.length < 2 || top - low < 0.005) return `Every lane is ${lenText(top, ctx)}.`;
-    const short = rows.find(r => r.len === low),
-      long = rows.find(r => r.len === top);
-    return `Lane ${short.lane + 1} is ${diffText(low - top, ctx).slice(1)} shorter than lane ${long.lane + 1}: over a 20-lap race a car in lane ${short.lane + 1} drives ${lenText((top - low) * 20, ctx)} less.`;
+  // the track's length in one sentence (SlotForge Grid: a digital car changes lanes, so the track has one length)
+  function lengthSay(v: SF.SheetValues, ctx: SF.SheetContext | null | undefined) {
+    const { top } = laneRows(v);
+    return top > 0 ? `Track length ${lenText(top, ctx)}.` : 'Give the track a length to get speeds and distances.';
   }
   const sectorNamesOf = (v: { sectorNames?: string } | null | undefined) =>
     String((v && v.sectorNames) || '')
@@ -78,7 +69,7 @@ const DbSheet = (() => {
       .map(text => ({ text, tone: '' }));
     return {
       pills,
-      say: [{ t: named ? laneSay(v, ctx) : 'Give the track a name, so it can be chosen in a race setup.' }],
+      say: [{ t: named ? lengthSay(v, ctx) : 'Give the track a name, so it can be chosen in a race setup.' }],
       ready: !named
         ? { ok: false, text: 'Give it a name' }
         : top > 0
@@ -284,16 +275,6 @@ const DbSheet = (() => {
   // a row of buttons over a select (the select stays, hidden, and is what is saved)
   const segHtml = (key: string, pairs: string[][], v: string) =>
     `<span class="bs-gearsel ts-seg" role="group" data-ts-segfor="${h(key)}">${pairs.map(([k, l]: string[]) => `<button type="button" class="${k === v ? 'on' : ''}" data-ts-seg="${h(key)}" data-val="${h(k)}" aria-pressed="${k === v}">${h(l)}</button>`).join('')}</span>`;
-  // the lane strip: a row per lane with its colour, its length, a bar and the difference to the longest lane
-  function stripHtml(v: SF.SheetValues, ctx: SF.SheetContext | null | undefined, _shown?: string[] | null) {
-    const { rows } = laneRows(v); // (_shown: the typed lane lengths of the analogue lap timer; a track has one length)
-    return `<div class="ts-strip">${rows
-      .map(
-        r =>
-          `<div class="ts-ln" style="--c:${laneColor(r.lane)}"><span class="n">L${r.lane + 1}</span><span class="v">${lenText(r.len, ctx)}<small>${h(r.from)}</small></span><span class="ts-bar"><i style="width:${r.bar}%"></i></span><span class="df">${r.len > 0 ? diffText(r.diff, ctx) : '–'}</span></div>`
-      )
-      .join('')}</div><p class="ts-say">${h(laneSay(v, ctx))}</p>`;
-  }
   const SECTOR_COLORS = [
     '#e5484d',
     '#3b82f6',
@@ -628,7 +609,7 @@ const DbSheet = (() => {
   return {
     ENTITIES,
     laneRows,
-    laneSay,
+    lengthSay,
     describe,
     rail,
     trackSvg,
@@ -636,7 +617,6 @@ const DbSheet = (() => {
     recordHtml,
     underRail,
     laneTilesHtml,
-    stripHtml,
     sectorsHtml,
     lettersHtml,
     towerHtml,

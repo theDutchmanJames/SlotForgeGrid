@@ -11,16 +11,9 @@ const HomeStatsLib = (function (root: any) {
   // ---- lane colours ----
   // The colour of a lane: the colour the layout of the race setup gives it on the race screen, else one of eight colours (a Trackmate has up to eight lanes).
   // A colour is only used when it is plain colour text (a hex colour, rgb() or hsl()), because it goes into a style.
-  const PALETTE = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).extend([
-    '#e5484d',
-    '#3b82f6',
-    '#f5c211',
-    '#3ecf8e',
-    '#a46bff',
-    '#ff7a3d',
-    '#22c5d6',
-    '#e879b9'
-  ]); // (SlotForge Grid: 20 colours, the first 8 as before)
+  const CarsMod = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib,
+    MAX_CARS = CarsMod.MAX_CARS;
+  const PALETTE = CarsMod.extend(['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a46bff', '#ff7a3d', '#22c5d6', '#e879b9']); // (SlotForge Grid: 20 colours, the first 8 as before)
   const SAFE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([0-9 ,.%/]+\))$/i;
   const laneColor = (layout: { laneColors?: { bg?: string }[] } | null | undefined, i: number) => {
     const c = layout && Array.isArray(layout.laneColors) && layout.laneColors[i] ? layout.laneColors[i].bg : '';
@@ -605,7 +598,8 @@ const HomeStatsLib = (function (root: any) {
   // ctx: { sessions, driverIds, driverName(id) } -> { ids, names, wins: [[n]] (wins[a][b]: a ahead of b), met: [[n]], last: [[date]], best: [time | null],
   // podiums: [[n]] (a on the podium in a race with b), run: [[n]] (2.5.3: the races in a row, the latest first, that a finished ahead of b) }
   function headToHead(ctx: SF.HomeStatsContext) {
-    const ids = [...new Set((ctx.driverIds || []).filter(Boolean))].slice(0, 8),
+    // (every driver a race can have: Cars.MAX_CARS, not the eight lanes of an analogue timer)
+    const ids = [...new Set((ctx.driverIds || []).filter(Boolean))].slice(0, MAX_CARS),
       k = ids.length,
       grid = () => ids.map(() => new Array(k).fill(0));
     const wins = grid(),

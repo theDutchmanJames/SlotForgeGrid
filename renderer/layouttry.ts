@@ -1,9 +1,12 @@
 // (2.4.0, SlotForgeRestyle.md "Try It") the Layout Editor tried with a sample race: a bar above the canvas plays a race through the app's own engine
-// (WidgetPreview.play) at a moment (the lights, racing, yellow, red, a pit stop, finished) with 2 to 8 cars, at 1x or 4x; nothing is saved by it. Also the
+// (WidgetPreview.play) at a moment (the lights, racing, yellow, red, a pit stop, finished) with 2 to 20 cars, at 1x or 4x; nothing is saved by it. Also the
 // race setups that use the layout (a chip in the editor, a line on the cards), the widgets with words they do not know, and Delete that says what changes.
 const LayoutTry = (() => {
   const esc = (s: unknown) =>
-    String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+    String(s ?? '').replace(
+      /[&<>"']/g,
+      c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
+    );
   const ico = (n: string, size = 14) => (typeof Icons !== 'undefined' && Icons.has(n) ? Icons.svg(n, { size, stroke: 1.8 }) : '');
   const MOMENTS = [
     ['lights', 'Lights'],
@@ -19,6 +22,8 @@ const LayoutTry = (() => {
     const per = (d.widgets || []).filter((w: SF.Widget) => typeof Widgets !== 'undefined' && Widgets.def(w.type)?.perLane);
     return Math.max(2, Math.min(20, per.length ? Math.max(...per.map((w: SF.Widget) => (Number(w.lane) || 0) + 1)) : 4));
   };
+  // the numbers of cars the bar offers: 2, 4, 8, 12 and 20, up to the cars of the layout, and that number itself
+  const carChoices = (most: number) => [...new Set([...[2, 4, 8, 12, 20].filter(n => n < most), Math.max(2, Math.min(20, most))])];
   // ---- the sample race ----
   function start(ed: SF.LayoutEditing, o: Partial<SF.LayoutTryPlay> = {}) {
     ed.play = { t: 0, moment: 'lights', lanes: lanesOf(ed.draft), speed: 1, running: true, ...(ed.play || {}), ...o };
@@ -41,9 +46,9 @@ const LayoutTry = (() => {
       return `<button type="button" class="lt-play" data-lt="start">${ico('lights')}<span>Try it</span></button><span class="lt-hint">Play a sample race on the canvas: the lights, laps, a yellow flag, a pit stop, the finish. Nothing is saved.</span>`;
     const seg = (key: string, list: (string | number)[][], on: string | number) =>
       `<span class="lt-seg" role="group">${list.map(([v, t]) => `<button type="button" data-lt-${key}="${v}" aria-pressed="${String(v) === String(on)}"${String(v) === String(on) ? ' class="on"' : ''}>${esc(t)}</button>`).join('')}</span>`;
-    return `<button type="button" class="lt-play${p.running ? ' on' : ''}" data-lt="${p.running ? 'pause' : 'resume'}">${p.running ? '❚❚ Pause' : '▶ Play'}</button><span class="lt-k">Sample race · ${p.lanes} cars</span><span class="lt-clock" aria-live="off">${p.moment === 'lights' ? 'LIGHTS' : 'LAP ' + esc(p.lap)} · ${esc(p.clock)}</span><span class="lt-sep"></span>${seg('moment', MOMENTS, p.moment)}<span class="lt-sep"></span><span class="lt-k">Lanes</span>${seg(
+    return `<button type="button" class="lt-play${p.running ? ' on' : ''}" data-lt="${p.running ? 'pause' : 'resume'}">${p.running ? '❚❚ Pause' : '▶ Play'}</button><span class="lt-k">Sample race · ${p.lanes} cars</span><span class="lt-clock" aria-live="off">${p.moment === 'lights' ? 'LIGHTS' : 'LAP ' + esc(p.lap)} · ${esc(p.clock)}</span><span class="lt-sep"></span>${seg('moment', MOMENTS, p.moment)}<span class="lt-sep"></span><span class="lt-k">Cars</span>${seg(
       'lanes',
-      [2, 4, 6, 8].map(n => [n, n]),
+      carChoices(lanesOf(ed.draft)).map(n => [n, n]),
       p.lanes
     )}${seg(
       'speed',
@@ -239,7 +244,8 @@ const LayoutTry = (() => {
         list.length
           ? list
               .map(
-                u => `<button type="button" data-lt-setup="${esc(u.id)}"><b>${esc(u.name)}</b><small>${(SCREEN as Record<string, string>)[u.screen]}</small></button>`
+                u =>
+                  `<button type="button" data-lt-setup="${esc(u.id)}"><b>${esc(u.name)}</b><small>${(SCREEN as Record<string, string>)[u.screen]}</small></button>`
               )
               .join('')
           : '<p>No race setup uses this layout. Choose it in a race setup, under Timing Page/Race Screen.</p>'
@@ -339,6 +345,7 @@ const LayoutTry = (() => {
     paintFrame,
     patchDigits,
     lanesOf,
+    carChoices,
     start,
     compute,
     shared,

@@ -2,6 +2,7 @@ import type { Store } from './pluginstore.ts';
 const fs = require('node:fs'),
   path = require('node:path');
 const P = require('./pluginpackage'),
+  PluginDisplayLimits = require('./renderer/plugindisplay'),
   { noLinks } = require('./pluginstore');
 // Supervision is fault recovery, not an OS security boundary for trusted code.
 class Runtime {
@@ -208,7 +209,7 @@ class Runtime {
           try {
             size = JSON.stringify(m.result).length;
           } catch {}
-          if (!(size! <= 128000)) p.reject(Error('Display response is too large.'));
+          if (!(size! <= PluginDisplayLimits.maxBytes())) p.reject(Error('Display response is too large.'));
           else p.resolve(m.result);
         }
         return;

@@ -118,12 +118,11 @@ test('a remembered release gives no links when the homepage is no usable reposit
       throw Error('no request expected');
     },
   });
-  assert.equal(other.status().latest.version, '1.7.0', 'the remembered release is still shown');
-  assert.throws(
-    () => other.releaseUrl(),
-    (e: Error & { code?: string }) => e.code === 'NO_REPOSITORY'
-  );
-  await assert.rejects(other.startDownload(), (e: Error & { code?: string }) => e.code === 'NO_REPOSITORY');
+  assert.equal(other.status().latest, null, 'the remembered release is not offered: there is nothing to link to');
+  assert.equal(other.status().notify, false);
+  assert.equal(other.status().unavailable, true);
+  assert.throws(() => other.releaseUrl(), /no newer version|releases are published/);
+  await assert.rejects(other.startDownload(), /no newer version|no download for this copy|releases are published/);
   assert.equal(other.status().download.state, 'idle', 'no download was started');
 });
 
@@ -275,6 +274,7 @@ test('a missing or odd homepage never stops Circuit from opening', async (t: imp
     },
   });
   assert.match(u.status().lastError, /does not know/);
+  assert.equal(u.status().unavailable, true, 'the Updates card says so plainly instead');
   assert.equal(u.status().automatic, false);
   assert.equal(await u.startupCheck(), null);
   await assert.rejects(u.check(), /does not know/);

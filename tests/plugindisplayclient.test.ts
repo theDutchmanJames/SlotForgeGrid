@@ -9,7 +9,7 @@ const req=(key: string,kind='widgets')=>({key,kind,plugin:'test.views',item:'vie
  for(let i=0;i<100;i++)client.read(req('same'),state);await client.tick();assert.equal(calls.length,1);assert.equal(calls[0].req.length,1,'100 identical widgets share one worker request');
  client.read(req('private-page','pages'),state);now=500;await client.tick();assert(!Object.hasOwn(client.raceViews('race-1'),'private-page'),'Page output is never broadcast as race widgets');
  now=1801;await client.tick();assert.equal(Object.keys(client.raceViews('race-1')).length,0,'Hidden/unused demands and cache expire');assert.equal(calls.length,2);
- for(let i=0;i<40;i++)client.read(req(String(i)),state);now=2000;await client.tick();assert.equal(calls.at(-1)!.req.length,32);assert.match(client.read(req('39'),state).error,/32 distinct/);
+ for(let i=0;i<120;i++)client.read(req(String(i)),state);now=2000;await client.tick();assert.equal(calls.at(-1)!.req.length,117,'three widgets for each of 39 cars in one batch');assert.match(client.read(req('119'),state).error,/117 distinct/);
  let entered=0;c.api.pluginDisplayRender=async()=>{entered++;return new Promise(r=>{settle=r;});};now=2500;const pending=client.tick();await Promise.resolve();await client.tick();assert.equal(entered,1,'Overlapping refresh skips work');settle!({});await pending;
  assert.equal(Object.keys(client.raceViews('race-2')).length,0,'New race never reads prior race results');
  console.log('PLUGIN DISPLAY CLIENT PASSED: deduplication, bounded batches, hidden demand expiry, page privacy, overlap and race isolation.');

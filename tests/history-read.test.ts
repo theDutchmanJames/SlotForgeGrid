@@ -201,6 +201,13 @@ test('car summary failures roll back source, receipts and derived statistics ato
  s.db.exec('DROP TRIGGER fail_car_summary');s.command(command);assert.equal(s.carStatistics('c').mileageSince.laps,0);assert.deepEqual(fs.readFileSync(f.db.file),source);
 });
 
+test('(SlotForge Grid) stored car statistics count the deslots the device saved with a result, and guess from slow laps only where it saved none',(t: import('node:test').TestContext)=>{
+ const {repo,store,db}=fixture(t,(db)=>{for(const tr of db.data.tracks)tr.deslotTime=5.1;db.data.sessions[26].standings[0].incidents={deslots:7,battery:1};db.data.laps.push({id:'slow',carId:'c',sessionId:'s1',trackId:'t0',time:6000,lapNumber:1});});
+ const expected=CarStats.details(db.data.slotcars[0],db.data.laps,db.data.sessions,db.data.tracks);
+ assert.equal(expected.deslots,7+1,'race s26: the 7 deslots the dongle saw, not its slow laps; race s1 saved none: its slow lap');
+ assert.equal(store.carStatistics('c').deslots,8,'the SQLite store counts the same');assert.equal(repo.carStatistics('c').deslots,8);
+});
+
 test('car projection upgrade, older-writer recovery and native restore preserve source and statistics',(t: import('node:test').TestContext)=>{
  const f=carFixture(t),s=f.store,Car=require('../sqlite-car-statistics'),before=s.carStatistics('c'),source=fs.readFileSync(f.db.file),original=s.statement.bind(s);
  s.db.exec("DELETE FROM info WHERE key='carStatisticsVersion'");

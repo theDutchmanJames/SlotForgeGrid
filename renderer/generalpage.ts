@@ -527,22 +527,6 @@ const SettingsRail = (() => {
   const sectionsOf = (canvas: Element) => {
     const sheet = sheetSections(canvas);
     if (sheet.length) return sheet;
-    // (2.4.0: the Parallel Port page has a side list of its own inside the page, .pp-nav buttons that open [data-section]: it joins the Double Rail too)
-    const pp = [...canvas.querySelectorAll('.pp-rail .pp-nav[data-go]')];
-    if (pp.length)
-      return pp.map(b => {
-        let c = b.previousElementSibling;
-        while (c && !c.classList.contains('pp-railcap') && c.classList.contains('pp-nav')) c = c.previousElementSibling;
-        return {
-          id: b.dataset.go,
-          title: txt(b.querySelector('b')),
-          sub: txt(b.querySelector('small')),
-          ready: !!b.querySelector('.pp-dot.pp-ok'),
-          cap: c && c.classList.contains('pp-railcap') ? txt(c) : '',
-          el: canvas.querySelector('.pp-section[data-section="' + CSS.escape(b.dataset.go || '') + '"]'),
-          icon: (b.querySelector('svg') || {}).outerHTML || ''
-        };
-      });
     // (Dealership Mode has a small list of its own: buttons that jump to #paddock-<name>)
     return [...canvas.querySelectorAll('.paddock-shell > nav [data-jump]')].map(b => ({
       id: b.dataset.jump,

@@ -77,6 +77,24 @@ const CarStatsLib = (function (root: any) {
   // -> { mileage: { laps, distance }, mileageSince (the same since the last service; all of it for a car that was never serviced), lastDriven (an ISO date, or ''), sessions, wins, deslots,
   //      fastest: { time, trackId, trackName } or null, tracks: [{ trackId, name, laps, best, avg }] (the tracks with a valid lap, the most laps first) }
   // A valid lap is one that counts for records and averages: not invalid, not too slow, not late, no pit stop. A deslot is a lap (without a pit stop) slower than the deslot time of its track (Tracks, Lap time limits).
+  // (SlotForge Grid) the kinds of incident only a device that sees a car leave the slot saves (oXigen: renderer/incidents.ts): a session with one of
+  // them for any car counted the deslots of every car, so a car with no deslots saved there had none
+  const DEVICE_KEYS = ['deslots', 'resets', 'linkLost', 'battery', 'missed', 'trackCalls'] as const;
+  // the deslots the device saw in session s, by car id ({} when it counted and nobody deslotted); null when it did not count them (then the
+  // slow laps are the guess). A team's row counts only for a car that has no row of its own.
+  function deviceDeslots(s: Pick<SF.Session, 'standings'> | Partial<SF.Session> | null | undefined): Record<string, number> | null {
+    const rows = ((s && s.standings) || []).filter(r => r && r.carId);
+    if (!rows.some(r => r.incidents && DEVICE_KEYS.some(k => Number(r.incidents![k]) > 0))) return null;
+    const out: Record<string, number> = {},
+      own = new Set(rows.filter(r => !r.asTeam).map(r => r.carId!));
+    for (const r of rows) if (!r.asTeam || !own.has(r.carId!)) out[r.carId!] = (out[r.carId!] || 0) + (Number(r.incidents?.deslots) || 0);
+    return out;
+  }
+  // the guess where the device saved none: a lap slower than the deslot time of its track (a lap with a pit stop is none)
+  const guessDeslot = (l: Partial<SF.LapFields>, track: Partial<SF.Track> | null | undefined) => {
+    const d = Number(track && track.deslotTime);
+    return !l.pit && d > 0 && Number(l.time) > d * 1000;
+  };
   function details(
     car: CarStatsCar,
     laps: SF.LapFields[] | null | undefined,
@@ -112,16 +130,18 @@ const CarStatsLib = (function (root: any) {
       }))
       .sort((a, b) => b.laps - a.laps || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const fast = rows.length ? rows.reduce((a, b) => (b.best < a.best ? b : a)) : null;
+    const seen = new Map([...new Set(mine.map(l => l.sessionId))].map(sid => [sid, deviceDeslots(sid ? sess.get(sid) : null)] as const));
     return {
       mileage: mileageOf(mine, tracks),
       mileageSince: mileageOf(after, tracks),
       lastDriven: Number.isFinite(last) ? new Date(last).toISOString() : '',
       sessions: new Set(mine.map(l => l.sessionId).filter(Boolean)).size,
       wins: id ? (sessions || []).filter(x => x && (x.standings || []).some(r => r && r.carId === id && S.isWinner(x, r))).length : 0,
-      deslots: timed.filter(l => {
-        const d = Number(trackOf(l.trackId!).deslotTime);
-        return !l.pit && d > 0 && Number(l.time) > d * 1000;
-      }).length,
+      // the deslots the device saw (standing.incidents) in the sessions where it counted them; elsewhere (Carrera, an older result) a guess:
+      // the laps slower than the deslot time of their track
+      deslots:
+        [...seen.values()].reduce((n: number, d) => n + (d ? d[id!] || 0 : 0), 0) +
+        timed.filter(l => !seen.get(l.sessionId) && guessDeslot(l, trackOf(l.trackId!))).length,
       fastest: fast ? { time: fast.best, trackId: fast.trackId, trackName: fast.name } : null,
       tracks: rows
     };
@@ -169,7 +189,20 @@ const CarStatsLib = (function (root: any) {
         (b.due as any) - (a.due as any) || (a.due ? b.over - a.over : a.left! - b.left!) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) // any: a boolean; any: another (subtracted: a car that is due goes first)
     );
   }
-  const api = { lapsDriven, sinceOf, intervalOf, status, note, afterService, servicesOf, mileage, details, dueList };
+  const api = {
+    lapsDriven,
+    sinceOf,
+    intervalOf,
+    status,
+    note,
+    afterService,
+    servicesOf,
+    mileage,
+    details,
+    dueList,
+    deviceDeslots,
+    guessDeslot
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.CarStats = api;
   return api;

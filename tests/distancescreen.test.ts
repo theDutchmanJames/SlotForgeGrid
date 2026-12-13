@@ -146,7 +146,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
   saved.length = 0;
   await openRace(dsetup(), meas, rows(1, 2));
   say('the race screen names the race and its distance', html().includes('Race on Long track') && html().includes('52 m'));
-  say('every lane drives the laps of the track length: 6 laps of 10 m in both lanes; the engine knows the distance settings', !!eng().distance && eng().distance!.mode === 'same' && eng().limitOf(eng().cars[0]) === 6 && eng().limitOf(eng().cars[1]) === 6 && eng().type === 'race');
+  say('every lane drives the laps of the track length: 6 laps of 10 m in both lanes; the engine knows the distance settings', !!eng().distance && eng().limitOf(eng().cars[0]) === 6 && eng().limitOf(eng().cars[1]) === 6 && eng().type === 'race');
   say('before the start: nothing driven, the whole distance to go (60 m), all the laps to go', show('dx0') === '0.0 m' && show('dx1') === '0.0 m' && show('dl0') === '60.0 m' && show('dl1') === '60.0 m' && show('lt0') === '6 laps to go' && show('lt1') === '6 laps to go');
   say('...the Race Laps and Race Info widgets know the laps of the leader\'s lane (lane 1 leads at the start: the laps of lane 1)', show('rl') === '1/6' && show('inf') === '6 laps left');
   key(' '); await until(() => phase() === 'running', 5000); await wait(60);
@@ -221,11 +221,11 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     };
     const rules = () => E('hmc-rules').innerHTML.replace(/&quot;/g, '"');
     let hh = await home2(ssetup(), meas);
-    say('Home: an Endurance Race with swaps counted in distance on a track with lane lengths has no problem, and the rules say the swaps', !hh.includes('lane lengths are needed') && rules().includes('<span class="muted">Driver swaps</span><strong>Every 20 m, at the line</strong>'));
+    say('Home: an Endurance Race with swaps counted in distance on a track with lane lengths has no problem, and the rules say the swaps', !hh.includes('track length is needed') && rules().includes('<span class="muted">Driver swaps</span><strong>Every 20 m, at the line</strong>'));
     hh = await home2(ssetup(), store.tracks[1]);
-    say('...on a track without lane lengths Home says the lengths are needed, with the way out', hh.includes('The driver swaps are counted in distance, so the lane lengths are needed. The track has no length. Add the track length in the Database.') && /id="start"[^>]*disabled/.test(hh));
+    say('...on a track without lane lengths Home says the lengths are needed, with the way out', hh.includes('The driver swaps are counted in distance, so the track length is needed. The track has no length. Add the track length in the Database.') && /id="start"[^>]*disabled/.test(hh));
     hh = await home2(ssetup({ swapUnit: 'laps', swapEvery: 2 }), store.tracks[1]);
-    say('...swaps counted in laps need no lengths', !hh.includes('lane lengths are needed'));
+    say('...swaps counted in laps need no lengths', !hh.includes('track length is needed'));
     hh = await home2(ssetup({ swapWhere: 'anywhere' }), meas);
     say('...anywhere on the track is told too', rules().includes('<strong>Every 20 m, anywhere on the track</strong>'));
     run("state.settings.distanceUnit = 'ft'"); hh = await home2(ssetup({ swapEveryDist: 15.24 }), meas);
@@ -269,7 +269,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
     // one message for a track without a length, not two, when the race is by distance as well
     hh = await home2(ssetup({ enduranceBy: 'distance', distance: 104 }), store.tracks[1]);
-    say('Home: an Endurance Race by distance with swaps in distance on a track without a length says it once', (hh.match(/The track has no length/g) || []).length === 1 && !hh.includes('lane lengths are needed'));
+    say('Home: an Endurance Race by distance with swaps in distance on a track without a length says it once', (hh.match(/The track has no length/g) || []).length === 1 && !hh.includes('track length is needed'));
 
     // a heat-based Endurance Race: every heat swaps by distance, and the result of each team has the metres of every driver and of every stint
     const plan2 = [[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 0, lane: 0 }, { p: 1, lane: 1 }]];
@@ -323,10 +323,10 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     hh = await home(tsetup({ compareBy: 'laps' }), meas);
     say('...compared by laps it says nothing of it', hh.includes('<span class="hs-chip">5 min</span>') && !hh.includes('by distance'));
     hh = await home(tsetup(), store.tracks[1]);
-    say('on a track without a length the distance cannot be worked out: Home says so, with the way out, and the race can not start', hh.includes('The cars are compared by distance, so the lane lengths are needed. The track has no length. Add the track length in the Database.') && /id="start"[^>]*disabled/.test(hh));
+    say('on a track without a length the distance cannot be worked out: Home says so, with the way out, and the race can not start', hh.includes('The cars are compared by distance, so the track length is needed. The track has no length. Add the track length in the Database.') && /id="start"[^>]*disabled/.test(hh));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2, laneModifier: 'measured', laneLengths: ', 10' };
     hh = await home(tsetup(), store.tracks[1]);
-    say('...a track with only old lane lengths has no length either', hh.includes('The cars are compared by distance, so the lane lengths are needed. The track has no length. Add the track length in the Database.') && !hh.includes('driver swaps are counted'));
+    say('...a track with only old lane lengths has no length either', hh.includes('The cars are compared by distance, so the track length is needed. The track has no length. Add the track length in the Database.') && !hh.includes('driver swaps are counted'));
     store.tracks[1] = { id: 'dn', name: 'No length', lanes: 2 };
     hh = await home(tsetup({ compareBy: 'laps' }), store.tracks[1]);
     say('a time race compared by laps on a track without a length is no problem (as before), and neither is an old setup without the setting', !hh.includes('has no length') && !/id="start"[^>]*disabled/.test(hh)

@@ -86,20 +86,10 @@ const SetupWordsLib = (function (root: any) {
         say: 'When the time is up, every car finishes on its next crossing of the line (that lap counts).'
       };
     if (by === 'distance') {
-      const m = inOr(s.distanceMode, ['same', 'laps', 'manual'], 'same'),
-        mx = pos(s.distanceMax);
-      const how =
-        m === 'laps'
-          ? 'Every lane drives the same number of laps.'
-          : m === 'manual'
-            ? 'Every lane drives the distance you set for it.'
-            : 'Every car drives the same distance: the laps it takes on the track length.';
-      const cardHow =
-        m === 'laps'
-          ? 'Every lane drives the same number of laps.'
-          : m === 'manual'
-            ? 'Every lane drives its own distance.'
-            : 'Every car drives the same distance.';
+      // (SlotForge Grid: every car drives the same distance; a setup saved with the old per-lane modes too)
+      const mx = pos(s.distanceMax);
+      const how = 'Every car drives the same distance: the laps it takes on the track length.';
+      const cardHow = 'Every car drives the same distance.';
       return {
         card: '. ' + cardHow + (leader ? ' It ends when the leader has finished.' : ''),
         say:

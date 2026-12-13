@@ -928,7 +928,11 @@ const LIGHT_SLOTS = Widgets.LIGHT_ROWS.flatMap(([row, label]) =>
 // (SlotForge Grid) the guidelines split the canvas into at most 20 columns, and a layout sets its own colours for the 20 colours of the palette
 const GUIDE_MAX = 20,
   COLOUR_ROWS = Cars.PALETTE_SIZE;
-const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [String(i + 1), `Car ${i + 1}`]);
+// (every car has an avatar: car 9, 17, 25 and 33 take the one of car 1, as they take its standard helmet; Avatars.forLane)
+const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [
+  String(i + 1),
+  'Car ' + Array.from({ length: Math.ceil((Avatars.CARS - i) / Avatars.LANES) }, (_, k) => i + 1 + k * Avatars.LANES).join(' · ')
+]);
 const COND_SLOTS = [
   ['tracktemp', 'Track temperature'],
   ['airtemp', 'Air temperature'],

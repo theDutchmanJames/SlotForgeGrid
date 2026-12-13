@@ -821,7 +821,7 @@ const Help = (() => {
         <ul>
           <li><b>Profiles</b>: Race Setup › Time Tokens lists the <b>Club default</b> and your profiles (buttons, warning, colours); a Time Token Session chooses one.</li>
           <li>Choose the kind <b>Time tokens</b> in a race setup. It has no start lights, laps, fuel or penalties. On Home the button says <b>Open the session</b>. Drivers and cars are optional: a car without a driver is a Guest.</li>
-          <li>Every car starts switched off. Press a time button on a car (the buttons are set under Race Setup, Time Tokens) and the car is on while its <b>Token Clock</b> counts down. The minus buttons take time off again.</li>
+          <li>Every car starts without time. Press a time button on a car (the buttons are set under Race Setup, Time Tokens) and its <b>Token Clock</b> counts down. The minus buttons take time off again. When the time is up: with oXigen the car stops (top speed 0) until time is added, and a car without time stands still; Carrera cannot stop a single car, so time is up: the car's laps no longer count.</li>
           <li><b>Race Setup &gt; Time Tokens</b> saves as you change it. Add or remove minute boxes, set the warning and colours, or return to the standard settings. Warning off means no early colour change; when time is up, all timing widgets of that car use the time's-up colour.</li>
           <li>A lap driven after the time was up is kept but never counts for a record.</li>
           <li><b>Undo</b>, <b>End time now</b> and <b>Clear</b> correct a car. Choose another driver in a car's list when the next person takes over.</li>

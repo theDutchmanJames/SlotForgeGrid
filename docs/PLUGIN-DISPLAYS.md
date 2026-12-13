@@ -121,7 +121,7 @@ Views are limited to 64 blocks, nesting depth 6, text 500 characters, and 16 KB 
 ## Performance, failures and viewers
 
 - Main renderer requests display data at most twice a second. If previews and a live race are both active they alternate, at most once a second each. No animation loop or race tick waits for a plugin.
-- Maximum 32 distinct views per context per batch, 128 KB combined returned data. Repeated widgets with the same source/lane/inputs share one request. Avoid layouts with more than 32 distinct plugin views.
+- Maximum three distinct views per car per context per batch (117 for 39 cars), and 4 KB of returned data per view on average (468 KB combined). Repeated widgets with the same source/car/inputs share one request.
 - Unused editor/page demands expire after 1.2 seconds. Active second-display layout demand is maintained while the race is shared, even if the main race screen is parked. No plugin rendering is requested when no display has demand.
 - Requests time out after two seconds. A timed-out display channel stays unavailable until the plugin restarts, preventing accumulating unresolved work. Ordinary async display failure does not stop an otherwise responsive timing worker. A blocked JavaScript event loop still triggers existing process supervision and timing loss handling: keep heavy work off that event loop.
 - Display and timing operations have separate pending requests. General tools remain blocked while that plugin owns timing. A timeout cannot undo a tool's already performed filesystem/network actions.
