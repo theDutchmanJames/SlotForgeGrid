@@ -1,6 +1,104 @@
 // The race as the engine keeps it (renderer/engine.ts createRace), and the small objects the race systems pass around. docs/typescript-plan.md,
 // phase 8: written from the code that makes them and checked against what the full test suite saw at run time. Global types: SF.Car, SF.RaceEvent ...
 declare namespace SF {
+  /** (race systems) one incident of a car in its incident ledger (renderer/incidentledger.ts) */
+  interface LedgerEntry {
+    /** a deslot, a contact (two cars off the slot within 0.6 s), a pass through the pit lane (in to out), a standstill in the pit lane */
+    k: 'deslot' | 'contact' | 'pit' | 'stand';
+    /** when it began (the race page's clock, ms) */
+    at: number;
+    /** the lap it began in (0-based: the car's laps at that moment) */
+    lap: number;
+    /** device: the timing device reported it; estimate: worked out from the timing (a slow sector or a slow lap) */
+    src: 'device' | 'estimate';
+    /** how long it lasted (ms): off the slot, in the pit lane, standing still; an estimated deslot: the time it lost. Absent: not known */
+    ms?: number;
+    /** it has not ended yet (its ms is filled in when it ends) */
+    open?: true;
+    /** an estimated deslot: from a slow sector (Check Lanes) or a slow lap */
+    how?: 'sector' | 'lap';
+    /** a slow sector: its number (1-based) */
+    sector?: number;
+    /** a contact: the other car (its index in the race) */
+    with?: number;
+  }
+  /** (race systems) the incident ledger of a car (renderer/incidentledger.ts): every race system reads it */
+  interface CarLedger {
+    /** the incidents, in the order they began */
+    e: LedgerEntry[];
+    /** what a clean lap is judged by: 'device' (the oXigen on-track bit) or 'sector' (Carrera Check Lanes); absent: nothing, the older rules decide */
+    sig?: 'device' | 'sector';
+    /** the laps that are not clean (0-based, in order): a deslot, a contact, a flag or a pit-lane pass */
+    x: number[];
+    /** per lap (0-based) the trigger (oXigen): [mean %, share of the records at full trigger %]; null for a lap without records */
+    tr?: ([number, number] | null)[];
+  }
+  /** (race systems) a car's incident ledger in short, saved with its result (Standing.ledger) and sent to Live Race (as LedgerLive): only
+   * the figures above 0 */
+  interface LedgerSummary {
+    /** deslots, and how many of them were estimated (Carrera: a slow sector or a slow lap) */
+    deslots?: number;
+    estimated?: number;
+    /** the time off the slot of the deslots whose time is known, and the longest (ms) */
+    offMs?: number;
+    longestMs?: number;
+    contacts?: number;
+    /** passes through the pit lane, standstills in it and their time (ms) */
+    pits?: number;
+    stands?: number;
+    standMs?: number;
+    /** the laps that were not clean (only where a device or the Check Lanes judge it) */
+    notClean?: number;
+  }
+  /** (race systems) what Live Race gets of a car's ledger: the summary and what is open now */
+  interface LedgerLive extends LedgerSummary {
+    off?: true;
+    inPit?: true;
+    standing?: true;
+  }
+  /** (race systems) what a sector a car closed says (IncidentLedger.sectorCheck, Carrera Check Lanes): its number (1-based), its time and the
+   * car's best of it (ms; null: none yet), whether it closed the car's lap, and whether it is over 3 × the best (a deslot in it) */
+  interface LedgerSectorCheck {
+    sector: number;
+    ms: number;
+    best: number | null;
+    closed: boolean;
+    slow: boolean;
+  }
+  /** (race systems) a car's incident ledger with the questions a race system asks (IncidentLedger.view, engine R.ledgerOf). lap: from that
+   * lap on (0-based); now: an open incident counts until then */
+  interface LedgerView {
+    entries(): LedgerEntry[];
+    deslotsSince(lap?: number): LedgerEntry[];
+    deslotsOfLap(k: number): LedgerEntry[];
+    offTimeOf(x: LedgerEntry, now?: number): number | null;
+    contacts(lap?: number): LedgerEntry[];
+    pitPasses(lap?: number): LedgerEntry[];
+    standstills(lap?: number): LedgerEntry[];
+    standstillMs(lap?: number, now?: number): number;
+    offSince(): number | null;
+    inPitSince(): number | null;
+    standingSince(): number | null;
+    triggerOfLap(k: number): { mean: number; full: number } | null;
+    lanesOfLap(k: number): number | null;
+    cleanLap(k: number): boolean | null;
+    /** a device or the Check Lanes judge the clean laps of this car */
+    judged(): boolean;
+  }
+  /** (race systems) a line of the race setup's "What an incident costs" summary (IncidentLedger.costs): the system it belongs to, the incident
+   * and its cost in words */
+  interface IncidentCostLine {
+    system: string;
+    incident: string;
+    cost: string;
+  }
+  /** (race systems) what a cost line is given: the race setup, and a lookup of the records it refers to (a table's record by id) */
+  interface IncidentCostInput {
+    setup: Partial<RaceSetup>;
+    find(table: string, id: unknown): Record<string, unknown> | null;
+    /** the track of the setup, when it is known */
+    track?: Partial<Track> | null;
+  }
   /** (SlotForge Grid) a car's sector times (renderer/sectortimes.ts car): per sector (1..n) the split of the lap that runs (cur), of the
    * last lap (last; null before the first lap), the car's best (best), their sum (theo: the theoretical best lap), and its laps with splits */
   interface CarSplits {
@@ -140,6 +238,12 @@ declare namespace SF {
     oxReset?: number[];
     /** (SlotForge Grid, O15) the lane-change button presses: up, down, and per lap (0-based, the lap being driven) */
     laneChanges?: { up: number; down: number; perLap: number[] };
+    /** (race systems) the incident ledger (renderer/incidentledger.ts): deslots, contacts, pit-lane passes and standstills, the trigger per
+     * lap and the laps that are not clean */
+    ledger?: CarLedger;
+    /** (race systems) a viewer's copy of a car: the ledger in short (liveshare.ts) and the laps that are not clean */
+    ledgerLive?: LedgerLive;
+    unclean?: number[];
     /** (SlotForge Grid, phase 7) the laps the car beat the ghost on */
     ghostBeat?: CarGhostBeat;
     /** per lap: it was slower than the deslot time */
@@ -523,6 +627,8 @@ declare namespace SF {
     endedBy: string;
     flag: '' | 'yellow' | 'red';
     yellowAt: number | null;
+    /** (race systems) the last moment a flag went up or down (the clean laps of the incident ledger); absent: never */
+    flagSeen?: number;
     cars: Car[];
     events: RaceEvent[];
     calls: RaceCall[];
@@ -667,6 +773,14 @@ declare namespace SF {
     addDamage(i: number, n: number, t: number, why?: string): boolean;
     /** (SlotForge Grid) the device saw car i leave the slot: the Damage System's deslot points (cfg.deviceDeslots: instead of a slow lap) */
     deslot(i: number, t: number): boolean;
+    /** (race systems) the incident ledger (renderer/incidentledger.ts): car i back on the slot, into or out of the pit lane, standing still in
+     * it or moving again, a sector it closed (Carrera Check Lanes); each gives whether the ledger changed */
+    deslotEnd(i: number, t: number): boolean;
+    ledgerPit(i: number, inPit: boolean, t: number): boolean;
+    ledgerStand(i: number, on: boolean, t: number): boolean;
+    ledgerSector(i: number, t: number, chk: LedgerSectorCheck | null): boolean;
+    /** car i's ledger with the questions a race system asks */
+    ledgerOf(i: number): LedgerView;
     damageOf(i: number, t: number): DamageView | null;
     damageNoteOf(i: number): unknown;
     failureOf(i: number, t: number): FailureView | null;

@@ -24,6 +24,8 @@ const RaceEngineLib = (function (root: any) {
   const Rules = typeof module !== 'undefined' ? require!('./ruleplugin.js') : root.RulePlugin;
   const Basics = typeof module !== 'undefined' ? require!('./engine/basics.js') : root.RaceEngineBasics;
   const Heats = typeof module !== 'undefined' ? require!('./engine/heats.js') : root.RaceEngineHeats;
+  // (race systems) the incident ledger of each car (incidentledger.ts): deslots, contacts, pit-lane passes and standstills, the trigger per lap
+  const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
   const {
     fmtTime,
     num,
@@ -446,6 +448,7 @@ const RaceEngineLib = (function (root: any) {
         ...data
       };
       R.events.push(event);
+      if (type === 'raceflag') R.flagSeen = t; // (race systems: a flag was up at this moment, for the clean laps of the ledger)
       return event;
     };
     R.logEvent = log; // Attached systems use the same frozen driver identity and race clock.
@@ -726,6 +729,7 @@ const RaceEngineLib = (function (root: any) {
       const d = t - R.pausedAt; // the paused time does not count
       R.t0 += d;
       if (R.yellowAt !== null) R.yellowAt += d;
+      if (R.flagSeen !== undefined && Number.isFinite(R.flagSeen)) R.flagSeen += d;
       R.cars.forEach((c: any) => {
         // any: a running car whose optional fields (resourceBlocks ...) are read as set
         // (what is tied to the moment the car stopped moves with it: the swap and the repair of this stop)
@@ -735,6 +739,7 @@ const RaceEngineLib = (function (root: any) {
         for (const job of Object.keys(c.resourceBlocks || {})) if (c.resourceBlocks[job] === c.blockAt) c.resourceBlocks[job] += d;
         if (c.started && !c.done) c.pausedLap = true; // (the lap in progress spans this pause: the lap list says so; its time leaves the pause out)
         c.last += d;
+        IL().shift(c, d); // (race systems: a deslot, a pit-lane pass or a standstill that is still open: the pause is not part of it)
         if (c.blockAt !== null) c.blockAt += d;
         if (rep) c.repairedAt = c.blockAt;
         if (tyd) c.twDoneAt = c.blockAt;
@@ -1017,7 +1022,21 @@ const RaceEngineLib = (function (root: any) {
       c.resumed = false; // too slow to be a real lap time: it counts as a lap, but is left out of best laps and averages
       if (fuelShort && F.empty === 'warn' && P.fuelPoints > 0) R.addPoints(R.cars.indexOf(c), P.fuelPoints, t); // a car that carries on with an empty tank gets the points of the penalty system for every such lap
       if (pitLap) c.pitLaps.push(c.laps.length);
-      const deslot = !cfg.deviceDeslots && DM && DM.deslotMs > 0 && dt > DM.deslotMs && !pitLap && !wasResumed && !c.dmgOut; // (a lap with a stop in the pits, or the first lap after a resume, is slow for other reasons; a device that says when a car leaves the slot counts those instead: R.deslot)
+      // (race systems) the incident ledger (incidentledger.ts). Without a device that says when a car leaves the slot (R.deslot), a lap slower
+      // than the track's deslot time is an estimated deslot, unless the car has Check Lanes: then a slow sector says it (R.ledgerSector). A lap
+      // with a stop in the pits, or the first lap after a resume, is slow for other reasons. The lap closes in the ledger: a deslot, a contact,
+      // a pit-lane pass or a flag make it not clean, where the device or the Check Lanes judge it (DP1)
+      const k = c.laps.length,
+        slowLapMs = Number.isFinite(cfg.deslotMs) ? Math.max(0, cfg.deslotMs) : DM ? DM.deslotMs : 0,
+        guessed =
+          !cfg.deviceDeslots && slowLapMs > 0 && dt > slowLapMs && !pitLap && !wasResumed && !(c.splits && c.splits.n > 0)
+            ? IL().estimate(c, t, { how: 'lap', lap: k, ms: c.best !== null ? dt - c.best : null })
+            : null;
+      if (cfg.deviceDeslots) IL().ensure(c, 'device'); // (the device judges every lap of every car, also of one that never left the slot)
+      if (o && Array.isArray(o.powers)) IL().trigger(c, k, o.powers);
+      IL().lapClosed(c, k, { flag: R.flag !== '' || (R.flagSeen !== undefined && R.flagSeen > lapStart), from: lapStart });
+      const devClean = !IL().notClean(c, k),
+        deslot = guessed && DM && !c.dmgOut ? guessed : null; // (the Damage System's points for it: damageLap)
       const wasRedInterrupted = !!c.redInterrupted;
       if (c.redInterrupted) {
         c.invalid.push(c.laps.length);
@@ -1031,7 +1050,8 @@ const RaceEngineLib = (function (root: any) {
         c.fuelSamples = (c.fuelSamples || []).concat({ lap: c.laps.length, used: need }).slice(-20);
       }
       ensurePaceEligibility(c);
-      const paceClean = !pitLap && !slow && !wasRedInterrupted && !(R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt);
+      const paceClean =
+        devClean && !pitLap && !slow && !wasRedInterrupted && !(R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt);
       c.paceEligibility!.push({ ps: !!PSC && PSC.mode === 'median' && paceClean, tw: !!TWC && systemOn('tyrewear') && paceClean });
       c.laps.push(dt);
       c.bad.push(slow);
@@ -1064,7 +1084,7 @@ const RaceEngineLib = (function (root: any) {
         c.swapLost++;
         c.swapLaps.push(c.laps.length - 1);
       } // a swap that was refused: this lap is driven, but it does not count
-      if (!slow && !wasRedInterrupted && (c.best === null || dt < c.best)) c.best = dt;
+      if (!slow && !wasRedInterrupted && devClean && (c.best === null || dt < c.best)) c.best = dt; // (race systems: not a lap the ledger judges not clean)
       // the yellow flag target: a lap that began after the yellow flag went up, and ended with it still up, must not be faster than the target (a lap that was part green does not count)
       if (Y.target > 0 && R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt && dt < Y.target) {
         const i = R.cars.indexOf(c),
@@ -1132,7 +1152,8 @@ const RaceEngineLib = (function (root: any) {
         'pitSensorAt',
         'pitRearm',
         'dropMs',
-        'scf'
+        'scf',
+        'ledger'
       ].forEach(k => {
         delete c[k];
       });
@@ -2219,10 +2240,10 @@ const RaceEngineLib = (function (root: any) {
       if (!blocked) c.repairedAt = c.blockAt; // (a failure is cleared, or it ends the car, in the same stop as the damage)
     }
     // after every lap: the automatic damage points of a deslot, and the penalty points of a car that is late for the pits
-    function damageLap(c: SF.Car, i: number, t: number, deslot: boolean) {
+    function damageLap(c: SF.Car, i: number, t: number, deslot: SF.LedgerEntry | null) {
       if (!systemOn('damage')) return;
       if (c.dmgOut || c.failOut || c.done) return;
-      if (deslot && DM.deslotPoints > 0) R.addDamage(i, DM.deslotPoints, t, 'deslot');
+      if (deslot && Dm.deslotCost(DM, deslot) > 0) R.addDamage(i, Dm.deslotCost(DM, deslot), t, 'deslot'); // (an estimated deslot of the ledger: a slow lap)
       if (c.dmg > 0 && c.dmgDue !== null && c.laps.length > c.dmgDue) {
         const lv = dmgLevel(c),
           added = DM.latePoints > 0 && R.addPoints(i, DM.latePoints, t, 'damagelate'); // (no points, or no penalty system: nothing is added)
@@ -2234,13 +2255,73 @@ const RaceEngineLib = (function (root: any) {
         log('failurelate', i, t, { name: c.fail.name, points: added ? DM.latePoints : 0, lap: c.laps.length, due: c.fail.due });
       }
     }
-    // (SlotForge Grid) the device saw car i leave the slot (oXigen "car on track"): the deslot points of the Damage System, as a slow lap gives them without such a device
+    // (SlotForge Grid) the device saw car i leave the slot (oXigen "car on track"): a deslot in the incident ledger (with a contact when another
+    // car left the slot within 0.6 s, logged as 'contact'), and the deslot points of the Damage System, as a slow lap gives them without such a
+    // device. Gives whether the damage changed
     R.deslot = (i: number, t: number) => {
       const c = R.cars[i];
-      if (R.status !== 'running' || !c || !DM || !(DM.deslotPoints > 0) || !systemOn('damage')) return false;
-      if (c.done || c.dmgOut || c.failOut || c.blockAt !== null) return false;
-      return R.addDamage(i, DM.deslotPoints, t, 'deslot');
+      if (R.status !== 'running' || !c || c.done) return false;
+      const got = IL().deslotOff(R.cars, i, t);
+      if (!got) return false;
+      for (const j of got.contacts) log('contact', i, t, { with: j, lap: got.entry.lap + 1 });
+      if (!DM || !systemOn('damage') || c.dmgOut || c.failOut || c.blockAt !== null) return false;
+      const n = Dm.deslotCost(DM, got.entry);
+      return n > 0 ? R.addDamage(i, n, t, 'deslot') : false;
     };
+    // (race systems) the device saw car i back on the slot: its time off is known (a pause is not part of it)
+    R.deslotEnd = (i: number, t: number) => {
+      const c = R.cars[i];
+      if (!c || !['running', 'paused', 'finished'].includes(R.status) || !Number.isFinite(t)) return false;
+      const end = R.status === 'paused' ? Math.min(t, R.pausedAt) : R.status === 'finished' ? Math.min(t, R.endAt) : t;
+      return !!IL().deslotOn(c, end);
+    };
+    // (race systems) the end of a moment the race clock still counts: in a pause the moment it paused, after the race its end
+    const ledgerEnd = (t: number) => (R.status === 'paused' ? Math.min(t, R.pausedAt) : R.status === 'finished' ? Math.min(t, R.endAt) : t);
+    // (race systems) car i drove into (true) or out of (false) the pit lane, as the device reports it: a pit-lane pass in the ledger
+    R.ledgerPit = (i: number, inPit: boolean, t: number) => {
+      const c = R.cars[i];
+      if (!c || !['running', 'paused', 'finished'].includes(R.status) || !Number.isFinite(t)) return false;
+      if (inPit && (R.status !== 'running' || c.done)) return false;
+      return !!IL().pit(c, inPit, inPit ? t : ledgerEnd(t));
+    };
+    // (race systems) car i stands still in the pit lane (true: oXigen the trigger at 0 or held at 0 %, Carrera the pit bit) or moves again
+    R.ledgerStand = (i: number, on: boolean, t: number) => {
+      const c = R.cars[i];
+      if (!c || !['running', 'paused', 'finished'].includes(R.status) || !Number.isFinite(t)) return false;
+      if (on && (R.status !== 'running' || c.done || IL().inPitSince(c) === null)) return false;
+      return !!IL().stand(c, on, on ? t : ledgerEnd(t));
+    };
+    // (race systems, Carrera Check Lanes) car i closed a sector (IncidentLedger.sectorCheck): a sector over 3 × its best is an estimated deslot,
+    // unless the car was in the pit lane in it. A sector that closed the car's lap belongs to that lap: it is no longer clean, and its best lap
+    // and pace are made again without it. Gives whether the ledger changed
+    R.ledgerSector = (i: number, t: number, chk: SF.LedgerSectorCheck | null) => {
+      const c = R.cars[i];
+      if (!chk || !c || R.status !== 'running' || c.done || chk.best === null) return false;
+      IL().ensure(c, 'sector');
+      if (!chk.slow) return false;
+      const from = t - chk.ms;
+      if (
+        c.blockAt !== null ||
+        IL()
+          .pitPasses(c)
+          .some(x => x.at <= t && (x.open || x.at + (x.ms || 0) >= from))
+      )
+        return false;
+      const lap = chk.closed ? c.laps.length - 1 : c.laps.length;
+      if (lap < 0) return false;
+      const entry = IL().estimate(c, t, { how: 'sector', lap, ms: chk.ms - chk.best, sector: chk.sector });
+      if (chk.closed) {
+        ensurePaceEligibility(c);
+        if (c.paceEligibility![lap]) c.paceEligibility![lap] = { ps: false, tw: false };
+        rebest(c);
+        rebuildPace(c);
+      }
+      if (DM && systemOn('damage') && !c.dmgOut && !c.failOut && Dm.deslotCost(DM, entry) > 0)
+        R.addDamage(i, Dm.deslotCost(DM, entry), t, 'deslot');
+      return true;
+    };
+    // (race systems) the incident ledger of car i, with the questions a race system asks (IncidentLedger.view)
+    R.ledgerOf = (i: number) => IL().view(R.cars[i]);
     // Adds (or with a negative n takes back) damage points to car i. A hit is made more or less by the damage factor of the car (a fragile car); points that are taken back are not. A level that is reached for
     // the first time is logged, and its deadline is worked out. Gives true when the damage changed.
     R.addDamage = (i: number, n: number, t: number, why?: string) => {
@@ -2629,7 +2710,10 @@ const RaceEngineLib = (function (root: any) {
 
     // ---- the end-of-race review: the Race Director corrects the result before it is saved ----
     const rebest = (c: SF.Car) => {
-      const g = goodLaps(c);
+      const g =
+        c.ledger && c.ledger.sig
+          ? c.laps.filter((_ms: number, n: number) => !(c.bad || [])[n] && !(c.invalid || []).includes(n) && !IL().notClean(c, n))
+          : goodLaps(c); // (race systems: a lap the ledger judges not clean is no best lap)
       c.best = g.length ? Math.min(...g) : null;
     };
     R.nullify = (i: number) => {
@@ -2821,6 +2905,7 @@ const RaceEngineLib = (function (root: any) {
       const gone = c.laps[n];
       c.laps.splice(n, 1);
       c.bad.splice(n, 1);
+      IL().removeLap(c, n);
       c.paceEligibility!.splice(n, 1);
       if (c.ps) c.ps.splice(n, 1);
       if (c.pluginLaps) c.pluginLaps.splice(n, 1);
@@ -2869,7 +2954,9 @@ const RaceEngineLib = (function (root: any) {
     // The moment (on the race clock) at which a car set its best lap: the end of the first lap that is as fast as the best one and counts. Two cars with the same best lap:
     // the one that set it first ranks higher, as with the track records (the first to set a time keeps it).
     const bestAt = (c: SF.Car) => {
-      const n = c.laps.findIndex((t: number, k: number) => t === c.best && !(c.bad || [])[k] && !(c.invalid || []).includes(k));
+      const n = c.laps.findIndex(
+        (t: number, k: number) => t === c.best && !(c.bad || [])[k] && !(c.invalid || []).includes(k) && !IL().notClean(c, k)
+      );
       return n < 0 ? Infinity : c.total - c.laps.slice(n + 1).reduce((a: number, b: number) => a + b, 0);
     };
     // ---- A race that was interrupted (a crash, a power cut): keep it, and carry on later (1.9.0) ----
@@ -2892,7 +2979,8 @@ const RaceEngineLib = (function (root: any) {
       'wxStage',
       'twTeams',
       'resumes',
-      'systemState'
+      'systemState',
+      'flagSeen'
     ];
     R.resumes = 0; // how many times this race was continued after an interruption
     // (a car is kept as what differs from its entry: the names, the pictures and the roster of the entry are made again from the entry, so a snapshot stays small)

@@ -17,7 +17,8 @@
 // - the ignore mask (C5, C26): driver addresses with no car of the race give no crossings. The CU sets the mask to 0xFF at arming and 0 at
 //   lights out, so it goes out right after GO and after a reconnect, and back to 0 when the race is left
 // - [FW] = the firmware study firmware/hw8/docs/v339-logic.md (flatout), read from the byte-exact reconstruction of CU firmware 3.39
-// - the pit lane: the edges of the status pit mask → ctx.pitEdge
+// - the pit lane: the edges of the status pit mask → ctx.pitEdge; (race systems) the same edges are the car's standstill for the incident
+//   ledger (ctx.pitStand): the pit bit is set while the car stops and cleared on throttle
 // - flags: there is no PC command for the track power (open question T6). Until the hardware test decides, the doc's recommendation: the PACE CAR
 //   key (T1) under a yellow flag, a red flag, a pause or the power off, with "stop the cars" on the screen for a red flag or a pause
 // - finished: the "finished" light of the position tower (J word 7) for every car that has finished, once (coalesced per car)
@@ -767,6 +768,7 @@ const CarreraRaceLib = (function (root: any) {
           const i = carOf(e.address);
           log('pit', i, { address: e.address, inPit: e.inPit });
           if (i >= 0) ctx.pitEdge(i, e.inPit, ctx.now());
+          if (i >= 0 && ctx.pitStand) ctx.pitStand(i, e.inPit, ctx.now()); // (race systems: the pit bit stands for the stop, cleared on throttle)
           pitLimit(e.address, e.inPit);
           readFuel();
           return;

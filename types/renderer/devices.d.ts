@@ -48,14 +48,18 @@ declare namespace SF {
     /** a device address → the index of the car paired with it (-1: none) */
     addressIndex(address: number): number;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
-    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number; throttle?: number }): unknown;
+    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number; throttle?: number; powers?: number[] }): unknown;
     /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the
      * sector times (renderer/sectortimes.ts). fresh: the race was not running since the car's last crossing (its lap in progress is dropped) */
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
     /** the track's minimum lap time in ms (0: none), for a device that can hold a shorter lap itself (the oXigen dongle, firmware 4.15+) */
     minLapMs?(): number;
-    /** car i left the slot at time at (performance.now()): a deslot for the Damage System */
-    deslot?(i: number, at: number): void;
+    /** car i left the slot (off true) or is back on it (off false) at time at (performance.now()): a deslot with its time off the slot in the
+     * incident ledger, and the Damage System's points */
+    deslot?(i: number, at: number, off?: boolean): void;
+    /** (race systems) car i stands still in the pit lane (true) or moves again (false), for the incident ledger: oXigen the pit bit with the
+     * trigger at 0 or the car held at 0 %, Carrera the pit bit and its clear on throttle */
+    pitStand?(i: number, on: boolean, at: number): void;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
     /** the Track Call button (of a controller, or the device's own); car: the index of the car whose controller called (oXigen), so the call

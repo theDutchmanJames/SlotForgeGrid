@@ -52,6 +52,8 @@ declare namespace SF {
     trigger?: TriggerUse;
     /** (SlotForge Grid, O15) the lane changes (oXigen only) */
     lanes?: LaneUse;
+    /** (race systems) the car's incident ledger in short (renderer/incidentledger.ts summary) */
+    ledger?: LedgerSummary;
     /** (SlotForge Grid) the car's best sector times from the Check Lanes */
     sectors?: StandingSectors;
     /** the place (1 = first); a number, or the text of one in an older result */

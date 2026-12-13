@@ -434,18 +434,28 @@ test("the track's minimum lap time goes to the cars of the race once (command 7,
 
 test('a car that leaves the slot while the race runs is a deslot for the race (oXigen "car on track"), logged as before', () => {
   const { link, r, ctx } = rig();
-  const seen: [number, number][] = [];
-  const b = OL.bindRace(link, { ...ctx, deslot: (i: number, at: number) => seen.push([i, at]) }, () => ({}));
+  const seen: [number, number, boolean][] = [];
+  const b = OL.bindRace(link, { ...ctx, deslot: (i: number, at: number, off: boolean) => seen.push([i, at, off]) }, () => ({}));
   r.phase = 'paused';
   b.sync();
   link.emit({ type: 'off-track', id: 2, atMs: 100 });
   assert.deepEqual(seen, [], 'not in a pause');
+  // (race systems) back on the slot: the race hears it in any phase, for the time off in the incident ledger
+  link.emit({ type: 'on-track', id: 2, atMs: 150 });
   r.phase = 'running';
   b.sync();
   link.emit({ type: 'off-track', id: 2, atMs: 200 });
   link.emit({ type: 'on-track', id: 2, atMs: 300 });
   link.emit({ type: 'off-track', id: 9, atMs: 400 });
-  assert.deepEqual(seen, [[1, 200]], 'controller 2 is the car of slot 1; controller 9 is no car of the race');
+  assert.deepEqual(
+    seen,
+    [
+      [1, 150, false],
+      [1, 200, true],
+      [1, 300, false]
+    ],
+    'controller 2 is the car of slot 1; controller 9 is no car of the race'
+  );
   assert.ok(r.logs.some(([k, i]) => k === 'oxigen-off-track' && i === 1));
 });
 
