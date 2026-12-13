@@ -202,7 +202,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
     const timed = { ...setupOn, sessionType: 'timed', duration: 5 }; await openRace(timed, store.tracks[0], rows(1, 2)); await wait(30);
     say('...a timed race has it', eng().bop !== null && !!run('live.bopPanel')); }
   { const tr = { ...store.tracks[0], length: 10, laneModifier: 'measured', laneLengths: '9, 11' }; await openRace(setupOn, tr, rows(1, 2)); await wait(30);
-    say('SlotForge Digital: lane lengths saved on an old track are not given to the engine (a car changes lanes)', !('laneFactors' in eng().bop)); }
+    say('SlotForge Grid: lane lengths saved on an old track are not given to the engine (a car changes lanes)', !('laneFactors' in eng().bop)); }
   await openRace(setupOn, store.tracks[0], rows(1, 2)); await wait(50);
   const car = (i: number) => eng().cars[i], lap = async () => { key('1'); key('2'); await wait(80); key('1'); key('2'); await wait(80); }; // two laps for each car
   say('before the start nothing has been given to anybody, and the buttons of the controls can be pressed (a hinder can be set before the start)', car(0).bop === 0 && car(1).bop === 0 && phase() === 'ready');

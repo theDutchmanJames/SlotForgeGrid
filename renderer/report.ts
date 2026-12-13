@@ -60,7 +60,7 @@ const ReportLib = (function (root: any) {
           return e(x.pos) + (!hasDriver && cup && ST.isWinner(session, x) ? ' ' + cup : '');
         case 'driver':
           return (
-            // (SlotForge Digital) the car's roundel, its number as the results screens show it (Cars); not in plain text
+            // (SlotForge Grid) the car's roundel, its number as the results screens show it (Cars); not in plain text
             (!plain && RR && RR.carSlot(session, x) !== null ? RR.carDisc(RR.carSlot(session, x)) + ' ' : '') +
             (cup && ST.isWinner(session, x) ? cup + ' ' : '') +
             e(x.driverName) +
@@ -224,14 +224,14 @@ const ReportLib = (function (root: any) {
       ${standings ? '<section class="rp-class"><h2>' + ((session.virtualRivals as unknown[] | undefined)?.length ? 'Physical-field standings' : 'Results') + '</h2>' + standings + '</section>' : ''}
       ${racing && opt.results ? RR.middle(F, rows, session, mono) : ''}
       <div class="rp-extra">${opt.results && VR ? VR.historyHtml(session) : ''}${opt.results ? (typeof module !== 'undefined' ? require!('./multiclass.js') : MultiClass).resultsHtml(session.classStandings || [], session.multiclass) : ''}${heatSummary ? `<section class="rp-heats">${heatSummary}</section>` : ''}${soloSheet && opt.results ? `<section class="rp-section">${soloSheet}</section>` : ''}${stintSheet ? `<section class="rp-section">${stintSheet}</section>` : ''}${tyreSheet ? `<section class="rp-section">${tyreSheet}</section>` : ''}</div>
-      <footer class="rp-foot"><span>Made with SlotForge Digital</span><span>${drivers.length ? `Page 1 · a page for every driver follows (${drivers.length})` : ''}</span></footer></main>
+      <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every driver follows (${drivers.length})` : ''}</span></footer></main>
       ${drivers.map(({ x, i }: { x: SF.Standing; i: number }) => RR.driverPage({ session, x, i, rows, fig: figs[i], F, count: drivers.length, raceTitle: session.setupName || 'Race', mono })).join('')}
       ${RR && RR.incidentsPage ? RR.incidentsPage(session, rows) : ''}
       ${RR && RR.sectorsPage ? RR.sectorsPage(session, rows) : ''}
       ${
         opt.laps
           ? `<div class="page2"><span class="rp-k">Every lap time</span><h1>All lap times</h1><p class="meta">${esc(session.setupName)} &middot; ${esc(session.trackName || '')} &middot; ${esc(dateText(session.date))}. The fastest lap of each driver is in bold.${laps.some((l: SF.LapFields) => l.pit) ? ' A lap with a pit stop is in italics.' : ''}</p>${lapPages || '<p>No laps were recorded.</p>'}
-      <p class="foot">Made with SlotForge Digital</p></div>`
+      <p class="foot">Made with SlotForge Grid</p></div>`
           : ''
       }</body></html>`;
   }
@@ -256,7 +256,7 @@ const ReportLib = (function (root: any) {
       <div class="qr-card"><div class="qr">${svg}</div></div><p class="url">${esc(url)}</p>
       <div class="qr-steps">${steps.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>
       <p class="small">Your phone must be on the same wifi network as the timing computer.</p>
-      <footer class="rp-foot"><span>Made with SlotForge Digital</span><span></span></footer></main>`
+      <footer class="rp-foot"><span>Made with SlotForge Grid</span><span></span></footer></main>`
     });
   }
 
@@ -327,7 +327,7 @@ const ReportLib = (function (root: any) {
             .join(', ')
         : '';
     const anyResult = list.some((x: SF.HeatListEntry) => x.rows.length);
-    // (2.4.0) the heat list in the look of the race report: landscape, the cars (SlotForge Digital: car slots, not lanes) with their disc, a row per heat (the heat in Barlow), a line to write the winner on
+    // (2.4.0) the heat list in the look of the race report: landscape, the cars (SlotForge Grid: car slots, not lanes) with their disc, a row per heat (the heat in Barlow), a line to write the winner on
     const table = `<table class="hs"><thead><tr><th>Heat</th>${Array.from({ length: n }, (_, l) => `<th>Car ${l + 1}</th>`).join('')}<th>${anyResult ? 'Result' : 'Winner'}</th></tr></thead><tbody>${list
       .map(
         (x: SF.HeatListEntry) =>
@@ -352,7 +352,7 @@ const ReportLib = (function (root: any) {
       mono,
       landscape: true,
       extra,
-      body: `<main>${RR.head({ session: RR.today(), kicker: 'Heat list', title, sub: esc(subtitle || ''), right: RR.mark })}${table}<footer class="rp-foot"><span>Made with SlotForge Digital</span><span>${list.length} ${list.length === 1 ? 'heat' : 'heats'} · ${n} ${n === 1 ? 'car' : 'cars'}</span></footer></main>`
+      body: `<main>${RR.head({ session: RR.today(), kicker: 'Heat list', title, sub: esc(subtitle || ''), right: RR.mark })}${table}<footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${list.length} ${list.length === 1 ? 'heat' : 'heats'} · ${n} ${n === 1 ? 'car' : 'cars'}</span></footer></main>`
     });
   }
 
@@ -403,7 +403,7 @@ const ReportLib = (function (root: any) {
       .st-adj { margin: 8pt 0 0; font-size: 8pt; } .st-adj h3 { margin: 0 0 3pt; font: italic 700 10pt "SF Barlow", "Barlow Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; } .st-adj li { margin: 1pt 0; }
       ${mono ? 'tr.lead td { background: #eef0f3 !important; } .fl { color: #15181d; text-decoration: underline; }' : ''}`;
     const page = `<main class="st">${RR ? RR.head({ session: RR.today(), kicker: 'Championship standings', title: championship || 'Championship', sub: `${esc(t.title)}${t.note ? ' &middot; ' + esc(t.note) : ''}${lead ? ' &middot; ' + esc(lead) : ''}`, right: RR.mark }) : `<h1>${esc(championship)}</h1>`}
-      ${podium}<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${legend ? `<p class="st-legend">${legend}</p>` : ''}${(t.adjustments || []).length ? `<section class="st-adj"><h3>Adjustments</h3><ul>${t.adjustments.map((a: { points: number | string; name: string; reason: string; round?: string }) => `<li><b>${esc(a.points)}</b> ${esc(a.name)}: ${esc(a.reason)}${a.round ? ` <span class="mu">(${esc(a.round)})</span>` : ''}</li>`).join('')}</ul></section>` : ''}<footer class="rp-foot"><span>Made with SlotForge Digital</span><span>${esc(t.title)}</span></footer></main>`;
+      ${podium}<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${legend ? `<p class="st-legend">${legend}</p>` : ''}${(t.adjustments || []).length ? `<section class="st-adj"><h3>Adjustments</h3><ul>${t.adjustments.map((a: { points: number | string; name: string; reason: string; round?: string }) => `<li><b>${esc(a.points)}</b> ${esc(a.name)}: ${esc(a.reason)}${a.round ? ` <span class="mu">(${esc(a.round)})</span>` : ''}</li>`).join('')}</ul></section>` : ''}<footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${esc(t.title)}</span></footer></main>`;
     if (!RR)
       return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(championship)}</title><style>@page { size: A4 landscape; margin: 14mm; }${extra}</style></head><body>${page}</body></html>`;
     return RR.printDoc({ title: championship || 'Championship', mono, landscape: true, extra, body: page });

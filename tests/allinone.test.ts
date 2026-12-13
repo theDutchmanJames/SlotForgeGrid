@@ -117,7 +117,7 @@ test('Head to Head: the fight for a place or two lanes, the gap between them and
  // a gap over a minute is read as minutes and seconds
  assert.equal(A.read('aiohead',null,{eng:e,now:55000,rowOf:(c: SF.Car)=>c===e.cars[0]?{pos:1,gap:''}:{pos:2,gap:'+1:02.345'}},{pair:[e.cars[0],e.cars[1]]}).gap,'62.345');
  assert(!/[\u0000-\u0008\u000e-\u001f]/.test(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','renderer','allinone.css'),'utf8')),'no control characters in the style sheet');
- assert(A.sample('aiohead',0,{}).includes('aio-rope'));assert.equal(A.clean({pair:'x',laneA:9}).pair,'p1');assert.equal(A.clean({laneA:9}).laneA,9);assert.equal(A.clean({laneA:40}).laneA,1,'past the 39 cars of SlotForge Digital');
+ assert(A.sample('aiohead',0,{}).includes('aio-rope'));assert.equal(A.clean({pair:'x',laneA:9}).pair,'p1');assert.equal(A.clean({laneA:9}).laneA,9);assert.equal(A.clean({laneA:40}).laneA,1,'past the 39 cars of SlotForge Grid');
 });
 test('(2.6.1 review) the leader that has just crossed the line has not lapped the car behind; the lead over P2 never reads Out or DQ',()=>{
  // James 10.0 s a lap, Bjornie 10.3 s: after 5 laps 1.500 apart; James crosses for the 6th lap, Bjornie is still on his 5th

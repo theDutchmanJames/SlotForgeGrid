@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 3 (Carrera): the serial link to a Carrera Digital 124/132 Control Unit (CU 30352) through the PC-Unit 30349, without any UI.
+// SlotForge Grid, phase 3 (Carrera): the serial link to a Carrera Digital 124/132 Control Unit (CU 30352) through the PC-Unit 30349, without any UI.
 // Web Serial at 19200 8N1 (Carrera_PC_Protocol.md section 2.1). The rules of Timing_Integration_Plan.md "Design principles":
 // - ONE scheduler owns the link and has at most one request in flight. '?' is sent whenever the link is idle; a timer record is followed by the
 //   next poll at once (the CU keeps only 8 crossings: a stalled poll loses laps), a status record (the ring is empty) lets one queued command go.

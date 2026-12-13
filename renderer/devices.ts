@@ -1,4 +1,4 @@
-// SlotForge Digital: the timing devices (the Slot.it oXigen dongle, the Carrera Digital Control Unit). Each device module (oxigenui.ts,
+// SlotForge Grid: the timing devices (the Slot.it oXigen dongle, the Carrera Digital Control Unit). Each device module (oxigenui.ts,
 // carreraui.ts) registers itself here once, and the app finds it everywhere through this one list: the choice of timing hardware
 // (Hardware.TIMING), the cards and pages of App Settings › Timing Hardware (HwDesk), a USB device that is plugged in (HwDetect), Home and the
 // race screen status, the setup guide and the race itself (bind). Nothing else in the app names a device.

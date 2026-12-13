@@ -1,4 +1,4 @@
-// SlotForge Digital (plan §7 race report, §8 statistics, §10 item 12): what the timing device saw happen to each car in a race, counted from the
+// SlotForge Grid (plan §7 race report, §8 statistics, §10 item 12): what the timing device saw happen to each car in a race, counted from the
 // race log that the device bindings write (oxigenlink.ts 'oxigen-*', carrerarace.ts 'cu-*', car control 'carcontrol-limit'). It is saved with
 // the car's result (standing.incidents) and shown on the race report's "Controller incidents" page and in the statistics.
 // Pure functions, tested in Node.

@@ -92,7 +92,7 @@ module.exports = [
       'tools/qa/tyre-repairs-fixtures.js',
       'tools/settings-index/harvest.js', // (the body of a function that runs in the app window: it ends with a return)
       'vendor/**',
-      '.claude/**', // (SlotForge Digital: the worktrees of helper sessions are copies of the project)
+      '.claude/**', // (SlotForge Grid: the worktrees of helper sessions are copies of the project)
       'node_modules/**',
       'dist/**',
       'app/**', // (made by npm run build: the same files, types stripped)

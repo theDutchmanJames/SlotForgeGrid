@@ -992,7 +992,7 @@ const PerfLib = (function (root: typeof globalThis) {
   ) {
     const L = [];
     const ver = text(extra.version, 20) || (m && m.versions.app);
-    L.push(`SlotForge Digital${ver ? ' ' + ver : ''}: performance report${extra.when ? ' (' + text(extra.when, 40) + ')' : ''}`);
+    L.push(`SlotForge Grid${ver ? ' ' + ver : ''}: performance report${extra.when ? ' (' + text(extra.when, 40) + ')' : ''}`);
     if (m) {
       const o = m.os,
         bits = [

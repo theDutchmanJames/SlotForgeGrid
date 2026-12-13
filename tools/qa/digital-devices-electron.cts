@@ -1,4 +1,4 @@
-// SlotForge Digital: the real app with the virtual oXigen dongle and the virtual Carrera Control Unit. For each: its page in App Settings ›
+// SlotForge Grid: the real app with the virtual oXigen dongle and the virtual Carrera Control Unit. For each: its page in App Settings ›
 // Timing Hardware draws, the virtual device connects and the page says so, it can be the timing hardware in use, and it disconnects; the window
 // reports no error. Screenshots go to the folder given as SF_QA_OUT (else .tmp-test/digital-devices-shots).
 const { app } = require('electron'),

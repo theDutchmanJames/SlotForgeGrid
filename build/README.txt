@@ -1,4 +1,4 @@
-SlotForge Timing application icon
+SlotForge Grid application icon (for now the SlotForge Timing design below; the icon is redone later)
 
 Design: a flat red rounded tile (#e5484d, like the other SlotForge apps) with two
 crossed chequered flags in white; the squares are red and white only.

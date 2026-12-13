@@ -27,7 +27,7 @@ const RulePluginLib = (function (root: typeof globalThis) {
     'yellow',
     'pit',
     'valid',
-    // (SlotForge Digital, Rules API: the car and what its timing device saw; docs/PLUGIN-RULES.md)
+    // (SlotForge Grid, Rules API: the car and what its timing device saw; docs/PLUGIN-RULES.md)
     'car',
     'deslots',
     'resets',
@@ -53,7 +53,7 @@ const RulePluginLib = (function (root: typeof globalThis) {
     pitLaneVisits: 'pitLane',
     trackCalls: 'trackCalls'
   };
-  /** the plan fields a rule may give: the four of API 1 (with their defaults), and the optional speed cap (SlotForge Digital) */
+  /** the plan fields a rule may give: the four of API 1 (with their defaults), and the optional speed cap (SlotForge Grid) */
   const PLAN_DEFAULTS = { fuelMultiplier: 1, tyreMultiplier: 1, lapTimeMs: 0, points: 0 };
   const OPS: Record<string, number> = {
     add: 2,

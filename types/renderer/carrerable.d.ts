@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 7 (Carrera): the parts of Web Bluetooth that renderer/carrerable.ts uses (the DOM types have no Web Bluetooth),
+// SlotForge Grid, phase 7 (Carrera): the parts of Web Bluetooth that renderer/carrerable.ts uses (the DOM types have no Web Bluetooth),
 // so the AppConnect 30369 link and its fake (over the virtual Control Unit) are typed alike.
 interface Navigator {
   bluetooth?: any; // any: third-party typings (Web Bluetooth is not in the DOM types; carrerable.ts reads it as SF.BleBluetooth)

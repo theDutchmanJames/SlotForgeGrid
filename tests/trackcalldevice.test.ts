@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, Track Call per device (docs/previews/trackcall-per-device.html, option A): where a press of a call button goes
+// SlotForge Grid, Track Call per device (docs/previews/trackcall-per-device.html, option A): where a press of a call button goes
 // (DeviceWords.callRoute), the oXigen controller's call routed with its car to the race, the engine's call that says who called, START pressed
 // on the Carrera Control Unit during a race (CarreraRace.startKeyAction and the binding), and the race setup form per device.
 const test = require('node:test'),

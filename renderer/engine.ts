@@ -828,7 +828,7 @@ const RaceEngineLib = (function (root: any) {
     };
     // A call from the lane of car i (a marshal call button): the yellow flag goes up, unless a flag is already up (a yellow is never switched off by a call), and the call waits for the
     // Race Director. A lane that calls again while its call is still waiting does not make a second call. Returns the call, or null when the race is not running.
-    // by (SlotForge Digital): who made the call: a controller's own call button (oXigen, the controller's ID in the call), or the Race Director
+    // by (SlotForge Grid): who made the call: a controller's own call button (oXigen, the controller's ID in the call), or the Race Director
     R.call = (i, t, by?: SF.RaceCallBy) => {
       if (!R.cars[i] || !['running', 'paused'].includes(R.status)) return null;
       if (R.flag === '') {
@@ -939,7 +939,7 @@ const RaceEngineLib = (function (root: any) {
             yellow: +(R.flag === 'yellow'),
             pit: +!!c.outlap,
             valid: +(!c.outlap && !c.resumed && !c.redInterrupted && !(maxLap > 0 && dt > maxLap)),
-            ...Rules.device(rulePlugin, c, R.events, i, cfg.carControl) // (SlotForge Digital: the device's incident counts and car control's limit)
+            ...Rules.device(rulePlugin, c, R.events, i, cfg.carControl) // (SlotForge Grid: the device's incident counts and car control's limit)
           })
         : null;
       const ruleFuel = rulePlugin ? Rules.multiplier(rulePlugin, 'fuelMultiplier', ruleInput) : 1,
@@ -1013,7 +1013,7 @@ const RaceEngineLib = (function (root: any) {
         const timeMs = ruleInput.valid
           ? Math.round(Math.max(0, Math.min(3600000, Rules.evaluate(rulePlugin.plan.lapTimeMs, ruleInput))))
           : 0;
-        const speedCap = Rules.speedCap(rulePlugin, ruleInput); // (SlotForge Digital: the top speed the rule asks for; car control applies it, carcontrol.ts 'rule')
+        const speedCap = Rules.speedCap(rulePlugin, ruleInput); // (SlotForge Grid: the top speed the rule asks for; car control applies it, carcontrol.ts 'rule')
         (c.pluginLaps || (c.pluginLaps = [])).push({
           timeMs,
           fuelMultiplier: ruleFuel,
@@ -2203,7 +2203,7 @@ const RaceEngineLib = (function (root: any) {
         log('failurelate', i, t, { name: c.fail.name, points: added ? DM.latePoints : 0, lap: c.laps.length, due: c.fail.due });
       }
     }
-    // (SlotForge Digital) the device saw car i leave the slot (oXigen "car on track"): the deslot points of the Damage System, as a slow lap gives them without such a device
+    // (SlotForge Grid) the device saw car i leave the slot (oXigen "car on track"): the deslot points of the Damage System, as a slow lap gives them without such a device
     R.deslot = (i: number, t: number) => {
       const c = R.cars[i];
       if (R.status !== 'running' || !c || !DM || !(DM.deslotPoints > 0) || !systemOn('damage')) return false;

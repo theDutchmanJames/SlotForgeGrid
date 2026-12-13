@@ -14,9 +14,9 @@ const RaceReportLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
   const C = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
-  const PALETTE = C.APP; // (the app's car colours, as the roundels, HomeStats and Race over; 20 in SlotForge Digital)
+  const PALETTE = C.APP; // (the app's car colours, as the roundels, HomeStats and Race over; 20 in SlotForge Grid)
   const laneColor = (n: number) => PALETTE[(Math.max(1, Math.round(Number(n) || 1)) - 1) % PALETTE.length]; // n: lane 1, 2 ...
-  // (SlotForge Digital) the car of a row of the classification: its slot (Standing.lane, from 0), as the results screens name it (Cars: "Car 3",
+  // (SlotForge Grid) the car of a row of the classification: its slot (Standing.lane, from 0), as the results screens name it (Cars: "Car 3",
   // the roundel number 3). A Time Token session saves it from 1; a heat race and Solo save none. null: no car
   function carSlot(session: SF.Session | null | undefined, x: SF.Standing | null | undefined) {
     if (!x || x.virtual || x.lane === null || x.lane === undefined || (x.lane as unknown) === '') return null;
@@ -202,7 +202,7 @@ const RaceReportLib = (function (root: any) {
         if (!pts.length) return '';
         const c = mono ? '#15181d' : driverColor(session, F.per[i].x, i),
           last = a.length - 1;
-        // (SlotForge Digital) a big field: the first five drawn bold, the others thin, so the fight at the front can be read
+        // (SlotForge Grid) a big field: the first five drawn bold, the others thin, so the fight at the front can be read
         return `<polyline class="st-line${S.n > 8 && i >= 5 ? ' st-thin' : ''}" points="${pts.join(' ')}" style="stroke:${c}${mono && DASH[i % DASH.length] ? ';stroke-dasharray:' + DASH[i % DASH.length] : ''}"/><circle cx="${x(last).toFixed(1)}" cy="${y(a[last]).toFixed(1)}" r="2.6" style="fill:${c}"/><line class="st-tie" x1="${(x(last) + 3).toFixed(1)}" y1="${y(a[last]).toFixed(1)}" x2="${W - R + 4}" y2="${y(i + 1).toFixed(1)}" style="stroke:${c}"/><text class="st-name" x="${W - R + 7}" y="${(y(i + 1) + 3).toFixed(1)}">${i + 1}. ${esc(F.per[i].x.driverName)}</text>`;
       })
       .join('');
@@ -373,7 +373,7 @@ const RaceReportLib = (function (root: any) {
 
   const lapRace = (session: SF.Session) => !(['practice', 'qualifying'] as (string | undefined)[]).includes(session.sessionType);
   // ---- the parts of the pages ----
-  // (SlotForge Digital) the roundel of a car (slot from 0) on paper: its number on its colour, named by its label ("Car 3") as on the results screens
+  // (SlotForge Grid) the roundel of a car (slot from 0) on paper: its number on its colour, named by its label ("Car 3") as on the results screens
   const carDisc = (slot: number | null, big?: boolean) =>
     slot === null || !C.isSlot(slot)
       ? ''
@@ -593,7 +593,7 @@ const RaceReportLib = (function (root: any) {
       .ln-big { width: 15pt; height: 15pt; font-size: 9pt; }
       .ln-ring { box-shadow: inset 0 0 0 1.4pt #fff, 0 0 0 .6pt var(--c); background-image: repeating-linear-gradient(135deg, transparent 0 1.6pt, rgba(0,0,0,.35) 1.6pt 2.8pt); }
       .st-line.st-thin { stroke-width: .8; opacity: .55; }
-      /* (SlotForge Digital) a classification of more than 20 cars: denser rows; it goes on over the next page with its header */
+      /* (SlotForge Grid) a classification of more than 20 cars: denser rows; it goes on over the next page with its header */
       .rp-class table:has(tbody tr:nth-child(21)) td { padding: 2pt 5pt; font-size: 7.6pt; }
       .rp-class table:has(tbody tr:nth-child(21)) td:first-child { font-size: 9.5pt; }
       /* the head of a page */
@@ -699,7 +699,7 @@ const RaceReportLib = (function (root: any) {
 
   // ---- the other prints (2.4.0, SlotForgeRestyle.md "Race Report PDF"): the heat list, the standings, the racing rules, the QR code of Live Race ----
   // the same page: the style sheet of the race report, Colour or Monochrome, portrait or landscape, and the print's own rules (extra)
-  // (SlotForge Digital, plan §7) the "Controller incidents" page: per car what the timing device saw (deslots, resets, link drops, battery,
+  // (SlotForge Grid, plan §7) the "Controller incidents" page: per car what the timing device saw (deslots, resets, link drops, battery,
   // missed laps, pit-lane visits, track calls, speed limits, filtered records). Only the kinds that happened are columns; '' when nothing did.
   function incidentsPage(session: SF.Session, rows: SF.Standing[], o: { device?: string } = {}) {
     const I: typeof IncidentsLib = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents;
@@ -719,7 +719,7 @@ const RaceReportLib = (function (root: any) {
       )
       .join('')}</tbody></table></section>`;
   }
-  // (SlotForge Digital, phase 7) the "Sector times" page: per car its best sector from the Check Lanes (the session's best of each sector in
+  // (SlotForge Grid, phase 7) the "Sector times" page: per car its best sector from the Check Lanes (the session's best of each sector in
   // bold) and the theoretical best lap, the best sectors added up. '' when no car has sector times
   function sectorsPage(session: SF.Session, rows: SF.Standing[]) {
     const list = (rows || []).filter(x => x && !x.virtual && x.sectors && Array.isArray(x.sectors.best));

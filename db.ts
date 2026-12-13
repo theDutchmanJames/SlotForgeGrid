@@ -356,7 +356,7 @@ class Database {
           ((x && (x as NodeJS.ErrnoException).code) || x) +
           '): ' +
           this.settingsPath +
-          '. Close other programs that use it and start SlotForge Digital again. Nothing was changed.'
+          '. Close other programs that use it and start SlotForge Grid again. Nothing was changed.'
       );
     }
     try {
@@ -396,7 +396,7 @@ class Database {
           ((x && (x as NodeJS.ErrnoException).code) || x) +
           '): ' +
           this.file +
-          '. Close other programs that use it and start SlotForge Digital again. Nothing was changed.'
+          '. Close other programs that use it and start SlotForge Grid again. Nothing was changed.'
       );
     }
     try {

@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, Carrera track power (docs/previews/carrera-track-power.html, option A): the PC cannot switch a Carrera track off, so a red
+// SlotForge Grid, Carrera track power (docs/previews/carrera-track-power.html, option A): the PC cannot switch a Carrera track off, so a red
 // flag, a pause or the power off send the pace car out. The same words on every screen: the race setup form (the warning and "Under red the
 // Control Unit", whose START hold waits for hardware test T6), Race Control (Red flag · Stop the cars, the pace car and the track power pills)
 // and the Race Director page (what each button does, and the notice after Red).

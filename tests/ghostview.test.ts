@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, phase 7: the ghost car and pace car widgets (renderer/ghostview.ts, design preview "Ghost car and pace car widgets", option
+// SlotForge Grid, phase 7: the ghost car and pace car widgets (renderer/ghostview.ts, design preview "Ghost car and pace car widgets", option
 // A of each): the ghost's pace, its gap to the leader, the pace car's laps, the hint for the Carrera ghost car 7, the speed it is driven at, the
 // laps each car beat it on (virtualrival.ts puts them on the car, liveshare.ts sends them), and the three widgets in the widget list.
 const test = require('node:test');

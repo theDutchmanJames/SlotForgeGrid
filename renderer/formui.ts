@@ -31,7 +31,7 @@ const FormUILib = (function (root: any) {
   const hint = (f: SF.FormUISetting, text?: string) => (text ? `<span class="muted hint" id="hn-${esc(f.id)}">${esc(text)}</span>` : '');
   const wrap = (f: SF.FormUISetting, cls: string, inner: string) =>
     `<div class="field${f.full || cls.includes('full') ? ' full' : ''} fu ${cls}" data-key="${esc(f.id)}">${inner}</div>`;
-  // (SlotForge Digital) `tag`: a short line beside the question (a choice that waits for something)
+  // (SlotForge Grid) `tag`: a short line beside the question (a choice that waits for something)
   const question = (f: SF.FormUISetting, label: string | undefined) =>
     `<span class="fu-q" id="ql-${esc(f.id)}">${esc(label)}${f.optional && f.optionalMark !== false ? ' <span class="muted">(optional)</span>' : ''}${f.tag ? ` <span class="fu-tag">${esc(f.tag)}</span>` : ''}</span>`;
 
@@ -145,7 +145,7 @@ const FormUILib = (function (root: any) {
   // the second number of a sentence is drawn by the first one, and so is a number that sits in a table (`ui: 'cell'`, 1.74.0: the table draws it, see database.js)
   const partOf = () => '';
 
-  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car's level now: a number 1-15 with "of 15", and its partner
+  // (SlotForge Grid, docs/previews/ghost-speed-level.html A) the Carrera ghost car's level now: a number 1-15 with "of 15", and its partner
   // (`with`, a setting of two options: 'on' known, 'off' not sure) as the switch "Not sure" beside it, kept in a hidden select as every switch is
   function ghostLevel(f: SF.FormUISetting, v: string | number | undefined, ctx: SF.FormUIContext) {
     const p = ctx.partner,

@@ -1,4 +1,4 @@
-// SlotForge Digital: how many cars a race can have, and how a car is told apart (impact study §11.1 and §11.8).
+// SlotForge Grid: how many cars a race can have, and how a car is told apart (impact study §11.1 and §11.8).
 // A car has a slot (0 … MAX_CARS − 1): the index the race screen, the widgets and the results use. On a digital track the slot is not a
 // physical lane: the car changes lanes. The device key (an oXigen controller ID, a Carrera car address) is kept beside it (entry.address).
 // The colours: every palette of the app keeps its own first 8 (the lane colours as they were), then shares 12 more. From car 21 a colour

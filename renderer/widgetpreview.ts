@@ -69,7 +69,7 @@ const WidgetPreviewLib = (function (root: any) {
         ]
       }),
       entries,
-      // (SlotForge Digital, phase 7) the ghost widgets: a Beat the Ghost race with the Carrera ghost car 7 at 10.150 s a lap, taught at level 6;
+      // (SlotForge Grid, phase 7) the ghost widgets: a Beat the Ghost race with the Carrera ghost car 7 at 10.150 s a lap, taught at level 6;
       // the track has laps of it at level 9 (ghost speed level: the advice is Good)
       ...(scenario === 'ghost'
         ? {
@@ -109,7 +109,7 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
-    // (SlotForge Digital, phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint), the pace car out under a yellow flag
+    // (SlotForge Grid, phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint), the pace car out under a yellow flag
     if (scenario === 'ghost' && eng.ghostLap) {
       for (let k = 0; k <= 7; k++) eng.ghostLap(k * 10490, k ? 10490 : undefined);
       eng.cars.forEach((car: SF.Car) => {
@@ -118,7 +118,7 @@ const WidgetPreviewLib = (function (root: any) {
       eng.logEvent('cu-pace-car', -1, 40500, { out: true, flag: 'yellow', phase: 'running' });
       [41200, 52400, 63600, 74800].forEach(cuMs => eng.logEvent('cu-pace', -1, cuMs, { address: 8, cuMs }));
     }
-    // (SlotForge Digital, phase 7) sector times from two Check Lanes, for the Sector times widget: three sectors a lap, a little different each lap
+    // (SlotForge Grid, phase 7) sector times from two Check Lanes, for the Sector times widget: three sectors a lap, a little different each lap
     const St = dep('sectortimes', 'SectorTimes');
     if (St && !playing) {
       const tr = St.createTracker({ count: 3 });

@@ -74,7 +74,7 @@ const setup = async () => { run("state.tab = 'setup'; state.setupSub = 'champion
   // ---------- the page: a sub-tab of Race Setup ----------
   run("state.settings = { theme: 'dark' }"); await setup();
   const tabs = E('setuptabs').innerHTML;
-  say('Race Setup has Championships (no Rotation Setups in SlotForge Digital) before the extra systems', tabs.includes('Championships') && !tabs.includes('data-id="rotation"') && tabs.indexOf('data-id="championships"') < tabs.indexOf('data-id="bop"'));
+  say('Race Setup has Championships (no Rotation Setups in SlotForge Grid) before the extra systems', tabs.includes('Championships') && !tabs.includes('data-id="rotation"') && tabs.indexOf('data-id="championships"') < tabs.indexOf('data-id="bop"'));
   say('...it is the open one, in its own colour (the class of the chip is ss-ch) with its own picture', /class="sstab ss-ch" role="tab" aria-selected="true" data-id="championships"/.test(tabs) && tabs.includes(run("Icons.PATHS['championship']")) && E('setuppage') !== undefined);
   say('...a note says what a championship is', E('setupnote').innerHTML.includes('A championship is a series of rounds') && E('setupnote').innerHTML.includes('one click loads it'));
   say('...there are none yet: the page says so and has the New championship button', mgr().innerHTML.includes('No championships yet.') && mgr().innerHTML.includes('id="newch"'));

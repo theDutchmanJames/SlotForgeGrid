@@ -1,5 +1,5 @@
 // Heat-based races: the plan (which driver races in which heat, and with which car), as the Home tab shows it before the race, and what it
-// means for the drivers (how many heats each one gets, with which cars). (SlotForge Digital, phase 6) A digital car changes lanes, so a heat
+// means for the drivers (how many heats each one gets, with which cars). (SlotForge Grid, phase 6) A digital car changes lanes, so a heat
 // says who races, not in which lane: the `lane` of a place is its CAR SLOT (0 … cars in a heat − 1, "Car 1" …), the slot whose controller the
 // driver uses (pairing.ts). The capacity of a heat is the cars that race at once (Cars.gridOf of the track, capped by the device), passed in
 // as `lanes` for the callers' sake. Pure: no screen in here. The engine (engine.js) builds the groups
@@ -30,7 +30,7 @@ const HeatsLib = (function (root: any) {
   };
   // The heat settings of a race setup, with a default for everything that is missing (a setup from an older version has no such field).
   const PLANS = ['manual', 'perdriver', 'roundrobin'];
-  // (SlotForge Digital, phase 6) a race setup saved before lane rotations were removed: it chose a rotation setup (rotation) or the plan
+  // (SlotForge Grid, phase 6) a race setup saved before lane rotations were removed: it chose a rotation setup (rotation) or the plan
   // "Every lane once" (heatPlan 'rotation'). It still opens and runs, with the nearest plan that is left (see optionsOf); Home says so.
   const oldRotation = (setup: unknown) => {
     const s = (setup || {}) as { rotation?: unknown; heatPlan?: unknown };

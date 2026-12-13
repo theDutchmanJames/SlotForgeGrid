@@ -26,7 +26,7 @@ const RaceOverLib = (function (root: any) {
   // next to it tells it apart)
   const pictureOf = (x: { avatar?: string } | null | undefined, lane: number | null | undefined): string =>
     (x && x.avatar) || (C.isSlot(lane) ? `avatars/Lane${(lane % 8) + 1}.png` : '');
-  // (SlotForge Digital, phase 4) the car roundel: its number on its colour (a pattern from car 21)
+  // (SlotForge Grid, phase 4) the car roundel: its number on its colour (a pattern from car 21)
   const roundel = (o: ROOptions | null | undefined, lane: number | null | undefined, size?: string): string =>
     C.isSlot(lane) ? C.roundel(lane, colorOf(o, lane), size ? { size } : {}) : '';
   // the rows of the classification up to which it is one column; more: two columns side by side (impact study §11.8)
@@ -136,7 +136,7 @@ const RaceOverLib = (function (root: any) {
   const card = (title: string, note: string, body: string, cls?: string): string =>
     `<section class="ro-card${cls ? ' ' + cls : ''}"><div class="ro-ch"><h3>${esc(title)}</h3>${note ? `<small>${note}</small>` : ''}</div>${body}</section>`;
   // the classification as a timing tower: the place in gold, silver or bronze, the lane stripe and helmet, laps, time, the gap, the best lap (purple: the fastest of all)
-  // (SlotForge Digital, phase 4) the car is its roundel; more than 8 rows are compact; more than 20 stand in two columns (places 1-20, 21 on)
+  // (SlotForge Grid, phase 4) the car is its roundel; more than 8 rows are compact; more than 20 stand in two columns (places 1-20, 21 on)
   function tower(rows: any[], o: ROOptions = {}): string {
     // any: rows of figures (their avatar and laps are read loosely)
     const fast = o.fastest ? o.fastest.time : null,
@@ -582,7 +582,7 @@ const RaceOverLib = (function (root: any) {
   // (the second screen) the line along the bottom: a small kicker, what comes next in Barlow, and the name of the app on the right
   function tvFoot(f: { kicker?: string; items?: { cls?: string; text: string }[]; note?: string } | null | undefined): string {
     if (!f) return '';
-    return `<div class="ro-tvfoot"><span class="k">${esc(f.kicker || '')}</span>${(f.items || []).map((x: { cls?: string; text: string }) => `<b class="${esc(x.cls || '')}">${esc(x.text)}</b>`).join('')}${f.note ? `<span class="n">${esc(f.note)}</span>` : ''}<span class="r">SlotForge Digital</span></div>`;
+    return `<div class="ro-tvfoot"><span class="k">${esc(f.kicker || '')}</span>${(f.items || []).map((x: { cls?: string; text: string }) => `<b class="${esc(x.cls || '')}">${esc(x.text)}</b>`).join('')}${f.note ? `<span class="n">${esc(f.note)}</span>` : ''}<span class="r">SlotForge Grid</span></div>`;
   }
   // the screens for the second screen (the Live Race window): the same, without the buttons, on one 16:9 screen (.ro-tv), the line along the bottom
   // (2026-12) the shareable result card: one picture of 1080 x 1350 (a portrait post) in the look of Grand Prix TV: the winner big with the
@@ -592,7 +592,7 @@ const RaceOverLib = (function (root: any) {
     const f = o.f || {},
       w = f.winner,
       all: any[] = f.rows || [], // any: a row of figures()
-      rows = all.slice(0, SHARE_ROWS), // (SlotForge Digital: the top 10, then "and N more")
+      rows = all.slice(0, SHARE_ROWS), // (SlotForge Grid: the top 10, then "and N more")
       more = all.length - rows.length,
       n = Math.max(1, rows.length + (more > 0 ? 1 : 0)),
       rowH = Math.max(40, Math.min(78, Math.floor(536 / n) - 8));
@@ -653,7 +653,7 @@ body{font-family:'SF Titillium',sans-serif;color:#fff;background:#1a1d23 linear-
 <div class="hero"><i class="bar"></i>${pic}<div class="k">Winner</div><div class="pp">P1</div><div class="w">${esc(w ? w.name : '')}</div><div class="s">${esc([w && w.car, w && w.total ? t(w.total) : ''].filter(Boolean).join(' · '))}</div></div>
 <div class="list">${list}</div>
 ${fast}
-<div class="foot"><div><b>${esc(o.track || '')}</b>${esc(o.date || '')}</div><div>SlotForge Digital</div></div>
+<div class="foot"><div><b>${esc(o.track || '')}</b>${esc(o.date || '')}</div><div>SlotForge Grid</div></div>
 </body></html>`;
   }
   // (2026-12) the look of the screens after a race: Customization › Race Results Screen. 'follow' (the standard): the theme of the layout the race

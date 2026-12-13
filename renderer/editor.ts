@@ -76,7 +76,7 @@ function fitPanels() {
     });
 }
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
-// (SlotForge Digital) a dropped kind (the Lane Colour widget) opens as the kind that replaced it (Car Identity), in the same place
+// (SlotForge Grid) a dropped kind (the Lane Colour widget) opens as the kind that replaced it (Car Identity), in the same place
 const knownWidgets = (list: unknown) =>
   (Array.isArray(list) ? list : [])
     .filter(w => w && Widgets.def(w.type))
@@ -925,7 +925,7 @@ const SET_KINDS = [
 const LIGHT_SLOTS = Widgets.LIGHT_ROWS.flatMap(([row, label]) =>
   Widgets.LIGHT_COLS.map(([n, col]) => [Widgets.lightKey(row, n), `${label}, ${col.toLowerCase()}`])
 );
-// (SlotForge Digital) the guidelines split the canvas into at most 20 columns, and a layout sets its own colours for the 20 colours of the palette
+// (SlotForge Grid) the guidelines split the canvas into at most 20 columns, and a layout sets its own colours for the 20 colours of the palette
 const GUIDE_MAX = 20,
   COLOUR_ROWS = Cars.PALETTE_SIZE;
 const AVATAR_SLOTS = Array.from({ length: Avatars.LANES }, (_, i) => [String(i + 1), `Car ${i + 1}`]);
@@ -1408,7 +1408,7 @@ async function renderLayoutList(box: any) {
         )
       )
       .join('') +
-    // (SlotForge Digital) the built-in layouts by the number of cars: Carrera 6+2, Digital 8, Digital 20, Digital 39
+    // (SlotForge Grid) the built-in layouts by the number of cars: Carrera 6+2, Digital 8, Digital 20, Digital 39
     Widgets.BUILT_INS.map(x =>
       card(
         'builtin:' + x.id,

@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, Circuit Artwork with more cars than lanes (docs/previews/circuit-artwork-cars.html, option A): a design saves the route
+// SlotForge Grid, Circuit Artwork with more cars than lanes (docs/previews/circuit-artwork-cars.html, option A): a design saves the route
 // every car is drawn on (carRoute: the centre line, the default for a new design, or a lane); the centre line is the mean of the lane routes;
 // the Live Track widget draws every car as a dot in its roundel colour with its number on that route, bunched dots pushed sideways, a car in
 // the pit lane faint; a car slot beyond the mapped lanes no longer makes the chart fall back.

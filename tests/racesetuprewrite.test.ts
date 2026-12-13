@@ -14,7 +14,7 @@ assert.equal(group('length').title, 'Length');
 assert.equal(group('scoring').title, 'Points and finals');
 assert.equal(group('lights').title, 'Start lights');
 assert.equal(group('start').title, 'The first lap and a red flag');
-assert.equal(group('call').title, 'Track Call and the yellow flag'); // (SlotForge Digital, preview trackcall-per-device: the oXigen call and the yellow)
+assert.equal(group('call').title, 'Track Call and the yellow flag'); // (SlotForge Grid, preview trackcall-per-device: the oXigen call and the yellow)
 assert.equal(group('cuflags').title, 'Flags on a Carrera track');
 assert.equal(group('screens').title, 'Screen and sound');
 assert(!schema.groups.some((g: { id: string }) => ['yellow', 'pads'].includes(g.id)));

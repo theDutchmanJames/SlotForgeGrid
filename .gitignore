@@ -30,5 +30,5 @@ work/
 /vendor/slotforge-library/merge-contract/*-results.json
 /vendor/slotforge-library/merge-contract/audit-evidence.json
 
-# (SlotForge Digital) the worktrees and settings of Claude Code sessions
+# (SlotForge Grid) the worktrees and settings of Claude Code sessions
 /.claude/

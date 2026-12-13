@@ -31,7 +31,7 @@ const HD = require('../renderer/hwdetect.js'),
   SCHEMA = require('../schema.js');
 
 // ---- hardware found when it is plugged in ----
-test('a plugged-in USB device is left alone while SlotForge Digital knows no device kinds (the oXigen and Carrera links of phase 3)', () => {
+test('a plugged-in USB device is left alone while SlotForge Grid knows no device kinds (the oXigen and Carrera links of phase 3)', () => {
   const ch340 = { usbVendorId: 0x1a86, usbProductId: 0x7523 };
   assert.deepEqual(HD.decide({}, ch340, { chosen: 'none' }), { action: 'none' });
   assert.deepEqual(HD.decide({ hwIgnored: ['1A86:7523'] }, ch340, { chosen: 'none' }), { action: 'none' });
@@ -46,7 +46,7 @@ test('the setup guide shows for a fresh install until it is finished or skipped,
   assert.equal(WZ.shouldShow({ setupGuide: 'skipped' }, { setups: 0 }), false);
   assert.equal(WZ.shouldShow({ setupGuide: 'done' }, { setups: 0 }), false);
   assert.equal(WZ.shouldShow({ setupGuide: { step: 3 } }, { setups: 5 }), true, 'started again from App Settings');
-  // (SlotForge Digital: a guide of before version 3 at its timing hardware, step 4, is at the timing hardware still: now step 2)
+  // (SlotForge Grid: a guide of before version 3 at its timing hardware, step 4, is at the timing hardware still: now step 2)
   assert.deepEqual(WZ.progressOf({ setupGuide: { step: 4, trackId: 't', driverIds: ['a', '', 7], carIds: ['c'] } }), {
     step: 2,
     trackId: 't',

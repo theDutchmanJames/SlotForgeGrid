@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: the Filter Strip of the car table (renderer/carfilter.ts, design preview "Filters for the car table (9–39 cars)", option
+// SlotForge Grid: the Filter Strip of the car table (renderer/carfilter.ts, design preview "Filters for the car table (9–39 cars)", option
 // A): the states and their live counts, the class chips of a multiclass race, the search by name or number, the sorts, a car that leaves the
 // filter (3 s), the picked car that stays, and then the strip in the Race Director's table (renderer/lanecards.ts) on a small page
 // (tests/minidom.js): the counts, a filter, rows that hold while the mouse is over them, Clear, the / key, Enter, and a new race at All.

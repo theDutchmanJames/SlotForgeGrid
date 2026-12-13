@@ -1171,7 +1171,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       if (n && n.file) return '⟦' + id + '⟧';
       return (n && String(n.say || '').trim()) || name;
     };
-    // (SlotForge Digital) the controller of a car: the device address it is paired with, else its slot + 1 ({carno} is always the slot + 1)
+    // (SlotForge Grid) the controller of a car: the device address it is paired with, else its slot + 1 ({carno} is always the slot + 1)
     const controllerOf = (c: SF.Car) =>
       Number.isInteger(c.address) && c.address! > 0 ? c.address! : Number.isInteger(c.lane) ? c.lane + 1 : '';
     const who = (c: SF.Car) => {
@@ -1250,7 +1250,7 @@ const AnnouncerLib = (function (root: typeof globalThis) {
             ev('weatherconditions', { weather: eng.wxState || 'dry', ...condVars(eng, eng.wxState) });
           }
         } // (the conditions are said once in a race, not again after a restart)
-        // the drivers of the heat that is next, or (SlotForge Digital) of a race with a starting grid from qualifying (Home, QualGrid) before its
+        // the drivers of the heat that is next, or (SlotForge Grid) of a race with a starting grid from qualifying (Home, QualGrid) before its
         // start, in that order, each with the controller (named as the audio set says: name, nickname or callsign)
         const grid = Array.isArray(ctx.lineup) ? ctx.lineup : [];
         if (phase === 'between' && ctx.heat) ev(ctx.heat.final ? 'nextfinal' : 'nextheat', {});

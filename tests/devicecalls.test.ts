@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, the race calls of the digital devices (product plan §6): what the oXigen dongle (OxigenLink.bindRace) and the Carrera
+// SlotForge Grid, the race calls of the digital devices (product plan §6): what the oXigen dongle (OxigenLink.bindRace) and the Carrera
 // Control Unit (CarreraRace.bind) report goes into the race log as race.ts does it (ctx.log → eng.logEvent), and the announcer (with
 // AudioCalls.monitor) makes the right call of it, with the right words. A stand-in link for each device, the real engine and the real announcer.
 const test = require('node:test');

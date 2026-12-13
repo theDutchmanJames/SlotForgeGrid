@@ -34,7 +34,8 @@ test('backups by hand and for safety: their own names, listed with the automatic
     busy: () => 'an import or restore is running',
     now: () => t,
     make: async (target: string) => fs.writeFileSync(target, '{}'),
-    afterMake: async (target: string, o: { kind: string; note: string; reason: string }) => made.push([path.basename(target).split('-')[2], o.kind, o.note])
+    afterMake: async (target: string, o: { kind: string; note: string; reason: string }) =>
+      made.push([path.basename(target).split('-')[2], o.kind, o.note])
   });
   assert.deepEqual(await ab.run('scheduled'), { skipped: 'an import or restore is running' }, 'an automatic backup waits for an import');
   const r = await ab.run('by hand', { kind: 'hand', note: 'Before club night' });
@@ -51,7 +52,7 @@ test('backups by hand and for safety: their own names, listed with the automatic
     'newest first'
   );
   assert.equal(AB.own(out).length, 0, 'none of them is an automatic one, so none is removed');
-  assert.match(AB.nameOf(new Date(2026, 10, 20, 21, 4, 5), true, 'hand'), /^SlotForge-Digital-hand-2026-11-20-210405\.slotforge-backup$/);
+  assert.match(AB.nameOf(new Date(2026, 10, 20, 21, 4, 5), true, 'hand'), /^SlotForge-Grid-hand-2026-11-20-210405\.slotforge-backup$/);
   assert(ab.status().next, 'when the next one is due');
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -60,7 +61,7 @@ test('the index: what a backup held, its note, a backup saved elsewhere, the sam
   const dir = tmp(),
     folder = path.join(dir, 'backups');
   fs.mkdirSync(folder);
-  const a = path.join(folder, 'SlotForge-Digital-auto-2026-11-17-083204.json'),
+  const a = path.join(folder, 'SlotForge-Grid-auto-2026-11-17-083204.json'),
     outside = path.join(dir, 'usb', 'club.json');
   fs.writeFileSync(a, '{}');
   fs.mkdirSync(path.dirname(outside));
@@ -143,7 +144,11 @@ test('import: what is already here (by identity, else by name), and Add a copy, 
 });
 
 test('the page: how safe the backups are, what a restore loses, the file name', () => {
-  (global as typeof globalThis & { esc: (s: string | null | undefined) => string }).esc = (s: string | null | undefined) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  (global as typeof globalThis & { esc: (s: string | null | undefined) => string }).esc = (s: string | null | undefined) =>
+    String(s == null ? '' : s).replace(
+      /[&<>"]/g,
+      c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]
+    );
   const T = require('../renderer/transferui.js');
   const now = Date.parse('2026-11-20T21:30:00');
   const list = [{ date: new Date(2026, 10, 20, 21, 4).toISOString() }];
@@ -201,4 +206,34 @@ test('opening the page asks for the backups while the items to export are read',
   const ask = T.indexOf('const bvJob = api.backupList ? api.backupList().catch(() => null) : null;');
   assert.ok(ask > 0 && ask < T.indexOf('await api.transferChoices()'));
   assert.ok(has(T, 'const bv = await bvJob,'));
+});
+
+test('backups made when the app was called SlotForge Digital are still listed in date order, and its old automatic ones are pruned as its own', () => {
+  const dir = tmp();
+  [
+    'SlotForge-Digital-auto-2026-11-01-200000.json',
+    'SlotForge-Grid-auto-2026-11-03-200000.json',
+    'SlotForge-Digital-hand-2026-11-02-200000.json',
+    'SlotForge-Digital-auto-notes.txt'
+  ].forEach(n => fs.writeFileSync(path.join(dir, n), '{}'));
+  assert.deepEqual(
+    AB.list(dir).map((x: { name: string }) => x.name),
+    [
+      'SlotForge-Grid-auto-2026-11-03-200000.json',
+      'SlotForge-Digital-hand-2026-11-02-200000.json',
+      'SlotForge-Digital-auto-2026-11-01-200000.json'
+    ]
+  );
+  assert.deepEqual(
+    AB.own(dir),
+    ['SlotForge-Grid-auto-2026-11-03-200000.json', 'SlotForge-Digital-auto-2026-11-01-200000.json'],
+    'newest first across both names'
+  );
+  assert.deepEqual(AB.prune(dir, 1), ['SlotForge-Digital-auto-2026-11-01-200000.json']);
+  assert(
+    fs.existsSync(path.join(dir, 'SlotForge-Digital-hand-2026-11-02-200000.json')) &&
+      fs.existsSync(path.join(dir, 'SlotForge-Digital-auto-notes.txt')),
+    'nothing else is touched'
+  );
+  fs.rmSync(dir, { recursive: true, force: true });
 });

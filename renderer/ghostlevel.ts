@@ -1,4 +1,4 @@
-// SlotForge Digital (docs/previews/ghost-speed-level.html, "15 steps, all A"): the speed of the Carrera ghost car (address 7) as a level.
+// SlotForge Grid (docs/previews/ghost-speed-level.html, "15 steps, all A"): the speed of the Carrera ghost car (address 7) as a level.
 // The ghost's speed is taught on the Control Unit with a controller's trigger, which has 15 steps (1-15; 0 = stands): the level is the step the
 // trigger was held at when the speed was stored. The PC cannot set it (the Control Unit sends no controller word for address 7), so SlotForge
 // times the ghost and names the level to teach it for the target lap.

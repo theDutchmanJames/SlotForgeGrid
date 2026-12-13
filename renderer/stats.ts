@@ -12,7 +12,7 @@ const StatsLib = (function (root: any) {
   // any: the page's global object (window, or globalThis in Node): the other modules are read from it and Stats is set on it
   const E = typeof module !== 'undefined' ? require!('./engine.js') : root.RaceEngine;
   const Sp = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
-  const Inc: typeof IncidentsLib | undefined = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents; // (SlotForge Digital: the device incidents)
+  const Inc: typeof IncidentsLib | undefined = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents; // (SlotForge Grid: the device incidents)
   const Wx = typeof module !== 'undefined' ? require!('./weather.js') : root.Wx; // the names and the colours of the tyres (the tyre stints)
 
   // ---- the columns ----
@@ -44,7 +44,7 @@ const StatsLib = (function (root: any) {
       on: true,
       note: 'only with a digital timing device: deslots, resets, link drops, speed limits …'
     },
-    // (SlotForge Digital) the sector bests a result saved (Standing.sectors, renderer/sectortimes.ts: the Carrera Check Lanes)
+    // (SlotForge Grid) the sector bests a result saved (Standing.sectors, renderer/sectortimes.ts: the Carrera Check Lanes)
     { key: 'sectors', label: 'Best sectors', on: true, note: 'only when the race had sector times: the best time in every sector' },
     { key: 'theoretical', label: 'Theoretical best lap', on: true, note: 'only when the race had sector times: the best sectors added up' }
   ];
@@ -317,7 +317,7 @@ const StatsLib = (function (root: any) {
   const fmtDist = (m: number | null | undefined, distUnit?: string) => (m === null || m === undefined ? dash : Sp.distText(m, distUnit));
   const fmtSpread = (ms: number) => (ms === null || ms === undefined ? dash : '±' + (ms / 1000).toFixed(3) + ' s');
   const fmtMs = (ms: number) => (ms === null || ms === undefined ? dash : E.fmtTime(Math.round(ms)));
-  // (SlotForge Digital) the sector bests of a row of the standings as saved (Standing.sectors), checked: null when it has no sector time at all
+  // (SlotForge Grid) the sector bests of a row of the standings as saved (Standing.sectors), checked: null when it has no sector time at all
   function sectorsOf(x: { sectors?: unknown } | null | undefined): SF.StandingSectors | null {
     const v = x && (x.sectors as SF.StandingSectors | undefined);
     if (!v || !Array.isArray(v.best)) return null;

@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 3 (Carrera): the Carrera Digital 124/132 Control Unit as a timing device (devices.ts). It registers itself once and is
+// SlotForge Grid, phase 3 (Carrera): the Carrera Digital 124/132 Control Unit as a timing device (devices.ts). It registers itself once and is
 // then the timing choice 'carrera', its card and page in App Settings › Timing Hardware, a USB kind Home recognises, the status chip and the race's
 // device (bind: carrerarace.ts). The link itself is carreralink.ts; this file holds the one link of the app, its port, reconnecting by itself
 // after a lost link, and the page: Connection, Cars, Race (the fuel source) and Monitor (the capture log).

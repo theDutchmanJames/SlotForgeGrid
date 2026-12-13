@@ -19,7 +19,7 @@ const OxigenLinkLib = (function (root: any) {
     KEPT = 20000, // capture lines kept (the oldest go first, counted as omitted)
     MIN_VERSION = 413, // 4.13
     CAR_REPEAT = 2,
-    RESEND_MS = 2000; // (review) one car's limits again every 2 s, round robin (OPP §4: every few seconds, as self-healing) // (SlotForge Digital, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
+    RESEND_MS = 2000; // (review) one car's limits again every 2 s, round robin (OPP §4: every few seconds, as self-healing) // (SlotForge Grid, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
   // section 2: the baud rate is nominal (a virtual COM port); 8N1
   const SERIAL = { baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' };
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -45,7 +45,7 @@ const OxigenLinkLib = (function (root: any) {
     if (!v)
       return 'The dongle did not answer the version question within 5 seconds. Check that this port is the oXigen dongle, unplug it and plug it in again, then connect again.';
     if (v.major < 4)
-      return `The dongle has firmware ${v.text}, which is oXigen 3. SlotForge Digital races with oXigen 4: dongle firmware 4.13 or later.`;
+      return `The dongle has firmware ${v.text}, which is oXigen 3. Grid races with oXigen 4: dongle firmware 4.13 or later.`;
     if (v.major * 100 + v.minor < MIN_VERSION)
       return `The dongle has firmware ${v.text}, which is too old. Update it to 4.13 or later with the Slot.it software, then connect again.`;
     return '';
@@ -167,7 +167,7 @@ const OxigenLinkLib = (function (root: any) {
       return writes;
     }
     const stopFrame = () => P.encodeTx({ race: 'stop', pit: link.tx.pit });
-    // (SlotForge Digital, car control) the car commands waiting: a frame carries one, beside the race state (section 4)
+    // (SlotForge Grid, car control) the car commands waiting: a frame carries one, beside the race state (section 4)
     const cmds: { id: number; code: SF.OxigenCommandName; value: number; left: number }[] = [];
     // the current state, now (the pause between frames is kept by setState); with the next car command, if one waits
     function flush() {
@@ -200,7 +200,7 @@ const OxigenLinkLib = (function (root: any) {
         else if (!same(lastSent, P.encodeTx(link.tx))) flushTimer = setTimeout(flush, gapMs); // (the plain state follows the last command)
       }
     }
-    /** (SlotForge Digital) a command for one car (its controller ID 1–39): its top speed, brake, pit speed …; a newer one for the same car and
+    /** (SlotForge Grid) a command for one car (its controller ID 1–39): its top speed, brake, pit speed …; a newer one for the same car and
      * command replaces one that waits. Sent in the next frames, CAR_REPEAT times. False: not connected (nothing is kept). */
     function carCommand(id: number, code: SF.OxigenCommandName, value: number) {
       if (!link.synced) return false;
@@ -753,7 +753,7 @@ const OxigenLinkLib = (function (root: any) {
         ctx.log('oxigen-' + e.type, i, { id: e.id, value: e.value ?? null, reason: e.reason || '' });
       if (e.type === 'online' || e.type === 'offline' || e.type === 'battery-low' || e.type === 'battery-ok') devices();
     });
-    // (SlotForge Digital) what the dongle knows of each car of the race (link.cars()) goes on the car as car.dev, which the second screens get
+    // (SlotForge Grid) what the dongle knows of each car of the race (link.cars()) goes on the car as car.dev, which the second screens get
     // with the other car fields (liveshare.ts): the link (on, off after 15 s without a record, '' never seen), the whole seconds since its last
     // record and the battery-low flag. oXigen has no battery level and no signal strength: only these
     function devices() {
@@ -809,7 +809,7 @@ const OxigenLinkLib = (function (root: any) {
       if (lastRace === 'stop' && (race === 'run' || race === 'flag')) forget();
       lastRace = race;
       link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
-      // (SlotForge Digital) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
+      // (SlotForge Grid) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
       if ((race === 'flag') !== paceOn) {
         paceOn = race === 'flag';
         ctx.log('oxigen-pace', -1, { on: paceOn, speed: o.paceSpeed });
@@ -821,7 +821,7 @@ const OxigenLinkLib = (function (root: any) {
       if (phase === 'running' && flag !== 'red' && power) release(true);
       else if (!RACING.includes(phase) && held.length) release(false); // (the race ended in the pause)
     }
-    // (SlotForge Digital, car control) each car's top speed from the race systems (renderer/carcontrol.ts): a car command when it changes, a line in
+    // (SlotForge Grid, car control) each car's top speed from the race systems (renderer/carcontrol.ts): a car command when it changes, a line in
     // the race log with the reasons, and full speed again for every car when the race is over. 255 = no limit of its own. [?] Whether the car's
     // own top speed is a share of the dongle's Max speed or a second cap: with Max speed at 255 (the default) both are the same.
     const limited = new Map<number, number>(); // controller ID → the value it was sent
@@ -848,7 +848,7 @@ const OxigenLinkLib = (function (root: any) {
           ctx.log('carcontrol-limit', i, { id, pct: lim.pct, why: lim.why.map(w => w.src), was: Math.round((was / 255) * 100) });
       }
     }
-    // (SlotForge Digital) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
+    // (SlotForge Grid) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
     // held by the controller and added to the next one, so the race never sees it. Sent once a race, when it starts; older firmware is said once.
     let minLapSent: number | null = null,
       minLapOn = false; // (it went to the cars: the round-robin re-send sends it too)

@@ -20,7 +20,7 @@ const HomeStatsLib = (function (root: any) {
     '#ff7a3d',
     '#22c5d6',
     '#e879b9'
-  ]); // (SlotForge Digital: 20 colours, the first 8 as before)
+  ]); // (SlotForge Grid: 20 colours, the first 8 as before)
   const SAFE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([0-9 ,.%/]+\))$/i;
   const laneColor = (layout: { laneColors?: { bg?: string }[] } | null | undefined, i: number) => {
     const c = layout && Array.isArray(layout.laneColors) && layout.laneColors[i] ? layout.laneColors[i].bg : '';

@@ -536,7 +536,7 @@ ok('...a tyre given before the car has driven a lap says so (not "after lap 0")'
   const first = H.entries().map((e: WxTestHeatEntry) => e.tyre).join(); people[0].tyre = 'H';
   ok('the cars of the next heat start from the tyre that was kept on the participant (the Race Director also changed the Database)', first === 'S,S' && H.entries().map((e: WxTestHeatEntry) => e.tyre).join() === 'H,S'); }
 
-// (SlotForge Digital) the held crossing of a Trackmate sensor is gone: a crossing is judged at once; a device's pit entry (R.block with crossed) is no crossing
+// (SlotForge Grid) the held crossing of a Trackmate sensor is gone: a crossing is judged at once; a device's pit entry (R.block with crossed) is no crossing
 const upTo4 = () => { const r = race(REC); at(r, 0, 10000); at(r, 0, 20000); at(r, 0, 30000); at(r, 0, 40000); return r; }; // car 0 (Soft) is on lap 4 in the rain, its tyres are due on lap 5
 { const r = upTo4(), due = r.cars[0].wxDue;
   ok('(the set-up) the rain has come and the car on dry tyres has to stop by lap 5', r.wxState === 'wet' && due && due.lap === 5 && r.cars[0].laps.length === 4);

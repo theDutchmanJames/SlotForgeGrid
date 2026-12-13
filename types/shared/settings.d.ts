@@ -38,9 +38,9 @@ declare namespace SF {
     heatSeeds?: Record<string, number>;
     /** per track: the qualifying session whose winner the Race Director cleared (landing.ts) */
     qualCleared?: Record<string, string>;
-    /** (SlotForge Digital) per track: 'entered' when Home's starting grid is as entered, not from the qualifying (QualGrid) */
+    /** (SlotForge Grid) per track: 'entered' when Home's starting grid is as entered, not from the qualifying (QualGrid) */
     qualGrid?: Record<string, string>;
-    /** (SlotForge Digital) per track: what the Carrera ghost car's laps taught about its speed levels (ghostlevel.ts learn) */
+    /** (SlotForge Grid) per track: what the Carrera ghost car's laps taught about its speed levels (ghostlevel.ts learn) */
     ghostLevels?: Record<string, GhostTrackLearning>;
     /** Solo: the lane per race setup */
     soloLane?: Record<string, number>;
@@ -145,14 +145,14 @@ declare namespace SF {
     /** a session that was picked by hand, to drive it again */
     again?: boolean;
   }
-  /** (SlotForge Digital) the clean laps of the Carrera ghost car at one speed level (the trigger step 1-15) on a track: the last 40, and how many in all */
+  /** (SlotForge Grid) the clean laps of the Carrera ghost car at one speed level (the trigger step 1-15) on a track: the last 40, and how many in all */
   interface GhostLevelLaps {
     level: number;
     laps: number[];
     n: number;
     at: string;
   }
-  /** (SlotForge Digital) what is learned on a track about the ghost car's levels (ghostlevel.ts): the level it last ran at, the laps per level,
+  /** (SlotForge Grid) what is learned on a track about the ghost car's levels (ghostlevel.ts): the level it last ran at, the laps per level,
    * and the laps of a session whose level was not known */
   interface GhostTrackLearning {
     level: number | null;

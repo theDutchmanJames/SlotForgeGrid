@@ -37,11 +37,8 @@ function waitForScreen({
     const onQuit = () => finish();
     const onGone = () => finish(Error('The application screen stopped before it could open.'));
     const onPreloadError = (_event: import('electron').Event, _file: string, error: Error | null | undefined) =>
-      finish(Error('The application screen could not connect to SlotForge Digital. ' + String(error?.message || error)));
-    const timer = setTimeout(
-      () => finish(Error('The first screen is taking too long to open. Close SlotForge Digital and try again.')),
-      timeout
-    );
+      finish(Error('The application screen could not connect to Grid. ' + String(error?.message || error)));
+    const timer = setTimeout(() => finish(Error('The first screen is taking too long to open. Close Grid and try again.')), timeout);
     ipcMain.on('startup:ready', onReady);
     app.once('before-quit', onQuit);
     win.once('closed', onQuit);

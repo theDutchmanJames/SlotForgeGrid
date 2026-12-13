@@ -124,7 +124,7 @@ function worldPositions(html: string){
   const frame=html.match(/<g transform="translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)">/)!.slice(1).map(Number);
   return [...html.matchAll(/data-track-marker="\d+" transform="translate\(([-\d.e]+) ([-\d.e]+)\)/g)].map(m=>[(Number(m[1])-frame[0])/frame[2],(Number(m[2])-frame[1])/frame[2]]);
 }
-// (SlotForge Digital) the cars are dots on one route; bunched dots are pushed apart by a few pixels, so only the first of a bunch keeps its world position
+// (SlotForge Grid) the cars are dots on one route; bunched dots are pushed apart by a few pixels, so only the first of a bunch keeps its world position
 function sameWorldPositions(a: string,b: string){const x=worldPositions(a),y=worldPositions(b);assert.equal(x.length,y.length);assert(Math.hypot(x[0][0]-y[0][0],x[0][1]-y[0][1])<1e-5);}
 test('coloured lanes fit their own paths, independently of invisible table dimensions',()=>{
   const raw=read('circuit','closed-freeform-circuit');raw.workspace.spaceGuide.lengthMm=40000;raw.workspace.spaceGuide.widthMm=40000;

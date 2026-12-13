@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 7 (Carrera): the AppConnect 30369 ("Bluetooth Connect") link to a Carrera Digital Control Unit over Bluetooth LE,
+// SlotForge Grid, phase 7 (Carrera): the AppConnect 30369 ("Bluetooth Connect") link to a Carrera Digital Control Unit over Bluetooth LE,
 // as an option beside the PC-Unit cable (the cable stays the recommended way: faster polls, no drop-outs). Carrera_PC_Protocol.md section 2.2:
 // - the device is named 'Control_Unit'; service 39df7777-…, PC -> CU 39df8888-… (write without response), CU -> PC 39df9999-… (notify)
 // - the same protocol as the cable, framed differently (carreraprotocol.ts BleFramer): a request is the bare command in one GATT write, an answer

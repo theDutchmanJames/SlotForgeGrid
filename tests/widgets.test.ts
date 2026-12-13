@@ -7,7 +7,7 @@ const W = Wd.U, H = 562;
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 
 // registry
-ok('109 widgets in the register (phase 7: Ghost Car, Ghost vs the Field, You vs the Ghost; phase 7: Sector Times; SlotForge Digital: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 109 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 109);
+ok('109 widgets in the register (phase 7: Ghost Car, Ghost vs the Field, You vs the Ghost; phase 7: Sector Times; SlotForge Grid: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 109 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 109);
 ok('every widget has sample content', Wd.REGISTRY.every((d: SF.WidgetKind) => ['gap','logo','lanecolor','carpicture','teampicture','imagelane','imagerace'].includes(d.type) ? true : String(Wd.sampleOf(d, 0)).length > 0));
 ok('lane widgets are marked per lane', Wd.def('bestlap').perLane && !Wd.def('clock').perLane && !Wd.def('start').perLane);
 ok('lap time retains its value hold; colours belong to shared Lap Highlights', Wd.def('laptime').options.map((o: SF.WidgetOptionSpec) => o.key).join() === 'holdSeconds');
@@ -69,7 +69,7 @@ ok('heightOf follows the proportions', Wd.heightOf({ ratioW: 16, ratioH: 9 }) ==
 
 // ---- batch A ----
 ok('grid is 5 units (finer than before)', Wd.GRID === 5);
-ok('cars (slots) go up to 39 (SlotForge Digital: every oXigen controller)', Wd.LANES === 39);
+ok('cars (slots) go up to 39 (SlotForge Grid: every oXigen controller)', Wd.LANES === 39);
 // guidelines
 let g = Wd.guidesFor(2, 'vertical', 1920, 1080);
 ok('2 lanes: one vertical line in the middle (960 of 1920)', g.v.length === 1 && g.v[0] === 960 && g.h.length === 0);
@@ -413,7 +413,7 @@ ok('...while a normal colour is still used', Wd.fuelHtml(5, 100, { critColor: '#
   ok('number mode retains existing warning styling and invalid tank data stays unavailable', !Wd.fuelHtml(100, 100, { mode: 'number' }).includes('style=') && /color:#ffd400/.test(Wd.fuelHtml(20, 100, { mode: 'number' })) && Wd.fuelHtml(null, 100) === '–' && Wd.fuelHtml(10, 0) === '–');
 }
 
-// (SlotForge Digital, phase 4) the built-in layouts by the number of cars: Carrera 6+2, Digital 8, Digital 20, Digital 39
+// (SlotForge Grid, phase 4) the built-in layouts by the number of cars: Carrera 6+2, Digital 8, Digital 20, Digital 39
 {
   const d8 = Wd.defaultLayout(8), d1 = Wd.defaultLayout(1), none = Wd.defaultLayout(), d9 = Wd.defaultLayout(9), d20 = Wd.defaultLayout(20), d21 = Wd.defaultLayout(21), d39 = Wd.defaultLayout(39), cu = Wd.defaultLayout(8, 'carrera'), cu4 = Wd.defaultLayout(4, 'carrera');
   const kinds = (L: SF.WidgetLayout) => L.widgets.map((w: SF.Widget) => w.type + (Number.isInteger(w.lane) ? w.lane : ''));
@@ -432,7 +432,7 @@ ok('...while a normal colour is still used', Wd.fuelHtml(5, 100, { critColor: '#
   ok('a race setup without a layout takes the built-in one for its cars, Carrera 6+2 with a Carrera', /: Widgets\.defaultLayout\(lanes, typeof Hardware !== 'undefined' \? Hardware\.timingChosen\(state\.settings\) : ''\)\)/.test(race));
 }
 
-// (SlotForge Digital, phase 4) the Lane Colour widget is dropped: out of the list, and a layout that has one shows the car roundel in its place
+// (SlotForge Grid, phase 4) the Lane Colour widget is dropped: out of the list, and a layout that has one shows the car roundel in its place
 {
   ok('Car Identity is a widget of a car; Lane Colour is hidden and replaced by it', Wd.def('carid').perLane === true && Wd.def('lanecolor').hidden === true && Wd.def('lanecolor').replacedBy === 'carid');
   ok('the Leaderboard has a Car column (the roundel), on to begin with, instead of the lane stripe', (() => { const o = Wd.def('leaderboard').options.find((x: SF.WidgetOptionSpec) => x.key === 'colCar'); const h = Wd.leaderHtml([{ pos: 1, name: 'A', lane: 22, carColor: '#3b82f6', laneColorStyle: 'stripe', laneBg: '#ff0000' }], {}); return !!o && o.default === true && h.includes('<td class="lb-car"><span class="car-roundel" data-car="23" data-ring="1" style="--car:#3b82f6') && !h.includes('lane-stripe'); })());

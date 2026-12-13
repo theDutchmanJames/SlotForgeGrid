@@ -536,7 +536,7 @@ declare namespace SF {
     document: any; // any: imported file (a SlotForge Circuit document, prepared by the Track Builder integration)
     laneRoutes: string[];
     confirmedMappingRevision: unknown;
-    /** (SlotForge Digital) the route every car is drawn on: 'centre' or a route id; none: the first lane's route (a design from before) */
+    /** (SlotForge Grid) the route every car is drawn on: 'centre' or a route id; none: the first lane's route (a design from before) */
     carRoute?: string;
   }
   /** how a car travels one route of the design: the time at every step along it, and its outline (trackdesign.ts runtime) */
@@ -679,7 +679,7 @@ declare namespace SF {
     lapLine?: string;
     /** (2.7.1) a Qualy Shootout: the break is between rounds */
     rounds?: boolean;
-    /** (SlotForge Digital) the race is paused because START was pressed on the Carrera Control Unit */
+    /** (SlotForge Grid) the race is paused because START was pressed on the Carrera Control Unit */
     cuStart?: boolean;
     /** the timing device in use ('carrera': the flags say what the pace car does) */
     device?: string;
@@ -694,7 +694,7 @@ declare namespace SF {
     lap?: number;
     waited?: string;
     dq?: boolean;
-    /** (SlotForge Digital) who called: 'controller' (with its ID) or 'director' */
+    /** (SlotForge Grid) who called: 'controller' (with its ID) or 'director' */
     by?: string;
     controller?: number;
     /** the car's name (the model), for the line under the title */

@@ -11,7 +11,7 @@ const Transfer = require('./transfer'),
 const { SqliteStore, hash }: { SqliteStore: typeof SqliteStoreClass; hash: typeof hashOf } = require('./sqlite-store');
 const MAX_TRANSFER = 48 * 1024 * 1024,
   MAX_LEGACY = require('./sqlite-migration').MAX_JSON_BYTES;
-const FORMAT = 'slotforge-digital-sqlite-backup'; // (SlotForge Digital: its own; a backup of Timing is refused, backup.ts refuseTiming)
+const FORMAT = 'slotforge-digital-sqlite-backup'; // (SlotForge Grid: its own, with the old id on purpose so backups made as SlotForge Digital still restore; a backup of Timing is refused, backup.ts refuseTiming)
 function digest(file: string) {
   const fd = fs.openSync(file, 'r'),
     bytes = Buffer.alloc(65536),

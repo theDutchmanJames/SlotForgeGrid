@@ -1,5 +1,5 @@
 // Recorded opponents run on the race clock, never through physical lane input.
-// (SlotForge Digital, phase 7) the ghost car is a rival too (impact study §13): a car SlotForge drives, not a person. It is never classified, earns
+// (SlotForge Grid, phase 7) the ghost car is a rival too (impact study §13): a car SlotForge drives, not a person. It is never classified, earns
 // no points and makes no records. Without hardware it laps on the race clock at its pace; on oXigen it is a controller's car at a minimum speed
 // SlotForge sets (oxigenlink.ts), on Carrera the ghost car 7 at the speed programmed on the Control Unit, or a driver address under host throttle
 // (carrerarace.ts). Its formats: Beat the Ghost (a lap faster than the ghost beats it), Pacer (it laps at a set pace for the field) and the smart
@@ -495,7 +495,7 @@ const VirtualRivalLib = (function (root: any) {
         if (!b.streak) logGhost('ghost-beaten', i, t, { lapMs: lap, ghostMs: pace, laps: b.laps });
         b.streak = true;
       } else b.streak = false;
-      // (SlotForge Digital) on the car too, so every screen has it (liveshare.ts): beaten of driven, and the last 20 laps as 1 (beaten) and 0
+      // (SlotForge Grid) on the car too, so every screen has it (liveshare.ts): beaten of driven, and the last 20 laps as 1 (beaten) and 0
       c.ghostBeat = { laps: b.laps, driven: b.driven, recent: ((c.ghostBeat ? c.ghostBeat.recent : '') + (won ? '1' : '0')).slice(-20) };
     };
     R.start = (t: number): false | void => {

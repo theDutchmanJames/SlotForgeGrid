@@ -148,7 +148,7 @@ const P = people(3);
   const a = mk(); a.observe(eng, { phase: 'ready', now: 0 });
   const ev = a.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid });
   ok('between two heats the next heat is announced and then the line-up', names(ev) === 'nextheat,lineup' && ev[1].vars.heat === 2 && ev[1].vars.heats === 3);
-  ok('...the line-up names the drivers with their controllers (SlotForge Digital)', ev[1].vars.lineup === 'Alex on controller 1, Sam on controller 2 and Kim on controller 3');
+  ok('...the line-up names the drivers with their controllers (SlotForge Grid)', ev[1].vars.lineup === 'Alex on controller 1, Sam on controller 2 and Kim on controller 3');
   ok('...once, not again at the next look', names(a.observe(eng, { phase: 'between', now: 10, heat: { idx: 1, count: 3 }, lineup: grid })) === '');
   const b = mk({ driverBy: 'nickname' }); b.observe(eng, { phase: 'ready', now: 0 });
   ok('the audio set can name the drivers by nickname (a driver without one by name)', b.observe(eng, { phase: 'between', now: 0, heat: { idx: 1, count: 3 }, lineup: grid })[1].vars.lineup === 'Speedy on controller 1, Sam on controller 2 and K on controller 3');

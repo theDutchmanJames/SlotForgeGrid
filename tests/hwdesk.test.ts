@@ -8,7 +8,7 @@ const D = require('../renderer/hwdesk.js');
 const { code, has } = require('./source.cjs');
 
 test('how an interface stands, and its card', () => {
-  // (SlotForge Digital: no interface yet; a stand-in for the oXigen dongle of phase 3)
+  // (SlotForge Grid: no interface yet; a stand-in for the oXigen dongle of phase 3)
   const dev = { id: 'oxigen', name: 'oXigen dongle', sub: 'USB', diag: [] };
   const ctx = { chosen: 'oxigen', connected: { oxigen: true }, remembered: { oxigen: 'remembered device' } };
   assert.deepEqual(D.standing('oxigen', ctx), { tone: 'use', text: 'In use · connected' });
@@ -67,7 +67,7 @@ test('forgotten devices, and the page: the desk in App Settings, section tabs, D
   );
   assert(has(rail, "secTabs: '#hwhero',") && has(rail, "bar.className = 'sr-sectabs';"), 'the sections of an interface as tabs');
   assert(has(rail, 'dev.diag.includes(id)'), 'Diagnostics sections only when switched on');
-  assert(dsGone, 'the DS Electronics page is gone (SlotForge Digital)');
+  assert(dsGone, 'the DS Electronics page is gone (SlotForge Grid)');
   const html = code('renderer/index.html');
   assert(html.includes('hwdesk.js') && html.includes('hwdeskview.js'));
 });

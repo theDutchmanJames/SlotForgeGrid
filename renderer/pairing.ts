@@ -1,4 +1,4 @@
-// SlotForge Digital: controller pairing (product plan §3 "Car slots", §9, §10 item 1). Which controller drives the car in each slot of the grid.
+// SlotForge Grid: controller pairing (product plan §3 "Car slots", §9, §10 item 1). Which controller drives the car in each slot of the grid.
 //
 // The model: per device, slot → address, kept in the setting controllerPairings ({ oxigen: { '0': 5, '2': 1 }, carrera: { ... } }).
 //   - slot: the place of a car in the grid (entry.lane: Car 1 is slot 0); address: an oXigen controller ID (1-39) or a Carrera car address (1-8).

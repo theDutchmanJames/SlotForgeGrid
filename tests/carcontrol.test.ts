@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, car control (renderer/carcontrol.ts and the oXigen race binding): every car gets the lowest top speed its race systems allow,
+// SlotForge Grid, car control (renderer/carcontrol.ts and the oXigen race binding): every car gets the lowest top speed its race systems allow,
 // with the reasons; the binding sends it to the dongle as that car's own top speed when it changes, logs it, and gives every car full speed
 // again when the race is over. The last test runs the real link on the virtual dongle.
 const test = require('node:test');

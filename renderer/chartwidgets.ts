@@ -445,7 +445,7 @@ const ChartWidgetsLib = (function (root: any) {
         S.track?.lanes,
         S.track?.trackDesign?.document?.design?.revision,
         routesKey(S.track?.trackDesign?.laneRoutes),
-        S.track?.trackDesign?.carRoute, // (SlotForge Digital: the route the cars are drawn on)
+        S.track?.trackDesign?.carRoute, // (SlotForge Grid: the route the cars are drawn on)
         S.track?.trackDesign?.confirmedMappingRevision,
         S.layout?.laneColors,
         S.trackRecord?.()?.time,

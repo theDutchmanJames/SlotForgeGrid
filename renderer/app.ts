@@ -83,8 +83,8 @@ async function readReferenceGroups(entities: string[]): Promise<SF.HomeReference
   throw Error('The catalogue changed while loading choices. Please refresh the page.');
 }
 
-const DEFAULT_NAME = 'SlotForge Digital';
-const DEFAULT_WELCOME = 'Welcome to SlotForge Digital!';
+const DEFAULT_NAME = 'SlotForge Grid';
+const DEFAULT_WELCOME = 'Welcome to SlotForge Grid!';
 // the welcome message at the top of the Home tab (changeable in App Settings); empty means the default
 const welcomeOf = () => (state.settings.welcome || '').trim() || DEFAULT_WELCOME;
 // the name shown in the app's header and window title (changeable in App Settings)
@@ -92,7 +92,7 @@ function applyName() {
   const n = (state.settings.appName || '').trim() || DEFAULT_NAME,
     h = document.querySelector('.app-identity h1');
   if (h) {
-    // (Digital has no wordmark picture yet: the name is shown as text, also the default one)
+    // (Grid has no wordmark picture yet: the name is shown as text, also the default one)
     h.parentElement.classList.toggle('is-brand', false);
     h.innerHTML = esc(n);
   }
@@ -407,7 +407,7 @@ function renderCalculationSettings(box: HTMLElement) {
   return CalculationPage.render(box);
 }
 
-// Timing Hardware has a page per kind of hardware (SlotForge Digital: the analogue Trackmate, Arduino Nano and DS Electronics pages are gone; oXigen and Carrera come in phase 3): DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
+// Timing Hardware has a page per kind of hardware (SlotForge Grid: the analogue Trackmate, Arduino Nano and DS Electronics pages are gone; oXigen and Carrera come in phase 3): DS Electronics (DS-030 to DS-300 RC timing), oXigen Digital (a place held for it, nothing to set up yet) and Other (empty for now).
 // At the top the person chooses the timing hardware IN USE, one at a time (Hardware.timingChosen): only that one connects by itself at the start, counts laps in a race and is shown on Home and on the race screen.
 // The other pages stay usable for setting up and testing; a page that is not the one in use says so and has a "Use this one" button.
 async function setTimingHw(id: string): Promise<boolean | void> {
@@ -432,7 +432,7 @@ async function setTimingHw(id: string): Promise<boolean | void> {
 }
 // Timing hardware that is connected but is not the one in use: it can be tested, but its laps never count in a race.
 // (Connecting an interface on its own page does not make it the one in use; that was easy to miss and cost whole races.)
-// (SlotForge Digital) the names come from the devices that registered (devices.ts): TIMING_NAMES[id] reads them
+// (SlotForge Grid) the names come from the devices that registered (devices.ts): TIMING_NAMES[id] reads them
 const TIMING_NAMES: Record<string, string> = new Proxy({ none: 'None (keys or simulated cars)' } as Record<string, string>, {
   get: (t, id: string) => t[id] ?? (typeof Devices !== 'undefined' ? Devices.get(id)?.name : undefined)
 });
@@ -443,7 +443,7 @@ function unusedTimingConnected(settings = state.settings) {
   return Object.keys(on).filter(id => (on as Record<string, boolean>)[id] && id !== chosen);
 }
 // ---- timing hardware that is plugged in (2.3.0, hwdetect.js): the remembered one connects by itself, another one is offered on Home ----
-// (SlotForge Digital) a port that is chosen or plugged in is opened by its device: hwPortUse[id](port)
+// (SlotForge Grid) a port that is chosen or plugged in is opened by its device: hwPortUse[id](port)
 const hwPortUse: Record<string, (p: unknown) => Promise<boolean>> = new Proxy({} as Record<string, (p: unknown) => Promise<boolean>>, {
   get: (_t, id: string) => {
     const d = typeof Devices !== 'undefined' ? Devices.get(id) : null;
@@ -577,7 +577,7 @@ const applyUiScale = () => {
 // (2.4.0) the update check (update-ui.js): the name of the app in its words, what an update keeps, and where its messages go: the line under
 // Updates in App Settings; elsewhere only an error, as a message window
 const UPDATE_UI = {
-  appName: 'Timing',
+  appName: 'Grid',
   keeps: 'your races, drivers and cars stay where they are',
   say: (message: string, isError?: boolean) => {
     const line = document.getElementById('updatesay');
@@ -1365,7 +1365,7 @@ async function render() {
   if (state.raceCheckInput && (state.tab === 'database' || state.tab === 'setup')) state.raceCheckInput.stale = true;
   view.onclick = null;
   view.onchange = null; // each screen sets up its own handlers
-  if (typeof SetupWizard !== 'undefined') SetupWizard.stop(); // (nothing to stop in SlotForge Digital: the analogue sensor test of the guide is gone)
+  if (typeof SetupWizard !== 'undefined') SetupWizard.stop(); // (nothing to stop in SlotForge Grid: the analogue sensor test of the guide is gone)
   if (typeof SetupWizard !== 'undefined' && SetupWizard.pill) SetupWizard.pill(); // (2.4.0: Back to the guide, on the page the guide sent you to)
   LiveView.unmount();
   if (state.tab !== 'race' && typeof live !== 'undefined' && live && live.alive && !raceActive()) {
@@ -1494,7 +1494,7 @@ function bootFailed(e?: Error) {
     });
     addEventListener('beforeunload', stop, { once: true });
   }
-  // (SlotForge Digital) the window answers the main process's "which COM port?" (portpicker.ts), and the device in use connects by itself when it
+  // (SlotForge Grid) the window answers the main process's "which COM port?" (portpicker.ts), and the device in use connects by itself when it
   // is remembered (devices.ts: each device knows how)
   if (typeof PortPicker !== 'undefined') PortPicker.install();
   if (typeof Devices !== 'undefined') {

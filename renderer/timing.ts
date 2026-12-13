@@ -11,7 +11,7 @@ const TimingLib = (function (root: any) {
   const Sp = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
   const Wd = typeof module !== 'undefined' ? require!('./widgets.js') : root.Widgets;
   const F = typeof module !== 'undefined' ? require!('./frame.js') : root.Frame;
-  const CarsM: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars; // (SlotForge Digital) the car roundel
+  const CarsM: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars; // (SlotForge Grid) the car roundel
   const themesModule = () => root.WidgetThemes || (typeof module !== 'undefined' ? require!('./widgetthemes.js') : null); // (2026-12: the leaderboard's theme, for its rows)
   const Tk = typeof module !== 'undefined' ? require!('./tokens.js') : root.Tokens;
   const Dl = typeof module !== 'undefined' ? require!('./delta.js') : root.Delta; // the Delta Timers (delta.js)
@@ -268,7 +268,7 @@ const TimingLib = (function (root: any) {
       ...S.eng.cars.filter((x: SF.Car) => !x.virtual).map((x: SF.Car) => (Number.isFinite(x.best) ? (x.best as number) : Infinity))
     );
   }
-  // (SlotForge Digital) the device columns of the classic leaderboard (devicefields.ts): which columns, their headings, and whether the ghost
+  // (SlotForge Grid) the device columns of the classic leaderboard (devicefields.ts): which columns, their headings, and whether the ghost
   // car and the pace car get rows of their own. opt.devMode: 'fold' (Live Race, two tables side by side) or 'phone' (Live Race on a phone)
   const DF = (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib;
   const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
@@ -333,7 +333,7 @@ const TimingLib = (function (root: any) {
     if (st.out) out.rowCls = 'out';
     return out;
   }
-  // (SlotForge Digital, phase 7) the Sector times widget: a car's splits from the Check Lanes (c.splits, sectortimes.ts) of its last lap, of the
+  // (SlotForge Grid, phase 7) the Sector times widget: a car's splits from the Check Lanes (c.splits, sectortimes.ts) of its last lap, of the
   // lap that runs, or its bests; purple a session best of the sector, green the car's own best; and the theoretical best (the best sectors added)
   function sectorTimesHtml(S: SF.TimingFrame, c: SF.Car, opt: SF.WidgetOptions) {
     const sp = c.splits;
@@ -455,7 +455,7 @@ const TimingLib = (function (root: any) {
       ...failureVars(S, c, t),
       ...distLaneVars(S, c),
       ...Ww.laneVars(c, E_),
-      ...GV.laneVars(E_, c) // (SlotForge Digital, phase 7: the car against the ghost)
+      ...GV.laneVars(E_, c) // (SlotForge Grid, phase 7: the car against the ghost)
     };
   }
   function raceVars(S: SF.TimingFrame, t: number) {
@@ -499,7 +499,7 @@ const TimingLib = (function (root: any) {
       trackrecord: rec(tr),
       trackrecordby: by(tr),
       yellowtarget: S.eng.yellow && S.eng.yellow.target > 0 ? E.fmtTime(S.eng.yellow.target) : '',
-      ...GV.raceVars(S.eng, t), // (SlotForge Digital, phase 7: the ghost car and the pace car)
+      ...GV.raceVars(S.eng, t), // (SlotForge Grid, phase 7: the ghost car and the pace car)
       ...Ww.raceVars(S.eng, t)
     };
   }
@@ -1227,7 +1227,7 @@ const TimingLib = (function (root: any) {
       }
       case 'lanecolor':
       case 'carid': {
-        // (SlotForge Digital, phase 4) Car Identity: the car's number on its colour (renderer/cars.ts roundel), with the pattern from car 21. The
+        // (SlotForge Grid, phase 4) Car Identity: the car's number on its colour (renderer/cars.ts roundel), with the pattern from car 21. The
         // Lane Colour widget of an older layout is dropped from the widget list and shows the same.
         // (the colour: the layout's own for the car, else the app's car colours, the same as the race screen's)
         const lc = S.laneColorsOf ? S.laneColorsOf(c!.lane) : {};
@@ -1265,7 +1265,7 @@ const TimingLib = (function (root: any) {
       case 'sectortimes':
         return { html: sectorTimesHtml(S, c!, opt) };
       case 'ghostdelta':
-        return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Digital, phase 7: You vs the ghost, ghostview.ts)
+        return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':
@@ -1472,7 +1472,7 @@ const TimingLib = (function (root: any) {
           } as SF.LeaderboardRow;
         });
         if (dv.special) {
-          // (SlotForge Digital) the ghost car (it is among the rows already, as a car that is not classified) and the Carrera pace car: slim rows
+          // (SlotForge Grid) the ghost car (it is among the rows already, as a car that is not classified) and the Carrera pace car: slim rows
           // under the field. A board of the first places only (two tables: places 1-20) leaves them to the other table
           const last = !(Number(opt.to) > 0);
           const gi = rows.findIndex((r: SF.LeaderboardRow) => r.ghostRow);
@@ -1751,9 +1751,9 @@ const TimingLib = (function (root: any) {
         return { html: esc(parts.join(' · ')) };
       }
       case 'ghostcar':
-        return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Digital, phase 7: the ghost car, or the pace car; ghostview.ts)
+        return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Grid, phase 7: the ghost car, or the pace car; ghostview.ts)
       case 'ghostfield':
-        return { html: GV.towerHtml(S.eng, opt) }; // (SlotForge Digital, phase 7: Ghost vs the field)
+        return { html: GV.towerHtml(S.eng, opt) }; // (SlotForge Grid, phase 7: Ghost vs the field)
       case 'rcbanner': {
         // (2026-12) the Race Control banner: the race state as a coloured block and a message, as on a Grand Prix broadcast
         const st = flagStateOf(S),

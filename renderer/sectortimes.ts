@@ -1,4 +1,4 @@
-// SlotForge Digital (plan §3 sector events, §7 the "Sector times" widget, §8 sectors in the result, §10 item 10): the sector times of the cars
+// SlotForge Grid (plan §3 sector events, §7 the "Sector times" widget, §8 sectors in the result, §10 item 10): the sector times of the cars
 // from the sensors of the track. A sensor is numbered as the Carrera Control Unit numbers its timer records: 1 is the finish line, 2 and 3
 // are Check Lanes (30356). Sector k runs from sensor k to sensor k + 1, the last sector from the last Check Lane to the finish line: with two
 // Check Lanes a lap has 3 sectors. The number of sectors is the track's (Database, Tracks, Sectors) or, without one, the highest sensor seen.

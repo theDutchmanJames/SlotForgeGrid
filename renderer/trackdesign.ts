@@ -53,7 +53,7 @@
       }
     return changed ? I.prepare(doc, undefined, withGeometry) : doc;
   }
-  // carRoute (SlotForge Digital, docs/previews/circuit-artwork-cars.html A): the route every car is drawn on, 'centre' (the line between the
+  // carRoute (SlotForge Grid, docs/previews/circuit-artwork-cars.html A): the route every car is drawn on, 'centre' (the line between the
   // lanes) or a route of the design. A digital car changes lanes and neither device says which lane it is on, so there is one reference route.
   function configure(document: unknown, laneRoutes: string[], confirmed = false, carRoute?: string) {
     return configured(normalize(document), laneRoutes, confirmed, carRoute);
@@ -137,7 +137,7 @@
       );
       if (lengths.length !== n || lengths.some(v => !Number.isFinite(v) || v <= 0))
         throw Error('Nominal lengths need a closed route mapped to every timing lane.');
-      out.length = Number((lengths.reduce((a, b) => a + b, 0) / lengths.length).toFixed(6)); // (SlotForge Digital: a car changes lanes, so the track has one length: the mean of its routes)
+      out.length = Number((lengths.reduce((a, b) => a + b, 0) / lengths.length).toFixed(6)); // (SlotForge Grid: a car changes lanes, so the track has one length: the mean of its routes)
       out.laneLengthSource = 'track-builder-nominal';
     }
     if (options.picture && /^data:image\/png;base64,/.test(options.png || '')) {
@@ -215,7 +215,7 @@
       }
       cache.set(saved, value);
     }
-    void laneCount; // (SlotForge Digital: every car is drawn on the cars' route, so a race with more cars than lanes draws them all)
+    void laneCount; // (SlotForge Grid: every car is drawn on the cars' route, so a race with more cars than lanes draws them all)
     return value;
   }
   // the points of a closed line at the fraction f of its length (pts: evenly spaced, the last is the first)
@@ -261,10 +261,10 @@
   function lapDuration(rt: any, _lane?: number) {
     // any: a track runtime (SF.TrackRuntime) or { error }, told apart by rt.error (an error text could be empty, so a type cannot narrow on it)
     if (!rt || rt.error) return null;
-    const seconds = rt.car ? rt.car.total : null; // (SlotForge Digital: the cars' route, whatever the car's slot)
+    const seconds = rt.car ? rt.car.total : null; // (SlotForge Grid: the cars' route, whatever the car's slot)
     return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
   }
-  // where a car is at the fraction of its lap: on the cars' route (SlotForge Digital: a car's slot is not a lane)
+  // where a car is at the fraction of its lap: on the cars' route (SlotForge Grid: a car's slot is not a lane)
   function pose(rt: SF.TrackRuntime, _lane: number, fraction: number) {
     return planPose(rt, rt.car, fraction);
   }
@@ -360,7 +360,7 @@
     return out;
   }
   // lanes: the coloured lanes (every mapped lane: the colour of a car of that slot, else a quiet line); null: the artwork. Over both, the route
-  // the cars are drawn on, dashed (SlotForge Digital: a reference line, not a car's lane)
+  // the cars are drawn on, dashed (SlotForge Grid: a reference line, not a car's lane)
   function drawing(rt: SF.TrackRuntime, w: number, h: number, lanes: { lane: number; color: string }[] | null | undefined) {
     const f = fit(rt, w, h, !!lanes),
       body = lanes

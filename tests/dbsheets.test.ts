@@ -20,7 +20,7 @@ const oval = {
   outsideLane: 'last'
 };
 
-test('the lane strip: every lane has the track length (SlotForge Digital: the bends and lane lengths of an old track are ignored), the sentence', () => {
+test('the lane strip: every lane has the track length (SlotForge Grid: the bends and lane lengths of an old track are ignored), the sentence', () => {
   const { rows, top, low } = S.laneRows(oval);
   assert.deepEqual(
     rows.map((r: { lane: number; len: number; from: string }) => [r.lane, Math.round(r.len * 100) / 100, r.from]),

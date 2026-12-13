@@ -82,7 +82,7 @@ const SpeedLib = (function (root: any) {
       .match(/\d+(?:\.\d+)?/);
     return m ? Number(m[0]) : '';
   }
-  // The Lane length modifier of a track: SlotForge Digital has none. A digital car changes lanes, so every car drives the one length of the track; the
+  // The Lane length modifier of a track: SlotForge Grid has none. A digital car changes lanes, so every car drives the one length of the track; the
   // modifier, the lane lengths and the bends of a track saved by the analogue lap timer are ignored.
   function modifier(_track?: SpeedTrack): 'none' {
     return 'none';

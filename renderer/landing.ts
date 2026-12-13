@@ -218,7 +218,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     shoot = setup?.sessionType === 'shootout'; // (2.7.1: a Qualy Shootout takes any number of drivers, in groups when they are more than the lanes)
   const endu = !!(setup && setup.endurance),
     enduSingle = endu && !heats; // (an Endurance Race in one go: every lane is a team, with the driver who starts) // (a Time Token Session: the driver and car of a lane are optional, a lane without a driver is a Guest)
-  // (SlotForge Digital) the grid: the cars that race at once on this track, at most what the timing hardware can race
+  // (SlotForge Grid) the grid: the cars that race at once on this track, at most what the timing hardware can race
   const lanes = Cars.gridOf(track, typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0);
   const known = (list: SF.RecordBase[], id?: string) => (list.some((x: SF.RecordBase) => x.id === id) ? id : '');
 
@@ -233,7 +233,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     rivalProfileId: typeof r.rivalProfileId === 'string' ? r.rivalProfileId : '',
     ...(known(teams, r.teamId) ? { teamId: r.teamId } : {})
   })); // (phase 6: a row is never "not here today" any more: that was for a rotation setup, which is gone)
-  // (SlotForge Digital, phase 6) a race setup saved with a rotation setup (setup.rotation, from before lane rotations were removed) still opens
+  // (SlotForge Grid, phase 6) a race setup saved with a rotation setup (setup.rotation, from before lane rotations were removed) still opens
   // and runs: its heats are planned from its own heat settings, the nearest plan that is left, and Home says so (rotGone below)
   // 1.8.0: the participants of a heat race can be teams (a team and a car; the drivers of the team take turns in the heats)
   const byTeam = heats && setup.participants === 'teams';
@@ -258,7 +258,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   while (rows.length < wanted) rows.push({ driverId: '', carId: '' });
   rows = rows.slice(0, heats || shoot ? rows.length : solo ? 1 : lanes);
 
-  // (SlotForge Digital, docs/previews/qualifying-grid.html A) the latest qualifying on this track sets the starting grid: P1 in front, the cars that
+  // (SlotForge Grid, docs/previews/qualifying-grid.html A) the latest qualifying on this track sets the starting grid: P1 in front, the cars that
   // did not qualify at the back (QualGrid). A row is a car (its number, controller and car); the race has no grid, so this is a line-up to follow
   let qual: { id: string; standings: { driverId: string; driverName?: string; best?: number | null }[]; date: string } | null = null;
   if (setup && track && (setup.sessionType === 'race' || setup.sessionType === 'timed')) {
@@ -686,7 +686,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           `<div class="lane${id ? '' : ' need'}" data-lanecar-row="${l}" style="--c:${esc(laneHue(l))}"><strong class="hs-num" style="--on:${onLane(laneHue(l))}" title="${Cars.label(l)}"><span class="hs-vh">${Cars.label(l)}</span><span aria-hidden="true">${l + 1}</span></strong><div class="hs-fields">${sel2('car', `<select data-lanecar="${l}" aria-label="Car for car slot ${l + 1}"${raceOn ? ' disabled' : ''}>${optionsOf('slotcars', cars, id, '(choose a car)')}</select>`)}<small class="muted hs-seat">Swap Seats car</small></div><span class="hs-tick ${id ? 'ok' : 'warn'}" role="img" aria-label="${id ? 'Ready' : 'No car yet'}">${Icons.svg(id ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span></div>`
       )
       .join('')}</div>`;
-  // (SlotForge Digital, pairing.ts) the controller of every car of the grid: on its row when a row is a car (a race, a timed race, Solo, Time
+  // (SlotForge Grid, pairing.ts) the controller of every car of the grid: on its row when a row is a car (a race, a timed race, Solo, Time
   // Tokens, an Endurance Race in one go), else one line with every car above the participants (heats, a Qualy Shootout). A Virtual Rival has none.
   const pairOn = !display && typeof Pairing !== 'undefined' && !!Pairing.deviceIdOf(state.settings) && !!track && lanes > 0,
     slotOfRow = (i: number) => (heats || shoot ? -1 : i),
@@ -751,7 +751,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       <span class="hs-tick ${ready ? 'ok' : 'warn'}" role="img" aria-label="${ready ? 'Ready' : 'Not ready yet'}">${Icons.svg(ready ? 'check' : 'alert', { size: 13, stroke: 2.6 })}</span>
       ${note ? `<div class="hs-note">${note}</div>` : ''}</div>`;
   };
-  // (SlotForge Digital, phase 6) an old race setup that chose a rotation setup, or the plan "Every lane once": lane rotations are gone, so its heats
+  // (SlotForge Grid, phase 6) an old race setup that chose a rotation setup, or the plan "Every lane once": lane rotations are gone, so its heats
   // are planned from its own settings (the plan "Every lane once" as "Same for every driver", Heats.optionsOf), and Home says so
   const rotGone = heats && Heats.oldRotation(setup);
   const rotHtml = rotGone
@@ -1276,7 +1276,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   hv.onchange = async (ev: any) => {
     // any: a change of any control of Home: an input, a select or a textarea, read by its kind
     if (sharedSelecting) return;
-    if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Digital: a car's controller)
+    if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Grid: a car's controller)
     if (ev.target.dataset?.mcEntry !== undefined) {
       rows[Number(ev.target.dataset.mcEntry)].raceClass = ev.target.value;
       persist();
@@ -1427,7 +1427,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   };
   hv.onclick = async (ev: MouseEvent & { target: Element }) => {
     if (sharedSelecting) return;
-    if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => renderHome()))) return; // (SlotForge Digital: Pair, a virtual controller)
+    if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => renderHome()))) return; // (SlotForge Grid: Pair, a virtual controller)
     const b = ev.target.closest('button');
     if (!b) return;
     // (2.4.0) the class of an entry, chosen in its lane; a car without that class label is taken off the lane (in a system with driver assignments)
@@ -1566,7 +1566,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       return;
     }
     if (b.dataset && b.dataset.gridFrom && qual && track) {
-      // (SlotForge Digital) the grid from the qualifying, or as entered: kept per track
+      // (SlotForge Grid) the grid from the qualifying, or as entered: kept per track
       const v = b.dataset.gridFrom === 'entered' ? 'entered' : 'qual',
         next = { ...(saved.qualGrid || {}) };
       if (v === 'entered') next[track.id] = 'entered';
@@ -1788,7 +1788,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   };
   const run = ++homeRun;
   let netError = '';
-  // (the status chips follow the hardware on the race computer only; SlotForge Digital: the device links of phase 3 hook in here)
+  // (the status chips follow the hardware on the race computer only; SlotForge Grid: the device links of phase 3 hook in here)
   // ---- the other cards of the grid (1.25.0). The cards that need races come when the laps are in; Rules of this race needs the names of the rule sets of the setup. ----
   const dateText = (iso: string) => {
     const d: any = iso ? new Date(iso) : null; // (isNaN of a Date: its time) // any: a Date, given to isNaN (its time)
@@ -1977,7 +1977,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         d.milestones = HomeStats.sortMilestones([...(d.milestones || []), ...carMs]);
       }
       if (key === 'champ') d.champ = lists.champ || null;
-      if ((key === 'controllers' || key === 'device') && typeof Pairing !== 'undefined') d.digital = Pairing.status(state.settings, lanes); // (SlotForge Digital)
+      if ((key === 'controllers' || key === 'device') && typeof Pairing !== 'undefined') d.digital = Pairing.status(state.settings, lanes); // (SlotForge Grid)
       // the lanes of the grid: the colour of every driver, in lane order (the cards of the grid draw them)
       d.laneOf = {};
       rows.forEach((r: SF.HomeLaneRow, i: number) => {

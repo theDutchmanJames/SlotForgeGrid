@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 3 (Carrera): the settings of the Carrera Control Unit (renderer/carreraui.ts), and the start-light hook a device may
+// SlotForge Grid, phase 3 (Carrera): the settings of the Carrera Control Unit (renderer/carreraui.ts), and the start-light hook a device may
 // give a race (renderer/carrerarace.ts; race.ts runLights calls it).
 declare namespace SF {
   interface Settings {

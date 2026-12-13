@@ -4,7 +4,7 @@
 const AvatarsLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const LANES = 8; // the standard pictures
-  // (SlotForge Digital, phase 4) every car has one: car 9 on takes the helmets again (car 9 the one of car 1, car 17 too ...). The car is told apart by
+  // (SlotForge Grid, phase 4) every car has one: car 9 on takes the helmets again (car 9 the one of car 1, car 17 too ...). The car is told apart by
   // its roundel (number and colour) next to the picture, which every screen that shows the helmet of a car past 8 draws.
   const CARS = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS;
   const STANDARD = Array.from({ length: LANES }, (_, i) => `avatars/Lane${i + 1}.png`); // (an address in the renderer folder: the app and the Live Race pages on phones both find it there)

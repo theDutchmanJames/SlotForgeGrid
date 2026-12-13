@@ -119,5 +119,5 @@ test('with a page: named buttons, focus on Cancel for a dangerous action, one di
 test('index.html loads dialogs.js before the screens, and screen tests get it too', () => {
   const { order, expand } = require('./renderer-scripts.cjs');
   assert(order.indexOf('dialogs.js') >= 0 && order.indexOf('dialogs.js') < order.indexOf('landing.js') && order.indexOf('dialogs.js') < order.indexOf('race.js'));
-  assert.deepEqual(expand(['listnum.js']).slice(0, 2), ['cars.js', 'dialogs.js']); // (SlotForge Digital: the car capacity and colours come first)
+  assert.deepEqual(expand(['listnum.js']).slice(0, 2), ['cars.js', 'dialogs.js']); // (SlotForge Grid: the car capacity and colours come first)
 });

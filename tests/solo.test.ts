@@ -1,5 +1,5 @@
 'use strict';
-// 2.5.2 Solo; SlotForge Digital phase 6: single-car practice, one driver and one car on car slot 0 (Car 1), no lane switch (renderer/engine/solo.js,
+// 2.5.2 Solo; SlotForge Grid phase 6: single-car practice, one driver and one car on car slot 0 (Car 1), no lane switch (renderer/engine/solo.js,
 // landing.js, race.js, liveview.js, editor.js Followed, report.js and database/results.js "By car").
 const test = require('node:test'),
   assert = require('node:assert/strict');

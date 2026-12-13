@@ -47,11 +47,8 @@ function relative(file: string) {
 }
 function manifest(raw: any) {
   // any: imported file (a plugin package, checked here)
-  // (SlotForge Digital: timing plugin API 1 reads analogue lane sensors, so such a plugin is refused with a word, not as an unknown field)
-  ok(
-    !raw || typeof raw !== 'object' || raw.timing === undefined,
-    'SlotForge Digital does not run timing plugins: they read analogue lane sensors.'
-  );
+  // (SlotForge Grid: timing plugin API 1 reads analogue lane sensors, so such a plugin is refused with a word, not as an unknown field)
+  ok(!raw || typeof raw !== 'object' || raw.timing === undefined, 'Grid does not run timing plugins: they read analogue lane sensors.');
   keys(
     raw,
     [

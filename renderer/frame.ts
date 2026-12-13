@@ -155,7 +155,7 @@ const FrameLib = (function (root: any) {
   // New settings are opt-in. Missing properties continue to resolve from the
   // original layout/widget settings, so opening an old layout never migrates it.
   const C = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
-  const PALETTE = C.extend(['#2f9fc5', '#76a747', '#e64d59', '#f0c329', '#ae82e8', '#f39436', '#e882b0', '#c4ccd8']); // (SlotForge Digital: 20 colours, the first 8 as before)
+  const PALETTE = C.extend(['#2f9fc5', '#76a747', '#e64d59', '#f0c329', '#ae82e8', '#f39436', '#e882b0', '#c4ccd8']); // (SlotForge Grid: 20 colours, the first 8 as before)
   const APP_CHOICES = {
     lapAppearance: ['both', 'surface', 'glow'],
     lapSource: ['event', 'lane'],

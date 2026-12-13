@@ -7,7 +7,7 @@ const test = require('node:test'),
 const WZ = require('../renderer/setupwizard.js');
 const { code, has } = require('./source.cjs');
 
-test('the steps (SlotForge Digital): the timing hardware and its controllers before the drivers, then Commentary and the test race', () => {
+test('the steps (SlotForge Grid): the timing hardware and its controllers before the drivers, then Commentary and the test race', () => {
   assert.deepEqual(
     WZ.STEPS.map((s: string[]) => s[0]),
     ['welcome', 'track', 'hardware', 'sensors', 'drivers', 'cars', 'audio', 'finish']

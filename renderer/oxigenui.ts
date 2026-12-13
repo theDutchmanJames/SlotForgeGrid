@@ -1,4 +1,4 @@
-// SlotForge Digital: the Slot.it oXigen dongle as a timing device (devices.ts). Its page in App Settings › Timing Hardware: Connection (find the
+// SlotForge Grid: the Slot.it oXigen dongle as a timing device (devices.ts). Its page in App Settings › Timing Hardware: Connection (find the
 // dongle's COM port, connect and disconnect, the virtual dongle, the firmware), Cars (every controller the dongle reports, live), Race settings
 // (the pit-lane lap rule, the speeds, laps in a pause) and Monitor (the capture log, behind Diagnostics). The link itself is OxigenLink.link
 // (oxigenlink.ts); a race binds it with OxigenLink.bindRace. Remembered: the dongle by its USB numbers (oxDevice: it connects by itself at start)
@@ -217,7 +217,7 @@ function oxRender(box: HTMLElement) {
         ['stop', 'The cars are stopped'],
         ['free', 'Free driving (laps are not counted)']
       ])}</div></div>
-    <p class="muted">SlotForge Digital controls the cars: Start runs them, a pause or a red flag stops them where they are, a yellow flag limits their speed, and the end of the race stops them. If the dongle is unplugged during a race, the cars keep the last state they were sent: stop them at the track.</p>`;
+    <p class="muted">Grid controls the cars: Start runs them, a pause or a red flag stops them where they are, a yellow flag limits their speed, and the end of the race stops them. If the dongle is unplugged during a race, the cars keep the last state they were sent: stop them at the track.</p>`;
   const monitorBody = `<div class="row"><label>Note for the log <input type="text" id="ox-note" maxlength="200"${dis(!on)}></label><button class="btn" id="ox-addnote"${dis(!on)}>Add note</button>
       <button class="btn" id="ox-copy">Copy log</button><button class="btn primary" id="ox-save">Save log</button><button class="btn" id="ox-clear">Clear</button></div>
     <p id="ox-stats" class="muted" role="status">${esc(oxStats())}</p>
@@ -233,7 +233,7 @@ function oxRender(box: HTMLElement) {
     status: on ? 'Connected' + (L.version ? ' · firmware ' + L.version.text : '') : busy ? 'Connecting' : 'Not connected',
     railTitle: 'Connect and race',
     description:
-      '<strong>The Slot.it oXigen dongle counts the laps and SlotForge Digital controls the cars.</strong> Each car counts its own laps and sends them by radio with its controller ID; the race tells the cars to run, stop, slow down under a yellow flag, and stop at the end.',
+      '<strong>The Slot.it oXigen dongle counts the laps and Grid controls the cars.</strong> Each car counts its own laps and sends them by radio with its controller ID; the race tells the cars to run, stop, slow down under a yellow flag, and stop at the end.',
     helpTitle: 'Safe by default',
     help: 'The cars are stopped whenever no race is running, and the dongle is told to stop before it is disconnected or the app closes.',
     sections: [
@@ -358,7 +358,7 @@ Devices.register({
   name: 'oXigen dongle',
   sub: 'Slot.it oXigen · up to 39 cars',
   short: 'an oXigen dongle',
-  what: 'Slot.it oXigen dongle: the cars count their laps and send them by radio; SlotForge Digital controls the race',
+  what: 'Slot.it oXigen dongle: the cars count their laps and send them by radio; Grid controls the race',
   key: 'oxDevice',
   usb: [{ vid: 0x1fee, pid: 0x0002, likely: true, name: 'Slot.it oXigen dongle' }],
   icon: (size: number) => HwDesk.ICON.oxigen(size),

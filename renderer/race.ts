@@ -8,7 +8,7 @@ const raceActive = () => !!live && ['countdown', 'running', 'paused', 'between',
 // Coming back to the Race tab shows the same race again: nothing is built a second time.
 const raceHost = () => document.getElementById('racehost') || view;
 
-// ---- (SlotForge Digital, phase 7) the ghost car (impact study §13; virtualrival.ts) ----
+// ---- (SlotForge Grid, phase 7) the ghost car (impact study §13; virtualrival.ts) ----
 // the ghost of the race setup as a rival of the race, on the timing device in use when it is connected (else virtual). Once: a race carried on
 // after an interruption has it already
 function raceGhostRival(setup: any, r: any): SF.VirtualRivalEntry[] {
@@ -82,7 +82,7 @@ function raceEntrants({
       asRace = enduOn && !!tm && mates.length >= 2; // (a team of two drivers or more swaps)
     return {
       ...(isRival(x) ? { virtualRival: true } : {}),
-      // (SlotForge Digital) the device key of the car: an oXigen controller ID or a Carrera car address, set when the controller is paired
+      // (SlotForge Grid) the device key of the car: an oXigen controller ID or a Carrera car address, set when the controller is paired
       ...(Number.isInteger(x.address) ? { address: x.address } : {}),
       raceClass: x.raceClass || '',
       driverId: x.driverId || '',
@@ -111,7 +111,7 @@ function raceEntrants({
         : {})
     };
   });
-  // (SlotForge Digital) the grid: the cars that race at once (the track's "Cars that race at once", else its lanes), at most what the device can race
+  // (SlotForge Grid) the grid: the cars that race at once (the track's "Cars that race at once", else its lanes), at most what the device can race
   const lanes = Math.max(1, Cars.gridOf(r.track, typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0) || people.length);
   // Swap Seats (2.5.0): a heat race where every lane has its own car and the drivers move from car to car; the people have no car, the lane gives it
   const laneCars =
@@ -303,7 +303,7 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   actions.finalize = () => (tokens ? finalizeTokens() : finalize());
   live.reviewCommand = reviewCommand; // (for the automated tests)
   // One timing hardware at a time: the one chosen in App Settings, Timing Hardware. Only it counts laps; the status line names it, red when it is not connected.
-  // (SlotForge Digital: the analogue Trackmate, Arduino box and DS Electronics are gone; the oXigen dongle and the Carrera Control Unit come in phase 3)
+  // (SlotForge Grid: the analogue Trackmate, Arduino box and DS Electronics are gone; the oXigen dongle and the Carrera Control Unit come in phase 3)
   const hwUse = Hardware.timingChosen(state.settings);
   const tmWord = () => HomeStats.timing(typeof Devices !== 'undefined' ? Devices.chipContext(state.settings) : { hardware: hwUse });
   const drawTm = () => {
@@ -322,7 +322,7 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
     const d = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
     live.offTmStatus = d && d.onStatus ? d.onStatus(drawTm) : null;
   }
-  // the track power: the race asks for it with the flags and the Track Call rules. (SlotForge Digital: the device in use switches the cars:
+  // the track power: the race asks for it with the flags and the Track Call rules. (SlotForge Grid: the device in use switches the cars:
   // with the power off they stop)
   const power = (on: boolean) => {
     live.trackPower = on;
@@ -348,7 +348,7 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
         power: ['power', 'on', 'on'],
         none: ['none', 'on', 'on']
       }[old] || ['yellowred', 'on', 'on'];
-    return { action: legacy[0], yellow: legacy[1] }; // (the power under Red of an old setup: SlotForge Digital has none, the device stops the cars)
+    return { action: legacy[0], yellow: legacy[1] }; // (the power under Red of an old setup: SlotForge Grid has none, the device stops the cars)
   };
   const trackCall = trackCallSettings(setup);
   return { hwUse, power, trackCall };
@@ -412,7 +412,7 @@ function raceButtonsAndKeys({ actions, crossLane, lanes, layout, togglePit, ui, 
       if (l < lanes) togglePit(l);
       return;
     }
-    // (SlotForge Digital, impact study §11.2) more than 9 cars: type the car number, then Enter. A prompt shows "Car 12_" while typing and goes
+    // (SlotForge Grid, impact study §11.2) more than 9 cars: type the car number, then Enter. A prompt shows "Car 12_" while typing and goes
     // away after 1.5 s without Enter. Up to 9 cars a number key counts a lap at once, as before.
     if (lanes > 9) {
       const any = /^(?:Digit|Numpad)([0-9])$/.exec(code),
@@ -866,7 +866,7 @@ async function renderRace() {
       return render();
     }
   }
-  // (SlotForge Digital) a device counts the laps of this race (devices.ts: the timing hardware in use can race)
+  // (SlotForge Grid) a device counts the laps of this race (devices.ts: the timing hardware in use can race)
   const timingDevice =
       typeof Devices !== 'undefined' && typeof Hardware !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null,
     raceDevice = timingDevice ? timingDevice.id : 'none', // (the words of the flags and the calls on Race Control and the Race Director page)
@@ -887,7 +887,7 @@ async function renderRace() {
       ...(typeof RaceSystems !== 'undefined' ? RaceSystems.raceConfig(setup) : {}),
       ...(typeof PitHold !== 'undefined' ? PitHold.raceConfig(setup) : {}),
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
-      device: raceDevice, // (SlotForge Digital: the Race Director page says what the flags do on this device; the engine does not read it)
+      device: raceDevice, // (SlotForge Grid: the Race Director page says what the flags do on this device; the engine does not read it)
       penalty: penCfg,
       damage: damCfg,
       type: engineType,
@@ -897,7 +897,7 @@ async function renderRace() {
       compare: engineType === 'timed' ? Distance.compare(setup, r.track, lanes) : null,
       sectors: Distance.sectors(r.track),
       endRule: setup.endRule,
-      // (SlotForge Digital) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
+      // (SlotForge Grid) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
       deviceDeslots, // (oXigen says when a car leaves the slot: those are the deslots, not slow laps)
       minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,
       deviceLaps,
@@ -913,7 +913,7 @@ async function renderRace() {
       endurance: enduCfg,
       laneLengths: setup.endurance && setup.endurance.unit === 'distance' ? laneLens : null,
       rnd: state.rand || Math.random,
-      entries: psEntries(typeof Pairing !== 'undefined' ? Pairing.withAddresses(entries, state.settings) : entries) // (SlotForge Digital: every car gets the address paired with its slot)
+      entries: psEntries(typeof Pairing !== 'undefined' ? Pairing.withAddresses(entries, state.settings) : entries) // (SlotForge Grid: every car gets the address paired with its slot)
     });
   const mk = (entries: SF.RaceEntry[]) =>
     paddockJournal && !tokenSession
@@ -1066,7 +1066,7 @@ async function renderRace() {
     ); // every lane of the track can be sold, with or without a driver
   else eng = mk(people.map((p: any, i: any) => ({ lane: i, ...(season ? { participant: i } : {}), ...p }))); // any: a participant (raceEntrants' people); any: its number. (a race of a championship: the car knows who it is, as in a heat race, for a leaderboard that counts over the rounds)
 
-  // ---- (SlotForge Digital) the one resolver from what the screen or a device names to the car (impact study §2) ----
+  // ---- (SlotForge Grid) the one resolver from what the screen or a device names to the car (impact study §2) ----
   // slotIndex: a slot (the entry's lane field: on a digital track the slot, not a physical lane) → the index of its car in the engine, or -1.
   // addressIndex: a device key (an oXigen controller ID, a Carrera car address) → the index of the car paired with it, or -1.
   const slotIndex = (slot: number) => eng.cars.findIndex((c: SF.Car) => c.lane === slot);
@@ -1796,7 +1796,7 @@ async function renderRace() {
           }))
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
       : [];
-  // (SlotForge Digital) the starting grid of Home (from qualifying, QualGrid): the drivers in grid order before the start, as the announcer reads them
+  // (SlotForge Grid) the starting grid of Home (from qualifying, QualGrid): the drivers in grid order before the start, as the announcer reads them
   const gridLineup = () =>
     (Array.isArray(r.grid) ? r.grid : [])
       .map((slot: number) => eng.cars.find((c: SF.Car) => c.lane === slot))
@@ -1808,7 +1808,7 @@ async function renderRace() {
         nickname: c.nickname || '',
         callsign: c.callsign || ''
       }));
-  // the timing hardware the announcer is told about: its link lost / back calls, and (SlotForge Digital) an oXigen dongle refused for old firmware
+  // the timing hardware the announcer is told about: its link lost / back calls, and (SlotForge Grid) an oXigen dongle refused for old firmware
   const audioHardware = (): SF.AudioHardware | null => {
     if (typeof Devices === 'undefined') return null;
     const c = Devices.chipContext(state.settings);
@@ -2091,7 +2091,7 @@ async function renderRace() {
     const ph = (typeof PerfUI !== 'undefined' && PerfUI.phases()) || (() => {}); // (how long each part of an update takes: only while the Performance line or report is shown, 1.60.1)
     checkpoint();
     ph('save point');
-    if (live.device) live.device.sync(); // (SlotForge Digital: the race state, the flags and the limits go to the cars)
+    if (live.device) live.device.sync(); // (SlotForge Grid: the race state, the flags and the limits go to the cars)
     // (2.2.5) After a timing hardware fault and a manual restart, the power follows the race again: it is switched on, and later flags switch it as usual
     if (live.hardwareRecoverPower && live.linkFault && live.phase === 'running') {
       live.hardwareRecoverPower = false;
@@ -2349,7 +2349,7 @@ async function renderRace() {
             at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
             lap: eng.lapsOf(car) + 1,
             dq: !!car.dq,
-            // (SlotForge Digital) who called, the car, and what the cars do under its yellow
+            // (SlotForge Grid) who called, the car, and what the cars do under its yellow
             by: c.by ? c.by.kind : '',
             ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
             car: car.carName || '',
@@ -3095,7 +3095,7 @@ async function renderRace() {
       });
     rcDraw();
   }
-  // ---- (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car 7 in Race Control: a pill with its level and the level
+  // ---- (SlotForge Grid, docs/previews/ghost-speed-level.html A) the Carrera ghost car 7 in Race Control: a pill with its level and the level
   // to program, one notice when the advice is ready or changes, and after the session a card that says what to program before the next one.
   // The ghost can only be taught with the track to itself, so during a race the advice is for next time. What its clean laps taught is kept
   // per track when the results are saved (settings.ghostLevels).
@@ -3287,7 +3287,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(c.by && c.by.controller ? { controller: c.by.controller } : {})
       }));
     const cuStart = !!(live.device && live.device.startPaused && live.device.startPaused());
-    // (SlotForge Digital) what the device shows: the Control Unit at all red after START; on a Carrera track the pace car out, and under red or a
+    // (SlotForge Grid) what the device shows: the Control Unit at all red after START; on a Carrera track the pace car out, and under red or a
     // pause that the track still has its power (docs/previews/carrera-track-power.html A)
     const devicePills = (startHeld: boolean) => {
       if (startHeld && live.phase === 'paused') return [{ text: 'Lights: all red', tone: 'red' }];
@@ -3856,7 +3856,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     try {
       const w = o.f.winner,
         s = o.session,
-        src = w.avatar ? w.avatar : RaceOver.pictureOf(null, w.lane); // (SlotForge Digital: car 9 on takes the 8 helmets again)
+        src = w.avatar ? w.avatar : RaceOver.pictureOf(null, w.lane); // (SlotForge Grid: car 9 on takes the 8 helmets again)
       roSay('Making the result card…');
       const html = RaceOver.shareCardHtml({
         f: o.f,
@@ -4136,7 +4136,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           : {}),
         ...(eng.tyreNoteOf(eng.cars.indexOf(x.car)) ? { tyreNote: eng.tyreNoteOf(eng.cars.indexOf(x.car)) } : {}), // (what Balance of Power and the tyres did to the car, in words)
         ...(hasPits(x.car) ? pitFigures(x.car) : {}),
-        ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Digital: what the device saw)
+        ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Grid: what the device saw)
         ...(typeof SectorTimes !== 'undefined' && SectorTimes.saved(x.car.splits) ? { sectors: SectorTimes.saved(x.car.splits)! } : {}), // (phase 7: the best sector times from the Check Lanes)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }
@@ -4412,7 +4412,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
   // five lights, one per second; when all are on, a random wait (set in the race setup), then go() is called (lights out)
   function runLights(go: () => void, restart = false) {
     const id = (live.runId = (live.runId || 0) + 1); // pressing red again during a restart cancels this run
-    // (SlotForge Digital, Carrera) a device that runs the start lights itself (the Control Unit): the race shows its lights and goes at its GO.
+    // (SlotForge Grid, Carrera) a device that runs the start lights itself (the Control Unit): the race shows its lights and goes at its GO.
     // show(n) and go() do nothing once this countdown is over (aborted, red again, the screen left); show says whether it still is.
     // A restart after a red flag counts down here when the device asks for it (softRestart: the CU's fuel, which START would refill)
     if (live.device && live.device.startLights && !(restart && live.device.softRestart && live.device.softRestart())) {
@@ -4609,7 +4609,7 @@ Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry savin
       ui('msg').textContent = 'Resource saving failed. Open Resources and retry saving before resuming.';
       return false;
     }
-    // (SlotForge Digital) after a lost link the race waits until the device is back
+    // (SlotForge Grid) after a lost link the race waits until the device is back
     if (live.device && live.device.ready && !live.device.ready()) {
       const d = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
       ui('msg').textContent =
@@ -4938,7 +4938,7 @@ Undo puts it back while the race runs.`,
   }); // the interface is told the lanes; the track starts with or without power
   const callAts = new Map<number, number>(); // (review) per car (-1: a controller of no car): when its last first Trackcall press was
   let callLast = -1e9;
-  // car (SlotForge Digital): the index of the car whose controller called (oXigen); with "Name the car that called" the call is that car's
+  // car (SlotForge Grid): the index of the car whose controller called (oXigen); with "Name the car that called" the call is that car's
   // (the call card of Race Control), else the yellow flag of the whole race (DeviceWords.callRoute)
   const trackcall = (car = -1) => {
     // (audit 2026-11) one press is one call: a bouncing contact or a repeating interface within 120 ms is the same press (yellow, then red needs two)
@@ -4983,7 +4983,7 @@ Undo puts it back while the race runs.`,
     }
   };
   live.trackcall = trackcall;
-  // ---- (SlotForge Digital) the device in use races: it counts the laps, reports the pit lane and the Track Call, and the race controls the cars (devices.ts) ----
+  // ---- (SlotForge Grid) the device in use races: it counts the laps, reports the pit lane and the Track Call, and the race controls the cars (devices.ts) ----
   {
     const dev = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
     if (dev && dev.bind) {
@@ -5065,9 +5065,9 @@ Undo puts it back while the race runs.`,
       };
     }
   }
-  live.slotIndex = slotIndex; // (SlotForge Digital: the device links of phase 3 find a car by its slot or its device address)
+  live.slotIndex = slotIndex; // (SlotForge Grid: the device links of phase 3 find a car by its slot or its device address)
   live.addressIndex = addressIndex;
-  live.timingFault = timingFault; // (SlotForge Digital: the device links of phase 3 report a lost link here: a red flag and a manual restart)
+  live.timingFault = timingFault; // (SlotForge Grid: the device links of phase 3 report a lost link here: a red flag and a manual restart)
   Review.bind(ui('review'), reviewCommand, () => update());
   Review.bind(ui('lapreview'), reviewCommand, () => update());
   ui('lapsbtn').onclick = (ev: MouseEvent & { currentTarget: HTMLElement }) => {
@@ -5699,8 +5699,8 @@ Undo puts it back while the race runs.`,
       penalty: () => !!(eng.penalty && eng.penalty.on),
       penaltyTypes: () => (penCfg && penCfg.types) || [],
       champ: () => !!(heats && setup.resultBy === 'points'),
-      color: (l: number) => HomeStats.laneColor(layout, l), // (SlotForge Digital: the car roundel of the table mode)
-      setup: () => setup, // (SlotForge Digital: car control, for the Filter Strip's Limited)
+      color: (l: number) => HomeStats.laneColor(layout, l), // (SlotForge Grid: the car roundel of the table mode)
+      setup: () => setup, // (SlotForge Grid: car control, for the Filter Strip's Limited)
       refresh: () => update(),
       raceKey: () => eng,
       send: {

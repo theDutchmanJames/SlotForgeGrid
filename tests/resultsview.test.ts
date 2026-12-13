@@ -75,7 +75,7 @@ const redRace = RaceEngine.createRace({ type: 'race', laps: 4, entries: entries.
 redRace.start(0); redRace.cross(0, 10000); redRace.setFlag('red', 14000); redRace.setFlag('red', 114000); redRace.cross(0, 116000);
 const redFinish = Review.finishHtml(redRace, { settings: {} });
 assert(redFinish.includes('Red-flag interruption') && redFinish.includes('1 lap is invalid and excluded from records') && redFinish.includes('Review laps (1 red-flag lap)'), 'the Final Check calls out automatically invalid red-flag laps');
-// (SlotForge Digital, phase 4) the car roundel instead of "Car n"; a big field after the podium as compact rows in two columns
+// (SlotForge Grid, phase 4) the car roundel instead of "Car n"; a big field after the podium as compact rows in two columns
 (global as { Cars?: unknown }).Cars = require('../renderer/cars.js');
 assert(wall.includes('class="car-roundel"') && !/· Car \d/.test(wall), 'a car is its roundel (number and colour), not the words Car n');
 const bigEntries = Array.from({ length: 39 }, (_, lane) => ({ lane, driverId: 'b' + lane, carId: 'bc' + lane, driverName: 'Driver ' + (lane + 1), carName: 'Car ' + (lane + 1) }));

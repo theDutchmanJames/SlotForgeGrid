@@ -102,7 +102,7 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
 
 (async () => {
   await wait(50); ctx.__sent = sent;
-  const meas = { id: 'dt', name: 'Long track', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 10.5' }; // (SlotForge Digital) every lane is the track length, 10 m: the old lane lengths are ignored
+  const meas = { id: 'dt', name: 'Long track', lanes: 2, length: 10, laneModifier: 'measured', laneLengths: '10, 10.5' }; // (SlotForge Grid) every lane is the track length, 10 m: the old lane lengths are ignored
   store.tracks = [meas, { id: 'dn', name: 'No length', lanes: 2 }];
   const wd = (id: string, type: string, lane: number | null, i: number, opt: Record<string, unknown> = {}) => ({ ...JSON.parse(run<string>(`JSON.stringify(Widgets.newWidget('${type}', ${lane}, 10, ${10 + 70 * i}))`)), id, opt });
   const layout = { ...JSON.parse(run<string>('JSON.stringify(Widgets.defaultLayout())')), id: 'DL', name: 'Distance layout' };

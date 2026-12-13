@@ -144,7 +144,7 @@ const BopLib = (function (root: typeof globalThis) {
     return o;
   };
 
-  // What the engine gets: the settings (SlotForge Digital: a car changes lanes, so there are no lane lengths to correct for)
+  // What the engine gets: the settings (SlotForge Grid: a car changes lanes, so there are no lane lengths to correct for)
   function engineConfig(settings: Record<string, unknown> | null | undefined) {
     return settingsOf(settings);
   }

@@ -700,7 +700,7 @@ const HomeCardsLib = (function (root: any) {
     );
   };
 
-  // ---- SlotForge Digital (product plan §9): Controllers & batteries, and the status of the dongle or the Control Unit (d.digital: pairing.ts) ----
+  // ---- SlotForge Grid (product plan §9): Controllers & batteries, and the status of the dongle or the Control Unit (d.digital: pairing.ts) ----
   const noDevice = '<p class="muted">Choose the oXigen dongle or the Carrera Control Unit in App Settings, Timing Hardware.</p>';
   const ago = (d: SF.HomeCardData, at: number | null) => {
     const t = d.digital ? d.digital.at : 0;

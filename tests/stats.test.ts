@@ -39,7 +39,7 @@ ok('laps without a time are ignored', S.figures([lap(5000), lap(0), lap(null), l
 // lanes
 const bends = { id: 't1', length: 10, lanes: 2, laneModifier: 'bends', laneSpacing: 100, scale: '1:32' }; // lane 2 is the outside lane, lane 1 is shorter
 const inner = S.figures([lap(5000, { lane: 1 })], bends), outer = S.figures([lap(5000, { lane: 2 })], bends), unknown = S.figures([lap(5000)], bends);
-ok('SlotForge Digital: a lap in any lane is measured on the one track length (the bends of an old track are ignored)', near(inner.distance, 10) && near(outer.distance, 10));
+ok('SlotForge Grid: a lap in any lane is measured on the one track length (the bends of an old track are ignored)', near(inner.distance, 10) && near(outer.distance, 10));
 ok('a lap saved without its lane (older sessions) is measured on the track length', near(unknown.distance, 10));
 ok('so every lane has the same speed for the same lap time', near(inner.speed, outer.speed));
 ok('measured lane lengths of an old track are ignored', near(S.figures([lap(4000, { lane: 2 })], { ...track, laneModifier: 'measured', laneLengths: '9.5, 10.5' }).distance, 10));

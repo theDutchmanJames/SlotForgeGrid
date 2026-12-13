@@ -1,4 +1,4 @@
-// SlotForge Digital: the three designs of docs/previews in the real app, with the virtual oXigen dongle and the virtual Carrera Control Unit.
+// SlotForge Grid: the three designs of docs/previews in the real app, with the virtual oXigen dongle and the virtual Carrera Control Unit.
 //   1. Live Race, the classic Leaderboard with the device columns (devicefields.ts): 20 oXigen cars, 39 oXigen cars (two tables, folded),
 //      6 Carrera cars with the ghost car and the pace car, a phone, the light theme, and the switches under Customize
 //   2. The car table's Filter Strip (carfilter.ts, lanecards.ts): 20 and 39 cars, a state filter, a search

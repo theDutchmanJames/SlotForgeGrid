@@ -10,7 +10,7 @@ function deskLanes() {
   return { lanes: 4, from: '' };
 }
 // (2.4.0 review) a Connect press connects: the port chosen on the page, else the remembered one, also when "connect when the app starts" is off
-// (SlotForge Digital) Connect and Disconnect of a device: devices.ts
+// (SlotForge Grid) Connect and Disconnect of a device: devices.ts
 const DESK_CONNECT: Record<string, () => unknown> = new Proxy({} as Record<string, () => unknown>, {
   get: (_t, id: string) => () => Devices.get(id)?.connect(true)
 });
@@ -62,12 +62,12 @@ function deskHero(id: string) {
   const st = HwDesk.standing(shown.id, ctx),
     counting = ctx.chosen === shown.id,
     on = !!(ctx.connected as Record<string, boolean>)[shown.id];
-  // (SlotForge Digital) the most cars the device can race; its own page lists the cars it sees
+  // (SlotForge Grid) the most cars the device can race; its own page lists the cars it sees
   const dev = typeof Devices !== 'undefined' ? Devices.get(shown.id) : null,
     facts = dev && dev.cars ? [[dev.cars(), ' cars at most']] : [[L.lanes, L.from ? ` lanes, from ${L.from}` : ' lanes']];
   const actions: { id: string; label: string; primary?: boolean; icon?: string }[] = counting
     ? on
-      ? [{ id: 'disconnect', label: 'Disconnect' }] // (SlotForge Digital: no sensor test; the device page shows every car live)
+      ? [{ id: 'disconnect', label: 'Disconnect' }] // (SlotForge Grid: no sensor test; the device page shows every car live)
       : [
           { id: 'connect', label: 'Connect', primary: true, icon: 'bolt' },
           { id: 'connection', label: 'Choose the port' }
@@ -188,7 +188,7 @@ function renderTimingDesk(box: HTMLElement) {
     state.settings = await api.setSettings({ hwDiagnostics: ev.target.checked });
     renderHardwareArea(box);
   };
-  // the page of the device itself (SlotForge Digital: oxigenui.ts, carreraui.ts)
+  // the page of the device itself (SlotForge Grid: oxigenui.ts, carreraui.ts)
   const page = Devices.get(state.hwSub);
   if (page) page.renderPage(body);
 }

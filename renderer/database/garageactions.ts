@@ -166,7 +166,7 @@ const COPY_SKIP = [
   'carreraProgrammed'
 ];
 
-// ---- program a Carrera car (SlotForge Digital, phase 7): its speed, brake and tank written to its chip by the Control Unit (J words 0/1/2) ----
+// ---- program a Carrera car (SlotForge Grid, phase 7): its speed, brake and tank written to its chip by the Control Unit (J words 0/1/2) ----
 // The window (Garage.programHtml) warns that it changes the car for good, that only this car may be on the track and that the address must be
 // right, shows what will be written (live, as the values change), and needs a tick. The values the Control Unit acknowledged are kept on the car
 // (carreraSpeed/Brake/Tank and carreraProgrammed; for a car of the shared library in the looks Timing keeps)

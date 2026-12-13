@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, Carrera start lights (docs/previews/carrera-start-lights.html, option A): with the Carrera Control Unit chosen, the Start
+// SlotForge Grid, Carrera start lights (docs/previews/carrera-start-lights.html, option A): with the Carrera Control Unit chosen, the Start
 // lights part shows that the Control Unit runs its own lights (the gantry and the facts) instead of the two times, which are kept in the setup for
 // a race on another device; firmware 3.30 says to press START on the Control Unit; "This race in one line" and the rail say it too.
 const test = require('node:test'),

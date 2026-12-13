@@ -56,7 +56,7 @@ test('the gap to the winner, in words: laps, seconds, points; and the best lap f
   assert.equal(RR.gapText({ sessionType: 'practice' }, [{ best: 5000 }, { best: 5123 }], 1), '+0.123 s');
 });
 
-test('page one: the race notes say the fastest lap with its lap and lane, the most consistent and the offs; no lane statistics (SlotForge Digital)', () => {
+test('page one: the race notes say the fastest lap with its lap and lane, the most consistent and the offs; no lane statistics (SlotForge Grid)', () => {
   const { session, laps } = race(),
     F = RR.facts(session, laps, null);
   assert.ok(F.fastest && F.fastest.name === 'Anna', 'Anna has the fastest lap');

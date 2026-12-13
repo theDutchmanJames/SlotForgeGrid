@@ -1,4 +1,4 @@
-// SlotForge Digital: the Filter Strip of the car table (design preview "Filters for the car table (9–39 cars)", option A). From 9 cars the Race
+// SlotForge Grid: the Filter Strip of the car table (design preview "Filters for the car table (9–39 cars)", option A). From 9 cars the Race
 // Director's lane cards are the rows of a table (lanecards.ts table mode); the strip above it finds a car fast:
 //   Show      All · Running · In the pit · Limited (car control, oXigen) · Needs attention · Retired, each with a live count (0 is greyed, never hidden)
 //   Class     a chip per class in its colour, only in a multiclass race

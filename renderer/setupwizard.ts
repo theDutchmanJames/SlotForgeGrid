@@ -1,4 +1,4 @@
-// SlotForge Digital (product plan §9): the timing device comes first, then its controllers are paired (oXigen) or the car addresses checked
+// SlotForge Grid (product plan §9): the timing device comes first, then its controllers are paired (oXigen) or the car addresses checked
 // (Carrera), then the drivers: track → timing hardware → controllers → drivers → cars → commentary → a 3-lap test race.
 // The setup guide (2.3.0): a fresh install walks through track → drivers → cars → the device → the controllers → a 3-lap test race, instead of
 // "Create a race setup in the Race Setup tab". Every step can be skipped, and so can the whole guide ("Skip the guide": it does not come back by itself).
@@ -14,14 +14,14 @@ const SetupWizardLib = (function (root: any) {
     ['welcome', 'Welcome'],
     ['track', 'Your track'],
     ['hardware', 'Timing hardware'],
-    ['sensors', 'Controllers'], // (SlotForge Digital: pair the controllers, check the car addresses; the id stays)
+    ['sensors', 'Controllers'], // (SlotForge Grid: pair the controllers, check the car addresses; the id stays)
     ['drivers', 'Drivers'],
     ['cars', 'Cars'],
     ['audio', 'Commentary'], // (2.4.0)
     ['finish', 'Test race']
   ];
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
-  // (SlotForge Digital, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
+  // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
   const VERSION = 3;
   const FROM_V2 = [0, 1, 4, 5, 2, 3, 6, 7]; // (v2: welcome, track, drivers, cars, hardware, sensors, audio, finish)
   // (2.4.0) the commentary presets of the step (as in the Commentary Booth), with a sentence that shows how much each one says
@@ -30,7 +30,7 @@ const SetupWizardLib = (function (root: any) {
     ['Club', 'Positions, fastest laps, records, pit stops and the last lap.', 'Anna takes the lead on lap 12!'],
     ['Broadcast', 'Everything, like TV: gaps, battles, pit stops and records.', 'Chris is three tenths behind Anna, and closing!']
   ];
-  // (2.4.0) connect a port chosen in the guide: as the hardware page does (SlotForge Digital: the oXigen and Carrera links of phase 3)
+  // (2.4.0) connect a port chosen in the guide: as the hardware page does (SlotForge Grid: the oXigen and Carrera links of phase 3)
   const dev = (id: string): SF.DeviceDef | null => {
     const D = (globalThis as { Devices?: typeof DevicesLib }).Devices;
     return D ? D.get(id) : null;
@@ -99,7 +99,7 @@ const SetupWizardLib = (function (root: any) {
       track: trackId
     });
   }
-  // (SlotForge Digital) the cars, their colours, the most cars (39)
+  // (SlotForge Grid) the cars, their colours, the most cars (39)
   const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
   // the most cars the guide offers to race at once: what the timing hardware can race (cap; 0: none chosen yet), at most 39
   const carsMax = (cap: number) => (cap > 0 ? Math.min(cap, CarsM.MAX_CARS) : CarsM.MAX_CARS);
@@ -134,7 +134,7 @@ const SetupWizardLib = (function (root: any) {
   };
 
   // ---- drawing (uses the app: api, state, render, setTimingHw, Hardware, Pairing, TIMING_NAMES) ----
-  // (SlotForge Digital) the controllers step listens for a controller to pair; leaving the guide stops it
+  // (SlotForge Grid) the controllers step listens for a controller to pair; leaving the guide stops it
   const stopListening = () => {
     if (typeof Pairing !== 'undefined') Pairing.stop();
   };
@@ -157,7 +157,7 @@ const SetupWizardLib = (function (root: any) {
       step = STEPS[p.step][0],
       track = (o.tracks || []).find((t: SF.Track) => t.id === p.trackId) || null,
       cap = typeof Devices !== 'undefined' ? Devices.capOf(S.settings) : 0,
-      lanes = gridOfTrack(track, cap); // (SlotForge Digital: the cars that race at once, not the lanes of the track)
+      lanes = gridOfTrack(track, cap); // (SlotForge Grid: the cars that race at once, not the lanes of the track)
     // Start Lights (2.4.0): the steps as a gantry of lights that come on one by one, green at the test race
     const head = `<div class="wz-top"><span class="wz-eyebrow">Setup guide${p.step ? ` · step ${p.step} of ${STEPS.length - 1}` : ''}</span><div class="wz-steps${p.step === STEPS.length - 1 ? ' wz-go' : ''}" aria-label="Steps">${STEPS.map(
       ([, t], i) =>
@@ -262,7 +262,7 @@ const SetupWizardLib = (function (root: any) {
         <p class="wz-other">Not a ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors' && typeof Pairing !== 'undefined' && Pairing.deviceIdOf(S.settings)) {
-      // SlotForge Digital: pair the controllers (oXigen: a press of a button) or check the car addresses (Carrera: drive each car over the line)
+      // SlotForge Grid: pair the controllers (oXigen: a press of a button) or check the car addresses (Carrera: drive each car over the line)
       const id = Pairing.deviceIdOf(S.settings),
         spec = Pairing.specOf(id)!, // (!: deviceIdOf gives only a device that pairs)
         d = typeof Devices !== 'undefined' ? Devices.get(id) : null,
@@ -283,7 +283,7 @@ const SetupWizardLib = (function (root: any) {
         <p class="muted">You can change this at any time on Home: every car's line shows its controller.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors') {
-      // (SlotForge Digital) no device that pairs is chosen: nothing to pair or check yet
+      // (SlotForge Grid) no device that pairs is chosen: nothing to pair or check yet
       body = `<h2>Controllers</h2><p class="muted">No oXigen dongle or Carrera Control Unit is chosen, so there are no controllers to pair yet. Go back a step to choose one (a virtual one is fine), or go on: laps can be counted with the keys or simulated cars, and the controllers can be paired later on Home.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'audio') {

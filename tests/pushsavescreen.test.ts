@@ -64,7 +64,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   // ---------- the Push and Save Systems page ----------
   run("state.settings = { theme: 'dark' }; state.tab = 'setup'; state.setupSub = 'pushsave'"); await run('render()'); await wait(50);
   const tabs = E('setuptabs').innerHTML;
-  say('Push & Save follows Weather Systems in the open systems row', tabs.includes('Push &amp; Save Systems') && tabs.indexOf('data-id="weather"') < tabs.indexOf('data-id="pushsave"')); // (SlotForge Digital: no Rotation Setups tab after it)
+  say('Push & Save follows Weather Systems in the open systems row', tabs.includes('Push &amp; Save Systems') && tabs.indexOf('data-id="weather"') < tabs.indexOf('data-id="pushsave"')); // (SlotForge Grid: no Rotation Setups tab after it)
   say('...it is the open one now, in its own colour (the class of the chip is ss-ps)', /class="sstab ss-ps" role="tab" aria-selected="true" data-id="pushsave"/.test(tabs));
   say('...it is not in the Database tab', !run<Record<string, { database?: unknown }>>('state.schema').pushsavesystems.database && !(run<string>("typeof DB_TABS !== 'undefined' ? JSON.stringify(DB_TABS) : ''") || '').includes('pushsave'));
   say('the Push & Save introduction explains the median and the two affected systems', /median/.test(E('setupnote').innerHTML) && /tyres/.test(E('setupnote').innerHTML) && /fuel/.test(E('setupnote').innerHTML));

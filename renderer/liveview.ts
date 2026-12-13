@@ -512,7 +512,7 @@ const LiveView = (() => {
     return `<div class="lv-gridtool"><div class="field"><span class="lbl" id="lb-gridlabel">Grid</span><div class="lv-gridpick" role="group" aria-labelledby="lb-gridlabel">${squares}</div><output id="lb-gridsize">${G.sizeText(g)}</output></div>
       <div class="field"><span class="lbl">Leaderboard in every cell</span><div class="lv-gridmap" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))">${map}</div></div></div>${one}`;
   };
-  // (SlotForge Digital) the device switches of a classic board (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about
+  // (SlotForge Grid) the device switches of a classic board (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about
   // each car. A switch for a device that is not in use is hidden; the ghost and pace car rows also show with a ghost car on oXigen
   const deviceKind = () => {
     const st = V.stat && V.stat() ? S() : null,
@@ -535,7 +535,7 @@ const LiveView = (() => {
         ''
       )}</div><p class="muted lv-devnote">${dk.kind ? 'Marks only show what is wrong; a field the device does not report is a dash.' : 'Shown when the race runs on the oXigen dongle or a Carrera Control Unit.'}</p></div>`;
   };
-  // (SlotForge Digital) Live Race on a phone: the device columns fold into one Device cell
+  // (SlotForge Grid) Live Race on a phone: the device columns fold into one Device cell
   const narrow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
   function drawBoard(body: HTMLElement, fresh: boolean, keepOpen?: boolean) {
     const G = LiveGrid,
@@ -606,7 +606,7 @@ const LiveView = (() => {
       boardHighlights.forEach(n => LapHighlights.dispose(n));
       boardHighlights = [];
     }
-    // (SlotForge Digital, phase 4) a classic board of every place, in a race of more than 20 cars: two columns side by side (places 1-20 and 21
+    // (SlotForge Grid, phase 4) a classic board of every place, in a race of more than 20 cars: two columns side by side (places 1-20 and 21
     // on), so 39 cars fit a screen without scrolling. A board of chosen places, or of a row design, stays one column.
     const many =
       (boardState.standings ? boardState.standings().filter((x: SF.TimingRow) => !(x.car && x.car.virtualRival)).length : 0) > 20; // (the cars: a ghost or rival row does not make 20 cars two tables)
@@ -657,7 +657,7 @@ const LiveView = (() => {
             return `<th class="lb-${k}">${(NAMES as Record<string, string>)[k] ?? ''}</th>`;
           });
           t.insertAdjacentHTML('afterbegin', `<thead><tr>${head.join('')}</tr></thead>`);
-          // (SlotForge Digital: a table with the Car column has the roundel, so no stripe as well)
+          // (SlotForge Grid: a table with the Car column has the roundel, so no stripe as well)
           if (!t.querySelector('td.lb-car'))
             t.querySelectorAll('tr[data-lap-lane]').forEach((tr: HTMLElement) =>
               tr.style.setProperty('--c', HomeStats.laneColor(V.stat().layout, Number(tr.dataset.lapLane)))
@@ -759,7 +759,7 @@ const LiveView = (() => {
   const adjMem = { lane: null, hist: AdjustPad.history(), key: undefined },
     cardsMem = { hist: AdjustPad.history(), key: undefined }; // (cardsMem: the lane cards of 1.72.0 keep the picked lane, the open pop-up and what was done here)
   const padSettings = () => state.settings; // Race Setups no longer override the App Settings pad values.
-  // (SlotForge Digital) a car on the Race Director page: its roundel, in the colour of the race screen
+  // (SlotForge Grid) a car on the Race Director page: its roundel, in the colour of the race screen
   const dirCar = (lane: number) =>
     Cars.roundel(lane, typeof HomeStats !== 'undefined' && V ? HomeStats.laneColor(V.stat().layout, lane) : null);
   function drawDirector(body: HTMLElement, fresh: boolean) {
@@ -941,7 +941,7 @@ const LiveView = (() => {
             },
             refresh: () => drawDirector($('lv-body'), false),
             raceKey: () => V.stat().raceId,
-            setup: () => V.stat().setup, // (SlotForge Digital: car control, for the Filter Strip's Limited)
+            setup: () => V.stat().setup, // (SlotForge Grid: car control, for the Filter Strip's Limited)
             sessionKey: () => V.stat().title, // (a new race: the Filter Strip starts at All)
             memory: cardsMem,
             bind: false
@@ -1055,7 +1055,7 @@ const LiveView = (() => {
         n.hidden = !t || dup;
       }
     } // (what the race screen says: why a restart was refused, what the timing hardware reported)
-    // (SlotForge Digital, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
+    // (SlotForge Grid, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
     // notice says it again: the pace car is out and the track keeps its power
     const cu = st.cfg.device === 'carrera',
       label = (b: HTMLButtonElement, text: string, cmd: string) => {
@@ -1107,7 +1107,7 @@ const LiveView = (() => {
             .map((c: SF.RaceCall) => {
               const car = eng.cars[c.car];
               if (!car) return '';
-              // (SlotForge Digital) the car's roundel, who called and when, and how: a controller's call button or the Race Director
+              // (SlotForge Grid) the car's roundel, who called and when, and how: a controller's call button or the Race Director
               const sec = Math.max(0, Math.floor((eng.elapsed ? eng.elapsed(c.t) : 0) / 1000)),
                 when = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} · lap ${eng.lapsOf(car) + 1}`,
                 src = c.by && c.by.kind === 'controller' ? `Controller ${c.by.controller || ''}`.trim() : 'Race Director';

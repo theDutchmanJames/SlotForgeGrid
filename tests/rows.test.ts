@@ -57,7 +57,7 @@ ok('only driver widgets can be cells', !Rows.html({ ...D, widgets: [Wd.newWidget
 
 // lane colour widget in a row: the lane's colour, or its own colour
 const lcw = Wd.newWidget('lanecolor', 0, 0, 0), laneS = S({ laneColorsOf: () => ({ color: '', bg: '#aa0000' }) });
-ok('(SlotForge Digital) the dropped lane colour cell shows the car roundel in the car colour', Rows.html({ ...D, states: false, widgets: [lcw] }, laneS).includes('--car:#aa0000'));
+ok('(SlotForge Grid) the dropped lane colour cell shows the car roundel in the car colour', Rows.html({ ...D, states: false, widgets: [lcw] }, laneS).includes('--car:#aa0000'));
 ok('...and a background of its own still fills the cell', Rows.html({ ...D, states: false, widgets: [{ ...lcw, bgColor: '#00ff00' }] }, laneS).includes('background:#00ff00'));
 
 // the preview in the designer
@@ -73,7 +73,7 @@ ok('...and when the design was deleted', lb({ design: 'gone' }, [design]).includ
 ok('the space between the columns flows from the widget to the rows too', lb({ design: 'R1', gaps: 0 }, [design]).includes('--rw:985') && !lb({ design: 'R1' }, [design]).includes('--rw') && !lb({ design: 'R1', gaps: 100 }, [design]).includes('--rw'));
 ok('the size of the rows flows from the widget to the rows', lb({ design: 'R1', scale: 50 }, [design]).includes('--rk:0.5') && lb({ design: 'R1' }, [design]).includes('--rk:1') && !lb({ scale: 50 }, [design]).includes('--rk'));
 ok('the old column choices are untouched', lb({ colLast: true }, []).includes('lb-last'));
-ok('the widget has a row design option, and the column options are marked classic', Wd.def('leaderboard').options[0].type === 'rowdesign' && Wd.def('leaderboard').options.filter((o: SF.WidgetOptionSpec) => o.classic).length === 19); // (SlotForge Digital: the Car column; the six device switches, devicefields.ts)
+ok('the widget has a row design option, and the column options are marked classic', Wd.def('leaderboard').options[0].type === 'rowdesign' && Wd.def('leaderboard').options.filter((o: SF.WidgetOptionSpec) => o.classic).length === 19); // (SlotForge Grid: the Car column; the six device switches, devicefields.ts)
 {
   const sc = Wd.def('leaderboard').options.find((o: SF.WidgetOptionSpec) => o.key === 'scale');
   ok('the widget has a size slider for the rows, from 20 to 100 percent, shown only with a row design', sc && sc.type === 'range' && sc.min === 20 && sc.max === 100 && sc.default === 100 && sc.unit === '%' && sc.rowsOnly === true && !sc.classic && Wd.def('leaderboard').options.filter((o: SF.WidgetOptionSpec) => o.rowsOnly).length === 3);

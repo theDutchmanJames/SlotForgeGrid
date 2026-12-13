@@ -1,5 +1,5 @@
 {
-  "name": "slotforge-digital",
+  "name": "slotforge-grid",
   "version": "2.7.0",
   "description": "Race manager for digital slot racing (Carrera Digital and Slot.it oXigen) for Windows, macOS and Linux",
   "author": {
@@ -83,8 +83,8 @@
     "test:cars:electron": "node tools/node-ts.cts --electron tools/qa/digital-cars-electron.cts"
   },
   "build": {
-    "appId": "io.github.thedutchmanjames.slotforgedigital",
-    "productName": "SlotForge Digital",
+    "appId": "io.github.thedutchmanjames.slotforgegrid",
+    "productName": "SlotForge Grid",
     "copyright": "Copyright © 2026 theDutchmanJames",
     "files": [
       "package.json",
@@ -115,11 +115,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "SlotForgeDigital-${version}-Setup-${arch}.${ext}"
+      "artifactName": "SlotForgeGrid-${version}-Setup-${arch}.${ext}"
     },
     "portable": {
       "splashImage": "build/startup-splash.bmp",
-      "artifactName": "SlotForgeDigital-${version}-Portable-${arch}.${ext}"
+      "artifactName": "SlotForgeGrid-${version}-Portable-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -129,7 +129,7 @@
       "category": "Utility",
       "synopsis": "Race manager for digital slot racing",
       "maintainer": "James <thedutchmanjames@gmail.com>",
-      "artifactName": "SlotForgeDigital-${version}-linux-${arch}.${ext}"
+      "artifactName": "SlotForgeGrid-${version}-linux-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -148,7 +148,7 @@
       ],
       "category": "public.app-category.utilities",
       "icon": "build/icon.png",
-      "artifactName": "SlotForgeDigital-${version}-mac-${arch}.${ext}"
+      "artifactName": "SlotForgeGrid-${version}-mac-${arch}.${ext}"
     }
   },
   "devDependencies": {

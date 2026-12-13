@@ -421,7 +421,7 @@ const chipTexts = (w: LaneCardsTestWorld, lane: number) => w.card(lane).querySel
   // a card of a car that is not in the race (no engine car), a race with no lanes: nothing breaks
   say('a race with no cars at all draws nothing and does not break', (() => { const x = world({ eng: RE.createRace({ type: 'race', laps: 5, entries: [], penalty: { on: false } }) }); return x.box.querySelectorAll('[data-lc-lane]').every(c => c.hidden); })());
 
-  // (SlotForge Digital, phase 4) more than 8 cars: the table mode. A row per car with its place, the car roundel, laps, last, best and gap; the
+  // (SlotForge Grid, phase 4) more than 8 cars: the table mode. A row per car with its place, the car roundel, laps, last, best and gap; the
   // rows in the order of the race; the same pads and menus as a card, with short names; 8 cars stay cards
   { const eight = world({ lanes: 8 });
     say('8 cars are cards: no table, no place, no stats', eight.box.querySelectorAll('[data-table]').length === 0 && eight.box.querySelectorAll('.lc-stats').length === 0 && (eight.cards.view() as unknown as { table: boolean }).table === false && eight.LaneCards.TABLE_FROM === 9);

@@ -615,7 +615,7 @@ async function mountManagerPage(box: any, e: SF.Entity) {
         await garageServiced(e, direct ? it : given || (await fullItem(it.id)), direct);
       }, 'mark the car serviced');
     if (act === 'program')
-      return gxTry(async () => garageProgram(e, direct ? it : given || (await fullItem(it.id)), direct), 'program the car'); // (SlotForge Digital: a Carrera car's speed, brake and tank, database/garageactions.ts)
+      return gxTry(async () => garageProgram(e, direct ? it : given || (await fullItem(it.id)), direct), 'program the car'); // (SlotForge Grid: a Carrera car's speed, brake and tank, database/garageactions.ts)
     if (act === 'archive')
       return gxTry(async (): Promise<boolean | void> => {
         const back = !!it.archived;

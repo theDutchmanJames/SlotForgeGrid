@@ -11,8 +11,8 @@ ok('scale factors: 1:32, 1/24, 1:43, HO, N, with spaces and lower case', S.scale
 ok('unknown scales have no factor', S.scaleFactor('') === null && S.scaleFactor('big') === null && S.scaleFactor(undefined) === null && S.scaleFactor('1:0') === null);
 ok('miles per hour', near(S.toUnit(100, 'mph'), 62.1371) && S.toUnit(100, 'kmh') === 100 && S.toUnit(100) === 100);
 ok('older free-text lengths become metres (or nothing)', S.parseLength('12 m') === 12 && S.parseLength('12,5') === 12.5 && S.parseLength('long') === '' && S.parseLength(13) === 13 && S.parseLength(undefined) === '' && S.parseLength('') === '');
-// (SlotForge Digital) every car drives the one track length: a lane modifier, lane lengths and the bends of an old track are ignored
-ok('SlotForge Digital: every car drives the one track length', [0, 1, 2].every(l => S.laneLength({ length: 20, lanes: 3 }, l) === 20) && S.laneLength({ length: 20, lanes: 2 }, 9) === 20);
+// (SlotForge Grid) every car drives the one track length: a lane modifier, lane lengths and the bends of an old track are ignored
+ok('SlotForge Grid: every car drives the one track length', [0, 1, 2].every(l => S.laneLength({ length: 20, lanes: 3 }, l) === 20) && S.laneLength({ length: 20, lanes: 2 }, 9) === 20);
 ok('...also on a track saved with lane lengths or bends by the analogue lap timer', [0, 1, 2].every(l => S.laneLength({ length: 16, lanes: 3, laneModifier: 'measured', laneLengths: '15.4, 15.8, 16.2' }, l) === 16 && S.laneLength({ length: 16, lanes: 3, laneModifier: 'bends', laneSpacing: 100, outsideLane: 'first', netTurns: 2 }, l) === 16));
 ok('lane length: no length, no lanes, bad values', S.laneLength({ lanes: 2 }, 0) === null && S.laneLength({ length: 20 }, 0) === 20 && S.laneLength({ length: 1, lanes: 8 }, 0) === 1 && S.laneLength({ length: '', lanes: 3, laneModifier: 'measured', laneLengths: '15.4' }, 0) === null && S.laneLength(null, 0) === null);
 ok('modifier: always none', [{}, { laneModifier: 'x' }, { laneModifier: 'bends' }, { laneModifier: 'measured' }, undefined, null, { trackShape: 'other' }].every(t => S.modifier(t) === 'none') && S.turns === undefined && S.MODIFIERS === undefined);

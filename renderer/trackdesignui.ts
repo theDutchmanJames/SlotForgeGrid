@@ -13,7 +13,7 @@
     let target = initial || null,
       doc: any = null, // any: imported file (a track design, TrackDesign.normalize)
       mapping: string[] = [],
-      carRoute = 'centre', // (SlotForge Digital: the route every car is drawn on, docs/previews/circuit-artwork-cars.html A)
+      carRoute = 'centre', // (SlotForge Grid: the route every car is drawn on, docs/previews/circuit-artwork-cars.html A)
       confirmed = false,
       png = '',
       busy = false,
@@ -81,7 +81,7 @@
         if (rt?.error) throw Error(rt.error);
         sensorGuidance();
         const colors = ['#35a8cf', '#80b354', '#e7bb31', '#ae8ce6', '#e47766', '#5fcac3', '#e885b9', '#a9b8cb'];
-        // (SlotForge Digital) three cars on the route they are drawn on, two of them close together: the dots and how they make room
+        // (SlotForge Grid) three cars on the route they are drawn on, two of them close together: the dots and how they make room
         const demo = [
             [2, 0.3, '#f5c211'],
             [5, 0.33, '#ff7a3d'],

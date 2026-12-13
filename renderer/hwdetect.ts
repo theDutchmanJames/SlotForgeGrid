@@ -1,7 +1,7 @@
 // Timing hardware found by itself (2.3.0). When a USB serial device is plugged in (or is already there when the app starts):
 //  - the device remembered for the timing hardware in use connects by itself (also after the cable was pulled out and put back);
 //  - a device remembered for another interface: Home offers to use that one for races;
-//  - a device the app has not seen: Home asks what it is, or it can be ignored for good. (SlotForge Digital: no device kinds until the oXigen dongle and
+//  - a device the app has not seen: Home asks what it is, or it can be ignored for good. (SlotForge Grid: no device kinds until the oXigen dongle and
 //    the Carrera PC-Unit are added in phase 3; until then nothing is asked)
 // Only USB devices can be told apart (a COM port of the computer itself has no USB numbers), and the app never writes to a device it was not told about.
 // Pure part: describe() and decide(), tested without a screen. The rest listens to navigator.serial and keeps the offers for Home.
@@ -219,7 +219,7 @@ const HwDetectLib = (function (root: any) {
     };
   }
 
-  // (SlotForge Digital: the device kinds are added by Devices.register: devices.ts)
+  // (SlotForge Grid: the device kinds are added by Devices.register: devices.ts)
   const api = {
     describe,
     decide,

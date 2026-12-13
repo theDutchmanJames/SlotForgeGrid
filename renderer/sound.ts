@@ -19,7 +19,7 @@ const SoundLib = (function (root: any) {
     'heatend',
     'finalend',
     'hardwarelost',
-    // (SlotForge Digital) the device calls that cannot wait: the start is stopped, the pace car, a lost controller, a Control Unit asleep
+    // (SlotForge Grid) the device calls that cannot wait: the start is stopped, the pace car, a lost controller, a Control Unit asleep
     'falsestart',
     'paceout',
     'pacein',
@@ -75,7 +75,7 @@ const SoundLib = (function (root: any) {
       'Dry weather, back to normal tyres': 'Dry weather, the track is dry again',
       '{driver} wins the race!': '{driver} leads the provisional results',
       'Victory for {driver}': 'Provisional first place for {driver}',
-      // (SlotForge Digital) a car is named by its controller or its number, not by a lane
+      // (SlotForge Grid) a car is named by its controller or its number, not by a lane
       'Is {driver} stuck? Lane {lane}': 'Is {driver} stuck? Controller {controller}',
       'Marshal call from car {lane}': 'Marshal call from controller {controller}',
       'Car {lane}, your time is almost up': 'Car {carno}, your time is almost up',
@@ -86,7 +86,7 @@ const SoundLib = (function (root: any) {
       'Car {lane} is free for the next driver': 'Car {carno} is free for the next driver'
     };
     Object.assign(d, copy);
-    // (SlotForge Digital) the lane call became the track call of a controller: a set from before keeps its sentences and its choice
+    // (SlotForge Grid) the lane call became the track call of a controller: a set from before keeps its sentences and its choice
     if (copy.calls && copy.calls.lanecall && !copy.calls.trackcall) copy.calls.trackcall = copy.calls.lanecall;
     if (copy.calls) delete copy.calls.lanecall;
     d.calls = { ...defaultSet().calls, ...(copy.calls || {}) };
@@ -748,7 +748,7 @@ const SoundLib = (function (root: any) {
       voices = o.voices || [],
       host = o.host || null;
     const lines = [
-      'SlotForge Digital: voice report',
+      'SlotForge Grid: voice report',
       [pick(/Electron\/([\d.]+)/, 'Electron'), pick(/Chrome\/([\d.]+)/, 'Chromium')].filter(Boolean).join(', ') +
         (host && host.os ? ` on ${host.os}` : ''),
       '',

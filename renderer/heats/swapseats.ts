@@ -1,5 +1,5 @@
 // Swap Seats (2.5.0): a heat race where every car slot has its own car, and the drivers move from car to car, so they drive every car. The car is no excuse.
-// (SlotForge Digital, phase 6) a "lane" here is a CAR SLOT (Car 1, Car 2 … and its controller from the pairing), not a physical lane: the heat plan shares
+// (SlotForge Grid, phase 6) a "lane" here is a CAR SLOT (Car 1, Car 2 … and its controller from the pairing), not a physical lane: the heat plan shares
 // the car slots out over the drivers as evenly as it can (heats.ts assignLanes), so the drivers rotate over the cars (controllers).
 // The race setup says so (heatCars: 'lanes', Race Setup > Heats > The cars); Home asks for the car of every car slot (the setting laneCars, by race setup)
 // and no car for the drivers; the race gives the driver of a heat the car of the slot (race.js, seated); every heat result row keeps the slot and its car

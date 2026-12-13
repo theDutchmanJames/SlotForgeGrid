@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital (docs/previews/ghost-speed-level.html, "15 steps, all A"): the Carrera ghost car's speed as a level 1-15 (renderer/ghostlevel.ts).
+// SlotForge Grid (docs/previews/ghost-speed-level.html, "15 steps, all A"): the Carrera ghost car's speed as a level 1-15 (renderer/ghostlevel.ts).
 // The median and the clean-lap filter, the share a level changes the lap by (assumed 3.5 %, learned per track from laps at two levels), how sure
 // the advice is (No advice, Rough, Fair, Good), out of reach, taught by hand, the level not known, what is kept per track, the words of the
 // setup box, the widget, Race Control and the how-to window, and the race: the level logged with each ghost-lap and the notice said once.

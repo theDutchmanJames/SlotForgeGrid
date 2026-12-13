@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital (phase 4): the cars of a race and how a car is told apart (renderer/cars.js): the 20 colours, and the car roundel (the car's
+// SlotForge Grid (phase 4): the cars of a race and how a car is told apart (renderer/cars.js): the 20 colours, and the car roundel (the car's
 // number on its colour) with a pattern from car 21, where a colour comes back. And where the screens use the roundel.
 const test = require('node:test'),
   assert = require('node:assert/strict'),

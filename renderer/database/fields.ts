@@ -13,10 +13,10 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
       unitWord: extra && extra.words && extra.words.unit
     }); // (switches, buttons, cards and boxes for a setting: 1.70.0, formui.js; a sentence with two numbers: 1.73.0)
   const id = 'f-' + f.id;
-  // (SlotForge Digital) what the timing device in use does, in its words (DeviceWords.note): drawn again as the form changes (database.ts drawDeviceNotes)
+  // (SlotForge Grid) what the timing device in use does, in its words (DeviceWords.note): drawn again as the form changes (database.ts drawDeviceNotes)
   if (f.type === 'devicenote')
     return `<div class="field full dv-field" data-key="${f.id}"><div class="dv-box" id="${id}-dv">${deviceNoteHtml(f, (extra && extra.value) || (() => ''))}</div></div>`;
-  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the advice box of the ghost car, drawn again as the form changes (database.ts
+  // (SlotForge Grid, docs/previews/ghost-speed-level.html A) the advice box of the ghost car, drawn again as the form changes (database.ts
   // drawGhostAdvice); its level field is a control of formui.ts (ghostlevel)
   if (f.type === 'ghostadvice')
     return `<div class="field full gl-advfield" data-key="${f.id}"><div id="${id}" class="gl-advbox" aria-live="polite"></div></div>`;
@@ -173,7 +173,7 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
 }
 
 // A field with showIf is shown when any one of its conditions matches the current form values.
-// (SlotForge Digital) the condition `device` is the timing hardware chosen on this computer (App Settings), unless the form gives one itself
+// (SlotForge Grid) the condition `device` is the timing hardware chosen on this computer (App Settings), unless the form gives one itself
 const formDevice = () =>
   typeof DeviceWords !== 'undefined' && typeof state !== 'undefined' ? DeviceWords.chosen(state && state.settings) : 'none';
 const isShown = (f: { showIf?: Record<string, unknown[]>[] }, get: SF.FormGet) =>

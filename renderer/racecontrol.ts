@@ -22,7 +22,7 @@ const RaceControlLib = (function (root: any) {
   };
 
   const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
-  // (SlotForge Digital) a car is named by its number: "car 7" (Cars.label of its slot)
+  // (SlotForge Grid) a car is named by its number: "car 7" (Cars.label of its slot)
   const carWord = (slot: number) => `car ${Math.floor(Number(slot)) + 1}`;
   // what the race is doing, in words: { key, kicker, title, sub } from what race.js knows
   // o = { phase, flag, restarting, calls: [{ lane, name, at }], lapLine, leader }
@@ -38,7 +38,7 @@ const RaceControlLib = (function (root: any) {
         title: o.restarting ? 'Restart' : 'Lights on',
         sub: 'The race starts when the lights go out.'
       };
-    // (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
+    // (SlotForge Grid, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
     const cu = o.device === 'carrera';
     if (o.flag === 'red')
       return cu
@@ -121,7 +121,7 @@ const RaceControlLib = (function (root: any) {
     hw?: { text: string; tone?: string } | null;
     fix?: { busy?: boolean } | null;
     cp?: { text: string; tone?: string; title?: string } | null;
-    /** (SlotForge Digital) what the device shows now: the pace car out, the track power, the Control Unit's lights */
+    /** (SlotForge Grid) what the device shows now: the pace car out, the track power, the Control Unit's lights */
     device?: { text: string; tone?: string }[] | null;
   }) => ({
     state: `<div class="rc-k">${esc(o.state.kicker)}</div><div class="rc-t">${esc(o.state.title)}</div>${o.state.sub ? `<div class="rc-s">${esc(o.state.sub)}</div>` : ''}`,
@@ -178,7 +178,7 @@ const RaceControlLib = (function (root: any) {
   }
   const C: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
   // the order of the race: rows = [{ pos, name, car, lane, color, laps, last, best, gap, chips: [{ text, kind }] }]; o.fastest: the best lap of all
-  // (SlotForge Digital, phase 4) the car is its roundel (number and colour). More than 8 cars: compact rows; more than 20: two columns (CSS)
+  // (SlotForge Grid, phase 4) the car is its roundel (number and colour). More than 8 cars: compact rows; more than 20: two columns (CSS)
   function towerHtml(rows: SF.RaceControlRow[] | null | undefined, o: { fastest?: number | null } = {}) {
     if (!rows || !rows.length) return '<p class="muted rc-empty">The order shows here once the race is on.</p>';
     const n = rows.length;

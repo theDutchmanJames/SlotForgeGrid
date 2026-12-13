@@ -5,7 +5,7 @@ type GapInfo = ReturnType<SF.Race['gapInfo']>[number];
 const ok = (name: string, cond: boolean) => { console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) fails++; };
 const E = (n: number) => Array.from({ length: n }, (_, i) => ({ lane: i, driverId: 'd' + i, carId: 'c' + i }));
 const lap = (R: SF.Race, i: number, times: number[]) => times.forEach((t: number) => R.cross(i, t));
-// (SlotForge Digital) a device counts the laps: the engine keeps only its 800 ms floor and logs a lap it drops
+// (SlotForge Grid) a device counts the laps: the engine keeps only its 800 ms floor and logs a lap it drops
 { const R = createRace({ type: 'race', laps: 10, entries: E(1), minLap: 800, deviceLaps: true }); R.start(0); lap(R, 0, [1000, 2000, 2500]);
   ok('device laps: a 1 s lap counts (no track minimum), a 0.5 s one is dropped and logged', R.cars[0].laps.length === 2 && R.events.some((e: SF.RaceEvent) => e.type === 'lap-dropped' && e.ms === 500 && (e as SF.RaceEvent & { min?: number }).min === 800));
   const H = createRace({ type: 'race', laps: 10, entries: E(1), minLap: 3000 }); H.start(0); lap(H, 0, [1000, 2000]);

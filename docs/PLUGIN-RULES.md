@@ -8,7 +8,7 @@ Install, configure and start the plugin in App Settings → Plugins before openi
 
 The executable Node plugin runs `rules(context)` once, **before racing**, with a two-second deadline. It returns a data-only program. The app validates, copies and freezes the program, package fingerprint, version and settings, then runs its bounded expressions synchronously in the existing engine. There is no worker callback, IPC request, timer or network dependency at each sensor crossing.
 
-This is intentionally a defined API, not arbitrary replacement of engine functions. API 1 supports fuel/tyre consumption modifiers, per-lap time consequences, competition-point bonuses and (SlotForge Digital) a top-speed cap per car. It does not expose arbitrary event listeners, direct power commands (the speed cap goes through car control), forced pit actions, custom finishing conditions or full replacement classification algorithms. Timing and display plugins retain their separate APIs. Authors may calculate a program using executable code during preparation, but cannot inject renderer JavaScript through it.
+This is intentionally a defined API, not arbitrary replacement of engine functions. API 1 supports fuel/tyre consumption modifiers, per-lap time consequences, competition-point bonuses and (SlotForge Grid) a top-speed cap per car. It does not expose arbitrary event listeners, direct power commands (the speed cap goes through car control), forced pit actions, custom finishing conditions or full replacement classification algorithms. Timing and display plugins retain their separate APIs. Authors may calculate a program using executable code during preparation, but cannot inject renderer JavaScript through it.
 
 A failed, malformed, missing, stopped or timed-out plugin blocks preparation of a new race. After successful preparation the executable worker is no longer required for rule evaluation. Worker failure cannot change the frozen rules. It may still require pausing if the same plugin is also the timing driver; the timing API handles that independently.
 
@@ -34,7 +34,7 @@ exports.rules = context => ({
 
 Omitted fields default to `1`, `1`, `0`, `0` respectively.
 
-**Speed cap (SlotForge Digital).** A plan may add `speedCap`, an expression giving the car's top speed in % (rounded, clamped to 0–100). It is evaluated at every counted lap of a car and kept with that lap (`car.pluginLaps[n].speedCap`). Car control (`renderer/carcontrol.ts`) takes the cap of the car's last counted lap as one more source, `rule`: the car gets the lowest of all its limits, and on oXigen the race sends it to the car's controller as its top speed (the race log says `carcontrol-limit` with `why: ['rule']`). It needs **Car control** on in the race setup; Carrera has no live speed per car. A plan without `speedCap` stays exactly as API 1 made it, so saved races still resume. Example: slow a car to 60 % after three deslots:
+**Speed cap (SlotForge Grid).** A plan may add `speedCap`, an expression giving the car's top speed in % (rounded, clamped to 0–100). It is evaluated at every counted lap of a car and kept with that lap (`car.pluginLaps[n].speedCap`). Car control (`renderer/carcontrol.ts`) takes the cap of the car's last counted lap as one more source, `rule`: the car gets the lowest of all its limits, and on oXigen the race sends it to the car's controller as its top speed (the race log says `carcontrol-limit` with `why: ['rule']`). It needs **Car control** on in the race setup; Carrera has no live speed per car. A plan without `speedCap` stays exactly as API 1 made it, so saved races still resume. Example: slow a car to 60 % after three deslots:
 
 ```js
 speedCap: { op: 'if', args: [{ op: 'lt', args: [{ var: 'deslots' }, 3] }, 100, 60] }
@@ -64,7 +64,7 @@ An expression is a finite number, `{var:'name'}`, or `{op:'name',args:[...]}`. M
 
 Variables: `base` (1), `car` (the car's slot, one-based: car 1 … 39), `lane` (the same number, its old name), `lap`, `lapMs`, `medianMs`, `averageMs`, `bestMs`, `totalMs`, `fuel`, `tyreLife`, `penaltyPoints`, `position`, `wet`, `yellow`, `pit`, `valid`.
 
-SlotForge Digital adds what the timing device and car control know of the car (same `rules.api: 1`; an older app refuses these names as unknown variables):
+SlotForge Grid adds what the timing device and car control know of the car (same `rules.api: 1`; an older app refuses these names as unknown variables):
 
 | Variable | Meaning |
 | --- | --- |

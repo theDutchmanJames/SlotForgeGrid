@@ -1,4 +1,4 @@
-// SlotForge Digital (phase 7): the ghost car and the pace car as every screen sees them. The ghost runs in virtualrival.ts, the Carrera pace car
+// SlotForge Grid (phase 7): the ghost car and the pace car as every screen sees them. The ghost runs in virtualrival.ts, the Carrera pace car
 // on the Control Unit (carrerarace.ts); what a screen knows of them is the race log (ghost-out, ghost-in, ghost-deslot, ghost-ontrack, ghost-lap,
 // cu-pace-car, cu-pace) and the ghost's settings in the race's cfg, which a second screen gets as well (liveshare.ts). So the Live Race rows and
 // the widgets read the log, never the device.

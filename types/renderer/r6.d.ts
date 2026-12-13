@@ -37,7 +37,7 @@ declare namespace SF {
     laneColorStyle?: string;
     laneTransparency?: number | '';
     laneBg?: string;
-    /** (SlotForge Digital) the car's colour for its roundel */
+    /** (SlotForge Grid) the car's colour for its roundel */
     carColor?: string;
     /** a column's cell, read by the column's key (pos, name, laps, best, gap ...) */
     [cell: string]: string | number | undefined;
@@ -191,11 +191,11 @@ declare namespace SF {
   }
   /** a file opened to import (import:open): its items and what it holds per kind */
   interface TransferPending {
-    /** (SlotForge Digital) a file from SlotForge Timing, and the line that says what of it is not imported */
+    /** (SlotForge Grid) a file from SlotForge Timing, and the line that says what of it is not imported */
     fromTiming?: boolean;
     note?: string;
     file?: string;
-    /** the app that made the file (SlotForge Timing or SlotForge Digital) */
+    /** the app that made the file (SlotForge Timing or SlotForge Grid) */
     app?: string;
     appVersion?: string;
     made?: string;

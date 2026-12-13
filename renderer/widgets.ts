@@ -4,8 +4,8 @@ const WidgetsLib = (function (root: any) {
   // any: the page's window (or Node's globalThis), read for the sibling modules by name
   const U = 1000; // a layout is always 1000 units wide; its height follows the proportions
   const GRID = 5; // grid size in units
-  const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib; // (SlotForge Digital) cars, colours, the roundel
-  const LANES = CarsM.MAX_CARS; // most cars (slots) a layout can use (SlotForge Digital: 39, was 8 lanes)
+  const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib; // (SlotForge Grid) cars, colours, the roundel
+  const LANES = CarsM.MAX_CARS; // most cars (slots) a layout can use (SlotForge Grid: 39, was 8 lanes)
   const BUILT_IN_LANES = 8; // the rows of the built-in layout "Digital 8" (and the Time Token layout); more cars: "Digital 20" and "Digital 39"
   const MAG = 3; // how close (in units) another widget's edge pulls a moving widget (it was 8 before 1.46.1, wider than one grid step)
   const MIN = 5; // smallest widget size (one grid step: 0.5% of the width; it was 40 before 1.34.1)
@@ -1159,7 +1159,7 @@ const WidgetsLib = (function (root: any) {
       type: 'checkbox',
       default: false
     },
-    // (SlotForge Digital) the device columns (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about each car. Live
+    // (SlotForge Grid) the device columns (devicefields.ts): what the oXigen dongle or the Carrera Control Unit reports about each car. Live
     // Race shows them under Board · Device, and hides a switch of a device that is not in use
     ...DEVICE_SWITCHES.map(([key, label, device]: [string, string, string]) => ({
       key,
@@ -1195,7 +1195,7 @@ const WidgetsLib = (function (root: any) {
       ['Pace', 'pace', on('colPace')],
       ['Gap', 'gap', on('colGap')]
     ].filter(c => c[2]);
-    // (SlotForge Digital) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
+    // (SlotForge Grid) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
     // and the row keeps only the place, the car, the driver and the gap
     const dv = Array.isArray(opt.dvCols) ? (opt.dvCols as string[]) : [];
     if (dv.length && opt.devMode === 'phone')
@@ -2092,7 +2092,7 @@ const WidgetsLib = (function (root: any) {
     }
   ];
 
-  // (SlotForge Digital, phase 7) the ghost car and pace car widgets (ghostview.ts; design preview "Ghost car and pace car widgets", option A)
+  // (SlotForge Grid, phase 7) the ghost car and pace car widgets (ghostview.ts; design preview "Ghost car and pace car widgets", option A)
   const GHOSTCAR_OPTIONS = [
     {
       key: 'car',
@@ -2117,7 +2117,7 @@ const WidgetsLib = (function (root: any) {
     }
   ];
   const GHOSTFIELD_OPTIONS = [{ key: 'rows', label: 'Cars shown (by best lap)', type: 'number', default: 6, min: 1, max: 39, step: 1 }];
-  // (SlotForge Digital, phase 7) Sector times: a car's splits from the Carrera Check Lanes (timing.ts sectorTimesHtml)
+  // (SlotForge Grid, phase 7) Sector times: a car's splits from the Carrera Check Lanes (timing.ts sectorTimesHtml)
   const SECTOR_OPTIONS = [
     {
       key: 'show',
@@ -2187,7 +2187,7 @@ const WidgetsLib = (function (root: any) {
     T('callsign', 'Driver Callsign', 'Driver', { title: 'Callsign', perLane: true, w: 100 }),
     T('avatar', 'Driver Avatar', 'Driver', { title: 'Avatar', perLane: true, w: 80, h: 80, options: AVATAR_OPTIONS }),
     T('driverflag', 'Driver Flag', 'Driver', { title: 'Driver flag', perLane: true, w: 90 }),
-    // (SlotForge Digital, phase 4) Car Identity: the car's number on its colour, the one mark of a car on every screen. The Lane Colour widget is
+    // (SlotForge Grid, phase 4) Car Identity: the car's number on its colour, the one mark of a car on every screen. The Lane Colour widget is
     // dropped: it is out of the list (hidden), and a layout that has one still loads and shows the car's roundel in its place (timing.ts).
     T('carid', 'Car Identity', 'Driver', { title: 'Car', perLane: true, w: 60, h: 60, noTitle: true }),
     T('lanecolor', 'Lane Colour', 'Driver', { title: 'Lane colour', perLane: true, w: 60, hidden: true, replacedBy: 'carid' }),
@@ -2863,7 +2863,7 @@ const WidgetsLib = (function (root: any) {
   // the lanes of a track: a number, or (an older track) a list of its lanes
   const trackLanes = (track: { lanes?: unknown; laneCount?: unknown } | null | undefined) =>
     Array.isArray(track?.lanes) ? track!.lanes.length : Math.floor(Number(track?.lanes) || Number(track?.laneCount) || 0);
-  // (SlotForge Digital, plan §7 "Built-in layouts", phase 4) The built-in layouts, chosen by the number of cars of the race (not the lanes):
+  // (SlotForge Grid, plan §7 "Built-in layouts", phase 4) The built-in layouts, chosen by the number of cars of the race (not the lanes):
   //   "Carrera 6+2": Carrera Digital, six cars as rows, then the ghost car (car 7) and the pace car (car 8) as two slim rows;
   //   "Digital 8":   up to 8 cars, a row each (the race header, a header row with the names of the columns, the controls);
   //   "Digital 20":  9 to 20 cars, one leaderboard tower;

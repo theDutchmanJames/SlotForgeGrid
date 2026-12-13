@@ -1,6 +1,6 @@
 # Display and tool API 1 and 2
 
-SlotForge Digital adds **Display API 2**: a plugin reads **cars**, not lanes. A race can have up to 39 cars (every usable oXigen controller ID, `Cars.MAX_CARS` in `renderer/cars.ts`; the product plan's "20 cars" was raised to that), each with its car number, colour, device address and what the timing device knows of it. API 1 plugins keep working unchanged: they still get eight lanes. The manifest says which API a plugin wants (`display.api`). See [Display API 2](#display-api-2-cars) below.
+SlotForge Grid adds **Display API 2**: a plugin reads **cars**, not lanes. A race can have up to 39 cars (every usable oXigen controller ID, `Cars.MAX_CARS` in `renderer/cars.ts`; the product plan's "20 cars" was raised to that), each with its car number, colour, device address and what the timing device knows of it. API 1 plugins keep working unchanged: they still get eight lanes. The manifest says which API a plugin wants (`display.api`). See [Display API 2](#display-api-2-cars) below.
 
 Stage 3 adds separately installed **widgets, pages and tools** to the existing trusted Node plugin runtime. They do not change race rules or sensor timing. Race-system and scoring contributions use the separate [Rule API](PLUGIN-RULES.md).
 

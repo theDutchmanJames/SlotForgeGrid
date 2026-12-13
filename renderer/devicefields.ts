@@ -1,4 +1,4 @@
-// SlotForge Digital: what the timing device reports about each car, as columns of the classic Leaderboard of Live Race (design preview
+// SlotForge Grid: what the timing device reports about each car, as columns of the classic Leaderboard of Live Race (design preview
 // "Live Race: device fields per car", option A). One small mark per field, the same on every screen; a field the device does not report is a
 // dash, never a guess:
 //   Ctrl / Addr  the controller ID (oXigen) or the car's address (Carrera), outlined when it differs from the car number (paired by hand)

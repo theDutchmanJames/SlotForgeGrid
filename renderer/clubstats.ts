@@ -176,7 +176,7 @@ const ClubStatsLib = (function (root: any) {
 
   // ---------------------------------------------------------------- a track
   // for its card and its page: races, laps and distance, the average lap, the record (the Record Book's) and its history, the fastest drivers,
-  // the cars (SlotForge Digital: no lanes; a digital car changes lanes, and the lane of a lap is its car slot), the drivers, every race
+  // the cars (SlotForge Grid: no lanes; a digital car changes lanes, and the lane of a lap is its car slot), the drivers, every race
   function track(
     sessions: SF.Session[] | null | undefined,
     laps: SF.LapFields[] | null | undefined,

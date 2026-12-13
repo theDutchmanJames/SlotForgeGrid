@@ -143,7 +143,7 @@ test("a track: its record and how it fell, the record's history without a lap ta
     ],
     'a lap out of the track records still counts for the driver'
   );
-  assert.equal(x.lanes, undefined, 'SlotForge Digital: no lane statistics (the lane of a lap is its car slot)');
+  assert.equal(x.lanes, undefined, 'SlotForge Grid: no lane statistics (the lane of a lap is its car slot)');
   assert.equal(x.drivers, 2);
   assert.deepEqual(
     x.cars.map((c: ClubTestCar) => [c.carId, c.races, c.wins, c.best]),

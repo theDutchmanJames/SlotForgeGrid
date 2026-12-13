@@ -275,7 +275,7 @@ test('the page: Garage lists in the manager, the menus, retire and merge; the Bu
   assert(has(code('renderer/database.js'), 'track.picture'), 'a track photo shows on its card in the race setup');
 });
 
-// ---- SlotForge Digital, phase 7: Program car (Carrera) ----
+// ---- SlotForge Grid, phase 7: Program car (Carrera) ----
 test('phase 7: Program car: the window warns (for good, one car on the track, the address), shows what will be written, needs a tick', () => {
   const P = require('../renderer/carreraprotocol.js');
   const car = { id: 'c9', brand: 'Carrera', model: 'Porsche 911 RSR', carreraSpeed: 12, carreraBrake: 7, carreraTank: '' };

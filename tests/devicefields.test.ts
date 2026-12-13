@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: the device fields of Live Race (renderer/devicefields.ts, design preview "Live Race: device fields per car", option A):
+// SlotForge Grid: the device fields of Live Race (renderer/devicefields.ts, design preview "Live Race: device fields per car", option A):
 // the columns per device and their switches, the fold rules (two tables, a phone), what the Device cell shows, the ghost car and pace car rows
 // (renderer/ghostview.ts reads them from the race log), the classic leaderboard that draws them (timing.ts, widgets.ts), and the device data that
 // reaches every screen: the oXigen link and the battery all-clear (oxigenlink.ts), the first Control Unit fuel value (carrerarace.ts), car.dev

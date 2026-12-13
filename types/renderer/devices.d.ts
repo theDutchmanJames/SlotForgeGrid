@@ -1,4 +1,4 @@
-// SlotForge Digital: a timing device and what a race gives it (renderer/devices.ts)
+// SlotForge Grid: a timing device and what a race gives it (renderer/devices.ts)
 declare namespace SF {
   /** how a USB serial port is recognised as this device (HwDetect.VENDORS) */
   interface DeviceUsb {

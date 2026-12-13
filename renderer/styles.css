@@ -4849,7 +4849,7 @@ html .rdeck[data-n="1"] .lc-cards{grid-template-columns:minmax(0,620px)}
 html .rdeck[data-n="4"] .lc-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 html .rdeck:is([data-n="5"],[data-n="6"]) .lc-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 html .rdeck:is([data-n="7"],[data-n="8"]) .lc-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
-/* SlotForge Digital: more than 8 cars (oXigen up to 39) wrap into rows of cards at a readable width, the pads compact as with 5 to 8 */
+/* SlotForge Grid: more than 8 cars (oXigen up to 39) wrap into rows of cards at a readable width, the pads compact as with 5 to 8 */
 .lc[data-many] .lc-cards,html .rdeck:has([data-many]) .lc-cards{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .lc[data-many] .lc-pads{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lc[data-many] .lc-car{display:none}
@@ -8022,7 +8022,7 @@ html body.app-shell>header>#tabs .mb-lights.mb-lights-one{padding:0;background:n
 #hmc-start .hs-solostart>small{color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-right:4px}
 #hmc-start .hs-solostart>.btn{min-width:30px;min-height:28px;padding:0 8px;font:italic 700 16px/1 'SF Barlow Condensed','Bahnschrift',sans-serif}
 #hmc-start .hs-solostart>.btn.on{background:var(--c);border-color:var(--c);color:#fff}
-/* SlotForge Digital (pairing.ts): the controller of a car on its row, the line of controllers of a heat race, the two Home cards */
+/* SlotForge Grid (pairing.ts): the controller of a car on its row, the line of controllers of a heat race, the two Home cards */
 .hs-pair{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:4px}
 .hs-pair .hs-pairk{color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .hs-pair select{min-height:28px;max-width:190px}
@@ -8285,18 +8285,18 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .mklogo>.flagimg{max-width:100%;max-height:100%}
 .mklogo.mk-light img{filter:brightness(0) invert(1)}.mklogo.mk-dark img{filter:brightness(0)}
 .mkname{font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;font-weight:700;font-style:italic;text-transform:uppercase;letter-spacing:.03em;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-/* (SlotForge Digital, phase 7) the Sector times widget (timing.ts sectorTimesHtml): a cell per sector, then the theoretical best */
+/* (SlotForge Grid, phase 7) the Sector times widget (timing.ts sectorTimesHtml): a cell per sector, then the theoretical best */
 .sectimes{display:flex;gap:.6em;align-items:baseline;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sectimes.sct-col{flex-direction:column;align-items:stretch;gap:.1em}
 .sct{display:inline-flex;align-items:baseline;gap:.3em;min-width:0}.sct-col .sct{justify-content:space-between}
 .sct-k{font-size:.55em;opacity:.65;letter-spacing:.05em}.sct-theo{opacity:.85;border-left:1px solid currentColor;padding-left:.6em}.sct-col .sct-theo{border-left:0;padding-left:0;border-top:1px solid currentColor}
-/* ---- SlotForge Digital (phase 4): the car roundel, the car's number on its colour (renderer/cars.ts roundel). From car 21 the colour repeats:
+/* ---- SlotForge Grid (phase 4): the car roundel, the car's number on its colour (renderer/cars.ts roundel). From car 21 the colour repeats:
    diagonal stripes and a light ring tell the car apart from the one that has the same colour, and the number always names it. ---- */
 .car-roundel{--car:#2f9fc5;--car-ink:#fff;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:1.7em;height:1.7em;border-radius:50%;background:var(--car);color:var(--car-ink);font:italic 700 .95em/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);vertical-align:middle;overflow:hidden;white-space:nowrap;user-select:none}
 .car-roundel::before{content:attr(data-car)}
 .car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
-/* (SlotForge Digital, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
+/* (SlotForge Grid, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
    'ghost': not fitted). 1 em is the widget's text; the title sits on top, so the blocks start under it */
 .lw-val>:is(.gc,.gt,.yd){--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
 .gw-pill{--gw-ok:#3ecf8e;--gw-amber:#f0b04a;--gw-red:#ff6b70;display:inline-flex;align-items:center;gap:.45em;padding:.15em .75em;border-radius:999px;border:1px solid var(--line);font:700 .8em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
@@ -8364,7 +8364,7 @@ html[data-theme="light"] .gc-hint{color:#9a5b00}
 .yd-beat i{width:.5em;height:.9em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .yd-beat i.y{background:var(--gw-faster,#3ecf8e)}
 .yd .gw-none{color:var(--muted)}
-/* (SlotForge Digital) the Filter Strip of the car table (carfilter.ts, lanecards.ts table mode): the state as a Gear Selector with live counts,
+/* (SlotForge Grid) the Filter Strip of the car table (carfilter.ts, lanecards.ts table mode): the state as a Gear Selector with live counts,
    the classes as Toggle Chips in their colour, the search (/), the sort and "Showing x of y · Clear". Sticky over the rows */
 .lc .cf{grid-column:1 / -1;order:-2;position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:7px;margin:0 0 5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(6px)}
 .lc .cf.on{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
@@ -8401,10 +8401,10 @@ html[data-theme="light"] .gc-hint{color:#9a5b00}
 html .lc[data-table] .lc-cls{flex:none;padding:0 5px;border-radius:4px;font:700 9.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:var(--ink);background:color-mix(in srgb,var(--mc,var(--muted)) 22%,var(--panel));border:1px solid color-mix(in srgb,var(--mc,var(--muted)) 55%,var(--line))}
 html .lc[data-table] .lc-cls[hidden]{display:none}
 .lc .lc-who mark{background:color-mix(in srgb,#f5c211 45%,transparent);color:inherit;border-radius:2px;padding:0 1px}
-/* (SlotForge Digital) the ghost car (address 7, see-through and dashed) and the Carrera pace car (address 8, yellow): never classified */
+/* (SlotForge Grid) the ghost car (address 7, see-through and dashed) and the Carrera pace car (address 8, yellow): never classified */
 .car-roundel.ghost{background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;box-shadow:none;outline:.11em dashed color-mix(in srgb,currentColor 55%,transparent);outline-offset:-.11em;text-shadow:none}
 .car-roundel.pace{--car:#f5c211;background:#f5c211;color:#111418;box-shadow:0 0 0 1.5px #8a6d00;text-shadow:none}
-/* (SlotForge Digital) the device columns of the classic leaderboard (devicefields.ts): one small mark per field, a thin rule before them */
+/* (SlotForge Grid) the device columns of the classic leaderboard (devicefields.ts): one small mark per field, a thin rule before them */
 .lb td.lb-dv,.lb th.lb-dv{text-align:center;width:1%;padding-left:.45em;padding-right:.45em;white-space:nowrap}
 .lb .dv-first{border-left:1px solid var(--line)}
 .lb.lb-dv-on td:is(.lb-name,.lb-nickname,.lb-callsign){max-width:0;overflow:hidden;text-overflow:ellipsis} /* (the device marks keep their room; a long name ends in …) */
@@ -8628,7 +8628,7 @@ html .ro-host.ro-tv .ro-screen.ro-field .ro-main{margin-top:12px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-card{padding:12px 20px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-ch{margin-bottom:6px}
 html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row.hd{padding-bottom:0}
-/* (SlotForge Digital, docs/previews/trackcall-per-device.html A) the device notes of the race setup form, the call card that names the car, the Calls of the Race Director page */
+/* (SlotForge Grid, docs/previews/trackcall-per-device.html A) the device notes of the race setup form, the call card that names the car, the Calls of the Race Director page */
 .dv-field{padding:0}
 .dv-box .dv-line{margin:-6px 0 4px}
 .dv-box .dv-line .mono{font-family:'SF Roboto Mono',Consolas,monospace;color:var(--ink)}
@@ -8655,7 +8655,7 @@ html .rc-bar .rc-pill.red i{background:#e5484d}
 .lv-calls .callsrc{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:5px;font:500 11px 'SF Roboto Mono',Consolas,monospace;color:var(--muted)}
 .lv-calls .lv-grow{flex:1}
 html .rdeck .rd-calls .lv-calls li>span.car-roundel,html .rdeck .rd-calls .lv-calls li>span.muted,html .rdeck .rd-calls .lv-calls li>span.callsrc{flex:none}
-/* (SlotForge Digital, docs/previews/carrera-track-power.html A) a Carrera track: what the flags do, the pace car and the track power on Race Control, the Race Director's buttons */
+/* (SlotForge Grid, docs/previews/carrera-track-power.html A) a Carrera track: what the flags do, the pace car and the track power on Race Control, the Race Director's buttons */
 html .rc-bar .rc-pill.pace{border-color:color-mix(in srgb,#f5c211 60%,var(--line));color:var(--ink)}
 html .rc-bar .rc-pill.pace i{background:#f5c211}
 html .rc-bar .rc-pill.warn{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:var(--accent-text,#ff8a8e)}
@@ -8666,7 +8666,7 @@ html .rc-bar .rc-pill.warn i{background:#e5484d}
 .btn.two>small{font-size:10.5px;font-weight:500;opacity:.8;white-space:nowrap}
 .lv-notice.dir-flagnote{border-left-color:#e5484d;background:color-mix(in srgb,#e5484d 8%,var(--panel))}
 @media (max-width:600px){.btn.two .dir-lg{display:none}}
-/* (SlotForge Digital, docs/previews/carrera-start-lights.html A) the Control Unit runs its own start lights */
+/* (SlotForge Grid, docs/previews/carrera-start-lights.html A) the Control Unit runs its own start lights */
 .dv-box .cu-lights{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 .dv-box .cu-lights>b{font-size:14px;font-weight:600}
 .dv-box .cu-lights .facts{grid-column:1/-1}
@@ -8681,7 +8681,7 @@ html .rc-bar .rc-pill.warn i{background:#e5484d}
 .rs-chip.rs-chip-cu .gantry.sm{padding:3px 5px;gap:3px}
 .rs-chip.rs-chip-cu .gantry.sm i{width:7px;height:7px}
 html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,var(--ink) 9%,transparent)}
-/* (SlotForge Digital, docs/previews/circuit-artwork-cars.html A) the route the cars are drawn on, and the cars as dots */
+/* (SlotForge Grid, docs/previews/circuit-artwork-cars.html A) the route the cars are drawn on, and the cars as dots */
 .track-design-dialog .td-routeq{margin:10px 0 6px}
 .track-design-dialog .td-routeq small{font-weight:400;font-size:12.5px;margin-left:8px;color:var(--muted)}
 .track-design-dialog .td-route{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px}
@@ -8690,7 +8690,7 @@ html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,va
 .track-design-dialog .td-route svg{width:100%;height:46px;color:var(--ink)}
 .track-carnum{font:italic 700 12px 'SF Barlow Condensed','Bahnschrift',sans-serif;pointer-events:none}
 .chart-legend .chart-more{color:var(--muted)}
-/* (SlotForge Digital, docs/previews/qualifying-grid.html A) the starting grid from qualifying on Home: the strip, a P badge on every car, the big grid on the second screen */
+/* (SlotForge Grid, docs/previews/qualifying-grid.html A) the starting grid from qualifying on Home: the strip, a P badge on every car, the big grid on the second screen */
 #hmc-start .qg{grid-column:1/-1;margin:10px 0 4px;border:1px solid var(--line);border-left:4px solid #d4a400;border-radius:10px;background:var(--bg);padding:10px 12px 12px}
 #hmc-start .qg-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 #hmc-start .qg-h b{font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
@@ -8723,7 +8723,7 @@ html .rsform .rsri .rsdot.dev{color:var(--muted);background:color-mix(in srgb,va
 #hmc-start .qg-big .qg-slot b{font:italic 700 20px/1.1 'SF Barlow Condensed',sans-serif;text-transform:uppercase}
 #hmc-start .qg-big .qg-slot .car-roundel{font-size:24px}
 #hmc-start .qg-big .qg-slot .p{font-size:24px}
-/* ===== (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car's speed as a level 1-15: the level field and the advice box
+/* ===== (SlotForge Grid, docs/previews/ghost-speed-level.html A) the Carrera ghost car's speed as a level 1-15: the level field and the advice box
    of the race setup, the widget's footer, the Race Control pill, notice and card, and the how-to window. --gl is the ghost's colour (Paint: the
    Virtual Rival colour) ===== */
 :root{--gl:#62cbd5;--gl-on:#0c1f22}

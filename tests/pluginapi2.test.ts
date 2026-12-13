@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, phase 7: Display API 2 (a display plugin reads up to 39 cars with their identity and device fields; an API 1 plugin keeps
+// SlotForge Grid, phase 7: Display API 2 (a display plugin reads up to 39 cars with their identity and device fields; an API 1 plugin keeps
 // its eight lanes) and the Rules API for digital (the car, the device's incident counts, car control's limit, and a speed cap that car control
 // applies to the oXigen car). docs/PLUGIN-DISPLAYS.md, docs/PLUGIN-RULES.md
 const test = require('node:test');

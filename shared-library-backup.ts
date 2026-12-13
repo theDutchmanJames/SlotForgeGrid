@@ -3,7 +3,7 @@ import type { SharedLibraryClient } from './shared-library-client.ts';
 const fs = require('node:fs'),
   path = require('node:path'),
   crypto = require('node:crypto');
-const FORMAT = 'slotforge-digital-shared-backup'; // (SlotForge Digital: its own; a backup of Timing is refused, backup.ts refuseTiming)
+const FORMAT = 'slotforge-digital-shared-backup'; // (SlotForge Grid: its own, with the old id on purpose so backups made as SlotForge Digital still restore; a backup of Timing is refused, backup.ts refuseTiming)
 async function digest(file: string) {
   const h = crypto.createHash('sha256');
   for await (const chunk of fs.createReadStream(file)) h.update(chunk);

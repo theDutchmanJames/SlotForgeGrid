@@ -1,4 +1,4 @@
-// SlotForge Digital: the design docs/previews/ghost-speed-level.html ("15 steps, all A") in the real app, with the virtual Carrera Control Unit.
+// SlotForge Grid: the design docs/previews/ghost-speed-level.html ("15 steps, all A") in the real app, with the virtual Carrera Control Unit.
 // The person at the track teaches the ghost car 7 on the Control Unit (the virtual CU's programGhost: a lap of 60 s / level), SlotForge times it:
 //   1. the race setup's Ghost car box before any laps, a first session at level 12 (the Ghost Car widget while it is timed, Race Control's pill and
 //      its one notice, the widget with the advice, the card after the session), the setup box with laps at one level (Rough)

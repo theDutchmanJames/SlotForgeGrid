@@ -1,6 +1,6 @@
 // Solo (2.5.2): you alone on the track, one driver and one car. The race setup is of the kind Solo (sessionType 'solo'); the race runs and is saved as a
 // Free practice with solo: true, so results, records and statistics treat it as practice.
-// (SlotForge Digital, phase 6) single-car practice: a digital car changes lanes by itself, so there is no entry per lane and no lane switch any more
+// (SlotForge Grid, phase 6) single-car practice: a digital car changes lanes by itself, so there is no entry per lane and no lane switch any more
 // (the old setting soloSwitch is not read). The one entry is car slot 0 (Car 1, its controller from the pairing); widgets marked follow (Layout
 // Editor: "Followed") show that car. Pure: no page, no settings store.
 // (TypeScript, phase 2) the race, its cars, the setup and the systems are typed in a later step, when the files that use the engine are converted:

@@ -1,4 +1,4 @@
-// Timing hardware connection (SlotForge Digital: the oXigen dongle and the Carrera Control Unit): it connects to a USB device and shows exactly what the device sends,
+// Timing hardware connection (SlotForge Grid: the oXigen dongle and the Carrera Control Unit): it connects to a USB device and shows exactly what the device sends,
 // so the data format can be worked out. Works with a COM port (Web Serial) or a USB HID device (WebHID); Electron provides both.
 const HardwareLib = (function (root: any) {
   // any: the page's global object (window), given Hardware below
@@ -27,14 +27,15 @@ const HardwareLib = (function (root: any) {
       : `USB HID ${info && info.productName ? info.productName + ' ' : ''}(${hex4(info && info.vendorId)}:${hex4(info && info.productId)})`;
   // a command line for a serial device: its text and a line feed, as bytes
   const cmd = (text: string) => Uint8Array.from(Array.from(text + '\n', c => c.charCodeAt(0)));
-  // ---- serial devices (SlotForge Digital: the oXigen dongle and the Carrera PC-Unit come in phase 3) ----
+  // ---- serial devices (SlotForge Grid: the oXigen dongle and the Carrera PC-Unit come in phase 3) ----
   const BAUDS = [300, 1200, 2400, 4800, 9600, 19200, 38400, 56000, 57600, 115200];
   // Offline integrity check for our own text captures. Serial reads are chunks, not packets.
   // Preserve every byte, including zeroes; never interpret these as race events.
   function inspectCapture(text: string) {
     if (typeof text !== 'string' || text.length > 8 * 1024 * 1024) throw Error('Choose a SlotForge capture smaller than 8 MB.');
     const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/);
-    if (!/^SlotForge (?:Timing|Digital)(?: [\d.]+)? - .{1,80} capture$/.test(rows[0]))
+    // (Digital: the name of this app before it was Grid; its captures still read)
+    if (!/^SlotForge (?:Timing|Grid|Digital)(?: [\d.]+)? - .{1,80} capture$/.test(rows[0]))
       throw Error('This is not a SlotForge capture. Logs of other programs use a different format.');
     let bytes = 0,
       chunks = 0,
@@ -86,7 +87,7 @@ const HardwareLib = (function (root: any) {
   const captureHeader = (o: SF.CaptureInfo | null | undefined) => {
     o = o || {};
     return [
-      `SlotForge Digital${o.version ? ' ' + o.version : ''} - ${deviceName(o) || 'Serial device'} capture`,
+      `SlotForge Grid${o.version ? ' ' + o.version : ''} - ${deviceName(o) || 'Serial device'} capture`,
       `Saved: ${o.when instanceof Date && !isNaN(o.when as unknown as number) ? stamp(o.when) : '?'} (the time on this computer)`,
       `Device: ${deviceName(o) || 'not chosen'}`,
       `Port: ${o.info ? describe('serial', o.info) : 'no port chosen'}`,
@@ -96,7 +97,7 @@ const HardwareLib = (function (root: any) {
   };
   // the version of this app, from the user agent of the window (Electron puts the name and version of the app in it); '' when it is not there
   const appVersion = (ua?: string | null) => {
-    const m = /slotforge[-\s]?(?:timing|digital)\/(\d+\.\d+\.\d+)/i.exec(String(ua || ''));
+    const m = /slotforge[-\s]?(?:timing|grid|digital)\/(\d+\.\d+\.\d+)/i.exec(String(ua || ''));
     return m ? m[1] : '';
   };
   const capture = (o: SF.CaptureInfo | null | undefined, lines: string[] | null | undefined) => {
@@ -121,9 +122,9 @@ const HardwareLib = (function (root: any) {
     }-capture-log.txt`;
 
   // ---- which timing hardware the app uses: one at a time ----
-  // The setting timingHw is the choice. Before anything was chosen it is None (SlotForge Digital: no analogue Trackmate default).
+  // The setting timingHw is the choice. Before anything was chosen it is None (SlotForge Grid: no analogue Trackmate default).
   const TIMING = [['none', 'None (keys or simulated cars)']];
-  // (SlotForge Digital: the analogue timing hardware is retired one by one; a saved choice of one of them means no hardware)
+  // (SlotForge Grid: the analogue timing hardware is retired one by one; a saved choice of one of them means no hardware)
   const RETIRED = ['phidget', 'mega', 'parallel', 'plugin', 'trackmate', 'arduino', 'ds'];
   const timingChosen = (s: SF.Settings | null | undefined) => {
     s = s || {};

@@ -480,7 +480,7 @@ async function renderStatistics(box: HTMLElement) {
           ? carsBox
           : stView.tab === 'races'
             ? `<section class="st-box">${head('Every race', 'newest first')}${racesList(x.rows, 'both')}</section>`
-            : tiles + `${hist}<div class="st-two">${fastest}${carsBox}</div>`; // (SlotForge Digital: no Lanes box; a digital car changes lanes)
+            : tiles + `${hist}<div class="st-two">${fastest}${carsBox}</div>`; // (SlotForge Grid: no Lanes box; a digital car changes lanes)
     box.innerHTML = `<div class="st">${backBar(backText('Statistics · Tracks'))}${hero}${tabs}${body}</div>`;
     rbDriverPics(box, garage.revision);
   }

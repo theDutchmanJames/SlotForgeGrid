@@ -41,7 +41,7 @@ const DialogLib = (function (root: any) {
         d.setAttribute('aria-labelledby', 'appdlg-title');
         const title = document.createElement('h3');
         title.id = 'appdlg-title';
-        title.textContent = o.title || (kind === 'confirm' ? (o.danger ? 'Are you sure?' : 'Please confirm') : 'SlotForge Digital');
+        title.textContent = o.title || (kind === 'confirm' ? (o.danger ? 'Are you sure?' : 'Please confirm') : 'SlotForge Grid');
         const body = document.createElement('div');
         body.className = 'appdlg-body';
         body.appendChild(paragraphs(message));

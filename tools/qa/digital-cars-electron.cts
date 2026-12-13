@@ -1,4 +1,4 @@
-// SlotForge Digital (phase 4): the screens for many cars in the real app. A race of 20 and one of 39 simulated cars (no timing hardware, no slot
+// SlotForge Grid (phase 4): the screens for many cars in the real app. A race of 20 and one of 39 simulated cars (no timing hardware, no slot
 // cars): the race screen with its built-in layout, the Race Director car table, the second screen (Live Race: leaderboard, results) and Race
 // over, at 1440 × 1000 and at 1024 × 768. Checks: the right built-in layout, the car table with a row per car and no horizontal scrolling, a
 // roundel per car (with the pattern past 20), Race over in two columns, no error in the window.

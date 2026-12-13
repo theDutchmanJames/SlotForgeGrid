@@ -1,4 +1,4 @@
-// SlotForge Digital: what the app remembers of the Slot.it oXigen dongle (renderer/oxigenui.ts), and the shapes of its link (renderer/oxigenlink.ts).
+// SlotForge Grid: what the app remembers of the Slot.it oXigen dongle (renderer/oxigenui.ts), and the shapes of its link (renderer/oxigenlink.ts).
 // The settings are added to SF.Settings here (types/shared/settings.d.ts stays as it is).
 declare namespace SF {
   /** the oXigen race options of App Settings › Timing Hardware › oXigen dongle › Race settings */
@@ -29,13 +29,13 @@ declare namespace SF {
     onStatus(cb: (connected: boolean) => void): () => void;
     /** the race state to send: merged into the current one; a frame goes out only when it differs from the last one */
     setState(tx: Partial<OxigenTxState>): boolean;
-    /** (SlotForge Digital, car control) a command for one car by its controller ID; absent on a link that cannot send them */
+    /** (SlotForge Grid, car control) a command for one car by its controller ID; absent on a link that cannot send them */
     carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
     /** a line for the capture log */
     note?(text: string): void;
     /** the dongle's firmware, once it answered the version question (4.15: major 4, minor 15) */
     version?: { major: number; minor: number; text: string } | null;
-    /** (SlotForge Digital) every car the dongle has reported: its link, battery flag and last record (the race puts them on the cars, car.dev) */
+    /** (SlotForge Grid) every car the dongle has reported: its link, battery flag and last record (the race puts them on the cars, car.dev) */
     cars?(): OxigenCarRow[];
   }
   /** one car as the link knows it (the Cars table of the page) */

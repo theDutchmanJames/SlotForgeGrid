@@ -13,7 +13,7 @@ let fails = 0; const ok = (n: string, c: boolean) => { if (c) console.log('ok  '
 // ---- the files ----
 const mac = (pkg.build || {}).mac || {}, targets = (mac.target || []).map((t: string | MacBuildTarget) => (typeof t === 'string' ? { target: t } : t));
 ok('npm run dist:mac builds for the Mac, and npm run dist and dist:linux still build for Windows and Linux', pkg.scripts['dist:mac'] === 'electron-builder --mac' && pkg.scripts.dist === 'electron-builder --win' && pkg.scripts['dist:linux'] === 'electron-builder --linux');
-ok('the Mac build makes a .dmg and a .zip, one app for Apple Silicon and Intel, named SlotForgeDigital-<version>-mac-<arch> (the names the update check looks for)-<arch> (the names the update check looks for)', ['dmg', 'zip'].every(k => targets.some((t: MacBuildTarget) => t.target === k && (t.arch || []).length === 1 && t.arch![0] === 'universal')) && mac.artifactName === 'SlotForgeDigital-${version}-mac-${arch}.${ext}');
+ok('the Mac build makes a .dmg and a .zip, one app for Apple Silicon and Intel, named SlotForgeGrid-<version>-mac-<arch> (the names the update check looks for)-<arch> (the names the update check looks for)', ['dmg', 'zip'].every(k => targets.some((t: MacBuildTarget) => t.target === k && (t.arch || []).length === 1 && t.arch![0] === 'universal')) && mac.artifactName === 'SlotForgeGrid-${version}-mac-${arch}.${ext}');
 ok('the Mac build has an app category and uses the shared application icon', mac.category === 'public.app-category.utilities' && mac.icon === 'build/icon.png');
 ok('the icon is a square picture of at least 512 pixels (a Mac app icon needs that)', (() => { const b = fs.readFileSync(path.join(root, 'build', 'icon.png')); return b.readUInt32BE(16) >= 512 && b.readUInt32BE(16) === b.readUInt32BE(20); })());
 ok('1.21.0: ...and it is 1024 x 1024 pixels with a see-through background (colour type 6, 8 bits), so the Mac icon is sharp on a Retina screen', (() => { const b = fs.readFileSync(path.join(root, 'build', 'icon.png')); return b.readUInt32BE(16) === 1024 && b.readUInt32BE(20) === 1024 && b[24] === 8 && b[25] === 6; })());
@@ -43,7 +43,7 @@ else {
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-'));
   const w = (p: string, text: string, mode?: number) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); if (mode) fs.chmodSync(p, mode); return p; };
-  const APP = 'SlotForge Digital.app';
+  const APP = 'SlotForge Grid.app';
   // a project folder with the script, a version and an icon; stand-ins for npm and for the Mac tools, which write down what they were asked
   const mk = (name: string) => {
     const dir = path.join(tmp, name), proj = path.join(dir, 'project'), bin = path.join(dir, 'bin'), home = path.join(dir, 'home'), apps = path.join(dir, 'Applications');
@@ -54,11 +54,11 @@ echo "$*" >> "${dir}/npm.log"
 case "$*" in
   "test") [ -n "$FAKE_TEST_FAIL" ] && exit 1 ;;
   "run dist:mac")
-    make_app() { d="dist/\${FAKE_APPDIR:-mac-universal}/${APP}"; mkdir -p "$d/Contents/MacOS"; printf '#!/bin/sh\\necho running\\n' > "$d/Contents/MacOS/SlotForge Digital"; chmod +x "$d/Contents/MacOS/SlotForge Digital"; printf 'new' > "$d/Contents/Info.plist"; }
+    make_app() { d="dist/\${FAKE_APPDIR:-mac-universal}/${APP}"; mkdir -p "$d/Contents/MacOS"; printf '#!/bin/sh\\necho running\\n' > "$d/Contents/MacOS/SlotForge Grid"; chmod +x "$d/Contents/MacOS/SlotForge Grid"; printf 'new' > "$d/Contents/Info.plist"; }
     [ -n "$FAKE_BUILD_FAIL" ] && [ -z "$FAKE_BUILD_KEEP_APP" ] && exit 1
     make_app
     [ -n "$FAKE_BUILD_FAIL" ] && exit 1
-    printf 'dmg' > dist/SlotForgeDigital-9.9.9-mac.dmg; printf 'zip' > dist/SlotForgeDigital-9.9.9-mac.zip ;;
+    printf 'dmg' > dist/SlotForgeGrid-9.9.9-mac.dmg; printf 'zip' > dist/SlotForgeGrid-9.9.9-mac.zip ;;
 esac
 exit 0
 `, 0o755);
@@ -76,12 +76,12 @@ exit 0
     return cp.spawnSync('bash', [path.join(t.proj, script), '--no-pause', ...args], { cwd: t.proj, env, encoding: 'utf8', input: '' });
   };
   const read = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
-  const inApps = (t: ReturnType<typeof mk>) => path.join(t.apps, APP), inHome = (t: ReturnType<typeof mk>) => path.join(t.home, 'Applications', APP), exe = (d: string) => path.join(d, 'Contents', 'MacOS', 'SlotForge Digital');
+  const inApps = (t: ReturnType<typeof mk>) => path.join(t.apps, APP), inHome = (t: ReturnType<typeof mk>) => path.join(t.home, 'Applications', APP), exe = (d: string) => path.join(d, 'Contents', 'MacOS', 'SlotForge Grid');
 
   { // the whole run, installing
     const t = mk('full'), r = run(t, ['--install']), dest = inApps(t);
     ok('the build runs the steps in order: building blocks, flag icons, the tests, the Mac build', r.status === 0 && JSON.stringify(t.log()) === JSON.stringify(['install --save-dev electron electron-builder', 'install flag-icons', 'test', 'run dist:mac']));
-    ok('it says where the .dmg and the .zip are', /dist\/SlotForgeDigital-9\.9\.9-mac\.dmg/.test(r.stdout) && /dist\/SlotForgeDigital-9\.9\.9-mac\.zip/.test(r.stdout) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg')) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.zip')));
+    ok('it says where the .dmg and the .zip are', /dist\/SlotForgeGrid-9\.9\.9-mac\.dmg/.test(r.stdout) && /dist\/SlotForgeGrid-9\.9\.9-mac\.zip/.test(r.stdout) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg')) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.zip')));
     ok('it tells how to open the app on another Mac (the app is not signed with a paid certificate)', /right-click/.test(r.stdout) && /Open Anyway/.test(r.stdout));
     ok('--install copies the app to Applications, with everything in it, and says where', fs.existsSync(exe(dest)) && read(path.join(dest, 'Contents', 'Info.plist')) === 'new' && r.stdout.includes(`Installed: ${dest}`) && (fs.statSync(exe(dest)).mode & 0o100) !== 0);
     const tools = t.tools();
@@ -98,7 +98,7 @@ exit 0
   }
   { // the quick build: no check of the app, and no download of what is already here
     const blocks = (t: ReturnType<typeof mk>, which?: string[]) => (which || ['electron', 'electron-builder', 'flag-icons']).forEach((b: string) => w(path.join(t.proj, 'node_modules', b, 'package.json'), '{}'));
-    const BLOCKS = ['install --save-dev electron electron-builder', 'install flag-icons'], dmg = (t: ReturnType<typeof mk>) => path.join(t.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg');
+    const BLOCKS = ['install --save-dev electron electron-builder', 'install flag-icons'], dmg = (t: ReturnType<typeof mk>) => path.join(t.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg');
     const t = mk('quick1'), r = run(t, ['--quick', '--no-install']);
     ok('--quick on a first build (nothing downloaded yet) gets the building blocks once, but never runs the check', r.status === 0 && JSON.stringify(t.log()) === JSON.stringify([...BLOCKS, 'run dist:mac']) && /not all here yet/.test(r.stdout) && /the check is skipped/.test(r.stdout) && fs.existsSync(dmg(t)));
     const t2 = mk('quick2'); blocks(t2); const r2 = run(t2, ['--quick', '--no-install']);
@@ -143,11 +143,11 @@ exit 0
   }
   { // the app is open
     const t = mk('open'), r = run(t, ['--install'], { FAKE_RUNNING: '1' });
-    ok('while the app is open nothing is replaced: the script says to quit it first, and the files are still made', r.status === 0 && /Quit it/.test(r.stdout) && /was not installed/.test(r.stdout) && !fs.existsSync(inApps(t)) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg')));
+    ok('while the app is open nothing is replaced: the script says to quit it first, and the files are still made', r.status === 0 && /Quit it/.test(r.stdout) && /was not installed/.test(r.stdout) && !fs.existsSync(inApps(t)) && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg')));
     fs.mkdirSync(inApps(t), { recursive: true });
     const u = run(t, ['--uninstall'], { FAKE_RUNNING: '1' });
     ok('...and an open app is not removed either', u.status === 0 && fs.existsSync(inApps(t)) && /Quit it/.test(u.stdout));
-    ok('it looks for the app by its exact name', t.dir && read(path.join(t.dir, 'pgrep.log')).includes('-x SlotForge Digital'));
+    ok('it looks for the app by its exact name', t.dir && read(path.join(t.dir, 'pgrep.log')).includes('-x SlotForge Grid'));
   }
   { // which app the build made
     for (const d of ['mac-arm64', 'mac']) {
@@ -160,7 +160,7 @@ exit 0
   }
   { // --no-install, and asking
     const t = mk('noinstall'), r = run(t, ['--no-install']);
-    ok('--no-install only makes the files', r.status === 0 && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg')) && !fs.existsSync(inApps(t)) && /--install/.test(r.stdout) && !t.tools().some((x: string) => x.startsWith('ditto')));
+    ok('--no-install only makes the files', r.status === 0 && fs.existsSync(path.join(t.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg')) && !fs.existsSync(inApps(t)) && /--install/.test(r.stdout) && !t.tools().some((x: string) => x.startsWith('ditto')));
     const t2 = mk('noask'), r2 = run(t2, []);
     ok('without a choice and without a terminal to ask on, nothing is installed', r2.status === 0 && !fs.existsSync(inApps(t2)) && /Not installed/.test(r2.stdout));
   }
@@ -171,9 +171,9 @@ exit 0
     ok('a failing build is reported, and nothing is installed', r2.status === 1 && /Something went wrong/.test(r2.stdout) && !fs.existsSync(inApps(t2)));
     const t3 = mk('dmgfail'), r3 = run(t3, ['--install'], { FAKE_BUILD_FAIL: '1', FAKE_BUILD_KEEP_APP: '1' });
     ok('when only the .dmg or .zip fails the app is still made and installed, and the script says what happened', r3.status === 0 && /not every file/.test(r3.stdout) && fs.existsSync(exe(inApps(t3))));
-    const t4 = mk('stale'); w(path.join(t4.proj, 'dist', 'mac-universal', APP, 'Contents', 'Info.plist'), 'old'); w(path.join(t4.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg'), 'old');
+    const t4 = mk('stale'); w(path.join(t4.proj, 'dist', 'mac-universal', APP, 'Contents', 'Info.plist'), 'old'); w(path.join(t4.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg'), 'old');
     const r4 = run(t4, ['--install'], { FAKE_BUILD_FAIL: '1' });
-    ok('an app or .dmg left by an earlier run is not mistaken for the result of a build that failed', r4.status === 1 && !fs.existsSync(inApps(t4)) && !fs.existsSync(path.join(t4.proj, 'dist', 'SlotForgeDigital-9.9.9-mac.dmg')));
+    ok('an app or .dmg left by an earlier run is not mistaken for the result of a build that failed', r4.status === 1 && !fs.existsSync(inApps(t4)) && !fs.existsSync(path.join(t4.proj, 'dist', 'SlotForgeGrid-9.9.9-mac.dmg')));
     const t5 = mk('badopt'), r5 = run(t5, ['--frobnicate']);
     ok('an unknown option is refused before anything is done', r5.status === 1 && /Unknown option/.test(r5.stdout) && t5.log().length === 0);
     const t6 = mk('oldnode'); w(path.join(t6.bin, 'node'), `#!/bin/sh\ncase "$*" in *process.versions*) echo 16 ;; *) exec "${process.execPath}" "$@" ;; esac\n`, 0o755);

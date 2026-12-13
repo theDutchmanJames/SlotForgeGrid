@@ -29,7 +29,7 @@ test('the state in words: ready, the lights, green, a track call, caution, red, 
       { lane: 2, name: 'Chris', at: '0:12' }
     ]
   });
-  assert.deepEqual([call.key, call.kicker, call.title], ['yellow', 'Yellow flag', 'Track call · car 1'], 'SlotForge Digital: the call names the car');
+  assert.deepEqual([call.key, call.kicker, call.title], ['yellow', 'Yellow flag', 'Track call · car 1'], 'SlotForge Grid: the call names the car');
   assert.equal(call.sub, 'Anna called at 0:11 (and 1 more). Decide below.');
   assert.equal(
     s({ flag: 'yellow', calls: [{ lane: 6, name: 'Daan Smit', at: '04:09', lap: 23, controller: 7 }] }).sub,
@@ -135,7 +135,7 @@ test('a call as a decision: the lane in its colour, who called and when, Resume 
   assert.equal(RC.callsHtml([], {}), '');
 });
 
-test('the order as a timing tower: places in podium colours, the car roundel (SlotForge Digital), laps, last and best (the fastest in purple), the gap, chips', () => {
+test('the order as a timing tower: places in podium colours, the car roundel (SlotForge Grid), laps, last and best (the fastest in purple), the gap, chips', () => {
   const rows = [
     {
       pos: 1,
@@ -167,7 +167,7 @@ test('the order as a timing tower: places in podium colours, the car roundel (Sl
   assert.match(html, /<span class="rc-car" role="cell"><span class="car-roundel" data-car="1" style="--car:#e5484d;[^"]*" role="img" aria-label="Car 1" title="Car 1"><\/span><\/span>/);
   assert.match(html, /<b>Anna<\/b><small>NSR<\/small>/);
   assert.doesNotMatch(html, /data-many|data-two/, 'two cars: the rows as before');
-  // (SlotForge Digital) more than 8 cars: compact rows; more than 20: two columns; a row without a car keeps the stripe
+  // (SlotForge Grid) more than 8 cars: compact rows; more than 20: two columns; a row without a car keeps the stripe
   const many = (n: number) => RC.towerHtml(Array.from({ length: n }, (_, i) => ({ pos: i + 1, name: 'D' + i, car: '', lane: i, color: '', laps: 1, last: 5000, best: 5000, gap: '', chips: [] })));
   assert.match(many(9), /data-many="1"/);
   assert.doesNotMatch(many(20), /data-two/);

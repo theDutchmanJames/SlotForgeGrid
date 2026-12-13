@@ -7,19 +7,20 @@ const H = require('../renderer/hardware');
 test('the top of a capture names the app, its version, the device and its port, and what the columns mean', () => {
   const when = new Date(2026, 11, 11, 9, 5, 7),
     head = H.captureHeader({ version: '0.1.0', when, device: 'oXigen dongle', info: { usbVendorId: 0x1fee, usbProductId: 0x0002 } }).split('\r\n');
-  assert.equal(head[0], 'SlotForge Digital 0.1.0 - oXigen dongle capture');
+  assert.equal(head[0], 'SlotForge Grid 0.1.0 - oXigen dongle capture');
   assert.equal(head[1], 'Saved: 2026-12-11 09:05:07 (the time on this computer)');
   assert.equal(head[2], 'Device: oXigen dongle');
   assert.match(head[3], /^Port: COM port \(USB 1FEE:0002\)$/);
   assert.equal(head.length, 6);
-  assert.equal(H.captureHeader({}).split('\r\n')[0], 'SlotForge Digital - Serial device capture', 'no version, no device: still a readable top');
-  assert.equal(H.captureHeader({ device: 'a\r\nb' }).split('\r\n')[0], 'SlotForge Digital - a b capture', 'a name cannot add lines');
+  assert.equal(H.captureHeader({}).split('\r\n')[0], 'SlotForge Grid - Serial device capture', 'no version, no device: still a readable top');
+  assert.equal(H.captureHeader({ device: 'a\r\nb' }).split('\r\n')[0], 'SlotForge Grid - a b capture', 'a name cannot add lines');
   assert.equal(H.captureFileName('Carrera Control Unit'), 'carrera-control-unit-capture-log.txt');
   assert.equal(H.captureFileName('../x'), 'x-capture-log.txt');
   assert.equal(H.captureFileName(''), 'serial-device-capture-log.txt');
 });
 
-test('the version of the app is read from the user agent, under the Digital name as under the Timing name', () => {
+test('the version of the app is read from the user agent, under the Grid name (and its old Digital name) as under the Timing name', () => {
+  assert.equal(H.appVersion('Mozilla/5.0 slotforge-grid/0.2.0 Chrome/130'), '0.2.0');
   assert.equal(H.appVersion('Mozilla/5.0 slotforge-digital/0.1.0 Chrome/130'), '0.1.0');
   assert.equal(H.appVersion('Mozilla/5.0 SlotForge-Timing/2.7.0 Chrome/130'), '2.7.0');
   assert.equal(H.appVersion('Mozilla/5.0 Chrome/130'), '');

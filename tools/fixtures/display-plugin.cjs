@@ -9,7 +9,7 @@ exports.pages={overview:(_c,{snapshot,settings})=>({kind:'column',children:[metr
 exports.tools={estimate:(c,{settings})=>{c.storage.set('last_estimate',settings);return {kind:'column',children:[metric('Estimated race duration',((settings.laps*settings.target)/60).toFixed(1)+' minutes','blue'),{kind:'text',text:'Estimate only. This does not change a race setup.'}]};}};
 `;
 return {format:'slotforge-code-plugin',apiVersion:1,manifest:{id:'example.race-display',name:'Race Companion',version:'1.0.0',author:'SlotForge API example',license:'MIT',minAppVersion:'1.99.2',runtime:'node',display:{api:1,widgets:[{id:'pace',label:'Lane pace card',description:'Target comparison and fuel',scope:'lane',settings},{id:'field',label:'Field overview',scope:'race'}],pages:[{id:'overview',label:'Race overview',description:'A custom page with live read-only race information.',settings:[settings[1]]}],tools:[{id:'estimate',label:'Duration calculator',description:'Estimate a session duration without changing race rules.',settings:[settings[1],{id:'laps',label:'Laps',type:'number',min:1,max:10000,default:65}]}]}},entry:'index.cjs',files:{'index.cjs':Buffer.from(code).toString('base64')}};}
-// Display API 2 (SlotForge Digital): the same kind of package, reading cars instead of lanes (up to 39, with their identity and device fields).
+// Display API 2 (SlotForge Grid): the same kind of package, reading cars instead of lanes (up to 39, with their identity and device fields).
 function makeCars(){const code=`
 const metric=(label,text,tone='normal')=>({kind:'metric',label,text:String(text??'—'),tone});
 const limit=c=>c.device.speedLimit==null?'Full speed':c.device.speedLimit+' %';

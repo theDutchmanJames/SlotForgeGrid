@@ -41,7 +41,7 @@ test('the app wires the update check: one channel for its own page, the preload,
   const main = code('main.js'),
     pre = code('preload.js');
   assert(has(main, "ipcMain.handle('update:action'") && has(main, "ipcMain.handle('diagnostics:save'"), 'the channels');
-  assert(has(main, "appName: 'Digital'") && has(main, "artifactPrefix: 'SlotForgeDigital'") && has(main, "userAgent: 'SlotForge-Digital'"), 'the names of this app');
+  assert(has(main, "appName: 'Grid'") && has(main, "artifactPrefix: 'SlotForgeGrid'") && has(main, "userAgent: 'SlotForge-Grid'"), 'the names of this app');
   assert(has(main, 'e.sender !== mainWin.webContents'), 'only the own page may ask');
   assert(has(main, 'updateCheck?.stop()'), 'a check or a download is abandoned when the app quits');
   assert(
@@ -58,9 +58,9 @@ test('the app wires the update check: one channel for its own page, the preload,
   assert(has(app, 'id="updatehost"') && has(app, 'UpdateUI.start(UPDATE_UI)') && has(app, "keeps: 'your races, drivers and cars stay where they are'"));
   assert(!code('renderer/landing.js').includes('hm-update'), 'the notice on Home is gone');
   const pkg = require('../package.json');
-  assert.equal(pkg.build.nsis.artifactName, 'SlotForgeDigital-${version}-Setup-${arch}.${ext}');
-  assert.equal(pkg.build.portable.artifactName, 'SlotForgeDigital-${version}-Portable-${arch}.${ext}');
-  assert.equal(pkg.build.linux.artifactName, 'SlotForgeDigital-${version}-linux-${arch}.${ext}');
-  assert.equal(pkg.build.mac.artifactName, 'SlotForgeDigital-${version}-mac-${arch}.${ext}');
+  assert.equal(pkg.build.nsis.artifactName, 'SlotForgeGrid-${version}-Setup-${arch}.${ext}');
+  assert.equal(pkg.build.portable.artifactName, 'SlotForgeGrid-${version}-Portable-${arch}.${ext}');
+  assert.equal(pkg.build.linux.artifactName, 'SlotForgeGrid-${version}-linux-${arch}.${ext}');
+  assert.equal(pkg.build.mac.artifactName, 'SlotForgeGrid-${version}-mac-${arch}.${ext}');
   assert(pkg.build.files.includes('update-check.cjs'), 'the update check is in the build');
 });

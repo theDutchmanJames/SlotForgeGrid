@@ -27,7 +27,7 @@ ok('...or the nearest lap (9.52 laps is 10, 9.4 laps is 9, half a lap goes up), 
 ok('...no laps without a distance or a length', Ds.lapsFor(0, 10) === 0 && Ds.lapsFor(100, 0) === 0 && Ds.lapsFor('', 10) === 0 && Ds.lapsFor(100, null) === 0 && Ds.lapsFor(-5, 10) === 0);
 
 // ---- the distance of every lane ----
-// (SlotForge Digital) a car changes lanes, so every lane is the track length: the lane lengths an old track holds are ignored
+// (SlotForge Grid) a car changes lanes, so every lane is the track length: the lane lengths an old track holds are ignored
 const measured = { length: 10.5, lanes: 3, laneModifier: 'measured', laneLengths: '10, 10.25, 10.5' };
 const same = Ds.config({ sessionType: 'race', raceBy: 'distance', distance: 100 }, measured, 3);
 ok('the same distance: every lane is asked for it, and drives the laps the track length makes up (10 laps of 10.5 m for 100 m)', same.mode === 'same' && same.lanes.length === 3 && same.lanes.every((l: DistanceLane) => l.asked === 100) && same.lanes.map((l: DistanceLane) => l.laps).join() === '10,10,10'
@@ -234,7 +234,7 @@ ok('the race setup has the fields for a distance, in the Length group (2.4.0: th
   && field('distance').unit === 'm' && field('distance').labelFt && field('finalDistance').unit === 'm');
 ok('a race: "limited by" is asked; with laps the laps are shown, with a distance the distance fields are', fieldKeys({ sessionType: 'race' }).includes('raceBy') && fieldKeys({ sessionType: 'race', raceBy: 'laps' }).includes('laps') && !fieldKeys({ sessionType: 'race', raceBy: 'laps' }).includes('distance')
   && fieldKeys({ sessionType: 'race' }).includes('laps') && !fieldKeys({ sessionType: 'race', raceBy: 'distance' }).includes('laps') && ['distance', 'distanceRound', 'distanceMax', 'endRule'].every(k => fieldKeys({ sessionType: 'race', raceBy: 'distance' }).includes(k)));
-ok('...no distance per lane (SlotForge Digital); the distances of a final only for heats with finals', !fieldKeys({ sessionType: 'race', raceBy: 'distance', distanceMode: 'manual' }).includes('laneDistances')
+ok('...no distance per lane (SlotForge Grid); the distances of a final only for heats with finals', !fieldKeys({ sessionType: 'race', raceBy: 'distance', distanceMode: 'manual' }).includes('laneDistances')
   && !fieldKeys({ sessionType: 'race', raceBy: 'distance' }).includes('finalDistance') && fieldKeys({ sessionType: 'heats', heatBy: 'distance', finals: 'a' }).includes('finalDistance') && !fieldKeys({ sessionType: 'heats', heatBy: 'distance', finals: 'none' }).includes('finalDistance')
   && !fieldKeys({ sessionType: 'heats', heatBy: 'laps', finals: 'a' }).includes('finalDistance'));
 ok('heats: the distance choice, with no laps and no duration; the other kinds of session have no distance', fieldKeys({ sessionType: 'heats', heatBy: 'distance' }).includes('distance') && !fieldKeys({ sessionType: 'heats', heatBy: 'distance' }).includes('laps') && !fieldKeys({ sessionType: 'heats', heatBy: 'distance' }).includes('duration')
@@ -242,7 +242,7 @@ ok('heats: the distance choice, with no laps and no duration; the other kinds of
 ok('an Endurance Race: one long race of a set distance, or heat-based with heats by distance; its swap rules stay', field('enduranceBy').options.some((o: string[]) => o[0] === 'distance') && fieldKeys({ sessionType: 'endurance', enduranceBy: 'distance' }).includes('distance') && !fieldKeys({ sessionType: 'endurance', enduranceBy: 'distance' }).includes('laps')
   && !fieldKeys({ sessionType: 'endurance', enduranceBy: 'distance' }).includes('duration') && fieldKeys({ sessionType: 'endurance', enduranceBy: 'distance', swapMode: 'every' }).includes('swapEvery') && fieldKeys({ sessionType: 'endurance', enduranceBy: 'heats', heatBy: 'distance' }).includes('distance')
   && !fieldKeys({ sessionType: 'endurance', enduranceBy: 'time' }).includes('distance') && fieldKeys({ sessionType: 'endurance', enduranceBy: 'laps' }).includes('laps') && fieldKeys({ sessionType: 'endurance', enduranceBy: 'distance' }).includes('endRule'));
-ok('the default distance is 100 m; the kinds of rounding (SlotForge Digital: no distance per lane)', field('distance').default === 100 && !field('distanceMode') && field('distanceRound').options.map((o: string[]) => o[0]).join() === 'up,nearest' && field('distanceMax').default === 0 && field('raceBy').default === 'laps');
+ok('the default distance is 100 m; the kinds of rounding (SlotForge Grid: no distance per lane)', field('distance').default === 100 && !field('distanceMode') && field('distanceRound').options.map((o: string[]) => o[0]).join() === 'up,nearest' && field('distanceMax').default === 0 && field('raceBy').default === 'laps');
 ok('the session type is called a race (1.62.0: limited by laps, a distance or a time), and the hint says what Distance does', field('sessionType').options.find((o: string[]) => o[0] === 'race')[1] === 'Race' && /distance/i.test(field('raceBy').hint));
 
 // ---- the words on Home and in the lists ----

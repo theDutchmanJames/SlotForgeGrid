@@ -1345,10 +1345,10 @@ const Help = (() => {
         {
           id: 'hardware',
           title: 'Timing hardware',
-          note: 'What counts the laps in SlotForge Digital',
+          note: 'What counts the laps in Grid',
           body: `
         <ul>
-          <li>SlotForge Digital is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 39 cars) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
+          <li>SlotForge Grid is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 39 cars) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
           <li>App Settings, <b>Timing Hardware</b> says what counts the laps: the oXigen dongle, the Carrera Control Unit, or <b>None</b> (the keys or simulated cars).</li>
           <li>No hardware? Use the number keys, or <b>Simulated cars</b>.</li>
         </ul>`
@@ -1358,7 +1358,7 @@ const Help = (() => {
           title: 'Slot.it oXigen',
           note: 'The oXigen dongle: laps, pit lane and race control for up to 39 cars',
           body: `<ul>
-          <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). SlotForge Digital recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
+          <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). Grid recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
           <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
           <li><b>Which car is which:</b> controller 1 drives Car 1 (the first row on Home), controller 2 Car 2, and so on, up to 39. To give a car another controller, press <b>Pair</b> on its row on Home and then a button on the controller (see <b>Pairing controllers</b>).</li>
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>

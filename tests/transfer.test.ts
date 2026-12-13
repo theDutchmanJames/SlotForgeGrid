@@ -164,12 +164,12 @@ const e = tmp(); T.apply(e, JSON.parse(JSON.stringify(b1))); const reread = new 
   const e = tmp(), f = tmp(); const blank = e.add('slotcars', { brand: '', manufacturer: '', model: '' }); f.add('slotcars', { brand: '', manufacturer: '', model: '' });
   T.apply(f, T.collect(e.data, { slotcars: [blank.id] }, true));
   ok('a car without any name does not become " (imported)"', f.data.slotcars.length === 2 && f.data.slotcars[1].brand === '' && f.data.slotcars[1].model === ''); }
-// (SlotForge Digital) a file exported by SlotForge Timing: what means the same in a digital race comes in; its race setups, championships and
+// (SlotForge Grid) a file exported by SlotForge Timing: what means the same in a digital race comes in; its race setups, championships and
 // results are left out, and the check says so; a Timing track comes in with one length, without lane lengths
 { const timing = { ...T.collect(a.data, { racesetups: [setup.id], sessions: [sid] }, true), format: 'slotforge-timing-export' };
   timing.items.tracks = timing.items.tracks.map((r: SF.Track) => ({ ...r, length: 14.2, laneLengths: [14.1, 14.3], laneModifier: 1 }));
   const c = T.check(timing), g = tmp();
-  ok('Digital writes its own export format and still reads a file from SlotForge Timing', T.FORMAT === 'slotforge-digital-export' && T.collect(a.data, {}, false).format === 'slotforge-digital-export' && c.ok && c.fromTiming === true);
+  ok('Grid writes its own export format and still reads a file from SlotForge Timing', T.FORMAT === 'slotforge-digital-export' && T.collect(a.data, {}, false).format === 'slotforge-digital-export' && c.ok && c.fromTiming === true);
   ok('...the check says that race setups and results are not imported, and lists only what comes in', /race setups, championships|race setups, results/.test(c.note) && /not imported/.test(c.note) && !c.summary.racesetups && !c.summary.sessions && !c.summary.laps && c.summary.tracks.count === 1 && c.summary.drivers.count === 1);
   const n = T.apply(g, timing);
   ok('...the drivers, cars, track, layout and systems come in; no race setup, session or lap', g.data.drivers.length === 1 && g.data.slotcars.length === 1 && g.data.tracks.length === 1 && g.data.layouts.length === 1 && g.data.fuelrules.length === 1 && !g.data.racesetups.length && !g.data.sessions.length && !g.data.laps.length && !n.racesetups && !n.sessions);
@@ -177,7 +177,7 @@ const e = tmp(); T.apply(e, JSON.parse(JSON.stringify(b1))); const reread = new 
   ok('...a file of nothing but Timing results says why nothing comes in', (x => !x.ok && /not imported/.test(x.error))(T.check({ format: 'slotforge-timing-export', fileVersion: 1, items: { sessions: timing.items.sessions, laps: timing.items.laps } })));
   ok('...the file given is not changed', timing.items.sessions.length === 1 && timing.items.racesetups.length === 1);
   ok('a file of another program is still refused', !T.check({ format: 'something-else', fileVersion: 1, items: { drivers: [] } }).ok); }
-// (SlotForge Digital) a Timing track with only lane lengths comes in with their mean as its one length (as shared-library-results.ts meanLength)
+// (SlotForge Grid) a Timing track with only lane lengths comes in with their mean as its one length (as shared-library-results.ts meanLength)
 { const lanesOnly = (tr: Record<string, unknown>) => { const g = tmp(); T.apply(g, { format: 'slotforge-timing-export', fileVersion: 1, items: { tracks: [{ id: 't1', name: 'Club', lanes: 4, laneModifier: 'measured', ...tr }] } }); return g.data.tracks[0]; };
   const t1 = lanesOnly({ length: '', laneLengths: '15.4, 15.8, 16.2, 16.6' });
   ok('a Timing track with lane lengths only: their mean is its length, and the lane lengths go', t1.length === 16 && t1.laneLengths === undefined && t1.laneModifier === undefined);

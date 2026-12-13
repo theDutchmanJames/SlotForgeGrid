@@ -221,7 +221,7 @@ test('the capture log: frames sent and bytes received, as a file that passes the
     assert.ok(L.lines.some((l: string) => /NOTE {2}car 1 over the line/.test(l)));
     assert.ok(L.lines.some((l: string) => /NOTE {2}car 1 lap 1/.test(l)));
     const text = L.captureText({ version: '2.7.0', when: new Date(2026, 11, 11, 20, 0, 0) });
-    assert.match(text, /^SlotForge Digital 2\.7\.0 - Slot\.it oXigen dongle 4\.15 capture/);
+    assert.match(text, /^SlotForge Grid 2\.7\.0 - Slot\.it oXigen dongle 4\.15 capture/);
     const check = H.inspectCapture(text);
     assert.ok(check.bytes > 0 && check.chunks > 0);
     assert.equal(check.sessions, 1);

@@ -2,7 +2,7 @@
 // the last one of three minutes), with a break between the rounds as between heats. Each driver's fastest lap of all rounds counts; the result is saved as a
 // qualifying, so pole, the championships, the heat seeding and the records treat it as any qualifying.
 // The race screen races it as heats (effective() gives a heat setup with ofType 'shootout'): a round is one heat for every group of drivers (more drivers
-// than cars that race at once: a round has several groups). (SlotForge Digital, phase 6) A digital car changes lanes, so there is no lane to keep or
+// than cars that race at once: a round has several groups). (SlotForge Grid, phase 6) A digital car changes lanes, so there is no lane to keep or
 // rotate (the old setting shootLanes is not read): a driver keeps their car slot, the place in their group, in every round. Pure: no page, no store.
 const ShootoutLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on

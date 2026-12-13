@@ -10,7 +10,7 @@ const GarageLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  // (the 8 colours of the helmet pictures avatars/Lane1-8.png: a driver's colour, not a car slot, so they stay 8 in SlotForge Digital)
+  // (the 8 colours of the helmet pictures avatars/Lane1-8.png: a driver's colour, not a car slot, so they stay 8 in SlotForge Grid)
   const LANES = ['#e5484d', '#3b82f6', '#f5c211', '#3ecf8e', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
   // the colours a car can be painted in when nothing is set: from the words of its livery, or one made from its name
   const WORDS = [
@@ -692,7 +692,7 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
       ...list
     ].slice(0, 50);
   }
-  // ---- programming a Carrera car (SlotForge Digital, phase 7): its speed, brake and tank written to its chip by the Control Unit ----
+  // ---- programming a Carrera car (SlotForge Grid, phase 7): its speed, brake and tank written to its chip by the Control Unit ----
   // (database/garageactions.ts garageProgram asks with programHtml, reads with programValues, and writes with CarreraUi.program)
   const CP = (): typeof CarreraProtocolLib => (typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol);
   const SETTINGS: [SF.CarreraSetting, string, string][] = [

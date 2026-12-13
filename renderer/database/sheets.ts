@@ -33,7 +33,7 @@ const DbSheet = (() => {
   };
 
   // ---- the track ----
-  // every lane: its length (metres), the difference to the longest lane, and where the length comes from (SlotForge Digital: the track length, for every lane)
+  // every lane: its length (metres), the difference to the longest lane, and where the length comes from (SlotForge Grid: the track length, for every lane)
   function laneRows(v: SF.SheetValues) {
     const n = lanesOf(v),
       mod = 'none';

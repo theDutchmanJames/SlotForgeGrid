@@ -125,7 +125,7 @@ test('the opening screen shows a new status line and title, the newest replacing
   await new Promise(r => setImmediate(r));
   f.status('Copying your race history into the car library: 5 of 2,500 races');
   await new Promise(r => setImmediate(r));
-  assert.equal(win!.title, 'Opening SlotForge Digital · Copying your race history into the car library: 5 of 2,500 races');
+  assert.equal(win!.title, 'Opening SlotForge Grid · Copying your race history into the car library: 5 of 2,500 races');
   assert.equal(inserted.size, 1, 'one status at a time');
   assert.match([...inserted.values()][0], /\.status::after\{content:"Copying your race history into the car library: 5 of 2,500 races"/);
   f.dispose();

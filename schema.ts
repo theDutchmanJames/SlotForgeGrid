@@ -4,7 +4,7 @@
 // type: text | longtext | number | date | choice | country | image | tracklength (metres, with a calculator) | gallery (extra pictures)
 // the kinds of session that are raced (a Time Token Session has no start lights, laps, fuel or penalties)
 const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'] }];
-// (SlotForge Digital) the timing device chosen on this computer: a showIf condition { device: [...] } is read by the form from App Settings,
+// (SlotForge Grid) the timing device chosen on this computer: a showIf condition { device: [...] } is read by the form from App Settings,
 // not from the setup (renderer/database/fields.ts isShown). A setting that only one device uses is asked for that device; its value is kept for the other.
 const CU = ['carrera'];
 const NOT_CU = ['oxigen', 'none', ''];
@@ -119,7 +119,7 @@ module.exports = {
     fields: [
       { key: 'name', group: 'basics', label: 'Name', type: 'text' },
       { key: 'lanes', group: 'basics', label: 'Number of lanes', type: 'number', min: 1, step: 1 },
-      // (SlotForge Digital, impact study §2) the grid: how many cars race at once on this track, apart from its physical lanes
+      // (SlotForge Grid, impact study §2) the grid: how many cars race at once on this track, apart from its physical lanes
       {
         key: 'cars',
         group: 'basics',
@@ -142,7 +142,7 @@ module.exports = {
         type: 'tracklength',
         optional: true,
         optionalMark: false, // (2.4.0: the sheet says "Missing" when it is empty; "(optional)" beside it said the opposite)
-        hint: 'The length of a lap. A digital car changes lanes, so every car drives this length (SlotForge Digital has no lane lengths).'
+        hint: 'The length of a lap. A digital car changes lanes, so every car drives this length (Grid has no lane lengths).'
       },
       {
         key: 'sectors',
@@ -326,7 +326,7 @@ module.exports = {
       },
       { key: 'gearing', group: 'technical', label: 'Gearing', type: 'text' },
       { key: 'weight', group: 'technical', label: 'Weight', type: 'text' },
-      // SlotForge Digital, phase 7 (Carrera): what the car's chip was programmed to (J words 0/1/2, 0-15), kept by the Garage's Program car
+      // SlotForge Grid, phase 7 (Carrera): what the car's chip was programmed to (J words 0/1/2, 0-15), kept by the Garage's Program car
       // action (renderer/garage.ts, database/garageactions.ts). The car's system and chip are the Paddock fields digitalSystem/chip
       {
         key: 'carreraSpeed',
@@ -603,7 +603,7 @@ module.exports = {
       { id: 'heats', title: 'Heats', note: 'Who races, how the heats are planned and when they start', open: true },
       { id: 'scoring', title: 'Points and finals', note: 'How the heats are added up, and the finals after them', open: true },
       { id: 'lights', title: 'Start lights', note: 'All five on, then out after a random wait between these two times', open: true },
-      // (SlotForge Digital, docs/previews/carrera-start-lights.html A) the Carrera Control Unit runs its own lights
+      // (SlotForge Grid, docs/previews/carrera-start-lights.html A) the Carrera Control Unit runs its own lights
       { id: 'culights', title: 'Start lights', note: 'Who runs the lights, and how a start goes', open: true },
       {
         id: 'start',
@@ -1608,7 +1608,7 @@ module.exports = {
         ],
         showIf: RACING
       },
-      // (SlotForge Digital, docs/previews/carrera-track-power.html A) the PC cannot switch a Carrera track off: Red and Pause send the pace car out
+      // (SlotForge Grid, docs/previews/carrera-track-power.html A) the PC cannot switch a Carrera track off: Red and Pause send the pace car out
       {
         key: 'cuRedNote',
         group: 'start',
@@ -1669,7 +1669,7 @@ module.exports = {
         min: 0.1,
         showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellowred'] }])
       },
-      // (SlotForge Digital) an oXigen controller's call says which controller called: the call can be that car's, a decision on Race Control
+      // (SlotForge Grid) an oXigen controller's call says which controller called: the call can be that car's, a decision on Race Control
       {
         key: 'trackCallName',
         group: 'call',
@@ -1716,7 +1716,7 @@ module.exports = {
         transient: true,
         showIf: ON_DEVICE(['oxigen'], RACING)
       },
-      // (SlotForge Digital) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
+      // (SlotForge Grid) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
       {
         key: 'cuFlagsNote',
         group: 'cuflags',
@@ -1944,7 +1944,7 @@ module.exports = {
         blank: 'Same as main screen'
       },
       { key: 'audioSet', group: 'screens', label: 'Audio Set (announcements)', type: 'ref', ref: 'audiosets', blank: 'No audio' },
-      // (SlotForge Digital, plan §3 "Effective limit per car") the race systems act on the cars: each car gets the lowest speed its sources allow,
+      // (SlotForge Grid, plan §3 "Effective limit per car") the race systems act on the cars: each car gets the lowest speed its sources allow,
       // sent to the oXigen dongle as that car's top speed (renderer/carcontrol.ts). Carrera has no live speed per car.
       {
         key: 'carControl',
@@ -2012,7 +2012,7 @@ module.exports = {
         showIf: [{ carControl: ['on'] }],
         hint: 'A car hindered by 8 % drives at 92 % of its top speed. Helped cars stay at full speed.'
       },
-      // (SlotForge Digital, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
+      // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {
         key: 'ghost',
         group: 'trackmate',
@@ -2103,7 +2103,7 @@ module.exports = {
         showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
         hint: 'Address 7 laps at the speed it was taught on the Control Unit (a trigger step, 1-15): SlotForge times it and names the level to teach it. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (untested on a real Control Unit: try it on a bench first).'
       },
-      // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the ghost car 7's speed as a level: the trigger step 1-15 it was taught at on
+      // (SlotForge Grid, docs/previews/ghost-speed-level.html A) the ghost car 7's speed as a level: the trigger step 1-15 it was taught at on
       // the Control Unit (the PC cannot set it), and the advice for the ghost lap time (ghostlevel.ts; the level is remembered per track)
       {
         key: 'ghostLevel',

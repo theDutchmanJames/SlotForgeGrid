@@ -79,7 +79,7 @@ const COMMANDS = [
   'system'
 ];
 // The plain buttons of the Race Director page that carry something: a slot (lane) is a whole number from 0 to 47, a penalty a number of points, a call has an id and is answered with one word.
-const MAX_SLOT = require('./renderer/cars').REMOTE_SLOTS - 1; // (SlotForge Digital: a car slot 0 … 47; was lane 0 … 15)
+const MAX_SLOT = require('./renderer/cars').REMOTE_SLOTS - 1; // (SlotForge Grid: a car slot 0 … 47; was lane 0 … 15)
 const LANE = (l: any) => Number.isInteger(l) && l >= 0 && l <= MAX_SLOT; // any: wire data (a slot, checked here)
 function plainCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
@@ -247,7 +247,7 @@ const FIELDS = {
   system: ['key', 'enabled']
 };
 // (follow-up audit) more that a phone never needs: the Time Token balances, hardware and plugin set-up, the edits of a heat plan
-// (SlotForge Digital: + the remembered oXigen dongle and Carrera Control Unit and their options)
+// (SlotForge Grid: + the remembered oXigen dongle and Carrera Control Unit and their options)
 const PRIVATE_KEYS = [
   'tokenSessions',
   'hwDiagnostics',

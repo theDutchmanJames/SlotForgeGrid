@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: controller pairing (renderer/pairing.ts). The model (slot → address per device in controllerPairings, the default Car n =
+// SlotForge Grid: controller pairing (renderer/pairing.ts). The model (slot → address per device in controllerPairings, the default Car n =
 // address n, two cars with one address, an address not seen), the addresses a race gives its entries, a press that pairs (and one that is
 // refused), the Home controls and warnings, the Home cards, and the oXigen race binding with a paired car (its slot's default ID is not its own).
 const test = require('node:test');

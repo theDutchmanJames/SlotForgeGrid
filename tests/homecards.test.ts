@@ -11,7 +11,7 @@ const board = (card: string, opt: Record<string, unknown> = {}) => ({ c: 1, r: 1
 
 // ---- Start a race and the unknown ----
 ok('Start a race is not made here (it is the form of the page), and a card that is not known is nothing', C.html('start', d, board('start')) === '' && C.html('nope', d, board('nope')) === '' && C.html('', d, null) === '');
-ok('the cards that need races to show anything are the nine with figures from the laps (Car Mileage since 1.28.0) and, since 2.4.0, Grid form, Head to head and Heat standings (Lane balance is gone: SlotForge Digital); the rules and the shortcuts do not', C.NEEDS_RACES.join() === 'record,last,glance,recent,fastest,records,top,bests,mileage,form,h2h,heats' && C.html('lanes', {}, {}) === '' && !C.NEEDS_RACES.includes('rules') && !C.NEEDS_RACES.includes('shortcuts'));
+ok('the cards that need races to show anything are the nine with figures from the laps (Car Mileage since 1.28.0) and, since 2.4.0, Grid form, Head to head and Heat standings (Lane balance is gone: SlotForge Grid); the rules and the shortcuts do not', C.NEEDS_RACES.join() === 'record,last,glance,recent,fastest,records,top,bests,mileage,form,h2h,heats' && C.html('lanes', {}, {}) === '' && !C.NEEDS_RACES.includes('rules') && !C.NEEDS_RACES.includes('shortcuts'));
 ok('...with nothing raced a friendly card says what will show up (the card of before)', C.empty().includes('class="card hm-empty"') && C.empty().includes('Your racing shows up here') && C.empty().includes('the record to beat on your track'));
 
 // ---- the three cards of before: the same markup ----

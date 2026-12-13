@@ -47,7 +47,7 @@ const RaceDeckLib = (function (root: any) {
     deck.setAttribute('aria-label', 'Race Control');
     deck.style.setProperty('--n', String(lanes.length));
     deck.dataset.n = String(lanes.length);
-    if (lanes.length >= 9) deck.dataset.table = '1'; // (SlotForge Digital: more than 8 cars, the car table of LaneCards; the race column is narrower)
+    if (lanes.length >= 9) deck.dataset.table = '1'; // (SlotForge Grid: more than 8 cars, the car table of LaneCards; the race column is narrower)
     const fTrack = q('[data-dirf="track"]'),
       fDir = q('[data-dirf="director"]');
     if (dirPage && fDir) fDir.before(deck);

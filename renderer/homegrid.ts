@@ -367,7 +367,7 @@ const HomeGridLib = (function (root: any) {
       note: 'The next round numbers of the drivers and cars on the grid: races, wins and laps',
       options: [{ key: 'count', label: 'Milestones shown', type: 'select', choices: COUNTS, default: '3' }]
     },
-    // SlotForge Digital (product plan §9): the controllers and the device, live from the oXigen dongle or the Carrera Control Unit
+    // SlotForge Grid (product plan §9): the controllers and the device, live from the oXigen dongle or the Carrera Control Unit
     {
       key: 'controllers',
       label: 'Controllers & batteries',

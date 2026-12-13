@@ -158,7 +158,7 @@ ok('heats counted the standard way (a result of before): no Result column, no li
   h2 = sessionHtml({ session: s2, laps: l2, tracks, options: { results: false } });
   ok('without the results table there is no Results heading and no table of results, the lap times stay', !h2.includes('<h2>Results</h2>') && !h2.includes('<th>Pos</th>') && h2.includes('All lap times') && h2.includes('5.200'));
   h2 = sessionHtml({ session: s2, laps: l2, tracks, options: { laps: false } });
-  ok('without the lap times there is no second page and no lap table', !h2.includes('All lap times') && !h2.includes('class="page2"') && !h2.includes('class="laps"') && h2.includes('<th>Pos</th>') && h2.includes('Made with SlotForge Digital'));
+  ok('without the lap times there is no second page and no lap table', !h2.includes('All lap times') && !h2.includes('class="page2"') && !h2.includes('class="laps"') && h2.includes('<th>Pos</th>') && h2.includes('Made with SlotForge Grid'));
   ok('...nothing but the lap times still makes a page', sessionHtml({ session: s2, laps: l2, options: { results: false, heats: false } }).includes('class="laps"'));
   const hh = sessionHtml({ session: hs, laps: hl, options: { heats: false } });
   ok('the heats and finals can be left out', sessionHtml({ session: hs, laps: hl }).includes('<h2>Heats</h2>') && !hh.includes('<h2>Heats</h2>') && hh.includes('<th>Pos</th>'));

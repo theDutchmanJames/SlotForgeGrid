@@ -39,7 +39,7 @@ const RaceEngineHeatsLib = (function (root: any) {
   };
   const pairKey = (a: number, b: number) => (a < b ? a + '-' + b : b + '-' + a);
 
-  // Returns one array per heat; each holds { p: participant number, lane: car slot } entries. (SlotForge Digital, phase 6) `lanes` is the number of
+  // Returns one array per heat; each holds { p: participant number, lane: car slot } entries. (SlotForge Grid, phase 6) `lanes` is the number of
   // cars that race at once (Cars.gridOf), and a place's `lane` is its car slot (the controller the driver uses), not a physical lane.
   // plan 'manual': `heats` heats, taking the next group from a shuffled order and wrapping around.
   // plan 'roundrobin': as many heats as it takes for every pair of participants to share a heat.

@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: the screens show car slots (entry.lane 0..38), not analogue lanes. The Time Token layout for any number of cars, the
+// SlotForge Grid: the screens show car slots (entry.lane 0..38), not analogue lanes. The Time Token layout for any number of cars, the
 // colours of the charts and the Live Track, the car numbers the announcer says, the words "Car N" where a slot was called a lane, and the
 // colours of the PDF report.
 const test = require('node:test');

@@ -592,7 +592,7 @@ declare namespace SF {
     /** a picture of it for the gallery: a view draws one for a lane; a button kind has its caption */
     sample: string | ((lane: number | null, widget: Partial<Widget>) => string);
     hidden?: boolean;
-    /** (SlotForge Digital) a dropped kind: the kind that is offered and drawn in its place (lanecolor: carid) */
+    /** (SlotForge Grid) a dropped kind: the kind that is offered and drawn in its place (lanecolor: carid) */
     replacedBy?: string;
     /** (set for every kind when the registry loads) */
     layout?: string;
@@ -621,7 +621,7 @@ declare namespace SF {
     /** shown only for these (the flag kind: ['flags']) */
     when?: string[];
     rowsOnly?: boolean;
-    /** (SlotForge Digital) a device column of the classic leaderboard: the device it is for ('' both; devicefields.ts SWITCHES) */
+    /** (SlotForge Grid) a device column of the classic leaderboard: the device it is for ('' both; devicefields.ts SWITCHES) */
     device?: string;
     classic?: boolean;
     fallback?: unknown;

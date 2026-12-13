@@ -96,7 +96,7 @@ and bridge drawing order are not simulated.
 - `npm run test:track-design`: supplied fixtures, validation, mapping, measured
   data preservation, profile geometry, persistence, transfer and shared displays.
 - `node tests/chartextras.test.js`: existing chart behaviour and event handling.
-- (the real-app check of import/save was stale and is removed in SlotForge Digital)
+- (the real-app check of import/save was stale and is removed in SlotForge Grid)
 - `electron tools/qa/track-appearance-electron.cts`: saved chart appearance,
   tuning-profile pace, per-widget overrides, transient preview selection and
   matching car positions in both appearances across all eight themes.

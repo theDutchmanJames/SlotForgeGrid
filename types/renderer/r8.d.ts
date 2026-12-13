@@ -800,7 +800,7 @@ declare namespace SF {
     id: string;
     connected: boolean;
     name?: string;
-    /** (SlotForge Digital) the oXigen dongle was refused: its firmware is too old */
+    /** (SlotForge Grid) the oXigen dongle was refused: its firmware is too old */
     firmwareOld?: boolean;
   }
   /** a driver of the heat that is next, with the slot and the controller (announcer.ts observe; race.ts lineupNow) */
@@ -809,7 +809,7 @@ declare namespace SF {
     nickname?: string;
     callsign?: string;
     lane?: number;
-    /** (SlotForge Digital) the controller of the car: its device address, else its slot + 1 */
+    /** (SlotForge Grid) the controller of the car: its device address, else its slot + 1 */
     controller?: number;
   }
   /** what a sentence's conditions are checked against (announcer.ts factsOf) */

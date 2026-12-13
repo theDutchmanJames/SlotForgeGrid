@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, phase 7: sector times from the Carrera Check Lanes (renderer/sectortimes.ts): the splits, the bests and the theoretical
+// SlotForge Grid, phase 7: sector times from the Carrera Check Lanes (renderer/sectortimes.ts): the splits, the bests and the theoretical
 // best; the virtual Control Unit's Check Lanes reaching the tracker through the Carrera binding (carrerarace.ts); the Sector times widget
 // (timing.ts); what a result keeps and the race report's "Sector times" page (racereport.ts sectorsPage).
 const test = require('node:test');

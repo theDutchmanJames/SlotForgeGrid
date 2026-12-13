@@ -88,7 +88,7 @@
         S.track?.trackDesign || d.trackDrawing === 'design'
           ? !design
             ? 'No imported design on ' + (S.track?.name || 'the selected race track') + ' — choose or import it in Database → Tracks'
-            : design.error || '' // (SlotForge Digital: every car is drawn on the design's cars' route, whatever its slot)
+            : design.error || '' // (SlotForge Grid: every car is drawn on the design's cars' route, whatever its slot)
           : '';
       if (reason) design = null;
       return {
@@ -273,7 +273,7 @@
       });
     };
     if (d.style === 'track') {
-      // (SlotForge Digital) on a design every car is a dot on one route, so the nested ovals' size limit is only the fallback's
+      // (SlotForge Grid) on a design every car is a dot on one route, so the nested ovals' size limit is only the fallback's
       if (m.design ? w < 180 : H < 100 + n * 9 || w < 180 + n * 14) return empty('Enlarge Live Track or select fewer drivers');
       if (m.design) parts.push(Track.drawing(m.design, w, H, d.trackDrawing === 'design' ? null : series));
       const r = dotRadius(n),
@@ -293,7 +293,7 @@
           parts.push(
             `<path d="M${g.left} ${g.top}H${g.right}a${g.r} ${g.r} 0 0 1 0 ${g.r * 2}H${g.left}a${g.r} ${g.r} 0 0 1 0 ${-g.r * 2}" fill="none" stroke="${s.color}" stroke-opacity=".65" stroke-width="2"/>`
           );
-        // (SlotForge Digital, docs/previews/circuit-artwork-cars.html A) on a design a car is a dot in its roundel colour with its number
+        // (SlotForge Grid, docs/previews/circuit-artwork-cars.html A) on a design a car is a dot in its roundel colour with its number
         parts.push(
           m.design
             ? `<g data-track-marker="${i}" transform="translate(${q.x} ${q.y})">${Track.dot(s.lane, s.color, r)}<title>${esc(s.name)} · waiting</title></g>`
@@ -437,7 +437,7 @@
       });
       note = 'Race seconds · crossing order · excludes penalties / review / comparison rivals';
     }
-    // (SlotForge Digital) with many dots on a design the legend keeps the first drivers; the rest are named on hover
+    // (SlotForge Grid) with many dots on a design the legend keeps the first drivers; the rest are named on hover
     const many = d.style === 'track' && m.design && n > 8 ? 6 : n;
     return `<div class="race-chart chart-extra" role="group" aria-label="${esc(d.name)}"><svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${esc(d.name)}"><title>${esc(d.name)}</title>${parts.join('')}</svg>${
       d.legend

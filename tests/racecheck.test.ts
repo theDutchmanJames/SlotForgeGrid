@@ -51,7 +51,7 @@ test('timing and sharing: no hardware is red, connected is green; results waitin
   assert.equal(none.sections[1].note, 'Not counting laps');
   const tm = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true }) });
   assert.deepEqual([tm.lights.timing, tm.sections[1].items[0].title, tm.sections[1].note], ['ok', 'oXigen dongle connected', 'Counting laps']);
-  assert.equal(tm.sections[1].items[0].fix, undefined); // (SlotForge Digital: no sensor test to offer once it is connected)
+  assert.equal(tm.sections[1].items[0].fix, undefined); // (SlotForge Grid: no sensor test to offer once it is connected)
   const unused = RC.build({ ...next(), chips: chips({ hardware: 'oxigen', hardwareName: 'oXigen dongle', connected: true, unused: ['Another interface'] }) });
   assert.equal(unused.sections[1].items[1].level, 'warn');
   const lib = RC.build({ ...next(), chips: chips({ libraryWaiting: 9 }) });
@@ -94,7 +94,7 @@ test('the Setup Sheet: six kinds, the Race card is one race, Heats and Endurance
   assert.deepEqual(SW.pick({ sessionType: 'heats' }, { kind: 'race' }), { sessionType: 'race' }, 'Race on a heat setup is one race now');
   assert.equal(SW.pick({ sessionType: 'race' }, { kind: 'heats' }).sessionType, 'heats');
   assert.equal(SW.pick({ sessionType: 'practice' }, { kind: 'endurance' }).sessionType, 'endurance');
-  const S = require('../schema.js').racesetups; // (SlotForge Digital: Start and flags + the Control Unit's lights and Flags on a Carrera track)
+  const S = require('../schema.js').racesetups; // (SlotForge Grid: Start and flags + the Control Unit's lights and Flags on a Carrera track)
   assert.deepEqual(
     S.rail.map((r: { id: string; groups: string[] }) => r.id + ':' + r.groups.join('+')),
     ['race:session+length', 'rounds:rounds', 'heats:heats+scoring', 'start:lights+culights+start+call+cuflags', 'endurance:endurance', 'rules:rules', 'screens:screens', 'service:service', 'advanced:trackmate']

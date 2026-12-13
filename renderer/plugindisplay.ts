@@ -1,4 +1,4 @@
-// Display API 1 (lanes, up to 8) and 2 (SlotForge Digital: cars, up to Cars.MAX_CARS = 39, with their identity and device fields).
+// Display API 1 (lanes, up to 8) and 2 (SlotForge Grid: cars, up to Cars.MAX_CARS = 39, with their identity and device fields).
 // Data only: this module never evaluates plugin HTML, CSS or JS. docs/PLUGIN-DISPLAYS.md
 const PluginDisplayLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on

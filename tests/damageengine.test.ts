@@ -174,7 +174,7 @@ const started = (o?: DamageRaceOptions) => { const R = mk(o); R.start(0); R.cars
   ok('...also when the others were out already', R.status === 'finished'); }
 
 // ---- the deslot ----
-// (SlotForge Digital) a device that says when a car leaves the slot (oXigen): those are the deslots, not slow laps
+// (SlotForge Grid) a device that says when a car leaves the slot (oXigen): those are the deslots, not slow laps
 { const R = RE.createRace({ type: 'timed', duration: 600, laps: 0, minLap: 800, deviceDeslots: true, damage: Dm.clean(rec({}), 25), entries: [entry(0), entry(1)] });
   ok('device deslots: no damage before the start', R.deslot(0, SEC) === false && R.cars[0].dmg === 0);
   R.start(0); R.cars.forEach((c: SF.Car) => { c.started = true; });

@@ -44,19 +44,19 @@ test('a backup is due a day (or a week) after the last one, with an hour of slac
 
 test('only the automatic backups are ever removed, the oldest first', () => {
   const dir = tmp();
-  const names = ['2026-11-01-200000', '2026-11-02-200000', '2026-11-03-200000'].map(d => 'SlotForge-Digital-auto-' + d + '.json');
+  const names = ['2026-11-01-200000', '2026-11-02-200000', '2026-11-03-200000'].map(d => 'SlotForge-Grid-auto-' + d + '.json');
   names.forEach(n => fs.writeFileSync(path.join(dir, n), '{}'));
-  fs.mkdirSync(path.join(dir, 'SlotForge-Digital-auto-2026-11-04-200000.slotforge-backup'));
-  fs.writeFileSync(path.join(dir, 'SlotForge-Digital-auto-2026-11-04-200000.slotforge-backup', 'manifest.json'), '{}');
-  ['my-own-backup.json', 'SlotForge-Digital-auto-notes.txt', 'SlotForge-Digital-auto-2026-11-01.json'].forEach(n =>
+  fs.mkdirSync(path.join(dir, 'SlotForge-Grid-auto-2026-11-04-200000.slotforge-backup'));
+  fs.writeFileSync(path.join(dir, 'SlotForge-Grid-auto-2026-11-04-200000.slotforge-backup', 'manifest.json'), '{}');
+  ['my-own-backup.json', 'SlotForge-Grid-auto-notes.txt', 'SlotForge-Grid-auto-2026-11-01.json'].forEach(n =>
     fs.writeFileSync(path.join(dir, n), 'x')
   );
   assert.deepEqual(AB.prune(dir, 2), [names[1], names[0]]);
   assert.deepEqual(fs.readdirSync(dir).sort(), [
-    'SlotForge-Digital-auto-2026-11-01.json',
-    'SlotForge-Digital-auto-2026-11-03-200000.json',
-    'SlotForge-Digital-auto-2026-11-04-200000.slotforge-backup',
-    'SlotForge-Digital-auto-notes.txt',
+    'SlotForge-Grid-auto-2026-11-01.json',
+    'SlotForge-Grid-auto-2026-11-03-200000.json',
+    'SlotForge-Grid-auto-2026-11-04-200000.slotforge-backup',
+    'SlotForge-Grid-auto-notes.txt',
     'my-own-backup.json'
   ]);
   fs.rmSync(dir, { recursive: true, force: true });

@@ -28,7 +28,7 @@ const SetupWordsLib = (function (root: any) {
   };
   const plural = (n: number | null, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const inOr = (v: any, list: string[], d: string) => (list.includes(v) ? v : d); // any: a setting's value, kept when it is one of the list
-  // (SlotForge Digital, phase 6) the heat plan; "Every lane once" (rotation) of an older setup is raced as "Same for every driver" (heats.ts optionsOf)
+  // (SlotForge Grid, phase 6) the heat plan; "Every lane once" (rotation) of an older setup is raced as "Same for every driver" (heats.ts optionsOf)
   const planOf = (s: { heatPlan?: unknown }) =>
     s.heatPlan === 'rotation' ? 'perdriver' : inOr(s.heatPlan, ['manual', 'perdriver', 'roundrobin'], 'manual');
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -481,7 +481,7 @@ const SetupWordsLib = (function (root: any) {
     };
     const shown = typeof ctx.shown === 'function' ? ctx.shown : () => true,
       defs = ctx.defaults || {},
-      cuDev = ctx.device === 'carrera'; // (SlotForge Digital: on a Carrera track the Control Unit runs the start lights and yellow is the pace car)
+      cuDev = ctx.device === 'carrera'; // (SlotForge Grid: on a Carrera track the Control Unit runs the start lights and yellow is the pace car)
     // changed from the standard: shown, typed, and not the standard value (an empty field uses the standard, so it is not a change)
     const changed = (keys: string[]) =>
       keys.filter((k: string) => shown(k) && text(s[k]).trim() !== '' && text(s[k]).trim() !== text(defs[k]).trim());
@@ -747,7 +747,7 @@ const SetupWordsLib = (function (root: any) {
             string
           >
         )[s.trackCallAction || 'yellowred'] || 'yellow, then red';
-      // (SlotForge Digital) a Carrera track: no call button reaches the PC; yellow is the pace car, START on the Control Unit as the setup says
+      // (SlotForge Grid) a Carrera track: no call button reaches the PC; yellow is the pace car, START on the Control Unit as the setup says
       const startKey =
         ({ say: 'only said', pause: 'pauses the race', red: 'red flag' } as Record<string, string>)[s.cuStartKey || 'pause'] ||
         'pauses the race';

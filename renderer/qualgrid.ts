@@ -1,4 +1,4 @@
-// SlotForge Digital: the starting grid from qualifying on Home (docs/previews/qualifying-grid.html, option A). On a digital track every car
+// SlotForge Grid: the starting grid from qualifying on Home (docs/previews/qualifying-grid.html, option A). On a digital track every car
 // changes lanes, so what a qualifying earns is a place on the grid, not a lane: P1 (pole) in front, the cars that did not qualify at the back.
 // The grid is a line-up to follow at the track: it is shown on Home, on the second screen and read out by the announcer; the race itself has no
 // grid (every car starts at the lights, the first crossing starts timing). Pure: the order and the HTML; landing.ts gives it what it knows.

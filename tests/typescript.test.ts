@@ -272,7 +272,7 @@ test('(phase 1) window.api: made from preload.js and up to date; the typed metho
     { handle, on } = G.handled();
   assert.ok(
     used.invoke.size > 140 &&
-      used.send.size > 5 && // (Digital: the parallel-port and timing-plugin channels are gone)
+      used.send.size > 5 && // (Grid: the parallel-port and timing-plugin channels are gone)
       handle.has('plugins:list') &&
       handle.has('packs:list') &&
       handle.has('transfer:deps')

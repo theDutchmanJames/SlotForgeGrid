@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A fake Slot.it oXigen dongle on a serial port, for trying SlotForge Digital without the hardware.
+"""A fake Slot.it oXigen dongle on a serial port, for trying SlotForge Grid without the hardware.
 
-Run it on one end of a com0com pair (for example COM10) and point SlotForge Digital at the other end (COM11).
+Run it on one end of a com0com pair (for example COM10) and point SlotForge Grid at the other end (COM11).
 It follows ..\\Oxigen\\oXigen_PC_Protocol.md (the section numbers below are that document's):
 
   * answers the version query (06 06 06 06 ...) with "04 0F 00 00 00" (--version), or ACTIVENOT (--not-activated)

@@ -220,7 +220,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
 
 (async () => {
   await wait(50); run('state.autoFinalize = true'); // the race review is tested at the end
-  // ---------- (SlotForge Digital, phase 4) a race setup without a layout: the built-in layout for its cars (two cars: Digital 8, a row per car) ----------
+  // ---------- (SlotForge Grid, phase 4) a race setup without a layout: the built-in layout for its cars (two cars: Digital 8, a row per car) ----------
   await openRace({ name: 'Cards', sessionType: 'race', laps: 3, endRule: 'all', layout: '' }, store.tracks[0], rows(1, 2));
   say('a race of two cars without a layout of its own: Digital 8, a row for each car that starts with its roundel (Car Identity)', (() => {
     const t = run<LiveTestNode[]>('live.nodes').map(n => n.w.type);
@@ -1706,7 +1706,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     await openRace({ name: 'LU', sessionType: 'heats', heatBy: 'laps', laps: 2, endRule: 'all', heatPlan: 'roundrobin', resultBy: 'laps', layout: '', audioSet: 'AU3', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2, 3));
     E('sim').checked = true; nh = 0;
     while (phase() !== 'finished' && nh++ < 6) { key(' '); await until(() => !['between', 'ready'].includes(phase()), 5000); await until(() => ['between', 'finished'].includes(phase()), 30000); }
-    say('between the heats the next heat is announced and its line-up is read with the controllers (SlotForge Digital: not the lanes; and after the last heat nothing is read)', marks().length === 4 && /^MARK next 2$/.test(marks()[0]) && /^MARK lineup 2: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[1]) && /^MARK next 3$/.test(marks()[2]) && /^MARK lineup 3: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[3]), marks().join(' | '));
+    say('between the heats the next heat is announced and its line-up is read with the controllers (SlotForge Grid: not the lanes; and after the last heat nothing is read)', marks().length === 4 && /^MARK next 2$/.test(marks()[0]) && /^MARK lineup 2: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[1]) && /^MARK next 3$/.test(marks()[2]) && /^MARK lineup 3: \w+ on controller 1 and \w+ on controller 2$/.test(marks()[3]), marks().join(' | '));
     ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 
@@ -1772,7 +1772,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 
-  // ---------- the Track Call button flags the race (SlotForge Digital: the analogue Trackmate is gone; a device's call button calls live.trackcall) ----------
+  // ---------- the Track Call button flags the race (SlotForge Grid: the analogue Trackmate is gone; a device's call button calls live.trackcall) ----------
   await openRace({ name: 'TC', sessionType: 'practice', layout: 'C1', lightsMin: 0, lightsMax: 0 }, store.tracks[0], rows(1, 2));
   key(' '); await until(() => phase() === 'running'); await wait(60);
   run('live.trackcall()'); say('Trackcall once: yellow flag', run('live.engine().flag') === 'yellow');

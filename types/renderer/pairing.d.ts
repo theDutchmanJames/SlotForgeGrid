@@ -1,4 +1,4 @@
-// SlotForge Digital: controller pairing (renderer/pairing.ts). Which controller (oXigen controller ID) or car address (Carrera) drives the car in
+// SlotForge Grid: controller pairing (renderer/pairing.ts). Which controller (oXigen controller ID) or car address (Carrera) drives the car in
 // each slot of the grid, kept per device in the setting controllerPairings, and what a device tells the pairing about the controllers it sees.
 declare namespace SF {
   /** how a device's addresses are paired (DeviceDef.pairing) */
@@ -45,7 +45,7 @@ declare namespace SF {
   /** the setting controllerPairings: per device id, slot (0-based, as text) → address */
   type ControllerPairings = Record<string, Record<string, number>>;
   interface Settings {
-    /** (SlotForge Digital) which controller drives the car in each slot of the grid, per device (renderer/pairing.ts) */
+    /** (SlotForge Grid) which controller drives the car in each slot of the grid, per device (renderer/pairing.ts) */
     controllerPairings?: ControllerPairings;
   }
   /** the pairing of one slot as Home shows it */
@@ -75,7 +75,7 @@ declare namespace SF {
     controllers: (DeviceController & { label: string; paired: string })[];
   }
   interface HomeCardData {
-    /** (SlotForge Digital) the cards Controllers & batteries, and Dongle / Control Unit */
+    /** (SlotForge Grid) the cards Controllers & batteries, and Dongle / Control Unit */
     digital?: DigitalStatus;
   }
 }

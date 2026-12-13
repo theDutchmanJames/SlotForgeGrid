@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital, the qualifying grid on Home (docs/previews/qualifying-grid.html, option A): the starting grid from the latest qualifying
+// SlotForge Grid, the qualifying grid on Home (docs/previews/qualifying-grid.html, option A): the starting grid from the latest qualifying
 // on this track (P1 in front, the cars that did not qualify at the back), or as entered; the strip of Home, the P badges, the big read-only grid
 // of the second screen, and the announcer's "On the grid" line-up before the start. Display only: the race has no grid.
 /** a place of the grid, as QualGrid.order makes it (renderer/qualgrid.ts) */

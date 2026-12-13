@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: the device incidents of a car (renderer/incidents.ts), counted from the race log the device bindings write, and the race
+// SlotForge Grid: the device incidents of a car (renderer/incidents.ts), counted from the race log the device bindings write, and the race
 // report's "Controller incidents" page (racereport.ts incidentsPage).
 const test = require('node:test');
 const assert = require('node:assert/strict');

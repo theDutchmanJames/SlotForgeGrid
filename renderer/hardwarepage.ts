@@ -1,4 +1,4 @@
-// The page frame of an interface page and of the App Settings pages (moved out of the Trackmate page, hardwareui.ts, which SlotForge Digital no longer has):
+// The page frame of an interface page and of the App Settings pages (moved out of the Trackmate page, hardwareui.ts, which SlotForge Grid no longer has):
 // the header, the rail of sections and the folders. It only arranges controls; connection state, serial traffic and settings remain owned by their pages.
 const HardwarePage = (() => {
   const views = new Map();

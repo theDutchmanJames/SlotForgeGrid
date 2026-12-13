@@ -46,7 +46,7 @@ declare namespace SF {
   interface DbFormContext {
     track?: Track | null;
     dist?: (n: number) => string;
-    /** (SlotForge Digital) the timing hardware chosen on this computer */
+    /** (SlotForge Grid) the timing hardware chosen on this computer */
     device?: string;
   }
   /** an input as a handler of a form reads it (database.ts onInput, widgetstudio.ts): its data- attributes are read by name, where the handler
@@ -406,7 +406,7 @@ declare namespace SF {
     pop?: { lane: number | null; key: string } | null;
     log?: boolean;
     key?: unknown;
-    /** (SlotForge Digital, table mode) the Filter Strip (carfilter.ts): the filter, kept for the session; its memory between updates; the car the
+    /** (SlotForge Grid, table mode) the Filter Strip (carfilter.ts): the filter, kept for the session; its memory between updates; the car the
      * search picked; a change by the person that applies at once (also with the mouse over the rows); the session it belongs to */
     filter?: { state: string; classes: string[]; q: string; sort: string };
     cf?: { key: string; shown: Set<number>; leaving: Map<number, number> };
@@ -441,11 +441,11 @@ declare namespace SF {
     memory?: LaneCardsMemory;
     openTyre?(lane: number | null): void;
     bind?: boolean;
-    /** (SlotForge Digital) the colour of a car, for its roundel (else the app's palette) */
+    /** (SlotForge Grid) the colour of a car, for its roundel (else the app's palette) */
     color?(lane: number): string;
-    /** (SlotForge Digital) the race setup: car control (a Limited car in the Filter Strip) */
+    /** (SlotForge Grid) the race setup: car control (a Limited car in the Filter Strip) */
     setup?(): Record<string, unknown> | null | undefined;
-    /** (SlotForge Digital) changes with a new race (not with a heat): the Filter Strip starts at All again */
+    /** (SlotForge Grid) changes with a new race (not with a heat): the Filter Strip starts at All again */
     sessionKey?(): unknown;
   }
   /** a pad of a lane card as the view gives it: the number, its text, and which buttons do not work now (lanecards.ts view) */

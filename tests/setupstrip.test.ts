@@ -20,7 +20,7 @@ const buttons = (h: string) => [...h.matchAll(/<button type="button" class="(ssb
 const ids = ['setups', 'fuel', 'penalties', 'damage', 'safetycar', 'tyrewear', 'weather', 'pushsave', 'championships', 'bop', 'tokens', 'virtualrivals', 'multiclass', 'resources'];
 const labels = { setups: 'Race Setups', penalties: 'Penalty Systems', damage: 'Damage Systems', tyrewear: 'Tyre Wear Systems', weather: 'Weather Systems', safetycar: 'Safety Car Systems', pushsave: 'Push &amp; Save Systems', rotation: 'Rotation Setups', fuel: 'Fuel Systems', championships: 'Championships', bop: 'Balance of Power', tokens: 'Time Tokens', virtualrivals: 'Virtual Rival Systems', multiclass: 'Multi-Class Systems', resources:'Resource Systems' };
 const bs = buttons(html('damage'));
-ok('fourteen sub-tabs, every one a real button with role tab, in this order: Race Setups, then Systems (Penalty, Damage, Fuel, Tyre Wear, Weather, Safety Car, Push and Save), Setups (Championships; SlotForge Digital has no lane rotations), Extras (Balance of Power, Time Tokens, Virtual Rival Systems)', bs.length === 14 && bs.map(x => x.id).join() === ids.join());
+ok('fourteen sub-tabs, every one a real button with role tab, in this order: Race Setups, then Systems (Penalty, Damage, Fuel, Tyre Wear, Weather, Safety Car, Push and Save), Setups (Championships; SlotForge Grid has no lane rotations), Extras (Balance of Power, Time Tokens, Virtual Rival Systems)', bs.length === 14 && bs.map(x => x.id).join() === ids.join());
 ok('...with the names the app has always used', bs.every(x => x.text === (labels as Record<string, string>)[x.id]) && bs[0].text === 'Race Setups');
 ok('...the first is the big button, the other twelve are chips', bs[0].cls === 'ssbig' && bs.slice(1).every(x => x.cls.startsWith('sstab ss-')));
 ok('exactly the sub-tab that is open is selected, for each of the fourteen', ids.every(id => { const s = buttons(html(id)).filter(x => x.sel); return s.length === 1 && s[0].id === id; }));
@@ -89,7 +89,7 @@ ok('the buttons can be reached with the keyboard and show where they are (a focu
 
 // 1.58.2: Fuel Systems (it was Fuel Setups, in the Setups group) sits with the other systems, after the Damage Systems
 { const g = Object.fromEntries(ctx.out.groups.map(([name, items]: [string, string[][]]) => [name, items.map((t: string[]) => t[0])]));
-  ok('1.58.2: Fuel Systems is in the Systems group, between Damage Systems and Tyre Wear Systems (and so the Setups group is Championships; SlotForge Digital has no lane rotations)', g.Systems.join() === 'fuel,penalties,damage,safetycar,tyrewear,weather,pushsave' && g.Setups.join() === 'championships');
+  ok('1.58.2: Fuel Systems is in the Systems group, between Damage Systems and Tyre Wear Systems (and so the Setups group is Championships; SlotForge Grid has no lane rotations)', g.Systems.join() === 'fuel,penalties,damage,safetycar,tyrewear,weather,pushsave' && g.Setups.join() === 'championships');
   const fb = buttons(html('fuel')).find(x => x.id === 'fuel');
   ok('...the chip says Fuel Systems and keeps its id, its picture and its green', fb && fb.text === 'Fuel Systems' && fb.cls === 'sstab ss-fuel' && fb.inner.includes('<svg') && ctx.out.color('fuel') === 'fuel');
   const sch = require(path.join(R, '..', 'schema.js'));

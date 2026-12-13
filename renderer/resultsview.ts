@@ -123,7 +123,7 @@ const ResultsView = (() => {
       : `<span class="result-avatar result-avatar-letter">${escText((c.driverName || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
   };
   const position = (x: { car: SF.Car; pos: number }) => `<b class="result-place">${x.car.dq ? 'DQ' : x.pos}</b>`;
-  // (SlotForge Digital, phase 4) the car: its roundel (number on its colour, a pattern from car 21); a valid colour of the layout, else the app's
+  // (SlotForge Grid, phase 4) the car: its roundel (number on its colour, a pattern from car 21); a valid colour of the layout, else the app's
   const CarsM: typeof CarsLib = typeof module !== 'undefined' ? require!('./cars.js') : globalThis.Cars;
   const HEX = /^#[0-9a-f]{3,8}$/i;
   const carColour = (layout: { laneColors?: { bg?: string }[] } | null | undefined, lane: number) => {
@@ -250,7 +250,7 @@ const ResultsView = (() => {
           })
           .join('')}</div></section>`
       : '';
-    // (SlotForge Digital) a big field: after the podium a compact row for every car, in two columns (the first half left)
+    // (SlotForge Grid) a big field: after the podium a compact row for every car, in two columns (the first half left)
     const row = (x: any) => {
       // any: a row of the standings, with its facts
       const c = x.car,

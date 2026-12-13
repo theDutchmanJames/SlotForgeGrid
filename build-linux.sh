@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SlotForge Digital: make the Linux programs, and install the app for yourself if you like.
+# SlotForge Grid: make the Linux programs, and install the app for yourself if you like.
 # The Linux version of build-windows.bat. Run it from a terminal, or double-click it in your file manager and choose "Run in Terminal".
 #
 #   ./build-linux.sh               makes the programs, then asks if you want to install the app
@@ -10,15 +10,15 @@
 #   add --no-pause to not wait for Enter at the end
 #
 # What it makes in "dist":
-#   SlotForgeDigital-x.y.z-linux-x86_64.AppImage   runs by itself on most Linux systems, nothing to install (arm64 on ARM)
-#   SlotForgeDigital-x.y.z-linux-amd64.deb         for Debian, Ubuntu, Mint and the like: sudo apt install ./SlotForgeDigital-x.y.z-linux-amd64.deb
+#   SlotForgeGrid-x.y.z-linux-x86_64.AppImage   runs by itself on most Linux systems, nothing to install (arm64 on ARM)
+#   SlotForgeGrid-x.y.z-linux-amd64.deb         for Debian, Ubuntu, Mint and the like: sudo apt install ./SlotForgeGrid-x.y.z-linux-amd64.deb
 # "Install" here means: the AppImage is copied to ~/.local/share/slotforge-digital and a menu entry (and a desktop
 # shortcut, when there is a Desktop folder) is made. It needs no password and touches nothing outside your home folder.
 #
 # (SLOTFORGE_PROC, SLOTFORGE_LDCONFIG and SLOTFORGE_ALLOW_ROOT below are only there so the tests can pretend to be another system.)
 
-APP_NAME="SlotForge Digital"
-APP_ID="slotforge-digital"
+APP_NAME="SlotForge Grid"
+APP_ID="slotforge-digital" # (the old id on purpose: it is also the data folder ~/.config/slotforge-digital, and earlier installs stay found)
 PROC_DIR="${SLOTFORGE_PROC:-/proc}"
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -170,8 +170,8 @@ main() {
 
   say ""
   say " This makes the files you can share:"
-  say "   dist/SlotForgeDigital-x.y.z-linux-x86_64.AppImage   (runs by itself, nothing to install)"
-  say "   dist/SlotForgeDigital-x.y.z-linux-amd64.deb         (for Debian, Ubuntu, Mint and the like)"
+  say "   dist/SlotForgeGrid-x.y.z-linux-x86_64.AppImage   (runs by itself, nothing to install)"
+  say "   dist/SlotForgeGrid-x.y.z-linux-amd64.deb         (for Debian, Ubuntu, Mint and the like)"
   say " It needs Node.js (https://nodejs.org) and an internet connection the first time. It takes a few minutes."
   say ""
 
@@ -213,11 +213,11 @@ main() {
   say " Step 3 of 3: making the programs..."
   # (the names carry the architecture: x86_64 or arm64 for the AppImage, amd64 or arm64 for the .deb)
   built() {
-    appimage="$(ls "$ROOT"/dist/SlotForgeDigital-"$version"-linux-*.AppImage 2>/dev/null | head -n 1)"
-    deb="$(ls "$ROOT"/dist/SlotForgeDigital-"$version"-linux-*.deb 2>/dev/null | head -n 1)"
-    [ -n "$appimage" ] || appimage="$ROOT/dist/SlotForgeDigital-$version-linux.AppImage"
+    appimage="$(ls "$ROOT"/dist/SlotForgeGrid-"$version"-linux-*.AppImage 2>/dev/null | head -n 1)"
+    deb="$(ls "$ROOT"/dist/SlotForgeGrid-"$version"-linux-*.deb 2>/dev/null | head -n 1)"
+    [ -n "$appimage" ] || appimage="$ROOT/dist/SlotForgeGrid-$version-linux.AppImage"
   }
-  rm -f "$ROOT"/dist/SlotForgeDigital-"$version"-linux-*.AppImage "$ROOT"/dist/SlotForgeDigital-"$version"-linux-*.deb
+  rm -f "$ROOT"/dist/SlotForgeGrid-"$version"-linux-*.AppImage "$ROOT"/dist/SlotForgeGrid-"$version"-linux-*.deb
   if ! npm run dist:linux; then
     built
     # the .deb needs one more helper to be downloaded; the AppImage is the one that matters

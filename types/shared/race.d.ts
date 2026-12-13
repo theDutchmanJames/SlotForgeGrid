@@ -1,7 +1,7 @@
 // The race as the engine keeps it (renderer/engine.ts createRace), and the small objects the race systems pass around. docs/typescript-plan.md,
 // phase 8: written from the code that makes them and checked against what the full test suite saw at run time. Global types: SF.Car, SF.RaceEvent ...
 declare namespace SF {
-  /** (SlotForge Digital) a car's sector times (renderer/sectortimes.ts car): per sector (1..n) the split of the lap that runs (cur), of the
+  /** (SlotForge Grid) a car's sector times (renderer/sectortimes.ts car): per sector (1..n) the split of the lap that runs (cur), of the
    * last lap (last; null before the first lap), the car's best (best), their sum (theo: the theoretical best lap), and its laps with splits */
   interface CarSplits {
     n: number;
@@ -11,7 +11,7 @@ declare namespace SF {
     theo: number | null;
     laps: number;
   }
-  /** (SlotForge Digital) what the timing device reports about a car, set by its binding (oxigenlink.ts, carrerarace.ts) and sent to the second
+  /** (SlotForge Grid) what the timing device reports about a car, set by its binding (oxigenlink.ts, carrerarace.ts) and sent to the second
    * screens: oXigen the controller's link (on: a record within 15 s; off: silent; '': never seen), the seconds since its last record and its
    * battery-low flag (a yes/no: no level exists); Carrera the Control Unit's fuel (0–15) when the race uses it, else null */
   interface CarDevice {
@@ -21,7 +21,7 @@ declare namespace SF {
     low?: boolean;
     fuel?: number | null;
   }
-  /** (SlotForge Digital, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
+  /** (SlotForge Grid, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
    * and '0', oldest first (at most 20) */
   interface CarGhostBeat {
     laps: number;
@@ -32,11 +32,11 @@ declare namespace SF {
    * older snapshot, engine.ts R.restore, is its entry plus what the snapshot kept: the code reads the lists with a `|| []` fallback, keep it.) */
   interface Car extends RaceEntry {
     laps: number[];
-    /** (SlotForge Digital) the sector times from the Check Lanes (renderer/sectortimes.ts), set by the race while the device reports them */
+    /** (SlotForge Grid) the sector times from the Check Lanes (renderer/sectortimes.ts), set by the race while the device reports them */
     splits?: CarSplits;
-    /** (SlotForge Digital) what the timing device reports about the car (CarDevice) */
+    /** (SlotForge Grid) what the timing device reports about the car (CarDevice) */
     dev?: CarDevice;
-    /** (SlotForge Digital, phase 7) the laps the car beat the ghost on */
+    /** (SlotForge Grid, phase 7) the laps the car beat the ghost on */
     ghostBeat?: CarGhostBeat;
     /** per lap: it was slower than the deslot time */
     bad: boolean[];
@@ -148,7 +148,7 @@ declare namespace SF {
     resumed?: boolean;
     redInterrupted?: boolean;
     pausedLap?: boolean;
-    /** a rule plugin's lap: its time, how it scaled fuel and tyre use, and the top speed (%) it asked for (SlotForge Digital: the rule's
+    /** a rule plugin's lap: its time, how it scaled fuel and tyre use, and the top speed (%) it asked for (SlotForge Grid: the rule's
      * speed cap, read by car control, carcontrol.ts 'rule') */
     pluginLaps?: { timeMs: number; fuelMultiplier?: number; tyreMultiplier?: number; speedCap?: number }[];
     /** per lap: it counts for the Push and Save pace (ps), the tyre pace (tw) */
@@ -169,9 +169,9 @@ declare namespace SF {
 
   /** who drives in a lane (the race setup's entries, engine cfg.entries) */
   interface RaceEntry {
-    /** the slot of the car (SlotForge Digital: its place in the grid, 0 … 38; on an analogue track it was the physical lane) */
+    /** the slot of the car (SlotForge Grid: its place in the grid, 0 … 38; on an analogue track it was the physical lane) */
     lane: number;
-    /** (SlotForge Digital) the device key: an oXigen controller ID (1–39) or a Carrera car address (1–8), set by pairing */
+    /** (SlotForge Grid) the device key: an oXigen controller ID (1–39) or a Carrera car address (1–8), set by pairing */
     address?: number;
     driverId?: string;
     driverName?: string;
@@ -544,7 +544,7 @@ declare namespace SF {
     psRef(c: Car): { ms: number; src: string };
     psInfo(c: Car): PushSaveInfo | null;
     addDamage(i: number, n: number, t: number, why?: string): boolean;
-    /** (SlotForge Digital) the device saw car i leave the slot: the Damage System's deslot points (cfg.deviceDeslots: instead of a slow lap) */
+    /** (SlotForge Grid) the device saw car i leave the slot: the Damage System's deslot points (cfg.deviceDeslots: instead of a slow lap) */
     deslot(i: number, t: number): boolean;
     damageOf(i: number, t: number): DamageView | null;
     damageNoteOf(i: number): unknown;
@@ -577,7 +577,7 @@ declare namespace SF {
     /** how it ended: 'penalty' or 'dismiss' ('' while open) */
     how: string;
     note?: string;
-    /** (SlotForge Digital) who called: a controller's call button (with its ID), else the Race Director (a lane button, Ctrl + number, a phone) */
+    /** (SlotForge Grid) who called: a controller's call button (with its ID), else the Race Director (a lane button, Ctrl + number, a phone) */
     by?: RaceCallBy;
   }
   /** who made a call (engine.ts R.call) */

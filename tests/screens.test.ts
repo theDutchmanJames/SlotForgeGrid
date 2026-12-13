@@ -446,7 +446,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const f = E('dlg').innerHTML,
       at = (k: string) => f.indexOf('data-key="' + k + '"');
     say(
-      'SlotForge Digital: the track form has the track length and no lane length fields (a digital car changes lanes)',
+      'SlotForge Grid: the track form has the track length and no lane length fields (a digital car changes lanes)',
       at('length') >= 0 && ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths'].every(k => at(k) < 0)
     );
   }
@@ -3330,7 +3330,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     E('settingsbox').innerHTML.includes('>App Name (shown at the top of the window)<') &&
       E('settingsbox').innerHTML.includes('>Welcome Message (shown at the top of the Home tab)<') &&
       E('settingsbox').innerHTML.includes('id="welcome"') &&
-      E('settingsbox').innerHTML.includes('placeholder="Welcome to SlotForge Digital!"')
+      E('settingsbox').innerHTML.includes('placeholder="Welcome to SlotForge Grid!"')
   );
   await E('welcome').onchange({ target: { value: "  Race night at <Dutch's> track  " } });
   say(
@@ -3349,7 +3349,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await E('welcome').onchange({ target: { value: '   ' } });
   say(
     'an empty welcome message brings back the standard one',
-    calls.slice(-1)[0][1].welcome === '' && run('welcomeOf()') === 'Welcome to SlotForge Digital!'
+    calls.slice(-1)[0][1].welcome === '' && run('welcomeOf()') === 'Welcome to SlotForge Grid!'
   );
   run("state.settings.homeHeader='data:image/png;base64,HDR'; state.tab='settings'");
   await run('render()');
@@ -3365,7 +3365,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   );
   say(
     'Home greets with the new title',
-    E('view').innerHTML.includes('<h2>Welcome to SlotForge Digital!</h2>') && !E('view').innerHTML.includes('<h2>Home</h2>')
+    E('view').innerHTML.includes('<h2>Welcome to SlotForge Grid!</h2>') && !E('view').innerHTML.includes('<h2>Home</h2>')
   );
   say('the header follows the shape of the picture while the height is automatic', !E('view').innerHTML.includes('aspect-ratio'));
   run('state.settings.homeHeaderHeight=25');
@@ -4068,7 +4068,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const t = E('au-vtext').value as string;
     say(
       'the report says what the app is offered (a count, none here) and what Windows lists: the two registry lists and the Windows Runtime voices, with the voice names',
-      t.startsWith('SlotForge Digital: voice report') &&
+      t.startsWith('SlotForge Grid: voice report') &&
         t.includes('Voices the app is offered (0):') &&
         t.includes('Windows registry, Speech_OneCore voices:\n  MSTTS_V110_enUS_DavidM') &&
         t.includes('Windows Runtime voices (name | language | id):\n  Microsoft David | en-US') &&
@@ -4150,7 +4150,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
       (html().match(/class="audcall"/g) || []).length === run('Announcer.CALLS.length') &&
-        run('Announcer.CALLS.length') === 155 && // (SlotForge Digital: 89 calls and 66 more, of which 24 are the calls of the digital devices; three wait for a source)
+        run('Announcer.CALLS.length') === 155 && // (SlotForge Grid: 89 calls and 66 more, of which 24 are the calls of the digital devices; three wait for a source)
         html().indexOf('<details class="audgroup"') < html().indexOf('class="audcall"')
     );
     await E('setupbox').onclick({ target: { closest: () => ({ dataset: { openall: '1' } }) } });
@@ -4383,7 +4383,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'tokenfree'
     ];
     say(
-      'a new Safety folder comes after Flags and before Finish, with no lap for a while (SlotForge Digital: the call from a car is the track call, in the folder of the controllers)',
+      'a new Safety folder comes after Flags and before Finish, with no lap for a while (SlotForge Grid: the call from a car is the track call, in the folder of the controllers)',
       grp('Flags') < grp('Safety') &&
         grp('Safety') < grp('Finish') &&
         ['nolap'].every(id => at(`data-on="${id}"`) > grp('Safety') && at(`data-on="${id}"`) < grp('Finish')) &&
@@ -7038,7 +7038,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'basics,length,sectors,laps,extras' && sch.groups.length === 5
     );
     say(
-      'the fields are grouped as designed: Basics (name, lanes, the cars that race at once, scale, surface), Length (the track length; SlotForge Digital has no lane lengths), Lap time limits, Picture and notes',
+      'the fields are grouped as designed: Basics (name, lanes, the cars that race at once, scale, surface), Length (the track length; Grid has no lane lengths), Lap time limits, Picture and notes',
       sch.fields.map(f => f.group + ':' + f.key).join() ===
         'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
     );
@@ -7070,7 +7070,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       'the surface is with the other basics now (it was the last but two)',
       f.indexOf('data-key="surface"') > f.indexOf('data-key="scale"') && f.indexOf('data-key="surface"') < f.indexOf('data-key="length"')
     );
-    // (SlotForge Digital: no lane length fields that come and go)
+    // (SlotForge Grid: no lane length fields that come and go)
     const setv = (id: string, v: string) => {
       document.getElementById(id).value = v;
     };
@@ -12399,7 +12399,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     let hh = await home();
     say(
       '1.17.0: the Home tab has a welcome band with the welcome message, the date and the track',
-      hh.includes('class="hm-band"') && /<h2>Welcome to SlotForge Digital/.test(hh) && /class="hm-sub">[^<]* · Living room</.test(hh)
+      hh.includes('class="hm-band"') && /<h2>Welcome to SlotForge Grid/.test(hh) && /class="hm-sub">[^<]* · Living room</.test(hh)
     );
     say(
       '...the chips (in the drop-down of the status lights): the timing hardware, the network, the audio set of the setup and the counts of the database',
@@ -12579,7 +12579,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       first === 1 && fetched === 1 && (await home(), (fetched as number) === 2) // (as number: the call in between counts again)
     );
     api.list = realList;
-    // 1.39.0: the chip is the timing hardware that was CHOSEN (App Settings, Timing Hardware). (SlotForge Digital: nothing is chosen until a digital
+    // 1.39.0: the chip is the timing hardware that was CHOSEN (App Settings, Timing Hardware). (SlotForge Grid: nothing is chosen until a digital
     // system link exists; a choice of retired analogue hardware counts as none)
     await home();
     const timingLine = () => {
@@ -14594,7 +14594,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       return c ? (c[0] === 'add' ? c[2] : c[3]) : null;
     };
     say(
-      '1.27.0: the schema marks the field that holds a length (the track length in metres; SlotForge Digital has no lane lengths), with its words for feet',
+      '1.27.0: the schema marks the field that holds a length (the track length in metres; Grid has no lane lengths), with its words for feet',
       fld('length').unit === 'm' && fld('length').labelFt === 'Track length (feet)' && sch.filter((f) => f.unit).length === 1
     );
     run("openForm('tracks', " + JSON.stringify(trk) + ')');
@@ -14851,7 +14851,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   run("state.editing=null; state.tab='home'; state.settings.lastSetupId='r1'; state.settings.qualCleared={}");
   await run('render()');
   say(
-    'Home shows the starting grid from the latest qualifying and offers to clear it (SlotForge Digital: a grid, not a lane)',
+    'Home shows the starting grid from the latest qualifying and offers to clear it (SlotForge Grid: a grid, not a lane)',
     E('view').innerHTML.includes('id="hm-grid"') && E('view').innerHTML.includes('Starting grid') && E('view').innerHTML.includes('id="clearqual"') && !E('view').innerHTML.includes('id="winlane"')
   );
   const nQ = calls.length;
@@ -14871,7 +14871,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   });
   await run('render()');
   say('a newer qualifying brings the grid back', E('view').innerHTML.includes('id="hm-grid"'));
-  // ---- App Settings > Timing Hardware (SlotForge Digital: the Trackmate and Arduino Nano pages are gone) ----
+  // ---- App Settings > Timing Hardware (SlotForge Grid: the Trackmate and Arduino Nano pages are gone) ----
   run("state.tab='settings'; state.settingsSub='hardware'");
   await run('render()');
   // ---- 1.38.1: a window that cannot start shows why (the Live Race window used to stay white) ----
@@ -14917,7 +14917,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     const hw = () => E('hwhero').innerHTML + E('hwbox').innerHTML;
     say(
-      '1.39.0 (2.4.0, Timing Desk; SlotForge Digital): the overview says nothing counts laps yet, names the digital systems to come, and has no interface card',
+      '1.39.0 (2.4.0, Timing Desk; SlotForge Grid): the overview says nothing counts laps yet, names the digital systems to come, and has no interface card',
       hw().includes('Nothing counts laps yet') && hw().includes('oXigen') && hw().includes('Carrera') && !hw().includes('data-hd-use=') && !hw().includes('Coming later')
     );
     say(

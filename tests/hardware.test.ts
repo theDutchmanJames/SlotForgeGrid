@@ -16,9 +16,9 @@ ok('the version of the app is read from the user agent of the window (Electron p
 ok('...and nothing is made up when it is not there', ['Mozilla/5.0 Chrome/130 Safari/537.36', '', undefined, null, 'SlotForge-Timing/x.y.z', 'other-app/1.2.3'].every(v => H.appVersion(v) === ''));
 // ---- 1.39.0: which timing hardware is in use (one at a time) ----
 { const c = H.timingChosen;
-  ok('the only choice is None (SlotForge Digital: the oXigen and Carrera links come in phase 3)', H.TIMING.map((t: string[]) => t[0]).join() === 'none' && H.TIMING.every((t: string[]) => typeof t[1] === 'string' && t[1]));
+  ok('the only choice is None (SlotForge Grid: the oXigen and Carrera links come in phase 3)', H.TIMING.map((t: string[]) => t[0]).join() === 'none' && H.TIMING.every((t: string[]) => typeof t[1] === 'string' && t[1]));
   ok('a choice that was made is the answer', c({ timingHw: 'none' }) === 'none');
-  ok('before anything was chosen it is None (SlotForge Digital: no Trackmate default), whatever an old install remembered', c({}) === 'none' && c(undefined) === 'none' && c({ abVirtual: true }) === 'none' && c({ tmDevice: { vid: 1 } }) === 'none');
+  ok('before anything was chosen it is None (SlotForge Grid: no Trackmate default), whatever an old install remembered', c({}) === 'none' && c(undefined) === 'none' && c({ abVirtual: true }) === 'none' && c({ tmDevice: { vid: 1 } }) === 'none');
   ok('...retired analogue hardware is None, and a value that is not one of the choices is ignored', ['trackmate', 'arduino', 'mega', 'parallel', 'plugin', 'ds', 'phidget', 'unsupported', ''].every(v => c({ timingHw: v }) === 'none'));
 }
 console.log(fails ? fails + ' FAILED' : 'hardware: all PASSED'); process.exit(fails ? 1 : 0);

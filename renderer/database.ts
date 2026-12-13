@@ -502,7 +502,7 @@ function openForm(e: string, item?: any, preset?: any) {
               : 'Enter a manual reference time to complete the reference.'
             : "Base fuel use is fixed per lap. Legacy Push & Save uses each driver's best lap; current Push & Save uses App Settings > Calculations. Enabled racing effects can still change consumption.";
   };
-  // (SlotForge Digital) the notes of the timing device follow the form (the pace speed, the times kept for another device)
+  // (SlotForge Grid) the notes of the timing device follow the form (the pace speed, the times kept for another device)
   const drawDeviceNotes = () => {
     fields.forEach(f => {
       if (f.type !== 'devicenote') return;
@@ -511,7 +511,7 @@ function openForm(e: string, item?: any, preset?: any) {
       if (box && box.innerHTML !== html) box.innerHTML = html;
     });
   };
-  // (SlotForge Digital, docs/previews/ghost-speed-level.html A) the Carrera ghost car: its level now follows the "Not sure" switch, a setup without
+  // (SlotForge Grid, docs/previews/ghost-speed-level.html A) the Carrera ghost car: its level now follows the "Not sure" switch, a setup without
   // a level starts from the level it last ran at on this track, and the advice box names the level to teach it for the ghost lap time
   let ghostTrack: string | null = null,
     ghostAdvised: ReturnType<typeof GhostLevel.advise> | null = null;
@@ -702,7 +702,7 @@ function openForm(e: string, item?: any, preset?: any) {
         ? {
             track: (state.refs.tracks || []).find(t => t.id === v.track) || null,
             dist: (n: number) => Distance.text(n, dUnit()),
-            device: DeviceWords.chosen(state.settings) // (SlotForge Digital: the words of the flags and the lights of the device in use)
+            device: DeviceWords.chosen(state.settings) // (SlotForge Grid: the words of the flags and the lights of the device in use)
           }
         : e === 'fuelrules'
           ? { track: (state.refs.tracks || []).find(t => t.id === v.paceTrack) || null }
@@ -762,7 +762,7 @@ function openForm(e: string, item?: any, preset?: any) {
           `<span class="rs-chip" style="--c:${c || '#8a93a0'}"><i aria-hidden="true"></i>${esc(text)}</span>`;
       return `<div class="rs-chips">${[
         chip(d.ready.ok ? 'Ready to race' : d.ready.text, d.ready.ok ? '#3ecf8e' : '#f2b705'),
-        // (SlotForge Digital) on a Carrera track the lights are the Control Unit's: a chip with its lights, then what yellow does
+        // (SlotForge Grid) on a Carrera track the lights are the Control Unit's: a chip with its lights, then what yellow does
         r.start && r.start.rail && /^Lights: the Control Unit/.test(r.start.rail)
           ? `<span class="rs-chip rs-chip-cu">${DeviceWords.GANTRY_SM}Lights: the Control Unit</span>`
           : '',
@@ -1303,7 +1303,7 @@ function openForm(e: string, item?: any, preset?: any) {
   };
   let classSaving = false;
   dlg.onclick = async (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
-    // (SlotForge Digital) a link to a device's page in App Settings › Timing Hardware (the oXigen pace speed): the form closes first
+    // (SlotForge Grid) a link to a device's page in App Settings › Timing Hardware (the oXigen pace speed): the form closes first
     const hw = ev.target.closest('[data-hw-open]');
     if (hw?.dataset?.hwOpen) {
       if (

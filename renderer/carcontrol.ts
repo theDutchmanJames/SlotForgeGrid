@@ -1,4 +1,4 @@
-// SlotForge Digital (plan §3 "Effective limit per car", §4): the race systems act on the cars. Every car gets the lowest top speed its sources
+// SlotForge Grid (plan §3 "Effective limit per car", §4): the race systems act on the cars. Every car gets the lowest top speed its sources
 // allow, with every source kept, so the Race Director and the audio can say why:
 //   retired (by the Race Director, damage or a failure) → 0 % (the car stops)
 //   an empty tank → ccEmpty % until it refuels

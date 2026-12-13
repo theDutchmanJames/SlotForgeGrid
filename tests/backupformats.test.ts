@@ -1,5 +1,5 @@
 'use strict';
-// SlotForge Digital: its native SQLite backups and its shared-library backups have formats of their own, and a backup of SlotForge Timing in
+// SlotForge Grid: its native SQLite backups and its shared-library backups have formats of their own, and a backup of SlotForge Timing in
 // either format is refused with the words of a Timing JSON backup (Export in Timing, Import here), as backup.ts refuses those.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,7 +10,7 @@ const Backup = require('../backup.js');
 const Bulk = require('../sqlite-bulk.js');
 const Shared = require('../shared-library-backup.js');
 
-const TIMING_WORDS = /This is a backup of SlotForge Timing\. SlotForge Digital does not restore it: in Timing, use Export/;
+const TIMING_WORDS = /This is a backup of SlotForge Timing\. Grid does not restore it: in Timing, use Export/;
 
 const folder = (manifest: Record<string, unknown>) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-backup-format-'));
@@ -20,7 +20,7 @@ const folder = (manifest: Record<string, unknown>) => {
   return dir;
 };
 
-test('Digital writes backups of its own formats', () => {
+test('Grid writes backups of its own formats', () => {
   assert.equal(Bulk.FORMAT, 'slotforge-digital-sqlite-backup');
   assert.equal(Shared.FORMAT, 'slotforge-digital-shared-backup');
   assert.deepEqual(Backup.TIMING_FORMATS, ['slotforge-timing-sqlite-backup', 'slotforge-timing-shared-backup']);

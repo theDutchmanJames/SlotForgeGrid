@@ -17,7 +17,7 @@ const AudioCallsLib = (function (root: any) {
   };
   const cleanSettings = (s: Record<string, unknown> | null | undefined) =>
     Object.fromEntries(Object.entries(SETTINGS).map(([k, [d, lo, hi]]) => [k, numeric(s && s[k], d, lo, hi)]));
-  const CTRL = 'Controllers & Control Unit'; // (SlotForge Digital) the subject of the calls about the controllers and the cars on the digital devices
+  const CTRL = 'Controllers & Control Unit'; // (SlotForge Grid) the subject of the calls about the controllers and the cars on the digital devices
   // [id, subject, label, values, default sentence or sentences, on in a new audio set (left out: off)]
   const definitions: [string, string, string, string[], string | string[], boolean?][] = [
     [
@@ -164,7 +164,7 @@ const AudioCallsLib = (function (root: any) {
       ['weather', 'tracktemp', 'airtemp', 'windspeed', 'winddir'],
       'Conditions: {weather}. Track {tracktemp}, air {airtemp}, wind {windspeed} from {winddir}.'
     ],
-    // (SlotForge Digital, product plan §6.2) the calls of the digital devices: what the oXigen dongle and the Carrera Control Unit report
+    // (SlotForge Grid, product plan §6.2) the calls of the digital devices: what the oXigen dongle and the Carrera Control Unit report
     // (logged by oxigenlink.ts as 'oxigen-*' and by carrerarace.ts as 'cu-*', heard in monitor() below). A sixth item true: on in a new audio set.
     [
       'trackcall',
@@ -658,7 +658,7 @@ const AudioCallsLib = (function (root: any) {
       classification: string | null = null;
     if (!definitions.some(([id]) => enabled(id))) return () => {};
     const memory = new Map();
-    // (SlotForge Digital) what the device calls remember of each car: its battery warning of this stint, a lost controller, a deslot, the CU fuel
+    // (SlotForge Grid) what the device calls remember of each car: its battery warning of this stint, a lost controller, a deslot, the CU fuel
     const devices = new Map<SF.Car, { battery: boolean; lost: boolean; off: boolean; fuel: number | null; rise: boolean }>();
     const deviceOf = (c: SF.Car) => {
       let d = devices.get(c);
@@ -704,7 +704,7 @@ const AudioCallsLib = (function (root: any) {
         }
         hardware = { ...hw };
       }
-      // (SlotForge Digital) an event the device logged (oxigenlink.ts 'oxigen-*', carrerarace.ts 'cu-*'): the call it makes, in the phases it matters
+      // (SlotForge Grid) an event the device logged (oxigenlink.ts 'oxigen-*', carrerarace.ts 'cu-*'): the call it makes, in the phases it matters
       const device = (x: any, c: SF.Car | undefined) => {
         // any: an event of the race log, with the fields its device gave it
         const d = c ? deviceOf(c) : null,

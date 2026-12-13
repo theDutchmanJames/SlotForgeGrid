@@ -5,16 +5,16 @@ const crypto = require('crypto');
 const schema = require('./schema');
 const RaceLimit = require('./renderer/racelimit.js'); // what limits a race (1.62.0)
 
-// (SlotForge Digital) its own export format; SlotForge Timing's exports are read too, but only the items that mean the same in a digital
+// (SlotForge Grid) its own export format; SlotForge Timing's exports are read too, but only the items that mean the same in a digital
 // race: drivers, teams, classes, cars, tracks (one length), race systems, pictures, sounds and layouts. Timing's race setups (lanes, rotations),
 // championships and results are left out.
-const FORMAT = 'slotforge-digital-export',
+const FORMAT = 'slotforge-digital-export', // (the old id on purpose: files exported when the app was SlotForge Digital still import)
   TIMING_FORMATS = ['slotforge-timing-export', 'slot-lap-timer-export'],
   TIMING_SKIPS = ['rotationsetups', 'racesetups', 'championships', 'sessions', 'laps'],
   FILE_VERSION = 1;
 const fromTiming = (bundle: { format?: unknown }) => TIMING_FORMATS.includes(bundle.format as string);
 // the order rows are added in on import (what is used comes before what uses it)
-// (SlotForge Digital, phase 6) no 'rotationsetups': lane rotations are gone. A file that still holds them imports without them (a kind that is
+// (SlotForge Grid, phase 6) no 'rotationsetups': lane rotations are gone. A file that still holds them imports without them (a kind that is
 // not in this list is never read), and a race setup's old `rotation` link is no longer followed.
 const ORDER = [
   'resourcesystems',
@@ -46,7 +46,7 @@ const ORDER = [
   'laps'
 ];
 const clone = (x: unknown) => JSON.parse(JSON.stringify(x));
-// (SlotForge Digital) the one length of a Timing track from its lane lengths (a list, or text such as "15.4, 15.8"): the mean of those that are
+// (SlotForge Grid) the one length of a Timing track from its lane lengths (a list, or text such as "15.4, 15.8"): the mean of those that are
 // numbers above 0, rounded as shared-library-results.ts meanLength rounds it; '' when there are none
 const meanOfLanes = (lengths: unknown) => {
   const list = Array.isArray(lengths) ? lengths : typeof lengths === 'string' ? lengths.split(/[,;]/) : [];
@@ -341,7 +341,7 @@ function collect(data: any, picks: SF.TransferPicks | null | undefined, withDeps
   return {
     format: FORMAT,
     fileVersion: FILE_VERSION,
-    app: info.app || 'SlotForge Digital',
+    app: info.app || 'SlotForge Grid',
     appVersion: info.version || '',
     exported: info.date || new Date().toISOString(),
     items,
@@ -404,7 +404,7 @@ type TransferCheck = {
 function check(bundle: any): TransferCheck {
   // any: imported file, checked below
   if (!bundle || typeof bundle !== 'object' || (bundle.format !== FORMAT && !fromTiming(bundle)))
-    return { ok: false, error: 'This is not an export file from SlotForge Digital or SlotForge Timing.' };
+    return { ok: false, error: 'This is not an export file from SlotForge Grid or SlotForge Timing.' };
   if (!(bundle.fileVersion <= FILE_VERSION))
     return { ok: false, error: 'This file comes from a newer version of the app. Update the app first.' };
   if (!bundle.items || typeof bundle.items !== 'object') return { ok: false, error: 'The file is empty.' };
@@ -506,7 +506,7 @@ function apply(
           delete row.saveKey;
         }
         if (e === 'tracks' && Object.hasOwn(row, 'trackDesign')) row.trackDesign = TrackDesign.validateSaved(row.trackDesign);
-        // (SlotForge Digital) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths
+        // (SlotForge Grid) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths
         // (a track with lane lengths only: their mean, the rule of shared-library-results.ts meanLength)
         if (e === 'tracks') {
           if (!(Number(row.length) > 0)) {

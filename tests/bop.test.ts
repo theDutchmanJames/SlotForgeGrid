@@ -24,7 +24,7 @@ const near = (a: number, b: number, d = 1e-6) => Math.abs(a - b) < d;
   ok('the switches (fuel use, refuelling, tank) are true or false; text and numbers 1 and 0 are understood, anything else is the standard', B.settingsOf({ bopUse: 'false' }).use === false && B.settingsOf({ bopUse: 0 }).use === false && B.settingsOf({ bopTank: 'true' }).tank === true && B.settingsOf({ bopTank: 1 }).tank === true && B.settingsOf({ bopRate: 'maybe' }).rate === true && B.settingsOf({ bopTank: 'maybe' }).tank === false);
   ok('the lists of choices are there for the page (each has a standard)', [B.MODES, B.WHO, B.GRADE, B.SCALE, B.MEASURE].every(l => l.length >= 2 && l.every((x: string[]) => x.length === 2)) && B.MODES[0][0] === 'manual' && B.WHO[0][0] === 'both' && B.GRADE[0][0] === 'extremes' && B.SCALE[0][0] === 'fixed' && B.MEASURE[0][0] === 'median'); }
 
-// ---- the lengths of the lanes (SlotForge Digital: none; a car changes lanes) ----
+// ---- the lengths of the lanes (SlotForge Grid: none; a car changes lanes) ----
 ok('the engine gets the settings, with no lane factors and no lane switch', !('laneFactors' in B.engineConfig({ bopLanes: true })) && !('lanes' in B.engineConfig({})) && B.engineConfig({ bopPercent: 40 }).percent === 40 && B.engineConfig({ bopMode: 'auto' }).mode === 'auto');
 // ---- the fuel factors ----
 { const f = (p?: string | number, c?: unknown) => B.factors(p, c), S = B.settingsOf({});
@@ -47,7 +47,7 @@ ok('the engine gets the settings, with no lane factors and no lane switch', !('l
   ok('a lap that is too slow, invalid, taken out or with a pit stop does not count (it is skipped, the laps before it count)', B.paceOf(car([10000, 10000, 99000, 10000, 10000], { bad: [false, false, true] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { removed: [2] }), S) === 10000 && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { pitLaps: [2] }), S) === 10000);
   ok('...and they are not counted as laps that are missing: 4 good laps and one bad with minimum 5 is no pace, with minimum 4 it is', B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), { ...S, minLaps: 5 }) === null && B.paceOf(car([10000, 10000, 99000, 10000, 10000], { invalid: [2] }), { ...S, minLaps: 4 }) === 10000);
   ok('a lap that is not a number is skipped', B.paceOf(car([10000, NaN, 10000, 10000, null]), { ...S, minLaps: 3 }) === 10000 && B.paceOf(car([10000, NaN, 10000, null]), S) === null);
-  ok('the pace is the lap time itself (SlotForge Digital: no lane correction)', B.paceOf(car([11000, 11000, 11000]), S) === 11000 && B.paceOf(car([10000, 10000, 10000]), S) === 10000);
+  ok('the pace is the lap time itself (SlotForge Grid: no lane correction)', B.paceOf(car([11000, 11000, 11000]), S) === 11000 && B.paceOf(car([10000, 10000, 10000]), S) === 10000);
   ok('a car without the lists (a car of an older message) has no laps and no pace', B.paceOf({}, S) === null && B.paceOf(null, S) === null && B.paceOf({ laps: [10000, 10000, 10000] }, S) === 10000); }
 
 // ---- who gets how much ----

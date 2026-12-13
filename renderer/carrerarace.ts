@@ -1,4 +1,4 @@
-// SlotForge Digital, phase 3 (Carrera): a Carrera Control Unit (CU) races. carreraui.ts registers the device and its bind(ctx) is CarreraRace.bind
+// SlotForge Grid, phase 3 (Carrera): a Carrera Control Unit (CU) races. carreraui.ts registers the device and its bind(ctx) is CarreraRace.bind
 // with the one link (carreralink.ts). What a race and the CU each own (Carrera_PC_Protocol.md section 7, Timing_Integration_Plan.md, and the
 // product plan §13 items 5 and 6):
 // - the laps: every finish-line crossing of a car → ctx.crossCar(i, host time, false, { measuredMs }) with the lap time of the CU's own clock;
@@ -480,7 +480,7 @@ const CarreraRaceLib = (function (root: any) {
             const was = fuelSeen.get(k + 1),
               i = carOf(k + 1);
             fuelSeen.set(k + 1, f);
-            // (SlotForge Digital) the first value is logged too (first: no change, no call), so every screen knows the fuel from the start
+            // (SlotForge Grid) the first value is logged too (first: no change, no call), so every screen knows the fuel from the start
             if (was === undefined && i >= 0) log('fuel', i, { address: k + 1, fuel: f, first: true });
             else if (was !== f && i >= 0) log('fuel', i, { address: k + 1, fuel: f, was });
           });
@@ -520,7 +520,7 @@ const CarreraRaceLib = (function (root: any) {
       }
     });
 
-    // (SlotForge Digital) what the Control Unit knows of each car goes on the car as car.dev, which the second screens get with the other car
+    // (SlotForge Grid) what the Control Unit knows of each car goes on the car as car.dev, which the second screens get with the other car
     // fields (liveshare.ts): its fuel (0-15) when the race uses the Control Unit's fuel, else null. Carrera has no live speed and no link per car
     function devices() {
       let e: { cars?: SF.Car[] } | null = null;

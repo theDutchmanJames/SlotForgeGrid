@@ -1,12 +1,12 @@
 // A complete backup: the whole database in one file (every item, layout, picture, setting, session and lap), and restoring it.
 const schema = require('./schema');
-const MARK = 'slotforge-digital-backup';
-// (SlotForge Digital) a backup of SlotForge Timing is a whole lane-racing database: it is not restored here (Export in Timing, Import here)
+const MARK = 'slotforge-digital-backup'; // (the old id on purpose: backups made before the app was called Grid still restore)
+// (SlotForge Grid) a backup of SlotForge Timing is a whole lane-racing database: it is not restored here (Export in Timing, Import here)
 const TIMING_MARKS = ['slotforge-timing-backup', 'slot-lap-timer-backup'];
-// ... and so are its native SQLite backups and its shared-library backups (sqlite-bulk.ts and shared-library-backup.ts: Digital has its own formats)
+// ... and so are its native SQLite backups and its shared-library backups (sqlite-bulk.ts and shared-library-backup.ts: Grid has its own formats)
 const TIMING_FORMATS = ['slotforge-timing-sqlite-backup', 'slotforge-timing-shared-backup'];
 const TIMING_REFUSAL =
-  'This is a backup of SlotForge Timing. SlotForge Digital does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.';
+  'This is a backup of SlotForge Timing. Grid does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.';
 // a native or shared-library backup of Timing (format: its manifest's format) is refused with the words of a Timing JSON backup
 function refuseTiming(format: unknown) {
   if (TIMING_FORMATS.includes(String(format))) throw Error(TIMING_REFUSAL);

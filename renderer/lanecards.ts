@@ -10,10 +10,10 @@
 //      refresh() (draw the page again; default: update), raceKey() (changes with the race or the heat: the picked lane and Undo start again), memory ({ hist, pick, pop, log, key }: kept by a page that builds the cards again),
 //      openTyre(lane) (default: open the Tyre Change folder), bind (default true: take the clicks) }
 // Built once; update() only changes what changed, so a button never moves under a finger (and what you type in "other" stays).
-// (SlotForge Digital, phase 4, impact study §11.2 and §11.8) More than 8 cars: TABLE MODE. A card is one row of a table (data-table): the place,
+// (SlotForge Grid, phase 4, impact study §11.2 and §11.8) More than 8 cars: TABLE MODE. A card is one row of a table (data-table): the place,
 // the car's roundel and driver, laps, last and best lap, the gap, the Lap / Pit / Call buttons (the race deck puts them in), the state, the pads
 // and the menus. The rows are in the order of the race, but they do not move while the mouse is over the table (a button never jumps away).
-// (SlotForge Digital) Above the table, the Filter Strip (carfilter.ts): the state with live counts, the classes of a multiclass race, a search for
+// (SlotForge Grid) Above the table, the Filter Strip (carfilter.ts): the state with live counts, the classes of a multiclass race, a search for
 // a driver or a car number (the / key), the sort, and "Showing 6 of 24 cars · Clear". A car that leaves the filter stays 3 s, dimmed; the car
 // the Race Director picked stays; the filter is kept in the memory for the next heat (o.sessionKey: a new race starts at All).
 const LaneCards = (() => {
@@ -132,7 +132,7 @@ const LaneCards = (() => {
         });
       if (drow && (drow.points > 0 || drow.kind !== 'ok')) chips.push({ t: drow.chip, k: kindOf(drow.kind) });
       if (frow && frow.chip !== 'No failure') chips.push({ t: frow.chip, k: kindOf(frow.kind) });
-      // (SlotForge Digital) what the oXigen dongle reports (car.dev, devicefields.ts): a controller with a low battery or a lost link needs attention
+      // (SlotForge Grid) what the oXigen dongle reports (car.dev, devicefields.ts): a controller with a low battery or a lost link needs attention
       if (c.dev && c.dev.kind === 'oxigen' && !c.retired && !c.dq) {
         if (c.dev.link === 'off') chips.push({ t: 'Link lost', k: 'red' });
         if (c.dev.low) chips.push({ t: 'Battery low', k: 'red' });
@@ -514,7 +514,7 @@ const LaneCards = (() => {
         {
           'data-lc-root': 1,
           'data-n': lanes.length,
-          ...(lanes.length > 8 ? { 'data-many': 1 } : {}), // (SlotForge Digital: more than 8 cars wrap into rows of readable cards)
+          ...(lanes.length > 8 ? { 'data-many': 1 } : {}), // (SlotForge Grid: more than 8 cars wrap into rows of readable cards)
           ...(table ? { 'data-table': 1 } : {}), // (...and on a screen wide enough they are the rows of a table)
           'data-log': drawer ? 'drawer' : 'docked',
           style: `--n:${lanes.length}`

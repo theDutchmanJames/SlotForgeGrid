@@ -1,4 +1,4 @@
-// SlotForge Digital: what the timing device in use does with a call, the flags and the start, in the same words on every screen (the race setup
+// SlotForge Grid: what the timing device in use does with a call, the flags and the start, in the same words on every screen (the race setup
 // form, Race Control, the Race Director page). docs/previews trackcall-per-device, carrera-track-power and carrera-start-lights (option A of each).
 // Pure: words, small pieces of HTML and one decision (callRoute); the screens give it what they know.
 // - oXigen: a controller's call button reaches the PC with the controller's ID, so a call can name the car (callRoute 'call': eng.call(i), the

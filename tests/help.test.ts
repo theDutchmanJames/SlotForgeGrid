@@ -240,7 +240,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   {
     const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body);
     say(
-      'SlotForge Digital: the Timing hardware folder names the digital systems, None and the simulated cars, and the first choice of the list is None',
+      'SlotForge Grid: the Timing hardware folder names the digital systems, None and the simulated cars, and the first choice of the list is None',
       /oXigen/.test(f('hardware')) &&
         /Carrera Digital/.test(f('hardware')) &&
         f('hardware').includes('None') &&
@@ -1017,7 +1017,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       home.includes('At a glance')
   );
   say(
-    '...it still says why Start race is greyed out and the starting grid from qualifying (SlotForge Digital), and the Home folder is short enough',
+    '...it still says why Start race is greyed out and the starting grid from qualifying (SlotForge Grid), and the Home folder is short enough',
     home.includes('greyed out') && home.includes('starting grid') && home.length < 1400
   );
 }

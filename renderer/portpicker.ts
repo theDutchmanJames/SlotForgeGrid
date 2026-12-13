@@ -1,4 +1,4 @@
-// SlotForge Digital: the one picker of a COM port (impact study: "the four copied port pickers are merged into one").
+// SlotForge Grid: the one picker of a COM port (impact study: "the four copied port pickers are merged into one").
 // When a device page asks for a port (navigator.serial.requestPort()), Electron's main process lists the ports and sends the list to this window
 // (api.onHwChoose); the person picks one here and the answer goes back (api.hwChosen). PortPicker.request() does the asking and says the name
 // that was picked (such as COM10), which a capture log and the device page show.
