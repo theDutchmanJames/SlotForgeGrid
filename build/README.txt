@@ -1,7 +1,8 @@
-SlotForge Grid application icon (for now the SlotForge Timing design below; the icon is redone later)
+SlotForge Grid application icon
 
-Design: a flat red rounded tile (#e5484d, like the other SlotForge apps) with two
-crossed chequered flags in white; the squares are red and white only.
+Design: a flat red rounded tile (#e5484d, like the other SlotForge apps) with a two-lane
+slot track drawn as a G and a slot car on its outer lane, in white. icon-small.svg is the
+simpler drawing used for the 16, 24 and 32 px pictures.
 The transparent outer margin and rounded corners match the SlotForge family.
 
 icon.svg is the editable vector master (256 x 256 viewBox).
@@ -16,6 +17,6 @@ and Live Race windows, so source builds use the same design.
 
 When changing the design, edit icon.svg and run: npx electron tools/build-icon.cts
 It writes icon.png and icon.ico with transparent corners. Copy icon.png to
-renderer/assets/brand/timing-icon.png (the logo inside the app) and run
+renderer/assets/brand/grid-icon.png (the logo inside the app) and run
 npx electron tools/build-startup-splash.cts for the installer's startup picture.
 Inspect the small sizes before committing.
