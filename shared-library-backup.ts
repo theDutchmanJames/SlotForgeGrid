@@ -105,9 +105,10 @@ async function verify(directory: string) {
     stat = await fs.promises.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1024 * 1024) throw Error('Invalid backup manifest.');
   const m = JSON.parse(await fs.promises.readFile(target, 'utf8'));
-  require('./backup').refuseTiming(m && m.format);
+  const B = require('./backup');
+  B.refuseTiming(m && m.format, directory); // (one of Grid's own older backups, named as Grid names them, is not Timing's: backup.ts ownLegacy)
   if (
-    m.format !== FORMAT ||
+    B.formatOf(m && m.format, directory) !== FORMAT ||
     m.version !== 1 ||
     m.state !== 'verified' ||
     !['json', 'sqlite'].includes(m.backend) ||

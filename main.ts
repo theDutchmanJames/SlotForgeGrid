@@ -1291,6 +1291,9 @@ function registerBackupHandlers() {
     pendingImportList = null;
   });
   // Complete backup: the whole database in one file, and restoring it
+  // (long-run check, 2026-12) every backup carries the version of Grid from package.json, as the automatic ones do (app.getVersion() is Electron's own
+  // in a copy started through another script)
+  const backupVersion = (): string => require('./package.json').version;
   const sharedBackup = async (e: Electron.IpcMainInvokeEvent) => {
     bulkAccess.idle();
     const choice = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
@@ -1307,12 +1310,27 @@ function registerBackupHandlers() {
       profile: app.getPath('userData'),
       destination: choice.filePath,
       backend: sqliteRuntime ? 'sqlite' : 'json',
-      version: app.getVersion(),
+      version: backupVersion(),
       privateBackup: (target: unknown) =>
         sqliteRuntime
-          ? sqliteRuntime.client.backupSnapshot(target, { version: app.getVersion() })
-          : bulkStorage.backup(target, { version: app.getVersion() })
+          ? sqliteRuntime.client.backupSnapshot(target, { version: backupVersion() })
+          : bulkStorage.backup(target, { version: backupVersion() })
     });
+  };
+  // the private part of a complete backup (timing-private.sqlite-backup, or timing-private.json from a JSON profile): staged as a restore of the
+  // private database on the next start, next to the library restore (shared-library-restore.ts)
+  const stagePrivateRestore = async (folder: string) => {
+    const userData = app.getPath('userData'),
+      Activation = require('./storage-activation'),
+      native = path.join(folder, 'timing-private.sqlite-backup'),
+      json = path.join(folder, 'timing-private.json');
+    if (!sqliteRuntime) throw Error('Restoring a complete backup needs the SQLite database. Nothing was restored.');
+    if (fs.existsSync(path.join(native, 'manifest.json'))) return Activation.requestNativeRestore(userData, native);
+    if (fs.existsSync(json)) {
+      const sha256 = require('node:crypto').createHash('sha256').update(fs.readFileSync(json)).digest('hex');
+      return Activation.requestRestore(userData, json, sha256);
+    }
+    throw Error('This backup has no private part (drivers, tracks, races and settings). Nothing was restored.');
   };
   bulkAccess.handle('library:restore', async (e: Electron.IpcMainInvokeEvent, backupId: unknown) => {
     paddockIdle(e);
@@ -1336,7 +1354,7 @@ function registerBackupHandlers() {
           title: 'Restore the shared car library',
           message: 'Replace the car library and racing history used by both apps?',
           detail:
-            'This restores all Paddock library data from this backup. Timing settings, drivers and current recovery data stay as they are. A complete before-restore backup is retained. Old pending saves will be held for review, never automatically replayed into the restored library. Grid will restart to perform the restore.',
+            "This restores the car library and racing history, and Grid's own drivers, tracks, races, laps and settings, from this backup. A complete before-restore backup is retained. Old pending saves will be held for review, never automatically replayed into the restored library. Grid will restart to perform the restore.",
           buttons: ['Cancel', 'Restore shared library and restart'],
           defaultId: 0,
           cancelId: 0
@@ -1363,8 +1381,12 @@ function registerBackupHandlers() {
         backend: sqliteRuntime ? 'sqlite' : 'json',
         privateBackup: (target: unknown) =>
           sqliteRuntime
-            ? sqliteRuntime.client.backupSnapshot(target, { version: app.getVersion() })
-            : bulkStorage.backup(target, { version: app.getVersion() })
+            ? sqliteRuntime.client.backupSnapshot(target, { version: backupVersion() })
+            : bulkStorage.backup(target, { version: backupVersion() }),
+        // (long-run check, 2026-12) the backup's private part (drivers, tracks, races, laps, settings) comes back too: staged for the restart
+        // before the library restore is, so neither is scheduled without the other
+        beforePublish: () => stagePrivateRestore(choice.filePaths[0]),
+        withPrivate: true
       });
     } catch (error: unknown) {
       dialog.showErrorBox(
@@ -1395,7 +1417,7 @@ function registerBackupHandlers() {
     const aside = fs.existsSync(filePath) ? filePath + '.replaced-' + Date.now() : '';
     if (aside) fs.renameSync(filePath, aside);
     try {
-      await bulkStorage.backup(filePath, { version: app.getVersion() });
+      await bulkStorage.backup(filePath, { version: backupVersion() });
     } catch (x) {
       if (aside) {
         try {
@@ -1660,7 +1682,7 @@ function registerBackupHandlers() {
     bulkStorage.assertExportTarget(choice.filePath);
     await lifecycle.idle();
     bulkAccess.idle();
-    await sqliteRuntime.client.backupSnapshot(choice.filePath, { version: app.getVersion() });
+    await sqliteRuntime.client.backupSnapshot(choice.filePath, { version: backupVersion() });
     return { saved: true, path: choice.filePath };
   });
   bulkAccess.handle('backup:native-restore', async (e: Electron.IpcMainInvokeEvent) => {

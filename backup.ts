@@ -7,9 +7,39 @@ const TIMING_MARKS = ['slotforge-timing-backup', 'slot-lap-timer-backup'];
 const TIMING_FORMATS = ['slotforge-timing-sqlite-backup', 'slotforge-timing-shared-backup'];
 const TIMING_REFUSAL =
   'This is a backup of SlotForge Timing. Grid does not restore it: in Timing, use Export for the drivers, cars, tracks and systems you want, and Import that file here.';
-// a native or shared-library backup of Timing (format: its manifest's format) is refused with the words of a Timing JSON backup
-function refuseTiming(format: unknown) {
-  if (TIMING_FORMATS.includes(String(format))) throw Error(TIMING_REFUSAL);
+// (long-run check, 2026-12) Grid's own native and shared-library backups made before its formats were renamed (4e50f6a, 2026-12-12: the app was
+// SlotForge Digital then) carry the format ids of Timing; their manifests are otherwise the same as Timing's (same fields, same version numbers,
+// as Digital was forked from Timing 2.7.0). They are told apart by their names, which Timing never gives: Digital named every backup
+// SlotForge-Digital-... (auto, hand and safety backups, and the folders Back up suggests), and kept the automatic ones in Documents\SlotForge Digital
+// backups; Timing names its own SlotForge-Timing-... in SlotForge Timing backups. The private snapshot inside a shared-library backup
+// (timing-private.sqlite-backup) is known by the backup folder it is in.
+const OWN_NAME = /^SlotForge-(?:Digital|Grid)-[\w-]+\.(?:slotforge-backup|sqlite-backup)$/i,
+  OWN_FOLDER = /^SlotForge (?:Digital|Grid) backups$/i,
+  PRIVATE = /^timing-private\.sqlite-backup$/i;
+// the format of Grid's own that an old format id of its own stands for
+const OWN_LEGACY: Record<string, string> = {
+  'slotforge-timing-sqlite-backup': 'slotforge-digital-sqlite-backup',
+  'slotforge-timing-shared-backup': 'slotforge-digital-shared-backup'
+};
+function ownLegacy(dir: unknown) {
+  if (typeof dir !== 'string' || !dir) return false;
+  const path = require('node:path'),
+    full = path.resolve(dir),
+    names = [full, path.dirname(full), path.dirname(path.dirname(full))].map((p: string) => path.basename(p));
+  const inner = PRIVATE.test(names[0]),
+    folder = inner ? names[1] : names[0],
+    parent = inner ? names[2] : names[1];
+  return OWN_NAME.test(folder) || OWN_FOLDER.test(parent);
+}
+// the format a backup's manifest stands for: its own, or for one of Grid's own older backups (dir: its folder) the format it has now
+function formatOf(format: unknown, dir?: unknown) {
+  const f = String(format);
+  return OWN_LEGACY[f] && ownLegacy(dir) ? OWN_LEGACY[f] : f;
+}
+// a native or shared-library backup of Timing (format: its manifest's format) is refused with the words of a Timing JSON backup; one of Grid's own
+// older backups (dir: its folder, see ownLegacy) is not
+function refuseTiming(format: unknown, dir?: unknown) {
+  if (TIMING_FORMATS.includes(formatOf(format, dir))) throw Error(TIMING_REFUSAL);
 }
 const SAFE_ID = /^[\w-]{1,64}$/; // the ids of custom fields are made by the app (8 hex digits); anything else in a file could add HTML to a screen
 const plain = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -59,6 +89,6 @@ function check(bundle: any) {
   };
 }
 
-module.exports = { make, check, MARK, TIMING_FORMATS, TIMING_REFUSAL, refuseTiming };
+module.exports = { make, check, MARK, TIMING_FORMATS, TIMING_REFUSAL, refuseTiming, formatOf, ownLegacy };
 type BackupModule = { make: typeof make; check: typeof check; MARK: typeof MARK }; // (the module as main.ts requires it)
 export type { BackupModule }; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3; the type is exported for main.ts)

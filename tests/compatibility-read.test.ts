@@ -55,8 +55,12 @@ test('network routes await worker reads and keep private endpoints and commands 
  const {sql}=await fixture(t),root=path.resolve(__dirname,'..');let settings={netPassword:'private',theme:'dark'},commands=[];
  const server=createServer({root:path.join(root,'renderer'),appRoot:root,schema:{},getSettings:()=>settings,list:(e: string)=>sql.list(e),customFields:(e: string)=>sql.customFields(e),getLive:()=>({stat:null,dyn:null}),onCommand:(c: unknown)=>commands.push(c),failDelay:0});
  const port=await server.listen(0,'127.0.0.1');t.after(()=>server.close());const url='http://127.0.0.1:'+port;
- const list=await fetch(url+'/api/list/drivers');assert.equal(list.status,200);assert.equal(((await list.json()) as SF.Driver[]).length,140);
- assert.equal(((await (await fetch(url+'/api/custom/drivers')).json()) as SF.DbCustomField[])[0].id,'club');
+ // (long-run check, 2026-12) without the Race Director's login a phone gets the people of the race that is on (none here) and no custom fields
+ const guest=await fetch(url+'/api/list/drivers');assert.equal(guest.status,200);assert.equal(((await guest.json()) as SF.Driver[]).length,0);
+ assert.deepEqual(await (await fetch(url+'/api/custom/drivers')).json(),[]);
+ const login=(await (await fetch(url+'/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:'private'})})).json()) as { token: string },as={headers:{'X-Director-Token':login.token}};
+ const list=await fetch(url+'/api/list/drivers',as);assert.equal(list.status,200);assert.equal(((await list.json()) as SF.Driver[]).length,140);
+ assert.equal(((await (await fetch(url+'/api/custom/drivers',as)).json()) as SF.DbCustomField[])[0].id,'club');
  assert.equal((await fetch(url+'/api/list/settings')).status,404);assert.equal((await fetch(url+'/api/list/@meta')).status,404);
  assert(!JSON.stringify(await (await fetch(url+'/api/settings')).json()).includes('private'));
  const post=(route: string,b: unknown): Promise<Response>=>fetch(url+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});

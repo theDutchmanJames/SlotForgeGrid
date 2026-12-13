@@ -15266,13 +15266,23 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       E('settingsbox').innerHTML.includes('id="net-pass"') &&
       E('settingsbox').innerHTML.includes('id="net-pairbtn"')
   );
+  say(
+    '...the password is typed hidden, with its least length (long-run check, 2026-12)',
+    /id="net-pass" type="password"[^>]*minlength="8"/.test(E('settingsbox').innerHTML) && E('settingsbox').innerHTML.includes('At least 8 characters')
+  );
   await E('net-pass').onchange({ target: { value: 'abc' } });
+  await new Promise(r => setTimeout(r, 20));
+  say(
+    '...a password that is too short is not saved, and the hint says why',
+    !calls.some(c => c[0] === 'settings' && c[1].netPassword === 'abc') && /Not saved: the password needs at least 8/.test(E('net-pass-hint').textContent)
+  );
+  await E('net-pass').onchange({ target: { value: 'club-pass-1' } });
   run("state.settingsSub='sharing'");
   await run('render()');
   await new Promise(r => setTimeout(r, 20));
   say(
     'password and port are saved',
-    calls.some(c => c[0] === 'settings' && c[1].netPassword === 'abc') && calls.some(c => c[0] === 'settings' && c[1].netPort === 9000)
+    calls.some(c => c[0] === 'settings' && c[1].netPassword === 'club-pass-1') && calls.some(c => c[0] === 'settings' && c[1].netPort === 9000)
   );
   const badPort: { value: string | number } = { value: '99999' };
   await E('net-port').onchange({ target: badPort });

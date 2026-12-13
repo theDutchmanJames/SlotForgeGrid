@@ -35,7 +35,7 @@ const srv = createServer({ root: path.join(R, 'renderer'), appRoot: R, schema: {
   const s = await api.getSettings(); ok('settings come from the app without the password', s.theme === 'forest' && s.rules === 'Rules!' && !('netPassword' in s));
   const s2 = await api.setSettings({ liveBoard: { design: 'R1' }, theme: 'light' });
   ok('a choice made on this device stays on this device', s2.liveBoard.design === 'R1' && s2.theme === 'light' && settings.theme === 'forest' && !('liveBoard' in settings) && (await api.getSettings()).liveBoard.design === 'R1');
-  ok('the database can be read', (await api.list('drivers'))[0].e === 'drivers' && (await api.schema()).tracks !== undefined);
+  ok('the database can be read', (await api.list('tracks'))[0].e === 'tracks' && (await api.schema()).tracks !== undefined);
   let failed = false; try { await api.add('drivers', {}); } catch { failed = true; } ok('...but not written', failed);
   { const refused = []; for (const f of ['addCustomField', 'removeCustomField', 'setCustomFieldGroup']) { try { await api[f]('slotcars', 'x', 'basics'); refused.push(false); } catch { refused.push(true); } } ok('...and the extra fields (adding, deleting, moving to another group) cannot be changed from a browser either', refused.every(x => x)); }
   const g = await api.liveGet(); ok('the running race is fetched', g.stat.raceId === 'r1' && g.dyn.n === 0);
