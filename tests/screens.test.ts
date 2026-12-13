@@ -7322,6 +7322,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ['basics', 'Basics', 'Name, and what a driver’s growing point total does', 1, ['name', 'ruleMode', 'rules']],
         ['special', 'Special penalties', 'Named penalties the Race Director can give straight away', 1, ['types']],
         [
+          'deslots',
+          'Deslots',
+          'The free deslots, the repeat offender and the drive-through',
+          1,
+          ['deslotFree', 'deslotPenPoints', 'repeatCount', 'repeatLaps', 'repeatAct', 'repeatPct', 'repeatFor', 'dtLaps', 'dtStopGo']
+        ],
+        [
           'limits',
           'Disqualification and automatic points',
           'When a driver is out, and points for an empty tank',
@@ -7330,9 +7337,15 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         ]
       ],
       damagesystems: [
-        ['basics', 'Basics', 'Name, the stop in the pits and the damage of a deslot', 1, ['name', 'stop', 'deslotPoints']],
+        [
+          'basics',
+          'Basics',
+          'Name, the stop in the pits and the damage of a deslot',
+          1,
+          ['name', 'stop', 'deslotMode', 'deslotShort', 'deslotMid', 'deslotLong', 'deslotShortS', 'deslotLongS', 'deslotPoints']
+        ],
         ['levels', 'Levels', 'How much damage asks for which stop in the pits', 1, ['levels']],
-        ['incidents', 'Incidents', 'What the Race Director can give a car with a button', 1, ['incidents']],
+        ['incidents', 'Incidents', 'What the Race Director can give a car with a button', 1, ['incidents', 'contactPoints']],
         [
           'failures',
           'Car Failures',
@@ -7605,6 +7618,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       type('dl', 0, 'urgency', 'asap');
       type('dl', 0, 'within', '2');
       type('dl', 0, 'action', 'dq');
+      type('dl', 0, 'speed', '80'); // (race systems DP4: the level's top speed; its brake stays 90 %)
       click({ didel: '1' });
       click({ diadd: '1' });
       type('di', 2, 'name', 'Roll');
@@ -7631,10 +7645,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           Number(saved[2].earlyPoints) === 0
       );
       say(
-        '...a level: name, points, seconds (7.5), urgency, deadline and what the stop does',
+        '...a level: name, points, seconds (7.5), urgency, deadline, what the stop does, its top speed and brake',
         saved &&
           JSON.stringify(saved[2].levels[0]) ===
-            JSON.stringify({ name: 'Bent axle', from: 4, seconds: 7.5, urgency: 'asap', within: 2, action: 'dq' }) &&
+            JSON.stringify({ name: 'Bent axle', from: 4, seconds: 7.5, urgency: 'asap', within: 2, action: 'dq', speed: 80, brake: 90 }) &&
           saved[2].levels.length === 4
       );
       say(

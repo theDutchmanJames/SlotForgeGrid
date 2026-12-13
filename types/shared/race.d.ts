@@ -163,6 +163,20 @@ declare namespace SF {
     p: number[];
   }
   /** (SlotForge Grid, O7) a slow-down penalty on a car: slow to pct until it has driven `until` laps (engine.ts R.assign, effect 'slow') */
+  /** (race systems) the penalty rules' state of a car (penaltyrules.ts) */
+  interface CarPenaltyState {
+    /** the deslots counted when the repeat offender last struck */
+    rep?: number;
+    /** the order of the car's last crossing of the line (the yellow overtakes) */
+    seq?: number;
+    /** places gained under yellow to give back: the car passed, and the lap */
+    back?: { car: number; lap: number }[];
+    /** a jump start was seen (before the race started), and whether its rule was applied */
+    jump?: boolean;
+    jumpDone?: boolean;
+    /** the stop (blockAt) whose work hold has ended */
+    held?: number;
+  }
   interface CarSlowPenalty {
     pct: number;
     until: number;
@@ -229,6 +243,15 @@ declare namespace SF {
     splits?: CarSplits;
     /** (SlotForge Grid) what the timing device reports about the car (CarDevice) */
     dev?: CarDevice;
+    /** (race systems DP4) what the car's damage level does to its top speed and brake (damage.ts capOf), set by the engine */
+    dmgCap?: DamageCap | null;
+    /** (race systems DP5/DP9) the device holds the car in the pit lane for its work (penaltyrules.ts): the stop (blockAt), from and until
+     * (race clock, ms), and what for */
+    workHold?: { at: number; from: number; until: number; why: string; label: string } | null;
+    /** (race systems DP8) oXigen: the pit-lane speed (%) of a car with a drive-through to serve */
+    dtPit?: number | null;
+    /** (race systems) the penalty rules' state of the car (penaltyrules.ts) */
+    dpen?: CarPenaltyState;
     /** (SlotForge Grid, O7) a slow-down penalty that runs */
     slowPen?: CarSlowPenalty | null;
     /** (SlotForge Grid, oxigenrules.ts) the race rules' speed cap of the car (carcontrol.ts reads it) */
@@ -458,6 +481,10 @@ declare namespace SF {
     /** a penalty of the ladder: its tier, and since when it counts */
     ladderTier?: number;
     since?: number;
+    /** (race systems DP8) a drive-through served by a pass of the pit lane by this lap (laps driven); not served by then, a stop-go */
+    dueLap?: number;
+    /** (race systems) why it was given: 'repeat' (the repeat offender), 'jump' (a jump start), 'dt' (a drive-through not served in time) */
+    why?: string;
   }
   interface ServedPenalty extends PendingPenalty {
     servedAt: number;
@@ -733,6 +760,10 @@ declare namespace SF {
     scOut(): boolean;
     call(i: number, t: number, by?: RaceCallBy): unknown;
     resolveCall(id: number, how: string, t: number, o?: unknown): boolean;
+    /** (race systems DP3) a contact card for two cars off the slot together */
+    contactCall(i: number, j: number, t: number): RaceCall | null;
+    /** (race systems DP10) the device saw car i move before green */
+    jumpStart(i: number, t: number): boolean;
     logEvent(type: string, i: number, t: number, data?: Record<string, unknown>): RaceEvent;
     penaltyEffects(c: Car): unknown;
     rulesSnapshot(): { version: number; config: unknown };
@@ -814,6 +845,9 @@ declare namespace SF {
     note?: string;
     /** (SlotForge Grid) who called: a controller's call button (with its ID), else the Race Director (a lane button, Ctrl + number, a phone) */
     by?: RaceCallBy;
+    /** (race systems DP3) a contact card: two cars off the slot within 0.6 s; car is the first, with the other. Decided by how 'contact-a'
+     * (car caused it), 'contact-b' (with caused it) or 'incident' (a racing incident); it raises no flag */
+    contact?: { with: number; lap: number; apart?: number; off?: Record<number, number> };
   }
   /** who made a call (engine.ts R.call) */
   interface RaceCallBy {

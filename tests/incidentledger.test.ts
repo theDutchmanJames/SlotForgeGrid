@@ -192,7 +192,7 @@ test('the summary saved with a result, added up over heats, the scalars for Live
 });
 
 test('the race setup summary: each system adds its line, a system switched off at the start has none', () => {
-  const recs: Rec = { damagesystems: [{ id: 'd1', ...Dm.defaults(), deslotPoints: 2 }] };
+  const recs: Rec = { damagesystems: [{ id: 'd1', ...Dm.defaults(), deslotMode: 'flat', contactPoints: 0, levels: [], deslotPoints: 2 }] };
   const find = (table: string, id: unknown) => (recs[table] || []).find((x: Rec) => x.id === id) || null;
   const input = (setup: Rec) => ({ setup, find });
   assert.deepEqual(IL.costs.lines(input({ damageSystem: 'd1' })), [{ system: 'Damage', incident: 'A deslot', cost: '2 damage points' }]);
@@ -266,7 +266,7 @@ function oxRig(o: { cars?: number; damage?: boolean } = {}) {
     deviceLaps: true,
     deviceDeslots: true,
     deslotMs: 25000,
-    ...(o.damage === false ? {} : { damage: Dm.clean(Dm.defaults(), 25) }),
+    ...(o.damage === false ? {} : { damage: Dm.clean({ ...Dm.defaults(), deslotMode: 'flat' }, 25) }),
     entries: Array.from({ length: n }, (_, i) => ({ lane: i, driverId: 'd' + i, carId: 'c' + i, driverName: 'D' + i }))
   };
   const R = RE.createRace(cfg);

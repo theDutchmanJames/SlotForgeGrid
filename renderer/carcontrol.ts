@@ -12,6 +12,9 @@
 //   (O9) fuel weight: a full tank costs ccFuelWeight %, fading to 0 as the tank empties ('fuelweight')
 //   (R5) the Race Director's own value for the car (car.ccManual.max, the Race Control car panel) → that % ('manual'), also with car control off
 //   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
+//   (race systems DP5/DP9) the device's hold for the work of a stop without a Service Stop (penaltyrules.ts car.workHold: a stop-go, a repair,
+//   tyres, a swap) → 0 % for exactly its time, also with car control off ('pitwork')
+//   (race systems DP4) a damage level with its own top speed and brake (damage.ts capOf, car.dmgCap) → that %, else the step below
 //   a Time Token Session (tokens.ts): a car with no time bought, or whose time is up → 0 % until time is added, also with car control off
 //   (race systems, Service Stop) a hold of the shared hold API (pithold.ts, car.holds: a driver swap, the spare engine, a repair, a refuel, a
 //   stop-and-go) → 0 % ('pithold') while it lasts, also with car control off, as a held Service Stop
@@ -140,7 +143,10 @@ const CarControlLib = (function (root: any) {
     }
     if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
-    if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
+    const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null;
+    if (cap && cap.speed !== null) {
+      if (cap.speed < 100) why.push({ src: 'damage', pct: pctOf(cap.speed), name: cap.name });
+    } else if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
       why.push({ src: 'damage', pct: Math.max(FLOOR, pctOf(100 - o.damage * ((car.dmgLvl as number) + 1))) });
     if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
     const rule = ruleCap(car);
@@ -194,6 +200,8 @@ const CarControlLib = (function (root: any) {
       if (more.wet && o.brakeWet < 100) why.push({ src: 'weather', pct: pctOf(o.brakeWet) });
       const cls = car.classCap as SF.ClassCap | null | undefined;
       if (cls && cls.brake < 100) why.push({ src: 'class', pct: pctOf(cls.brake), name: cls.name }); // (BC4)
+      const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null; // (race systems DP4: the damage level's brake)
+      if (cap && cap.brake !== null && cap.brake < 100) why.push({ src: 'damage', pct: pctOf(cap.brake), name: cap.name });
     }
     why.sort((a, b) => a.pct - b.pct);
     return { pct: why.length ? why[0].pct : 100, why };
@@ -226,8 +234,9 @@ const CarControlLib = (function (root: any) {
       brake = brakeOf(car, o, more),
       min = minOf(car, o),
       cls = car && o.on ? (car.classCap as SF.ClassCap | null | undefined) : null,
-      own = manualOf(car).pit,
-      // (BC4) the class's pit-lane speed: the lower of it and the Race Director's own
+      // (DP8) a drive-through to serve limits the pit-lane speed when the Race Director set none
+      own = manualOf(car).pit ?? (car && Number(car.dtPit) > 0 && !car.done ? pctOf(Number(car.dtPit)) : null),
+      // (BC4) the class's pit-lane speed: the lower of it and the one above
       pit = cls && cls.pit < 100 ? (own === null ? pctOf(cls.pit) : Math.min(own, pctOf(cls.pit))) : own;
     // (a car that must stand never drives itself)
     const minPct = limit.pct === 0 ? 0 : min.pct;
@@ -286,6 +295,7 @@ const CarControlLib = (function (root: any) {
     headroom: 'field cap',
     rule: 'race rules',
     pithold: 'Service Stop',
+    pitwork: 'held for the pit work',
     token: 'time is up',
     manual: 'set by the Race Director',
     driver: 'driver level',
@@ -319,7 +329,11 @@ const CarControlLib = (function (root: any) {
       case 'manual':
         return `Manual ${w.pct} %`;
       case 'damage':
-        return `Damage ${w.pct} %`;
+        return w.name ? `${String(w.name).replace(/ damage$/i, '')} damage ${w.pct} %` : `Damage ${w.pct} %`;
+      case 'pitwork':
+        return w.name ? `Held · ${w.name}` : 'Held · pit work';
+      case 'penalty':
+        return `Slow-down ${w.pct} %`; // (O7, and the repeat offender DP7)
       case 'failure':
         return `Failure ${w.pct} %`;
       case 'fuel':

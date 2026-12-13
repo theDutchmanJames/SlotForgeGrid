@@ -81,8 +81,14 @@ const CarreraRaceLib = (function (root: any) {
   const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
-  const HOLD_SRC = ['pithold', 'token', 'retired']; // (C1: the reasons a car must stand)
-  const HOLD_WORDS: Record<string, string> = { pithold: 'Service Stop', token: 'time is up', retired: 'retired', red: 'red flag' };
+  const HOLD_SRC = ['pithold', 'pitwork', 'token', 'retired']; // (C1: the reasons a car must stand; race systems DP5/DP9: the pit work)
+  const HOLD_WORDS: Record<string, string> = {
+    pithold: 'Service Stop',
+    pitwork: 'pit work',
+    token: 'time is up',
+    retired: 'retired',
+    red: 'red flag'
+  };
   // (C21) the speed level (1-10) of each slow-down
   const SLOW_LEVEL = { vsc: 4, dry: 3, done: 2 };
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
@@ -690,7 +696,7 @@ const CarreraRaceLib = (function (root: any) {
     let jumpOpen = false;
     const jumpRule = () => {
       const r = ctx.setup && ctx.setup.cuJumpRule;
-      return r === 'time' || r === 'points' || r === 'none' ? r : 'none';
+      return r === 'time' || r === 'points' || r === 'drive' || r === 'none' ? r : 'none';
     };
     const jumpSecs = () => {
       const n = Number(ctx.setup && ctx.setup.cuJumpSecs);
@@ -711,6 +717,8 @@ const CarreraRaceLib = (function (root: any) {
         const eng = ctx.eng();
         if (i >= 0 && rule === 'time' && eng.addTime && eng.addTime(i, jumpSecs() * 1000)) given = `${jumpSecs()} s added`;
         if (i >= 0 && rule === 'points' && eng.addPoints && eng.addPoints(i, 1, ctx.now())) given = 'a penalty point';
+        // (race systems DP10) a drive-through, given when the race starts (penaltyrules.ts)
+        if (i >= 0 && rule === 'drive' && eng.jumpStart && eng.jumpStart(i, ctx.now())) given = 'a drive-through when the race starts';
       } catch {
         given = '';
       }
@@ -995,6 +1003,8 @@ const CarreraRaceLib = (function (root: any) {
       if (sc && sc.out) return sc.cuMode === 'vsc' && !!(link.versionInfo && link.versionInfo.words);
       return slowOn('vsc');
     };
+    // (race systems DP4) the damage levels slow a car by J0 steps when car control is on (as on oXigen) and the CU takes speed words
+    const damageSlow = () => !!(ctx.setup && ctx.setup.carControl === 'on' && link.versionInfo && link.versionInfo.words);
     const slowSent = new Map<number, number>(), // (per address: the speed value last written)
       slowLevel = new Map<number, number>(); // (per address: the level of a slow-down that holds it, for the screens)
     let slowWords = 0;
@@ -1024,6 +1034,9 @@ const CarreraRaceLib = (function (root: any) {
           if (slowOn('done') && c.done && !c.retired) levels.push(SLOW_LEVEL.done);
           if (slowOn('weight') && fuelSource() === 'cu' && f !== undefined && f >= 10)
             levels.push(Math.max(1, P.levelOfValue(base, 'speed') - 1));
+          // (race systems DP4) a damage level: its J0 steps below the car's programmed level, with car control on (damage.ts capOf)
+          const cap = c.dmgCap && c.dmgCap.level === c.dmgLvl ? c.dmgCap : null;
+          if (cap && cap.steps && damageSlow() && !c.done) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - cap.steps));
         }
         const value = levels.length ? Math.min(base, ...levels.map(l => P.valueOfLevel(l, 'speed'))) : base;
         const was = slowSent.get(a);
@@ -1043,7 +1056,16 @@ const CarreraRaceLib = (function (root: any) {
     const pitDrive = new Map<number, number>(); // (per address: until when SlotForge drives it)
     function pitLimit(address: number, inPit: boolean) {
       const su = ctx.setup || {};
-      if (su.cuPitLimit !== 'on' || !(link.versionInfo && link.versionInfo.throttle) || address > 6 || carOf(address) < 0) return;
+      // (race systems DP8) a car with a drive-through to serve is driven through the pit lane too
+      const dt = (() => {
+        try {
+          const c = ctx.eng().cars[carOf(address)];
+          return !!(c && Array.isArray(c.pending) && c.pending.some((p: SF.PendingPenalty) => p.kind === 'drivethrough'));
+        } catch {
+          return false;
+        }
+      })();
+      if ((su.cuPitLimit !== 'on' && !dt) || !(link.versionInfo && link.versionInfo.throttle) || address > 6 || carOf(address) < 0) return;
       if (inPit && ctx.phase() === 'running') {
         const ms = Number(su.cuPitMs);
         pitDrive.set(address, ctx.now() + (Number.isFinite(ms) && ms > 0 ? Math.min(20000, ms) : 3000));

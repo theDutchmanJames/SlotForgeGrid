@@ -56,7 +56,7 @@ ok('every other kind of item has no such control: only the Race Setup form (1.70
 { // Penalty and Damage systems
   const pu = schema.penaltysystems.fields.filter((f: FormSchemaField) => f.ui), du = schema.damagesystems.fields.filter((f: FormSchemaField) => f.ui);
   const rule = schema.penaltysystems.fields.find((f: FormSchemaField) => f.key === 'ruleMode'), stop = schema.damagesystems.fields.find((f: FormSchemaField) => f.key === 'stop');
-  ok('the penalty system has consequence cards and its two disqualification switches; damage retains stop cards and its Car Failures switch', pu.map((f: FormSchemaField) => f.ui + ':' + f.key).join() === 'cards:ruleMode,switch:dqOn,switch:dqUnserved' && du.map((f: FormSchemaField) => f.ui + ':' + f.key).join() === 'cards:stop,switch:failuresOn');
+  ok('the penalty system has consequence cards and its two disqualification switches; damage retains stop cards and its Car Failures switch', pu.map((f: FormSchemaField) => f.ui + ':' + f.key).join() === 'cards:ruleMode,seg:repeatAct,switch:dqOn,switch:dqUnserved' /* (race systems: the repeat offender) */ && du.map((f: FormSchemaField) => f.ui + ':' + f.key).join() === 'cards:stop,seg:deslotMode,switch:failuresOn' /* (race systems: a deslot by its time off) */);
   ok('...every control is known and the consequence and pit-stop cards have explanatory lines and icons', [...pu, ...du].every(f => F.has(f.ui)) && [rule, stop].every(f => f.options.every((o: string[]) => o[2] && f.icons[o[0]])));
 }
 

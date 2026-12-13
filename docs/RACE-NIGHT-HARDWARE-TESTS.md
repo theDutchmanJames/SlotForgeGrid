@@ -1407,6 +1407,133 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+## Damage and penalties from the device
+
+The race systems rework (docs/previews/race-systems-damage-penalties.html, DP1–DP11). Grid assumes these work; each test checks one thing the
+virtual devices cannot tell. Use a race setup with a Damage system (A deslot costs: By the time off), a Penalty system (its part Deslots) and
+Car control on.
+
+### [ ] D1 · A deslot's time off (oXigen)
+
+*Must · 10 min · for DP2*
+
+**Do**
+
+1. Race; take car 1 off the slot for about 1 s, then 5 s, then 10 s (a stopwatch beside you).
+
+**Watch**
+
+- Race Control: the damage of car 1 goes up 1, then 2, then 3 points, each when the car is back in the slot.
+
+**What it means**
+
+- Confirms that the on-track bit's off and on edges give the time off within a few tenths, so the 2 s and 8 s steps are fair.
+
+**Write down:** points 1 / 2 / 3? · the time off in the log against the stopwatch
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] D2 · Damage that slows and softens the brake (oXigen and Carrera)
+
+*Must · 15 min · for DP4*
+
+**Do**
+
+1. oXigen: give car 1 Light damage (3 points), then Medium (6) with the Race Director's buttons. Drive it.
+2. Carrera (speed words on, Car control on): the same with car 1.
+
+**Watch**
+
+- oXigen: the top speed drops to about 95 %, then 88 % with a softer brake (90 %). Carrera: one speed step, then still one, then Heavy two.
+- A repair gives the speed back.
+
+**Write down:** felt slower? · brake softer? · Carrera steps? · back after the repair?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] D3 · The hold in the pit lane (oXigen, Carrera host throttle)
+
+*Must · 15 min · for DP5, DP9*
+
+**Do**
+
+1. oXigen: give car 1 Light damage, pit it and stop. Keep the trigger pressed after a few seconds.
+2. Carrera (firmware 3.38/3.39, host-throttle holds on): the same; then give a stop-go (Race Control) and pit.
+
+**Watch**
+
+- The car cannot move for the repair's 10 s (oXigen from the moment it stood still, Carrera from the pit entry), then drives off.
+- The lane card counts the hold down.
+
+**Write down:** held? · for how long? · released by itself?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] D4 · A drive-through through the pit lane
+
+*Must · 15 min · for DP8*
+
+**Do**
+
+1. oXigen: let car 1 get a drive-through (three deslots in a few laps with "A repeat offender gets: Drive-through"), then drive through the pit lane.
+2. Carrera: the same with car 1; drive into the pit lane without stopping.
+
+**Watch**
+
+- oXigen: the car's pit-lane speed is limited while it has one to serve; the penalty is gone after the pass.
+- Carrera: Grid drives the car through the pit lane at a slow level; does the pit bit come on for a car that does not stop?
+- Not served within 3 laps: it becomes a stop-go of 5 s.
+
+**Write down:** limited? · Carrera pit bit on a pass? · served? · stop-go after 3 laps?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] D5 · A jump start by car (oXigen)
+
+*Must · 10 min · for DP10*
+
+**Do**
+
+1. Start a race; car 2 squeezes the trigger halfway during the red lights, car 1 rests a finger on it.
+
+**Watch**
+
+- Does the dongle report the trigger while the race state is Stop? The log has "oxigen-jumpstart" for car 2 only; car 2 has a drive-through at the start.
+
+**Write down:** trigger reported at red? · only car 2? · the 15 % about right?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] D6 · Two cars off together, and an overtake under yellow
+
+*Should · 15 min · for DP3, DP11*
+
+**Do**
+
+1. oXigen: knock car 1 into car 2 so both leave the slot.
+2. Under yellow, let car 2 pass car 1 at the line; then again while car 1 is in the pit lane.
+
+**Watch**
+
+- A contact card on Race Control (no flag), "Car 1 caused it" gives car 1 its 2 damage points.
+- The first pass costs car 2 two penalty points; the second nothing.
+
+**Write down:** card? · the two times off on it · points for the pass?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## At the end
 
 - [ ] **Save diagnostics…** (App Settings → Updates and help).
@@ -1476,5 +1603,11 @@ Notes: ______________________________________________
 | C23 Tank of cars 5/6 by J 2 | | |
 | C24 Lane timing mode | | |
 | C25 Short circuit (hardware 8 only) | | |
+| D1 A deslot's time off (oXigen) | | |
+| D2 Damage that slows and softens the brake | | |
+| D3 The hold in the pit lane | | |
+| D4 A drive-through through the pit lane | | |
+| D5 A jump start by car (oXigen) | | |
+| D6 Two cars off together, and an overtake under yellow | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

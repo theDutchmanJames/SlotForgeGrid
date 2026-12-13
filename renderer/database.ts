@@ -1245,7 +1245,9 @@ function openForm(e: string, item?: any, preset?: any) {
         seconds: 10,
         urgency: 'whenever',
         within: 0,
-        action: 'repair'
+        action: 'repair',
+        speed: 90,
+        brake: 100
       });
       byId('dl-box').innerHTML = dlRows(dlevels);
       if (byId('cf-box')) byId('cf-box').innerHTML = cfRows(cfails, dlevels);
@@ -1705,7 +1707,14 @@ function openForm(e: string, item?: any, preset?: any) {
             seconds: Math.max(0, Number(l.seconds) || 0),
             urgency: l.urgency === 'asap' ? 'asap' : 'whenever',
             within: Math.max(0, Math.floor(Number(l.within)) || 0),
-            action: Damage.ACTIONS.includes(l.action as string) ? l.action : 'repair'
+            action: Damage.ACTIONS.includes(l.action as string) ? l.action : 'repair',
+            // (race systems DP4) the level's top speed and brake (%), empty = none
+            ...(String(l.speed ?? '').trim() !== '' && Number.isFinite(Number(l.speed))
+              ? { speed: Math.max(0, Math.min(100, Math.round(Number(l.speed)))) }
+              : {}),
+            ...(String(l.brake ?? '').trim() !== '' && Number.isFinite(Number(l.brake))
+              ? { brake: Math.max(0, Math.min(100, Math.round(Number(l.brake)))) }
+              : {})
           }));
         continue;
       }

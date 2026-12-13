@@ -146,7 +146,14 @@ const DeviceWordsLib = (function (root: any) {
   const cuLamps = (blink: number[] = []) =>
     `<span class="cuface" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${blink.includes(n) ? 'blink' : ''}">L${n}</i>`).join('')}</span>`;
   function jumpCardHtml(cars: { address: number; lamp: number; name: string }[], rule: string, secs: number) {
-    const what = rule === 'time' ? `${secs} s added` : rule === 'points' ? 'a penalty point' : 'named in the log, no penalty';
+    const what =
+      rule === 'time'
+        ? `${secs} s added`
+        : rule === 'points'
+          ? 'a penalty point'
+          : rule === 'drive'
+            ? 'a drive-through, given when the race starts'
+            : 'named in the log, no penalty';
     return `<div class="rc-call cu-jump" role="group" aria-label="Jump start"><div class="rc-cl-lane">⚑</div><div><h3>Jump start</h3><p>The Control Unit stopped the start. The blinking lamp shows the car that moved: tap it. This race: ${esc(what)}. Start runs the lights again.</p></div>
 <div class="rc-cl-acts">${cuLamps()}<span class="chipline">${cars
       .map(

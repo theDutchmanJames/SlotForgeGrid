@@ -509,8 +509,8 @@ const Help = (() => {
           body: `
         <ul>
           <li>A damage system (Race Setup, <b>Damage Systems</b>) gives cars <b>damage points</b>. Every <b>level</b> (Light damage from 3 points, Medium from 6...) says how long the car must stand still in the pit lane to be repaired, whether it should pit <b>whenever it can</b> or <b>as fast as it can</b>, and can have a deadline in laps. The highest level reached counts. Choose it in the race setup (<b>Damage system</b>); it works in a race and a timed race.</li>
-          <li>Points come from <b>incidents</b> (Contact +2, Hard crash +4: buttons on the race screen, the Race Director page and phones, and -1 to take a point back) and from a <b>deslot</b>: with oXigen the car says when it leaves the slot; with Carrera, fill in the <b>Deslot time</b> of the track (Tracks, Lap time limits) and every slower lap gives the points of the system.</li>
-          <li>After the stop the damage is gone. The repair can run <b>at the same time</b> as refuelling and a driver swap, or <b>after</b> them. A car that leaves too early keeps its damage; with a penalty system that, and a lap after the deadline, cost penalty points.</li>
+          <li>Points come from <b>incidents</b> (Contact +2, Hard crash +4: buttons on the race screen, the Race Director page and phones, and -1 to take a point back) and from a <b>deslot</b> (see <b>Damage from the device</b>; without one, a lap over the track's <b>Deslot time</b>, Tracks, Lap time limits).</li>
+          <li>After the stop the damage is gone. The repair can run <b>at the same time</b> as refuelling and a driver swap, or <b>after</b> them. Where the device cannot hold the car, a car that leaves too early keeps its damage; with a penalty system that, and a lap after the deadline, cost penalty points.</li>
           <li>A level can <b>retire</b> or <b>disqualify</b> the car when it stops in the pits; its laps count until then. A slot car with a <b>Damage factor</b> above 1 takes more damage.</li>
           <li>The widgets <b>Damage</b> and <b>Repair Timer</b> (Layout Editor, folder <b>Slotcar</b>), {damage} in texts, and the audio folder <b>Damage</b> show and say it. The results list the points, repairs and time in the pits, in a heat race per heat too.</li>
         </ul>`
@@ -793,6 +793,29 @@ const Help = (() => {
           title: 'Escalating pit penalties',
           note: 'What happens when more points are earned',
           body: `<ul><li>A higher points tier replaces any lower <b>unserved</b> tier with the new stop duration. It does not queue both durations.</li><li>A completed penalty remains served. Reaching a later tier then creates a new stop. Special Penalties keep their own separate stops and durations.</li><li>During an active stop, time already spent serving the pending tier counts toward its replacement. Service Stop's normal work timer does not erase penalty time.</li></ul>`
+        },
+        {
+          id: 'devicedamage',
+          title: 'Damage from the device',
+          note: 'Deslots by their time off, contact cards, and damage that slows the car',
+          body: `<ul>
+          <li><b>A deslot costs</b> <b>By the time off</b>: oXigen says when the car left the slot and when it was back. Under 2 s is 1 point (an off), 2 to 8 s 2 points (a crash), over 8 s 3 points (a heavy crash); set the steps and points in the damage system. On Carrera a Check Lanes sector over 3 × its best counts as a deslot of the short step; without Check Lanes a lap over the track's <b>Deslot time</b>.</li>
+          <li><b>Contact</b> (oXigen): two cars off the slot within 0.6 s raise a contact card on Race Control and the Race Director page. Tap the car that caused it (it gets 2 damage points) or <b>Racing incident</b>. The card waits in the call list and raises no flag.</li>
+          <li>Each level has its own <b>Top speed %</b> and <b>Brake %</b>. With car control on, oXigen sends them live and Carrera slows the car by speed steps (Light and Medium one, Heavy two). Critical sends the car to the pit lane at 60 %, where it is held.</li>
+          <li>On oXigen, and on Carrera with host-throttle holds, the repair holds the car in the pit lane for exactly its seconds, so nobody leaves early.</li>
+          </ul>`
+        },
+        {
+          id: 'devicepenalties',
+          title: 'Penalties from the device',
+          note: 'Free deslots, the repeat offender, drive-throughs, stop-gos, jump starts and yellow',
+          body: `<ul>
+          <li>A penalty system's part <b>Deslots</b>: the first 3 deslots of a race are free, then each costs 2 penalty points. <b>Repeat offender</b>: 3 deslots within 5 laps. oXigen slows the car to 85 % for 2 laps; a Carrera car gets a <b>drive-through</b>.</li>
+          <li>A <b>drive-through</b> is served by driving from the pit entry to the pit exit within 3 laps (oXigen limits the pit-lane speed, on Carrera Grid drives the car through). Not served: a <b>stop-go</b> of 5 s.</li>
+          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Carrera from the pit entry), then let it go. Race Control shows the countdown.</li>
+          <li><b>Jump start</b> (Start and flags): on oXigen a trigger over 15 % at red is caught per car; on Carrera tap the car on the jump-start card. It gets nothing, time, a drive-through or a point when the race starts.</li>
+          <li><b>Under yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). It replaces the Safety Car's lap-time target.</li>
+          </ul>`
         },
         {
           id: 'tyretemperature',

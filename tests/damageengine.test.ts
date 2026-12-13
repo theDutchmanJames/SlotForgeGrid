@@ -6,7 +6,7 @@ const ok = (name: string, cond: boolean) => { console.log((cond ? 'ok   ' : 'FAI
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const SEC = 1000;
 const entry = (lane: number, over?: Record<string, unknown>) => ({ lane, driverId: 'd' + lane, driverName: 'Driver' + lane, carId: 'car' + lane, ...over });
-const rec = (over: Record<string, unknown>) => ({ ...Dm.defaults(), ...over });
+const rec = (over: Record<string, unknown>) => ({ ...Dm.defaults(), deslotMode: 'flat', ...over }); // (race systems: a deslot the same every time; graded by the time off: tests/penaltyrules.test.ts)
 /** what a test asks of its race (mk and started below) */
 interface DamageRaceOptions { type?: string; laps?: number; penalty?: boolean; dq?: number; damage?: null; rec?: Record<string, unknown>; deslot?: number; fuel?: unknown; entries?: ReturnType<typeof entry>[] }
 const mk = (o: DamageRaceOptions = {}) => RE.createRace({ type: o.type || 'timed', duration: 600, laps: o.laps || 0, minLap: 800,

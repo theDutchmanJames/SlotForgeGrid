@@ -637,7 +637,7 @@ dialog:has(.rsform){width:min(1240px,96vw);padding:0;overflow:hidden;max-height:
 .rsform .field.listfield>.hint{display:block;margin:0 0 14px;font-size:12.5px;line-height:1.45}
 /* the tables of rows (special penalties, levels, incidents, car failures): the rows of the design (36 px high, 14 px, the columns of the board) and a small button that adds a row */
 .rsform .ptrow{gap:10px;margin-bottom:8px;grid-template-columns:1.7fr 1.3fr .9fr .9fr 1.1fr 1.1fr 36px}
-.rsform .ptrow.dlrow{grid-template-columns:1.5fr .9fr .9fr 1.5fr 1.2fr 1.5fr 36px}
+.rsform .ptrow.dlrow{grid-template-columns:1.4fr .8fr .8fr 1.4fr 1fr 1.4fr .8fr .8fr 36px}
 .rsform .ptrow.prrow{grid-template-columns:1.2fr 1fr 1fr 1.25fr 36px;max-width:900px}
 .rsform .ptrow.dirow{grid-template-columns:2fr 1fr 36px;max-width:620px}
 .rsform .ptrow.cfrow{grid-template-columns:2fr 2.2fr .9fr .9fr 36px}
@@ -6418,6 +6418,7 @@ html .rc-chips{display:flex;gap:4px}
 html .rc-chip{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 html .rc-chip.call{background:#f5c518;color:#1d1600}
 html .rc-chip.pit{background:color-mix(in srgb,#f08a24 22%,transparent);color:#f5a04a}
+html .rc-chip.slow{background:color-mix(in srgb,#e5484d 20%,transparent);color:#ff7b7f} /* (race systems: a car held in the pit lane, a stop-go) */
 html .rc-chip:is(.dq,.out){background:color-mix(in srgb,#ff6b6b 18%,transparent);color:#ff6b6b}
 html .rc-v{text-align:right;font:500 15px 'SF Roboto Mono',Consolas,monospace}
 html .rc-v small{display:block;font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'SF Inter',sans-serif}
@@ -8629,6 +8630,11 @@ html .ro-host.ro-tv .ro-screen.ro-field .ro-towers .ro-row.hd{padding-bottom:0}
 .dv-box .facts li>span:first-child{font-weight:600;color:var(--ink)}
 .dv-box .facts li>span:last-child{color:var(--muted)}
 html .rc-call .car-roundel.rc-cl-lane{width:58px;height:58px;font-size:38px;background:var(--car);color:var(--car-ink);border-radius:50%}
+/* (race systems DP3) a contact card: two cars off the slot together, in the colour of an incident */
+html .rc-call.rc-contact{border-color:color-mix(in srgb,#ff7a3d 55%,var(--line));border-left-color:#ff7a3d;background:color-mix(in srgb,#ff7a3d 9%,var(--panel))}
+html .rc-cl-pair{display:flex;gap:2px}
+html .rc-call .rc-cl-pair .car-roundel.rc-cl-lane{width:44px;height:44px;font-size:28px}
+html .rc-call .rc-cl-acts .hint{font-size:12px;color:var(--muted)}
 html .rc-bar .rc-pill.red{border-color:color-mix(in srgb,#e5484d 55%,var(--line));color:var(--ink)}
 html .rc-bar .rc-pill.red i{background:#e5484d}
 .dir-calls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}

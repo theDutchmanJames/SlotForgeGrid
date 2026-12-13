@@ -255,7 +255,14 @@ test('race.js: Race Control on the race page (not for a Time Token Session), the
   assert(
     has(
       race,
-      "actions.callResolve(Number(b.dataset.id), b.dataset.call, rcOn ? { note: note ? note.value : '', resume: true } : undefined);"
+      "actions.callResolve(Number(b.dataset.id), b.dataset.call, rcOn || contact ? { note: note ? note.value : '', resume: rcOn && !contact } : undefined);"
+    ),
+    'a call with its note; a contact card (race systems DP3) keeps the flag as it is'
+  );
+  assert(
+    has(
+      race,
+      "const contact = ['contact-a', 'contact-b', 'incident'].includes(b.dataset.call);"
     )
   );
   assert(has(race, 'state.settings = await api.setSettings({ raceMonitor: live.rc.size });'), 'the size of the monitor is remembered');

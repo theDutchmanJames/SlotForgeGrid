@@ -433,6 +433,8 @@
     "tests/devicecalls.test.ts",
     "renderer/incidents.ts",
     "renderer/incidentledger.ts",
+    "renderer/penaltyrules.ts",
+    "tests/penaltyrules.test.ts",
     "renderer/devicestats.ts",
     "tests/devicestats.test.ts",
     "tests/incidents.test.ts",

@@ -1,0 +1,492 @@
+// SlotForge Grid, race systems rework (docs/previews/race-systems-damage-penalties.html, option A of each): the penalty rules that read the
+// incident ledger (incidentledger.ts) and the device, so Race Control does the policing with nobody watching:
+//   DP5 / DP9  the device holds a car in the pit lane for its work: a stop-go, a repair (and a failure), a tyre change, a swap. oXigen: from
+//              the moment it stands (the trigger at 0 in the pit lane), Carrera (host throttle, cuHold): from the pit entry. CarControl source
+//              'pitwork' (0 %, also with car control off), so "left early" cannot happen
+//   DP6        the deslot limit: the first deslots of a race are free, then each costs penalty points
+//   DP7        the repeat offender: N deslots within M laps slow the car on oXigen (the slow-down penalty O7), or give a drive-through
+//              (Carrera, an analogue track, or the setup's choice)
+//   DP8        a drive-through is served by a pass of the pit lane (pit in → out) within N laps of the call; not served, it becomes a stop-go
+//              of a few seconds. oXigen limits the car's pit-lane speed while it has one to serve; Carrera drives it through (carrerarace.ts)
+//   DP10       a jump start by car: oXigen a trigger over N % while the lights are red (oxigenlink.ts); Carrera the CU's lamp, picked on the
+//              jump-start card (cuJumpRule). The rule is applied when the race starts
+//   DP11       a place gained at the line under yellow costs points (or must be given back by the next crossing), unless the car passed was
+//              in the pit lane or off the slot; it replaces the Safety Car's lap-time target where a device times the laps
+// The contact cards (DP3) live in the engine's call list (engine.ts R.contactCall); their points are the Damage System's (damage.ts).
+// The engine calls these with itself (R) at its moments (a deslot, a crossing, its tick, the start), so the rules stay here, small edits there.
+// Pure over the engine's state; tested in Node with the virtual devices (tests/penaltyrules.test.ts).
+const PenaltyRulesLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  'use strict';
+  const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+  const Dm = (): typeof DamageLib => (typeof module !== 'undefined' ? require!('./damage.js') : root.Damage);
+  // any: the race engine (engine.ts createRace): its cars, events and methods, read and called as they are
+  type Eng = any;
+  type Opts = SF.PenaltyRules;
+  const num = (v: unknown, d: number, lo: number, hi: number) =>
+    v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Math.max(lo, Math.min(hi, Number(v)));
+  const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+  /** the defaults of the preview (option A) */
+  const DEFAULTS = {
+    free: 3,
+    points: 2,
+    repeatCount: 3,
+    repeatLaps: 5,
+    repeatPct: 85,
+    repeatFor: 2,
+    dtLaps: 3,
+    dtStopGo: 5,
+    stopGo: 10,
+    jumpPct: 15,
+    jumpSecs: 5,
+    yellowPoints: 2,
+    pitPct: 35
+  };
+
+  // ---- the setup ----
+  /**
+   * The rules of a race. penalty: the race's penalty system record (null: none, so no deslot limit and no repeat offender); setup: the race
+   * setup (the jump start, the yellow overtakes, the device's holds); device: the timing device of the race ('oxigen', 'carrera', '' or 'none')
+   */
+  function options(o: { penalty?: Record<string, unknown> | null; setup?: Record<string, unknown> | null; device?: string | null }): Opts {
+    const p = o.penalty && typeof o.penalty === 'object' ? o.penalty : null,
+      s = o.setup || {},
+      device = o.device === 'oxigen' || o.device === 'carrera' ? o.device : '';
+    const deslots = p
+      ? {
+          free: Math.round(num(p.deslotFree, DEFAULTS.free, 0, 999)),
+          points: Math.round(num(p.deslotPenPoints, DEFAULTS.points, 0, 99)),
+          repeat: {
+            count: Math.round(num(p.repeatCount, DEFAULTS.repeatCount, 0, 99)),
+            laps: Math.round(num(p.repeatLaps, DEFAULTS.repeatLaps, 1, 999)),
+            act: pick(p.repeatAct, ['slow', 'drive', 'points'] as const, 'slow'),
+            pct: Math.round(num(p.repeatPct, DEFAULTS.repeatPct, 5, 100)),
+            for: Math.round(num(p.repeatFor, DEFAULTS.repeatFor, 1, 99))
+          }
+        }
+      : null;
+    const jump =
+      device === 'oxigen'
+        ? {
+            rule: pick(s.oxJumpRule, ['none', 'time', 'drive', 'points'] as const, 'drive'),
+            secs: num(s.oxJumpSecs, DEFAULTS.jumpSecs, 1, 60),
+            pct: num(s.oxJumpPct, DEFAULTS.jumpPct, 1, 100)
+          }
+        : device === 'carrera'
+          ? {
+              rule: pick(s.cuJumpRule, ['none', 'time', 'drive', 'points'] as const, 'none'),
+              secs: num(s.cuJumpSecs, DEFAULTS.jumpSecs, 1, 60),
+              pct: DEFAULTS.jumpPct
+            }
+          : { rule: 'none' as const, secs: DEFAULTS.jumpSecs, pct: DEFAULTS.jumpPct };
+    return {
+      device,
+      deslots,
+      dt: {
+        laps: Math.round(num(p && p.dtLaps, DEFAULTS.dtLaps, 1, 99)),
+        stopgo: num(p && p.dtStopGo, DEFAULTS.dtStopGo, 1, 600)
+      },
+      jump,
+      yellow: device
+        ? { rule: pick(s.yellowPass, ['none', 'points', 'back'] as const, 'points'), points: Math.round(num(s.yellowPassPoints, 2, 0, 99)) }
+        : { rule: 'none', points: 0 },
+      hold: device === 'oxigen' || (device === 'carrera' && s.cuHold === 'on'),
+      pitPct: num(s.oxPitSpeed, DEFAULTS.pitPct, 5, 100)
+    };
+  }
+  /** the rules of a race engine (cfg.pr), null in a race that has none (a practice, a qualifying, an old saved race) */
+  const of = (R: Eng): Opts | null => (R && R.cfg && R.cfg.pr && (R.type === 'race' || R.type === 'timed') ? R.cfg.pr : null);
+  const stateOf = (c: SF.Car): SF.CarPenaltyState => c.dpen || (c.dpen = {});
+  const penOn = (R: Eng) => !!(R.penalty && R.penalty.on) && (!R.systemOn || R.systemOn('penalty'));
+
+  // ---- a drive-through (DP8) ----
+  /** car i gets a drive-through, served by a pass of the pit lane within the rules' laps. why: 'repeat', 'jump' */
+  function driveThrough(R: Eng, i: number, t: number, name: string, why: string) {
+    const c = R.cars[i],
+      P = of(R);
+    if (!c || c.done || !P) return false;
+    c.pending.push({
+      name,
+      kind: 'drivethrough',
+      seconds: 0,
+      extra: 0,
+      unserved: 0,
+      mandatory: true,
+      at: t,
+      why,
+      ...(P.device ? { dueLap: c.laps.length + P.dt.laps } : {})
+    });
+    R.logEvent('assigned', i, t, { name, automatic: true, kind: 'drivethrough', why });
+    return true;
+  }
+  /** a drive-through that was not served by its lap becomes a stop-go (the car crossed the line: laps driven now) */
+  function dtCheck(R: Eng, i: number, t: number) {
+    const c = R.cars[i],
+      P = of(R);
+    if (!c || !P) return;
+    for (const p of c.pending as SF.PendingPenalty[])
+      if (p.kind === 'drivethrough' && Number.isInteger(p.dueLap) && c.laps.length > (p.dueLap as number) && c.blockAt === null) {
+        const was = p.name;
+        p.kind = 'stopgo';
+        p.seconds = P.dt.stopgo;
+        p.name = `${was} · not served: stop-go ${P.dt.stopgo} s`;
+        delete p.dueLap;
+        R.logEvent('dtunserved', i, t, { name: was, seconds: P.dt.stopgo, lap: c.laps.length });
+      }
+  }
+  /** the laps left to serve a drive-through of car c (0: this lap), null when it has none due */
+  function dtLeft(c: SF.Car | null | undefined): number | null {
+    if (!c || !Array.isArray(c.pending)) return null;
+    const p = c.pending.find(x => x.kind === 'drivethrough' && Number.isInteger(x.dueLap));
+    return p ? Math.max(0, (p.dueLap as number) - c.laps.length) : null;
+  }
+
+  // ---- the deslot limit and the repeat offender (DP6, DP7) ----
+  /** car i had a deslot at t (a device deslot as it left the slot, or an estimated one): the limit's points and the repeat offender */
+  function deslot(R: Eng, i: number, t: number) {
+    const P = of(R),
+      c = R.cars[i];
+    if (!P || !P.deslots || !c || c.done || R.status !== 'running' || !penOn(R)) return;
+    const all = IL().deslotsSince(c),
+      n = all.length,
+      D = P.deslots;
+    if (n > D.free && D.points > 0) {
+      const added = R.addPoints(i, D.points, t, 'deslots');
+      R.logEvent('deslotlimit', i, t, { n, free: D.free, points: added ? D.points : 0 });
+    }
+    const rp = D.repeat;
+    if (rp.count > 0) {
+      const st = stateOf(c),
+        lapNow = c.laps.length,
+        recent = all.filter((x, k) => k >= (st.rep || 0) && x.lap > lapNow - rp.laps);
+      if (recent.length >= rp.count) {
+        st.rep = n;
+        const act = rp.act === 'slow' && P.device !== 'oxigen' ? 'drive' : rp.act;
+        if (act === 'slow') c.slowPen = { pct: rp.pct, until: lapNow + rp.for, name: 'Repeat offender' };
+        else if (act === 'drive') driveThrough(R, i, t, 'Drive-through · repeat offender', 'repeat');
+        R.logEvent('repeatoffender', i, t, {
+          n: recent.length,
+          laps: rp.laps,
+          act,
+          ...(act === 'slow' ? { pct: rp.pct, for: rp.for } : {})
+        });
+      }
+    }
+  }
+
+  // ---- the line: the drive-through's lap, the yellow overtakes (DP8, DP11) ----
+  /** car j was in the pit lane or off the slot at some time from `from` to t (its ledger), or stands in the pits */
+  function excused(c: SF.Car, from: number, t: number) {
+    if (c.blockAt !== null && c.blockAt !== undefined) return true;
+    return IL()
+      .entriesOf(c)
+      .some(x => (x.k === 'deslot' || x.k === 'pit') && x.at <= t && (x.open || x.at + (x.ms || 0) >= from));
+  }
+  const nextSeq = (R: Eng) => {
+    if (!Number.isFinite(R.prSeq)) R.prSeq = Math.max(0, ...R.cars.map((c: SF.Car) => (c.dpen && c.dpen.seq) || 0));
+    return ++R.prSeq;
+  };
+  /** car i crossed the line at t and its lap counted (lapStart: when the lap began): the drive-through's lap, and the yellow overtakes */
+  function lap(R: Eng, i: number, t: number, lapStart: number) {
+    const P = of(R),
+      c = R.cars[i];
+    if (!P || !c) return;
+    dtCheck(R, i, t);
+    const st = stateOf(c),
+      prev = st.seq,
+      n = c.laps.length;
+    st.seq = nextSeq(R);
+    if (P.yellow.rule === 'none' || !penOn(R)) return;
+    // a place to give back: given back when the car passed crossed this lap before this car did
+    if (st.back && st.back.length) {
+      const keep: { car: number; lap: number }[] = [];
+      for (const b of st.back) {
+        const o = R.cars[b.car];
+        if (!o || o.done || o.retired || o.laps.length >= n) continue;
+        if (n > b.lap + 1) continue; // (judged at the next crossing only)
+        const added = R.addPoints(i, P.yellow.points, t, 'yellowpass');
+        R.logEvent('yellowpass', i, t, { passed: b.car, lap: b.lap, points: added ? P.yellow.points : 0, kept: true });
+      }
+      st.back = keep;
+    }
+    const yellow = R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt;
+    if (!yellow || prev === undefined) return;
+    R.cars.forEach((o: SF.Car, j: number) => {
+      if (j === i || !o || o.done || o.retired || o.laps.length !== n - 1) return;
+      const s2 = o.dpen && o.dpen.seq;
+      if (s2 === undefined || s2 > prev) return; // (it crossed its last time after this car: it was behind)
+      if (excused(o, lapStart, t)) return;
+      if (P.yellow.rule === 'back') {
+        (st.back || (st.back = [])).push({ car: j, lap: n });
+        R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: 0, back: true });
+      } else if (P.yellow.points > 0) {
+        const added = R.addPoints(i, P.yellow.points, t, 'yellowpass');
+        R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: added ? P.yellow.points : 0 });
+      }
+    });
+  }
+  /** the Safety Car's lap-time target is left out: a device times the laps and the yellow overtakes are judged instead (DP11) */
+  const yellowByPlaces = (R: Eng) => {
+    const P = of(R);
+    return !!P && P.yellow.rule !== 'none';
+  };
+
+  // ---- the jump start (DP10) ----
+  /** car i moved before green (the device saw it); the rule is applied when the race starts (now when it already runs). Once a start */
+  function jump(R: Eng, i: number, t: number) {
+    const P = of(R),
+      c = R.cars[i];
+    if (!P || !c || P.jump.rule === 'none') return false;
+    const st = stateOf(c);
+    if (st.jump) return false;
+    st.jump = true;
+    R.logEvent('jumpstart', i, t, { rule: P.jump.rule, ...(P.jump.rule === 'time' ? { secs: P.jump.secs } : {}) });
+    if (R.status === 'running') applyJump(R, i, t);
+    return true;
+  }
+  function applyJump(R: Eng, i: number, t: number) {
+    const P = of(R)!,
+      c = R.cars[i],
+      st = stateOf(c);
+    if (st.jumpDone) return;
+    st.jumpDone = true;
+    if (P.jump.rule === 'time') c.extraMs = (c.extraMs || 0) + P.jump.secs * 1000;
+    else if (P.jump.rule === 'drive') driveThrough(R, i, t, 'Drive-through · jump start', 'jump');
+    else if (P.jump.rule === 'points' && penOn(R)) R.addPoints(i, 1, t, 'jump');
+  }
+  /** the race starts: the jump starts seen during the lights get their rule */
+  function start(R: Eng, t: number) {
+    if (!of(R)) return;
+    R.cars.forEach((c: SF.Car, i: number) => {
+      if (c.dpen && c.dpen.jump && !c.dpen.jumpDone) applyJump(R, i, t);
+    });
+  }
+
+  // ---- the work hold (DP5, DP9) and the car's damage cap (DP4) ----
+  /** what holds car i in the pit lane now, and until when (race clock), or null */
+  function holdNeed(R: Eng, i: number, t: number, from: number) {
+    const c = R.cars[i],
+      el = R.elapsed(t);
+    let ms = 0,
+      why = '',
+      label = '';
+    const stopGo = (c.pending as SF.PendingPenalty[])
+      .filter(p => p.kind === 'stopgo' && !p.afterFinish)
+      .reduce((a, p) => a + p.seconds * 1000, 0);
+    if (stopGo > 0) {
+      ms += stopGo;
+      why = 'stopgo';
+      label = `Stop-go ${Math.round(stopGo / 100) / 10} s`;
+    }
+    const d = R.damageOf ? R.damageOf(i, t) : null;
+    if (d && d.standLeft !== null && d.standLeft > 0 && d.action === 'repair') {
+      const lv = R.damage.levels[d.level];
+      const rms = lv ? lv.ms : d.standLeft;
+      ms += rms;
+      if (!why) why = 'repair';
+      label = label ? `${label}, then repair` : `Repair ${d.name.replace(/ damage$/i, '')}`;
+    } else if (c.fail && R.failures && c.repairedAt !== c.blockAt) {
+      const fj = R.failures.list[c.fail.k];
+      if (fj && fj.ms > 0 && (fj.action || 'repair') === 'repair') {
+        ms += fj.ms;
+        if (!why) why = 'repair';
+        label = label ? `${label}, then repair` : `Repair ${c.fail.name || 'failure'}`;
+      }
+    }
+    let until = from + ms;
+    // (never before the engine's own repair is done: it counts from the pit entry plus the pit hold time, and a car let go before that
+    // would leave with its damage)
+    if (d && d.standLeft !== null && d.standLeft > 0) until = Math.max(until, el + d.standLeft);
+    const tw = R.twOf ? R.twOf(i, t) : null;
+    if (tw && tw.fitting && Number(tw.fitLeft) > 0) {
+      until = Math.max(until, el + Number(tw.fitLeft));
+      if (!why) why = 'tyres';
+      if (!label) label = 'Tyre change';
+    }
+    const en = R.enLook ? R.enLook(i, t) : null;
+    if (en && en.due && Number(en.standLeft) > 0) {
+      until = Math.max(until, el + Number(en.standLeft));
+      if (!why) why = 'swap';
+      if (!label) label = 'Driver swap';
+    }
+    return why && until > el ? { until, why, label } : null;
+  }
+  /** every car: the device's hold in the pit lane (car.workHold), the damage cap (car.dmgCap) and a drive-through's pit-lane speed (car.dtPit) */
+  function tick(R: Eng, t: number) {
+    const P = of(R);
+    const held = !!(R.pitControl && R.pitControl.mode && R.pitControl.mode !== 'follow'); // (a Service Stop holds the car itself)
+    R.cars.forEach((c: SF.Car, i: number) => {
+      if (!c) return;
+      const cap = R.damage ? Dm().capOf(R.damage, c.dmgLvl) : null;
+      if (JSON.stringify(cap) !== JSON.stringify(c.dmgCap ?? null)) c.dmgCap = cap;
+      if (!P) return;
+      const dt = P.device === 'oxigen' && dtLeft(c) !== null && !c.done ? P.pitPct : null;
+      if (dt !== (c.dtPit ?? null)) c.dtPit = dt;
+      if (!P.hold || held) {
+        if (c.workHold) c.workHold = null;
+        return;
+      }
+      if (R.status !== 'running') return; // (a pause keeps the hold: its times are on the race clock)
+      if (c.blockAt === null || c.done) {
+        if (c.workHold) c.workHold = null;
+        return;
+      }
+      const el = R.elapsed(t),
+        st = stateOf(c);
+      if (c.workHold && c.workHold.at === c.blockAt) {
+        if (el >= c.workHold.until) {
+          c.workHold = null;
+          st.held = c.blockAt;
+          R.logEvent('workheld', i, t, { why: 'done' });
+        }
+        return;
+      }
+      if (st.held === c.blockAt) return; // (one hold a stop)
+      // oXigen: from the moment the car stands (the trigger at 0 in the pit lane); Carrera: from the pit entry
+      const standAt = P.device === 'oxigen' ? IL().standingSince(c) : c.blockAt;
+      if (standAt === null || standAt === undefined) return;
+      const from = Math.min(el, R.elapsed(standAt));
+      const need = holdNeed(R, i, t, from);
+      if (!need) return;
+      c.workHold = { at: c.blockAt, from, until: need.until, why: need.why, label: need.label };
+      R.logEvent('workhold', i, t, { why: need.why, label: need.label, ms: Math.round(need.until - from) });
+    });
+  }
+  /** what a screen shows of the hold of car c at race time el (ms): the label and the seconds left, null when it is not held */
+  function holdView(c: SF.Car | null | undefined, el: number) {
+    const h = c && c.workHold;
+    if (!h) return null;
+    const left = Math.max(0, h.until - el);
+    return { why: h.why, label: h.label, left, text: `${h.label} · held ${Math.ceil(left / 1000)} s` };
+  }
+
+  // ---- what Race Control and the widgets show: the penalty state of a car ----
+  /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). el: the race clock */
+  function chipsOf(c: SF.Car | null | undefined, el: number): { text: string; kind: string }[] {
+    if (!c) return [];
+    const out: { text: string; kind: string }[] = [];
+    const h = holdView(c, el);
+    if (h) out.push({ text: h.text, kind: 'slow' });
+    const dt = (c.pending || []).find(p => p.kind === 'drivethrough');
+    if (dt) {
+      const left = dtLeft(c);
+      out.push(
+        c.blockAt !== null && c.blockAt !== undefined
+          ? { text: 'Drive-through · in the pit lane', kind: 'pit' }
+          : {
+              text: `Drive-through due${left === null ? '' : left === 0 ? ' · this lap' : ` · ${left} lap${left === 1 ? '' : 's'} left`}`,
+              kind: 'call'
+            }
+      );
+    }
+    const sg = (c.pending || []).find(p => p.kind === 'stopgo' && !p.afterFinish);
+    if (sg && !h) out.push({ text: `Stop-go ${sg.seconds} s due`, kind: 'call' });
+    return out;
+  }
+
+  // ---- the contact card (DP3): what Race Control and the Race Director page show of it ----
+  /** the two cars of a contact card, their time off the slot and their deslot points, and how far apart they left: null for another call */
+  function contactInfo(R: Eng, call: SF.RaceCall | null | undefined) {
+    if (!R || !call || !call.contact) return null;
+    const one = (i: number) => {
+      const c = R.cars[i];
+      if (!c) return null;
+      let best: SF.LedgerEntry | null = null;
+      for (const x of IL().deslotsSince(c)) if (Math.abs(x.at - call.t) <= IL().CONTACT_MS + 50 && (!best || x.at > best.at)) best = x;
+      // (a screen without the ledger, the Race Director page: the time off the card kept)
+      const kept = call.contact!.off && Number.isFinite(call.contact!.off[i]) ? call.contact!.off[i] : null;
+      const ms = best ? IL().offTimeOf(best) : kept;
+      const entry: SF.LedgerEntry | null = best || (ms !== null ? { k: 'deslot', at: call.t, lap: 0, src: 'device', ms } : null);
+      return {
+        i,
+        lane: c.lane as number,
+        name: String(c.driverName || ''),
+        at: best ? best.at : null,
+        off: ms,
+        points: entry && R.damage ? Dm().deslotCost(R.damage, entry) : 0,
+        word: entry && R.damage ? Dm().deslotWord(R.damage, ms) : ''
+      };
+    };
+    const a = one(call.car),
+      b = one(call.contact.with);
+    if (!a || !b) return null;
+    const apart = a.at !== null && b.at !== null ? Math.abs(a.at - b.at) : Number(call.contact.apart) || 0;
+    return { a, b, apart, lap: call.contact.lap, points: R.damage ? R.damage.contactPoints : 0 };
+  }
+
+  // ---- the race setup's summary "What an incident costs" (IncidentLedger.costs) ----
+  function costLines(o: SF.IncidentCostInput): SF.IncidentCostLine[] {
+    const s = o.setup || {},
+      penRec = s.penaltySystem ? o.find('penaltysystems', s.penaltySystem) : null,
+      device = String((s as Record<string, unknown>).device || ''),
+      out: SF.IncidentCostLine[] = [];
+    const P = options({ penalty: penRec, setup: s as Record<string, unknown>, device: device || 'oxigen' });
+    const pl = (n: number) => `${n} penalty point${n === 1 ? '' : 's'}`;
+    if (P.deslots) {
+      const D = P.deslots;
+      if (D.points > 0) out.push({ system: 'Penalties', incident: `A deslot after the first ${D.free} of the race`, cost: pl(D.points) });
+      if (D.repeat.count > 0)
+        out.push({
+          system: 'Penalties',
+          incident: `${D.repeat.count} deslots within ${D.repeat.laps} laps (repeat offender)`,
+          cost:
+            D.repeat.act === 'slow'
+              ? `slowed to ${D.repeat.pct} % for ${D.repeat.for} lap${D.repeat.for === 1 ? '' : 's'} (Carrera: a drive-through)`
+              : D.repeat.act === 'drive'
+                ? 'a drive-through'
+                : 'the deslot points only'
+        });
+      out.push({
+        system: 'Penalties',
+        incident: `A drive-through not served within ${P.dt.laps} laps`,
+        cost: `a stop-go of ${P.dt.stopgo} s`
+      });
+    }
+    const jr = String(s.oxJumpRule || s.cuJumpRule || '');
+    if (jr === 'time' || jr === 'drive' || jr === 'points')
+      out.push({
+        system: 'Start',
+        incident: 'A jump start',
+        cost: jr === 'time' ? `${num(s.oxJumpSecs ?? s.cuJumpSecs, 5, 1, 60)} s added` : jr === 'drive' ? 'a drive-through' : pl(1)
+      });
+    if (penRec && s.yellowPass !== 'none') {
+      const back = s.yellowPass === 'back',
+        n = Math.round(num(s.yellowPassPoints, 2, 0, 99));
+      if (n > 0)
+        out.push({
+          system: 'Flags',
+          incident: 'A place gained at the line under yellow',
+          cost: back ? `${pl(n)} unless given back by the next crossing` : `${pl(n)} a place`
+        });
+    }
+    return out;
+  }
+  try {
+    if (IL()) IL().costs.add('penalty', 'Penalties', costLines);
+  } catch {
+    /* the ledger is loaded after this file in a page that has no race setup */
+  }
+
+  const api = {
+    DEFAULTS,
+    options,
+    of,
+    driveThrough,
+    dtCheck,
+    dtLeft,
+    deslot,
+    lap,
+    yellowByPlaces,
+    jump,
+    start,
+    tick,
+    holdView,
+    chipsOf,
+    contactInfo,
+    costLines
+  };
+  root.PenaltyRules = api;
+  if (typeof module !== 'undefined') module.exports = api;
+  return api;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var PenaltyRules: typeof PenaltyRulesLib;

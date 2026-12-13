@@ -366,6 +366,7 @@ module.exports = [
   ['incidentledger.test.js', 'node-test'],
   ['flags-safetycar.test.js', 'node-test'],
   ['fair-racing.test.js', 'node-test'],
+  ['penaltyrules.test.js', 'node-test'],
   ['devicestats.test.js', 'node-test'],
   ['sectortimes.test.js', 'node-test'],
   ['devicefields.test.js', 'node-test'],

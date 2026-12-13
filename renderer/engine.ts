@@ -28,6 +28,10 @@ const RaceEngineLib = (function (root: any) {
   const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
   // (race systems, BC3) rookie protection: a Kid or Rookie earns speed with clean laps (rookie.ts; looked up when needed: loaded after this file)
   const Rk = (): typeof RookieLib | null => (typeof module !== 'undefined' ? require!('./rookie.js') : root.Rookie) || null;
+  // (race systems DP3–DP11) the penalty rules that read the ledger and the device: the deslot limit, the repeat offender, the drive-through's
+  // pass, the jump start, the yellow overtakes and the device's hold in the pit lane (penaltyrules.ts)
+  const Pr = (): typeof PenaltyRulesLib | null =>
+    (typeof module !== 'undefined' ? require!('./penaltyrules.js') : root.PenaltyRules) || null;
   const {
     fmtTime,
     num,
@@ -467,6 +471,7 @@ const RaceEngineLib = (function (root: any) {
     const fire = (kind: string, ...a: unknown[]) => {
       for (const f of hooks[kind] || []) f(...a);
     };
+    R.systemOn = systemOn; // (race systems: penaltyrules.ts reads which systems are on)
 
     const end = (t: number, why: string) => {
       // (audit 2026-11) a race stopped after its time was up or after a car finished is judged as a finished one: the mandatory stops and the DQ for an
@@ -712,6 +717,7 @@ const RaceEngineLib = (function (root: any) {
       wxEval(t);
       flRoll();
       rnRoll();
+      Pr()?.start(R, t); // (race systems DP10: a jump start seen during the lights gets its rule)
     }; // (a car that has Balance of Power, or tyres that help or hinder it, before the start begins with a full tank of its own size)
     const redInterrupt = (t: number) =>
       R.cars.forEach((c: SF.Car, i: number) => {
@@ -890,7 +896,7 @@ const RaceEngineLib = (function (root: any) {
         log('raceflag', -1, t, { flag: 'yellow', by: 'call' });
         scEdge(t);
       }
-      let c = R.calls.find(x => x.open && x.car === i);
+      let c = R.calls.find(x => x.open && x.car === i && !x.contact);
       if (!c) {
         c = { id: ++callId, car: i, t, open: true, how: '', ...(by ? { by } : {}) };
         R.calls.push(c);
@@ -904,7 +910,9 @@ const RaceEngineLib = (function (root: any) {
     // a call, the yellow goes in again (racing resumes). Without o.resume a decision leaves the flag as it is (the Race Director page, as before).
     R.resolveCall = (id, how, t, o: SF.ResolveCallOptions = {}) => {
       const c = R.calls.find(x => x.id === id && x.open);
-      if (!c || !['penalty', 'dismiss', 'resume', 'lapplus', 'lapminus', 'red'].includes(how)) return false;
+      if (!c) return false;
+      if (c.contact) return contactResolve(c, how, t, o);
+      if (!['penalty', 'dismiss', 'resume', 'lapplus', 'lapminus', 'red'].includes(how)) return false;
       if (how === 'penalty' && !R.addPoints(c.car, 1, t)) return false;
       if ((how === 'lapplus' || how === 'lapminus') && !R.adjust(c.car, { laps: how === 'lapplus' ? 1 : -1 }, t)) return false;
       c.open = false;
@@ -914,7 +922,7 @@ const RaceEngineLib = (function (root: any) {
       log('callend', c.car, t, { id, how, ...(note ? { note } : {}) });
       if (how === 'red') {
         if (R.flag !== 'red') R.setFlag('red', t);
-      } else if (o.resume && R.flag === 'yellow' && callYellow && !R.calls.some(x => x.open)) {
+      } else if (o.resume && R.flag === 'yellow' && callYellow && !R.calls.some(x => x.open && !x.contact)) {
         R.cars.forEach((x: SF.Car) => tempUpdate(x, t));
         R.flag = '';
         R.yellowAt = null;
@@ -926,6 +934,42 @@ const RaceEngineLib = (function (root: any) {
       }
       return true;
     };
+    // (race systems DP3) two cars off the slot within 0.6 s: a contact card in the call list (it raises no flag). The Race Director picks who
+    // caused it: that car gets the Damage System's contact points; a racing incident gives nothing more (each keeps its own deslot points)
+    R.contactCall = (i: number, j: number, t: number) => {
+      if (!R.cars[i] || !R.cars[j] || i === j || !['running', 'paused'].includes(R.status)) return null;
+      if (R.calls.some(x => x.open && x.contact && ((x.car === i && x.contact.with === j) || (x.car === j && x.contact.with === i))))
+        return null;
+      const jAt = IL().offSince(R.cars[j]) ?? t;
+      const c: SF.RaceCall = {
+        id: ++callId,
+        car: j,
+        t: jAt,
+        open: true,
+        how: '',
+        contact: { with: i, lap: R.cars[j].laps.length + 1, apart: Math.round(Math.abs(t - jAt)) }
+      };
+      R.calls.push(c);
+      log('contactcard', j, t, { id: c.id, with: i });
+      return c;
+    };
+    function contactResolve(c: SF.RaceCall, how: string, t: number, o: SF.ResolveCallOptions) {
+      if (!['contact-a', 'contact-b', 'incident', 'dismiss'].includes(how)) return false;
+      const who = how === 'contact-a' ? c.car : how === 'contact-b' ? c.contact!.with : -1;
+      let points = 0;
+      if (who >= 0) {
+        const n = DM ? DM.contactPoints : 0;
+        if (n > 0 && R.addDamage(who, n, t, 'contact')) points = n;
+      }
+      c.open = false;
+      c.how = how;
+      const note = typeof o.note === 'string' ? o.note.trim().slice(0, 120) : '';
+      if (note) c.note = note;
+      log('callend', c.car, t, { id: c.id, how, contact: true, ...(who >= 0 ? { caused: who, points } : {}), ...(note ? { note } : {}) });
+      return true;
+    }
+    // (race systems DP10) the device saw car i move before green: the race setup's jump-start rule, applied when the race starts
+    R.jumpStart = (i: number, t: number) => !!Pr()?.jump(R, i, t);
     // running time of the current lap for car i
     R.lapElapsed = (i: number, t: number) =>
       R.status === 'running' ? t - R.cars[i].last : R.status === 'paused' ? R.pausedAt - R.cars[i].last : 0;
@@ -956,6 +1000,7 @@ const RaceEngineLib = (function (root: any) {
           if (Ph) Ph.expire(R.cars[i], t); // (Service Stop: a hold whose time is up)
         });
       if (R.status === 'running') fire('tick', t);
+      Pr()?.tick(R, t); // (race systems DP4, DP5, DP9: the damage cap, the device's hold in the pit lane)
       rnCheck(t);
       if (R.status === 'running' && timeLimit && !R.timeUp && t - R.t0 >= timeLimit) R.timeUp = true;
       wxEval(t);
@@ -1080,6 +1125,7 @@ const RaceEngineLib = (function (root: any) {
       IL().lapClosed(c, k, { flag: R.flag !== '' || (R.flagSeen !== undefined && R.flagSeen > lapStart), from: lapStart });
       const devClean = !IL().notClean(c, k),
         deslot = guessed && DM && !c.dmgOut ? guessed : null; // (the Damage System's points for it: damageLap)
+      if (guessed) Pr()?.deslot(R, i, t); // (race systems DP6, DP7: the deslot limit and the repeat offender)
       const wasRedInterrupted = !!c.redInterrupted;
       if (c.redInterrupted) {
         c.invalid.push(c.laps.length);
@@ -1100,6 +1146,7 @@ const RaceEngineLib = (function (root: any) {
       c.bad.push(slow);
       c.last = t;
       c.total = t - R.t0;
+      Pr()?.lap(R, i, t, lapStart); // (race systems DP8, DP11: a drive-through's last lap, a place gained under yellow)
       if (rulePlugin) {
         const timeMs = ruleInput.valid
           ? Math.round(Math.max(0, Math.min(3600000, Rules.evaluate(rulePlugin.plan.lapTimeMs, ruleInput))))
@@ -1130,7 +1177,16 @@ const RaceEngineLib = (function (root: any) {
       } // a swap that was refused: this lap is driven, but it does not count
       if (!slow && !wasRedInterrupted && devClean && (c.best === null || dt < c.best)) c.best = dt; // (race systems: not a lap the ledger judges not clean)
       // the yellow flag target: a lap that began after the yellow flag went up, and ended with it still up, must not be faster than the target (a lap that was part green does not count)
-      if (Y.target > 0 && R.flag === 'yellow' && (!SCC || R.scOut()) && R.yellowAt !== null && lapStart >= R.yellowAt && dt < Y.target) {
+      // (FS1, DP11) under the Safety Car its own package decides (the target only where the device does not hold the pace: scTarget); a
+      // plain yellow's target (cfg.yellow, no Safety Car system) gives way to the yellow overtakes judged at the line (penaltyrules.ts)
+      if (
+        Y.target > 0 &&
+        R.flag === 'yellow' &&
+        (SCC ? R.scOut() : !Pr()?.yellowByPlaces(R)) &&
+        R.yellowAt !== null &&
+        lapStart >= R.yellowAt &&
+        dt < Y.target
+      ) {
         const i = R.cars.indexOf(c),
           e = log('yellowfast', i, t, { lap: c.laps.length, ms: dt, target: Y.target, points: 0 }); // (logged before the penalty, so it is called out first)
         c.yellowFast.push(c.laps.length - 1);
@@ -2202,8 +2258,9 @@ const RaceEngineLib = (function (root: any) {
         }
         return;
       }
+      // (race systems DP8) on a device a drive-through is served by the pass of the pit lane itself
       const p = c.pending[0],
-        need = p.kind === 'drivethrough' ? F.pitHold : p.seconds * 1000;
+        need = p.kind === 'drivethrough' ? (cfg.deviceLaps && cfg.pr ? 0 : F.pitHold) : p.seconds * 1000;
       if (t - c.blockAt < need) return;
       c.pending.shift();
       c.served.push({ ...p, servedAt: t });
@@ -2228,7 +2285,18 @@ const RaceEngineLib = (function (root: any) {
         return false;
       if (legacy) {
         if (ty.cost) R.addPoints(i, -ty.cost, t);
-        c.pending.push({ name: ty.name, kind: ty.kind, seconds: ty.seconds, extra: ty.extra, unserved: ty.unserved, at: t });
+        c.pending.push({
+          name: ty.name,
+          kind: ty.kind,
+          seconds: ty.seconds,
+          extra: ty.extra,
+          unserved: ty.unserved,
+          at: t,
+          // (race systems DP8) on a device a drive-through is served by a pass of the pit lane within the rules' laps, else a stop-go
+          ...(ty.kind === 'drivethrough' && cfg.pr && cfg.pr.device && (type === 'race' || type === 'timed')
+            ? { dueLap: c.laps.length + cfg.pr.dt.laps }
+            : {})
+        });
       } else {
         if (ty.points) R.addPoints(i, ty.points, t, 'special');
         if (ty.effect === 'time' && ty.amount) c.extraMs = (c.extraMs || 0) + ty.amount * 1000;
@@ -2313,6 +2381,7 @@ const RaceEngineLib = (function (root: any) {
           c.repairMs += info.ms;
           c.dmg = 0;
           c.dmgLvl = -1;
+          c.dmgCap = null;
           c.dmgDue = null;
           log('repaired', i, t, info);
         } else {
@@ -2361,6 +2430,8 @@ const RaceEngineLib = (function (root: any) {
       if (!got) return false;
       for (const j of got.contacts) log('contact', i, t, { with: j, lap: got.entry.lap + 1 });
       fire('deslot', i, t, got.entry);
+      Pr()?.deslot(R, i, t); // (race systems DP6, DP7: the deslot limit and the repeat offender)
+      if (DM && systemOn('damage') && DM.contactPoints > 0) for (const j of got.contacts) R.contactCall(i, j, t); // (DP3: the contact card)
       if (!DM || !systemOn('damage') || c.dmgOut || c.failOut || c.blockAt !== null) return false;
       const n = Dm.deslotCost(DM, got.entry);
       return n > 0 ? R.addDamage(i, n, t, 'deslot') : false;
@@ -2370,7 +2441,18 @@ const RaceEngineLib = (function (root: any) {
       const c = R.cars[i];
       if (!c || !['running', 'paused', 'finished'].includes(R.status) || !Number.isFinite(t)) return false;
       const end = R.status === 'paused' ? Math.min(t, R.pausedAt) : R.status === 'finished' ? Math.min(t, R.endAt) : t;
-      return !!IL().deslotOn(c, end);
+      const x = IL().deslotOn(c, end);
+      if (!x) return false;
+      // (race systems DP3) a contact card keeps the time off of its cars, for the screens that have no ledger (the Race Director page)
+      for (const k of R.calls)
+        if (k.open && k.contact && (k.car === i || k.contact.with === i) && Math.abs(x.at - k.t) <= IL().CONTACT_MS + 50)
+          k.contact.off = { ...(k.contact.off || {}), [i]: x.ms as number };
+      // (race systems DP2) graded by the time off the slot: the cost is known now that the car is back
+      if (DM && Dm.graded(DM) && systemOn('damage') && !c.done && !c.dmgOut && !c.failOut && c.blockAt === null) {
+        const n = Dm.deslotCost(DM, x);
+        if (n > 0) R.addDamage(i, n, end, 'deslot');
+      }
+      return true;
     };
     // (race systems) the end of a moment the race clock still counts: in a pause the moment it paused, after the race its end
     const ledgerEnd = (t: number) => (R.status === 'paused' ? Math.min(t, R.pausedAt) : R.status === 'finished' ? Math.min(t, R.endAt) : t);
@@ -2413,6 +2495,7 @@ const RaceEngineLib = (function (root: any) {
       if (lap < 0) return false;
       const entry = IL().estimate(c, t, { how: 'sector', lap, ms: chk.ms - chk.best, sector: chk.sector });
       fire('deslot', i, t, entry);
+      Pr()?.deslot(R, i, t); // (race systems DP6, DP7: the deslot limit and the repeat offender)
       if (chk.closed) {
         ensurePaceEligibility(c);
         if (c.paceEligibility![lap]) c.paceEligibility![lap] = { ps: false, tw: false };
@@ -2453,6 +2536,7 @@ const RaceEngineLib = (function (root: any) {
       if (delta > 0) c.dmgTotal += delta;
       log('damage', i, t, { delta, points: c.dmg, level: k, name: lv ? lv.name : '', ...(why ? { why } : {}) });
       c.dmgLvl = k;
+      c.dmgCap = Dm.capOf(DM, k); // (race systems DP4: the level's top speed and brake, car control reads it)
       if (k > was && lv) {
         c.dmgDue = Dm.dueLap(c.dmgDue, c.laps.length, lv);
         log('damagelevel', i, t, {

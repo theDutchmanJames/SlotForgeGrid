@@ -1573,6 +1573,26 @@ const OxigenLinkLib = (function (root: any) {
       else if (offAt.size || sent.size || pushUntil.size) devices();
       throttle();
       standstill(t);
+      jumpCheck(t);
+    }
+    /** (race systems DP10) a jump start by car: a trigger over the setup's % (oxJumpPct, 15) while the lights count down. Once a countdown;
+     * the race applies its rule when it starts (ctx.jumpStart → engine R.jumpStart, penaltyrules.ts) */
+    const jumped = new Set<number>();
+    function jumpCheck(t: number) {
+      if (ctx.phase() !== 'countdown') {
+        if (jumped.size) jumped.clear();
+        return;
+      }
+      const su = (ctx.setup || {}) as Record<string, unknown>;
+      if (!ctx.jumpStart || (su.oxJumpRule || 'drive') === 'none') return;
+      const n = Number(su.oxJumpPct),
+        pct = Number.isFinite(n) && n > 0 ? Math.min(100, n) : 15;
+      for (const { i, row } of raceRows())
+        if (!jumped.has(i) && row.online && typeof row.power === 'number' && (row.power / 127) * 100 > pct) {
+          jumped.add(i);
+          ctx.log('oxigen-jumpstart', i, { id: row.id, power: row.power, pct });
+          ctx.jumpStart(i, t);
+        }
     }
     /** (race systems) a car that stands still in the pit lane: the pit bit with the trigger at 0, or the car held at 0 % (it cannot move).
      * Each change goes to the incident ledger (ctx.pitStand) */
