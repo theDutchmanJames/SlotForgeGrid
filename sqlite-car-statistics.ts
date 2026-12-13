@@ -5,12 +5,19 @@ import type { WorkingStore } from './sqlite-working.ts';
 const H = require('./history-read'),
   C = require('./sqlite-catalogue'),
   S = require('./car-statistics');
+// (2: the deslots the device saw, saved with the results, count instead of the slow laps of that race)
+const VERSION = '2';
 const TRACK = H.TRACK.filter((k: string) => !['name', 'scale'].includes(k));
 const LAP_SQL =
   "SELECT f.json,h.ordinal FROM car_stat_laps h JOIN fields f ON f.entity='laps' AND f.id=h.id AND f.path='[]' WHERE h.carId=? AND h.sessionId=? ORDER BY h.ordinal";
 function source(s: WorkingStore, entity: string, id: string) {
-  const keys = entity === 'tracks' ? TRACK : entity === 'slotcars' ? ['serviceDate'] : ['date'];
-  return require('./sqlite-history').selected(s, entity, id, keys);
+  const keys = entity === 'tracks' ? TRACK : entity === 'slotcars' ? ['serviceDate'] : ['date', 'standings'];
+  const v = require('./sqlite-history').selected(s, entity, id, keys);
+  if (entity !== 'sessions' || !v) return v;
+  // a race keeps its date and, when the device counted them, the deslots it saw by car (not its whole standings)
+  const { standings, ...rest } = v,
+    deslots = require('./renderer/carstats').deviceDeslots({ standings });
+  return deslots ? { ...rest, deslots } : rest;
 }
 function part(s: WorkingStore, carId: string, sessionId: string) {
   s.statement('DELETE FROM car_stat_parts WHERE carId=? AND sessionId=?').run(carId, sessionId);
@@ -31,7 +38,8 @@ function part(s: WorkingStore, carId: string, sessionId: string) {
     car,
     entries(),
     (id?: string) => get('tracks', id),
-    (id: string) => get('sessions', id)?.date
+    (id: string) => get('sessions', id)?.date,
+    (id: string) => get('sessions', id)?.deslots
   );
   s.statement('INSERT INTO car_stat_parts VALUES(?,?,?)').run(carId, sessionId, S.encode(value));
   for (const { entity, id, value: input } of inputs.values())
@@ -56,7 +64,7 @@ function upgrade(s: WorkingStore) {
   s.transaction(() => {
     const sequence = String(s.statement('SELECT coalesce(max(sequence),0) n FROM changes').get().n);
     if (
-      s.statement("SELECT value FROM info WHERE key='carStatisticsVersion'").get()?.value === '1' &&
+      s.statement("SELECT value FROM info WHERE key='carStatisticsVersion'").get()?.value === VERSION &&
       s.statement("SELECT value FROM info WHERE key='carStatisticsSequence'").get()?.value === sequence &&
       require('./sqlite-derived').tables(s, ['car_stat_laps', 'car_stat_parts', 'car_stat_refs'])
     ) {
@@ -81,7 +89,7 @@ function upgrade(s: WorkingStore) {
  INSERT INTO car_stat_laps SELECT l.id,l.carId,coalesce(l.sessionId,''),r.ordinal FROM lap_index l JOIN records r ON r.entity='laps' AND r.id=l.id WHERE l.carId IS NOT NULL;`);
     for (const row of s.statement('SELECT DISTINCT carId,sessionId FROM car_stat_laps').all()) part(s, row.carId, row.sessionId);
     for (const { carId } of s.statement('SELECT DISTINCT carId FROM car_stat_parts').all()) total(s, carId);
-    s.statement("INSERT INTO info VALUES('carStatisticsVersion','1') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run();
+    s.statement("INSERT INTO info VALUES('carStatisticsVersion',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(VERSION);
     stamp(s);
   });
 }

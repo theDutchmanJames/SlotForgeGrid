@@ -129,3 +129,28 @@ test('finding 7: the All-in-One Head to Head picks any two cars, and the widgets
   const labels = P.options('recentevents').map((x: Rec) => x.label);
   assert.ok(labels.includes('Show cars') && labels.includes('Show car numbers'), 'Recent Events: cars');
 });
+
+test('finding 8: car statistics count the deslots the device saw, and guess from slow laps only where it saw nothing', () => {
+  const C = require('../renderer/carstats.js');
+  const T = [{ id: 't1', name: 'Oval', length: 20, lanes: 2, deslotTime: 3 }];
+  const lap = (sessionId: string, time: number) => ({ carId: 'c1', trackId: 't1', time, sessionId, date: '2026-01-01T10:00:00Z' });
+  const S = [
+    // an oXigen race: the dongle saw 3 deslots of c1 (and c1 had one slow lap that was no deslot)
+    { id: 'ox', sessionType: 'race', date: '2026-01-01', standings: [{ carId: 'c1', pos: 1, incidents: { deslots: 3, battery: 1 } }] },
+    // an oXigen race where another car deslotted: the device counted, c1 had none
+    {
+      id: 'ox2',
+      sessionType: 'race',
+      date: '2026-01-02',
+      standings: [
+        { carId: 'c1', pos: 1 },
+        { carId: 'c2', pos: 2, incidents: { deslots: 1 } }
+      ]
+    },
+    // a Carrera race: nothing saved about deslots, so the slow laps are the guess
+    { id: 'cu', sessionType: 'race', date: '2026-01-03', standings: [{ carId: 'c1', pos: 1, incidents: { pitLane: 1 } }] }
+  ];
+  const laps = [lap('ox', 2500), lap('ox', 4000), lap('ox2', 5000), lap('cu', 2500), lap('cu', 4500), lap('cu', 3500)];
+  assert.equal(C.details({ id: 'c1' }, laps, S, T).deslots, 3 + 0 + 2, 'oXigen: 3 seen + 0 seen; Carrera: 2 slow laps');
+  assert.equal(C.details({ id: 'c1' }, laps, [], T).deslots, 4, 'without the sessions: every slow lap is the guess, as before');
+});

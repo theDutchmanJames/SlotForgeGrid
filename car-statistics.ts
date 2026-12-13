@@ -15,7 +15,9 @@ function contribution(
   car: SF.Slotcar,
   entries: { lap: SF.Lap | null; ordinal: number }[],
   trackOf: (trackId: string | undefined) => Partial<SF.Track> | undefined,
-  dateOf: (sessionId: string | undefined) => any // any: the date of the race (text), or nothing for an unknown race: Date.parse takes it as it is
+  dateOf: (sessionId: string | undefined) => any, // any: the date of the race (text), or nothing for an unknown race: Date.parse takes it as it is
+  // the deslots the device saw in a race, by car (CarStats.deviceDeslots); null or nothing: it saw none, the slow laps are the guess
+  deslotsOf: (sessionId: string | undefined) => Record<string, number> | null | undefined = () => null
 ) {
   const out: SF.CarContribution = empty(),
     tracks = new Map<string | undefined, SF.CarTrackPart>(),
@@ -39,7 +41,7 @@ function contribution(
       distance(out.mileage, l, track);
       if (CarStats.afterService(car, l, date)) distance(out.since, l, track);
     }
-    if (time > 0 && !l.pit && Number(track.deslotTime) > 0 && time > Number(track.deslotTime) * 1000) out.deslots++;
+    if (time > 0 && !deslotsOf(l.sessionId) && CarStats.guessDeslot(l, track)) out.deslots++;
     if (time > 0 && clean && !l.pit) {
       let row = tracks.get(l.trackId);
       if (!row) {
@@ -54,6 +56,7 @@ function contribution(
       }
     }
   }
+  for (const id of sessions) out.deslots += deslotsOf(id)?.[car.id] || 0;
   out.sessions = [...sessions];
   out.tracks = [...tracks.values()];
   return out;
