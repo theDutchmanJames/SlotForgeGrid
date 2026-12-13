@@ -62,3 +62,17 @@ test('finding 3: the Home Head to head card counts every driver of the grid, not
   const all = Array.from({ length: 50 }, (_, i) => 'x' + i);
   assert.equal(H.headToHead({ sessions: [], driverIds: all }).ids.length, Cars.MAX_CARS, 'never more than a race can have');
 });
+
+test('finding 4: the Recent Events widget keeps the events of car 9 and up, with their car number', () => {
+  const P = require('../renderer/pitwidgets.js');
+  const cars = Array.from({ length: 12 }, (_, i) => ({ lane: i, driverName: 'D' + (i + 1) }));
+  const eng = { status: 'running', cars, events: [3, 10, 11].map((car, i) => ({ type: 'pitstart', car, raceMs: 1000 * (i + 1) })) };
+  const m = P.recent({ eng }, {});
+  assert.deepEqual(
+    m.rows.map((r: Rec) => r.lane),
+    [11, 10, 3],
+    'car 11 and 12 keep their slot'
+  );
+  assert.equal(P.recent({ eng }, { lanes: '10' }).total, 1, 'a widget for car 11 shows its event');
+  assert.match(P.html('recentevents', m, {}), /<span class="pcw-lane">12<\/span>/);
+});

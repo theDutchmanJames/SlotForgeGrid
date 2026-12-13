@@ -19,18 +19,13 @@ const PitWidgetsLib = (function (root: any) {
     ['systems', 'System switches', '#b3b9c4']
   ];
   const TYPES = new Set(['needsattention', 'recentevents']);
+  const CarsMod = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
   const lane = {
     key: 'lanes',
     label: 'Show lanes',
     type: 'select',
     default: 'all',
-    choices: [
-      ['all', 'All lanes'],
-      ...Array.from(
-        { length: ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS },
-        (_, i) => [String(i), 'Car ' + (i + 1)]
-      )
-    ]
+    choices: [['all', 'All lanes'], ...Array.from({ length: CarsMod.MAX_CARS }, (_, i) => [String(i), 'Car ' + (i + 1)])]
   };
   const options = (type: string) => [
     { ...lane },
@@ -426,7 +421,7 @@ const PitWidgetsLib = (function (root: any) {
       if (!d) continue;
       const c = e.cars[event.car],
         candidate = Number.isInteger(event.lane) ? event.lane : c?.lane,
-        lane = Number.isInteger(candidate) && candidate >= 0 && candidate < 8 ? candidate : -1;
+        lane = CarsMod.isSlot(candidate) ? candidate : -1; // (any car slot, 0 … 38: a race event of no car is -1)
       const row = {
         category: d[0],
         title: d[1],
