@@ -276,3 +276,72 @@ test('finding 10c: the note on a Timing file names the lane rotations it leaves 
   assert.ok(c.ok);
   assert.match(c.note, /lane rotations/);
 });
+
+test('finding 11: without a release address the update check says so plainly, offers no Check now, and never calls a release newer', async () => {
+  const fs = require('node:fs'),
+    os = require('node:os'),
+    path = require('node:path'),
+    vm = require('node:vm');
+  const U = require('../update-check.cjs');
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'grid-update-'));
+  try {
+    // a profile that remembers a release (from a copy that knew its address), opened by one that does not
+    fs.writeFileSync(
+      path.join(profile, 'update-check.json'),
+      JSON.stringify({
+        version: 1,
+        enabled: true,
+        lastCheck: 1,
+        latest: { version: '9.0.0', tag: 'v9.0.0', publishedAt: '', notes: [], assets: [] }
+      })
+    );
+    const u = new U.UpdateCheck({ profile, current: '1.0.0', homepage: undefined, appName: 'Grid', fetch: async () => ({}) });
+    const s = u.status();
+    assert.ok(s.unavailable, 'status says the check is unavailable');
+    assert.equal(s.latest, null, 'no newer release without a repository');
+    assert.equal(s.notify, false);
+    // the Updates card, drawn with a minimal page
+    type Node = Rec;
+    const make = (tag: string): Node => {
+      const n: Node = { tag, children: [], dataset: {}, className: '', textContent: '', attrs: {} };
+      n.append = (...c: Node[]) => n.children.push(...c);
+      n.replaceChildren = (...c: Node[]) => (n.children = [...c]);
+      n.setAttribute = (k: string, v: string) => (n.attrs[k] = v);
+      n.insertBefore = (c: Node) => n.children.push(c);
+      n.querySelector = (sel: string) => {
+        const want = sel.replace(/^\./, ''),
+          walk = (x: Node): Node | null => {
+            for (const c of x.children || []) {
+              if (typeof c === 'object' && String(c.className).split(' ').includes(want)) return c;
+              const f = typeof c === 'object' ? walk(c) : null;
+              if (f) return f;
+            }
+            return null;
+          };
+        return walk(n);
+      };
+      return n;
+    };
+    const text = (n: Node): string =>
+      typeof n === 'string' ? n : [n.textContent || '', ...(n.children || []).map(text)].filter(Boolean).join(' ');
+    const ids = (n: Node): string[] => (typeof n === 'object' ? [n.id || '', ...(n.children || []).flatMap(ids)].filter(Boolean) : []);
+    const host = make('div');
+    const ctx: Rec = {
+      document: { createElement: make, getElementById: () => null, querySelector: () => null, body: make('body') },
+      api: { updateCheck: async (action: string) => ({ value: action === 'status' ? s : null }), onUpdateChange: () => {} },
+      console
+    };
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'update-ui.js'), 'utf8'), ctx);
+    ctx.UpdateUI.start({ settings: host, appName: 'Grid' });
+    await new Promise(res => setTimeout(res, 20));
+    const all = text(host);
+    assert.match(all, /Grid has no published releases yet; update checks start with the first public release\./);
+    assert.doesNotMatch(all, /does not know where its releases are published/);
+    assert.ok(!ids(host).includes('update-check-now'), 'no Check now');
+    assert.ok(!ids(host).includes('update-toggle'), 'no switch');
+  } finally {
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+});

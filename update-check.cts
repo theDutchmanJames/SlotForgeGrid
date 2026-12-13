@@ -302,7 +302,8 @@ class UpdateCheck {
 
   status() {
     const { enabled, lastCheck, latest, skipped, lastError } = this.state;
-    const newer = !!latest && compare(latest.version, this.current) > 0;
+    // (without a repository a remembered release is never offered: there is nothing to link to or fetch)
+    const newer = !!this.repo && !!latest && compare(latest.version, this.current) > 0;
     const file = newer ? fileFor(latest, this.edition, this.prefix) : null;
     const kind = kindOf(this.edition); // (the kind of copy, or null on another platform: used as a key, where null finds nothing)
     return {
@@ -312,12 +313,14 @@ class UpdateCheck {
       kind,
       kindLabel: (KIND_LABEL as Record<string, string>)[kind as string] || null,
       latest: newer ? { version: latest.version, publishedAt: latest.publishedAt, notes: latest.notes, file } : null,
-      upToDate: !!latest && !newer,
+      upToDate: !!this.repo && !!latest && !newer,
       // The pop-up: only once the file for this copy is attached to the release (the macOS and
       // Linux files follow the Windows ones a little later). Skip hides it until a newer version.
       notify: enabled && newer && !!file && (!skipped || compare(latest.version, skipped) > 0),
       lastCheck,
       lastError: this.unavailable || lastError,
+      // the app knows no address for its releases (package.json homepage): there is nothing to check, which is no error to show in red
+      unavailable: !this.repo,
       checking: !!this.checking,
       download: { ...this.download },
     };

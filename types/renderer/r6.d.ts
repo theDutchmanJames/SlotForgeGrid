@@ -353,6 +353,8 @@ declare namespace SF {
     upToDate?: boolean;
     lastCheck?: number;
     lastError?: string;
+    /** the app knows no address for its releases: no check is possible (update-check.cts status) */
+    unavailable?: boolean;
     latest?: {
       version: string;
       publishedAt?: string;

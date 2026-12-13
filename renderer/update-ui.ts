@@ -300,7 +300,8 @@
     body.replaceChildren();
     if (!s) return body.append(el('p', { className: 'ss-note', textContent: 'Loading…' }));
     let pill = el('span', { className: 'ss-pill', textContent: 'Not checked yet' });
-    if (s.checking) pill = el('span', { className: 'ss-pill', textContent: 'Checking…' });
+    if (s.unavailable) pill = el('span', { className: 'ss-pill', textContent: 'No releases yet' });
+    else if (s.checking) pill = el('span', { className: 'ss-pill', textContent: 'Checking…' });
     else if (s.latest)
       pill = el('span', { className: 'ss-pill needs', textContent: `Version ${s.latest.version} is available` });
     else if (s.upToDate) pill = el('span', { className: 'ss-pill good', textContent: 'You have the latest version' });
@@ -310,7 +311,7 @@
       row('Newest version', null, pill),
       row('Last checked', null, el('span', { textContent: s.lastCheck ? when(s.lastCheck) : 'Never' })),
     ]);
-    if (s.automatic) {
+    if (s.automatic && !s.unavailable) {
       const auto = el('input', { type: 'checkbox', className: 'ss-switch', id: 'update-toggle', checked: !!s.enabled });
       auto.setAttribute('aria-label', `Check for a new version when ${app} starts`);
       auto.onchange = toggle;
@@ -322,10 +323,13 @@
         )
       );
     }
-    const now = el('button', { type: 'button', className: 'btn', id: 'update-check-now', textContent: 'Check now' });
-    now.disabled = !!s.checking;
-    now.onclick = check;
-    sheet.append(row('Check now', 'Asks GitHub for the newest version number.', now));
+    // (no address for the releases: no Check now that can only fail; a plain line says why instead)
+    if (!s.unavailable) {
+      const now = el('button', { type: 'button', className: 'btn', id: 'update-check-now', textContent: 'Check now' });
+      now.disabled = !!s.checking;
+      now.onclick = check;
+      sheet.append(row('Check now', 'Asks GitHub for the newest version number.', now));
+    }
     if (s.latest) {
       const more = el('button', {
         type: 'button',
@@ -337,12 +341,19 @@
       sheet.append(row(`Get version ${s.latest.version}`, 'What is new, and the download for this copy.', more));
     }
     body.append(sheet);
-    if (s.lastError && !s.checking) body.append(el('p', { className: 'ss-note warn', textContent: s.lastError }));
+    if (s.unavailable)
+      body.append(
+        el('p', {
+          className: 'ss-note',
+          textContent: `${app} has no published releases yet; update checks start with the first public release.`,
+        })
+      );
+    else if (s.lastError && !s.checking) body.append(el('p', { className: 'ss-note warn', textContent: s.lastError }));
     body.append(
       el('p', {
         className: 'ss-note',
         textContent:
-          (s.automatic ? '' : 'This copy only checks when you click Check now. ') +
+          (s.automatic || s.unavailable ? '' : 'This copy only checks when you click Check now. ') +
           `Only the newest release is asked for; nothing about you or your data is sent. ${app} downloads a new version only when you click Download, and never installs anything by itself.`,
       })
     );
