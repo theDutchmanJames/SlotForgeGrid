@@ -306,10 +306,36 @@ declare namespace SF {
     oxPaceNote?: unknown;
     /** Under red the cars */
     oxRedNote?: unknown;
+    /** The race starts */
+    oxStart?: "green" | "yellow";
+    /** Lane changes under yellow */
+    oxLanes?: "free" | "locked";
+    /** Lane-change buttons while racing */
+    oxLaneButtons?: "on" | "off";
+    /** A car off the track calls after (ms) */
+    oxAutoCall?: Num;
+    /** The automatic call brings */
+    oxAutoAct?: "yellow" | "red";
+    /** A driver calls with */
+    oxCallWith?: "round" | "lanes" | "either";
+    /** A yellow call ends when */
+    oxCallEnds?: "director" | "caller" | "any";
     /** Flags on a Carrera track */
     cuFlagsNote?: unknown;
     /** START pressed on the Control Unit during a race */
     cuStartKey?: "say" | "pause" | "red";
+    /** A push starts when */
+    oxP2p?: "off" | "gap" | "button";
+    /** The field runs at (%) */
+    oxP2pField?: Num;
+    /** Within (seconds) of the car ahead */
+    oxP2pGap?: Num;
+    /** A push gives (seconds) */
+    oxP2pPush?: Num;
+    /** Pushes per race */
+    oxP2pCount?: Num;
+    /** Not in the last (laps) */
+    oxP2pNotLast?: Num;
     /** Fuel System */
     fuelRules?: string;
     /** Penalty System */
@@ -344,6 +370,16 @@ declare namespace SF {
     pitServiceWork?: "systems" | "overlap" | "add";
     /** Fixed service time (seconds) */
     pitHoldSeconds?: Num;
+    /** Limit the speed in the pit lane (oXigen) */
+    oxPitLimit?: "off" | "on";
+    /** Speed in the pit lane (%) */
+    oxPitSpeed?: Num;
+    /** The pit lane leaves the track on the */
+    oxPitSide?: "down" | "up";
+    /** A car sent to the pit lane drives at (%) */
+    oxSendSpeed?: Num;
+    /** Bringing the cars in after the flag (%) */
+    oxBringSpeed?: Num;
     /** Race screen — Main */
     layout?: string;
     /** Race screen — Second Display */

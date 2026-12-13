@@ -343,14 +343,21 @@ test('the device calls: urgent where they cannot wait, in the Essential preset, 
   assert.ok(!call('lanecall'), 'the lane call became the track call');
 });
 
-test('calls nothing can make are not in the audio set editor: the oXigen lane-change lock and the pairing have no source yet', () => {
-  ['lanelock', 'laneunlock', 'paired'].forEach(id => {
+test('calls nothing can make are not in the audio set editor: the pairing has no source yet (the lane-change lock has: the race rules)', () => {
+  ['lanelock', 'laneunlock'].forEach(id => {
+    assert.ok(
+      A.CALLS.some((c: Rec) => c.id === id),
+      id + ' is a call of the editor again (O3, R7: oxigen-lanelock)'
+    );
+    assert.equal(S.defaultSet().calls[id].on, true, id + ' is on in a new set');
+  });
+  ['paired'].forEach(id => {
     assert.ok(!A.CALLS.some((c: Rec) => c.id === id), id + ' is not a call of the editor');
     assert.equal(S.defaultSet().calls[id], undefined, id + ' is not in a new set');
   });
   assert.deepEqual(
     A.catalogue.WAITING.map((d: Rec) => d[0]),
-    ['lanelock', 'laneunlock', 'paired'],
+    ['paired'],
     'kept aside until the device reports them'
   );
 });
@@ -388,4 +395,20 @@ test('oXigen, car control: a car slowed by an empty tank is said with its limit 
   r.eng.cars[0].outOfFuel = false;
   b.sync();
   assert.deepEqual(r.calls(), ['speedfree: Alex, full speed again']);
+});
+
+test('oXigen race rules: the lane-change lock is said when the dongle locks the lanes under yellow (state 15) and when they are free again', () => {
+  const r = screen([{ lane: 0, driverId: 'a', driverName: 'Alex', address: 5 }]),
+    link = oxLink();
+  r.ctx.setup = { oxLanes: 'locked' };
+  const b = OL.bindRace(link, r.ctx, () => ({}), { resendMs: 0, rulesMs: 0 });
+  r.start();
+  b.sync();
+  r.calls();
+  r.flag = 'yellow';
+  b.sync();
+  assert.deepEqual(r.calls(), ['lanelock: Lane changes locked']);
+  r.flag = '';
+  b.sync();
+  assert.deepEqual(r.calls(), ['laneunlock: Lane changes are free again']);
 });

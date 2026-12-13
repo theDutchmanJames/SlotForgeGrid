@@ -112,6 +112,29 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
+    // (SlotForge Grid) the oXigen race rules: lanes locked under yellow, the track power at 90 %, the pit limit, push-to-pass; a car pushing,
+    // one in the pit lane, one with a slow-down penalty, one off the track
+    if (scenario === 'oxrules') {
+      eng.logEvent('oxigen-autocall', -1, 1000, { on: true, ms: 2000 });
+      eng.logEvent('oxigen-pitlimit', -1, 1000, { pct: 35 });
+      eng.logEvent('oxigen-p2p', -1, 1000, { mode: 'button', field: 95 });
+      eng.logEvent('oxigen-power', -1, 30000, { pct: 90, lap: 3 });
+      eng.logEvent('oxigen-lanelock', -1, 40000, { locked: true, why: 'yellow' });
+      eng.cars.forEach((car: SF.Car, lane: number) => {
+        car.dev = {
+          kind: 'oxigen',
+          link: 'on',
+          ago: 0,
+          low: false,
+          track: lane % 4 === 3 ? 'off' : 'on',
+          ...(lane % 4 === 3 ? { off: 3 } : {}),
+          ...(lane % 4 === 1 ? { pit: true } : {}),
+          ...(lane % 4 === 0 ? { push: 4 } : {}),
+          pushes: 4 - (lane % 4)
+        };
+        if (lane % 4 === 2) car.ruleSlow = { src: 'penalty', pct: 80, left: 2 };
+      });
+    }
     // (oXigen speed effects) what car control sends each car, for the Speed Limit widgets: BoP through the top speed, a Rookie, a car set by hand
     const CCm = dep('carcontrol', 'CarControl');
     if (CCm) {
@@ -234,7 +257,8 @@ const WidgetPreviewLib = (function (root: any) {
       'finished',
       'swap-soon',
       'swap-due',
-      'ghost'
+      'ghost',
+      'oxrules'
     ].includes(requested)
       ? requested
       : ['racelaps', 'lap', 'lapstogo', 'distance', 'distleft', 'info'].includes(w.type)
@@ -249,7 +273,9 @@ const WidgetPreviewLib = (function (root: any) {
                 ? 'history'
                 : ['ghostcar', 'ghostfield', 'ghostdelta'].includes(w.type)
                   ? 'ghost'
-                  : 'race';
+                  : ['oxrules', 'oxpush', 'oxcar'].includes(w.type)
+                    ? 'oxrules'
+                    : 'race';
     // (2.4.0) a sample race that moves (play) comes in ready, through the options or the editor's preview context
     const played = options.play || (w.previewContext && w.previewContext.play);
     if (!played && !scenarios.has(scenario)) scenarios.set(scenario, context(scenario));

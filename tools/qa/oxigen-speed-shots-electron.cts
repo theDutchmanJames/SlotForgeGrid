@@ -106,7 +106,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       const form = await run(`return document.getElementById('dlg').innerHTML;`);
       assert.match(form, /Fuel weight: a full tank costs/);
       assert.match(form, /Use the drivers' levels/);
-      assert.match(form, /waits for a hardware test \(T15\)/, 'the brakes wait for hardware test T15');
+      assert.doesNotMatch(form, /hardware test/i, 'no hardware-test marks in the app (the user)');
       await shot('setup-form');
       await run(`const c = document.getElementById('cancel'); if (c) c.click();`);
       await wait(400);
@@ -176,7 +176,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(600);
       const panel = await run(`return document.querySelector('.cc-panel').textContent;`);
       assert.match(panel, /Back to the driver/);
-      assert.match(panel, /waits for a hardware test \(T22\)/);
+      assert.doesNotMatch(panel, /hardware test/i, 'no hardware-test marks in the app (the user)');
       assert.match(
         panel,
         /3 of 5/,

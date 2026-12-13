@@ -160,7 +160,9 @@ const WidgetsLib = (function (root: any) {
     ['swap', 'Time to the next driver swap (Endurance Race)'],
     ['stint', 'How long the driver has been at the wheel (Endurance Race)'],
     ['ghostdelta', "Last lap minus the ghost car's pace (−0.212: faster; a dash without a ghost)"],
-    ['ghostbeaten', 'Laps that beat the ghost car, of the laps driven (9/13)']
+    ['ghostbeaten', 'Laps that beat the ghost car, of the laps driven (9/13)'],
+    ['oxinfo', 'What the oXigen controller says: On track, In the pit lane, Off the track 3 s (empty without oXigen)'],
+    ['oxpush', 'Push-to-pass now (PUSH 4 s; empty when not pushing)']
   ];
   const TEXT_RACE_VARS = [
     ['clock', 'Race clock (counting up)'],
@@ -185,6 +187,8 @@ const WidgetsLib = (function (root: any) {
     ['ghostgap', "The ghost car's gap to the leader (+1 lap, +0.512)"],
     ['ghoststate', 'The ghost car: On track, Stands, Deslotted or In'],
     ['pacecar', 'Pace car out (Carrera) or Pace speed (oXigen under yellow); empty when not'],
+    ['oxlanes', 'oXigen lane changes: Lanes locked or Lanes free (empty without the race rules)'],
+    ['oxpower', 'oXigen track power (100 %; empty without the race rules)'],
     ['weather', 'Weather now (Dry, Cloudy, Wet, Clearing; a dash without a weather system)'],
     ['nextweather', 'The next change of the weather and when (Rain in 3 laps; empty when there is none)'],
     ['tracktemp', 'Track temperature (30 \u00B0C)'],
@@ -2297,6 +2301,10 @@ const WidgetsLib = (function (root: any) {
       ]
     }),
     T('speedlimit', 'Speed Limit', 'Car Control', { title: 'Top speed', perLane: true, w: 200, h: 110, textSize: 10 }),
+    // ---- oXigen Race Rules (the rules the controllers enforce; oxigenrules.ts reads the race log and car.dev, as every screen gets them) ----
+    T('oxrules', 'Track Rules', 'oXigen Race Rules', { title: 'Track rules', w: 260, h: 150, textSize: 10 }),
+    T('oxpush', 'Push-to-Pass', 'oXigen Race Rules', { title: 'Push-to-pass', perLane: true, w: 180, h: 100, textSize: 10 }),
+    T('oxcar', 'Car Rules', 'oXigen Race Rules', { title: 'Car rules', perLane: true, w: 240, h: 70, textSize: 10 }),
     // ---- Delta Timers ----
     // Delta Timers: the ordinary widget's time on the left and, on the right, a green (faster) or red (slower) badge with the difference (see delta.js)
     ...Object.keys(Dl.KINDS).map(type => {
@@ -2710,6 +2718,7 @@ const WidgetsLib = (function (root: any) {
     chart: ['racechart'],
     ghost: ['ghostcar', 'ghostfield', 'ghostdelta'],
     carcontrol: ['speedlimits', 'speedlimit'],
+    oxrules: ['oxrules', 'oxpush', 'oxcar'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],
     pitcontrol: ['needsattention', 'recentevents']
   };

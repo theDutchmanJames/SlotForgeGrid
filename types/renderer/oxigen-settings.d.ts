@@ -15,6 +15,8 @@ declare namespace SF {
     idle?: 'stop' | 'free';
     /** the lap time to use: the dongle race-timer delta (timer) or the controller's lap field (field) */
     lapTime?: 'timer' | 'field';
+    /** (R3) the radio power of the controllers, command 4 (global): 3 full (the default), 2 reduced, 1 low, 0 lowest; for two tracks in one room */
+    rfPower?: number;
   }
   interface Settings {
     /** the oXigen dongle that was chosen, by its USB numbers: it connects by itself at start */
@@ -33,6 +35,8 @@ declare namespace SF {
     setState(tx: Partial<OxigenTxState>): boolean;
     /** (SlotForge Grid, car control) a command for one car by its controller ID; absent on a link that cannot send them */
     carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
+    /** (race rules) a command for every car (pit-lane speed, a global minimum speed, the radio power); absent on a link that cannot send them */
+    globalCommand?(code: OxigenCommandName, value: number): boolean;
     /** a line for the capture log */
     note?(text: string): void;
     /** the dongle's firmware, once it answered the version question (4.15: major 4, minor 15) */
@@ -54,7 +58,13 @@ declare namespace SF {
     inPit: boolean;
     onTrack: boolean;
     batteryLow: boolean;
+    /** the controller's firmware (else the last one seen) */
     firmware: string;
+    /** (R1) the controller's and the car's firmware, apart ('' not reported yet) */
+    fwController: string;
+    fwCar: string;
+    /** (R11) the car was just reset (b0.0, held about 2 s) */
+    reset: boolean;
     lastSeenAt: number | null;
     lastLapMs: number | null;
     glitches: number;
@@ -70,5 +80,24 @@ declare namespace SF {
     added: number;
     /** laps credited without a record of their own (the lap total jumped) */
     missed: number;
+  }
+  /** (race rules, oxigenlink.ts rules()) what the rules do now, for Race Control (OxigenRules.rcHtml) */
+  interface OxigenRulesStatus {
+    racing: boolean;
+    paced: boolean;
+    pacePct: number;
+    lanesLocked: boolean;
+    laneButtons: boolean;
+    auto: { on: boolean; ms: number };
+    startYellow: boolean;
+    power: number;
+    setPower: number;
+    pit: number | null;
+    push: 'off' | 'gap' | 'button';
+    pushField: number;
+    bringPct: number;
+    bringIn: { can: boolean; on: boolean; onTrack: number };
+    sent: number[];
+    offTrack: { i: number; num: number; ms: number }[];
   }
 }

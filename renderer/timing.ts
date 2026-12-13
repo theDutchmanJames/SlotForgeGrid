@@ -274,6 +274,7 @@ const TimingLib = (function (root: any) {
   const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
   // (oXigen speed effects) the Speed Limit widgets
   const CCU = () => (root.CarControlUI || (typeof module !== 'undefined' ? require!('./carcontrolui.js') : null)) as typeof CarControlUILib;
+  const OXR = (typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules) as typeof OxigenRulesLib;
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
     const kind = DF.kindOf(S.eng.cars),
       mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
@@ -457,6 +458,7 @@ const TimingLib = (function (root: any) {
       ...failureVars(S, c, t),
       ...distLaneVars(S, c),
       ...Ww.laneVars(c, E_),
+      ...OXR.laneVars(c), // (SlotForge Grid: the oXigen race rules of the car)
       ...GV.laneVars(E_, c) // (SlotForge Grid, phase 7: the car against the ghost)
     };
   }
@@ -501,6 +503,7 @@ const TimingLib = (function (root: any) {
       trackrecord: rec(tr),
       trackrecordby: by(tr),
       yellowtarget: S.eng.yellow && S.eng.yellow.target > 0 ? E.fmtTime(S.eng.yellow.target) : '',
+      ...OXR.raceVars(S.eng), // (SlotForge Grid: the oXigen race rules)
       ...GV.raceVars(S.eng, t), // (SlotForge Grid, phase 7: the ghost car and the pace car)
       ...Ww.raceVars(S.eng, t)
     };
@@ -1266,6 +1269,10 @@ const TimingLib = (function (root: any) {
       }
       case 'sectortimes':
         return { html: sectorTimesHtml(S, c!, opt) };
+      case 'oxpush':
+        return { html: OXR.pushHtml(S.eng, c, t) }; // (SlotForge Grid, O14: push-to-pass of the car)
+      case 'oxcar':
+        return { html: OXR.carHtml(S.eng, c) }; // (SlotForge Grid: the INFO word, the pit limiter, a slow-down penalty)
       case 'ghostdelta':
         return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
       case 'speedlimit':
@@ -1754,6 +1761,8 @@ const TimingLib = (function (root: any) {
           parts.push(`next ${S.heat.final ? 'final ' + S.heat.final : 'heat'} in ${mmss(S.heat.breakLeft! * 1000)}`);
         return { html: esc(parts.join(' · ')) };
       }
+      case 'oxrules':
+        return { html: OXR.rulesCardHtml(S.eng) }; // (SlotForge Grid: the oXigen race rules of the race)
       case 'ghostcar':
         return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Grid, phase 7: the ghost car, or the pace car; ghostview.ts)
       case 'speedlimits':

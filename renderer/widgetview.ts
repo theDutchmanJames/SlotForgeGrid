@@ -117,6 +117,7 @@ const WidgetViewLib = (function (root: any) {
     },
     // Media and SVG charts already size their own content with CSS/viewBox.
     media: () => {},
+    oxrules: () => {}, // (the oXigen race rules widgets: blocks laid out in em at the widget's text size; oxigenrules.ts)
     ghost: () => {}, // (the ghost and pace car widgets: blocks laid out in em, at the widget's text size; ghostview.ts)
     carcontrol: () => {}, // (the Speed Limit widgets: blocks laid out in em, at the widget's text size; carcontrolui.ts)
     chart: () => {},

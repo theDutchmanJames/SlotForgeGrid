@@ -8889,3 +8889,60 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .ccw-why{font-weight:600}
 .ccw-c small{opacity:.75}
 .ccw-empty{opacity:.7;font-size:1.2em}
+/* (SlotForge Grid) the oXigen race rules (oxigenrules.ts): the hardware-test mark, the Race Control row, the dongle section, the widgets */
+.oxr-host{margin:6px 0 8px}
+.oxr-rc{display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.oxr-pills{display:flex;flex-wrap:wrap;gap:6px}
+.oxr-pill{padding:2px 9px;border-radius:999px;font:600 11.5px 'Segoe UI',system-ui,sans-serif;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.oxr-pill.pace{background:#f5c51833;color:#a57f00}
+.oxr-pill.lock{background:#e5484d26;color:#c2343a}
+.oxr-pill.warn{background:#ff7a3d2b;color:#c4521c}
+.oxr-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.oxr-lbl{min-width:84px;font:600 12px 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
+.oxr-line .btn.sm{min-height:26px;height:26px;padding:0 9px;font-size:12px}
+.oxr-line .btn.on{background:var(--accent,#3b82f6);color:#fff;border-color:transparent}
+.oxr-sw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;font-size:12.5px}
+.oxr-num{display:inline-flex;align-items:center;gap:4px;font-size:12.5px}
+.oxr-num input{width:4.5em}
+.ox-old{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:#f0b04a2e;color:#b97a10;font-size:11px;font-weight:600}
+.ox-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ox-tile{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,var(--panel))}
+.ox-tile span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ox-tile b{font:700 18px 'SF Roboto Mono',Consolas,monospace}
+.ox-tile small{font-size:11.5px;color:var(--muted)}
+.ox-tile.warn small{color:#c98a1c}
+.ox-restart{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;padding:9px 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.ox-restart small{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.45}
+.ox-restart.off{opacity:.8;border-style:dashed}
+.ox-radio{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ox-radio .btn{display:flex;flex-direction:column;align-items:flex-start;height:auto;min-height:40px;padding:5px 10px}
+.ox-radio .btn small{font-size:10.5px;color:var(--muted)}
+.ox-radio .btn.on{outline:2px solid var(--accent,#3b82f6)}
+.dv-info{display:inline-block;padding:1px 7px;border-radius:999px;font-size:.82em;font-weight:600;background:#3ecf8e26;color:#1f9a63;white-space:nowrap}
+.dv-info.pit{background:#3b82f626;color:#2563c9}
+.dv-info.off,.dv-info.ctl{background:#e5484d26;color:#c2343a}
+.dv-info.rst{background:#ff7a3d2b;color:#c4521c}
+.dv-info.send{background:#a46bff26;color:#7a46d6}
+.dv-rule{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:.78em;font-weight:700;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.dv-rule.push{background:#3ecf8e33;color:#17885a}
+.dv-rule.slow{background:#f5c51833;color:#a57f00}
+.oxw{display:flex;flex-direction:column;gap:.25em;height:100%;justify-content:center;font-size:1em}
+.oxw-none{align-items:center;color:var(--muted,#8a93a0);font-size:.9em}
+.oxw-row{display:flex;justify-content:space-between;gap:.6em;padding:.15em 0;border-bottom:1px solid #ffffff14}
+.oxw-row span{opacity:.75}
+.oxw-row.lock b{color:#ff6b70}
+.oxw-row.warn b,.oxw-row.pace b{color:#f5c518}
+.oxw-p2p{align-items:center;text-align:center}
+.oxw-push{font:800 2em 'SF Barlow Condensed','Segoe UI',sans-serif;letter-spacing:.02em}
+.oxw-push.on{color:#3ecf8e}
+.oxw-charges{display:flex;align-items:center;gap:.25em}
+.oxw-charges i{width:.7em;height:.7em;border-radius:50%;background:#3ecf8e}
+.oxw-charges small,.oxw-p2p small{opacity:.7;font-size:.8em}
+.oxw-car{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}
+.oxw-chip{padding:.15em .55em;border-radius:999px;font-weight:700;background:#ffffff1a}
+.oxw-chip.on{background:#3ecf8e33;color:#3ecf8e}
+.oxw-chip.pit,.oxw-chip.lim{background:#3b82f633;color:#7fb0ff}
+.oxw-chip.off,.oxw-chip.ctl{background:#e5484d33;color:#ff8a8e}
+.oxw-chip.rst,.oxw-chip.slow{background:#f5c51833;color:#f5c518}
+.oxw-chip.send{background:#a46bff33;color:#c6a5f0}
+.ptslow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.ptslow input{width:4.6em}

@@ -4143,6 +4143,7 @@ function renderEditor() {
     'Lap Times and Records',
     'Ghost and Pace Car',
     'Car Control',
+    'oXigen Race Rules',
     'Pit Stops',
     'Delta Timers',
     'Tyres',

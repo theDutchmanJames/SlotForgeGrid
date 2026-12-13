@@ -152,7 +152,12 @@ declare namespace SF {
     | 'off-track'
     | 'on-track'
     | 'glitch'
-    | 'rebaseline';
+    | 'rebaseline'
+    /** (SlotForge Grid) the rising edge of a lane-change button (b9.5 up, b9.6 down), of both in one record (R9), of the round button (b9.7) */
+    | 'lane-up'
+    | 'lane-down'
+    | 'lanes-both'
+    | 'round';
   /** what a CarTracker makes of the records of its car */
   interface OxigenEvent {
     type: OxigenEventType;
@@ -203,6 +208,11 @@ declare namespace SF {
     batteryLow: boolean;
     power: number;
     firmware: OxigenFirmware | null;
+    /** (R1) the last version each owner reported (b8 bit 7): the controller's and the car's, kept apart */
+    fwController: OxigenFirmware | null;
+    fwCar: OxigenFirmware | null;
+    /** (R11) b0.0 of the last record: the car was just reset (held about 2 s) */
+    reset: boolean;
     lastSeenAt: number | null;
     lastInstantCs: number | null;
     offline: boolean;
@@ -216,6 +226,8 @@ declare namespace SF {
     noise: number;
     /** (phase 7) a car without a driver: it drives at the minimum speed it is sent (lapMs at minimum speed 64), and stands at 0 */
     ghost?: boolean;
+    /** (R1) the car's own firmware (the records carry it in turn with the controller's); null: the car never reports one */
+    carFirmware?: { major: number; minor: number } | null;
   }
   interface OxigenSimOptions {
     /** how many cars (IDs 1..n), or each car */
@@ -258,6 +270,16 @@ declare namespace SF {
     firmware: { major: number; minor: number; owner: 'controller' | 'car' };
     /** (SlotForge Grid, O10) the trigger the records report while the car drives (0–127; default 0x50) */
     power?: number;
+    carFirmware: { major: number; minor: number; owner: 'controller' | 'car' } | null;
+    fwTurn: number;
+    /** (race rules) the buttons held until (sim time) */
+    upUntil: number;
+    downUntil: number;
+    roundUntil: number;
+    /** lane changes made (a press while the lanes are locked makes none) */
+    laneChanges: number;
+    /** a car herded with a forced lane: when it started (it reaches the pit lane after PIT_TURN_MS) */
+    herdAt: number | null;
   }
   interface OxigenSimPort {
     virtual: true;
@@ -282,6 +304,12 @@ declare namespace SF {
     /** the last value of each command: global by code, individual by "id:code" */
     commands: Record<string, number>;
     maxSpeed: number;
+    /** (race rules) the last frame was state 15: a lane-change press changes no lane */
+    lanesLocked: boolean;
+    /** (R3) command 4, global: 0-3 (3 = full, the default) */
+    rfPower: number;
+    /** (R2 B) how often the dongle's own reset (DONGLERST) came */
+    reboots: number;
     onData: (f: (bytes: Uint8Array) => void) => () => boolean;
     write: (bytes: ArrayLike<number>) => void;
     tick: (t?: number) => void;
@@ -304,6 +332,14 @@ declare namespace SF {
     queues: Record<string, number[]>;
     /** commands the dongle dropped because the car's five slots were full: "id:code" */
     dropped: string[];
+    /** (race rules) a driver presses a button for ms (400): an arrow, both arrows, or the round button */
+    press: (id: number, button: 'up' | 'down' | 'both' | 'round', ms?: number) => void;
+    /** command 1 for a car: the lower of the global and its own value (null: none sent) */
+    pitSpeedOf: (id: number) => number | null;
+    /** command 3 for a car: the minimum speed (0-127) and the forced lane */
+    minSpeedOf: (id: number) => { speed: number; lane: 'up' | 'down' | null };
+    /** the top speed the car can reach now (0-255) */
+    speedOf: (id: number) => number;
     asPort: (tickMs?: number) => OxigenSimPort;
   }
 }

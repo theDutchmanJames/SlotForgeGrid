@@ -1163,7 +1163,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -3145,6 +3145,59 @@ async function renderRace() {
     if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = !html;
   }
+  // (SlotForge Grid, docs/previews race-rules-devices.html / chrono-rms-comparison.html) the oXigen race rules on Race Control: the live track
+  // power, the automatic call and the lane-change buttons, a car sent to the pit lane or given its own pit-lane speed, the cars brought in
+  // after the flag (OxigenRules.rcHtml; the binding does it: live.device.act)
+  function rcOxDraw() {
+    // (after the flag the Director's final check covers Race Control: the row goes above it, where Bring the cars in is pressed)
+    const after = ['review', 'finished', 'between'].includes(live.phase),
+      box = ui(after ? 'rcoxfin' : 'rcox'),
+      other = ui(after ? 'rcox' : 'rcoxfin');
+    if (other) other.hidden = true;
+    if (!box) return;
+    const st = live.device && live.device.rules && typeof OxigenRules !== 'undefined' ? live.device.rules() : null;
+    const html = st
+      ? OxigenRules.rcHtml(
+          st,
+          eng.cars
+            .map((c: SF.Car, i: number) => ({ i, name: c.driverName || '', num: c.lane + 1 }))
+            .filter((x: { i: number }) => eng.cars[x.i])
+        )
+      : '';
+    if (box.dataset.html !== html) {
+      const sel = box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null,
+        keep = sel ? sel.value : '';
+      box.dataset.html = html;
+      box.innerHTML = html;
+      const sel2 = box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null;
+      if (sel2 && keep) sel2.value = keep;
+    }
+    box.hidden = !html;
+    if (!box.dataset.bound) {
+      box.dataset.bound = '1';
+      const carOf = () => Number((box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null)?.value);
+      const go = (name: string, arg?: unknown) => {
+        if (live.device && live.device.act && live.device.act(name, arg)) update();
+      };
+      box.addEventListener('click', (ev: MouseEvent) => {
+        const b = (ev.target as Element).closest('button[data-oxr]') as HTMLButtonElement | null;
+        if (!b || b.disabled) return;
+        const k = b.dataset.oxr;
+        if (k === 'power') go('power', b.dataset.v === '' ? null : Number(b.dataset.v));
+        else if (k === 'send' || k === 'sendback') go(k, { i: carOf() });
+        else if (k === 'carpitset') {
+          const f = box.querySelector('[data-oxr="carpit"]') as HTMLInputElement | null,
+            v = f && f.value !== '' ? Number(f.value) : null;
+          go('carPit', { i: carOf(), pct: v });
+        } else if (k === 'bring' || k === 'bringstop') go(k);
+      });
+      box.addEventListener('change', (ev: Event) => {
+        const f = ev.target as HTMLInputElement;
+        if (f.dataset.oxr === 'auto') go('auto', f.checked);
+        else if (f.dataset.oxr === 'lanebuttons') go('laneButtons', !f.checked);
+      });
+    }
+  }
   // the card after the session (the review): what to program before the next session
   const ghostCard = () => {
     const a = live.ghostCardOff ? null : ghostAdvice();
@@ -3284,6 +3337,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open).length}`,
       wall = typeof performance !== 'undefined' ? performance.now() : Date.now();
     rcGhostDraw();
+    rcOxDraw();
     if (quick === live.rc.quick && wall - (live.rc.at || 0) < 140) return;
     live.rc.quick = quick;
     live.rc.at = wall;
@@ -3370,6 +3424,14 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           chips = [];
         if (eng.calls.some((k: SF.RaceCall) => k.open && k.car === i)) chips.push({ text: 'Call', kind: 'call' });
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
+        // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
+        if (c.ruleSlow && c.ruleSlow.src === 'penalty')
+          chips.push({
+            text: `Slow ${c.ruleSlow.pct} %${c.ruleSlow.left ? ` · ${c.ruleSlow.left} lap${c.ruleSlow.left === 1 ? '' : 's'}` : ''}`,
+            kind: 'pit'
+          });
+        if (c.dev && Number(c.dev.push) > 0) chips.push({ text: `Push ${c.dev.push} s`, kind: 'call' });
+        if (c.dev && c.dev.send) chips.push({ text: 'To the pit lane', kind: 'pit' });
         if (c.dq) chips.push({ text: 'DQ', kind: 'dq' });
         else if (c.retired) chips.push({ text: c.retiredBy === 'director' ? 'DNF' : 'Out', kind: 'out' });
         return {
@@ -5065,6 +5127,21 @@ Undo puts it back while the race runs.`,
           } else unblockCar(i, at);
         },
         trackcall,
+        // (oXigen race rules O4) a car off the track too long: the yellow flag naming it (a call card), or the red flag
+        autoCall: (i: number, act: 'yellow' | 'red') => {
+          if (live.phase !== 'running' || !eng.cars[i]) return;
+          if (act === 'red') return void (eng.flag !== 'red' && actions.red());
+          const c = eng.cars[i];
+          if (eng.call(i, now(), { kind: 'auto', ...(Number(c.address) > 0 ? { controller: Number(c.address) } : {}) })) update();
+        },
+        // (oXigen race rules R10) the caller (or any controller) presses again under yellow: the call ends and the race goes green
+        resumeCall: (i: number, mode: 'caller' | 'any') => {
+          const open = eng.calls.filter((c: SF.RaceCall) => c.open && (mode === 'any' || c.car === i));
+          if (!open.length) return false;
+          open.forEach((c: SF.RaceCall) => eng.resolveCall(c.id, 'resume', now(), { note: 'ended from the controller', resume: true }));
+          update();
+          return true;
+        },
         timingFault,
         notice: (text: string) => {
           ui('msg').textContent = text;

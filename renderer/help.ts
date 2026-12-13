@@ -1364,6 +1364,20 @@ const Help = (() => {
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
           <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>
           <li>No dongle at hand? <b>Use the virtual dongle</b> on its page: simulated cars drive, to try everything out.</li>
+          <li><b>Dongle</b> section: the firmware of controllers and cars apart, <b>Restart</b>, and the <b>radio power</b> for two tracks in one room.</li>
+        </ul>`
+        },
+        {
+          id: 'oxigenrules',
+          title: 'oXigen race rules',
+          note: 'Lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, bringing the cars in',
+          body: `<ul>
+          <li>Set in the race setup with the oXigen dongle in use.</li>
+          <li><b>Start and flags:</b> start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
+          <li><b>Pits and service:</b> a pit-lane speed limit; the side of the pit lane; the speeds of a car sent in and of bringing the cars in.</li>
+          <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. A named penalty can <b>slow down</b> a car for some laps.</li>
+          <li><b>Race Control</b>: track power 100 to 60 %, the automatic call and the lane buttons live, Send to the pit lane, a car's own pit speed, and Bring the cars in after the flag.</li>
+          <li><b>Live Race</b>: the Leaderboard's <b>Info</b> field; widgets in <b>oXigen Race Rules</b>: Track Rules, Push-to-Pass, Car Rules.</li>
         </ul>`
         },
         {
@@ -1377,7 +1391,6 @@ const Help = (() => {
           <li><b>Race Control › Car control</b>: every car's speed and why. Choose a car to set its top speed, minimum speed, brake, pit speed and lane by hand; <b>Back to the driver</b> clears them.</li>
           <li>The dongle keeps <b>five commands per car</b>; a car that would need a sixth is named.</li>
           <li><b>Let the cars drive</b> / <b>Stop the cars</b>: Timing Hardware › oXigen, with no race on.</li>
-          <li>Brakes, pit speed, forced lanes, the gradual restart and the five-command count <b>wait for a hardware test</b>.</li>
           <li><b>Widgets</b> (Car Control): <b>Speed Limits</b>, <b>Speed Limit</b>.</li>
         </ul>`
         },

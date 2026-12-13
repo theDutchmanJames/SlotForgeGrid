@@ -785,7 +785,9 @@ const LaneCards = (() => {
                         ? `−${x.amount} lap${x.amount === 1 ? '' : 's'}`
                         : x.effect === 'pit'
                           ? `pit ${x.amount} s`
-                          : ''
+                          : x.effect === 'slow'
+                            ? `slow ${x.amount} lap${x.amount === 1 ? '' : 's'}`
+                            : ''
                   ]
                     .filter(Boolean)
                     .join(' · ');

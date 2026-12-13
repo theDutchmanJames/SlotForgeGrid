@@ -115,8 +115,9 @@ const RaceEngineBasicsLib = (function (root: any) {
           name: String(t.name).trim(),
           legacy: false,
           points: Math.max(0, Math.round(n(t.points, 0))),
-          effect: ['time', 'laps', 'pit'].includes(t.effect as string) ? t.effect : 'none',
-          amount: Math.max(0, n(t.amount, 0))
+          effect: ['time', 'laps', 'pit', 'slow'].includes(t.effect as string) ? t.effect : 'none',
+          amount: Math.max(0, n(t.amount, 0)),
+          ...(t.effect === 'slow' ? { pct: Math.max(5, Math.min(100, n(t.pct, 80))) } : {}) // (O7: the slow-down penalty)
         };
       });
     const steps = String(s.steps || '')

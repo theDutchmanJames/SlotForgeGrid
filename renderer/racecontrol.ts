@@ -163,11 +163,14 @@ const RaceControlLib = (function (root: any) {
     if (!calls || !calls.length) return '';
     return calls
       .map(c => {
-        const how = c.controller
-            ? `The call button of controller ${c.controller}`
-            : c.by === 'director'
-              ? 'Called by the Race Director'
-              : 'Called',
+        const how =
+            c.by === 'auto'
+              ? `Off the track: an automatic call${c.controller ? ` (controller ${c.controller})` : ''}` // (oXigen race rules O4)
+              : c.controller
+                ? `The call button of controller ${c.controller}`
+                : c.by === 'director'
+                  ? 'Called by the Race Director'
+                  : 'Called',
           line = [how, c.car || '', c.effect || 'the yellow flag is out: the clock runs, the cars hold their places']
             .filter(Boolean)
             .join(' · '),

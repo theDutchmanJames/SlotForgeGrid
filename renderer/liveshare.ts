@@ -68,6 +68,10 @@ const LiveShare = (() => {
     'secAt',
     'splits', // (SlotForge Grid, phase 7: the sector times from the Check Lanes, sectortimes.ts)
     'dev', // (SlotForge Grid: what the timing device reports about the car: the oXigen link and battery, the Carrera fuel; devicefields.ts)
+    'ruleSlow', // (SlotForge Grid, oXigen race rules: a slow-down penalty or the push-to-pass cap, carcontrol.ts and the Info column)
+    'oxShort', // (O17, R11: the short-lap and controller-reset marks of the lap list, review.ts)
+    'oxReset',
+    'laneChanges', // (O15: the lane-change presses, for the statistics)
     'ghostBeat' // (SlotForge Grid, phase 7: the laps the car beat the ghost on, virtualrival.ts; the ghost widgets, ghostview.ts)
   ];
   const ENG = [

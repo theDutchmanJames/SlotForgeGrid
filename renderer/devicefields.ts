@@ -6,6 +6,8 @@
 //   Batt         oXigen: LOW when the controller says so (car.dev.low). A yes/no flag: no battery level exists
 //   Pit          in the pit lane (car.blockAt, from the dongle's pit bit or the Control Unit's pit mask)
 //   Limit        oXigen with car control on: the speed the car is held at and why (CarControl.limitOf). Carrera has no live speed per car
+//   Info         oXigen (R11): ChronO2's INFO words (On track, Off the track 3 s, In the pit lane, Controller reset, Controller off), with the
+//                race rules of the car: PUSH 4 s (push-to-pass), SLOW 80 % (a slow-down penalty)
 //   Fuel         Carrera: the Control Unit's fuel 0–15 (car.dev.fuel) when the race uses it, else SlotForge's fuel as a share of the tank
 // The ghost car and the Carrera pace car are slim rows under the field, never classified (ghostview.ts reads them from the race log).
 // Above 20 cars (two tables side by side) and on a phone the columns fold: the ID and one Device cell that shows only what is wrong.
@@ -16,6 +18,7 @@ const DeviceFieldsLib = (function (root: any) {
   const node = typeof module !== 'undefined';
   const CC = () => (root.CarControl || (node ? require!('./carcontrol.js') : null)) as typeof CarControlLib | null;
   const GV = () => (root.GhostView || (node ? require!('./ghostview.js') : null)) as typeof GhostViewLib | null;
+  const OXR = () => (root.OxigenRules || (node ? require!('./oxigenrules.js') : null)) as typeof OxigenRulesLib | null;
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   /** the switches (classic options of the leaderboard): the key, its words, and the device it is for ('' both) */
@@ -24,12 +27,21 @@ const DeviceFieldsLib = (function (root: any) {
     ['devPit', 'Pit lane', ''],
     ['devLimit', 'Speed limit (oXigen)', 'oxigen'],
     ['devLink', 'Controller link and battery (oXigen)', 'oxigen'],
+    ['devInfo', 'Device state and race rules: on track, push, slow-down (oXigen)', 'oxigen'],
     ['devFuel', 'Fuel from the Control Unit (Carrera)', 'carrera'],
     ['devSpecial', 'Ghost car and pace car rows (Carrera)', 'carrera']
   ];
   /** the columns of each device, in their order, and the switch of each */
-  const COLS: Record<string, string[]> = { oxigen: ['id', 'link', 'batt', 'pit', 'lim'], carrera: ['id', 'fuel', 'pit'] };
-  const SWITCH: Record<string, string> = { id: 'devId', link: 'devLink', batt: 'devLink', pit: 'devPit', lim: 'devLimit', fuel: 'devFuel' };
+  const COLS: Record<string, string[]> = { oxigen: ['id', 'link', 'batt', 'pit', 'lim', 'info'], carrera: ['id', 'fuel', 'pit'] };
+  const SWITCH: Record<string, string> = {
+    id: 'devId',
+    link: 'devLink',
+    batt: 'devLink',
+    pit: 'devPit',
+    lim: 'devLimit',
+    info: 'devInfo',
+    fuel: 'devFuel'
+  };
   const FOLD_FROM = 21; // (from this many cars the classic board is two tables side by side: the device columns fold)
   const LIMIT_WORDS: Record<string, string> = {
     retired: 'retired',
@@ -45,7 +57,9 @@ const DeviceFieldsLib = (function (root: any) {
     driver: 'level',
     fuelweight: 'fuel weight',
     pithold: 'Service Stop',
-    token: 'time is up'
+    token: 'time is up',
+    penalty: 'slow-down',
+    push: 'push-to-pass'
   };
 
   /** the device of the race, from what its binding put on the cars ('' none: no device, or not connected yet) */
@@ -75,6 +89,7 @@ const DeviceFieldsLib = (function (root: any) {
         pit: 'Pit',
         lim: 'Limit',
         fuel: 'Fuel',
+        info: 'Info',
         dev: 'Device'
       }) as Record<string, string>
     )[col] || '';
@@ -100,13 +115,22 @@ const DeviceFieldsLib = (function (root: any) {
           ? { pct: l.pct, why: [...new Set(l.why.filter(w => w.pct <= l.pct).map(w => LIMIT_WORDS[w.src] || w.src))] }
           : null,
       fuel: d && d.kind === 'carrera' && Number.isFinite(d.fuel) ? (d.fuel as number) : null,
+      info: OXR() && ctx.kind === 'oxigen' ? OXR()!.info(d, c.blockAt !== null && c.blockAt !== undefined) : { key: '', text: '' },
+      push: d && Number(d.push) > 0 ? (d.push as number) : null,
+      slow: c.ruleSlow && c.ruleSlow.src === 'penalty' ? { pct: c.ruleSlow.pct, left: c.ruleSlow.left || 0 } : null,
       fuelPct: ctx.fuelPct === null || ctx.fuelPct === undefined || !Number.isFinite(ctx.fuelPct) ? null : ctx.fuelPct
     };
   }
   type St = ReturnType<typeof stateOf>;
   /** what is wrong with a car, in the order the Device cell shows it: the pit lane, the limit, the battery, the link */
   const wrongOf = (s: St) =>
-    [s.pit ? 'pit' : '', s.lim ? 'lim' : '', s.low ? 'batt' : '', s.link === 'off' ? 'link' : ''].filter(Boolean) as string[];
+    [
+      s.pit ? 'pit' : '',
+      s.lim ? 'lim' : '',
+      s.low ? 'batt' : '',
+      s.link === 'off' ? 'link' : '',
+      ['off', 'rst', 'send'].includes(s.info.key) || s.push || s.slow ? 'info' : ''
+    ].filter(Boolean) as string[];
 
   // ---- the marks ----
   const BATT = (full: boolean) =>
@@ -132,6 +156,18 @@ const DeviceFieldsLib = (function (root: any) {
           ? ''
           : DASH
         : `<span class="dv-batt ok" title="No battery warning">${BATT(true)}</span>`;
+  // (R11 and the race rules) the INFO chip and the rules marks of a car
+  const infoMark = (s: St, quiet: boolean) => {
+    const chip =
+      s.info.text && (!quiet || ['off', 'rst', 'send'].includes(s.info.key))
+        ? `<span class="dv-info ${esc(s.info.key)}">${esc(s.info.text)}</span>`
+        : '';
+    const push = s.push ? `<span class="dv-rule push" title="Push-to-pass: free of the field's cap">PUSH ${s.push} s</span>` : '';
+    const slow = s.slow
+      ? `<span class="dv-rule slow" title="Slow-down penalty">SLOW ${s.slow.pct} %${s.slow.left ? ` · ${s.slow.left}` : ''}</span>`
+      : '';
+    return chip + push + slow || (quiet ? '' : DASH);
+  };
   const pitMark = (s: St) => (s.pit ? '<span class="dv-pit">PIT</span>' : '');
   const limMark = (s: St) =>
     s.lim
@@ -162,7 +198,9 @@ const DeviceFieldsLib = (function (root: any) {
             ? limMark(s)
             : k === 'batt'
               ? `<span class="dv-batt low" title="Controller battery low">${BATT(false)}<span>LOW</span></span>`
-              : linkMark(s, true)
+              : k === 'info'
+                ? infoMark(s, true)
+                : linkMark(s, true)
       )
       .join('');
     return `<span class="dv-marks">${html}</span>`;
@@ -182,6 +220,8 @@ const DeviceFieldsLib = (function (root: any) {
         return limMark(s);
       case 'fuel':
         return fuelMark(s);
+      case 'info':
+        return infoMark(s, false);
       case 'dev':
         return devMark(s, kind, mode === 'phone');
       default:

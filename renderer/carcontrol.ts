@@ -111,18 +111,23 @@ const CarControlLib = (function (root: any) {
   }
   /** the limit of one car: { pct, why } (why: every source that acts on it, lowest first; a source at 100 % is a helped car, kept to say so).
    * token: the car's Time Token state in a Time Token Session ('idle', 'running', 'warning', 'out'; tokens.ts stateOf), nothing in any other
-   * race. more.tank: the car's tank now (the engine's tankOf), for the fuel weight */
+   * race. more.tank: the car's tank now (the engine's tankOf), for the fuel weight. more.pushing: the car is on a push (oXigen race rules
+   * O14): free of the field caps, the push-to-pass cap (car.ruleSlow) and Balance of Power's room for helped cars alike */
   function limitOf(
     car: Partial<SF.Car> | null | undefined,
     o: Opts,
     token?: string | null,
-    more: { tank?: number | null } = {}
+    more: { tank?: number | null; pushing?: boolean } = {}
   ): { pct: number; why: Source[] } {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
     if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
     const man = manualOf(car);
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
+    // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
+    if (car && car.ruleSlow && car.ruleSlow.pct < 100 && !car.done) why.push({ src: car.ruleSlow.src, pct: pctOf(car.ruleSlow.pct) });
+    // (car control off: only these act, a held Service Stop, a Time Token car without time, the Race Director's own value and the race rules'
+    // slow-downs; the car gets the lowest of them)
     if (!car || !o.on) {
       why.sort((a, b) => a.pct - b.pct);
       return { pct: why.length ? why[0].pct : 100, why };
@@ -144,7 +149,7 @@ const CarControlLib = (function (root: any) {
     }
     if (o.bop) {
       // the field cap (option A) and the signed percentages on top of it; '' (no BoP settings known) keeps the old rule: only a hindrance caps
-      const base = 100 - o.room,
+      const base = 100 - (more.pushing ? 0 : o.room),
         comps: [string, number][] = [
           ['bop', o.via === 'fuel' ? 0 : Number(car.bop) || 0],
           ['weather', Number(car.wx) || 0],
@@ -154,7 +159,7 @@ const CarControlLib = (function (root: any) {
       const floor = o.speedBop ? 100 - o.maxHinder : 0,
         pct = Math.max(floor, pctOf(base + sum));
       if (o.speedBop) {
-        if (o.room > 0 && !((Number(car.bop) || 0) > 0)) why.push({ src: 'headroom', pct: base });
+        if (o.room > 0 && !more.pushing && !((Number(car.bop) || 0) > 0)) why.push({ src: 'headroom', pct: base });
         for (const [src, v] of comps) why.push({ src, pct: Math.min(100, pct), delta: v });
       } else if (sum < 0) for (const [src, v] of comps) why.push({ src, pct, delta: v });
     }
@@ -197,7 +202,7 @@ const CarControlLib = (function (root: any) {
     car: Partial<SF.Car> | null | undefined,
     o: Opts,
     token?: string | null,
-    more: { tank?: number | null; wet?: boolean } = {}
+    more: { tank?: number | null; wet?: boolean; pushing?: boolean } = {}
   ): SF.CarControlState {
     const limit = limitOf(car, o, token, more),
       brake = brakeOf(car, o, more),
@@ -263,7 +268,9 @@ const CarControlLib = (function (root: any) {
     token: 'time is up',
     manual: 'set by the Race Director',
     driver: 'driver level',
-    fuelweight: 'fuel weight'
+    fuelweight: 'fuel weight',
+    penalty: 'slow-down penalty',
+    push: 'push-to-pass'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>
