@@ -223,7 +223,7 @@ function build(db: Partial<SF.DatabaseFile>, session: any, rows: SF.Lap[]) {
   return {
     integrationVersion: 1,
     databaseId,
-    source: { id: state(db).sourceId, name: 'SlotForge Timing', application: 'SlotForge Timing' },
+    source: { id: state(db).sourceId, name: 'SlotForge Grid', application: 'SlotForge Timing' },
     sessionId: session.id,
     revision: 1,
     state: 'active',

@@ -90,6 +90,7 @@ async function sessions(
         if (sharedEnd) return null;
         const p = await read(client, {
           kind: 'resultSessions',
+          sourceId: client.installationId, // (SlotForge Grid) only the races of this app, not those other apps put in the shared library
           offset: so,
           limit: 12,
           token,
@@ -159,6 +160,7 @@ async function detail(
 ) {
   const { sourceId, sessionId } = identity(id, client.installationId),
     own = sourceId === client.installationId;
+  if (!own) return null; // (SlotForge Grid) the race of another app in the shared library is not shown here, not even by its id
   const o = H.detailOptions(options),
     state = await read(client, { kind: 'sessionState', sourceId, sessionId, token: revision.shared });
   const local = own ? await base.historySession(pool, sessionId, { ...o, revision: revision.private }) : null;

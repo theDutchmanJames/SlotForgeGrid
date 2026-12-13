@@ -567,15 +567,17 @@ async function openStorageAndPaddock() {
     const sourceId = await paddock.storage.localRead({ kind: 'source' });
     if (!sourceId && !descriptor?.originKey) throw Error('Cannot identify this Timing profile for shared library adoption.');
     const thumbnailEncoder = require('./shared-thumbnail-encoder')({ ipcMain, getMain: () => mainWin });
-    const libraryOptions = {
+    const libraryOptions = require('./shared-library-client').gridOpenOptions({
       thumbnailEncoder,
       installationId: sourceId || 'legacy-' + descriptor.originKey,
       storage: paddock.storage,
+      // (SlotForge Grid) gridOpenOptions adds legacyProfiles: [] (no adoption of Timing's profile from here; Timing adopts its own data).
+      // appData stays: Paddock's collection is found there.
       appData: app.getPath('appData'),
       originKey: descriptor?.originKey,
       // (2.4.0) the first start with a large history copies every race into the car library: the opening screen says how far it is
       onProgress: (p: unknown) => startupFeedback?.status?.(libraryProgressText(p))
-    };
+    });
     sharedLibrary = await require('./shared-library-client').SharedLibraryClient.open(libraryOptions);
     const recovery = require('./shared-library-restore');
     const pendingLibraryRestore = recovery.read(app.getPath('userData'));
