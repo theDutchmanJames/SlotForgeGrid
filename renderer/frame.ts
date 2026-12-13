@@ -746,6 +746,16 @@ const FrameLib = (function (root: any) {
     }
   }
   const fitCache = new WeakMap();
+  // (performance review) the classic leaderboard table: its size is fitted again only when what decides it changes (the box, the type size, the
+  // longest text of each column, the rows). A new lap redraws the table, but its columns rarely get longer, so the measuring that found the
+  // same size again is skipped
+  const tableFits = new WeakMap<HTMLElement, { key: string; size: string; ok: boolean }>();
+  const tableShape = (table: HTMLTableElement) => {
+    const longest: number[] = [];
+    for (const row of Array.from(table.rows))
+      for (let c = 0; c < row.cells.length; c++) longest[c] = Math.max(longest[c] || 0, (row.cells[c].textContent || '').length);
+    return table.rows.length + ':' + longest.join(',');
+  };
   let fontEpoch = 0;
   root.document?.fonts?.addEventListener('loadingdone', () => {
     fontEpoch++;
@@ -833,16 +843,24 @@ const FrameLib = (function (root: any) {
         // table together so column spacing and flag proportions stay intact.
         const max = parseFloat(root.getComputedStyle(v).fontSize) || t.valueSize;
         const fits = () => textFits(table, v) && table.scrollWidth <= v.clientWidth + 1 && table.scrollHeight <= v.clientHeight + 1;
-        ok = fits();
-        if (!ok && (t.mode === 'auto' || t.shrink))
-          ok = fitSize(
-            Math.min(max, t.minSize / 0.8),
-            max,
-            (size: number) => {
-              v.style.fontSize = size + 'px';
-            },
-            fits
-          ).fits;
+        const tkey = [box.cw, box.ch, max, t.minSize, t.mode, t.shrink, fontEpoch, table.className, tableShape(table)].join('|'),
+          was = tableFits.get(v);
+        if (was && was.key === tkey) {
+          v.style.fontSize = was.size;
+          ok = was.ok;
+        } else {
+          ok = fits();
+          if (!ok && (t.mode === 'auto' || t.shrink))
+            ok = fitSize(
+              Math.min(max, t.minSize / 0.8),
+              max,
+              (size: number) => {
+                v.style.fontSize = size + 'px';
+              },
+              fits
+            ).fits;
+          tableFits.set(v, { key: tkey, size: v.style.fontSize, ok });
+        }
       } else root.Rows?.fitText(v);
     } else if (composition) {
       root.WidgetCompose?.fit(el, w);

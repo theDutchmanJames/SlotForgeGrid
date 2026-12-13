@@ -11,6 +11,22 @@ const lap = (R: SF.Race, i: number, times: number[]) => times.forEach((t: number
   const H = createRace({ type: 'race', laps: 10, entries: E(1), minLap: 3000 }); H.start(0); lap(H, 0, [1000, 2000]);
   ok('...without a device a lap under the track minimum is dropped silently', H.cars[0].laps.length === 0 && !H.events.some((e: SF.RaceEvent) => e.type === 'lap-dropped')); }
 
+// (performance review, finding 7) "the first crossing counts as a lap": that first lap is timed from the start (a part of a lap, from a
+// standing start): it counts as a lap, but never as the best lap or a record (marked as the slow laps are)
+{ const R = createRace({ type: 'race', laps: 10, entries: E(2), skipFirst: false, firstLapPartial: true }); R.start(0); lap(R, 0, [1500, 6600, 11800]); lap(R, 1, [6000, 11000]);
+  ok('first crossing counts: the partial first lap counts as a lap', R.cars[0].laps.length === 3 && R.cars[0].laps[0] === 1500);
+  ok('...but it is not the best lap (5100 is)', R.cars[0].best === 5100);
+  ok('...and it is marked like a slow lap, so the saved row is no track record', R.cars[0].bad[0] === true && R.cars[0].bad[1] === false && R.cars[1].bad[0] === true);
+  const S = createRace({ type: 'race', laps: 10, entries: E(1), skipFirst: true, firstLapPartial: true }); S.start(0); lap(S, 0, [1500, 6600]);
+  ok('...with the first crossing skipped nothing is marked', S.cars[0].laps.length === 1 && S.cars[0].bad[0] === false && S.cars[0].best === 5100); }
+// ...and a lap time of the host clock (performance.now) is rounded before it is saved to the library: no float noise as 1785.4000000059605
+{ const E2 = require('../renderer/engine.js'), H = createRace({ type: 'race', laps: 10, entries: E(1), skipFirst: true }); H.start(0);
+  const a = 123456.70000000298, b = a + 1785.4000000059605; lap(H, 0, [a, b]);
+  ok('host-clock lap time: rounded to the microsecond in the race, so the best lap and the saved row are the same number', H.cars[0].laps[0] === 1785.4 && H.cars[0].best === 1785.4);
+  ok('...and the saved row gets it rounded too', typeof E2.lapRowMs === 'function' && E2.lapRowMs(1785.4000000059605) === 1785.4 && E2.lapRowMs(5100) === 5100);
+  const src = require('fs').readFileSync(__dirname + '/../renderer/race.js', 'utf8');
+  ok('...race.ts saves race laps and token laps through it', /time:\s*RaceEngine\.lapRowMs\(x\.time\)/.test(src) && /time:\s*RaceEngine\.lapRowMs\(l\.t\)/.test(src)); }
+
 // calls from a lane: the yellow flag goes up and the Race Director decides
 {
   const mk = (o: Record<string, unknown>) => { const r = createRace({ type: 'race', laps: 50, entries: E(3), ...o }); return r; };

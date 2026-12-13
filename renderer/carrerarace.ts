@@ -87,6 +87,62 @@ const CarreraRaceLib = (function (root: any) {
     return 'none';
   }
 
+  // A CU time on the host clock (Carrera_PC_Protocol.md 'Host mapping'): hostMs ≈ cuMs + offset, the offset re-fitted from the minimum of
+  // (arrival - cuMs), and its rate fitted too (a CU clock a little slow or fast drifts by seconds an hour). Per clock epoch: the minimum of each
+  // BUCKET_MS of crossings is kept for the last BUCKETS buckets; the lower edge of those minima (a line through them, moved down to the lowest)
+  // gives the offset now. Until there are enough buckets for a rate, the minimum of the last two buckets (a sliding window). Never later than
+  // the arrival itself
+  function hostClock(o: { bucketMs?: number; buckets?: number } = {}) {
+    const BUCKET_MS = o.bucketMs ?? 15000,
+      BUCKETS = o.buckets ?? 20,
+      MAX_RATE = 0.01; // (a rate past 1 % is not a clock: the window minimum alone)
+    type Bucket = { t0: number; t: number; d: number }; // (t0: the bucket's start; t, d: its minimum and when)
+    const epochs = new Map<number, Bucket[]>();
+    const offsetAt = (b: Bucket[], h: number) => {
+      const n = b.length,
+        recent = Math.min(b[n - 1]!.d, n > 1 ? b[n - 2]!.d : Infinity);
+      if (n < 4) return recent;
+      let st = 0,
+        sd = 0;
+      for (const x of b) {
+        st += x.t;
+        sd += x.d;
+      }
+      const mt = st / n,
+        md = sd / n;
+      let num = 0,
+        den = 0;
+      for (const x of b) {
+        num += (x.t - mt) * (x.d - md);
+        den += (x.t - mt) * (x.t - mt);
+      }
+      const rate = den > 0 ? num / den : 0;
+      if (!(Math.abs(rate) <= MAX_RATE)) return recent;
+      let low = Infinity;
+      for (const x of b) low = Math.min(low, x.d - rate * (x.t - mt));
+      return low + rate * (h - mt);
+    };
+    return (epoch: number, hostMs: number, cuMs: number) => {
+      const d = hostMs - cuMs;
+      let b = epochs.get(epoch);
+      if (!b) {
+        b = [];
+        epochs.set(epoch, b);
+        if (epochs.size > 8) epochs.delete(epochs.keys().next().value!);
+      }
+      const last = b[b.length - 1];
+      if (last && hostMs - last.t0 < BUCKET_MS) {
+        if (d < last.d) {
+          last.d = d;
+          last.t = hostMs;
+        }
+      } else {
+        b.push({ t0: hostMs, t: hostMs, d });
+        if (b.length > BUCKETS) b.shift();
+      }
+      return Math.min(hostMs, cuMs + offsetAt(b, hostMs));
+    };
+  }
   function bind(link: Link, ctx: SF.DeviceRaceContext, o: Options = {}) {
     const name = o.name || NAME;
     const fuelSource = () => (o.fuelSource ? o.fuelSource() : 'slotforge');
@@ -117,7 +173,7 @@ const CarreraRaceLib = (function (root: any) {
       secSeq = new Map<number, number>(), // (phase 7) per CU address: the run of its last crossing of any sensor, for the sector times
       finishedSent = new Set<number>(),
       unknownSaid = new Set<number>(),
-      offset = new Map<number, number>(); // per CU clock epoch: the least (host - CU) time seen, which maps a CU time to the host clock
+      toHostClock = hostClock(); // per CU clock epoch: maps a CU time to the host clock (the offset and its rate)
     const log = (kind: string, i: number, data: Record<string, unknown>) => ctx.log('cu-' + kind, i, data);
     const say = (text: string) => ctx.notice(name + ': ' + text);
     const keys = () => !!(link.versionInfo && link.versionInfo.keys);
@@ -313,14 +369,7 @@ const CarreraRaceLib = (function (root: any) {
     }
 
     // ---- what the CU says ----
-    const toHost = (e: Extract<SF.CarreraEvent, { type: 'crossing' }>) => {
-      const d = e.hostMs - e.cuMs,
-        was = offset.get(e.epoch);
-      const off = was === undefined || d < was ? d : was;
-      offset.set(e.epoch, off);
-      if (offset.size > 8) offset.delete(offset.keys().next().value!);
-      return Math.min(e.hostMs, e.cuMs + off);
-    };
+    const toHost = (e: Extract<SF.CarreraEvent, { type: 'crossing' }>) => toHostClock(e.epoch, e.hostMs, e.cuMs);
     // (phase 7) a crossing of any sensor by car i → the race's sector times
     function sectorCross(i: number, e: Extract<SF.CarreraEvent, { type: 'crossing' }>, at: number) {
       const fresh = secSeq.get(e.address) !== runSeq;
@@ -674,7 +723,7 @@ const CarreraRaceLib = (function (root: any) {
     const paceOut = () => paceOn;
     return { off, sync, power, ready, startLights, softRestart, heartbeat, startPaused, paceOut };
   }
-  const api = { bind, lightsOf, fuelWarning, startKeyAction, NAME };
+  const api = { bind, hostClock, lightsOf, fuelWarning, startKeyAction, NAME };
   root.CarreraRace = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

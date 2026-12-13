@@ -22,6 +22,7 @@ const OxigenLinkLib = (function (root: any) {
     RESEND_MS = 2000; // (review) one car's limits again every 2 s, round robin (OPP §4: every few seconds, as self-healing) // (SlotForge Grid, car control) a car command goes out in this many frames: the dongle does not confirm it [?]
   // section 2: the baud rate is nominal (a virtual COM port); 8N1
   const SERIAL = { baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' };
+  const MID_RACE: (SF.OxigenRaceState | null)[] = ['run', 'pause', 'flag', 'flag-nolane']; // (a race is on: a lost link must not zero the dongle)
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   /** the options as they are used: anything missing or wrong is the default */
@@ -79,6 +80,11 @@ const OxigenLinkLib = (function (root: any) {
       lastSent: Uint8Array | null = null,
       lastSentAt = -Infinity,
       lastRace: SF.OxigenRaceState | null = null, // (review) the race state of the last frame sent
+      // (performance review) the link was lost, not closed: the next open() is a reconnect. The trackers are kept (the laps driven in the gap
+      // arrive as one step, held or left out by the race as in a pause, never silently taken as the new baseline), and when a race was on
+      // (midRace) it reopens in PAUSE, not STOP: Start after Stop would zero the dongle's laps mid-race. PAUSE stops the cars as STOP does
+      reconnect = false,
+      midRace = false,
       flushTimer: ReturnType<typeof setTimeout> | null = null,
       keepTimer: ReturnType<typeof setInterval> | null = null,
       versionWait: ((v: { major: number; minor: number; text: string } | 'activenot' | null) => void) | null = null;
@@ -313,9 +319,15 @@ const OxigenLinkLib = (function (root: any) {
       const p = port;
       gen++;
       stopTimers();
+      if (link.synced) {
+        reconnect = true;
+        midRace = MID_RACE.includes(lastRace);
+      }
       if (writer && link.synced) {
         try {
-          await Promise.race([writer.write(stopFrame()), new Promise(r => setTimeout(r, 200))]);
+          // (mid-race PAUSE: the cars stop, and the race can go on after the reconnect without zeroing the dongle)
+          const halt = midRace ? P.encodeTx({ race: 'pause', pit: link.tx.pit }) : stopFrame();
+          await Promise.race([writer.write(halt), new Promise(r => setTimeout(r, 200))]);
         } catch (_) {
           /* gone */
         }
@@ -377,8 +389,12 @@ const OxigenLinkLib = (function (root: any) {
       link.portInfo = { ...pi, ...(o.name ? { portName: o.name } : {}) };
       link.lapTime = o.lapTime === 'field' ? 'field' : 'timer';
       framer = new P.Framer();
-      trackers = new P.CarTrackers({ lapTime: link.lapTime });
-      info.clear();
+      const again = reconnect && trackers.opts.lapTime === link.lapTime,
+        resume = again && midRace; // (kept until a connection is made: a reopen that fails is tried again as a reconnect)
+      if (!again) {
+        trackers = new P.CarTrackers({ lapTime: link.lapTime });
+        info.clear();
+      } else sys('reconnected: the lap counts go on from before the link was lost');
       lastSent = null;
       lastSentAt = -Infinity;
       lastRace = null;
@@ -435,7 +451,7 @@ const OxigenLinkLib = (function (root: any) {
       // section 3: the sync frame starts the data flow; then the real state
       write(P.syncFrame());
       link.synced = true;
-      link.tx = { race: o.idle === 'free' ? 'free' : 'stop', pit: link.tx.pit, maxSpeed: link.tx.maxSpeed };
+      link.tx = { race: resume ? 'pause' : o.idle === 'free' ? 'free' : 'stop', pit: link.tx.pit, maxSpeed: link.tx.maxSpeed };
       lastSentAt = -Infinity;
       flush();
       await writes; // (the dongle has its state when open() is done)
@@ -445,6 +461,8 @@ const OxigenLinkLib = (function (root: any) {
       }
       link.opening = false;
       link.connected = true;
+      reconnect = false;
+      midRace = false;
       if (keepMs > 0) keepTimer = setInterval(keepAlive, keepMs);
       notifyStatus();
       return true;
@@ -473,6 +491,8 @@ const OxigenLinkLib = (function (root: any) {
     }
     /** STOP to the dongle, then the port closed (the dongle has no timeout: without STOP the cars keep driving) */
     async function close() {
+      reconnect = false; // (the person disconnects: the next open starts afresh)
+      midRace = false;
       if (!port || closing) return;
       const p = port,
         was = link.connected;

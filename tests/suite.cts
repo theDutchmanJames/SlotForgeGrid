@@ -212,6 +212,7 @@ module.exports = [
   ['livegrid.test.js', 'plain'],
   ['drivergrid.test.js', 'plain'],
   ['live.test.js', 'plain'],
+  ['livesharegrowth.test.js', 'node-test'],
   ['tokenrace.test.js', 'plain'],
   ['bopscreen.test.js', 'plain'],
   ['weatherscreen.test.js', 'plain'],

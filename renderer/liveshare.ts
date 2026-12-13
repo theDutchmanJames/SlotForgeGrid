@@ -219,7 +219,16 @@ const LiveShare = (() => {
     if (e.systemState) d.systemState = JSON.parse(JSON.stringify(e.systemState));
     return d;
   }
-  const GROWING = ['laps', 'bad'];
+  // the lists that grow by a lap: sent as { from, tail } (what is new since the last message), never whole again. (performance review: the
+  // Push & Save list, one entry a lap, went whole in every message: 647 KB a message after an hour with 20 cars)
+  const GROWING = ['laps', 'bad', 'ps', 'invalid'] as const;
+  type Growing = (typeof GROWING)[number];
+  const isGrowing = (k: string) => (GROWING as readonly string[]).includes(k);
+  const listOf = (car: SF.Car, k: Growing): unknown[] => {
+    const v = (car as unknown as Record<string, unknown>)[k];
+    return Array.isArray(v) ? v : [];
+  };
+  const EV_TAIL = 4; // (the last few entries of the race log are compared as text: an entry can still be filled in just after it was logged)
   // an Endurance Race: the state of the swaps of a car, and who is at the wheel now (the driver of a car changes with a swap; in any other race it never does, so it is not sent)
   const SWAP_KEYS = [
     'en',
@@ -254,9 +263,15 @@ const LiveShare = (() => {
   const carCore = (car: SF.Car, eng: SF.RaceScreenEngine | null | undefined, number: (v: unknown) => unknown = cap) => {
     const o: Record<string, unknown> = {};
     if (eng?.cfg?.rulePlugin) o.pluginTimeMs = number(eng.pluginTimeOf(car));
+    // (performance review) the rule plugin's speed cap after the car's last lap, as one number: pluginLaps (a list a lap) is not sent, and car
+    // control on the other screens reads this instead (carcontrol.ts ruleCap)
+    if (Array.isArray(car.pluginLaps)) {
+      const cap = car.pluginLaps[car.pluginLaps.length - 1]?.speedCap;
+      o.ruleCap = typeof cap === 'number' && Number.isFinite(cap) ? cap : null;
+    }
     if (eng?.pushSave?.mode === 'median') o.paceReference = eng.psRef(car);
     CAR.forEach(k => {
-      if (!GROWING.includes(k)) o[k] = number((car as unknown as Record<string, unknown>)[k]);
+      if (!isGrowing(k)) o[k] = number((car as unknown as Record<string, unknown>)[k]);
     });
     [
       'pitHold',
@@ -289,7 +304,13 @@ const LiveShare = (() => {
       d = core(c),
       number = wireNumber(c);
     d.events = (e.events || []).slice();
-    d.cars = e.cars.map((car: SF.Car) => ({ ...carCore(car, e, number), laps: car.laps.map(number), bad: car.bad.slice() }));
+    d.cars = e.cars.map((car: SF.Car) => ({
+      ...carCore(car, e, number),
+      laps: car.laps.map(number),
+      bad: car.bad.slice(),
+      ps: listOf(car, 'ps').slice(),
+      invalid: listOf(car, 'invalid').slice()
+    }));
     return d;
   }
 
@@ -298,7 +319,6 @@ const LiveShare = (() => {
   // simply gives a smaller `from`, so nothing needs to be told separately. After reset() (or for a new race) the first message holds everything (from: 0).
   function sender(opts: { heartbeat?: number } = {}) {
     const heartbeat = opts.heartbeat === undefined ? 1000 : opts.heartbeat;
-    const evText = new WeakMap();
     let seq = 0,
       afterKey: string | null = null,
       last: SF.LiveSentLists | null = null,
@@ -310,7 +330,7 @@ const LiveShare = (() => {
       while (p < n && prev[p] === cur[p]) p++;
       return p;
     }; // compared as the race has them (the baseline keeps those); only what is sent is cut short
-    const same = (x: boolean) => x;
+    const same = <T>(x: T) => x;
     return {
       reset() {
         last = null;
@@ -322,7 +342,12 @@ const LiveShare = (() => {
           t = (nowMs === undefined ? c.now : nowMs) as number;
         if (last && (last.raceId !== c.raceId || last.cars.length !== e.cars.length)) last = null;
         const first = !last,
-          base: SF.LiveSentLists = last || { raceId: c.raceId, events: [], cars: e.cars.map(() => ({ laps: [], bad: [] })) };
+          base: SF.LiveSentLists = last || {
+            raceId: c.raceId,
+            events: [],
+            evTail: [],
+            cars: e.cars.map(() => ({ laps: [], bad: [], ps: [], invalid: [] }))
+          };
         const number = wireNumber(c),
           d = core(c),
           cars = e.cars.map((car: SF.Car) => carCore(car, e, number)),
@@ -335,31 +360,41 @@ const LiveShare = (() => {
           if (raw.length || from < prev.length) changed = true;
           return { from, raw, tail: raw.map(map) };
         };
-        const lapParts = e.cars.map((car: SF.Car, i: number) => ({
-          laps: part(base.cars[i].laps, car.laps, number),
-          bad: part(base.cars[i].bad, car.bad, same)
-        }));
-        // (audit 2026-11, speed) an event is written out once and remembered; the last few are written again each time (an event can still be
-        // filled in just after it was logged, like the points of a fast yellow lap)
+        const lapParts = e.cars.map((car: SF.Car, i: number) => {
+          const b = base.cars[i];
+          return {
+            laps: part(b.laps, car.laps, number),
+            bad: part(b.bad, car.bad, same),
+            ps: part(b.ps, listOf(car, 'ps'), same),
+            invalid: part(b.invalid, listOf(car, 'invalid'), same)
+          };
+        });
+        // (performance review) the race log is compared by entry, not written out: an entry the other side has is the same object; the last few
+        // it was sent are compared as text, as they can still be filled in just after they were logged (like the points of a fast yellow lap)
         const evs = e.events || [],
-          evStr = evs.map((x: SF.RaceEvent, i: number) => {
-            if (!x || typeof x !== 'object' || i >= evs.length - 4) return JSON.stringify(x);
-            let k = evText.get(x);
-            if (k === undefined) evText.set(x, (k = JSON.stringify(x)));
-            return k;
-          }),
-          evFrom = prefix(base.events, evStr);
-        if (evStr.length > evFrom || evFrom < base.events.length) changed = true;
+          sent = base.events,
+          tailAt = sent.length - base.evTail.length,
+          n = Math.min(sent.length, evs.length);
+        let evFrom = 0;
+        while (
+          evFrom < n &&
+          evs[evFrom] === sent[evFrom] &&
+          (evFrom < tailAt || JSON.stringify(evs[evFrom]) === base.evTail[evFrom - tailAt])
+        )
+          evFrom++;
+        if (evs.length > evFrom || evFrom < sent.length) changed = true;
         if (!changed && t - lastAt < heartbeat) return null;
         // this message goes out: what the other side now has is what the lists hold now
         base.cars.forEach((b, i: number) => {
-          ['laps', 'bad'].forEach(k => {
-            const x = lapParts[i][k as 'laps' | 'bad'];
+          GROWING.forEach(k => {
+            const x = lapParts[i][k];
             b[k].length = x.from;
-            x.raw.forEach((v: number | boolean) => b[k].push(v));
+            x.raw.forEach((v: unknown) => b[k].push(v));
           });
         });
-        base.events = evStr;
+        sent.length = evFrom;
+        for (let k = evFrom; k < evs.length; k++) sent.push(evs[k]);
+        base.evTail = evs.slice(-EV_TAIL).map((x: SF.RaceEvent) => JSON.stringify(x));
         last = base;
         lastKey = key;
         lastAt = t;
@@ -368,11 +403,13 @@ const LiveShare = (() => {
         if (d.after && d.after.key && !first && d.after.key === afterKey) d.after = { key: d.after.key, keep: true };
         else afterKey = d.after ? d.after.key || null : null;
         d.events = { from: evFrom, tail: (e.events || []).slice(evFrom) };
-        d.cars = cars.map((o, i: number) => ({
-          ...o,
-          laps: { from: lapParts[i].laps.from, tail: lapParts[i].laps.tail },
-          bad: { from: lapParts[i].bad.from, tail: lapParts[i].bad.tail }
-        }));
+        d.cars = cars.map((o, i: number) => {
+          const x: Record<string, unknown> = { ...o };
+          GROWING.forEach(k => {
+            x[k] = { from: lapParts[i][k].from, tail: lapParts[i][k].tail };
+          });
+          return x;
+        });
         return d;
       }
     };
@@ -387,24 +424,27 @@ const LiveShare = (() => {
     const mine = !!state && state.raceId === d.raceId && Number.isFinite(state.seq);
     if (mine && Number.isFinite(d.seq) && d.seq <= state.seq) return { ok: true, state, stale: true };
     const base = mine && Number.isFinite(d.seq) && d.seq === state.seq + 1 && state.cars.length === d.cars.length ? state : null; // lists that start after the first entry only fit on the state they were made for
-    const join = (prev: unknown[] | null | undefined, x: any) => {
+    // (performance review) a list is added to where it is, not copied for every message (the race log and the laps of an hour): first every
+    // list is checked, so a message that does not fit leaves the state as it was; the state of before is not used again once this one is made
+    const fits = (prev: unknown[] | null | undefined, x: any) =>
       // any: wire data, a whole list or { from, tail }
+      Array.isArray(x) ||
+      (!!x && Array.isArray(x.tail) && Number.isInteger(x.from) && x.from >= 0 && (x.from === 0 || (!!prev && x.from <= prev.length)));
+    const join = (prev: unknown[] | null | undefined, x: any) => {
+      // any: wire data, a whole list or { from, tail } that fits
       if (Array.isArray(x)) return x;
-      if (!x || !Array.isArray(x.tail) || !Number.isInteger(x.from)) return null;
-      if (x.from === 0) return x.tail;
-      if (!prev || x.from > prev.length) return null;
-      return x.from === prev.length ? (x.tail.length ? prev.concat(x.tail) : prev) : prev.slice(0, x.from).concat(x.tail);
+      if (x.from === 0 || !prev) return x.tail;
+      if (x.from < prev.length) prev.length = x.from;
+      for (const v of x.tail) prev.push(v);
+      return prev;
     };
-    const events = join(base && base.events, d.events === undefined ? [] : d.events);
-    if (!events) return { ok: false, state };
-    const cars = [];
+    const evIn = d.events === undefined ? [] : d.events;
+    if (!fits(base && base.events, evIn)) return { ok: false, state };
     for (let i = 0; i < d.cars.length; i++) {
       const c = d.cars[i],
-        b = base && base.cars[i],
-        laps = join(b && b.laps, c.laps),
-        bad = join(b && b.bad, c.bad);
-      if (!laps || !bad) return { ok: false, state };
-      cars.push({ ...c, laps, bad });
+        b = base && base.cars[i];
+      for (const k of GROWING)
+        if ((k === 'laps' || k === 'bad' || c[k] !== undefined) && !fits(b && b[k], c[k])) return { ok: false, state };
     }
     let after = d.after;
     if (after && after.keep) {
@@ -412,6 +452,14 @@ const LiveShare = (() => {
       if (!mine || !state.after || state.after.key !== after.key) return { ok: false, state };
       after = state.after;
     }
+    const events = join(base && base.events, evIn);
+    const cars = d.cars.map((c: any, i: number) => {
+      // any: a car of the wire data
+      const b = base && base.cars[i],
+        x = { ...c };
+      for (const k of GROWING) if (c[k] !== undefined) x[k] = join(b && b[k], c[k]); // (an older sender without ps or invalid: left as it is)
+      return x;
+    });
     return { ok: true, state: { ...d, events, cars, after } };
   }
 

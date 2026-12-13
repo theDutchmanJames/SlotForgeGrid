@@ -268,6 +268,8 @@ const CarreraBleLib = (function (root: any) {
     const written = (data: Uint8Array) => {
       const b = new Uint8Array(data);
       dev.writes.push(P.toText(b));
+      if (dev.writes.length > 4096) dev.writes.shift(); // (performance review: a ring of the newest; a poll every few ms grew it without end)
+      dev.writesTotal++;
       sim.write(b);
     };
     const writeChar: SF.BleCharacteristic = {
@@ -322,8 +324,9 @@ const CarreraBleLib = (function (root: any) {
       id: 'fake-' + Math.random().toString(36).slice(2, 8),
       name: o.name ?? UUID.name,
       sim,
-      /** every command written, as text (one GATT write each) */
+      /** the newest 4096 commands written, as text (one GATT write each), and how many there were in all */
       writes: [] as string[],
+      writesTotal: 0,
       /** the most GATT operations that were ever in progress at once */
       maxGatt: 0,
       connects: 0,

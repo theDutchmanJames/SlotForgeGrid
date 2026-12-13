@@ -232,3 +232,17 @@ test('the connection choice is remembered in the Carrera options, the fuel choic
     delete g.api;
   }
 });
+
+// (performance review, finding 6) a long session over the fake: its list of writes is a ring of the newest, the total counts them all
+test('the fake device keeps the newest writes only, and counts them all', async () => {
+  const sim = createSim({ version: '5339', transport: 'ble', cars: [] });
+  const dev = B.fakeDevice(sim);
+  const server = await dev.gatt.connect();
+  const service = await server.getPrimaryService(B.UUID.service);
+  const w = await service.getCharacteristic(B.UUID.write);
+  for (let i = 0; i < 6000; i++) await w.writeValueWithoutResponse(P.text('?'));
+  dev.gatt.disconnect();
+  assert.ok(dev.writes.length <= 5000, `writes: ${dev.writes.length}`);
+  assert.equal(dev.writesTotal, 6000);
+  assert.equal(dev.writes.at(-1), '?');
+});

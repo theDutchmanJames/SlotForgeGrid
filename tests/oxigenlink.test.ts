@@ -191,7 +191,7 @@ test('STOP before the port closes; emergencyStop sends STOP at once', async () =
   assert.ok(L.lines.some((l: string) => /STOP sent before closing/.test(l)));
 });
 
-test('a lost link: STOP if it can still be sent, the status says so, and the error is in plain words', async () => {
+test('a lost link: the cars stopped if it can still be sent (PAUSE mid-race, which does not zero the dongle), the status says so, and the error is in plain words', async () => {
   const { s, port, L, statuses, states } = rig();
   assert.equal(await L.open(port), true, L.error);
   L.setState({ race: 'run' });
@@ -201,8 +201,18 @@ test('a lost link: STOP if it can still be sent, the status says so, and the err
   assert.deepEqual(statuses, [true, false]);
   assert.equal(L.connected, false);
   assert.match(L.error, /lost/);
-  assert.equal(states()[states().length - 1].race, 'stop');
+  assert.equal(states()[states().length - 1].race, 'pause');
   assert.ok(L.lines.some((l: string) => /link lost/.test(l)));
+  // reconnected: it reopens in PAUSE (no Stop then Start mid-race), with the lap counts of before
+  assert.equal(await L.open(port), true, L.error);
+  assert.equal(states()[states().length - 1].race, 'pause');
+  assert.ok(L.lines.some((l: string) => /reconnected: the lap counts go on/.test(l)));
+  await L.close();
+  // not racing (STOP was the state): STOP, and after close() the next open starts afresh with STOP
+  assert.equal(await L.open(port), true, L.error);
+  await port.close();
+  await until(() => statuses.length === 6);
+  assert.equal(states()[states().length - 1].race, 'stop');
   await L.close(); // (nothing left to close: harmless)
 });
 
