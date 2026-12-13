@@ -88,7 +88,13 @@ async function prepare({
     before,
     preparedAt: new Date().toISOString()
   };
-  const staged = (await beforePublish()) as { id?: unknown } | undefined;
+  let staged: { id?: unknown } | undefined;
+  try {
+    staged = (await beforePublish()) as { id?: unknown } | undefined;
+  } catch (error) {
+    await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => {}); // (not scheduled: its copies go)
+    throw error;
+  }
   // (the private database restored with it brings the installation id it had in the backup: run() knows it by this request)
   const published = withPrivate && typeof staged?.id === 'string' ? { ...journal, privateRestoreId: staged.id } : journal;
   A.publish(marker(root), published);
