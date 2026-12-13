@@ -30,6 +30,11 @@ const car = (lane: number, more: Rec = {}) => ({ lane, laps: [], blockAt: null, 
 test('the columns: each device its own, each behind its switch; off unless switched on', () => {
   const all = { devId: true, devLink: true, devPit: true, devLimit: true, devFuel: true };
   assert.deepEqual(DF.columns(all, 'oxigen', 'cols'), ['id', 'link', 'batt', 'pit', 'lim']);
+  assert.deepEqual(
+    DF.columns({ ...all, devInfo: true }, 'oxigen', 'cols'),
+    ['id', 'link', 'batt', 'pit', 'lim', 'info'],
+    'R11: the INFO column'
+  );
   assert.deepEqual(DF.columns(all, 'carrera', 'cols'), ['id', 'fuel', 'pit'], 'Carrera: no link, battery or live limit');
   assert.deepEqual(DF.columns({}, 'oxigen', 'cols'), [], 'nothing switched on: no column');
   assert.deepEqual(DF.columns(all, '', 'cols'), [], 'no device: no column');
@@ -37,7 +42,7 @@ test('the columns: each device its own, each behind its switch; off unless switc
   assert.deepEqual(DF.columns({ devFuel: true }, 'oxigen', 'cols'), [], 'the Carrera fuel switch draws nothing on oXigen');
   assert.deepEqual(
     DF.SWITCHES.map((s: string[]) => s[0]),
-    ['devId', 'devPit', 'devLimit', 'devLink', 'devFuel', 'devSpecial']
+    ['devId', 'devPit', 'devLimit', 'devLink', 'devInfo', 'devFuel', 'devSpecial']
   );
   assert.deepEqual(
     Wd.def('leaderboard')
@@ -362,4 +367,25 @@ test('Carrera: the fuel of the Control Unit on the car (car.dev.fuel), its first
   );
   assert.equal(cars[0].dev.fuel, 10);
   b.off();
+});
+
+test('R11: the INFO column says what the device says about the car (ChronO2 words), with push and a slow-down; the Device cell shows only what is wrong', () => {
+  const off = DF.stateOf(car(0, { dev: { kind: 'oxigen', link: 'on', ago: 0, low: false, track: 'off', off: 3 } }), {
+    setup: {},
+    kind: 'oxigen'
+  });
+  assert.match(DF.cellHtml('info', off, 'oxigen', 'cols'), /dv-info off">Off the track 3 s/);
+  assert.deepEqual(DF.wrongOf(off), ['info']);
+  const on = DF.stateOf(
+    car(0, { dev: { kind: 'oxigen', link: 'on', track: 'on', push: 4 }, ruleSlow: { src: 'penalty', pct: 80, left: 2 } }),
+    {
+      setup: {},
+      kind: 'oxigen'
+    }
+  );
+  const html = DF.cellHtml('info', on, 'oxigen', 'cols');
+  assert.match(html, /On track/);
+  assert.match(html, /PUSH 4 s/);
+  assert.match(html, /SLOW 80 % · 2/);
+  assert.equal(DF.cellHtml('info', DF.stateOf(car(0), { setup: {}, kind: 'oxigen' }), 'oxigen', 'cols'), '<span class="dv-dash">–</span>');
 });

@@ -196,6 +196,9 @@ const Review = (() => {
     if (long) tags.push(['sus', `About ${Math.round(t / med)} laps: a crossing missed?`]);
     if (inv) tags.push(['bad', 'Invalid']);
     if (rem) tags.push(['bad', 'Not in the records']);
+    // (SlotForge Grid, O17 and R11) what the oXigen controller said about the lap: it holds a short lap, or came after a controller reset
+    const OXR = typeof OxigenRules !== 'undefined' ? OxigenRules : null;
+    if (OXR) tags.push(...OXR.lapMarks(c, n));
     const kind = rem ? 'out' : inv || red ? 'bad' : short || long ? 'sus' : pit ? 'pit' : slow || yellow || resumed ? 'flag' : 'ok';
     return { t, inv, rem, red, pit, short, long, tags, kind, flagged: kind !== 'ok' };
   }

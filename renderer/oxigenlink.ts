@@ -1145,16 +1145,17 @@ const OxigenLinkLib = (function (root: any) {
         off = offAt.get(i),
         until = pushUntil.get(i) || 0,
         r = rules();
-      return {
-        track: (!row || row.lastSeenAt === null ? '' : row.onTrack ? 'on' : 'off') as 'on' | 'off' | '',
-        off: row && !row.onTrack && off !== undefined ? Math.max(0, Math.floor((t - off) / 1000)) : null,
-        reset: !!row && row.reset,
-        pit: !!row && row.inPit,
-        send: sent.has(i),
-        push: until > t ? Math.ceil((until - t) / 1000) : null,
-        pushes: r.push === 'button' ? (pushesLeft.get(c ? c.lane : i) ?? r.pushCount) : null,
-        lanes: c && c.laneChanges ? c.laneChanges.up + c.laneChanges.down : 0
-      };
+      // (only what is set: car.dev goes to every second screen with each car)
+      const d: Partial<SF.CarDevice> = {};
+      if (row && row.lastSeenAt !== null && typeof row.onTrack === 'boolean') d.track = row.onTrack ? 'on' : 'off';
+      if (row && row.onTrack === false && off !== undefined) d.off = Math.max(0, Math.floor((t - off) / 1000));
+      if (row && row.reset) d.reset = true;
+      if (row && row.inPit) d.pit = true;
+      if (sent.has(i)) d.send = true;
+      if (until > t) d.push = Math.ceil((until - t) / 1000);
+      if (r.push === 'button') d.pushes = pushesLeft.get(c ? c.lane : i) ?? r.pushCount;
+      if (c && c.laneChanges) d.lanes = c.laneChanges.up + c.laneChanges.down;
+      return d;
     }
     /** a lap was credited to car i: the start yellow ends (R12), the marks (O17, R11), a push at the line (O14 B) */
     function lapRules(i: number, e: SF.OxigenEvent, before: number) {
