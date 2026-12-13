@@ -38,3 +38,13 @@ test('finding 1: the plugin display host draws three car widgets for every car, 
   host.last = 0;
   await assert.rejects(() => host.render({}, reqs(D.maxRequests() + 1)), /request limit/);
 });
+
+test('finding 2: a custom avatar set covers every car: car 9 takes the set picture of car 1, as it takes the standard helmet of car 1', () => {
+  const Av = require('../renderer/avatars.js');
+  const o = { laneAvatars: { 1: 'data:image/png;base64,ONE', 3: 'data:image/png;base64,THREE', 12: 'data:image/png;base64,TWELVE' } };
+  assert.equal(Av.forLane(o, 8), 'data:image/png;base64,ONE', 'car 9: the picture of car 1');
+  assert.equal(Av.forLane(o, 34), 'data:image/png;base64,THREE', 'car 35: the picture of car 3');
+  assert.equal(Av.forLane(o, 11), 'data:image/png;base64,TWELVE', 'a picture of its own first');
+  assert.equal(Av.forLane(o, 9), Av.STANDARD[1], 'car 10: the set has no car 2, so the standard helmet of car 2');
+  assert.equal(Av.slotOf(16), '1');
+});

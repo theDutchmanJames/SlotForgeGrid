@@ -16799,9 +16799,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await open('images', 'newset');
     E('is-kind').onchange({ target: { value: 'avatars' } });
     say(
-      'Image Settings: a set of Avatars has eight slots (2.4.0: tiles), one for each lane, each showing the standard avatar of the lane until you add your own',
+      'Image Settings: a set of Avatars has eight slots (2.4.0: tiles), each for the cars that share its helmet (car 1, 9, 17 ...), each showing the standard avatar until you add your own',
       (html().match(/data-slot=/g) || []).length === 8 &&
-        ['Car 1', 'Car 8'].every(t =>
+        ['Car 1 · 9 · 17 · 25 · 33', 'Car 8 · 16 · 24 · 32'].every(t =>
           html()
             .slice(html().indexOf('class="ps-tiles"'), html().indexOf('class="ps-prog"'))
             .includes('<b>' + t + '</b>')
