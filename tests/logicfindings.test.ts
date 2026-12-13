@@ -48,3 +48,17 @@ test('finding 2: a custom avatar set covers every car: car 9 takes the set pictu
   assert.equal(Av.forLane(o, 9), Av.STANDARD[1], 'car 10: the set has no car 2, so the standard helmet of car 2');
   assert.equal(Av.slotOf(16), '1');
 });
+
+test('finding 3: the Home Head to head card counts every driver of the grid, not the first eight', () => {
+  const H = require('../renderer/homestats.js');
+  const ids = Array.from({ length: 12 }, (_, i) => 'd' + i);
+  const sessions = [
+    { sessionType: 'race', date: '2026-11-01', standings: ids.map((driverId, i) => ({ driverId, pos: i + 1, best: 9000 + i })) }
+  ];
+  const h = H.headToHead({ sessions, driverIds: ids, driverName: (id: string) => id.toUpperCase() });
+  assert.equal(h.ids.length, 12, 'driver 9 and up are on the card');
+  assert.equal(h.wins[0][11], 1, 'driver 1 was ahead of driver 12');
+  assert.equal(h.met[10][11], 1);
+  const all = Array.from({ length: 50 }, (_, i) => 'x' + i);
+  assert.equal(H.headToHead({ sessions: [], driverIds: all }).ids.length, Cars.MAX_CARS, 'never more than a race can have');
+});
