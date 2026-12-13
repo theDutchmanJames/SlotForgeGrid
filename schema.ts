@@ -9,8 +9,12 @@ const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'h
 const CU = ['carrera'];
 const NOT_CU = ['oxigen', 'none', ''];
 const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
-// (SlotForge Grid) "Power off: hold START" under red on a Carrera track waits for hardware test T6 (docs/RACE-NIGHT-HARDWARE-TESTS.md): false hides it
-const CU_POWER_OFF = false;
+// (SlotForge Grid) "Power off: hold START" under red on a Carrera track (carrerarace.ts, C11): offered (the user's decision, 13 Dec 2026: the
+// features are assumed to work; the race-night sheet still checks them, test C3+). false would hide it
+const CU_POWER_OFF = true;
+// (SlotForge Grid) the Carrera pit-lane limiter (SlotForge drives a car through the pit lane under host throttle): offered (race-night test C10
+// still checks it). false would hide it
+const CU_PIT_LIMITER = true;
 // a heat-based race: a Heat-based race, or an Endurance Race that is heat-based (extra: the other conditions that must match)
 const HEATED = (extra: object = {}) => [
   { sessionType: ['heats'], ...extra },
@@ -1657,18 +1661,38 @@ module.exports = {
         ui: 'seg',
         type: 'select',
         default: 'pace',
-        // (START held at all red waits for hardware test T6: until then the choice is not offered and the race uses the pace car; the race
-        // already knows 'start', so passing T6 only needs CU_POWER_OFF set to true)
+        // (C1) 'hold': host throttle holds all six (firmware 3.38/3.39); (C11) 'start': the START hold (all red), offered while CU_POWER_OFF is true
         options: CU_POWER_OFF
           ? [
               ['pace', 'Pace car out'],
+              ['hold', 'Hold every car (host throttle)'],
               ['start', 'Power off: hold START']
             ]
-          : [['pace', 'Pace car out']],
+          : [
+              ['pace', 'Pace car out'],
+              ['hold', 'Hold every car (host throttle)']
+            ],
         showIf: ON_DEVICE(CU, RACING),
-        hint: CU_POWER_OFF
-          ? "Power off holds START at all red. It also resets the Control Unit's clock and pit flags and fills its tanks; Resume runs its start lights."
-          : 'Red and Pause send the pace car out; the cars slow down and keep their places. Resume brings the pace car in.'
+        hint:
+          "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)." +
+          (CU_POWER_OFF
+            ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; its clock, laps and tanks are kept while SlotForge is connected.'
+            : '')
+      },
+      // (C11) how a START hold ends (with CU_POWER_OFF)
+      {
+        key: 'cuResume',
+        group: 'start',
+        label: 'Resume from the START hold',
+        ui: 'seg',
+        type: 'select',
+        default: 'start',
+        options: [
+          ['esc', 'At once (ESC)'],
+          ['start', 'Through the start lights (START)']
+        ],
+        showIf: ON_DEVICE(CU, [{ cuRed: ['start'] }]),
+        hint: 'ESC gives the power back at once; START runs the five lights first.'
       },
       {
         key: 'pitHold',
@@ -1874,7 +1898,34 @@ module.exports = {
           ['red', 'Red flag']
         ],
         showIf: ON_DEVICE(CU, RACING),
-        hint: "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again."
+        hint: "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again."
+      },
+      // (C20) a jump start: the person names the car from the Control Unit's blinking lamp on Race Control; this rule is applied to it
+      {
+        key: 'cuJumpRule',
+        group: 'cuflags',
+        label: 'A jump start on a Carrera track',
+        ui: 'seg',
+        type: 'select',
+        default: 'none',
+        options: [
+          ['none', 'Name it only'],
+          ['time', 'Add time'],
+          ['points', 'A penalty point']
+        ],
+        showIf: ON_DEVICE(CU, RACING),
+        hint: 'The Control Unit stops the start and blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card: tap the car.'
+      },
+      {
+        key: 'cuJumpSecs',
+        group: 'cuflags',
+        label: 'Time added for a jump start (seconds)',
+        type: 'number',
+        min: 1,
+        max: 60,
+        step: 1,
+        default: 5,
+        showIf: ON_DEVICE(CU, [{ cuJumpRule: ['time'] }])
       },
       // (SlotForge Grid, race rule O14) push-to-pass: the field runs a little under full speed and a car gets the rest for a short time
       {
@@ -2249,6 +2300,104 @@ module.exports = {
         ],
         hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.'
       },
+      // (SlotForge Grid, Carrera C1, docs/previews/carrera-extras.html A1) host throttle holds the cars that must stand
+      {
+        key: 'cuHold',
+        group: 'trackmate',
+        label: 'Hold cars that must stand (Carrera)',
+        ask: 'A held Service Stop, a retired car and a Time Token that ran out: the Control Unit holds the car still',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(CU),
+        hint: "Stop or go: a car is held at 0 or driven by its controller (host throttle, firmware 3.38/3.39). If SlotForge stops sending, the cars are their drivers' again within a second."
+      },
+      // (C21, docs/previews/carrera-apps-comparison.html "Slow-downs" A) the speed word J 0 during a race, opt-in
+      {
+        key: 'cuSlow',
+        group: 'trackmate',
+        label: 'Reprogram the speed during a race (Carrera)',
+        ask: 'Each change is a speed word: the Control Unit saves it (1.5 s, chase light) and takes the pace car in',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(CU),
+        hint: "Never while the start lights are on; one word per car per change. The speed each car had before the race (its programmed speed in the Garage, else level 10) is written back when it ends or is left. Each word wears the Control Unit's memory a little."
+      },
+      ...(
+        [
+          ['cuSlowVsc', 'Virtual Safety Car: all cars to level 4 (the yellow flag, instead of the pace car)', 'on'],
+          ['cuSlowDry', 'A car that ran dry: level 3 until it refuels', 'on'],
+          ['cuSlowDone', 'A finished car: level 2', 'on'],
+          ['cuSlowWeight', "Fuel weight: one level less on a full tank (the Control Unit's fuel)", 'off']
+        ] as [string, string, string][]
+      ).map(([key, label, d]) => ({
+        key,
+        group: 'trackmate',
+        label,
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: d,
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(CU, [{ cuSlow: ['on'] }])
+      })),
+      // (Carrera pit-lane limiter, offered while CU_PIT_LIMITER is true)
+      ...(CU_PIT_LIMITER
+        ? [
+            {
+              key: 'cuPitLimit',
+              group: 'trackmate',
+              label: 'Pit-lane limiter (Carrera)',
+              ask: 'SlotForge drives a car through the pit lane at a slow throttle from the pit entry, then hands it back',
+              ui: 'switch',
+              on: 'on',
+              type: 'select',
+              default: 'off',
+              options: [
+                ['off', 'Off'],
+                ['on', 'On']
+              ],
+              showIf: ON_DEVICE(CU),
+              hint: 'Host throttle, firmware 3.38/3.39. The driver cannot stop to refuel while SlotForge drives.'
+            },
+            {
+              key: 'cuPitSpeed',
+              group: 'trackmate',
+              label: 'Pit-lane throttle (1-15)',
+              type: 'number',
+              min: 1,
+              max: 15,
+              step: 1,
+              default: 5,
+              showIf: ON_DEVICE(CU, [{ cuPitLimit: ['on'] }])
+            },
+            {
+              key: 'cuPitMs',
+              group: 'trackmate',
+              label: 'How long SlotForge drives from the pit entry (ms)',
+              type: 'number',
+              min: 500,
+              max: 20000,
+              step: 100,
+              default: 3000,
+              showIf: ON_DEVICE(CU, [{ cuPitLimit: ['on'] }])
+            }
+          ]
+        : []),
       {
         key: 'ccEmpty',
         group: 'trackmate',

@@ -275,6 +275,7 @@ const TimingLib = (function (root: any) {
   // (oXigen speed effects) the Speed Limit widgets
   const CCU = () => (root.CarControlUI || (typeof module !== 'undefined' ? require!('./carcontrolui.js') : null)) as typeof CarControlUILib;
   const OXR = (typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules) as typeof OxigenRulesLib;
+  const CV = (typeof module !== 'undefined' ? require!('./carreraview.js') : root.CarreraView) as typeof CarreraViewLib; // (SlotForge Grid: the Carrera Control Unit widgets)
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
     const kind = DF.kindOf(S.eng.cars),
       mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
@@ -1277,6 +1278,8 @@ const TimingLib = (function (root: any) {
         return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
       case 'speedlimit':
         return { html: CCU().widgetCarHtml(S.eng as never, c) }; // (oXigen speed effects: the car's top speed and why)
+      case 'cubox':
+        return { html: CV.boxHtml(c) }; // (SlotForge Grid, Carrera C2: the box call of one car, carreraview.ts)
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':
@@ -1763,6 +1766,12 @@ const TimingLib = (function (root: any) {
       }
       case 'oxrules':
         return { html: OXR.rulesCardHtml(S.eng) }; // (SlotForge Grid: the oXigen race rules of the race)
+      case 'cufuel':
+        return { html: CV.fuelHtml(S.eng as never, opt) }; // (SlotForge Grid, Carrera C2: the CU fuel strategy)
+      case 'cujump':
+        return { html: CV.jumpHtml(S.eng as never) }; // (Carrera C20: the jump start)
+      case 'cuhold':
+        return { html: CV.holdHtml(S.eng as never) }; // (Carrera C1, C21, the pit limiter: held cars)
       case 'ghostcar':
         return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Grid, phase 7: the ghost car, or the pace car; ghostview.ts)
       case 'speedlimits':

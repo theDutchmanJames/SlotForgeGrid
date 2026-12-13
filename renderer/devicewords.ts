@@ -44,9 +44,14 @@ const DeviceWordsLib = (function (root: any) {
     red: 'The pace car comes out and the screen says "stop the cars". The Control Unit keeps the power on.',
     redWarn: 'Red does not switch a Carrera track off.',
     redWarnSub: 'Red and Pause send the pace car out; the cars keep their power. Stop them at the track. The race screen says so.',
+    // (C1, C11) red with the cars held
+    redHold: 'Red and Pause hold every car still (host throttle, firmware 3.38/3.39).',
+    redStart: "Red and Pause press START: the Control Unit's lights go all red and every car is held.",
+    redHeldSub: 'The cars get their power back when the race resumes. Crossings while held are not counted.',
     stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
+    // (C14) with SlotForge connected START keeps the Control Unit's clock and the tanks [FW §3.1]
     startKeyHint:
-      "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again.",
+      "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again.",
     // Race Control (RaceControl.stateOf): a red flag, a pause and a yellow on a Carrera track; the race paused by START on the Control Unit
     rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
     rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',
@@ -116,8 +121,13 @@ const DeviceWordsLib = (function (root: any) {
         span = lo === hi ? `${lo}` : `${Math.min(lo, hi)}–${Math.max(lo, hi)}`;
       return `<div class="cu-lights">${GANTRY}<b>The Control Unit runs its own lights.</b><ul class="facts"><li><span>Start</span><span>${start}</span></li><li><span>The lights</span><span>Five lights about a second apart, then out. The Control Unit sets the timing; SlotForge starts the race at its GO.</span></li><li><span>A jump start</span><span>The Control Unit says it, not which car. Start again (START twice).</span></li></ul></div><p class="dv-keep">The times set for SlotForge's own lights (${esc(span)} s) are kept for a race on another device.</p>`;
     }
-    if (k === 'cured')
+    if (k === 'cured') {
+      // (C1, C11) with the cars held (host throttle, or START held at all red) red does stop a Carrera track
+      const how = o.get('cuRed');
+      if (how === 'hold' || how === 'start')
+        return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(how === 'hold' ? CU.redHold : CU.redStart)}</b><p>${esc(CU.redHeldSub)}</p></div>`;
       return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
+    }
     return '';
   }
 
@@ -131,7 +141,35 @@ const DeviceWordsLib = (function (root: any) {
     const w = HW_WAIT[k];
     return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
   }
-  const api = { hwTag, HW_WAIT, chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
+  // (C20, docs/previews/carrera-apps-comparison.html "False starter" option A) the jump-start card of Race Control: the Control Unit's lamps
+  // (the false starter's blinks in phase 9: L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6) and a button per car of the race
+  const cuLamps = (blink: number[] = []) =>
+    `<span class="cuface" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${blink.includes(n) ? 'blink' : ''}">L${n}</i>`).join('')}</span>`;
+  function jumpCardHtml(cars: { address: number; lamp: number; name: string }[], rule: string, secs: number) {
+    const what = rule === 'time' ? `${secs} s added` : rule === 'points' ? 'a penalty point' : 'named in the log, no penalty';
+    return `<div class="rc-call cu-jump" role="group" aria-label="Jump start"><div class="rc-cl-lane">⚑</div><div><h3>Jump start</h3><p>The Control Unit stopped the start. The blinking lamp shows the car that moved: tap it. This race: ${esc(what)}. Start runs the lights again.</p></div>
+<div class="rc-cl-acts">${cuLamps()}<span class="chipline">${cars
+      .map(
+        c => `<button type="button" class="btn sm" data-cu-jump="${c.address}" title="${esc(c.name)}">L${c.lamp} · ${esc(c.name)}</button>`
+      )
+      .join('')}</span><button type="button" class="btn sm" data-cu-jump="0">Nobody · no penalty</button></div></div>`;
+  }
+  const api = {
+    hwTag,
+    HW_WAIT,
+    chosen,
+    isCu,
+    callRoute,
+    CU,
+    directorSub,
+    paceSpeed,
+    yellowEffect,
+    note,
+    GANTRY_SM,
+    esc,
+    jumpCardHtml,
+    cuLamps
+  };
   root.DeviceWords = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

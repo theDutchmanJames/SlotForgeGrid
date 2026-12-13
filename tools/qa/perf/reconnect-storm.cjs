@@ -213,7 +213,8 @@ async function oxigen() {
 
 async function carrera(ble) {
   const vc = createClock({ minDelay: 1 }).install();
-  const CL = req('carreralink.js'),
+  const P = req('carreraprotocol.js'),
+    CL = req('carreralink.js'),
     CR = req('carrerarace.js'),
     CS = req('carrerasim.js'),
     CB = req('carrerable.js');
@@ -329,9 +330,16 @@ async function carrera(ble) {
   });
   const tr = link.tracker.state();
   // the CU's clock resets (epochs) make cuMs repeat across epochs only after a reset; none happens here, so cuMs is unique per car and sensor
-  const kept = sim.crossings.filter(c => !c.lost && !c.debounced && !c.masked);
+  const kept = sim.crossings.filter(c => !c.lost && !c.debounced && !c.masked && !c.cleared); // (cleared: emptied by the = the start sends while armed, C12)
   const keyOf = c => c.address + ':' + c.sector + ':' + c.time;
-  const never = kept.filter(c => !linkCross.has(keyOf(c)) && c.at < vc.now() - 2000);
+  // (a timer record that was on the wire when the cable came out is gone with it: the cut, not the link, lost it)
+  const onCut = new Set(
+    ((port.stats && port.stats.lostOnCut) || [])
+      .map(t => P.decode(t.replace(/\$$/, '')))
+      .filter(d => d.kind === 'timer')
+      .map(d => d.address + ':' + d.sector + ':' + d.time)
+  );
+  const never = kept.filter(c => !linkCross.has(keyOf(c)) && !onCut.has(keyOf(c)) && c.at < vc.now() - 2000);
   const twice = [...linkCross.values()].filter(n => n > 1).length;
   const ringLost = sim.crossings.filter(c => c.lost).length;
   screen.stop();
@@ -344,6 +352,7 @@ async function carrera(ble) {
       cuCrossingsKept: kept.length,
       reportedByLink: linkCross.size,
       neverReported: never.length,
+      lostOnCut: onCut.size,
       neverSample: never.slice(0, 5),
       reportedTwice: twice,
       lostInCuRing: ringLost

@@ -11,6 +11,12 @@ declare namespace SF {
       fuelSource?: 'cu' | 'slotforge';
       /** the race's positions and the leader's lap go to the Position Tower 30357 and the lap display (J words 6, 17/18). Default: on */
       tower?: boolean;
+      /** (C14) with the CU's fuel: fill the tanks (J6091 before START) at the first start of a race only ('new', the default) or every start */
+      fill?: 'new' | 'every';
+      /** (C19) press an empty key (T3) every 15 minutes when nothing moved, so the CU does not switch itself off (default: on) */
+      keepAwake?: boolean;
+      /** (C17) the speed and brake levels (1-10) the CU's keys last wrote: where SPEED and BRAKE open */
+      keyLevels?: { speed?: number; brake?: number };
     };
   }
   /** car programming (carreraui.ts program): what was written to the car, what it would not take, and why nothing was sent */
@@ -29,8 +35,8 @@ declare namespace SF {
     /** the device runs the start lights (the Carrera Control Unit): the race's countdown shows its lights with show(n) (0-5; false: the countdown
      * is over) and starts the race with go() at the device's GO, instead of running its own timed lights */
     startLights?(show: (n: number) => boolean, go: () => void): void;
-    /** true: a restart after a red flag must not run the device's start lights (the Carrera Control Unit with its own fuel: START refills every
-     * tank and resets the clock and the pit flags), so the race counts down itself and the device releases the pace car at its GO */
+    /** true: a restart after a red flag must not run the device's start lights; the race counts down itself. (The Carrera Control Unit no longer
+     * asks for it: with SlotForge connected START neither refills the tanks nor resets its clock [FW §3.1], C14) */
     softRestart?(): boolean;
   }
 }

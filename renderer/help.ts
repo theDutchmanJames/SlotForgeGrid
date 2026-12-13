@@ -1314,7 +1314,7 @@ const Help = (() => {
           <li><b>Ctrl / Addr</b>: the controller ID (oXigen) or the car's address (Carrera), outlined when it was paired by hand.</li>
           <li><b>Link</b> and <b>Batt</b> (oXigen): a green dot while the controller sends, <b>Off</b> after 15 s of silence, <b>LOW</b> when its battery says so. oXigen sends no signal strength and no battery level.</li>
           <li><b>Pit</b>: the car is in the pit lane. <b>Limit</b> (oXigen, car control on): the speed the car is held at, with the reason.</li>
-          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 15, when the race uses it; else SlotForge's fuel.</li>
+          <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 14 (EMPTY · no laps at 0), when the race uses it; else SlotForge's fuel.</li>
           <li><b>Ghost car and pace car rows</b>: the ghost car and the Carrera pace car as slim rows under the field, never classified.</li>
           <li>Above 20 cars (two tables) and on a phone the columns fold into the ID and one <b>Device</b> cell that shows only what is wrong.</li>
         </ul>`
@@ -1411,6 +1411,20 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'carreraextras',
+          title: 'Carrera Control Unit extras',
+          note: 'Holding cars, the fuel strategy, the jump start, programming the field',
+          body: `<ul>
+          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car, or hold START (all red). The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
+          <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. Fill the tanks at a new race or every start (device page › Race).</li>
+          <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it.</li>
+          <li><b>Program the field</b> (device page): every car from a driver level, or all six with the Control Unit's keys (hardware 8, the tank of cars 5 and 6). <b>Code a car</b> presses CODE for you.</li>
+          <li><b>Slow-downs</b> (opt-in): a Virtual Safety Car, a dry or finished car, by the speed word; each makes the Control Unit save for 1.5 s.</li>
+          <li><b>Keep awake</b>, the <b>sensor test</b> and the <b>firmware</b> are on the device page.</li>
+          <li><b>Widgets</b> (Carrera Control Unit): <b>CU Fuel Strategy</b>, <b>Box Call</b>, <b>Jump Start</b>, <b>Held Cars</b>.</li>
+        </ul>`
+        },
+        {
           id: 'sectortimes',
           title: 'Sector times',
           note: 'Split times from the Carrera Check Lanes',
@@ -1445,7 +1459,7 @@ const Help = (() => {
           <li><b>oXigen:</b> a linked controller nobody holds, at a speed SlotForge corrects each lap, never above the <b>safe speed</b>.</li>
           <li><b>Carrera ghost car (7):</b> taught on the Control Unit with a trigger of <b>15 steps</b>, its <b>level</b>. Enter it in <b>Ghost car speed now</b>, or <b>Not sure</b>. After <b>3 clean laps</b> the setup, the widget and Race Control name the level to program, and how sure (Rough, Fair, Good). Learned per track.</li>
           <li><b>How to program it:</b> CODE twice, the lane button, wait for the blinking lights, hold the trigger at the level, the lane button again. <b>I've done it</b> enters the level.</li>
-          <li><b>Carrera host throttle</b> (3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller. Untested: try it on a bench.</li>
+          <li><b>Carrera host throttle</b> (3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller.</li>
           <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out. It needs a pit lane.</li>
           <li><b>Widgets:</b> <b>Ghost Car</b>, <b>Ghost vs the Field</b>, <b>You vs the Ghost</b>.</li>
         </ul>`

@@ -969,6 +969,9 @@ async function champPanelsFor(boxes: SF.ChampPanelBox[], onDone: ((s: SF.ChampSa
         ? `<label class="field">Preview points<select data-cp-class>${s.multiclass.pointsMode !== 'class' ? '<option value="">Overall</option>' : ''}${classes.map((k: SF.ChampClassChoice) => `<option value="${esc(k.id)}"${scope === k.id ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select><small>Award or Undo applies to this entire session, including every class.</small></label>`
         : '';
       b.innerHTML = c ? picker + champPanelHtml(c, ChampPts.awardView(c, s, D.sessions, { ...ctx, classId: scope }), s) : '';
+      // (SlotForge Grid, Carrera C4) Balance of Power between the rounds as a speed level per car, a suggestion for Program the field
+      if (c && typeof Garage !== 'undefined' && typeof Hardware !== 'undefined' && Hardware.timingChosen(state.settings) === 'carrera')
+        b.innerHTML += Garage.bopCardHtml(Garage.bopSpeedPlan(D.sessions, c.id || ''), c.name || 'Championship');
       b.hidden = !b.innerHTML;
       b.onchange = (e: SF.DomEventOn<HTMLSelectElement>) => {
         if (e.target.hasAttribute('data-cp-class')) {

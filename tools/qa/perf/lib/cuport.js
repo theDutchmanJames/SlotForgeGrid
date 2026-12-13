@@ -15,7 +15,7 @@ function serialPort(sim, o = {}) {
     virtual: true,
     sim,
     fault,
-    stats: { written: 0, read: 0, dropped: 0, delayed: 0 },
+    stats: { written: 0, read: 0, dropped: 0, delayed: 0, lostOnCut: [] },
     getInfo: () => ({ usbVendorId: 0x0403, usbProductId: 0x6001, virtual: true }),
     async open() {
       port.readable = new ReadableStream({
@@ -37,6 +37,7 @@ function serialPort(sim, o = {}) {
             setTimeout(() => {
               try {
                 if (ctrl) ctrl.enqueue(b);
+                else port.stats.lostOnCut.push(String.fromCharCode(...b)); // (a reply on the wire when the cable came out: never read)
               } catch {
                 /* closed */
               }

@@ -35,7 +35,11 @@ test('the columns: each device its own, each behind its switch; off unless switc
     ['id', 'link', 'batt', 'pit', 'lim', 'info'],
     'R11: the INFO column'
   );
-  assert.deepEqual(DF.columns(all, 'carrera', 'cols'), ['id', 'fuel', 'pit'], 'Carrera: no link, battery or live limit');
+  assert.deepEqual(
+    DF.columns(all, 'carrera', 'cols'),
+    ['id', 'fuel', 'pit', 'lim'],
+    'Carrera: no link or battery; Limit = held, pit limiter, slowed'
+  );
   assert.deepEqual(DF.columns({}, 'oxigen', 'cols'), [], 'nothing switched on: no column');
   assert.deepEqual(DF.columns(all, '', 'cols'), [], 'no device: no column');
   assert.deepEqual(DF.columns({ devLink: true }, 'oxigen', 'cols'), ['link', 'batt'], 'one switch for the link and the battery');
@@ -104,7 +108,7 @@ test('a car: the ID (outlined when paired by hand), the link, the battery flag, 
   assert.match(DF.cellHtml('batt', none, 'oxigen', 'cols'), /dv-dash/);
   // the fuel: the Control Unit's 0-15, else SlotForge's share of the tank
   const cu = DF.stateOf(car(0, { dev: { kind: 'carrera', fuel: 11 } }), { setup, kind: 'carrera' });
-  assert.match(DF.cellHtml('fuel', cu, 'carrera', 'cols'), /Fuel 11 of 15.*width:73%.*>11</);
+  assert.match(DF.cellHtml('fuel', cu, 'carrera', 'cols'), /Fuel 11 of 14.*width:79%.*>11</);
   assert.match(
     DF.cellHtml('fuel', DF.stateOf(car(0, { dev: { kind: 'carrera', fuel: 2 } }), { kind: 'carrera' }), 'carrera', 'cols'),
     /dv-fuel low/
@@ -203,7 +207,7 @@ test('the classic leaderboard: the device columns after the timing ones, each wi
   // Carrera: the address, the CU fuel, the pit lane
   const cu = board('carrera', { devId: true, devFuel: true, devPit: true }).html;
   assert.match(cu, /data-th="Addr"/);
-  assert.match(cu, /data-th="Fuel"><span class="dv-fuel" title="Fuel 11 of 15/);
+  assert.match(cu, /data-th="Fuel"><span class="dv-fuel" title="Fuel 11 of 14/);
   assert.doesNotMatch(cu, /data-th="Link"|data-th="Limit"/);
 });
 
@@ -349,11 +353,12 @@ test('Carrera: the fuel of the Control Unit on the car (car.dev.fuel), its first
   assert.deepEqual(cars[0].dev, { kind: 'carrera', fuel: null }, 'no fuel seen yet');
   ev.forEach(f => f({ type: 'fuel', fuel: [11, 9, 15, 15, 15, 15, 0, 0] }));
   assert.deepEqual(
-    [cars[0].dev, cars[1].dev],
+    [cars[0].dev, cars[1].dev].map((d: Rec) => ({ kind: d.kind, fuel: d.fuel, box: d.box })),
     [
-      { kind: 'carrera', fuel: 11 },
-      { kind: 'carrera', fuel: 9 }
-    ]
+      { kind: 'carrera', fuel: 11, box: '' },
+      { kind: 'carrera', fuel: 9, box: '' }
+    ],
+    '(C2: no box call before two laps)'
   );
   ev.forEach(f => f({ type: 'fuel', fuel: [10, 9, 15, 15, 15, 15, 0, 0] }));
   assert.deepEqual(
@@ -388,4 +393,14 @@ test('R11: the INFO column says what the device says about the car (ChronO2 word
   assert.match(html, /PUSH 4 s/);
   assert.match(html, /SLOW 80 % · 2/);
   assert.equal(DF.cellHtml('info', DF.stateOf(car(0), { setup: {}, kind: 'oxigen' }), 'oxigen', 'cols'), '<span class="dv-dash">–</span>');
+});
+
+// (C15, C1, C16) the Control Unit's fuel on its 0-14 scale, an empty tank, a held car, the starting fuel on the grid
+test('Carrera: EMPTY · no laps at fuel 0, a car held by host throttle, the starting fuel', () => {
+  const cu = (dev: Rec) => DF.stateOf(car(0, { dev: { kind: 'carrera', fuel: 7, ...dev } }), { kind: 'carrera' });
+  assert.match(DF.cellHtml('fuel', cu({ fuel: 0 }), 'carrera', 'cols'), /EMPTY · no laps/);
+  assert.deepEqual(DF.wrongOf(cu({ fuel: 0 })), ['empty']);
+  assert.match(DF.cellHtml('fuel', cu({ fuel: 14, start: 10 }), 'carrera', 'cols'), /width:100%.*starts on 10\/14/);
+  assert.match(DF.cellHtml('lim', cu({ held: 'Service Stop' }), 'carrera', 'cols'), /dv-lim stop.*Service Stop/);
+  assert.match(DF.cellHtml('dev', cu({ fuel: 0 }), 'carrera', 'phone'), /EMPTY/);
 });

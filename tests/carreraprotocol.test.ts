@@ -99,9 +99,14 @@ test('the allow-list refuses everything else: no firmware update, no car program
     { cmd: 'firmware' },
     { cmd: 'B' },
     { cmd: 'I' },
+    { cmd: 'cukey', key: 2 },
+    { cmd: 'cukey', key: 9 },
+    { cmd: 'word', word: 21, address: 7, value: 2 },
+    { cmd: 'word', word: 21, address: 0, value: 1 },
     { cmd: 'E' },
     { cmd: 'F' },
     { cmd: 'press', key: 0 },
+    { cmd: 'press', key: 4 },
     { cmd: 'press', key: 5 },
     { cmd: 'press', key: 6 },
     { cmd: 'press', key: 7 },
@@ -116,7 +121,6 @@ test('the allow-list refuses everything else: no firmware update, no car program
     { cmd: 'word', word: 2, address: 0, value: 15 },
     { cmd: 'word', word: 3, address: 0, value: 0 },
     { cmd: 'word', word: 4, address: 0, value: 0 },
-    { cmd: 'word', word: 21, address: 7, value: 1 },
     { cmd: 'word', word: 6, address: 3, value: 9 },
     { cmd: 'word', word: 6, address: 0, value: 0 },
     { cmd: 'word', word: 6, address: 8, value: 1 },
@@ -158,10 +162,38 @@ test('phase 7: car programming is its own command: J words 0/1/2, a driver car 0
 });
 
 test('phase 7: the levels of the Control Unit, the tank bug of cars 5/6, and the lap display words', () => {
-  // 10 levels on the CU ↔ 0-15 [?] (RaceLab's mapping): level 1 = 0, level 10 = 15, factory tank level 7 = 10
-  assert.deepEqual([1, 7, 10].map(P.valueOfLevel), [0, 10, 15]);
-  assert.deepEqual([0, 10, 15].map(P.levelOfValue), [1, 7, 10]);
-  for (let l = 1; l <= 10; l++) assert.equal(P.levelOfValue(P.valueOfLevel(l)), l);
+  // (C10) the firmware's tables [FW §5.2]: SPEED {1,2,3,5,6,7,9,11,13,15}[k], BRAKE k + 6, FUEL k + 2; level n of 10 = k + 1
+  const lv = (setting: string) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(l => P.valueOfLevel(l, setting));
+  assert.deepEqual(lv('speed'), [1, 2, 3, 5, 6, 7, 9, 11, 13, 15]);
+  assert.deepEqual(lv('brake'), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  assert.deepEqual(lv('tank'), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(
+    [1, 7, 10].map(l => P.valueOfLevel(l)),
+    [1, 9, 15],
+    'speed by default'
+  );
+  for (const setting of ['speed', 'brake', 'tank'])
+    for (let l = 1; l <= 10; l++) assert.deepEqual(P.levelInfo(P.valueOfLevel(l, setting), setting), { level: l, exact: true });
+  // values the keys never write: the nearest level, not exact; a tank of 0 or 1 is the CU's 8 (level 7); factory speed 15, brake 15, tank 8
+  assert.deepEqual(P.levelInfo(4, 'speed'), { level: 3, exact: false });
+  assert.deepEqual(P.levelInfo(0, 'brake'), { level: 1, exact: false });
+  assert.deepEqual(P.levelInfo(1, 'tank'), { level: 7, exact: true });
+  assert.deepEqual([P.levelOfValue(15, 'speed'), P.levelOfValue(15, 'brake'), P.levelOfValue(8, 'tank')], [10, 10, 7]);
+  // the words that make the CU save (1.5 s, aborts a start) [FW §5.4]: 0/1/3 to cars 1-6, 2 to cars 1-4
+  assert.deepEqual(
+    [
+      [0, 5],
+      [1, 0],
+      [3, 2],
+      [2, 3],
+      [2, 4],
+      [2, 5],
+      [6, 0],
+      [0, 6]
+    ].map(([w, a]) => P.forcesSave(w, a)),
+    [true, true, true, true, false, false, false, false]
+  );
+  assert.deepEqual(P.FALSE_START_LAMP, [1, 2, 4, 5, 3, 3]);
   // the tank of cars 5/6 (addresses 4/5) from firmware 3.36; hardware 8 ignores J anyway
   assert.equal(P.tankWorks(3, P.versionInfo('5339')), true);
   assert.equal(P.tankWorks(4, P.versionInfo('5339')), false);
@@ -197,9 +229,12 @@ test('the status: 16 and 18 characters, chosen by length; the checksum includes 
   // 17 or 19 characters: dropped, not tried as the other layout
   assert.equal(P.decode(s18.slice(0, 17)).reason, 'length');
   assert.equal(P.decode(s16 + '0').reason, 'length');
-  // start light 10 cannot be
+  // (C9) start light 10/11 is hardware 8's short circuit, 12 cannot be
   const d = ':00000000' + ':' + '0008';
-  assert.equal(P.decode('?' + d + P.checksum(d)).reason, 'start light');
+  assert.equal(P.decode('?' + d + P.checksum(d)).kind, 'status');
+  assert.equal(P.decode('?' + d + P.checksum(d)).start, 10);
+  const d12 = ':00000000' + '<' + '0008';
+  assert.equal(P.decode('?' + d12 + P.checksum(d12)).reason, 'start light');
 });
 
 test('bad checksums, lengths, addresses and sectors are dropped with a reason', () => {
@@ -495,4 +530,45 @@ test('the Bluetooth UUIDs and the serial settings', () => {
     notify: '39df9999-b1b4-b90b-57f1-7144ae4e4a6a'
   });
   assert.deepEqual(P.SERIAL, { baudRate: 19200, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' });
+});
+
+// ---- the firmware study [FW] (firmware/hw8/docs/v339-logic.md): C8, C9, C12, C17-C19, C22, C24 ----
+test('[FW] the new commands: keys 3 and 5-8, = with its bits, word 21, the probe I and its answer', () => {
+  assert.equal(P.encode({ cmd: 'press', key: 3 }), 'T33');
+  assert.deepEqual(
+    [5, 6, 7, 8].map(key => P.encode({ cmd: 'cukey', key })),
+    ['T55', 'T66', 'T77', 'T88']
+  );
+  // = v: bit 0 resets, bit 1 ranks by best lap; the second character is read and unused [FW §6.2]
+  assert.equal(P.encode({ cmd: 'reset' }), '=101');
+  assert.equal(P.encode({ cmd: 'reset', clear: true, best: false }), '=101');
+  assert.equal(P.encode({ cmd: 'reset', clear: true, best: true }), '=303');
+  assert.equal(P.encode({ cmd: 'reset', clear: false, best: true }), '=202');
+  assert.equal(P.encode({ cmd: 'reset', clear: false }), '=000');
+  assert.equal(P.encode({ cmd: 'word', word: 21, address: 7, value: 1 }), 'J5?11' + P.checksum('5?11'));
+  assert.equal(P.encode({ cmd: 'word', word: 6, address: 0, value: 9 }), 'J6091' + P.checksum('6091'), 'J6091: the tanks fill at arming');
+  assert.equal(P.encode({ cmd: 'probe' }), 'I');
+  assert.deepEqual(P.decode('II9$'), { kind: 'ident', raw: 'II9$' });
+  const b = P.createFramer('ble');
+  assert.deepEqual(b.push('I9$'), ['II9'], 'Bluetooth drops the letter');
+});
+
+test('[FW] GO at phase 7 (not 7 → 0), the short circuit of hardware 8 (10/11), and what a firmware lacks', () => {
+  const st = (start: number) => P.cuStatus({ fuel: [], start, mode: 0, pitMask: 0, display: 8, extra: 0 });
+  const tr = new P.EventTracker();
+  const evs = [0, 1, 2, 3, 4, 5, 6].flatMap(x => tr.push(P.decode(st(x)), 0));
+  assert.equal(evs.filter((e: { type: string }) => e.type === 'go').length, 0, 'no GO while the lights are on');
+  const at7 = tr.push(P.decode(st(7)), 0);
+  assert.deepEqual(
+    at7.map((e: { type: string }) => e.type),
+    ['start-light', 'go'],
+    'GO on entering 7'
+  );
+  assert.equal(tr.push(P.decode(st(0)), 0).filter((e: { type: string }) => e.type === 'go').length, 0, '7 → 0 is no second GO');
+  const sc = [10, 11, 0].map(x => tr.push(P.decode(st(x)), 0).filter((e: { type: string }) => e.type === 'short'));
+  assert.deepEqual(sc, [[{ type: 'short', on: true, phase: 10 }], [], [{ type: 'short', on: false, phase: 0 }]]);
+  assert.deepEqual(P.missing(P.versionInfo('5339')), []);
+  assert.equal(P.missing(P.versionInfo('5336')).length, 4);
+  assert.ok(P.missing(P.versionInfo('5336')).some((t: string) => /host throttle/.test(t)));
+  assert.deepEqual(P.missing(P.versionInfo('8001')), []);
 });

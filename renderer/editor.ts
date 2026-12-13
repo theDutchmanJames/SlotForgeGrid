@@ -4144,6 +4144,7 @@ function renderEditor() {
     'Ghost and Pace Car',
     'Car Control',
     'oXigen Race Rules',
+    'Carrera Control Unit',
     'Pit Stops',
     'Delta Timers',
     'Tyres',

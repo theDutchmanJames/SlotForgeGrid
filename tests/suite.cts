@@ -55,6 +55,7 @@ module.exports = [
   ['carreralink.test.js', 'node-test'],
   ['carrerarace.test.js', 'node-test'],
   ['carrerable.test.js', 'node-test'],
+  ['carrerafuel.test.js', 'node-test'],
   ['ghost.test.js', 'node-test'],
   ['reviewrace.test.js', 'node-test'],
   ['reviewdevices.test.js', 'node-test'],

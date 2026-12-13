@@ -1163,7 +1163,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -2286,7 +2286,9 @@ async function renderRace() {
     if (tokens && live.phase === 'running' && now() - (live.tkAt || -1e9) > 10000) persistTokens(true); // (the clocks that run: kept every ten seconds)
     ui('back').disabled = raceActive();
     ui('stopbtn').disabled = !(live.phase === 'running' || live.phase === 'paused' || live.phase === 'between');
-    if (live.rc) rcDraw(); // (2.4.0: Race Control)
+    if (live.rc)
+      rcDraw(); // (2.4.0: Race Control)
+    else cuCardDraw(); // (SlotForge Grid, Carrera C20: the jump-start card on the classic race screen)
     if (live.afterTv && !['between', 'review', 'finished'].includes(live.phase)) live.afterTv = null; // (the next heat started: the second screen follows the race again)
     if (live.roShown === 'break') {
       if (live.phase !== 'between') roShow('');
@@ -3092,6 +3094,12 @@ async function renderRace() {
     if (ui('rcghost'))
       ui('rcghost').onclick = (ev: MouseEvent & { target: Element }) => {
         if (ev.target.closest && ev.target.closest('[data-ghosthow]')) ghostHowTo();
+        // (SlotForge Grid, Carrera C20) the jump-start card: the car the Control Unit's lamp named
+        const j = ev.target.closest && ev.target.closest('[data-cu-jump]');
+        if (j && live.device && live.device.jumpPick && live.device.jumpPick(Number(j.getAttribute('data-cu-jump')) || 0)) {
+          rcGhostDraw();
+          update();
+        }
       };
     if (ui('finishreview'))
       ui('finishreview').addEventListener('click', (ev: MouseEvent & { target: Element }) => {
@@ -3137,11 +3145,28 @@ async function renderRace() {
     const l = GhostView.laps(eng as unknown as GhostEng);
     return GhostLevel.pillHtml(a, l.length ? l[l.length - 1] : null);
   }
+  // (SlotForge Grid, Carrera C20) the device's card (the jump-start card) on the classic race screen; Race Control draws it in rcGhostDraw
+  function cuCardDraw() {
+    const box = ui('cucard');
+    if (!box) return;
+    const html = live.device && live.device.card ? live.device.card() : '';
+    if (box.innerHTML !== html) box.innerHTML = html;
+    box.hidden = !html;
+    if (!box.onclick)
+      box.onclick = (ev: MouseEvent & { target: Element }) => {
+        const j = ev.target.closest && ev.target.closest('[data-cu-jump]');
+        if (j && live.device && live.device.jumpPick && live.device.jumpPick(Number(j.getAttribute('data-cu-jump')) || 0)) {
+          cuCardDraw();
+          update();
+        }
+      };
+  }
   function rcGhostDraw() {
     const box = ui('rcghost');
     if (!box) return;
     const html =
-      live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '';
+      (live.device && live.device.card ? live.device.card() : '') + // (Carrera C20: the jump-start card)
+      (live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '');
     if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = !html;
   }
@@ -3388,7 +3413,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       lapLine,
       rounds: !!shootout,
       cuStart,
-      device: raceDevice
+      // (Carrera C1, C11) with the cars held under red (host throttle, or START held) the generic words are right: the cars are stopped
+      device: raceDevice === 'carrera' && (setup.cuRed === 'hold' || setup.cuRed === 'start') ? 'carrera-held' : raceDevice
     });
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
     const P = RaceControl.parts({

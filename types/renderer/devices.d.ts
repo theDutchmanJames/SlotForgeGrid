@@ -107,6 +107,10 @@ declare namespace SF {
     paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */
     ready?(): boolean;
+    /** (Carrera, C20) a card for Race Control (the jump-start card), '' for none */
+    card?(): string;
+    /** (Carrera, C20) the car the person named on the jump-start card (its address; 0: nobody). true: taken */
+    jumpPick?(address: number): boolean;
     /** (oXigen race rules) what the rules do now, for Race Control (OxigenRules.rcHtml) */
     rules?(): OxigenRulesStatus;
     /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop' */

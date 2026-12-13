@@ -2305,6 +2305,17 @@ const WidgetsLib = (function (root: any) {
     T('oxrules', 'Track Rules', 'oXigen Race Rules', { title: 'Track rules', w: 260, h: 150, textSize: 10 }),
     T('oxpush', 'Push-to-Pass', 'oXigen Race Rules', { title: 'Push-to-pass', perLane: true, w: 180, h: 100, textSize: 10 }),
     T('oxcar', 'Car Rules', 'oXigen Race Rules', { title: 'Car rules', perLane: true, w: 240, h: 70, textSize: 10 }),
+    // ---- Carrera Control Unit (C1, C2, C20, the pit limiter; carreraview.ts): the CU's fuel strategy, a car's box call, the jump start, held cars ----
+    T('cufuel', 'CU Fuel Strategy', 'Carrera Control Unit', {
+      title: 'Fuel strategy',
+      w: 420,
+      h: 210,
+      textSize: 10,
+      options: [{ key: 'rows', label: 'Cars shown', type: 'number', default: 6, min: 1, max: 8, step: 1 }]
+    }),
+    T('cubox', 'Box Call', 'Carrera Control Unit', { title: 'Box', perLane: true, w: 200, h: 80, textSize: 14 }),
+    T('cujump', 'Jump Start', 'Carrera Control Unit', { title: 'Jump start', w: 260, h: 110, textSize: 10 }),
+    T('cuhold', 'Held Cars', 'Carrera Control Unit', { title: 'Held cars', w: 300, h: 150, textSize: 10 }),
     // ---- Delta Timers ----
     // Delta Timers: the ordinary widget's time on the left and, on the right, a green (faster) or red (slower) badge with the difference (see delta.js)
     ...Object.keys(Dl.KINDS).map(type => {
@@ -2716,7 +2727,7 @@ const WidgetsLib = (function (root: any) {
       'imagerace'
     ],
     chart: ['racechart'],
-    ghost: ['ghostcar', 'ghostfield', 'ghostdelta'],
+    ghost: ['ghostcar', 'ghostfield', 'ghostdelta', 'cufuel', 'cubox', 'cujump', 'cuhold'],
     carcontrol: ['speedlimits', 'speedlimit'],
     oxrules: ['oxrules', 'oxpush', 'oxcar'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],

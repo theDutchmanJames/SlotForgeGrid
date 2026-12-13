@@ -4,7 +4,7 @@
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
-**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24 and about 1¼ h for the speed and per-car tests OS1 to OS6; Carrera about 1½ h). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
+**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24 and about 1¼ h for the speed and per-car tests OS1 to OS6; Carrera about 1½ h, plus the firmware study C15 to C25). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
 
 ## Collecting the logs
 
@@ -813,7 +813,9 @@ Notes: ______________________________________________
 
 - A race that starts before or long after the lights, or a restart that hangs after a jump start: keep the log and the film.
 
-**Write down:** Start follows the lights? · jump start said? · restart works? · START on the CU
+**C2+ (the firmware study, C7, C8):** with the computer's clock running, press Start in Grid and film the lamps: the second START goes only once the lights are all red (about 250 ms apart); if the lights did not move, Grid presses again (the log says *start-again*). Park car 1 10 cm behind the line: its first crossing comes at lights out (phase 7, when the cars get power) and counts as the start.
+
+**Write down:** Start follows the lights? · jump start said? · restart works? · START on the CU · C2+: second START after all red? · car behind the line counted?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -842,7 +844,9 @@ Notes: ______________________________________________
 - If START cleanly stops every car and the restart works, the race setup choice *Under red the Control Unit: Power off: hold START* can be enabled. It is shown but unavailable now ("Power off waits for hardware test T6").
 - Until then, under red and pause the cars keep power and must be stopped at the track.
 
-**Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop?
+**C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume. If all of this works, CU_POWER_OFF can be set to true (Power off: hold START).
+
+**Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop? · C3+: ESC back at once? · clock kept? · hold every car works?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1039,7 +1043,7 @@ Notes: ______________________________________________
 
 **What it means**
 
-- Confirms the column *Control Unit level [?]* of Grid's programming table.
+- Confirms the level tables of the firmware study (C10): speed 5 = value 6, speed 10 = value 15; the Garage now says "level 5 of 10".
 
 **Write down:** Written 5 → CU shows · written 10 → CU shows
 
@@ -1118,6 +1122,264 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+### [ ] C15 · The Control Unit's ranking and the clock reset
+
+*Should · 10 min · for C12, C13 (Carrera firmware study)*
+
+**Do**
+
+1. Start a race from Grid with cars 1-3 and the Position Tower (Grid sends `=` while the lights are all red).
+2. In the race, give car 2 a time penalty so Grid swaps P2 and P3.
+3. In a qualifying session, watch the tower.
+
+**Watch**
+
+- The first lap after GO has a sensible time (the clock restarted at all red).
+- After the penalty the tower shows Grid's order, and still does after the next crossings (Grid sends the positions again).
+- Qualifying: the tower orders by best lap.
+
+**What it means**
+
+- Confirms C12 (`=10` while armed, `=2x` best-lap ranking) and C13 (the Control Unit's own rank words are overwritten again).
+
+**Write down:** First lap sane? · tower flips back after a crossing? · qualifying by best lap?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C16 · Filling the tanks at the start
+
+*Must · 10 min · for C14 (Carrera firmware study)*
+
+**Do**
+
+1. The Control Unit's fuel (fuel mode, pit-lane adapter), device page › Race: *Fill the tanks: Only at a new race*. Drive a few laps.
+2. Red flag, then restart: watch the fuel (Cars tab).
+3. Leave the race, start a new one.
+4. Then on the armed grid (all red) press car 1's lane button twice.
+
+**Watch**
+
+- After the red-flag restart the fuel is kept; at the new race every tank is full (14).
+- The lane button lowers car 1's starting fuel: 14 → 12 → 10, and Race Control shows *starts on 10/14*.
+
+**What it means**
+
+- With a PC connected START refills only after the word Grid sends first (`J6091`). Also confirms C16 (starting fuel on the grid).
+
+**Write down:** Kept after red? · full at a new race? · lane button 14 → 12 → 10?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C17 · An empty tank
+
+*Should · 10 min · for C15 (Carrera firmware study)*
+
+**Do**
+
+1. The Control Unit's fuel. Drive car 1 until its fuel reads 0, then on, then into the pit lane to refuel.
+
+**Watch**
+
+- At 0: is the car slowed, not stopped? Grid shows *EMPTY · no laps* and says it ran dry.
+- Its laps stop counting until it has refuelled; a full tank reads 14.
+
+**What it means**
+
+- Confirms the empty-tank rule of the firmware study (throttle 10 of 15, crossings dropped).
+
+**Write down:** Slowed? · laps stop? · full = 14?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C18 · Program by the keys
+
+*Optional · 10 min · for C17 (Carrera firmware study)*
+
+**Do**
+
+1. Device page › Program the field › *With the Control Unit's keys*: Tank, level 4, **Write**.
+2. Then Speed, level 8.
+3. If you have hardware 8, the same there. Then with the keys locked (CODE held at power-up).
+
+**Watch**
+
+- The Control Unit's lamps step with each press (the level shows as lamps, the last one blinking for an odd level).
+- All six cars take it (also the tank of cars 5 and 6). Locked keys: nothing happens, Grid says the key was not taken.
+
+**What it means**
+
+- Confirms C17: T5/T6/T7 steps then T2 write all six at once.
+
+**Write down:** Lamps step? · all six changed? · hardware 8? · locked: nothing?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C19 · CODE from Grid
+
+*Optional · 10 min · for C18 (Carrera firmware study)*
+
+**Do**
+
+1. Device page › Program the field › *Code a car*: Driver car. Only car 4 on the track; press controller 4's lane button; drive over the line.
+2. Then *Ghost car (teach it)*: CODE twice.
+
+**Watch**
+
+- The car takes address 4: Grid names it from the crossing.
+- CODE ×2: the ghost-teach sequence starts (lamps L1 and L2).
+
+**What it means**
+
+- Confirms C18.
+
+**Write down:** Address taken? · ghost teach starts?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C20 · Keep awake
+
+*Optional · 25 min · for C19 (Carrera firmware study)*
+
+**Do**
+
+1. Device page › Control Unit: *Keep the Control Unit awake* on. Leave the track idle 25 minutes with Grid connected.
+
+**Watch**
+
+- Still on after 25 minutes? One click from the Control Unit every 15 minutes?
+
+**What it means**
+
+- The Control Unit switches itself off after 19.5 minutes without a key or a controller; polling does not count.
+
+**Write down:** Still on? · clicks?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C21 · The false-start lamp
+
+*Must · 10 min · for C20 (Carrera firmware study)*
+
+**Do**
+
+1. Start a race; jump the start with car 3. Then again with car 5.
+
+**Watch**
+
+- Phase 9: L4 blinks for car 3, L3 for car 5. Race Control shows the jump-start card; tapping car 3 applies the setup's rule.
+
+**What it means**
+
+- Confirms C20: the lowest address with throttle during the count is the false starter.
+
+**Write down:** L4 for car 3? · L3 for car 5? · card works?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C22 · A speed word in a race
+
+*Should · 10 min · for C21 (Carrera firmware study)*
+
+**Do**
+
+1. Race Setup › Car control: *Reprogram the speed during a race (Carrera)* on. During a race press **Y** (Virtual Safety Car), then **Y** again.
+2. Press Start in Grid during the chase light.
+
+**Watch**
+
+- Each car slows (level 4), then gets its own speed back. The chase light runs 1.5 s per word; does the pace car go in?
+- Laps still counted during the save? The START sent during the save acts after it?
+
+**What it means**
+
+- Confirms C21 and the EEPROM-save facts: J 0/1/3 to cars 1-6 force a 1.5 s save.
+
+**Write down:** Slowed? · chase light? · pace car in? · laps counted? · START after the save?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C23 · Tank of cars 5/6 by J 2
+
+*Optional · 10 min · for C17 (Carrera firmware study)*
+
+**Do**
+
+1. Garage › a car at address 5 › Program car: tank 4. Test the tank. Switch the Control Unit off and on; test again.
+
+**Watch**
+
+- Does the car keep tank 4 after the power cycle (the car keeps it, the Control Unit does not save it)?
+
+**What it means**
+
+- Decides whether Grid may write the tank of cars 5/6 by J 2 (today it uses the keys).
+
+**Write down:** Tank 4 at once? · after a power cycle?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C24 · Lane timing mode
+
+*Optional · 10 min · for C22 (Carrera firmware study)*
+
+**Do**
+
+1. Device page › Test the lap sensor › **Start the test**. Drive a car over each lane. **Stop the test**. Then switch the Control Unit off and on.
+
+**Watch**
+
+- Passes arrive as sensor A / sensor B; after Stop normal laps again; a power cycle clears the mode anyway.
+
+**What it means**
+
+- Confirms C22.
+
+**Write down:** A and B count? · normal after stop?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] C25 · Short circuit (hardware 8 only)
+
+*Optional · 5 min · for C9 (Carrera firmware study)*
+
+**Do**
+
+1. Hardware 8 only: during a race short the rails a moment (a coin on the rails, carefully).
+
+**Watch**
+
+- Device page › Monitor: start light 10, then 11, then 0. Grid says *short circuit* and keeps the link (no "link lost").
+
+**What it means**
+
+- Confirms C9. Hardware 5 shows phase 0.
+
+**Write down:** Light 10, 11, 0? · link kept?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## At the end
 
 - [ ] **Save diagnostics…** (App Settings → Updates and help).
@@ -1176,5 +1438,16 @@ Notes: ______________________________________________
 | C12 The Position Tower (if you have one) | | |
 | C13 Bluetooth (AppConnect) | | |
 | C14 A long run | | |
+| C15 The Control Unit's ranking and the clock reset | | |
+| C16 Filling the tanks at the start | | |
+| C17 An empty tank | | |
+| C18 Program by the keys | | |
+| C19 CODE from Grid | | |
+| C20 Keep awake | | |
+| C21 The false-start lamp | | |
+| C22 A speed word in a race | | |
+| C23 Tank of cars 5/6 by J 2 | | |
+| C24 Lane timing mode | | |
+| C25 Short circuit (hardware 8 only) | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

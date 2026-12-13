@@ -8,8 +8,15 @@
 //   screen exists). 7 (ghost) and 8 (pace car) are logged, not raced, unless a car has that address. A driver address that has no car is
 //   reported once (no ignore mask yet: a car the race does not know is said, not hidden)
 // - the start lights are the CU's: the race's countdown follows them (race.ts runLights hands them to startLights() below) and the race starts at
-//   the CU's GO. Start in SlotForge presses START (T2) as often as the CU needs; START pressed on the CU starts the race's countdown too
-// - a false start (8/9): the CU does not say which car. It is logged and said, and the countdown is called off (the CU wants START twice)
+//   the CU's GO, phase 7 (lights out: the cars get their power there, C8). Start in SlotForge walks the keys (C7): the pace car in first (C25),
+//   J6091 when the CU's fuel must fill the tanks (C14), START, wait for all red (phase 1), then = (a fresh CU clock and its ranking, C12),
+//   START again; each press 250 ms apart, pressed again when the light did not move within 1.5 s. START pressed on the CU starts the race's
+//   countdown too
+// - a false start (8/9): the CU does not say which car on the link, but blinks its lamp (C20, carreraui's jump-start card). It is logged and
+//   said, and the countdown is called off (the CU wants START twice)
+// - the ignore mask (C5, C26): driver addresses with no car of the race give no crossings. The CU sets the mask to 0xFF at arming and 0 at
+//   lights out, so it goes out right after GO and after a reconnect, and back to 0 when the race is left
+// - [FW] = the firmware study firmware/hw8/docs/v339-logic.md (flatout), read from the byte-exact reconstruction of CU firmware 3.39
 // - the pit lane: the edges of the status pit mask → ctx.pitEdge
 // - flags: there is no PC command for the track power (open question T6). Until the hardware test decides, the doc's recommendation: the PACE CAR
 //   key (T1) under a yellow flag, a red flag, a pause or the power off, with "stop the cars" on the screen for a red flag or a pause
@@ -17,14 +24,27 @@
 // - the position tower 30357 and the lap display (phase 7; an option of the device page, on by default): while a race runs, is paused, in review
 //   or finished, its standings go to the tower as J word 6 (car in position 1-8) and the leader's lap as words 17/18 (high, then low nibble).
 //   Only what changed is sent, one word at a time with towerGapMs between them (the CU sends one J word in about 150 ms; a full tower takes
-//   about 1.5 s): the lap first, then P1, P2… A new race clears the tower (6/0/9); START on the CU clears it itself. Hardware 8 ignores J.
-//   [?] Whether the CU's own tower updates (it counts laps itself) overwrite these between two of ours is not confirmed on hardware
+//   about 1.5 s): the lap first, then P1, P2… A new race clears the tower (6/0/9). Hardware 8 ignores J. (C13) The CU sends its own word 6
+//   whenever its own rank of a car changes [FW §7.2], so after every counted crossing the car and its neighbours are sent again
 // - suspect laps, a full ring of 8, a repeat or a crossing out of order: logged and said, never silent. A lost link while racing → ctx.timingFault
 // - (phase 7) the ghost car (ctx.ghost, impact study §13): the ghost car 7 laps at the speed programmed on the CU, its laps go to the race's ghost.
 //   Or the smart ghost on a driver address (1-6) under host throttle (C, firmware 3.38/3.39 only): a C frame every 250 ms while the race counts
 //   down, runs or is paused, the throttle the race asks for (held at 0 when it must stand: the lights, a pause, a red flag, a deslot). The CU
 //   gives the address back to its controller 750 ms after the last frame, so a silent SlotForge stops the ghost; leaving the race hands it back
 //   at once. The controller of that address is ignored while the frames come
+// - (C1) host throttle holds (firmware 3.38/3.39, setup cuHold): a held Service Stop, a retired car and a Time Token car without time are
+//   held at 0 (P in the C frame every 250 ms; the CU gives the car back 750 ms after the last frame). Red flag 'hold' (cuRed): all six held
+// - (C11) red flag and pause by the START hold (cuRed 'start', behind CU_POWER_OFF until race-night test C3+): START holds every car at all
+//   red; Resume by ESC (power back at once) or START (the five lights), as cuResume says
+// - (pit limiter, behind CU_PIT_LIMITER until race-night test C10) SlotForge drives a car through the pit lane at a slow throttle from the
+//   pit entry for cuPitMs, then hands it back
+// - (C2, C15, C16) the CU's fuel strategy (carrerafuel.ts): drop per lap, laps left, the box call, refuelling, an empty tank (no laps),
+//   the starting fuel on the grid, all on car.dev for every screen and widget
+// - (C20) a jump start: the jump-start card of Race Control (card(), jumpPick()) names the car from the CU's blinking lamp and applies the
+//   setup's jump-start rule (cuJumpRule)
+// - (C21, opt-in cuSlow) slow-downs by the speed word J 0: a Virtual Safety Car (the yellow flag), a car that ran dry, a finished car, fuel
+//   weight. Each word makes the CU save for 1.5 s: coalesced per car, never while the start lights are on, restored when the race ends
+// - (C27) the fuel-switch flicker: a mode change is taken after 250 ms steady before the fuel warning; (C6) the start check words
 // - (phase 7) sector times: every crossing of a car, the finish line (sensor 1) and the Check Lanes 30356 (2 and 3), goes to ctx.sectorCross
 //   with the CU's time on the host clock (sectortimes.ts makes the splits), logged as 'cu-sector' for a Check Lane. fresh: the race was not
 //   running since the car's last crossing (a pause, a new heat, a lost link). The ghost and the pace car have no sector times
@@ -49,14 +69,26 @@ const CarreraRaceLib = (function (root: any) {
     tower?: () => boolean;
     /** the least time between two tower words (ms): the CU sends one J word in about 150 ms (one rail cycle of 75 ms, twice) */
     towerGapMs?: number;
+    /** (C14) with the CU's fuel: 'new' fills the tanks at the first start of a race (not after a red flag), 'every' at every start */
+    fill?: () => 'new' | 'every';
+    /** how long the start walk waits for the light to move before START goes again (ms) */
+    startRetryMs?: number;
     name?: string;
   };
   const NAME = 'Carrera Control Unit';
   const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
+  const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
+  const CCl = (): typeof CarControlLib | null =>
+    root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
+  const HOLD_SRC = ['pithold', 'token', 'retired']; // (C1: the reasons a car must stand)
+  const HOLD_WORDS: Record<string, string> = { pithold: 'Service Stop', token: 'time is up', retired: 'retired', red: 'red flag' };
+  // (C21) the speed level (1-10) of each slow-down
+  const SLOW_LEVEL = { vsc: 4, dry: 3, done: 2 };
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
-  // the CU's start light (0-9) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 all five (the random wait)
-  const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : s === 7 ? 5 : 0);
-  const counting = (s: number | null | undefined) => s !== null && s !== undefined && s >= 1 && s <= 7;
+  // the CU's start light (0-11) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 lights out (C8: GO)
+  const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : 0);
+  const counting = (s: number | null | undefined) => s !== null && s !== undefined && s >= 1 && s <= 6;
+  const START_RETRY_MS = 1500; // (C7: START again when the light did not move, RaceLab's rule)
 
   // what the race should be told about the fuel before a start ('' = all is well). mode: the CU's mode bits; sfFuel: SlotForge's fuel system is on
   function fuelWarning(source: 'cu' | 'slotforge', mode: number | null, sfFuel: boolean) {
@@ -143,6 +175,21 @@ const CarreraRaceLib = (function (root: any) {
       return Math.min(hostMs, cuMs + offsetAt(b, hostMs));
     };
   }
+  // (C6) the words of the start check about the Control Unit itself: the tower's display against the race's cars, the real-fuel mode
+  function startCheck(mode: number | null, display: number | null, o: { special: boolean; source: 'cu' | 'slotforge' }) {
+    const out: string[] = [];
+    if (display === 6 && o.special)
+      out.push(
+        'The Position Tower shows 6 cars: the ghost and pace car are not ranked on it. Hold BRAKE while switching the Control Unit on to show 8.'
+      );
+    if (mode !== null && o.source === 'cu' && mode & 2)
+      out.push('The Control Unit runs real fuel: the cars use their fuel gauge themselves (heavier on a full tank).');
+    if (mode !== null && o.source === 'cu' && !(mode & 3))
+      out.push(
+        'If the fuel switch is on but reads off, the keys may be locked (CODE held at power-up): the Control Unit then reads it as off.'
+      );
+    return out;
+  }
   function bind(link: Link, ctx: SF.DeviceRaceContext, o: Options = {}) {
     const name = o.name || NAME;
     const fuelSource = () => (o.fuelSource ? o.fuelSource() : 'slotforge');
@@ -219,10 +266,34 @@ const CarreraRaceLib = (function (root: any) {
       }
       return w;
     }
-    const press = (key: 1 | 2) => {
-      log('key', -1, { key: key === 2 ? 'START' : 'PACE CAR' });
+    const press = (key: 1 | 2 | 3) => {
+      log('key', -1, { key: key === 2 ? 'START' : key === 1 ? 'PACE CAR' : 'none' });
       return link.send({ cmd: 'press', key });
     };
+    // (C7) waiting for the start light: resolved by the next status (or event) that passes, or false after ms
+    const waiters = new Set<() => void>();
+    const lightNow = () => (link.status ? link.status.start : null);
+    function waitLight(ok: (s: number | null) => boolean, ms: number): Promise<boolean> {
+      return new Promise(res => {
+        if (ok(lightNow())) return res(true);
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const check = () => {
+          if (stopped || ok(lightNow())) {
+            waiters.delete(check);
+            if (timer !== null) clearTimeout(timer);
+            res(!stopped);
+          }
+        };
+        waiters.add(check);
+        timer = setTimeout(() => {
+          waiters.delete(check);
+          res(false);
+        }, ms);
+        const t = timer as unknown as { unref?: () => void };
+        if (typeof t.unref === 'function') t.unref();
+      });
+    }
+    const wakeWaiters = () => [...waiters].forEach(f => f());
     // (review) the pace car as it will be when the presses on their way are answered
     const paceWill = () => paceOn !== (paceFlying % 2 === 1);
     // the pace car is not sure any more: the Race Director checks it, and SlotForge presses nothing by itself until the flag changes
@@ -274,6 +345,14 @@ const CarreraRaceLib = (function (root: any) {
       }
       tower.want = { lap, high: null, pos };
       return true;
+    }
+    // (C13) a counted crossing: the CU may have sent its own rank of this car and of the cars it passed, so they go again
+    function towerTouch(address: number) {
+      const w = tower.want.pos,
+        p = w.get(address);
+      tower.sent.pos.delete(address);
+      if (p === undefined) return;
+      for (const [a, q] of w) if (q === p - 1 || q === p + 1) tower.sent.pos.delete(a);
     }
     // the next word the tower needs: the clear, the lap (high nibble, then the low one that shows it), then P1, P2…
     function towerNext(): { cmd: SF.CarreraCommand; key: string; done: () => void } | null {
@@ -339,9 +418,51 @@ const CarreraRaceLib = (function (root: any) {
       });
     }
 
-    // (CPP: START refills every tank and resets the CU's clock and pit flags) with the CU's fuel a restart after a red flag must not press it:
-    // the race runs its own countdown and the pace car goes in at GO (sync)
-    const softRestart = () => fuelSource() === 'cu';
+    // (C14) With SlotForge connected START neither refills the tanks nor resets the CU's clock [FW §3.1]: the tanks are filled at arming only
+    // after J6091 (the tower clear), which SlotForge sends before the first start of a race (or every start, by the device page's choice).
+    // So a restart after a red flag runs the CU's lights too: the old soft restart (the race's own countdown) is gone
+    let firstStart = true; // (no GO yet in this race or heat)
+    const retryMs = o.startRetryMs ?? START_RETRY_MS;
+    // (C12) the CU ranks by best lap in practice and qualifying, by the race otherwise
+    const bestLap = () => {
+      const t = ctx.setup && ctx.setup.sessionType;
+      return t === 'practice' || t === 'qualifying';
+    };
+    let walking = 0;
+    // (C7, C25, C14, C12) the keys of a start, one at a time
+    async function walk(run: number) {
+      const live = () => !stopped && walking === run && lightsRun !== null;
+      // the pace car in first: START is not read while it is out [FW §2.3]
+      if (lightNow() === 0 && paceWill()) {
+        log('pace-car', -1, { out: false, why: 'start' });
+        paceFlying++;
+        const ok = await press(1);
+        paceFlying = Math.max(0, paceFlying - 1);
+        if (ok) paceOn = false;
+        if (!live()) return;
+      }
+      for (let tries = 0; lightNow() !== 1 && tries < 3; tries++) {
+        if (!live()) return;
+        const s = lightNow();
+        if (counting(s) && s !== 1) return; // (counting already)
+        if (tries === 0 && fuelSource() === 'cu' && (firstStart || (o.fill ? o.fill() : 'new') === 'every')) {
+          log('fill', -1, {});
+          await link.send({ cmd: 'word', word: 6, address: 0, value: 9 }, 'J6:clear'); // (J6091: the CU refills at arming)
+          towerForget();
+        }
+        await press(2);
+        if (await waitLight(x => x === 1 || (x !== null && x >= 2 && x <= 7), retryMs)) break;
+        if (live()) log('start-again', -1, { light: lightNow() });
+      }
+      if (!live() || lightNow() !== 1) return;
+      // all red: the crossings are ignored now, so the CU's clock, laps and ranks start afresh (its tower words then match the race's order)
+      await link.send({ cmd: 'reset', clear: true, best: bestLap() }, '=');
+      for (let tries = 0; tries < 3 && live() && lightNow() === 1; tries++) {
+        await press(2);
+        if (await waitLight(x => x !== 1, retryMs)) return;
+        if (live()) log('start-again', -1, { light: lightNow() });
+      }
+    }
     // ---- the start lights: the race hands its countdown to the CU ----
     function startLights(show: (n: number) => boolean, go: () => void) {
       if (stopped) return;
@@ -358,13 +479,23 @@ const CarreraRaceLib = (function (root: any) {
       }
       goSeenAt = null;
       const s = link.status ? link.status.start : null;
-      if (!keys()) say('press START on the Control Unit (twice) to run the start lights: this firmware cannot be started from the PC.');
-      else if (s === 1) void press(2);
-      else if (!counting(s)) {
-        // racing (0) or after a false start (8/9): START twice: all red (the clock goes to 0), then the count
-        void press(2);
-        void press(2);
+      // (C11) the START hold, resumed by ESC: the power comes back at once, no lights
+      if (holdOn && s === 1 && resumeMode() === 'esc' && keys()) {
+        holdOn = false;
+        log('start-hold', -1, { on: false, how: 'esc' });
+        void press(1).then(() => {
+          const r = lightsRun;
+          lightsRun = null;
+          if (r) {
+            r.show(0);
+            r.go();
+          }
+        });
+        return;
       }
+      holdOn = false;
+      if (!keys()) say('press START on the Control Unit (twice) to run the start lights: this firmware cannot be started from the PC.');
+      else if (s === 1 || !counting(s)) void walk(++walking); // (racing 0, all red 1, after a false start 8/9: the walk)
       show(lightsOf(s));
     }
 
@@ -419,7 +550,14 @@ const CarreraRaceLib = (function (root: any) {
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
       const counted = ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
       // (the finish line closes the car's lap of sector times; review: not a crossing the race rejected, such as a double count under the minimum lap)
-      if (counted !== false) sectorCross(i, e, at);
+      if (counted !== false) {
+        sectorCross(i, e, at);
+        towerTouch(e.address);
+        if (fuelSource() === 'cu') {
+          strat.lap(e.address, lapsOf(i));
+          boxCheck(e.address, i);
+        }
+      }
     }
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
@@ -431,6 +569,7 @@ const CarreraRaceLib = (function (root: any) {
         }
       }
       if (to === 1 && from !== 1) log('start-ready', -1, { from }); // (all red: the start is ready, audiocalls.ts custart)
+      wakeWaiters();
       if (lightsRun) {
         // called off on the CU (ESC at all red): the race's countdown is called off too
         if (from === 1 && to === 0) {
@@ -443,8 +582,8 @@ const CarreraRaceLib = (function (root: any) {
         if (!lightsRun.show(lightsOf(to))) lightsRun = null; // (the race left its countdown)
         return;
       }
-      // START pressed on the CU itself: the race counts down with it
-      if (from !== null && !counting(from) && counting(to)) {
+      // START pressed on the CU itself: the race counts down with it (not SlotForge's own START hold, C11)
+      if (from !== null && !counting(from) && counting(to) && !(ownStartAt !== null && ctx.now() - ownStartAt < 3000)) {
         const act = startKeyAction(phase, ctx.flag(), ctx.setup && ctx.setup.cuStartKey);
         log('start-key', -1, { from, to, act });
         if (act === 'start') {
@@ -465,8 +604,24 @@ const CarreraRaceLib = (function (root: any) {
           );
       }
     }
+    // (C5, C26) the ignore mask: the driver addresses with no car of this race
+    let maskSent = 0;
+    function maskOf() {
+      let m = 0;
+      for (let a = 1; a <= 6; a++) if (a !== ghostAddress && carOf(a) < 0) m |= 1 << (a - 1);
+      return m;
+    }
+    function sendMask(m = maskOf()) {
+      if (!link.connected) return;
+      maskSent = m;
+      log('mask', -1, { mask: m });
+      void link.send({ cmd: 'mask', mask: m }, ':');
+    }
     function go() {
       log('go', -1, {});
+      firstStart = false;
+      // (C26) the CU zeroed the mask at lights out: the race's goes out now
+      if (['countdown', 'running', 'ready', 'between'].includes(ctx.phase())) sendMask();
       if (lightsRun) {
         const r = lightsRun;
         lightsRun = null;
@@ -476,11 +631,115 @@ const CarreraRaceLib = (function (root: any) {
     }
     function falseStart() {
       log('false-start', -1, { start: link.status ? link.status.start : null });
+      jumpOpen = true; // (C20: the jump-start card; before red, whose update draws it)
       if (lightsRun) {
         lightsRun = null;
         ctx.actions.red(); // (calls the countdown off: the race waits for Start again)
       }
-      say('jump start! The Control Unit does not say which car. Press Start to run the lights again (the Control Unit needs START twice).');
+      say(
+        'jump start! The blinking lamp of the Control Unit shows the car (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6): name it on Race Control. Press Start to run the lights again.'
+      );
+    }
+    // ---- (C2, C15, C16) the fuel strategy ----
+    const strat = FU.create(),
+      emptySaid = new Set<number>(),
+      boxSaid = new Map<number, string>();
+    function readFuel(fuel?: number[]) {
+      const st = link.status;
+      if (!st || fuelSource() !== 'cu') return;
+      for (let a = 1; a <= 6; a++) {
+        const f = (fuel || st.fuel)[a - 1];
+        if (f === undefined) continue;
+        strat.reading(a, f, !!((st.pitMask >> (a - 1)) & 1), st.start === 1);
+        const i = carOf(a);
+        if (i < 0) continue;
+        // an empty tank: the CU slows the car and drops its crossings until it refuels [FW §4.3]
+        if (f === 0 && !emptySaid.has(a) && ctx.phase() === 'running') {
+          emptySaid.add(a);
+          log('empty', i, { address: a });
+          say(`car ${a} ran dry: the Control Unit slows it and does not count its laps until it refuels in the pit lane.`);
+        } else if (f > 0) emptySaid.delete(a);
+      }
+    }
+    const lapsOf = (i: number) => {
+      try {
+        const c = ctx.eng().cars[i];
+        return c && Array.isArray(c.laps) ? c.laps.length : 0;
+      } catch {
+        return 0;
+      }
+    };
+    const toGoOf = (i: number) => {
+      try {
+        const lim = Number(ctx.eng().lapLimit);
+        return lim > 0 ? Math.max(0, lim - lapsOf(i)) : null;
+      } catch {
+        return null;
+      }
+    };
+    function boxCheck(a: number, i: number) {
+      const sg = strat.of(a, toGoOf(i));
+      const key = sg.box === 'soon' ? 'soon' : sg.box;
+      if (boxSaid.get(a) === key) return;
+      boxSaid.set(a, key);
+      if (sg.box === 'now' || sg.box === 'soon') log('box', i, { address: a, box: sg.box, boxIn: sg.boxIn, lapsLeft: sg.lapsLeft });
+    }
+
+    // ---- (C20) the jump start: the person reads the CU's blinking lamp, SlotForge names the car and applies the rule ----
+    let jumpOpen = false;
+    const jumpRule = () => {
+      const r = ctx.setup && ctx.setup.cuJumpRule;
+      return r === 'time' || r === 'points' || r === 'none' ? r : 'none';
+    };
+    const jumpSecs = () => {
+      const n = Number(ctx.setup && ctx.setup.cuJumpSecs);
+      return Number.isFinite(n) && n > 0 ? Math.min(60, n) : 5;
+    };
+    function jumpPick(address: number) {
+      if (!jumpOpen) return false;
+      jumpOpen = false;
+      if (!address) {
+        log('false-starter', -1, { address: null });
+        return true;
+      }
+      const i = carOf(address),
+        rule = jumpRule();
+      log('false-starter', i, { address, lamp: P.FALSE_START_LAMP[address - 1], rule });
+      let given = '';
+      try {
+        const eng = ctx.eng();
+        if (i >= 0 && rule === 'time' && eng.addTime && eng.addTime(i, jumpSecs() * 1000)) given = `${jumpSecs()} s added`;
+        if (i >= 0 && rule === 'points' && eng.addPoints && eng.addPoints(i, 1, ctx.now())) given = 'a penalty point';
+      } catch {
+        given = '';
+      }
+      say(`jump start by car ${address}${given ? ': ' + given : ''}. Press Start to run the lights again.`);
+      return true;
+    }
+    function card() {
+      if (!jumpOpen || !['countdown', 'ready', 'between'].includes(ctx.phase())) return '';
+      const name = (a: number) => {
+        const i = carOf(a);
+        try {
+          const c = i >= 0 ? ctx.eng().cars[i] : null;
+          return c && c.driverName ? String(c.driverName) : 'car ' + a;
+        } catch {
+          return 'car ' + a;
+        }
+      };
+      return DW.jumpCardHtml(
+        [1, 2, 3, 4, 5, 6].filter(a => carOf(a) >= 0).map(a => ({ address: a, lamp: P.FALSE_START_LAMP[a - 1]!, name: name(a) })),
+        jumpRule(),
+        jumpSecs()
+      );
+    }
+
+    // ---- (C27) the fuel switch flickers for a moment: a mode change counts after 250 ms steady ----
+    let modeTimer: ReturnType<typeof setTimeout> | null = null;
+    function modeSettled() {
+      modeTimer = null;
+      if (stopped) return;
+      if (['ready', 'between'].includes(ctx.phase())) warnFuel();
     }
     const offEvent = link.on(e => {
       if (stopped) return;
@@ -491,12 +750,25 @@ const CarreraRaceLib = (function (root: any) {
           return startLight(e.from, e.to);
         case 'go':
           return go();
+        case 'short':
+          // (C9) hardware 8's short-circuit protection: the rails off (10), the cars held (11), then back by itself in about 7.5 s
+          log('short', -1, { on: e.on, phase: e.phase });
+          if (e.on) say('a short circuit on the track: the Control Unit cut the power for a few seconds (its protection). Check the cars.');
+          else say('the track has its power again after the short circuit.');
+          return;
+        case 'save':
+          // (EEPROM saves) a programming word made the CU save: its pace car went in [FW §5.4]
+          log('save', -1, { address: e.address, setting: e.setting });
+          paceReset();
+          return;
         case 'false-start':
           return falseStart();
         case 'pit': {
           const i = carOf(e.address);
           log('pit', i, { address: e.address, inPit: e.inPit });
           if (i >= 0) ctx.pitEdge(i, e.inPit, ctx.now());
+          pitLimit(e.address, e.inPit);
+          readFuel();
           return;
         }
         case 'duplicate':
@@ -517,7 +789,8 @@ const CarreraRaceLib = (function (root: any) {
           return;
         case 'mode':
           log('mode', -1, { mode: e.mode });
-          if (['ready', 'between'].includes(ctx.phase())) warnFuel();
+          if (modeTimer !== null) clearTimeout(modeTimer);
+          modeTimer = setTimeout(modeSettled, 250);
           return;
         case 'link-error':
           log('link-error', -1, { reason: e.reason });
@@ -525,6 +798,7 @@ const CarreraRaceLib = (function (root: any) {
         case 'fuel':
           // the fuel of the CU (0-15 per address), when the race uses it: a change of a car's fuel is logged (the fuel calls, audiocalls.ts)
           if (fuelSource() !== 'cu') return;
+          readFuel(e.fuel);
           e.fuel.forEach((f, k) => {
             const was = fuelSeen.get(k + 1),
               i = carOf(k + 1);
@@ -544,6 +818,7 @@ const CarreraRaceLib = (function (root: any) {
     });
     const offStatus = link.onStatus(() => {
       if (stopped) return;
+      wakeWaiters();
       if (wasConnected && !link.connected) {
         wasConnected = false;
         runSeq++;
@@ -558,6 +833,7 @@ const CarreraRaceLib = (function (root: any) {
       } else if (!wasConnected && link.connected) {
         wasConnected = true;
         runSeq++;
+        if (ctx.phase() === 'running' || ctx.phase() === 'paused') sendMask(); // (C26: and the mask again)
         // (review) the CU kept its pace car through the gap (T1 is a toggle): paceOn stays, unless the CU was reset (startLight, 'epoch')
         towerForget(); // (the tower too: it is sent again)
         const g = link.gap;
@@ -583,8 +859,24 @@ const CarreraRaceLib = (function (root: any) {
       e.cars.forEach((c: SF.Car, i: number) => {
         if (!c) return;
         const a = addressOf(i),
-          fuel = cu && a && fuelSeen.has(a) ? fuelSeen.get(a)! : null;
-        if (!c.dev || c.dev.kind !== 'carrera' || c.dev.fuel !== fuel) c.dev = { kind: 'carrera', fuel };
+          fuel = cu && a && fuelSeen.has(a) ? fuelSeen.get(a)! : null,
+          sg = cu && a ? strat.of(a, toGoOf(i)) : null,
+          held = a ? holdWhy.get(a) || null : null,
+          limiter = !!a && pitDrive.has(a),
+          slow = a ? slowLevel.get(a) || null : null;
+        const dev: SF.CarDevice = { kind: 'carrera', fuel };
+        if (sg && sg.fuel !== null) {
+          dev.drop = sg.drop;
+          dev.lapsLeft = sg.lapsLeft;
+          dev.box = sg.box;
+          dev.boxIn = sg.boxIn;
+          dev.refuel = sg.refuel;
+          dev.start = sg.start;
+        }
+        if (held) dev.held = held;
+        if (limiter) dev.limiter = true;
+        if (slow) dev.slow = slow;
+        if (!c.dev || JSON.stringify(c.dev) !== JSON.stringify(dev)) c.dev = dev;
       });
     }
 
@@ -599,6 +891,7 @@ const CarreraRaceLib = (function (root: any) {
         lastEngine = eng;
         finishedSent.clear();
         runSeq++;
+        firstStart = true; // (C14: a new race or heat fills the tanks)
         // a new race (or heat): the last one's positions come off the tower
         const s = tower.sent;
         if (s.lap !== null || s.high !== null || s.pos.size) tower.clear = true;
@@ -619,10 +912,14 @@ const CarreraRaceLib = (function (root: any) {
       }
       if (!link.connected) return;
       // the pace car is out while the cars must slow down or stop (T6: no PC command for the power)
-      // (a restart after a red flag with the CU's fuel counts down without START: the pace car stays out until GO; startLights below)
-      const racing = phase === 'running' || phase === 'paused' || (phase === 'countdown' && flag === 'red' && softRestart()),
+      const racing = phase === 'running' || phase === 'paused',
         stop = racing && (flag === 'red' || phase === 'paused' || powerOff),
-        want = racing && (flag === 'yellow' || stop);
+        redHow = redMode(),
+        // (C21) a Virtual Safety Car slows the cars by the speed word instead of the pace car; (C11, C1) a held red needs no pace car
+        vsc = slowOn('vsc'),
+        want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
+      startHold(stop && redHow === 'start');
+      slowSync(phase, flag);
       if (paceHold === 'next') paceHold = want;
       if (paceHold !== null && want !== paceHold) paceHold = null; // (the Race Director changed the flag: SlotForge follows it again)
       if (paceHold === null && want !== paceWill() && keys() && link.status && link.status.start === 0) {
@@ -635,7 +932,7 @@ const CarreraRaceLib = (function (root: any) {
           else if (!stopped) paceUnsure('PACE CAR was not acknowledged by the Control Unit.');
         });
       }
-      if (stop && !stopSaid && !startPause) {
+      if (stop && !stopSaid && !startPause && redHow === 'pace') {
         stopSaid = true;
         say(DW.CU.stopCars); // (the same words as Race Control and the Race Director page)
       } else if (!stop) stopSaid = false;
@@ -658,47 +955,210 @@ const CarreraRaceLib = (function (root: any) {
       powerOff = !on;
       sync();
     }
-    // ---- (phase 7) the smart ghost: host throttle on its driver address ----
+    // ---- (C11) red and pause: how the cars stop ----
+    // 'pace' (the pace car, as before), 'hold' (C1: all six held by host throttle, 3.38/3.39), 'start' (the START hold, CU_POWER_OFF)
+    const redMode = (): 'pace' | 'hold' | 'start' => {
+      const r = ctx.setup && ctx.setup.cuRed;
+      return r === 'start' && keys() ? 'start' : r === 'hold' && !!(link.versionInfo && link.versionInfo.throttle) ? 'hold' : 'pace';
+    };
+    const resumeMode = () => (ctx.setup && ctx.setup.cuResume === 'esc' ? 'esc' : 'start');
+    let holdOn = false,
+      ownStartAt: number | null = null;
+    function startHold(want: boolean) {
+      if (!want || holdOn || !link.connected || !link.status || link.status.start !== 0 || lightsRun) return;
+      holdOn = true;
+      ownStartAt = ctx.now();
+      log('start-hold', -1, { on: true });
+      say('START hold: the Control Unit holds every car at all red; its crossings are not counted until the restart.');
+      void press(2);
+    }
+
+    // ---- (C21) slow-downs through the speed word, opt-in ----
+    const slowOn = (k: 'vsc' | 'dry' | 'done' | 'weight') => {
+      const su = ctx.setup || {};
+      if (su.cuSlow !== 'on' || !(link.versionInfo && link.versionInfo.words)) return false;
+      const key = { vsc: 'cuSlowVsc', dry: 'cuSlowDry', done: 'cuSlowDone', weight: 'cuSlowWeight' }[k];
+      return su[key] !== undefined ? su[key] === 'on' : k !== 'weight';
+    };
+    const slowSent = new Map<number, number>(), // (per address: the speed value last written)
+      slowLevel = new Map<number, number>(); // (per address: the level of a slow-down that holds it, for the screens)
+    let slowWords = 0;
+    const baseOf = (c: SF.Car | null | undefined) => {
+      const v = Number(c && (c as unknown as { carreraSpeed?: unknown }).carreraSpeed);
+      return Number.isInteger(v) && v >= 0 && v <= 15 ? v : 15;
+    };
+    function slowSync(phase: string, flag: string) {
+      if (!link.status || link.status.start !== 0) return; // (never during the lights: the save would abort the start)
+      const active = ['running', 'paused', 'finished', 'review'].includes(phase);
+      let eng: { cars?: SF.Car[] } | null = null;
+      try {
+        eng = ctx.eng();
+      } catch {
+        return;
+      }
+      if (!eng || !Array.isArray(eng.cars)) return;
+      eng.cars.forEach((c, i) => {
+        const a = addressOf(i);
+        if (!c || !a || a > 6) return;
+        const base = baseOf(c),
+          levels: number[] = [];
+        if (active && phase !== 'finished' && phase !== 'review') {
+          if (flag === 'yellow' && slowOn('vsc')) levels.push(SLOW_LEVEL.vsc);
+          const f = fuelSeen.get(a);
+          if (slowOn('dry') && ((fuelSource() === 'cu' && f === 0) || c.outOfFuel)) levels.push(SLOW_LEVEL.dry);
+          if (slowOn('done') && c.done && !c.retired) levels.push(SLOW_LEVEL.done);
+          if (slowOn('weight') && fuelSource() === 'cu' && f !== undefined && f >= 10)
+            levels.push(Math.max(1, P.levelOfValue(base, 'speed') - 1));
+        }
+        const value = levels.length ? Math.min(base, ...levels.map(l => P.valueOfLevel(l, 'speed'))) : base;
+        const was = slowSent.get(a);
+        if (levels.length) slowLevel.set(a, Math.min(...levels));
+        else slowLevel.delete(a);
+        if (was === undefined && value === base) return; // (never touched: nothing to restore)
+        if (was === value) return;
+        slowSent.set(a, value);
+        slowWords++;
+        log('slow', i, { address: a, value, level: P.levelOfValue(value, 'speed'), words: slowWords });
+        void link.send({ cmd: 'program', setting: 'speed', address: a - 1, value }, 'S:' + a);
+        if (value === base) slowSent.delete(a);
+      });
+    }
+
+    // ---- (pit limiter, behind CU_PIT_LIMITER) SlotForge drives a car through the pit lane, then hands it back ----
+    const pitDrive = new Map<number, number>(); // (per address: until when SlotForge drives it)
+    function pitLimit(address: number, inPit: boolean) {
+      const su = ctx.setup || {};
+      if (su.cuPitLimit !== 'on' || !(link.versionInfo && link.versionInfo.throttle) || address > 6 || carOf(address) < 0) return;
+      if (inPit && ctx.phase() === 'running') {
+        const ms = Number(su.cuPitMs);
+        pitDrive.set(address, ctx.now() + (Number.isFinite(ms) && ms > 0 ? Math.min(20000, ms) : 3000));
+        log('pit-limit', carOf(address), { address, on: true });
+        ensureBeat();
+        heartbeat();
+      }
+    }
+    const pitSpeed = () => {
+      const v = Number(ctx.setup && ctx.setup.cuPitSpeed);
+      return Number.isInteger(v) && v >= 1 && v <= 15 ? v : 5;
+    };
+
+    // ---- (C1) the cars that must stand, and the smart ghost: host throttle (phase 7) ----
     let throttleSaid = false,
       beatTimer: ReturnType<typeof setInterval> | null = null,
-      lastThrottle: number | null = null;
-    const frame = (value: number | null) => ({
-      cmd: 'throttle' as const,
-      slots: Array.from({ length: 6 }, (_, k) => (k + 1 === ghostAddress ? value : null))
-    });
-    // one C frame: the throttle the race asks for while it counts down, runs or is paused (0: held still), nothing otherwise (the CU gives
-    // the address back by itself). Firmware below 3.38 is said once, and nothing is sent
+      lastThrottle: number | null = null,
+      lastSlots = '';
+    const holdWhy = new Map<number, string>(); // (per address: why it is held, for the screens)
+    const holdsOn = () => {
+      const su = ctx.setup || {};
+      return su.cuHold === 'on' || su.cuRed === 'hold' || su.cuPitLimit === 'on';
+    };
+    // the throttle of each driver address 1-6: null (its controller), 0 (held), 1-15
+    function slotsNow(): (number | null)[] {
+      const slots: (number | null)[] = [null, null, null, null, null, null];
+      const phase = ctx.phase(),
+        flag = ctx.flag(),
+        cc = CCl(),
+        su = ctx.setup || {};
+      holdWhy.clear();
+      if (hostThrottle && ghost && ghostAddress !== null && ['countdown', 'running', 'paused'].includes(phase)) {
+        const v = Math.max(0, Math.min(15, Math.round(ghost.speed()) || 0));
+        if (v !== lastThrottle) log('ghost-throttle', -1, { address: ghostAddress, throttle: v });
+        lastThrottle = v;
+        slots[ghostAddress - 1] = v;
+      } else lastThrottle = null;
+      if (!['running', 'paused'].includes(phase)) return slots;
+      const t = ctx.now();
+      for (let a = 1; a <= 6; a++) {
+        if (a === ghostAddress) continue;
+        const i = carOf(a);
+        let why = '';
+        if (redMode() === 'hold' && (flag === 'red' || phase === 'paused')) why = 'red';
+        else if (i >= 0 && su.cuHold === 'on' && cc) {
+          let car: SF.Car | null = null;
+          try {
+            car = ctx.eng().cars[i];
+          } catch {
+            car = null;
+          }
+          const l = cc.limitOf(car, { ...cc.options(su), on: true }, ctx.tokenState ? ctx.tokenState(i) : null);
+          const src = l.why.find(w => w.pct === 0 && HOLD_SRC.includes(w.src));
+          if (src) why = src.src;
+        }
+        if (why) {
+          slots[a - 1] = 0;
+          holdWhy.set(a, HOLD_WORDS[why] || why);
+        } else if (pitDrive.has(a)) {
+          if (t < pitDrive.get(a)!) slots[a - 1] = pitSpeed();
+          else {
+            pitDrive.delete(a);
+            log('pit-limit', i, { address: a, on: false });
+          }
+        }
+      }
+      return slots;
+    }
+    // one C frame every 250 ms while something is driven or held; when nothing is any more, one frame that hands every address back at once.
+    // Firmware below 3.38 is said once, and nothing is sent
     function heartbeat() {
-      if (stopped || !hostThrottle || !ghost || !link.connected || !link.versionInfo) return;
+      if (stopped || (!hostThrottle && !holdsOn() && !pitDrive.size) || !link.connected || !link.versionInfo) return;
       if (!link.versionInfo.throttle) {
         if (!throttleSaid) {
           throttleSaid = true;
           log('ghost-no-throttle', -1, { version: link.versionInfo.version });
           say(
-            `the smart ghost needs host throttle, which this Control Unit (firmware ${link.versionInfo.version}) does not have: 3.38 or 3.39 is needed. The ghost does not drive.`
+            hostThrottle
+              ? `the smart ghost needs host throttle, which this Control Unit (firmware ${link.versionInfo.version}) does not have: 3.38 or 3.39 is needed. The ghost does not drive.`
+              : `holding cars needs host throttle, which this Control Unit (firmware ${link.versionInfo.version}) does not have: 3.38 or 3.39 is needed.`
           );
         }
         return;
       }
-      if (!['countdown', 'running', 'paused'].includes(ctx.phase())) {
-        lastThrottle = null;
+      const slots = slotsNow(),
+        key = slots.join(',');
+      if (key !== lastSlots) {
+        const held = [...holdWhy.entries()].map(([a, w]) => a + ':' + w).join(' ');
+        if (holdWhy.size || lastSlots.includes('0')) log('hold', -1, { held });
+        devices();
+      }
+      if (slots.every(v => v === null)) {
+        if (lastSlots && !lastSlots.split(',').every(x => x === '')) void link.send({ cmd: 'throttle', slots }, 'C'); // (handed back at once)
+        lastSlots = key;
         return;
       }
-      const v = Math.max(0, Math.min(15, Math.round(ghost.speed()) || 0));
-      if (v !== lastThrottle) log('ghost-throttle', -1, { address: ghostAddress, throttle: v });
-      lastThrottle = v;
-      void link.send(frame(v), 'C');
+      lastSlots = key;
+      void link.send({ cmd: 'throttle', slots }, 'C');
     }
-    if (hostThrottle && typeof setInterval !== 'undefined') {
+    function ensureBeat() {
+      if (beatTimer || typeof setInterval === 'undefined') return;
       beatTimer = setInterval(heartbeat, 250);
       const t = beatTimer as unknown as { unref?: () => void };
       if (typeof t.unref === 'function') t.unref(); // (Node: a test that forgets off() still ends)
     }
+    if ((hostThrottle || holdsOn()) && typeof setInterval !== 'undefined') {
+      ensureBeat();
+    }
     function off() {
       if (stopped) return;
-      if (hostThrottle && link.connected && link.versionInfo && link.versionInfo.throttle && lastThrottle !== null)
+      if (link.connected && link.versionInfo && link.versionInfo.throttle && (lastThrottle !== null || /\d/.test(lastSlots)))
         void link.send({ cmd: 'throttle', slots: [null, null, null, null, null, null] }, 'C'); // (the address is its controller's again at once)
+      // (C21) the speed each car had before the race is written back
+      if (link.connected && link.status && link.status.start === 0)
+        for (const [a] of slowSent) {
+          let base = 15;
+          try {
+            base = baseOf(ctx.eng().cars[carOf(a)]);
+          } catch {
+            base = 15;
+          }
+          void link.send({ cmd: 'program', setting: 'speed', address: a - 1, value: base }, 'S:' + a);
+        }
+      slowSent.clear();
+      if (modeTimer !== null) clearTimeout(modeTimer);
+      modeTimer = null;
+      if (maskSent && link.connected) void link.send({ cmd: 'mask', mask: 0 }, ':'); // (C26: every address is timed again, for the pairing)
+      maskSent = 0;
       stopped = true;
+      wakeWaiters();
       if (beatTimer) clearInterval(beatTimer);
       beatTimer = null;
       offEvent();
@@ -721,9 +1181,21 @@ const CarreraRaceLib = (function (root: any) {
     const startPaused = () => startPause;
     // (Race Control) the pace car SlotForge put out (T1 is a toggle: PACE CAR pressed on the CU itself is not seen)
     const paceOut = () => paceOn;
-    return { off, sync, power, ready, startLights, softRestart, heartbeat, startPaused, paceOut };
+    // (C2) the fuel strategy of an address (the screens read car.dev; the tests read this)
+    const fuelOf = (address: number) => strat.of(address, carOf(address) >= 0 ? toGoOf(carOf(address)) : null);
+    // (C6) said once before the first start
+    const notes = startCheck(
+      link.status ? link.status.mode : null,
+      link.status ? ((link.status as { display?: number }).display ?? null) : null,
+      {
+        special: ghostAddress === 7 || ctx.addressIndex(7) >= 0 || ctx.addressIndex(8) >= 0,
+        source: fuelSource()
+      }
+    );
+    notes.forEach(n => log('check', -1, { text: n }));
+    return { off, sync, power, ready, startLights, heartbeat, startPaused, paceOut, card, jumpPick, fuelOf, notes: () => notes.slice() };
   }
-  const api = { bind, hostClock, lightsOf, fuelWarning, startKeyAction, NAME };
+  const api = { bind, hostClock, lightsOf, fuelWarning, startKeyAction, startCheck, NAME, SLOW_LEVEL };
   root.CarreraRace = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
