@@ -47,6 +47,19 @@ const CarreraSimLib = (function (root: any) {
     const clock = o.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now())),
       rnd = o.random || Math.random;
     const transport: SF.CarreraTransport = o.transport || 'serial';
+    // (performance review) the records are rings of the newest KEEP entries (a log entry per poll grew about 28 MB an hour); totals counts
+    // every entry, violations keeps the commands off the allow-list (rare) in a ring of their own
+    const KEEP = 4096;
+    const totals = { log: 0, crossings: 0, words: 0 };
+    const keep = <T>(list: T[], x: T, key?: keyof typeof totals) => {
+      list.push(x);
+      if (list.length > KEEP) list.shift();
+      if (key) totals[key]++;
+    };
+    const record = (l: LogEntry) => {
+      keep(st.log, l, 'log');
+      if (!l.allowed) keep(st.violations, l);
+    };
     let version = o.version || '5339';
     const info = () => P.versionInfo(version);
     const st = {
@@ -67,6 +80,7 @@ const CarreraSimLib = (function (root: any) {
       stalledUntil: 0,
       lastInput: 0,
       log: [] as LogEntry[],
+      violations: [] as LogEntry[],
       words: [] as { word: number; address: number; value: number; repeat: number }[],
       // the speed, brake and tank each car (address 1-6) was programmed to; the tank words the 3.36 bug threw away
       programmed: {} as Record<number, Partial<Record<SF.CarreraSetting, number>>>,
@@ -117,7 +131,7 @@ const CarreraSimLib = (function (root: any) {
       const now = clock(),
         car = st.cars.find(c => c.address === address);
       const x: Crossing = { address, time: cuMs(), sector, at: now, masked: false, lost: false, debounced: false };
-      st.crossings.push(x);
+      keep(st.crossings, x, 'crossings');
       // (V339 ignores a second event of a car within 501 ms, older firmware within 101 ms)
       const debounce = info().firmware >= 339 ? 501 : 101;
       if (car && now - car.last < debounce) {
@@ -171,7 +185,7 @@ const CarreraSimLib = (function (root: any) {
     function execute(letter: string, params: string) {
       const cmd = letter + params;
       const checksumOk = params.length < 2 || P.checksum(params.slice(0, -1)) === params[params.length - 1];
-      st.log.push({ at: clock(), text: cmd, allowed: allowed(cmd), checksumOk });
+      record({ at: clock(), text: cmd, allowed: allowed(cmd), checksumOk });
       apply(letter, params);
     }
     // (the firmware reads the parameters without checking the checksum)
@@ -214,7 +228,7 @@ const CarreraSimLib = (function (root: any) {
     }
     // a J word on the rails: the cars and the position tower take it (Heß S2). (The real CU only passes it on: it keeps nothing of it)
     function word(w: number, address: number, value: number, repeat: number) {
-      st.words.push({ word: w, address, value, repeat });
+      keep(st.words, { word: w, address, value, repeat }, 'words');
       const car = address + 1;
       if (w <= 2 && address <= 5) {
         // car programming: the car keeps it in its chip. The pace car goes back to the pits [P, FW]; from 3.36 the tank of cars 5/6 is not set
@@ -257,7 +271,7 @@ const CarreraSimLib = (function (root: any) {
           send(ch);
           phase = 'params';
         } else {
-          st.log.push({ at: clock(), text: ch, allowed: false, checksumOk: false });
+          record({ at: clock(), text: ch, allowed: false, checksumOk: false });
           send('#');
           phase = 'idle';
         }
@@ -283,7 +297,7 @@ const CarreraSimLib = (function (root: any) {
         execute(l, cmd.slice(1));
         send(l);
       } else {
-        st.log.push({ at: clock(), text: cmd, allowed: false, checksumOk: false });
+        record({ at: clock(), text: cmd, allowed: false, checksumOk: false });
         send('#');
       }
     }
@@ -509,7 +523,7 @@ const CarreraSimLib = (function (root: any) {
           overwritten: st.overwritten
         };
       },
-      // every crossing the CU saw: masked, debounced, or lost to the ring (overwritten, or the 3.36 bug)
+      // every crossing the CU saw (the newest 4096): masked, debounced, or lost to the ring (overwritten, or the 3.36 bug)
       get crossings() {
         return st.crossings.slice();
       },
@@ -518,7 +532,11 @@ const CarreraSimLib = (function (root: any) {
         return st.log.slice();
       },
       get violations() {
-        return st.log.filter(l => !l.allowed);
+        return st.violations.slice();
+      },
+      // how many log entries, crossings and J words there were in all (the lists above keep the newest 4096)
+      get totals() {
+        return { ...totals };
       },
       // every J word that reached the rails
       get words() {

@@ -395,3 +395,21 @@ test('phase 7: the fake shows the position tower: positions, the leader lap (the
   assert.deepEqual(r.sim.tower.positions, {});
   assert.deepEqual(r.sim.violations, []);
 });
+
+// (performance review, finding 6) a long session: the fake's records are rings of the newest entries (a log entry per poll was 28 MB an hour),
+// a word off the allow-list is still kept, and the totals still count every entry
+test('a long session: the log, the crossings and the words stay bounded, violations and totals are kept', () => {
+  const r = rig();
+  r.startRace();
+  r.sim.write(P.text('"J0<52' + P.checksum('0<52') + '$')); // (a word off the allow-list)
+  r.run(30 * 60000); // (30 minutes: about 180 000 polls)
+  for (let i = 0; i < 6000; i++) r.sim.write(P.frame({ cmd: 'word', word: 6, address: 0, value: 1 + (i % 8) }));
+  assert.ok(r.sim.log.length <= 5000, `log: ${r.sim.log.length} entries`);
+  assert.ok(r.sim.crossings.length <= 5000, `crossings: ${r.sim.crossings.length}`);
+  assert.ok(r.sim.words.length <= 5000, `words: ${r.sim.words.length}`);
+  assert.ok(
+    r.sim.totals.log > 100000 && r.sim.totals.crossings >= r.sim.crossings.length && r.sim.totals.words > r.sim.words.length,
+    JSON.stringify(r.sim.totals)
+  );
+  assert.ok(r.sim.violations.length >= 1, 'the word off the allow-list is still in the violations');
+});
