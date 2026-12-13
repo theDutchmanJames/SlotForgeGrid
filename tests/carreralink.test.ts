@@ -197,3 +197,50 @@ test('the capture log: commands and changes, not every poll, in the saved-captur
   await link.close();
   assert.ok(link.lines[link.lines.length - 1].includes('disconnected'));
 });
+
+// ---- the firmware study [FW] (firmware/hw8/docs/v339-logic.md) ----
+test('C7: two key presses go 250 ms apart, so the second does not replace the first in the CU; START twice arms and counts', async () => {
+  const sim = createSim({ version: '5339' });
+  const link = createLink();
+  assert.equal(await link.open(sim.asPort(5)), true);
+  const t0 = Date.now();
+  const a = link.send({ cmd: 'press', key: 2 }),
+    b = link.send({ cmd: 'press', key: 2 });
+  assert.deepEqual(await Promise.all([a, b]), [true, true]);
+  assert.ok(Date.now() - t0 >= 240, 'the second key waited for its gap: ' + (Date.now() - t0) + ' ms');
+  assert.ok(await until(() => sim.state.sm === 'count', 1500), 'armed, then counting: ' + sim.state.sm);
+  await link.close();
+});
+
+test('EEPROM saves: a saving word is refused while the start lights are on; an answered one is a save event and the keys wait', async () => {
+  const sim = createSim({ version: '5339' });
+  const link = createLink();
+  assert.equal(await link.open(sim.asPort(5)), true);
+  const saves: unknown[] = [];
+  link.on((e: { type: string }) => e.type === 'save' && saves.push(e));
+  assert.equal(await link.send({ cmd: 'press', key: 2 }), true);
+  assert.ok(await until(() => !!link.status && link.status.start === 1));
+  assert.equal(await link.send({ cmd: 'program', setting: 'speed', address: 0, value: 5 }), false, 'armed: refused');
+  assert.equal(link.counts.refused, 1);
+  assert.ok(link.lines.some((l: string) => /would abort its start/.test(l)));
+  assert.equal(sim.state.sm, 'armed', 'the start was not aborted');
+  assert.equal(await link.send({ cmd: 'press', key: 1 }), true); // (ESC: back to idle)
+  assert.ok(await until(() => !!link.status && link.status.start === 0));
+  assert.equal(await link.send({ cmd: 'program', setting: 'speed', address: 0, value: 5 }), true);
+  assert.equal(saves.length, 1);
+  assert.ok(link.savingUntil > 0 && link.keyReadyAt >= link.savingUntil, 'keys wait for the save');
+  assert.equal(sim.state.sm, 'save');
+  // J 2 to car 5 does not make the CU save
+  assert.equal(await link.send({ cmd: 'program', setting: 'tank', address: 4, value: 5 }), true);
+  assert.equal(saves.length, 1);
+  await link.close();
+});
+
+test('C24: a CU stuck in its update mode answers nothing: the link says so and names the tools', async () => {
+  const sim = createSim({ version: '5339', bootloader: true });
+  const link = createLink({ versionMs: 150 });
+  assert.equal(await link.open(sim.asPort(5)), false);
+  assert.equal(link.openFailure, 'silent');
+  assert.match(link.error, /update mode/);
+  assert.ok(sim.log.length === 0);
+});

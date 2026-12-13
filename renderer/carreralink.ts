@@ -8,6 +8,10 @@
 //   and the page reconnects. The event tracker is kept over a reconnect (a crossing the CU still had is not counted twice)
 // - frames in both directions go into a capture log (Hardware.line), saved with Hardware.capture. The polls and the status replies that did not
 //   change are left out of the log (a hundred a second), and counted
+// - (C7) the CU keeps ONE pending key and reads it every 75 ms [FW §2, §6.2 T]: two key presses go at least KEY_GAP_MS (250 ms) apart, and
+//   none while the CU saves (its keys are ignored then)
+// - (EEPROM saves) a programming word that makes the CU save (J 0/1/3 to cars 1-6, J 2 to cars 1-4) is refused while its start lights are on:
+//   the save aborts the start sequence [FW §2 "Transitions", §5.4]. An answered one is a 'save' event (the pace car went in) and keys wait 1.6 s
 // Works with any Web Serial port, and with CarreraSim's asPort(), so it is tested in Node. (Phase 7) AppConnect over Bluetooth is a port too
 // (carrerable.ts, transport 'ble'): the Bluetooth framing, a longer reply time and a 3.5 s watchdog (AppConnect can freeze with the link up).
 const CarreraLinkLib = (function (root: any) {
@@ -59,6 +63,11 @@ const CarreraLinkLib = (function (root: any) {
     let transport: SF.CarreraTransport = 'serial',
       framer = P.createFramer(transport);
     const ble = () => transport === 'ble';
+    let lastKeyAt = -1e9,
+      saveUntil = 0,
+      rxBytes = 0; // (bytes read while opening: a CU stuck in its update mode may answer something that is not a version, C24)
+    const isKey = (c: SF.CarreraCommand) => c.cmd === 'press' || c.cmd === 'cukey';
+    const keyReadyAt = () => Math.max(lastKeyAt + P.KEY_GAP_MS, saveUntil);
     let port: any = null, // any: a Web Serial port (no DOM types yet) or CarreraSim's stand-in
       reader: any = null, // any: the port's stream reader
       loop: Promise<void> | null = null,
@@ -116,7 +125,17 @@ const CarreraLinkLib = (function (root: any) {
       t0: now(),
       lines: [] as string[],
       omitted: 0,
-      counts: { sent: 0, polls: 0, frames: 0, invalid: 0, timeouts: 0, unknown: 0, quiet: 0, coalesced: 0, late: 0 },
+      counts: { sent: 0, polls: 0, frames: 0, invalid: 0, timeouts: 0, unknown: 0, quiet: 0, coalesced: 0, late: 0, saves: 0, refused: 0 },
+      /** (C24) the last open failed: 'silent' (no byte at all: off, unplugged, or stuck in its update mode), 'garbled' (bytes, but no version) */
+      openFailure: '' as '' | 'silent' | 'garbled',
+      /** (C7) when the next key press can go (host ms): 250 ms after the last one, and after a save */
+      get keyReadyAt() {
+        return keyReadyAt();
+      },
+      /** (EEPROM saves) the CU saves its settings until this time (host ms) */
+      get savingUntil() {
+        return saveUntil;
+      },
       /** the most requests that were ever in flight at once (the scheduler's promise: 1) */
       maxInFlight: 0,
       tracker,
@@ -170,6 +189,7 @@ const CarreraLinkLib = (function (root: any) {
         return;
       }
       inFlight = { cmd, at: now(), done };
+      if (isKey(cmd)) lastKeyAt = inFlight.at;
       pending++;
       link.maxInFlight = Math.max(link.maxInFlight, pending);
       if (cmd.cmd === 'poll') link.counts.polls++;
@@ -183,6 +203,11 @@ const CarreraLinkLib = (function (root: any) {
     function pump() {
       if (!link.connected || inFlight) return;
       const first = queue[0];
+      // (C7) a key waits for its gap (a poll goes meanwhile, and the scheduler comes back for it)
+      if (first && isKey(first.cmd) && now() < keyReadyAt()) {
+        dispatch({ cmd: 'poll' }, null);
+        return;
+      }
       if (first && (lastWasStatus || now() - first.at >= opt.commandWaitMs)) {
         queue.shift();
         lastWasStatus = false;
@@ -214,6 +239,18 @@ const CarreraLinkLib = (function (root: any) {
         note(`not sent: ${P.encode(cmd)} (host throttle needs firmware 3.38 or 3.39)`); // (phase 7: the smart ghost)
         return Promise.resolve(false);
       }
+      if (cmd.cmd === 'cukey' && vi && !vi.keys) {
+        note(`not sent: ${P.encode(cmd)} (firmware ${vi.version} has no PC keys; 3.31 or newer is needed)`);
+        return Promise.resolve(false);
+      }
+      // (EEPROM saves) never a saving word while the start lights are on: it would abort the start
+      if (cmd.cmd === 'program' && P.forcesSave(P.PROGRAM_WORDS[cmd.setting], cmd.address) && link.status && link.status.start !== 0) {
+        link.counts.refused++;
+        note(
+          `not sent: ${P.encode(cmd)} (the start lights are on: this word makes the Control Unit save for 1.5 s, which would abort its start)`
+        );
+        return Promise.resolve(false);
+      }
       return new Promise<boolean>(res => {
         const at = now();
         const same = key ? queue.find(q => q.key === key) : undefined;
@@ -235,10 +272,12 @@ const CarreraLinkLib = (function (root: any) {
     function answers(c: SF.CarreraCommand, d: SF.CarreraFrame) {
       if (d.kind === 'unknown' || d.kind === 'invalid') return true;
       if (c.cmd === 'version') return d.kind === 'version';
+      if (c.cmd === 'probe') return d.kind === 'ident';
       if (c.cmd === 'poll') return d.kind === 'status' || d.kind === 'timer';
       return d.kind === 'ack' && d.command === P.encode(c)[0];
     }
     function receive(bytes: Uint8Array) {
+      rxBytes += bytes.length;
       for (const f of framer.push(bytes)) frameIn(f);
     }
     function frameIn(f: string) {
@@ -258,6 +297,13 @@ const CarreraLinkLib = (function (root: any) {
       if (was && answers(was.cmd, d)) {
         inFlight = null;
         pending = 0;
+        // (EEPROM saves) an answered saving word: the CU saves now, its pace car went in and its keys wait
+        const wc = was.cmd;
+        if (d.kind === 'ack' && wc.cmd === 'program' && P.forcesSave(P.PROGRAM_WORDS[wc.setting], wc.address)) {
+          saveUntil = at + P.SAVE_MS;
+          link.counts.saves++;
+          report(events, { type: 'save', address: wc.address + 1, setting: wc.setting });
+        }
         if (was.done) was.done(d.kind !== 'unknown' && d.kind !== 'invalid');
       } else if (d.kind !== 'invalid') {
         link.counts.late++;
@@ -423,6 +469,8 @@ const CarreraLinkLib = (function (root: any) {
       inFlight = null;
       lastWasStatus = false;
       lastStatusRaw = '';
+      rxBytes = 0;
+      link.openFailure = '';
       loop = readLoop(p, g);
       // the version first (twice, if the first answer is lost)
       let ok = false;
@@ -442,13 +490,35 @@ const CarreraLinkLib = (function (root: any) {
           dispatch({ cmd: 'version' }, null);
         });
       }
+      // (C24) no version: one probe (I, which the firmware answers II9). A CU stuck in its update mode (after an interrupted update) answers
+      // neither; its lights then run in a chase
+      let ident = false;
+      if (!ok && g === gen) {
+        ident = await new Promise<boolean>(res => {
+          const timer = setTimeout(() => res(false), Math.min(opt.versionMs, 800));
+          inFlight = null;
+          pending = 0;
+          dispatch({ cmd: 'probe' }, v => {
+            clearTimeout(timer);
+            res(v);
+          });
+        });
+      }
       if (!ok || g !== gen) {
         link.opening = false;
         if (g === gen) {
           gen++;
-          link.error = ble()
-            ? 'AppConnect connected, but no Carrera Control Unit answered. Is the Control Unit switched on, and AppConnect in its socket?'
-            : 'The port opened, but no Carrera Control Unit answered. Is it switched on, and is the PC-Unit in its socket?';
+          link.openFailure = rxBytes ? 'garbled' : 'silent';
+          const stuck =
+            ' If its lights run in a chase, it is stuck in its update mode after an interrupted firmware update: finish the update with carreralib, cuflash or OpenLap (SlotForge does not update firmware).';
+          link.error = ident
+            ? 'A Carrera Control Unit answered, but not with its version. Switch it off and on, then connect again.'
+            : rxBytes
+              ? 'Something answers on the port, but not with a Control Unit version.' + stuck
+              : ble()
+                ? 'AppConnect connected, but no Carrera Control Unit answered. Is the Control Unit switched on, and AppConnect in its socket?' +
+                  stuck
+                : 'The port opened, but no Carrera Control Unit answered. Is it switched on, and is the PC-Unit in its socket?' + stuck;
           note('-- ' + link.error + ' --');
           await release(p);
         }
@@ -463,6 +533,8 @@ const CarreraLinkLib = (function (root: any) {
       }
       link.lost = false;
       lastFrameAt = now();
+      lastKeyAt = -1e9;
+      saveUntil = 0;
       const vi = link.versionInfo!;
       note(
         `version ${vi.version}: hardware ${vi.hardware}, firmware ${(vi.firmware / 100).toFixed(2)}${vi.readOnly ? ' (no PC keys: timing only)' : ''}${vi.duplicateBug ? ' (3.36: the duplicate-time bug)' : ''}`
@@ -515,6 +587,8 @@ const CarreraLinkLib = (function (root: any) {
     );
     if (vi.words && !P.tankWorks(4, vi)) out.push('The tank of cars 5 and 6 cannot be programmed: a bug of firmware 3.36 and newer.');
     if (vi.longStatus) out.push('The 18-character status (firmware 3.37 and newer).');
+    if (vi.throttle) out.push('Host throttle (firmware 3.38/3.39): holding cars that must stand, and the smart ghost.');
+    if (vi.hardware === 8) out.push('Hardware 8: program the cars with the keys of the Control Unit (SlotForge can press them for you in the Garage).');
     return out;
   }
   const api = { createLink, supports };
