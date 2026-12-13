@@ -180,6 +180,8 @@ declare namespace SF {
     raceState?: OxigenRaceState | null;
     /** lap: the first lap after a pause ended, and more than one lap at once */
     burst?: boolean;
+    /** lap: (SlotForge Grid, O10) the mean of the power byte (b7, trigger or PWM, 0–127) over the records since the last lap; null when none came */
+    meanPower?: number | null;
     /** glitch and rebaseline: the doubtful total and why */
     value?: number;
     reason?: string;
@@ -254,6 +256,8 @@ declare namespace SF {
     missNext: number;
     glitchNext: number | null;
     firmware: { major: number; minor: number; owner: 'controller' | 'car' };
+    /** (SlotForge Grid, O10) the trigger the records report while the car drives (0–127; default 0x50) */
+    power?: number;
   }
   interface OxigenSimPort {
     virtual: true;
@@ -294,6 +298,12 @@ declare namespace SF {
     miss: (id: number, n?: number) => void;
     glitch: (id: number, total: number) => void;
     shortLap: (id: number) => void;
+    /** (SlotForge Grid, O10) the trigger a car's records report while it drives (0–127) */
+    throttle: (id: number, power: number) => void;
+    /** (SlotForge Grid, the five-slot rule: OPP §4, I:F; T22) the command codes each car's queue holds ("id" → codes; global codes count in every car) */
+    queues: Record<string, number[]>;
+    /** commands the dongle dropped because the car's five slots were full: "id:code" */
+    dropped: string[];
     asPort: (tickMs?: number) => OxigenSimPort;
   }
 }

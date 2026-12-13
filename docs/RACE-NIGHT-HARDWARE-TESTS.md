@@ -331,6 +331,153 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+## oXigen speed and per-car settings
+
+These need **Car control** on and a race on oXigen. Grid marks each one on screen as "waits for a hardware test" with the test number of the research checklist.
+
+### [ ] OS1 · Brakes (command 5)
+
+*Must · 15 min · from oXigen T15*
+
+**Do**
+
+1. Race setup with **Car control** on. On Race Control open the **Car control** folder, choose car 1 and set **Brake** to 40 %. Drive full speed down the straight and let the trigger go at a mark; note where the car stops.
+2. Set Brake back to 100 % and repeat. Then set **Brakes of every car** to 60 % with car 1 at 40 %.
+
+**Watch**
+
+- How much further the car rolls at 40 % than at 100 %.
+- With every car at 60 % and car 1 at 40 %: car 1 brakes like 40 % (the lower wins).
+
+**What it means**
+
+- Grid sends the brake as a percentage of 255. If 40 % changes nothing you can feel, the brake effects (a brake failure, a wet track) need bigger numbers: tell me.
+
+**Write down:** Distance at 40 % / 100 % · the lower wins?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS2 · The car panel: pit-lane speed of one car
+
+*Should · 15 min · from oXigen T23, T14*
+
+**Do**
+
+1. On Race Control, Car control, give car 3 a **Pit-lane speed** of 40 %. Drive car 3 and car 1 through the pit lane.
+2. Set car 3 to 25 %, then **Back to the driver**, and drive through again.
+
+**Watch**
+
+- Car 3 slows only between the pit magnets; car 1 does not.
+- After Back to the driver: car 3 at full speed in the pit lane again.
+
+**What it means**
+
+- The other oXigen tests check the pit limit for every car; this one checks a car of its own (command 1 for one controller).
+
+**Write down:** Car 3 slow in the pits only? · cleared?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS3 · Five commands per car
+
+*Should · 15 min · from oXigen T22*
+
+**Do**
+
+1. Race with Car control on and a track minimum lap time set. On Race Control give car 1 a top speed (80 %), a minimum speed (20 %), a brake (70 %) and a pit-lane speed (40 %): with the minimum lap time that is five.
+2. Now set Brakes of every car to 60 %. Then press Back to the driver and set the four values again.
+3. Stop the race and start a new one.
+
+**Watch**
+
+- The car panel shows **5 of 5** slots. Does each value still work on the car?
+- After Back to the driver: do the values come back when set again (the slots are kept until the next start)?
+- In the new race: full speed and no minimum speed.
+
+**What it means**
+
+- The dongle keeps at most five different commands per car until the next start; Grid counts them and names a car that would need a sixth. This test shows whether the dongle really drops the sixth and whether a value set back to normal frees a slot.
+
+**Write down:** Five work? · sixth dropped? · new race clean?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS4 · Speed back gradually after a yellow
+
+*Should · 10 min · from oXigen T21*
+
+**Do**
+
+1. Race setup, Start and flags: **After a yellow or red flag: seconds back to full speed** = 3. Race car 1 at full trigger, call a yellow, then green.
+
+**Watch**
+
+- After green, the car speeds up over about 3 seconds, smoothly, not in jumps.
+- The log shows the maximum speed climbing every 50 ms.
+
+**What it means**
+
+- If the car stutters, the dongle loses frames sent this fast: tell me and keep the log.
+
+**Write down:** Smooth? · about 3 s?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS5 · A traffic car and a forced lane change
+
+*Optional · 15 min · from oXigen T24, T19*
+
+**Do**
+
+1. A car on the track with its controller on but nobody holding the trigger. On Race Control give it a **Minimum speed** of 30 %.
+2. With the minimum speed on, choose **Force ↑**, then **Force ↓**, then **The driver's**.
+
+**Watch**
+
+- The car drives itself at 30 % and keeps going round.
+- Which arrow takes it into which lane at the next lane changer.
+
+**What it means**
+
+- The protocol says only "arrow up / down"; which side that is depends on the lane changers. Write it down so the words on the panel can say left or right.
+
+**Write down:** Drives itself? · ↑ goes … · ↓ goes …
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS6 · Fuel from the trigger
+
+*Optional · 10 min · from oXigen b7 (overview O10)*
+
+**Do**
+
+1. Race setup with a Fuel System and **Fuel use follows the trigger** on. Drive car 1 five laps flat out, then five laps easing off early.
+
+**Watch**
+
+- The fuel per lap is higher on the flat-out laps than on the easy ones.
+
+**What it means**
+
+- The dongle reports the mean of the trigger in every record; Grid takes the mean of a lap. A lap at 75 % trigger uses the normal fuel, flat out 120 %.
+
+**Write down:** Fuel per lap flat out / easy
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## Carrera Digital
 
 ### [ ] C1 · Identify the set
@@ -702,6 +849,12 @@ Notes: ______________________________________________
 | O9 Many controllers | | |
 | O10 A weak radio link | | |
 | O11 A long run | | |
+| OS1 Brakes (command 5) | | |
+| OS2 The car panel: pit-lane speed of one car | | |
+| OS3 Five commands per car | | |
+| OS4 Speed back gradually after a yellow | | |
+| OS5 A traffic car and a forced lane change | | |
+| OS6 Fuel from the trigger | | |
 
 | Test | Result | Log file |
 | --- | --- | --- |

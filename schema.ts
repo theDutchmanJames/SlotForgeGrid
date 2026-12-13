@@ -521,6 +521,23 @@ module.exports = {
         showIf: [{ driverType: ['human', ''] }],
         hint: 'Used by Multi-Class Systems that assign classes by driver. Virtual replays do not earn class points.'
       },
+      // (SlotForge Grid, oXigen speed effects O8, preview option A) the driver's level: it caps the car on oXigen when the race setup uses the levels
+      {
+        key: 'level',
+        group: 'basics',
+        label: 'Level (oXigen)',
+        type: 'select',
+        default: '',
+        options: [
+          ['', 'None (full speed)'],
+          ['kid', 'Kid'],
+          ['rookie', 'Rookie'],
+          ['club', 'Club'],
+          ['pro', 'Pro']
+        ],
+        showIf: [{ driverType: ['human', ''] }],
+        hint: "Kid 50 % with a minimum speed of 8 %, Rookie 75 %, Club 90 %, Pro 100 % (App Settings › Timing Hardware › oXigen). Used when the race setup uses the drivers' levels (Car control); Home can change it for one race."
+      },
       {
         key: 'virtualRivalSystem',
         group: 'virtualrival',
@@ -1598,6 +1615,19 @@ module.exports = {
         ],
         showIf: RACING
       },
+      // (SlotForge Grid, R8) a soft restart on oXigen: the dongle's maximum speed rises from the pace speed after a yellow or a red
+      {
+        key: 'oxSoftRestart',
+        group: 'start',
+        label: 'After a yellow or red flag: seconds back to full speed (oXigen)',
+        type: 'number',
+        min: 0,
+        max: 10,
+        step: 0.5,
+        default: 0,
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'From the pace speed to full speed, one step every 50 ms. 0 = at once. Waits for a hardware test (T21: byte 1 in steps).'
+      },
       {
         key: 'firstLap',
         group: 'start',
@@ -2016,7 +2046,95 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: [{ carControl: ['on'] }],
-        hint: 'A car hindered by 8 % drives at 92 % of its top speed. Helped cars stay at full speed.'
+        hint: 'A car hindered by 8 % drives at 92 % of its top speed. Works with or without fuel in the race. With Balance of Power through the top speed (its settings: How it acts on the cars) the field runs a little under full speed and a helped car rises above it.'
+      },
+      // (SlotForge Grid, oXigen speed effects O9, O8, O13, O10; docs/previews/oxigen-speed-effects.html section 2)
+      {
+        key: 'ccFuelWeight',
+        group: 'trackmate',
+        label: 'Fuel weight: a full tank costs (%)',
+        type: 'number',
+        min: 0,
+        max: 50,
+        step: 1,
+        default: 0,
+        showIf: [{ carControl: ['on'] }],
+        hint: 'Fading to 0 % as the tank empties. 0 = off. Needs a Fuel System.'
+      },
+      {
+        key: 'ccLevels',
+        group: 'trackmate',
+        label: "Use the drivers' levels",
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: [{ carControl: ['on'] }],
+        hint: "Each driver's level (Kid, Rookie, Club, Pro) caps their car: Kid 50 % with a minimum speed of 8 %, Rookie 75 %, Club 90 %, Pro 100 %. Change it per race on the Home grid."
+      },
+      {
+        key: 'ccBrakeNote',
+        group: 'trackmate',
+        label: 'Brakes (command 5)',
+        type: 'devicenote',
+        deviceNote: 'oxbrake',
+        transient: true,
+        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }])
+      },
+      {
+        key: 'ccBrakeFail',
+        group: 'trackmate',
+        label: 'Brakes with a brake failure (%)',
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 50,
+        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }]),
+        hint: 'A Car Failure of the brakes. 100 % = the failure leaves the brakes alone.'
+      },
+      {
+        key: 'ccBrakeWet',
+        group: 'trackmate',
+        label: 'Brakes on a wet track (%)',
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 80,
+        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }]),
+        hint: 'From the Weather System.'
+      },
+      {
+        key: 'ccBrakeAll',
+        group: 'trackmate',
+        label: 'Brakes of every car (%)',
+        type: 'number',
+        min: 0,
+        max: 100,
+        step: 1,
+        default: 100,
+        showIf: ON_DEVICE(['oxigen']),
+        hint: "100 % is no limit. A car's own brake can only be lower. Race Control can change it during the race (Car control)."
+      },
+      {
+        key: 'fuelThrottle',
+        group: 'trackmate',
+        label: 'Fuel use follows the trigger (oXigen)',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(['oxigen']),
+        hint: 'The fuel of a lap scales with its mean trigger: 100 % at 75 % trigger, 120 % at full trigger, 40 % at idle. Saving fuel is real driving. Needs a Fuel System.'
       },
       // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {

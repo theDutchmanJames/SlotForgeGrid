@@ -2285,6 +2285,18 @@ const WidgetsLib = (function (root: any) {
       textSize: 10,
       noTitle: true
     }),
+    // ---- Car Control (oXigen speed effects: what car control does to the cars; carcontrolui.ts) ----
+    T('speedlimits', 'Speed Limits', 'Car Control', {
+      title: 'Top speed per car',
+      w: 340,
+      h: 220,
+      textSize: 10,
+      options: [
+        { key: 'rows', label: 'Cars shown', type: 'number', default: 8, min: 1, max: 39, step: 1 },
+        { key: 'only', label: 'Only cars that are limited', type: 'check', default: false }
+      ]
+    }),
+    T('speedlimit', 'Speed Limit', 'Car Control', { title: 'Top speed', perLane: true, w: 200, h: 110, textSize: 10 }),
     // ---- Delta Timers ----
     // Delta Timers: the ordinary widget's time on the left and, on the right, a green (faster) or red (slower) badge with the difference (see delta.js)
     ...Object.keys(Dl.KINDS).map(type => {
@@ -2697,6 +2709,7 @@ const WidgetsLib = (function (root: any) {
     ],
     chart: ['racechart'],
     ghost: ['ghostcar', 'ghostfield', 'ghostdelta'],
+    carcontrol: ['speedlimits', 'speedlimit'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],
     pitcontrol: ['needsattention', 'recentevents']
   };

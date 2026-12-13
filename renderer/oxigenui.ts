@@ -182,6 +182,59 @@ const oxStats = () => {
       ? 'Not connected. The log of the last connection is kept until you clear it.'
       : '';
 };
+// ---- (SlotForge Grid, oXigen speed: R13 and O8) free driving now, and the driver levels ----
+// R13: "Let the cars drive" (free race, 0F FF) and "Stop the cars" while no race is on, beside the When no race is on setting (ChronO2's power
+// switch). O8: the top speed and minimum speed of each driver level (Kid, Rookie, Club, Pro), kept in App Settings (ccLevelTable).
+function oxSpeedHtml(on: boolean) {
+  const L = oxLink(),
+    free = on && L.tx.race === 'free',
+    dis = !on || oxu.racing > 0,
+    lv = CarControl.levelTable(oxSettings() as Record<string, unknown>);
+  const freeBlock = `<div class="ox-free${free ? ' on' : ''}"><div><strong>${free ? 'The cars can drive' : 'No race is on'}</strong><small class="muted">${
+    oxu.racing
+      ? 'A race is on: the race controls the cars.'
+      : free
+        ? 'Free driving: laps are not counted. Stop the cars before you leave the track.'
+        : 'The cars are stopped. Let them drive to bring them back to the pits after a session (laps are not counted).'
+  }</small></div><div class="row"><button class="btn${free ? '' : ' primary'}" id="ox-drive"${dis || free ? ' disabled' : ''}>Let the cars drive</button><button class="btn${free ? ' primary' : ''}" id="ox-halt"${dis || !free ? ' disabled' : ''}>Stop the cars</button></div></div>`;
+  const levels = `<table class="mini ox-levels"><thead><tr><th>Level</th><th class="n">Top speed (%)</th><th class="n">Minimum speed (%)</th></tr></thead><tbody>${lv
+    .map(
+      l =>
+        `<tr><td><b>${esc(l.name)}</b></td><td class="n"><input type="number" min="10" max="100" step="1" value="${l.pct}" data-ox-level="${l.key}" data-k="pct" aria-label="${esc(l.name)}: top speed"></td><td class="n"><input type="number" min="0" max="50" step="1" value="${l.min}" data-ox-level="${l.key}" data-k="min" aria-label="${esc(l.name)}: minimum speed"></td></tr>`
+    )
+    .join(
+      ''
+    )}</tbody></table><p class="muted">A driver's level is set on the driver's record and can be changed for one race on Home. It caps the car when the race setup uses the drivers' levels (Car control). A minimum speed keeps a child's car rolling when the trigger is let go too early (command 3).</p>`;
+  return freeBlock + levels;
+}
+function oxSpeedBind($: (id: string) => any) {
+  // any: the page's controls
+  const drive = $('ox-drive'),
+    halt = $('ox-halt');
+  if (drive)
+    drive.onclick = () => {
+      if (oxu.racing || !oxLink().connected) return;
+      oxLink().setState({ race: 'free' });
+      oxLink().note('free driving: the cars can drive (Let the cars drive)');
+      oxRedraw();
+    };
+  if (halt)
+    halt.onclick = () => {
+      if (oxu.racing || !oxLink().connected) return;
+      oxLink().setState({ race: 'stop' });
+      oxLink().note('the cars are stopped (Stop the cars)');
+      oxRedraw();
+    };
+  document.querySelectorAll<HTMLInputElement>('[data-ox-level]').forEach(inp => {
+    inp.onchange = () => {
+      const key = inp.dataset.oxLevel || '',
+        k = inp.dataset.k === 'min' ? 'min' : 'pct',
+        table = { ...((oxSettings().ccLevelTable as Record<string, Record<string, number>>) || {}) };
+      table[key] = { ...(table[key] || {}), [k]: Number(inp.value) };
+      void oxSave({ ccLevelTable: table }).then(oxRedraw);
+    };
+  });
+}
 function oxRender(box: HTMLElement) {
   const L = oxLink(),
     o = oxOptions(),
@@ -256,6 +309,14 @@ function oxRender(box: HTMLElement) {
         body: carsBody
       },
       { id: 'race', title: 'Race settings', icon: '⚑', note: 'Pit lane, speeds, pauses', open: false, body: raceBody },
+      {
+        id: 'speed',
+        title: 'Free driving and driver levels',
+        icon: '⏵',
+        note: 'Let the cars drive now; Kid, Rookie, Club and Pro',
+        open: false,
+        body: oxSpeedHtml(on)
+      },
       { id: 'monitor', title: 'Monitor', icon: '≋', note: 'The data to and from the dongle', ready: on, body: monitorBody }
     ],
     footer: '<p class="muted">The dongle and the race settings are saved automatically.</p>'
@@ -287,6 +348,7 @@ function oxRender(box: HTMLElement) {
     if (st) st.textContent = oxStats();
     logShow();
   }, 500);
+  oxSpeedBind($);
   $('ox-find').onclick = () => void oxFind();
   $('ox-virtual').onclick = () => void oxUseVirtual();
   $('ox-conn').onclick = async () => {
@@ -408,6 +470,7 @@ Devices.register({
       sync: b.sync,
       power: b.power,
       ready: b.ready,
+      carControl: b.carControl,
       off() {
         if (!done) oxu.racing--;
         done = true;

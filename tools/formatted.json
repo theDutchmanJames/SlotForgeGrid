@@ -442,6 +442,9 @@
     "tools/qa/perf/lib/cuport.js",
     "tools/qa/perf/lib/probe.js",
     "tools/qa/perf/lib/racectx.js",
-    "tools/qa/perf/lib/vclock.js"
+    "tools/qa/perf/lib/vclock.js",
+    "renderer/carcontrolui.ts",
+    "tests/oxigenspeed.test.ts",
+    "tools/qa/oxigen-speed-shots-electron.cts"
   ]
 }

@@ -172,7 +172,7 @@ const Bop_ = (): BopTestModule => vm.runInContext('Bop', ctx), same_ = (a: unkno
   await clickSetting({ bopPick: 'mode', val: 'suggest' });
   say('a save after the failure works and clears the error', settings().bopMode === 'suggest' && E('rsready').textContent === 'Saved as you change it');
   await E('bop-reset').onclick();
-  say('the visible reset restores all fourteen original settings', Object.keys(Bop_().KEYS).length === 14 && same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})));
+  say('the visible reset restores all seventeen original settings (with the three of How it acts on the cars)', Object.keys(Bop_().KEYS).length === 17 && same_(Bop_().settingsOf(settings()), Bop_().settingsOf({})));
   let releaseSave; const settingsBeforeLeave = settings();
   api.setSettings = patch => new Promise(resolve => { releaseSave = () => resolve({ ...settingsBeforeLeave, ...patch }); });
   const lateSave = clickSetting({ bopPick: 'mode', val: 'auto' }); await wait(5);

@@ -1367,6 +1367,21 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'oxigenspeed',
+          title: 'oXigen speed and car control',
+          note: "Each car's top speed, brake and minimum speed, and why",
+          body: `<ul>
+          <li>Race setup, <b>Car control</b>: damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's own top speed, with or without fuel. The lowest wins.</li>
+          <li><b>BoP through the top speed</b>: the field runs at 94 %, a helped car rises up to 100 %.</li>
+          <li><b>Driver levels</b>: Kid 50 % (min 8 %), Rookie 75 %, Club 90 %, Pro 100 %; on the driver's record, changed per race on Home. Also <b>fuel weight</b> and <b>fuel use follows the trigger</b>.</li>
+          <li><b>Race Control › Car control</b>: every car's speed and why. Choose a car to set its top speed, minimum speed, brake, pit speed and lane by hand; <b>Back to the driver</b> clears them.</li>
+          <li>The dongle keeps <b>five commands per car</b>; a car that would need a sixth is named.</li>
+          <li><b>Let the cars drive</b> / <b>Stop the cars</b>: Timing Hardware › oXigen, with no race on.</li>
+          <li>Brakes, pit speed, forced lanes, the gradual restart and the five-command count <b>wait for a hardware test</b>.</li>
+          <li><b>Widgets</b> (Car Control): <b>Speed Limits</b>, <b>Speed Limit</b>.</li>
+        </ul>`
+        },
+        {
           id: 'carrera',
           title: 'Carrera Digital',
           note: 'The Control Unit: laps, start lights, pit lane and fuel for 6 cars, ghost and pace car',

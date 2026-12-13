@@ -17,13 +17,25 @@ test('off (the default): every car keeps full speed, whatever happens to it', ()
 });
 
 test('the settings: the defaults, and numbers out of range kept in range', () => {
-  assert.deepEqual(CC.options({ carControl: 'on' }), { on: true, empty: 30, damage: 15, failure: 60, bop: true });
+  const more = {
+    fuelWeight: 0,
+    levels: false,
+    brakeFail: 50,
+    brakeWet: 80,
+    brakeAll: 100,
+    via: '',
+    speedBop: false,
+    room: 0,
+    maxHinder: 100
+  };
+  assert.deepEqual(CC.options({ carControl: 'on' }), { on: true, empty: 30, damage: 15, failure: 60, bop: true, ...more });
   assert.deepEqual(CC.options({ carControl: 'on', ccEmpty: 140, ccDamage: -5, ccFailure: '', ccBop: 'off' }), {
     on: true,
     empty: 100,
     damage: 0,
     failure: 60,
-    bop: false
+    bop: false,
+    ...more
   });
 });
 
@@ -47,7 +59,7 @@ test('each source and the lowest wins, with every reason kept (lowest first)', (
     why: [
       { src: 'fuel', pct: 30 },
       { src: 'damage', pct: 70 },
-      { src: 'bop', pct: 92 }
+      { src: 'bop', pct: 92, delta: -8 }
     ]
   });
   assert.equal(CC.words(l), '30 % (empty tank, damage, Balance of Power)');

@@ -77,6 +77,11 @@ const BopSettings = (() => {
             ? 'Not used in Manual mode'
             : `${s.measure === 'median' ? 'Median' : 'Average'} · ${s.window} laps · ${s.apply} s`,
           s.mode === 'manual' ? 'plain' : changed(['measure', 'window', 'minLaps', 'apply', 'remove'])
+        ),
+        // (oXigen speed effects O1, preview option A) through the fuel, the top speed or both; the field cap
+        speed: entry(
+          s.via === 'fuel' ? 'Fuel only' : `${s.via === 'speed' ? 'Top speed' : 'Fuel and top speed'} · field ${100 - s.room}%`,
+          changed(['via', 'room', 'maxHinder'])
         )
       },
       threshold: { off: (s.remove / (s.apply * 2)) * 100, hold: ((s.apply - s.remove) / (s.apply * 2)) * 100, on: 50 }
@@ -133,9 +138,14 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     measure: [
       ['median', 'Median lap', 'One slow lap hardly counts.'],
       ['average', 'Average lap']
+    ],
+    via: [
+      ['fuel', 'Fuel', 'The fuel rules only. Needs a Fuel System.'],
+      ['speed', 'Top speed', "oXigen with Car control: the cars' own top speed, with or without fuel."],
+      ['both', 'Both', 'The fuel rules when the race has fuel, and the top speed on oXigen.']
     ]
   };
-  const lists = { mode: Bop.MODES, who: Bop.WHO, grade: Bop.GRADE, scale: Bop.SCALE, measure: Bop.MEASURE };
+  const lists = { mode: Bop.MODES, who: Bop.WHO, grade: Bop.GRADE, scale: Bop.SCALE, measure: Bop.MEASURE, via: Bop.VIA };
   const cards = (key: string, label: string) =>
     `<div class="field full"><span class="fu-q" id="bop-q-${key}">${esc(label)}</span><div class="fu-cards fu-c${(choices as Record<string, string[][]>)[key].length}" role="group" aria-labelledby="bop-q-${key}">${(choices as Record<string, string[][]>)[key].map(([v, title, line]: string[]) => `<button type="button" id="bop-pick-${key}-${v}" class="fu-card${(S as Record<string, unknown>)[key] === v ? ' on' : ''}" data-bop-pick="${key}" data-val="${v}" aria-pressed="${(S as Record<string, unknown>)[key] === v}"><span class="fu-ct"><b>${esc(title)}</b></span>${line ? `<span class="fu-cd">${esc(line)}</span>` : ''}<span class="fu-ck" aria-hidden="true">${I('check', 14)}</span></button>`).join('')}</div><select id="bop-${key}" hidden tabindex="-1" aria-hidden="true">${opts((lists as Record<string, string[][]>)[key], (S as Record<string, unknown>)[key])}</select></div>`;
   const check = (key: string, label: string, hint: string, icon?: string) =>
@@ -174,6 +184,12 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
         ) +
         '<p class="muted hint full">It only changes the fuel use, the refuelling and the tank of a car, so it fine-tunes: a car that is several seconds a lap faster will not be caught by it alone. Where a long race or a short tank makes the cars pit, it bites the most. It needs a Fuel System.</p>'
     ),
+    speed: RailForm.grid(
+      cards('via', 'Balance of Power works through') +
+        numberField('room', 'room', 'Room for helped cars (%)', 0, 30, 1, '%') +
+        numberField('maxHinder', 'maxhinder', 'Most a car is hindered (%)', 1, 80, 1, '%') +
+        '<div class="bop-cap full" id="bop-cap"></div><p class="muted hint full">A top-speed cap can only lower a car, so helping a slow car needs room above the field. Drivers barely notice 6 %. Needs oXigen with Car control on.</p>'
+    ),
     auto: RailForm.grid(
       cards('measure', 'The pace of a car is its') +
         numberField('window', 'window', 'Last laps that count', 3, 50, 1, 'laps') +
@@ -192,6 +208,13 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
       railTitle: 'What changes',
       ask: 'Which of the fuel rules are changed?',
       icon: 'fuel'
+    },
+    {
+      id: 'speed',
+      title: 'How it acts on the cars',
+      railTitle: 'Fuel or speed',
+      ask: 'Through the fuel rules, the top speed (oXigen), or both?',
+      icon: 'gauge'
     },
     {
       id: 'auto',
@@ -214,7 +237,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     caption: 'Balance of Power',
     navLabel: 'The sections of Balance of Power',
     usedHtml:
-      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Turn Balance of Power on in a race setup (Race Setups &gt; Rules and systems &gt; Balance of Power). It needs a Fuel System, because it works through the fuel rules.</span></div>',
+      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Turn Balance of Power on in a race setup (Race Setups &gt; Rules and systems &gt; Balance of Power). It works through the fuel rules (a Fuel System), or on oXigen with Car control through the top speed of the cars.</span></div>',
     say: sayHtml(BopSettings.describe(S)),
     sections: sections.map(x => ({
       ...x,
@@ -234,6 +257,12 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     el('bop-threshold').innerHTML =
       `<div class="bop-threshold-bar" role="img" aria-label="Off below ${s.remove} seconds, stays as it is between ${s.remove} and ${s.apply} seconds, on from ${s.apply} seconds"><span style="width:${th.off}%">Off</span><span style="width:${th.hold}%">Stays as it is</span><span style="width:${th.on}%">On</span></div><div class="bop-threshold-labels"><span>Below ${s.remove} s: off</span><span>From ${s.apply} s: on</span></div>`;
     el('bop-percent-n').textContent = s.percent + '%';
+    const field = 100 - s.room,
+      low = Math.max(0, 100 - s.maxHinder);
+    el('bop-cap').innerHTML =
+      s.via === 'fuel'
+        ? '<p class="muted">Through the fuel only: the top speed of the cars is left alone.</p>'
+        : `<div class="bop-capbar" role="img" aria-label="The field runs at ${field} %, a helped car rises up to 100 %, no car goes below ${low} %"><span class="lo" style="width:${low}%"></span><span class="fld" style="left:${low}%;width:${field - low}%"></span><span class="room" style="left:${field}%;width:${s.room}%"></span><em style="left:${field}%">${field} %</em></div><div class="bop-threshold-labels"><span>Never below ${low} %</span><span>The field ${field} % · helped up to 100 %</span></div>`;
     el('bop-example').textContent = w.effects.length
       ? `At ${s.percent}%, a hindered car ${Bop.effectText(-s.percent, s)}. A helped car gets the opposite.`
       : 'Every effect is switched off, so nothing would change on a car.';
@@ -293,7 +322,9 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
   const number = (id: string, key: string, short: string) => {
     el(id).onchange = (ev: SF.DomEventOn<HTMLInputElement>) => save({ [key]: cleaned(key, short, ev.target.value) });
   };
-  ['mode', 'who', 'grade', 'scale', 'measure'].forEach(k => select('bop-' + k, (K as Record<string, string>)[k]));
+  ['mode', 'who', 'grade', 'scale', 'measure', 'via'].forEach(k => select('bop-' + k, (K as Record<string, string>)[k]));
+  number('bop-room', K.room, 'room');
+  number('bop-maxhinder', K.maxHinder, 'maxHinder');
   el('bop-percent').oninput = (ev: SF.DomEventOn<HTMLInputElement>) =>
     frame({ ...S, percent: cleaned(K.percent, 'percent', ev.target.value) });
   el('bop-percent').onchange = (ev: SF.DomEventOn<HTMLInputElement>) =>

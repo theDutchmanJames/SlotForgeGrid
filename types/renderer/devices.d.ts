@@ -48,7 +48,7 @@ declare namespace SF {
     /** a device address → the index of the car paired with it (-1: none) */
     addressIndex(address: number): number;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
-    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number }): unknown;
+    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number; throttle?: number }): unknown;
     /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the
      * sector times (renderer/sectortimes.ts). fresh: the race was not running since the car's last crossing (its lap in progress is dropped) */
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
@@ -102,5 +102,17 @@ declare namespace SF {
     paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */
     ready?(): boolean;
+    /** (oXigen speed, R5) car control live: set one car by hand, the brake of every car, the dongle's command slots */
+    carControl?: DeviceCarControl;
+  }
+  /** (SlotForge Grid, R5) what Race Control's car panel can do on a device that sets each car (oxigenlink.ts bindRace carControl) */
+  interface DeviceCarControl {
+    /** car i by hand (carcontrol.ts setManual: max, min, brake, pit, lane; null: back to the driver) */
+    setManual(i: number, patch: Partial<CarManual> | null): boolean;
+    /** the brake of every car (command 5 global, %): the setup's value until the Race Director changes it */
+    brakeAll(): number;
+    setBrakeAll(pct: number): boolean;
+    /** the command slots car i uses on the dongle (of 5), and the controller that drives it */
+    slotsOf(i: number): { used: number; codes: number[]; id: number | null };
   }
 }

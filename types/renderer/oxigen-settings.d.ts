@@ -20,6 +20,8 @@ declare namespace SF {
     /** the oXigen dongle that was chosen, by its USB numbers: it connects by itself at start */
     oxDevice?: { vid: number; pid?: number };
     oxOptions?: OxigenOptions;
+    /** (oXigen speed effects O8) the driver levels' top and minimum speed (%), by level key; a level not here keeps its standard numbers */
+    ccLevelTable?: Record<string, { pct?: number; min?: number }>;
   }
   /** the link as the race binding uses it (OxigenLink.bindRace; a test can give a fake) */
   interface OxigenRaceLink {
@@ -37,6 +39,11 @@ declare namespace SF {
     version?: { major: number; minor: number; text: string } | null;
     /** (SlotForge Grid) every car the dongle has reported: its link, battery flag and last record (the race puts them on the cars, car.dev) */
     cars?(): OxigenCarRow[];
+    /** (SlotForge Grid, oXigen speed) a command for every car (byte 3–4): the global brake */
+    globalCommand?(code: OxigenCommandName, value: number): boolean;
+    /** (the five-slot rule) the command codes the dongle holds for this controller (its own and the global ones), and whether one more fits */
+    slotsOf?(id: number): number[];
+    slotFree?(id: number, code: OxigenCommandName): boolean;
   }
   /** one car as the link knows it (the Cars table of the page) */
   interface OxigenCarRow {

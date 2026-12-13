@@ -25,6 +25,12 @@ type BopConfig = {
   use: boolean;
   rate: boolean;
   tank: boolean;
+  /** (SlotForge Grid, oXigen speed effects O1) how BoP acts on oXigen with car control on: the fuel rules, the top speed, or both */
+  via: string;
+  /** the room for helped cars (%): the field runs at 100 − room, a helped car rises above it */
+  room: number;
+  /** the most a car is hindered through its top speed (%) */
+  maxHinder: number;
 };
 const BopLib = (function (root: typeof globalThis) {
   const MAXP = 90;
@@ -46,6 +52,11 @@ const BopLib = (function (root: typeof globalThis) {
     ['fixed', 'Always the percentage above'],
     ['scaled', 'Less when the difference is small: it grows with the difference, up to the percentage above']
   ];
+  const VIA = [
+    ['fuel', 'Fuel'],
+    ['speed', 'Top speed'],
+    ['both', 'Both']
+  ];
   const MEASURE = [
     ['median', 'Median lap (one slow lap hardly counts)'],
     ['average', 'Average lap']
@@ -64,7 +75,10 @@ const BopLib = (function (root: typeof globalThis) {
     remove: 0.15,
     use: true,
     rate: true,
-    tank: false
+    tank: false,
+    via: 'both',
+    room: 6,
+    maxHinder: 15
   };
 
   const pick = (v: unknown, list: string[][], d: string): string => (list.some(x => x[0] === v) ? (v as string) : d);
@@ -96,7 +110,10 @@ const BopLib = (function (root: typeof globalThis) {
       remove,
       use: bool(o.use, DEFAULTS.use),
       rate: bool(o.rate, DEFAULTS.rate),
-      tank: bool(o.tank, DEFAULTS.tank)
+      tank: bool(o.tank, DEFAULTS.tank),
+      via: pick(o.via, VIA, DEFAULTS.via),
+      room: Math.round(num(o.room, DEFAULTS.room, 0, 30)),
+      maxHinder: Math.round(num(o.maxHinder, DEFAULTS.maxHinder, 1, 80))
     };
     return c;
   }
@@ -117,7 +134,10 @@ const BopLib = (function (root: typeof globalThis) {
       remove: s.bopRemove,
       use: s.bopUse,
       rate: s.bopRate,
-      tank: s.bopTank
+      tank: s.bopTank,
+      via: s.bopVia,
+      room: s.bopRoom,
+      maxHinder: s.bopMaxHinder
     });
   }
   const KEYS = {
@@ -134,7 +154,10 @@ const BopLib = (function (root: typeof globalThis) {
     remove: 'bopRemove',
     use: 'bopUse',
     rate: 'bopRate',
-    tank: 'bopTank'
+    tank: 'bopTank',
+    via: 'bopVia',
+    room: 'bopRoom',
+    maxHinder: 'bopMaxHinder'
   };
   const standardSettings = () => {
     const o: Record<string, unknown> = {};
@@ -347,6 +370,7 @@ const BopLib = (function (root: typeof globalThis) {
     GRADE,
     SCALE,
     MEASURE,
+    VIA,
     DEFAULTS,
     KEYS,
     clean,

@@ -86,6 +86,10 @@ function raceEntrants({
       ...(Number.isInteger(x.address) ? { address: x.address } : {}),
       raceClass: x.raceClass || '',
       driverId: x.driverId || '',
+      // (oXigen speed effects O8) the driver's level, or the one chosen on the Home grid row for this race (carcontrol.ts 'driver')
+      ...(typeof CarControl !== 'undefined' && CarControl.levelEntry(x.level || d.level, state.settings)
+        ? { ccLevel: CarControl.levelEntry(x.level || d.level, state.settings) }
+        : {}),
       ...carBits(x.carId),
       driverName: nameOf('drivers', allDrivers, x.driverId) || (tokenSession ? 'Guest' : ''),
       nickname: d.nickname || '',
@@ -130,10 +134,12 @@ function raceEntrants({
   const fuelCfg = RaceEngine.fuelConfig(setup, find(fuelRules, setup.fuelRules), r.track),
     pitMs = fuelCfg.pitHold; // fuel on/off, tank, use per lap, refuel speed and the resolved pace reference; pit stop hold time
   // Balance of Power: only for a race or a timed race with a Fuel System, when the race setup has it on (the settings are those of Race Setup > Balance of Power)
-  const bopCfg =
-    setup.bop === 'on' && fuelCfg.on && (engineType === 'race' || engineType === 'timed')
-      ? Bop.engineConfig(bopSource || state.settings)
-      : null;
+  // (SlotForge Grid, oXigen speed effects O1) on oXigen with car control on it also works through the cars' top speed, with or without fuel
+  const speedFx =
+      typeof CarControl !== 'undefined' &&
+      CarControl.speedFx(setup, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''),
+    bopRaw = setup.bop === 'on' && (engineType === 'race' || engineType === 'timed') ? Bop.engineConfig(bopSource || state.settings) : null,
+    bopCfg = bopRaw && (fuelCfg.on || (speedFx && bopRaw.via !== 'fuel')) ? bopRaw : null;
   const penCfg = RaceEngine.penaltyConfig(find(penSystems, setup.penaltySystem)); // penalty points and how they turn into time
   const damCfg = tokenSession ? null : Damage.clean(find(damageSystems, setup.damageSystem), r.track.deslotTime); // damage points, the levels and the repair in the pits (a race or a timed race; the deslot time is that of the track)
   // Weather: only for a race or a timed race, with the weather system the setup has. Every engine (every heat) gets the settings with a seed for the random choices: the same one in every heat, unless the system says every heat has new weather
@@ -888,6 +894,9 @@ async function renderRace() {
       ...(typeof PitHold !== 'undefined' ? PitHold.raceConfig(setup) : {}),
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
       device: raceDevice, // (SlotForge Grid: the Race Director page says what the flags do on this device; the engine does not read it)
+      // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
+      speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
+      fuelThrottle: raceDevice === 'oxigen' && setup.fuelThrottle === 'on',
       penalty: penCfg,
       damage: damCfg,
       type: engineType,
@@ -1176,6 +1185,7 @@ async function renderRace() {
       ${eng.weather ? folderHtml('weather', 'Weather', 'Rain, tyres and pit stops', 'blue', '<div id="wxpanel" class="boppanel"></div>') : ''}
       ${tokenSession ? '' : folderHtml('tyre', 'Tyre Change', 'Give a car another tyre', 'purple', '<div id="typanel" class="boppanel"></div>')}
       ${eng.pushSave ? folderHtml('pushsave', 'Push and Save', 'How hard each driver drives, and what it costs in tyres and fuel', 'lime', '<div id="pspanel" class="boppanel"></div>') : ''}
+      ${raceDevice === 'oxigen' && !tokenSession && typeof CarControlUI !== 'undefined' ? folderHtml('carcontrol', 'Car control', "Each car's top speed and why; set one car by hand (oXigen)", 'teal', '<div id="ccpanel" class="ccpanel"></div>') : ''}
       ${eng.cfg.pitControl ? folderHtml('pitstops', 'Pit stops', 'Service countdown and car release', 'teal', '<div id="pitholdpanel"></div>') : ''}
       ${setup.endurance ? folderHtml('endurance', 'Endurance', 'Driver swaps', 'brown', '<div id="enpanel" class="boppanel"></div>') : ''}
     </div>
@@ -2093,6 +2103,7 @@ async function renderRace() {
     checkpoint();
     ph('save point');
     if (live.device) live.device.sync(); // (SlotForge Grid: the race state, the flags and the limits go to the cars)
+    if (live.ccUi) live.ccUi.draw(); // (oXigen speed effects: the Car control folder follows the limits)
     // (2.2.5) After a timing hardware fault and a manual restart, the power follows the race again: it is switched on, and later flags switch it as usual
     if (live.hardwareRecoverPower && live.linkFault && live.phase === 'running') {
       live.hardwareRecoverPower = false;
@@ -5613,6 +5624,14 @@ Undo puts it back while the race runs.`,
       phase: () => live.phase,
       send: (lane: number, how: string) => actions.bop(lane, how)
     }); // the Balance of Power lane controls
+  // (oXigen speed effects, R5) Car control: why each car is at its speed, and one car by hand (carcontrolui.ts)
+  if (ui('ccpanel'))
+    live.ccUi = CarControlUI.mount(ui('ccpanel'), {
+      eng: () => eng,
+      dc: () => (live.device && live.device.carControl) || null,
+      setup,
+      changed: () => update()
+    });
   if (ui('systempanel') && typeof RaceSystems !== 'undefined')
     live.systemPanel = RaceSystems.build(ui('systempanel'), {
       eng: () => eng,
