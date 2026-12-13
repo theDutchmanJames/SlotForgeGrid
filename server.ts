@@ -267,6 +267,7 @@ const PRIVATE_SETTING = /^(net[A-Z]\w*|autoBackup\w*)$|(password|token|secret|fo
 // leaderboards and results. tests/netfuzz.test.ts checks that every setting the pages read is either named here or kept private on purpose.
 const PUBLIC_SETTINGS = new Set([
   'theme',
+  'ccLevelTable', // (oXigen driver levels: Kid, Rookie, Club, Pro as % of top speed; no personal data)
   'customColors',
   'depth',
   'uiScale',
