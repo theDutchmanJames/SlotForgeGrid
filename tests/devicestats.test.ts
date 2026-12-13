@@ -59,6 +59,14 @@ test("a lap's trace: the last lap and the best clean lap; laps credited without 
 
 test('the lane changes saved: up, down, the most in one lap; an oXigen car without a press has 0, a Carrera car none', () => {
   assert.deepEqual(DS.lanes({ laneChanges: { up: 3, down: 2, perLap: [1, 0, 3, 1] } }), { up: 3, down: 2, most: 3 });
+  const holes: number[] = [];
+  holes[2] = 2;
+  holes[5] = 1;
+  assert.deepEqual(
+    DS.lanes({ laneChanges: { up: 2, down: 1, perLap: holes } }),
+    { up: 2, down: 1, most: 2 },
+    'laps without a press are holes'
+  );
   assert.deepEqual(DS.lanes({ dev: { kind: 'oxigen' } }), { up: 0, down: 0, most: 0 });
   assert.equal(DS.lanes({ dev: { kind: 'carrera' } }), null);
   assert.equal(DS.lanes({}), null);

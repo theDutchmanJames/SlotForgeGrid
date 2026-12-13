@@ -98,7 +98,11 @@ const DeviceStatsLib = (function (root: any) {
   function lanes(c: SF.Car | null | undefined): SF.LaneUse | null {
     if (!c) return null;
     const lc = c.laneChanges;
-    if (lc) return { up: lc.up || 0, down: lc.down || 0, most: Math.max(0, ...(lc.perLap || []).map(n => Number(n) || 0)) };
+    if (lc) {
+      let most = 0;
+      for (const n of lc.perLap || []) if (Number(n) > most) most = Number(n); // (the list has holes: laps without a press)
+      return { up: lc.up || 0, down: lc.down || 0, most };
+    }
     return c.dev && c.dev.kind === 'oxigen' ? { up: 0, down: 0, most: 0 } : null;
   }
   /** races added up (a heat race's heats, a driver's season): the mean and full trigger weighted by the records */
@@ -424,7 +428,8 @@ const DeviceStatsLib = (function (root: any) {
     }
     const n = Math.max(1, Math.min(39, Math.round(Number(opt.rows)) || 8)),
       list = cars.filter(c => !c.virtual).slice(0, n);
-    if (!list.some(reported)) return '<div class="thw-empty">The trigger shows when the oXigen controllers report it</div>';
+    if (!list.some(reported))
+      return `<div class="thw-empty">${cars.some(c => c.dev && c.dev.kind === 'carrera') ? 'The Control Unit reports no trigger' : 'The trigger shows when the oXigen controllers report it'}</div>`;
     return `<div class="thw-t">${list
       .map(c => {
         const v = reported(c) ? Math.round(c.thr as number) : null;

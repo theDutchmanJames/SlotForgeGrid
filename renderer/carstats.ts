@@ -85,7 +85,9 @@ const CarStatsLib = (function (root: any) {
   // did the device count the deslots of session s? One of those incidents for any car, or (SlotForge Grid, O12/O15) the trigger or the lane
   // changes of the oXigen controllers, which report a deslot too: a race of theirs without a deslot had none
   const counted = (s: Pick<SF.Session, 'standings'> | Partial<SF.Session> | null | undefined) =>
-    ((s && s.standings) || []).some(r => r && ((r.incidents && DEVICE_KEYS.some(k => Number(r.incidents![k]) > 0)) || r.trigger || r.lanes));
+    ((s && s.standings) || []).some(
+      r => r && ((r.incidents && DEVICE_KEYS.some(k => Number(r.incidents![k]) > 0)) || r.trigger || r.lanes)
+    );
   function deviceDeslots(s: Pick<SF.Session, 'standings'> | Partial<SF.Session> | null | undefined): Record<string, number> | null {
     const rows = ((s && s.standings) || []).filter(r => r && r.carId);
     if (!counted(s)) return null;
