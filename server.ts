@@ -521,6 +521,19 @@ function createServer(o: SF.NetServerOptions) {
     }
     return p;
   };
+  // (long-run check, 2026-12) what goes wrong in a request is logged at most a few times a minute: a device that sends malformed addresses
+  // (/%, /%E0%A4%A) filled the log with a line a request
+  const LOG_MAX = 5,
+    logged = { n: 0, since: 0, dropped: 0 };
+  const logError = (e: unknown) => {
+    const t = Date.now();
+    if (t - logged.since > 60000) {
+      if (logged.dropped) console.error('[server]', logged.dropped, 'more errors in the last minute were not logged');
+      Object.assign(logged, { n: 0, since: t, dropped: 0 });
+    }
+    if (logged.n++ < LOG_MAX) console.error('[server]', e);
+    else logged.dropped++;
+  };
   const body = (req: import('node:http').IncomingMessage) =>
     new Promise((resolve, reject) => {
       let n = 0;
@@ -545,7 +558,10 @@ function createServer(o: SF.NetServerOptions) {
   // A browser that stops reading the live updates must not make Timing keep them all in memory: once more than MAX_BACKLOG waits for it for longer than
   // maxLagMs it is dropped (its browser reconnects by itself and fetches the whole state again). A big picture snapshot that is still on its way is not a stall.
   // A comment line every 25 s finds the connections of phones that went away, so they do not fill the places.
+  // (long-run check, 2026-12) the last RESERVED places are kept for the Race Director: this computer and a device that logged in (8 devices
+  // with 8 connections each filled all 64, and the Race Director could not follow the race any more)
   const MAX_CLIENTS = 64,
+    RESERVED = 8,
     MAX_BACKLOG = 16 * 1024 * 1024,
     maxLagMs = o.maxLagMs ?? 30000;
   const deliver = (c: import('node:http').ServerResponse & { addr?: string; lagSince?: number }, msg: string) => {
@@ -602,7 +618,12 @@ function createServer(o: SF.NetServerOptions) {
         clients.forEach(c => {
           if (c.addr === addr) mine++;
         });
-        if (clients.size >= MAX_CLIENTS || ((o.limitLoopback || !loopback(addr)) && mine >= MAX_PER_ADDR)) {
+        const reserve = trusted.has(String(addr || '')) || (!o.limitLoopback && loopback(addr));
+        if (
+          clients.size >= MAX_CLIENTS ||
+          (!reserve && clients.size >= MAX_CLIENTS - RESERVED) ||
+          ((o.limitLoopback || !loopback(addr)) && mine >= MAX_PER_ADDR)
+        ) {
           res.setHeader('Retry-After', '10');
           return send(res, 503, { error: 'Too many live connections' });
         }
@@ -740,12 +761,14 @@ function createServer(o: SF.NetServerOptions) {
     } catch (e: unknown) {
       // (2.4.0) a phone gets the known request errors only; anything else (a storage or file error, with paths of this computer) stays here
       const known =
-        e instanceof SyntaxError
-          ? 'bad JSON'
-          : ['too big', 'Request interrupted.'].includes((e as Error) && (e as Error).message)
-            ? (e as Error).message
-            : '';
-      if (!known) console.error('[server]', e);
+        e instanceof URIError
+          ? 'bad address'
+          : e instanceof SyntaxError
+            ? 'bad JSON'
+            : ['too big', 'Request interrupted.'].includes((e as Error) && (e as Error).message)
+              ? (e as Error).message
+              : '';
+      if (!known) logError(e);
       send(res, 400, { error: known || 'bad request' });
     }
   }
