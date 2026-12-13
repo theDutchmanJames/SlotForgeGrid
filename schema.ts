@@ -1745,7 +1745,7 @@ module.exports = {
           ['red', 'Red flag']
         ],
         showIf: ON_DEVICE(CU, RACING),
-        hint: "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again."
+        hint: "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again."
       },
       {
         key: 'fuelRules',

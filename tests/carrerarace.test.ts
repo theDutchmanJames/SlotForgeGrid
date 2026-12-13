@@ -194,8 +194,16 @@ test('the pit lane: edges of the pit mask', () => {
   );
 });
 
-test('the race follows the CU start lights and goes at its GO', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(lightsOf), [0, 0, 1, 2, 3, 4, 5, 5, 0, 0]);
+const flush = async (n = 20) => {
+  for (let k = 0; k < n; k++) await new Promise(res => setImmediate(res));
+};
+const light = (link: Rec, from: number, to: number) => {
+  link.status.start = to;
+  link.emit({ type: 'start-light', from, to });
+};
+
+test('the race follows the CU start lights and goes at its GO, phase 7 (C8); the start walk: START, all red, =, START (C7, C12)', async () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(lightsOf), [0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0]);
   const link = fakeLink(),
     r = fakeCtx(),
     b = bind(link, r.ctx);
@@ -207,30 +215,39 @@ test('the race follows the CU start lights and goes at its GO', () => {
     (n: number) => (shown.push(n), true),
     () => went++
   );
-  assert.deepEqual(link.presses(), [2, 2], 'START twice: all red, then the count');
+  await flush();
+  assert.deepEqual(link.presses(), [2], 'one START: the second only once the light shows all red');
+  light(link, 0, 1);
+  await flush();
+  assert.deepEqual(link.presses(), [2, 2]);
+  const reset = link.sent.find((x: Rec) => x.cmd.cmd === 'reset');
+  assert.deepEqual(reset.cmd, { cmd: 'reset', clear: true, best: false }, 'a fresh CU clock while armed, race ranking');
+  assert.ok(link.sent.indexOf(reset) < link.sent.length - 1, 'before the second START');
   for (const [from, to] of [
-    [0, 1],
     [1, 2],
     [2, 3],
     [3, 4],
     [4, 5],
     [5, 6],
-    [6, 7],
-    [7, 0]
+    [6, 7]
   ]) {
-    link.emit({ type: 'start-light', from, to });
-    if (to === 0) link.emit({ type: 'go' });
+    light(link, from, to);
+    if (to === 7) link.emit({ type: 'go' });
   }
-  assert.equal(went, 1, 'the race starts at the GO');
-  assert.deepEqual(shown, [0, 0, 1, 2, 3, 4, 5, 5, 0, 0]);
+  assert.equal(went, 1, 'the race starts at the GO (phase 7)');
+  assert.deepEqual(shown, [0, 0, 1, 2, 3, 4, 5, 0, 0]);
   assert.ok(kinds(r).includes('cu-go'));
-  // all red already: one START
+  // (C26) the ignore mask goes out after GO: driver addresses 3, 4 and 6 have no car (address 1 slot 0, 2 slot 1, 5 paired)
+  const mask = link.sent.filter((x: Rec) => x.cmd.cmd === 'mask').at(-1);
+  assert.deepEqual(mask.cmd, { cmd: 'mask', mask: 0b101100 });
+  // all red already: = and one START
   link.sent.length = 0;
   link.status.start = 1;
   b.startLights(
     () => true,
     () => {}
   );
+  await flush();
   assert.deepEqual(link.presses(), [2]);
   // counting down already: nothing is pressed
   link.sent.length = 0;
@@ -239,11 +256,12 @@ test('the race follows the CU start lights and goes at its GO', () => {
     () => true,
     () => {}
   );
+  await flush();
   assert.deepEqual(link.presses(), []);
   // a GO the race did not ask for (START twice on the CU during a race) never lets a later start skip the lights
   r.phase = 'running';
   b.sync();
-  link.emit({ type: 'start-light', from: 7, to: 0 });
+  light(link, 6, 7);
   link.emit({ type: 'go' });
   r.phase = 'countdown';
   b.sync();
@@ -254,8 +272,40 @@ test('the race follows the CU start lights and goes at its GO', () => {
     () => true,
     () => late++
   );
+  await flush();
   assert.equal(late, 0);
-  assert.deepEqual(link.presses(), [2, 2]);
+  assert.deepEqual(link.presses(), [2]);
+  b.off();
+  assert.deepEqual(link.sent.at(-1).cmd, { cmd: 'mask', mask: 0 }, 'leaving the race times every address again');
+});
+
+test('C7: START again when the light does not move; C25: the pace car in before START; C12: best-lap ranking in qualifying', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { sessionType: 'qualifying' };
+  const b = bind(link, r.ctx, { startRetryMs: 20 });
+  r.phase = 'running';
+  r.flag = 'yellow';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [1], 'the yellow flag: pace car out');
+  r.flag = 'green';
+  r.phase = 'countdown';
+  link.sent.length = 0;
+  b.startLights(
+    () => true,
+    () => {}
+  );
+  await flush();
+  assert.deepEqual(link.presses(), [1, 2], 'the pace car in first: START is not read while it is out');
+  await new Promise(res => setTimeout(res, 60));
+  await flush();
+  assert.ok(link.presses().length >= 3 && link.presses()[2] === 2, 'START again: the light did not move');
+  assert.ok(kinds(r).includes('cu-start-again'));
+  light(link, 0, 1);
+  await flush();
+  assert.deepEqual(link.sent.find((x: Rec) => x.cmd.cmd === 'reset').cmd, { cmd: 'reset', clear: true, best: true });
+  b.off();
 });
 
 test('START on the CU starts the race; its GO during the pre-race call starts it at once; ESC calls it off', () => {
@@ -294,7 +344,7 @@ test('START on the CU starts the race; its GO during the pre-race call starts it
   assert.deepEqual(r.calls, ['red']);
 });
 
-test('a false start: said and logged without a car, the countdown called off', () => {
+test('a false start: said and logged without a car, the countdown called off', async () => {
   const link = fakeLink(),
     r = fakeCtx(),
     b = bind(link, r.ctx);
@@ -311,14 +361,19 @@ test('a false start: said and logged without a car, the countdown called off', (
   assert.equal(went, 0);
   assert.ok(kinds(r).includes('cu-false-start'));
   assert.ok(r.notices.some((n: string) => /jump start! The Control Unit does not say which car/.test(n)));
-  // the next start presses START twice again (the CU wants it after a false start)
+  // the next start walks again: START (back to all red), then the count (the CU wants it twice after a false start)
   link.sent.length = 0;
   link.status.start = 9;
   b.startLights(
     () => true,
     () => {}
   );
+  await flush();
+  assert.deepEqual(link.presses(), [2]);
+  light(link, 9, 1);
+  await flush();
   assert.deepEqual(link.presses(), [2, 2]);
+  b.off();
 });
 
 test('sync: the pace car under a yellow and a red flag, a pause and the power off; finished cars light the tower once', () => {
@@ -598,50 +653,59 @@ test('phase 7: the Control Unit page has the tower option, on by default, and th
   assert.match(ui, /id="cu-tower"/);
 });
 
-test('a red-flag restart with the CU fuel: no START (the tanks of the virtual CU stay as driven), the pace car stays out to GO and goes in then', () => {
+// (C14) with SlotForge connected START neither refills the tanks nor resets the clock [FW §3.1]: J6091 before START does. A restart after a red
+// flag runs the CU's lights (the old soft restart is gone) and keeps the fuel; a new race fills the tanks
+test('C14: a red-flag restart with the CU fuel runs the CU lights and keeps the fuel; J6091 fills the tanks at a new race or every start', async () => {
   const { createSim } = require('../renderer/carrerasim.js');
-  let now = 0;
-  const sim = createSim({ now: () => now, random: () => 0.5, mode: 5, cars: [{ address: 1, lapMs: 1000, noise: 0 }] });
-  sim.start();
-  const run = (ms: number) => {
-    for (let t = 0; t < ms; t += 50) {
-      now += 50;
-      sim.tick();
+  for (const fill of ['new', 'every']) {
+    let now = 0;
+    const sim = createSim({ now: () => now, random: () => 0.5, mode: 5, cars: [{ address: 1, lapMs: 1000, noise: 0 }] });
+    sim.start();
+    const run = (ms: number) => {
+      for (let t = 0; t < ms; t += 25) {
+        now += 25;
+        sim.tick();
+      }
+    };
+    const link = fakeLink();
+    Object.defineProperty(link, 'status', { get: () => ({ ...sim.state, mode: 5 }) });
+    link.send = (cmd: Rec, key = '') => {
+      link.sent.push({ cmd, key });
+      sim.write('"' + P.encode(cmd) + '$');
+      if (cmd.cmd === 'press') run(250); // (the real link spaces the keys 250 ms apart: carreralink.ts)
+      return Promise.resolve(true);
+    };
+    const r = fakeCtx(),
+      b = bind(link, r.ctx, { fuelSource: () => 'cu', fill: () => fill });
+    run(6000);
+    const drained = sim.state.fuel[0];
+    assert.ok(drained < 14, 'car 1 used fuel: ' + drained);
+    link.emit({ type: 'go' }); // (the race went once: the next start is a restart)
+    r.phase = 'paused';
+    r.flag = 'red';
+    b.sync();
+    await flush();
+    run(200);
+    assert.equal(sim.state.paceCar, true, 'the red flag puts the pace car out');
+    r.phase = 'countdown';
+    b.sync();
+    const before = sim.state.fuel[0];
+    b.startLights(
+      () => true,
+      () => {}
+    );
+    for (let k = 0; k < 40 && sim.state.sm !== 'count'; k++) {
+      run(100);
+      link.status_(true);
+      await flush();
     }
-  };
-  run(6000);
-  const drained = sim.state.fuel[0];
-  assert.ok(drained < 15, 'car 1 used fuel: ' + drained);
-  const link = fakeLink();
-  Object.defineProperty(link, 'status', { get: () => ({ ...sim.state, mode: 5 }) });
-  link.send = (cmd: Rec, key = '') => {
-    link.sent.push({ cmd, key });
-    sim.write('"' + P.encode(cmd) + '$');
-    return Promise.resolve(true);
-  };
-  const r = fakeCtx(),
-    b = bind(link, r.ctx, { fuelSource: () => 'cu' });
-  r.phase = 'paused';
-  r.flag = 'red';
-  b.sync();
-  assert.equal(sim.state.paceCar, true, 'the red flag puts the pace car out');
-  assert.equal(b.softRestart(), true, 'the race counts the restart down itself');
-  r.phase = 'countdown';
-  b.sync();
-  assert.equal(sim.state.paceCar, true, 'the pace car stays out while the race counts down');
-  r.phase = 'running';
-  r.flag = 'green';
-  b.sync();
-  assert.equal(sim.state.paceCar, false, 'GO: the pace car goes in');
-  assert.ok(!link.presses().includes(2), 'START was never pressed');
-  assert.equal(sim.state.start, 0);
-  assert.equal(sim.state.fuel[0], drained, 'no tank was refilled');
-  assert.equal(
-    bind(fakeLink(), fakeCtx().ctx, { fuelSource: () => 'slotforge' }).softRestart(),
-    false,
-    'SlotForge fuel: the CU lights as before'
-  );
-  b.off();
+    assert.equal(sim.state.paceCar, false, 'the pace car went in before START');
+    assert.equal(sim.state.sm, 'count', 'the CU counts down');
+    const filled = link.sent.some((x: Rec) => x.cmd.cmd === 'word' && x.cmd.word === 6 && x.cmd.value === 9);
+    assert.equal(filled, fill === 'every', 'J6091 only when every start fills');
+    assert.ok(fill === 'every' ? sim.state.fuel[0] === 14 : sim.state.fuel[0] <= before, fill === 'every' ? 'refilled' : 'no tank was refilled');
+    b.off();
+  }
 });
 
 // (performance review, finding 4) a CU clock that runs slow or fast: the host time of a crossing follows the drift (the offset's rate is

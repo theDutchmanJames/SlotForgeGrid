@@ -45,8 +45,9 @@ const DeviceWordsLib = (function (root: any) {
     redWarn: 'Red does not switch a Carrera track off.',
     redWarnSub: 'Red and Pause send the pace car out; the cars keep their power. Stop them at the track. The race screen says so.',
     stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
+    // (C14) with SlotForge connected START keeps the Control Unit's clock and the tanks [FW §3.1]
     startKeyHint:
-      "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again.",
+      "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again.",
     // Race Control (RaceControl.stateOf): a red flag, a pause and a yellow on a Carrera track; the race paused by START on the Control Unit
     rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
     rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',

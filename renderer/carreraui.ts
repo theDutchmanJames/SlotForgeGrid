@@ -565,7 +565,12 @@ const CarreraUiLib = (function (root: any) {
     info: () => ({ version: link.version || '', virtual: cu.virtual }),
     bind: (ctx: SF.DeviceRaceContext) => {
       raceCtx = ctx;
-      const b = R.bind(link, ctx, { fuelSource: () => options().fuelSource, tower: () => options().tower !== false, name: NAME });
+      const b = R.bind(link, ctx, {
+        fuelSource: () => options().fuelSource,
+        tower: () => options().tower !== false,
+        fill: () => (options().fill === 'every' ? 'every' : 'new'),
+        name: NAME
+      });
       const off = b.off;
       b.off = () => {
         if (raceCtx === ctx) raceCtx = null;
