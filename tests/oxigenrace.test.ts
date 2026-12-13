@@ -448,3 +448,82 @@ test('a car that leaves the slot while the race runs is a deslot for the race (o
   assert.deepEqual(seen, [[1, 200]], 'controller 2 is the car of slot 1; controller 9 is no car of the race');
   assert.ok(r.logs.some(([k, i]) => k === 'oxigen-off-track' && i === 1));
 });
+
+// (performance review, finding 5) the dongle unplugged mid-race and plugged in again: the laps driven in the gap are not lost without a word
+// (the trackers are kept over the reconnect, so they arrive as laps held under the red flag and are left out with the counter), and the
+// reconnect does not zero the dongle (no Stop then Start: the link reopens in PAUSE, which stops the cars as STOP does)
+test('a reconnect mid-race: laps driven in the gap are held and said, and the dongle is not zeroed', async () => {
+  const sim = createSim({ cars: 2 }),
+    port = sim.asPort(5),
+    link = OL.createLink({ keepAliveMs: 0, minGapMs: 0 }),
+    { r, ctx } = fakeRace([
+      { lane: 0, laps: [], started: false, last: 0 },
+      { lane: 1, laps: [], started: false, last: 0 }
+    ]);
+  const wait = (ms: number) => new Promise(res => setTimeout(res, ms));
+  const until = async (f: () => boolean) => {
+    const end = Date.now() + 3000;
+    while (!f() && Date.now() < end) await wait(5);
+    assert.ok(f(), 'timed out: ' + JSON.stringify(r.logs.map(l => l[0])));
+  };
+  // (unplugged: nothing the PC writes reaches the dongle, which keeps the last state it was sent)
+  let unplugged = false,
+    sawStop = false,
+    zeroed = false,
+    last = '';
+  const write = sim.write;
+  sim.write = (b: Uint8Array) => {
+    if (unplugged) return;
+    write(b);
+    const s = sim.state as string;
+    if (sawStop && last === 'stop' && s === 'run') zeroed = true;
+    last = s;
+  };
+  ctx.timingFault = (name: string, message: string) => {
+    r.faults.push([name, message]);
+    r.flag = 'red'; // (race.ts: a red flag while racing)
+  };
+  try {
+    assert.equal(await link.open(port), true, link.error);
+    const b = OL.bindRace(link, ctx, () => ({}));
+    r.phase = 'countdown';
+    b.sync();
+    r.phase = 'running';
+    b.sync();
+    await until(() => sim.state === 'run');
+    sawStop = true; // (the start was Stop then Start: from here on, that would zero the dongle)
+    await wait(30);
+    sim.lap(1);
+    await until(() => r.crosses.length === 1);
+    await wait(30);
+    sim.lap(1);
+    await until(() => r.crosses.length === 2);
+    unplugged = true;
+    await port.close();
+    await until(() => r.faults.length === 1);
+    for (let k = 0; k < 3; k++) {
+      await wait(20);
+      sim.lap(1); // (driven while the dongle is not connected)
+    }
+    unplugged = false;
+    assert.equal(await link.open(port), true, link.error);
+    await until(() => r.logs.some(l => l[0] === 'oxigen-pause-lap'));
+    r.flag = ''; // (the restart)
+    b.sync();
+    await until(() => r.logs.some(l => l[0] === 'oxigen-pause-laps-dropped'));
+    assert.equal(zeroed, false, 'the reconnect did not send Stop then Start');
+    assert.equal(sim.cars[0].laps, 5, 'the dongle kept its laps');
+    const dropped = r.logs.find(l => l[0] === 'oxigen-pause-laps-dropped')![2];
+    assert.equal(dropped.laps, 3);
+    assert.ok(
+      r.notices.some(n => /3 laps driven during the pause were not counted/.test(n)),
+      r.notices.join(' | ')
+    );
+    await wait(30);
+    sim.lap(1); // (the race goes on: the next lap counts as one lap)
+    await until(() => r.crosses.length === 3);
+    b.off();
+  } finally {
+    await link.close();
+  }
+});
