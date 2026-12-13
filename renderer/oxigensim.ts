@@ -136,7 +136,8 @@ const OxigenSimLib = (function (root: any) {
           link: t < c.linkUntil,
           inPit: c.inPit,
           onTrack: c.onTrack,
-          power: moving(S.state) && c.onTrack ? (c.power ?? (o.drive && !c.ghost ? drivePower(c) : 0x50)) : 0,
+          // (a trigger held by hand, S.throttle, is reported in stop too: a driver squeezing it before green, the jump start DP10)
+          power: c.onTrack ? (moving(S.state) ? (c.power ?? (o.drive && !c.ghost ? drivePower(c) : 0x50)) : (c.power ?? 0)) : 0,
           lapTicks: c.lapTicks,
           laps,
           firmware: fw,

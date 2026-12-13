@@ -12,6 +12,9 @@
 //   (O9) fuel weight: a full tank costs ccFuelWeight %, fading to 0 as the tank empties ('fuelweight')
 //   (R5) the Race Director's own value for the car (car.ccManual.max, the Race Control car panel) → that % ('manual'), also with car control off
 //   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
+//   (race systems DP5/DP9) the device's hold for the work of a stop without a Service Stop (penaltyrules.ts car.workHold: a stop-go, a repair,
+//   tyres, a swap) → 0 % for exactly its time, also with car control off ('pitwork')
+//   (race systems DP4) a damage level with its own top speed and brake (damage.ts capOf, car.dmgCap) → that %, else the step below
 //   a Time Token Session (tokens.ts): a car with no time bought, or whose time is up → 0 % until time is added, also with car control off
 // Beside the top speed (command 2) a car has a minimum speed (command 3: the Race Director's traffic car, a Kid's level), a brake (command 5:
 // a brake failure, a wet track, the Race Director's value; O13, waits for hardware test T15) and a pit-lane speed (command 1, the Race
@@ -122,6 +125,7 @@ const CarControlLib = (function (root: any) {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
     if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
+    if (car && car.workHold && !car.done) why.push({ src: 'pitwork', pct: 0, name: car.workHold.label });
     const man = manualOf(car);
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
     // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
@@ -134,7 +138,10 @@ const CarControlLib = (function (root: any) {
     }
     if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
-    if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
+    const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null;
+    if (cap && cap.speed !== null) {
+      if (cap.speed < 100) why.push({ src: 'damage', pct: pctOf(cap.speed), name: cap.name });
+    } else if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
       why.push({ src: 'damage', pct: Math.max(FLOOR, pctOf(100 - o.damage * ((car.dmgLvl as number) + 1))) });
     if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
     const rule = ruleCap(car);
@@ -180,6 +187,8 @@ const CarControlLib = (function (root: any) {
       const f = car.fail as { name?: string } | null | undefined;
       if (f && /brake/i.test(String(f.name || '')) && o.brakeFail < 100) why.push({ src: 'failure', pct: pctOf(o.brakeFail) });
       if (more.wet && o.brakeWet < 100) why.push({ src: 'weather', pct: pctOf(o.brakeWet) });
+      const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null; // (race systems DP4: the damage level's brake)
+      if (cap && cap.brake !== null && cap.brake < 100) why.push({ src: 'damage', pct: pctOf(cap.brake), name: cap.name });
     }
     why.sort((a, b) => a.pct - b.pct);
     return { pct: why.length ? why[0].pct : 100, why };
@@ -207,7 +216,7 @@ const CarControlLib = (function (root: any) {
     const limit = limitOf(car, o, token, more),
       brake = brakeOf(car, o, more),
       min = minOf(car, o),
-      pit = manualOf(car).pit;
+      pit = manualOf(car).pit ?? (car && Number(car.dtPit) > 0 && !car.done ? pctOf(Number(car.dtPit)) : null); // (DP8: a drive-through to serve)
     // (a car that must stand never drives itself)
     const minPct = limit.pct === 0 ? 0 : min.pct;
     return {
@@ -265,6 +274,7 @@ const CarControlLib = (function (root: any) {
     headroom: 'field cap',
     rule: 'race rules',
     pithold: 'Service Stop',
+    pitwork: 'held for the pit work',
     token: 'time is up',
     manual: 'set by the Race Director',
     driver: 'driver level',
@@ -295,7 +305,9 @@ const CarControlLib = (function (root: any) {
       case 'manual':
         return `Manual ${w.pct} %`;
       case 'damage':
-        return `Damage ${w.pct} %`;
+        return w.name ? `${String(w.name).replace(/ damage$/i, '')} damage ${w.pct} %` : `Damage ${w.pct} %`;
+      case 'pitwork':
+        return w.name ? `Held · ${w.name}` : 'Held · pit work';
       case 'failure':
         return `Failure ${w.pct} %`;
       case 'fuel':

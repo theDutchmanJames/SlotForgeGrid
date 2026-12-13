@@ -86,13 +86,57 @@ declare namespace SF {
     on: boolean;
     stop: string;
     /** cleaned: urgent from the record's urgency, ms from its seconds */
-    levels: { name: string; from: number; seconds: number; urgent: boolean; within: number; action: string; ms: number }[];
+    levels: {
+      name: string;
+      from: number;
+      seconds: number;
+      urgent: boolean;
+      within: number;
+      action: string;
+      ms: number;
+      /** (race systems DP4) the top speed and the brake (%) at this level; null: the race setup's damage step */
+      speed?: number | null;
+      brake?: number | null;
+    }[];
     incidents: { name: string; points: number }[];
     deslotPoints: number;
     deslotMs: number;
     latePoints: number;
     earlyPoints: number;
+    /** (race systems DP2) a deslot graded by its time off the slot, or flat (deslotPoints) */
+    deslot: { mode: 'graded' | 'flat'; short: number; mid: number; long: number; shortMs: number; longMs: number };
+    /** (DP3) the damage points of the car picked on a contact card */
+    contactPoints: number;
     failures?: FailureSettings;
+  }
+  /** (race systems DP4) what a car at a damage level carries (damage.ts capOf) */
+  interface DamageCap {
+    level: number;
+    name: string;
+    speed: number | null;
+    brake: number | null;
+    /** Carrera: the J0 steps below the car's programmed speed level */
+    steps: number | null;
+  }
+  /** (race systems DP6–DP11) the penalty rules of a race (penaltyrules.ts options → engine cfg.pr) */
+  interface PenaltyRules {
+    device: string;
+    /** the deslot limit and the repeat offender (a penalty system's part "Deslots"); null without a penalty system */
+    deslots: {
+      free: number;
+      points: number;
+      repeat: { count: number; laps: number; act: 'slow' | 'drive' | 'points'; pct: number; for: number };
+    } | null;
+    /** a drive-through: served by a pass of the pit lane within laps; not served, a stop-go of stopgo seconds */
+    dt: { laps: number; stopgo: number };
+    /** a jump start: what it costs ('none', 'time', 'drive', 'points'), the seconds of 'time', the trigger (%) that is a move (oXigen) */
+    jump: { rule: 'none' | 'time' | 'drive' | 'points'; secs: number; pct: number };
+    /** a place gained at the line under yellow: nothing, points, or give it back by the next crossing */
+    yellow: { rule: 'none' | 'points' | 'back'; points: number };
+    /** the device holds a car in the pit lane for its work (oXigen; Carrera with host-throttle holds) */
+    hold: boolean;
+    /** oXigen: the pit-lane speed of a car with a drive-through to serve (%) */
+    pitPct: number;
   }
   /** Car Failures (failures.ts clean) */
   interface FailureSettings {

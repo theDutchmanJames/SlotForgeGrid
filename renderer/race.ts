@@ -899,6 +899,11 @@ async function renderRace() {
       speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
       fuelThrottle: raceDevice === 'oxigen' && setup.fuelThrottle === 'on',
       penalty: penCfg,
+      // (race systems DP5–DP11) the penalty rules that read the ledger and the device (penaltyrules.ts)
+      pr:
+        typeof PenaltyRules !== 'undefined' && !tokenSession
+          ? PenaltyRules.options({ penalty: find(penSystems, setup.penaltySystem) || null, setup, device: raceDevice })
+          : null,
       damage: damCfg,
       type: engineType,
       laps: lenNow().laps,
@@ -2221,7 +2226,7 @@ async function renderRace() {
     live.callBtns.forEach((x: { lane: number; b: HTMLButtonElement }) => {
       const found = S.carByLane(x.lane),
         c = found?.virtualRival ? null : found,
-        calling = !!c && eng.calls.some((k: SF.RaceCall) => k.open && eng.cars[k.car] && eng.cars[k.car].lane === x.lane);
+        calling = !!c && eng.calls.some((k: SF.RaceCall) => k.open && !k.contact && eng.cars[k.car] && eng.cars[k.car].lane === x.lane);
       x.b.disabled = !(['running', 'paused'].includes(live.phase) && c && !c.done);
       x.b.hidden = !c;
       x.b.setAttribute('data-active', String(calling));
@@ -2365,52 +2370,82 @@ async function renderRace() {
     });
   // the calls that wait for the Race Director. The strip is only rebuilt when the calls change, so a button never changes under a finger.
   const drawCalls = () => {
-    const open = eng.calls.filter((c: SF.RaceCall) => c.open),
-      key = open.map((c: SF.RaceCall) => `${c.id}:${c.car}${eng.cars[c.car].dq ? 'd' : ''}`).join(); // (a new heat starts counting again, so the car is part of the key too)
+    const all = eng.calls.filter((c: SF.RaceCall) => c.open),
+      open = all.filter((c: SF.RaceCall) => !c.contact),
+      // (race systems DP3) the contact cards: their key follows the cars' time off, known once both are back on the slot
+      contacts = all.filter((c: SF.RaceCall) => c.contact).map((c: SF.RaceCall) => ({ c, info: PenaltyRules.contactInfo(eng, c) })),
+      key =
+        all.map((c: SF.RaceCall) => `${c.id}:${c.car}${eng.cars[c.car].dq ? 'd' : ''}`).join() +
+        contacts
+          .map((x: { info: ReturnType<typeof PenaltyRules.contactInfo> }) => (x.info ? `|${x.info.a.off}/${x.info.b.off}` : ''))
+          .join(''); // (a new heat starts counting again, so the car is part of the key too)
     if (key === live.callsKey) return;
     live.callsKey = key;
-    ui('calls').hidden = !open.length;
+    ui('calls').hidden = !all.length;
+    const contactCards = contacts
+      .map(({ c, info }: { c: SF.RaceCall; info: ReturnType<typeof PenaltyRules.contactInfo> }) =>
+        info
+          ? RaceControl.contactHtml({
+              id: c.id,
+              at: rcClock(eng.elapsed(c.t)),
+              apart: info.apart,
+              lap: info.lap,
+              points: info.points,
+              a: { ...info.a, color: roColor(info.a.lane) },
+              b: { ...info.b, color: roColor(info.b.lane) }
+            })
+          : ''
+      )
+      .join('');
     if (rcOn) {
       // (2.4.0, Race Control) a call as a decision: the lane in its colour, who called and when, and what the Race Director can do
       ui('calls').classList.add('rc-calls');
-      ui('calls').innerHTML = RaceControl.callsHtml(
-        open.map((c: SF.RaceCall) => {
-          const car = eng.cars[c.car];
-          return {
-            id: c.id,
-            lane: car.lane,
-            name: car.driverName,
-            color: roColor(car.lane),
-            at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
-            lap: eng.lapsOf(car) + 1,
-            dq: !!car.dq,
-            // (SlotForge Grid) who called, the car, and what the cars do under its yellow
-            by: c.by ? c.by.kind : '',
-            ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
-            car: car.carName || '',
-            effect: DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
-          };
-        }),
-        { penalty: penCfg.on }
-      );
+      ui('calls').innerHTML =
+        RaceControl.callsHtml(
+          open.map((c: SF.RaceCall) => {
+            const car = eng.cars[c.car];
+            return {
+              id: c.id,
+              lane: car.lane,
+              name: car.driverName,
+              color: roColor(car.lane),
+              at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
+              lap: eng.lapsOf(car) + 1,
+              dq: !!car.dq,
+              // (SlotForge Grid) who called, the car, and what the cars do under its yellow
+              by: c.by ? c.by.kind : '',
+              ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
+              car: car.carName || '',
+              effect: DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
+            };
+          }),
+          { penalty: penCfg.on }
+        ) + contactCards;
       return;
     }
-    ui('calls').innerHTML = open.length
-      ? '<strong>Calls</strong> ' +
-        open
-          .map((c: SF.RaceCall) => {
-            const car = eng.cars[c.car];
-            return `<span class="callitem">⚠ Car ${car.lane + 1} · ${esc(car.driverName)} called <button class="btn" data-call="dismiss" data-id="${c.id}">Dismiss</button>${penCfg.on && !car.dq ? ` <button class="btn danger" data-call="penalty" data-id="${c.id}">Penalty point</button>` : ''}</span>`;
-          })
-          .join('')
-      : '';
+    ui('calls').innerHTML =
+      (contactCards ? `<div class="rc-calls">${contactCards}</div>` : '') +
+      (open.length
+        ? '<strong>Calls</strong> ' +
+          open
+            .map((c: SF.RaceCall) => {
+              const car = eng.cars[c.car];
+              return `<span class="callitem">⚠ Car ${car.lane + 1} · ${esc(car.driverName)} called <button class="btn" data-call="dismiss" data-id="${c.id}">Dismiss</button>${penCfg.on && !car.dq ? ` <button class="btn danger" data-call="penalty" data-id="${c.id}">Penalty point</button>` : ''}</span>`;
+            })
+            .join('')
+        : '');
   };
   ui('calls').onclick = (ev: MouseEvent & { target: Element }) => {
     const b = ev.target.closest && ev.target.closest('[data-call]');
     if (!b) return;
     // (2.4.0) from Race Control: what happened, in words, goes with the decision, and racing resumes when it was the last call
     const note = ui('calls').querySelector(`[data-call-note="${b.dataset.id}"]`);
-    actions.callResolve(Number(b.dataset.id), b.dataset.call, rcOn ? { note: note ? note.value : '', resume: true } : undefined);
+    const contact = ['contact-a', 'contact-b', 'incident'].includes(b.dataset.call); // (race systems DP3: a contact card's decision keeps the flag as it is)
+    actions.callResolve(
+      Number(b.dataset.id),
+      b.dataset.call,
+      rcOn || contact ? { note: note ? note.value : '', resume: rcOn && !contact } : undefined
+    );
   };
   const drawOverall = () => {
     if (!heats) return;
@@ -3366,7 +3401,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const bar = ui('rcbar');
     if (!bar || !live.rc) return;
     // (at most about seven times a second, unless the phase, the flag or the calls change: the clock does not need more, the race needs the time)
-    const quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open).length}`,
+    const quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open && !c.contact).length}`,
       wall = typeof performance !== 'undefined' ? performance.now() : Date.now();
     rcGhostDraw();
     rcOxDraw();
@@ -3393,7 +3428,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ? `${limitLaps ? `Lap ${Math.min(ledLaps + 1, limitLaps)} of ${limitLaps}` : `Lap ${ledLaps + 1}`} · ${lead.driverName} leads${second && gapOf(lead, second) ? ' by ' + gapOf(lead, second).replace(/^\+/, '') : ''}`
         : '';
     const calls = eng.calls
-      .filter((c: SF.RaceCall) => c.open)
+      .filter((c: SF.RaceCall) => c.open && !c.contact)
       .map((c: SF.RaceCall) => ({
         lane: eng.cars[c.car].lane,
         name: eng.cars[c.car].driverName,
@@ -3455,7 +3490,11 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         const c = x.car,
           i = eng.cars.indexOf(c),
           chips = [];
-        if (eng.calls.some((k: SF.RaceCall) => k.open && k.car === i)) chips.push({ text: 'Call', kind: 'call' });
+        if (eng.calls.some((k: SF.RaceCall) => k.open && !k.contact && k.car === i)) chips.push({ text: 'Call', kind: 'call' });
+        // (race systems DP3, DP5, DP8, DP9) a contact card waiting, the hold in the pit lane, a drive-through or stop-go to serve
+        if (eng.calls.some((k: SF.RaceCall) => k.open && k.contact && (k.car === i || k.contact.with === i)))
+          chips.push({ text: 'Contact?', kind: 'call' });
+        chips.push(...PenaltyRules.chipsOf(c, eng.elapsed(t)));
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
         // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
         if (c.ruleSlow && c.ruleSlow.src === 'penalty')
@@ -5136,6 +5175,11 @@ Undo puts it back while the race runs.`,
           if (live.phase !== 'running') return;
           if (eng.deslot(i, Math.min(at, now()))) update();
         },
+        // (race systems DP10) a jump start by car (oXigen): the setup's rule, applied when the race starts
+        jumpStart: (i: number, _at: number) => {
+          if (i < 0 || tokens || !eng.jumpStart) return;
+          if (eng.jumpStart(i, now())) update();
+        },
         // (race systems) a standstill in the pit lane, for the incident ledger
         pitStand: (i: number, on: boolean, at: number) => {
           if (i < 0 || tokens) return;
@@ -5188,7 +5232,7 @@ Undo puts it back while the race runs.`,
         },
         // (oXigen race rules R10) the caller (or any controller) presses again under yellow: the call ends and the race goes green
         resumeCall: (i: number, mode: 'caller' | 'any') => {
-          const open = eng.calls.filter((c: SF.RaceCall) => c.open && (mode === 'any' || c.car === i));
+          const open = eng.calls.filter((c: SF.RaceCall) => c.open && !c.contact && (mode === 'any' || c.car === i));
           if (!open.length) return false;
           open.forEach((c: SF.RaceCall) => eng.resolveCall(c.id, 'resume', now(), { note: 'ended from the controller', resume: true }));
           update();

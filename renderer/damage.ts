@@ -10,27 +10,51 @@
 type DamageEngine = SF.Race;
 type DamageCar = SF.Car;
 /** a level of damage, cleaned */
-type DamageLevel = { name: string; from: number; seconds: number; urgent: boolean; within: number; action: string; ms: number };
+type DamageLevel = {
+  name: string;
+  from: number;
+  seconds: number;
+  urgent: boolean;
+  within: number;
+  action: string;
+  ms: number;
+  /** (race systems DP4) the top speed and the brake (%) a car at this level runs at; null: the race setup's damage step (ccDamage) */
+  speed?: number | null;
+  brake?: number | null;
+};
 const DamageLib = (function (root: any) {
   // any: the page's window (or Node's globalThis), read for the sibling modules by name
   const Fl: typeof FailuresLib = typeof module !== 'undefined' ? require!('./failures.js') : root.Failures; // Car Failures (1.43.0): the random failures of a Damage System (failures.js)
   const num = (v: unknown, d: number): number =>
     v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Math.max(0, Number(v));
+  const pctOrNull = (v: unknown): number | null =>
+    v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.min(100, Math.round(Number(v))));
   const ACTIONS = ['repair', 'retire', 'dq'];
 
   // what a new Damage System starts with (the examples of the Help: light, medium, heavy and critical damage)
   const DEFAULT_LEVELS = [
-    { name: 'Light damage', from: 3, seconds: 10, urgency: 'whenever', within: 0, action: 'repair' },
-    { name: 'Medium damage', from: 6, seconds: 15, urgency: 'whenever', within: 0, action: 'repair' },
-    { name: 'Heavy damage', from: 9, seconds: 20, urgency: 'asap', within: 3, action: 'repair' },
-    { name: 'Critical damage', from: 10, seconds: 0, urgency: 'asap', within: 1, action: 'retire' }
+    { name: 'Light damage', from: 3, seconds: 10, urgency: 'whenever', within: 0, action: 'repair', speed: 95, brake: 100 },
+    { name: 'Medium damage', from: 6, seconds: 15, urgency: 'whenever', within: 0, action: 'repair', speed: 88, brake: 90 },
+    { name: 'Heavy damage', from: 9, seconds: 20, urgency: 'asap', within: 3, action: 'repair', speed: 78, brake: 75 },
+    { name: 'Critical damage', from: 10, seconds: 0, urgency: 'asap', within: 1, action: 'retire', speed: 60, brake: 60 }
   ];
+  /** (race systems DP2) a deslot graded by its time off the slot: under 2 s, 2 to 8 s, over 8 s (points, and the steps in seconds) */
+  const DESLOT_STEPS = { short: 1, mid: 2, long: 3, shortS: 2, longS: 8 };
+  /** (DP3) the damage points of the car the Race Director picks on a contact card */
+  const CONTACT_POINTS = 2;
   const DEFAULT_INCIDENTS = [
     { name: 'Deslot', points: 1 },
     { name: 'Contact', points: 2 },
     { name: 'Hard crash', points: 4 }
   ];
   const defaults = () => ({
+    deslotMode: 'graded',
+    deslotShort: DESLOT_STEPS.short,
+    deslotMid: DESLOT_STEPS.mid,
+    deslotLong: DESLOT_STEPS.long,
+    deslotShortS: DESLOT_STEPS.shortS,
+    deslotLongS: DESLOT_STEPS.longS,
+    contactPoints: CONTACT_POINTS,
     levels: DEFAULT_LEVELS.map(l => ({ ...l })),
     incidents: DEFAULT_INCIDENTS.map(x => ({ ...x })),
     failures: Fl.defaults().list
@@ -51,7 +75,9 @@ const DamageLib = (function (root: any) {
             seconds: num(l.seconds, 0),
             urgent: l.urgency === 'asap',
             within: Math.floor(num(l.within, 0)),
-            action: ACTIONS.includes(l.action) ? l.action : 'repair'
+            action: ACTIONS.includes(l.action) ? l.action : 'repair',
+            speed: pctOrNull(l.speed),
+            brake: pctOrNull(l.brake)
           }
       )
       .filter((l: Omit<DamageLevel, 'ms'>) => l && l.from >= 1)
@@ -61,6 +87,18 @@ const DamageLib = (function (root: any) {
     const incidents = (Array.isArray(s.incidents) ? s.incidents : [])
       .filter((x: { name?: unknown; points?: unknown }) => x && String(x.name || '').trim() && Math.floor(num(x.points, 0)) >= 1)
       .map((x: { name?: unknown; points?: unknown }) => ({ name: String(x.name).trim(), points: Math.floor(num(x.points, 0)) }));
+    // (race systems DP2) a deslot costs by its time off the slot ('graded'), or the same every time ('flat'). A record saved before has no mode:
+    // it keeps its one number (flat); a new record starts graded (defaults, the form's default)
+    const shortS = num(s.deslotShortS, DESLOT_STEPS.shortS),
+      longS = Math.max(shortS, num(s.deslotLongS, DESLOT_STEPS.longS));
+    const deslot = {
+      mode: (s.deslotMode === 'graded' ? 'graded' : 'flat') as 'graded' | 'flat',
+      short: Math.floor(num(s.deslotShort, DESLOT_STEPS.short)),
+      mid: Math.floor(num(s.deslotMid, DESLOT_STEPS.mid)),
+      long: Math.floor(num(s.deslotLong, DESLOT_STEPS.long)),
+      shortMs: Math.round(shortS * 1000),
+      longMs: Math.round(longS * 1000)
+    };
     const failures = Fl.clean({ on: s.failuresOn, list: s.failures, from: s.failFrom, to: s.failTo, max: s.failMax }, levels); // (1.43.0: Car Failures; null when they are off)
     return {
       on: true,
@@ -71,6 +109,8 @@ const DamageLib = (function (root: any) {
       deslotMs: Math.round(num(deslotSeconds, 0) * 1000),
       latePoints: Math.floor(num(s.latePoints, 1)),
       earlyPoints: Math.floor(num(s.earlyPoints, 1)),
+      deslot,
+      contactPoints: Math.floor(num(s.contactPoints, CONTACT_POINTS)),
       ...(failures ? { failures } : {})
     };
   }
@@ -222,6 +262,8 @@ const DamageLib = (function (root: any) {
         d.out === 'dq' ? 'Disqualified' : d.out ? 'Retired' : d.level >= 0 ? d.name : d.points > 0 ? 'Minor damage' : 'No damage';
       let note = '';
       if (d.out) note = 'Put out by damage';
+      else if (c.workHold && eng.elapsed)
+        note = `Held in the pit lane: ${c.workHold.label}, ${secClock(Math.max(0, c.workHold.until - eng.elapsed(t)))} more`; // (race systems DP5)
       else if (d.standLeft !== null) note = `Repairing: stand still for ${secClock(d.standLeft)} more`;
       else if (d.level >= 0) {
         const lv = cfg.levels[d.level];
@@ -254,22 +296,86 @@ const DamageLib = (function (root: any) {
     return { on: true, info: rulesText(cfg), incidents: cfg.incidents, rows };
   }
 
+  type DeslotCfg = { deslotPoints: number; deslot?: SF.DamageSettings['deslot'] } | null | undefined;
+  /** (race systems DP2) a deslot is graded by its time off the slot */
+  const graded = (cfg: DeslotCfg) => !!(cfg && cfg.deslot && cfg.deslot.mode === 'graded');
+  /** the step of a time off the slot: 0 under the short step (an off), 1 to the long step (a crash), 2 over it (a heavy crash) */
+  function deslotStep(cfg: DeslotCfg, ms: number | null | undefined): 0 | 1 | 2 {
+    const d = (cfg && cfg.deslot) || null,
+      shortMs = d ? d.shortMs : DESLOT_STEPS.shortS * 1000,
+      longMs = d ? d.longMs : DESLOT_STEPS.longS * 1000;
+    if (!Number.isFinite(ms)) return 0;
+    return (ms as number) > longMs ? 2 : (ms as number) >= shortMs ? 1 : 0;
+  }
+  /** the word a deslot is called by, as the setup's table says (DP2): Off, Crash, Heavy crash */
+  const deslotWord = (cfg: DeslotCfg, ms: number | null | undefined) => ['Off', 'Crash', 'Heavy crash'][deslotStep(cfg, ms)];
   /** (race systems) what one deslot of the incident ledger costs (incidentledger.ts: a device deslot, or an estimated one from a slow sector
-   * or a slow lap): the system's deslot points, whatever its time off the slot (graded by the time off next, DP2) */
-  const deslotCost = (cfg: { deslotPoints: number } | null | undefined, _entry?: SF.LedgerEntry | null) =>
-    cfg && cfg.deslotPoints > 0 ? cfg.deslotPoints : 0;
+   * or a slow lap). Flat: the system's deslot points. Graded (DP2): a device deslot by its time off the slot (under 2 s 1 point, 2 to 8 s 2,
+   * over 8 s 3), known when the car is back (an open one costs 0 until then); an estimated deslot (Carrera) the short step's points */
+  function deslotCost(cfg: DeslotCfg, entry?: SF.LedgerEntry | null) {
+    if (!cfg) return 0;
+    if (!graded(cfg)) return cfg.deslotPoints > 0 ? cfg.deslotPoints : 0;
+    const d = cfg.deslot!;
+    if (!entry || entry.src !== 'device') return d.short;
+    if (entry.open) return 0;
+    return [d.short, d.mid, d.long][deslotStep(cfg, entry.ms)];
+  }
+  /** (DP4) what a car at level k carries: its top speed and brake (%), null where the level has none (the setup's damage step), and on
+   * Carrera the J0 steps below the car's programmed level (1 per 11 % lost, at least 1); null below the first level */
+  function capOf(cfg: { levels: DamageLevel[] } | null | undefined, k: number | null | undefined): SF.DamageCap | null {
+    if (!cfg || !Number.isInteger(k) || (k as number) < 0 || !cfg.levels[k as number]) return null;
+    const l = cfg.levels[k as number],
+      speed = l.speed ?? null,
+      brake = l.brake ?? null;
+    return {
+      level: k as number,
+      name: l.name,
+      speed,
+      brake,
+      steps: speed === null ? null : speed >= 100 ? 0 : Math.max(1, Math.round((100 - speed) / 11))
+    };
+  }
   // (race systems) the race setup's summary "What an incident costs" (IncidentLedger.costs): the line of the Damage System
   const IL: typeof IncidentLedgerLib | null =
     (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
+  const ptsText = (n: number) => `${n} damage point${n === 1 ? '' : 's'}`;
+  const sText = (ms: number) => `${Math.round(ms / 100) / 10} s`;
+  /** the lines of the race setup's summary "What an incident costs" for a cleaned system */
+  function costLines(cfg: ReturnType<typeof clean>): SF.IncidentCostLine[] {
+    if (!cfg) return [];
+    const out: SF.IncidentCostLine[] = [];
+    if (graded(cfg)) {
+      const d = cfg.deslot;
+      if (d.short) out.push({ system: 'Damage', incident: `A deslot under ${sText(d.shortMs)} (an off)`, cost: ptsText(d.short) });
+      if (d.mid)
+        out.push({ system: 'Damage', incident: `A deslot of ${sText(d.shortMs)} to ${sText(d.longMs)} (a crash)`, cost: ptsText(d.mid) });
+      if (d.long) out.push({ system: 'Damage', incident: `A deslot over ${sText(d.longMs)} (a heavy crash)`, cost: ptsText(d.long) });
+    } else if (cfg.deslotPoints > 0) out.push({ system: 'Damage', incident: 'A deslot', cost: ptsText(cfg.deslotPoints) });
+    if (cfg.contactPoints > 0)
+      out.push({ system: 'Damage', incident: 'A contact (oXigen): the car the Race Director picks', cost: ptsText(cfg.contactPoints) });
+    const slow = cfg.levels.filter((l: DamageLevel) => l.speed !== null && l.speed !== undefined && l.speed < 100);
+    if (slow.length)
+      out.push({
+        system: 'Damage',
+        incident: 'A damage level',
+        cost: slow.map((l: DamageLevel) => `${l.name} ${l.speed} %`).join(', ') + ' top speed until repaired'
+      });
+    return out;
+  }
   if (IL)
-    IL.costs.add('damage', 'Damage', o => {
-      const cfg = o.setup && o.setup.damageSystem ? clean(o.find('damagesystems', o.setup.damageSystem)) : null,
-        n = deslotCost(cfg);
-      return n ? { system: 'Damage', incident: 'A deslot', cost: `${n} damage point${n === 1 ? '' : 's'}` } : null;
-    });
+    IL.costs.add('damage', 'Damage', o =>
+      costLines(o.setup && o.setup.damageSystem ? clean(o.find('damagesystems', o.setup.damageSystem)) : null)
+    );
 
   const api = {
     deslotCost,
+    deslotStep,
+    deslotWord,
+    graded,
+    capOf,
+    costLines,
+    DESLOT_STEPS,
+    CONTACT_POINTS,
     noteOf,
     totalNote,
     ACTIONS,
