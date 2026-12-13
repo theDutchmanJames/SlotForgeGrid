@@ -1077,8 +1077,9 @@ const OxigenLinkLib = (function (root: any) {
         if (startYellow) ctx.log('oxigen-startyellow', -1, { on: true });
       }
       if (phase === 'running' && !announced) {
-        announced = true; // (what the rules are, in the log: every screen and the results read them)
-        ctx.log('oxigen-autocall', -1, { on: autoOn(), ms: r.autoMs });
+        announced = true; // (what the rules are, in the log: every screen and the results read them; a setup from before the rules has none)
+        const ruled = Object.keys(ctx.setup || {}).some(k => /^ox[A-Z]/.test(k));
+        if (ruled) ctx.log('oxigen-autocall', -1, { on: autoOn(), ms: r.autoMs });
         if (r.pitLimit) ctx.log('oxigen-pitlimit', -1, { pct: r.pitPct });
         if (r.push !== 'off') ctx.log('oxigen-p2p', -1, { mode: r.push, field: r.pushField });
         if (r.push === 'button') for (const c of (eng() || { cars: [] }).cars || []) if (c) pushesLeft.set(c.lane, r.pushCount);

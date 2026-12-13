@@ -632,7 +632,6 @@ module.exports = {
       },
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
-      { id: 'oxp2p', title: 'Push-to-pass (oXigen)', note: 'A short burst of full speed: the field runs at a cap, a car gets the rest' },
       { id: 'screens', title: 'Screen and sound', note: 'Race screen layouts and the Audio Set' },
       {
         id: 'trackmate',
@@ -682,7 +681,7 @@ module.exports = {
         title: 'Race systems',
         ask: 'Which systems does this race use, and are they on at the start?',
         icon: 'shield',
-        groups: ['rules', 'oxp2p']
+        groups: ['rules']
       },
       { id: 'screens', title: 'Screen and sound', ask: 'What do the race screens show and say?', icon: 'screen', groups: ['screens'] },
       {
@@ -1850,7 +1849,7 @@ module.exports = {
       // (SlotForge Grid, race rule O14) push-to-pass: the field runs a little under full speed and a car gets the rest for a short time
       {
         key: 'oxP2p',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'A push starts when',
         ui: 'seg',
         type: 'select',
@@ -1865,7 +1864,7 @@ module.exports = {
       },
       {
         key: 'oxP2pField',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'The field runs at (%)',
         type: 'number',
         default: 95,
@@ -1881,7 +1880,7 @@ module.exports = {
       },
       {
         key: 'oxP2pGap',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'Within (seconds) of the car ahead',
         type: 'number',
         default: 1,
@@ -1893,7 +1892,7 @@ module.exports = {
       },
       {
         key: 'oxP2pPush',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'A push gives (seconds)',
         type: 'number',
         default: 5,
@@ -1909,7 +1908,7 @@ module.exports = {
       },
       {
         key: 'oxP2pCount',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'Pushes per race',
         type: 'number',
         default: 6,
@@ -1921,7 +1920,7 @@ module.exports = {
       },
       {
         key: 'oxP2pNotLast',
-        group: 'oxp2p',
+        group: 'rules',
         label: 'Not in the last (laps)',
         type: 'number',
         default: 2,

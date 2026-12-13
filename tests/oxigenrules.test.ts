@@ -275,7 +275,7 @@ test('R4: the live track power changes byte 1 and is logged with the lap; back t
 });
 
 test('O4: a car off the track for 2000 ms (the default) brings the automatic call once; switched off live it does not', () => {
-  const { link, r, b, go, logs } = rig();
+  const { link, r, b, go, logs } = rig({ oxLanes: 'free' }); // (a setup saved with the rules: the rules are in the log)
   go('running');
   assert.equal(logs('oxigen-autocall')[0][2].ms, 2000);
   link.emit({ type: 'off-track', id: 2, atMs: 100 });
