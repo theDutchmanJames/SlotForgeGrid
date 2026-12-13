@@ -565,8 +565,7 @@ const StatsLib = (function (root: any) {
       out.push('Consistency is how much the lap times vary (the population standard deviation of eligible laps): the lower, the steadier.');
     if (k.has('speed') || k.has('scalespeed') || k.has('distance'))
       out.push(
-        'Speeds and the distance come from the track length' +
-          (k.has('scalespeed') ? '; the scale speed is that speed at full size.' : '.')
+        'Speeds and the distance come from the track length' + (k.has('scalespeed') ? '; the scale speed is that speed at full size.' : '.')
       );
     return out;
   }

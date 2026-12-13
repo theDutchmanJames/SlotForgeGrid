@@ -100,7 +100,8 @@ const IconsLib = (function (root: any) {
       '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2A5 5 0 0 1 21 19"/>',
     // SlotForge Grid: a hand controller with its trigger and cable (the controllers of the cars), and a phone with radio waves (Share the race)
     controller: '<path d="M9 21v-8.5a3 3 0 0 1 6 0V21zM12 9.5V6a3 3 0 0 1 3-3M15 14.5l2.5 1.5"/>',
-    share: '<path d="M9.5 9h5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5v-9A1.5 1.5 0 0 1 9.5 9zM11 18h2M7.5 6.5a6.4 6.4 0 0 1 9 0M5 4a10 10 0 0 1 14 0"/>',
+    share:
+      '<path d="M9.5 9h5a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5v-9A1.5 1.5 0 0 1 9.5 9zM11 18h2M7.5 6.5a6.4 6.4 0 0 1 9 0M5 4a10 10 0 0 1 14 0"/>',
     // a button: a page with a folded corner and an arrow going down (Export to PDF)
     pdf: '<path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/>',
     settings:

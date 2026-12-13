@@ -4123,7 +4123,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       openCount = () => (html().match(/<details class="audgroup"[^>]* open/g) || []).length,
       all = () => (html().match(/<details class="audgroup"/g) || []).length;
     say(
-      'the calls are in folders, one per group, all closed to start, each saying how many of its calls are on (the calls that talk a lot are off in the default set)',
+      'the calls are in folders, one per group, all closed to start, each saying how many of its calls are on (the calls that talk a lot are off: a new set is the Club preset)',
       all() === run('new Set(Announcer.CALLS.map(c=>c.group)).size') &&
         openCount() === 0 &&
         html().includes('<strong>Car Failures</strong> <span class="muted">7 of 7 calls on</span>') &&
@@ -4139,7 +4139,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         html().includes('<strong>Safety</strong> <span class="muted">0 of 1 call on</span>') &&
         html().includes('<strong>Laps and records</strong> <span class="muted">3 of 5 calls on</span>') &&
         html().includes('<strong>Pit and fuel</strong> <span class="muted">4 of 6 calls on</span>') &&
-        html().includes('<strong>Penalties</strong> <span class="muted">3 of 6 calls on</span>')
+        html().includes('<strong>Penalties</strong> <span class="muted">2 of 6 calls on</span>')
     );
     say(
       '...and the folders of the talkative calls say how many are off in a new set (Race progress 8 of 10, Gaps and battles 0 of 3)',
@@ -5042,7 +5042,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 155 && Number(m[1]) === on && on <= 92 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 155 && Number(m[1]) === on && on < 155 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
@@ -18576,8 +18576,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await removeBtn.onclick!();
     await new Promise(r => setTimeout(r, 10));
     say(
-      '...Remove asks, takes the race off the list and says the race stays in Timing',
-      removed === 's9' && h().includes('The race stays in Timing') && h().includes('data-library-none')
+      '...Remove asks, takes the race off the list and says the race stays in Grid',
+      removed === 's9' && h().includes('The race stays in Grid') && h().includes('data-library-none')
     );
     delete api.libraryResultsRemove;
     api.libraryStatus = keepStatus;

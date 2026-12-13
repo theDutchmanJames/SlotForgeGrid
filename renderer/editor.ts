@@ -1842,7 +1842,7 @@ function sideHtml() {
                   ''
                 )}</select>${d0.type === 'avatar' || (state.editing!.imageSets || []).some((r: SF.ImageSet) => r.kind === o.kind) ? '' : '<p class="muted">No sets yet. Make one under Customization > Picture sets.</p>'}${!setIn(v, d0) && sameType && ownPictures(w0) ? '<button class="btn" type="button" data-saveset="1">Save this widget\'s pictures as a set</button>' : ''}</div>`;
             if (o.type === 'team')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the car</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">A team of the lane is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
+              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the car</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">The team of the car is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
             if (o.type === 'chartdesign')
               return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Choose a chart design</option>${v && !(state.editing!.chartDesigns || []).some((r: SF.ChartDesign) => r.id === v) ? `<option value="${esc(v)}" selected>Missing design — choose another</option>` : ''}${(state.editing!.chartDesigns || []).map((r: SF.ChartDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><p class="muted">Create and edit designs under Customization → Chart Editor. Shared designs update every widget using them.</p>${(state.editing!.chartDesigns || []).find((c: SF.ChartDesign) => c.id === v)?.style === 'track' ? `<label for="chart-preview-track">Preview track (editor only)</label><select id="chart-preview-track" data-chart-preview><option value="">Sample oval</option>${(state.editing!.previewTracks || []).map((t: SF.Track) => `<option value="${esc(t.id)}"${t.id === state.editing!.previewTrackId ? ' selected' : ''}>${esc(t.name)}${t.hasTrackDesign || t.trackDesign ? '' : ' · no imported design'}</option>`).join('')}</select><p class="muted">Racing uses the track selected in Race Setup. This choice only previews the layout; it is not saved with the widget.</p>` : ''}</div>`;
             if (o.type === 'rowdesign')
@@ -4194,7 +4194,7 @@ function renderEditor() {
         ? field(
             'Widget theme',
             `<select id="e-rowtheme"><option value="">The leaderboard's theme</option><option value="classic"${d.rowTheme === 'classic' ? ' selected' : ''}>Always Classic</option></select>`,
-            'In a themed layout (or a leaderboard with a theme of its own) every cell takes the theme, as the lane widgets do'
+            'In a themed layout (or a leaderboard with a theme of its own) every cell takes the theme, as the per-car widgets do'
           ) +
           field(
             'Preview in',

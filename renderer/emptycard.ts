@@ -222,15 +222,15 @@ const EmptyCardLib = (function (root: any) {
       tone: 'ss-vr',
       icon: 'clock',
       one: 'virtual rival system',
-      lead: 'Start with a saved race or practice recording: its laps come back as an opponent in a lane.',
-      adds: ['A saved race or practice run, replayed lap by lap', 'An opponent in a free lane, in the order and the results']
+      lead: 'Start with a saved race or practice recording: its laps come back as an opponent in a car slot.',
+      adds: ['A saved race or practice run, replayed lap by lap', 'An opponent in a free car slot, in the order and the results']
     },
     rotation: {
       tone: 'ss-rot',
       icon: 'rotation',
       one: 'rotation setup',
       lead: 'Make one, then choose it in a Heat-based race setup under Session.',
-      adds: ['Which participant races in which heat', 'In which lane, so every driver gets a fair share', 'Lane fairness, worked out for you']
+      adds: ['Which participant races in which heat', 'In which car, so every driver gets a fair share', 'Fairness, worked out for you']
     },
     championship: {
       tone: 'ss-ch',

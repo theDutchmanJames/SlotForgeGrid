@@ -1638,7 +1638,7 @@ module.exports = {
         showIf: ON_DEVICE(CU, RACING),
         hint: CU_POWER_OFF
           ? "Power off holds START at all red. It also resets the Control Unit's clock and pit flags and fills its tanks; Resume runs its start lights."
-          : "Red and Pause send the pace car out; the cars slow down and keep their places. Resume brings the pace car in."
+          : 'Red and Pause send the pace car out; the cars slow down and keep their places. Resume brings the pace car in.'
       },
       {
         key: 'pitHold',

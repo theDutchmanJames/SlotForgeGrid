@@ -305,7 +305,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
       ? card(
           'tokens',
           'No stints yet',
-          'No token results yet. Open a Time Token Session from the Home tab: every stint (one driver on one lane for one paid time) is saved here when it ends.'
+          'No token results yet. Open a Time Token Session from the Home tab: every stint (one driver in one car for one paid time) is saved here when it ends.'
         )
       : card('flag', 'No races yet', 'No results yet. Run a race from the Home tab and every lap is saved here.');
     return;

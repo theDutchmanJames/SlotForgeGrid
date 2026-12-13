@@ -155,8 +155,8 @@ const AllInOneLib = (function (root: any) {
               ],
               rerender: true
             },
-            { key: 'laneA', label: 'First lane (Two lanes)', type: 'number', default: 1, min: 1, max: 8, step: 1 },
-            { key: 'laneB', label: 'Second lane (Two lanes)', type: 'number', default: 2, min: 1, max: 8, step: 1 }
+            { key: 'laneA', label: 'First car (Two cars)', type: 'number', default: 1, min: 1, max: 8, step: 1 },
+            { key: 'laneB', label: 'Second car (Two cars)', type: 'number', default: 2, min: 1, max: 8, step: 1 }
           ]
         : []),
       ...(['aiotiming', 'aiodriver'].includes(type)

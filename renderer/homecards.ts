@@ -242,7 +242,7 @@ const HomeCardsLib = (function (root: any) {
           !d.hasTrack
             ? '<p class="muted">This race setup has no track yet.</p>'
             : !d.bests.length
-              ? '<p class="muted">Choose the drivers for the lanes to see their personal bests here.</p>'
+              ? '<p class="muted">Choose the drivers of the cars to see their personal bests here.</p>'
               : (() => {
                   // (2.4.0) a timing tower: the drivers in order of pace (a driver with no lap yet last), the fastest of the grid in purple, the others with their gap
                   const ok = (b: SF.HomeCardBest) => b.time !== null && Number.isFinite(b.time) && b.time > 0,
@@ -494,7 +494,7 @@ const HomeCardsLib = (function (root: any) {
   const form = (d: SF.HomeCardData) => {
     const list = (d.form || []).filter(f => f.name);
     if (!list.length)
-      return card('hm-form', 'Grid form', '', '<p class="muted">Choose the drivers for the lanes to see their form here.</p>');
+      return card('hm-form', 'Grid form', '', '<p class="muted">Choose the drivers of the cars to see their form here.</p>');
     const big = list.length <= 4;
     return card(
       'hm-form',
@@ -513,7 +513,7 @@ const HomeCardsLib = (function (root: any) {
   const h2h = (d: SF.HomeCardData) => {
     const h = d.h2h!,
       k = h ? h.ids.length : 0;
-    if (k < 2) return card('hm-h2h', 'Head to head', '', '<p class="muted">Put two or more drivers in the lanes to compare them here.</p>');
+    if (k < 2) return card('hm-h2h', 'Head to head', '', '<p class="muted">Put two or more drivers in the cars to compare them here.</p>');
     const col = (i: number) => {
       const l = d.laneOf && d.laneOf[h.ids[i]];
       return l ? laneHue(d, l.lane - 1) : '#98a0ab';
@@ -674,7 +674,7 @@ const HomeCardsLib = (function (root: any) {
     const n = Math.max(1, Number(G.optionOf(board, 'count')) || 3),
       list = (d.milestones || []).slice(0, n);
     if (!list.length)
-      return card('hm-ms', 'Milestones', '', '<p class="muted">Put drivers and cars in the lanes to see their next milestones here.</p>');
+      return card('hm-ms', 'Milestones', '', '<p class="muted">Put drivers in the cars to see their next milestones here.</p>');
     const ring = (m: NonNullable<SF.HomeCardData['milestones']>[number]) => {
       const p = Math.max(0.04, Math.min(1, m.now / m.at)),
         c = m.tonight ? '#f5c211' : m.kind === 'laps' ? '#3ecf8e' : m.kind === 'wins' ? '#a46bff' : '#3b82f6';

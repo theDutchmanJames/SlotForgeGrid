@@ -715,7 +715,8 @@ const SetupWordsLib = (function (root: any) {
       const here = ADVANCED.filter(a => a[3].some(shown)),
         did = here.filter(a => changed(a[3]).length);
       // (SlotForge Grid) the rail says how it is set, not the title of the section again ("Car control · Car control")
-      const ghostName = ({ beat: 'Beat the Ghost', pacer: 'Pacer ghost', smart: 'Smart ghost' } as Record<string, string>)[text(s.ghost)] || '';
+      const ghostName =
+        ({ beat: 'Beat the Ghost', pacer: 'Pacer ghost', smart: 'Smart ghost' } as Record<string, string>)[text(s.ghost)] || '';
       const how = cleanParts([
         shown('carControl') ? (text(s.carControl) === 'on' ? 'systems slow the cars' : 'lap times only') : '',
         shown('ghost') ? ghostName : ''

@@ -309,7 +309,7 @@ const limitText = (i: SF.RaceSetup) => {
               ? ''
               : mins(i.duration);
     case 'tokens':
-      return 'Paid time per lane';
+      return 'Paid time per car';
     default:
       return 'No limit';
   }

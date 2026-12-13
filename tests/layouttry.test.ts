@@ -50,9 +50,9 @@ test('the words a custom text does not know, and what to use', () => {
   );
   assert.equal(
     C.advice(C.unknownWords(w)[0], 'textlane'),
-    '{lapsleft} is a word of the whole race, not of a lane. On a lane use {lapstogo}, or put it in a race text widget.'
+    '{lapsleft} is a word of the whole race, not of a car. On a car use {lapstogo}, or put it in a race text widget.'
   );
-  assert.equal(C.advice(C.unknownWords(w)[1], 'textlane'), '{nmae} is not a word of a lane. Did you mean {name}? It shows as typed.');
+  assert.equal(C.advice(C.unknownWords(w)[1], 'textlane'), '{nmae} is not a word of a car. Did you mean {name}? It shows as typed.');
   assert.deepEqual(
     C.unknownWords({ type: 'textrace', opt: { text: '{best}' } }).map((x: { other: string }) => x.other),
     ['lane']

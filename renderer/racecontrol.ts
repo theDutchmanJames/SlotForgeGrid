@@ -51,7 +51,12 @@ const RaceControlLib = (function (root: any) {
         key: 'paused',
         kicker: 'Paused',
         title: 'Clock stopped',
-        sub: cu ? DW.CU.rcPaused : 'Resume (or Space) and the race goes on.'
+        // (an open Track Call must be cleared first: Resume waits for it)
+        sub: call
+          ? `Clear the Track Call of ${carWord(call.lane)}${more} below first; then Resume (or Space) and the race goes on.`
+          : cu
+            ? DW.CU.rcPaused
+            : 'Resume (or Space) and the race goes on.'
       };
     if (o.flag === 'yellow')
       return call

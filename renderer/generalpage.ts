@@ -178,7 +178,7 @@ const GeneralPage = (() => {
       ),
       R(
         'Distance',
-        `A lane of ${Speed.lengthText(28.45, 'm')} is ${Speed.lengthText(28.45, 'ft')}; everything stays saved in metres`,
+        `A track of ${Speed.lengthText(28.45, 'm')} is ${Speed.lengthText(28.45, 'ft')}; everything stays saved in metres`,
         seg('distunit', { m: 'm · km', ft: 'ft · mi' }),
         { hint: hintOf('distunit') }
       )

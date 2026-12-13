@@ -84,7 +84,7 @@ async function renderAudioSets(box: HTMLElement) {
       if (b.id === 'newaud') {
         audDrivers = await referenceList('drivers');
         if (box.isConnected === false || box.onclick !== onSetClick) return;
-        audEd = { id: null, draft: Sound.defaultSet(), dirty: true };
+        audEd = { id: null, draft: Sound.profile(Sound.defaultSet(), 'Club'), dirty: true }; // (SlotForge Grid: a new set is the Club preset, so its header and the Club card count the same calls)
         audOpen = new Set();
         audSecOpen = new Set();
         audCond = new Set();

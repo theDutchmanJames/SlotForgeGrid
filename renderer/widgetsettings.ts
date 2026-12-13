@@ -150,7 +150,7 @@ const WidgetSettings = (() => {
       const own = (k: string) => typeof (w.effects as Record<string, unknown> | undefined)?.[k] === 'boolean';
       const fx = (x: SF.Widget) => T.effectsOf(x, layout);
       if (f.trail) add('Light trail ' + f.trailStrength, own('trail'), x => [fx(x).trail, fx(x).trailStrength]);
-      if (f.wash) add('Car wash ' + f.washStrength, own('wash'), x => [fx(x).wash, fx(x).washStrength]);
+      if (f.wash) add('Lane wash ' + f.washStrength, own('wash'), x => [fx(x).wash, fx(x).washStrength]);
       if (f.outline) add('Outlined ' + f.outlineStrength, own('outline'), x => [fx(x).outline, fx(x).outlineStrength]);
       for (const [k, label] of [
         ['text', 'Text glow'],
@@ -385,7 +385,7 @@ const WidgetSettings = (() => {
           : section(
               'reuse',
               'Reuse appearance',
-              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copy includes colours, border, accent, depth and spacing. Lane, content and text settings stay unchanged.</p>',
+              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copy includes colours, border, accent, depth and spacing. Car, content and text settings stay unchanged.</p>',
               'layers'
             )),
       status:

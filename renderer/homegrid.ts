@@ -38,7 +38,7 @@ const HomeGridLib = (function (root: any) {
     {
       key: 'start',
       label: 'Start a race',
-      note: 'The race setup, the lanes and the Start button. It is always on Home, across the top (2.4.0): the grid is for the cards under it.',
+      note: 'The race setup, the cars and the Start button. It is always on Home, across the top (2.4.0): the grid is for the cards under it.',
       fixed: true,
       options: []
     },
@@ -96,7 +96,7 @@ const HomeGridLib = (function (root: any) {
     {
       key: 'bests',
       label: 'Personal Bests for Drivers on the Grid',
-      note: 'The best lap on this track of every driver in the lanes',
+      note: 'The best lap on this track of every driver in the cars',
       options: []
     },
     { key: 'rules', label: 'Rules of this race', note: 'Length, penalties, damage, fuel and weather of the race setup', options: [] },
@@ -329,7 +329,7 @@ const HomeGridLib = (function (root: any) {
     {
       key: 'form',
       label: 'Grid form',
-      note: 'The drivers in the lanes, with the places of their last races',
+      note: 'The drivers in the cars, with the places of their last races',
       options: []
     },
     {

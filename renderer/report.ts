@@ -145,7 +145,9 @@ const ReportLib = (function (root: any) {
                 `<p><b>${esc(HT.raceName(h))}</b>${ST.weatherText(h) ? ` (${esc(ST.weatherText(h))})` : ''}: ${h.rows.map((r: any) => `${esc(r.pos)}. ${ST.isHeatWinner(session, r) ? cup + ' ' : ''}${esc(r.driverName)}${r.carName && session.laneCars ? ' in ' + esc(r.carName) : ''} (${esc(r.laps)} laps${ST.sectorText(r) ? ' + ' + esc(ST.sectorText(r)) : ''}${esc(ST.heatTimeText(session, r))}${pts ? ', ' + esc(r.points) + ' pts' + (r.bonus ? ' incl. ' + esc(r.bonus) + ' for the fastest lap' : '') : ''}${ST.adjustedText(r) ? ', adjusted: ' + esc(ST.adjustedText(r)) : ''}${ST.notesText(r) ? ', ' + esc(ST.notesText(r)) : ''})`).join(' &middot; ')}</p>` // any: a row of that heat (see above)
             )
             .join('') +
-          (SS && SS.cars(session).length ? '<h2>The cars of the car slots</h2>' + SS.carsTable(session, esc, (ms: number) => E.fmtTime(ms)) : '');
+          (SS && SS.cars(session).length
+            ? '<h2>The cars of the car slots</h2>' + SS.carsTable(session, esc, (ms: number) => E.fmtTime(ms))
+            : '');
     const soloSheet =
       session.solo && session.soloTable && SO
         ? '<h2>By car</h2>' +
