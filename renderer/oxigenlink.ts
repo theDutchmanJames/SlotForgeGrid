@@ -1113,10 +1113,12 @@ const OxigenLinkLib = (function (root: any) {
         }
         return;
       }
-      for (let id = 1; id <= P.MAX_ID; id++) {
-        if (ghost && id === ghost.address) continue;
-        if (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0) link.carCommand(id, 'minLap', value);
-      }
+      // (oXigen speed effects, the five-slot rule) no minimum lap time sends nothing: 0 is the neutral value, and every code takes one of a car's five slots
+      if (value > 0)
+        for (let id = 1; id <= P.MAX_ID; id++) {
+          if (ghost && id === ghost.address) continue;
+          if (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0) link.carCommand(id, 'minLap', value);
+        }
       minLapOn = value > 0;
       ctx.log('oxigen-minlap', -1, { value, sent: true });
     }

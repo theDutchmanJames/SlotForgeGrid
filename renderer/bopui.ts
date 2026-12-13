@@ -188,7 +188,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
       cards('via', 'Balance of Power works through') +
         numberField('room', 'room', 'Room for helped cars (%)', 0, 30, 1, '%') +
         numberField('maxHinder', 'maxhinder', 'Most a car is hindered (%)', 1, 80, 1, '%') +
-        '<div class="bop-cap full" id="bop-cap"></div><p class="muted hint full">A top-speed cap can only lower a car, so helping a slow car needs room above the field: every car runs a few percent under full speed and a helped car rises up to 100 %. Drivers barely notice 6 %. It works on oXigen with Car control on (Race Setups &gt; Car control), with or without fuel in the race. A race that only hinders keeps the whole field at full speed.</p>'
+        '<div class="bop-cap full" id="bop-cap"></div><p class="muted hint full">A top-speed cap can only lower a car, so helping a slow car needs room above the field. Drivers barely notice 6 %. Needs oXigen with Car control on.</p>'
     ),
     auto: RailForm.grid(
       cards('measure', 'The pace of a car is its') +
