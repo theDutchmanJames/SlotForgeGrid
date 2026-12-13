@@ -42,7 +42,8 @@ async function prepare({
   directory,
   backend,
   privateBackup,
-  beforePublish = () => {}
+  beforePublish = () => {},
+  withPrivate = false
 }: {
   client: SF.SharedLibraryReadClient;
   profile: string;
@@ -50,6 +51,8 @@ async function prepare({
   backend: unknown;
   privateBackup: unknown;
   beforePublish?: () => unknown;
+  /** (long-run check, 2026-12) the backup's private part is restored too (main.ts library:restore): beforePublish stages it and gives its request */
+  withPrivate?: boolean;
 }) {
   const existing = read(profile);
   if (existing && !['complete', 'held'].includes(existing.phase))
@@ -85,14 +88,19 @@ async function prepare({
     before,
     preparedAt: new Date().toISOString()
   };
-  await beforePublish();
-  A.publish(marker(root), journal);
-  return journal;
+  const staged = (await beforePublish()) as { id?: unknown } | undefined;
+  // (the private database restored with it brings the installation id it had in the backup: run() knows it by this request)
+  const published = withPrivate && typeof staged?.id === 'string' ? { ...journal, privateRestoreId: staged.id } : journal;
+  A.publish(marker(root), published);
+  return published;
 }
 async function run(client: SF.SharedLibraryReadClient, profile: string) {
   const j = read(profile);
   if (!j || ['complete', 'held'].includes(j.phase)) return null;
-  if (j.sourceId !== client.installationId) throw Error('This restore belongs to another Grid installation.');
+  // (long-run check, 2026-12) the private database restored with this restore (its request is the active database's) brings the installation id
+  // it had in the backup: that is still this installation
+  const restoredWith = !!j.privateRestoreId && A.selected(profile)?.requestId === j.privateRestoreId;
+  if (j.sourceId !== client.installationId && !restoredWith) throw Error('This restore belongs to another Grid installation.');
   if (j.phase === 'restored') return j.result;
   if ((await A.digest(j.request.source)) !== j.sha256) throw Error('The retained restore input changed. Nothing was restored.');
   const result = await client.handle.restore(j.request);
@@ -119,6 +127,29 @@ async function complete(client: SF.SharedLibraryReadClient, profile: string) {
   // Old operations remain in the private journal. Their unchanged recoveryId
   // makes both result and car senders quarantine them instead of recreating data.
   A.publish(marker(profile), { ...j, phase: 'complete', completedAt: new Date().toISOString() });
+  tidy(profile, j.request.operationId);
+}
+// (long-run check, 2026-12) what restores leave behind: each kept the copy of the backup it restored from and a before-restore backup, each as
+// big as the library (2 to 3 times the library after one restore, more after every next one). Once a restore is complete, the copy it restored
+// from goes, and of the before-restore backups only the newest is kept; a held restore keeps everything (held-request.json), for reconciliation.
+function tidy(profile: string, keep: string) {
+  const root = path.join(fs.realpathSync(profile), 'shared-library-restores');
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(root);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const dir = path.join(root, name);
+    try {
+      if (fs.existsSync(path.join(dir, 'held-request.json'))) continue;
+      if (name === keep) fs.rmSync(path.join(dir, 'source.sfpbackup'), { force: true });
+      else fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* a file in use: it goes after the next restore */
+    }
+  }
 }
 function hold(profile: string, error: Partial<SF.CodedFailure> | null | undefined) {
   const j = read(profile);

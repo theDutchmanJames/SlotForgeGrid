@@ -270,6 +270,12 @@ async function startup(profile: string, { checkpoint = () => {} }: { checkpoint?
     publish(selectionFile(root), value);
     checkpoint('after-publish');
     fs.unlinkSync(requestFile(root));
+    // (long-run check, 2026-12) the staged copy of a restored backup goes: the restored database and its before-restore snapshot stay
+    if (restoring)
+      fs.rmSync(path.join(root, 'sqlite', 'restore-input-' + pending.id + (pending.kind === 'restore-native' ? '' : '.json')), {
+        recursive: true,
+        force: true
+      });
     return selected(root);
   } finally {
     await client.close().catch(() => {});

@@ -1,0 +1,21 @@
+{
+  "format": "slotforge-timing-shared-backup",
+  "version": 1,
+  "state": "verified",
+  "appVersion": "2.4.0",
+  "createdAt": "2026-12-13T13:56:33.180Z",
+  "backend": "sqlite",
+  "sourceId": "timing-x",
+  "library": {
+    "databaseId": "x",
+    "recoveryId": "y",
+    "revision": 1
+  },
+  "files": [
+    {
+      "path": "library.sfpbackup",
+      "bytes": 20,
+      "sha256": "8c94411e7c8b87bd238af6ff286f5e356e89b0b393364163b58e2ca433a40fe5"
+    }
+  ]
+}

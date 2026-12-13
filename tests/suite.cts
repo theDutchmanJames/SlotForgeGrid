@@ -214,6 +214,7 @@ module.exports = [
   ['live.test.js', 'plain'],
   ['livesharegrowth.test.js', 'node-test'],
   ['racecheckpoint.test.js', 'node-test'],
+  ['backuprestore.test.js', 'node-test'],
   ['tokenrace.test.js', 'plain'],
   ['bopscreen.test.js', 'plain'],
   ['weatherscreen.test.js', 'plain'],

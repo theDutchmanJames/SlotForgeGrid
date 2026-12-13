@@ -79,6 +79,7 @@
     "test:circuit": "node tools/node-ts.cts --test tests/circuit.test.js",
     "test:shared-thumbnails": "node tools/node-ts.cts --test tests/shared-thumbnails.test.js tests/shared-thumbnail-ui.test.js tests/shared-thumbnail-lifecycle.test.js",
     "test:capture": "node tools/node-ts.cts --test tests/capture.test.js && node tools/node-ts.cts tests/hardware.test.js",
+    "test:backup-roundtrip:electron": "node tools/node-ts.cts tools/qa/backup-roundtrip.cts",
     "test:devices:electron": "node tools/node-ts.cts --electron tools/qa/digital-devices-electron.cts",
     "perf": "node tools/build.cts && npm run perf:protocol && npm run perf:oxigen-long && npm run perf:reconnect && npm run perf:timers",
     "perf:protocol": "node tools/qa/perf/protocol-throughput.cjs",
