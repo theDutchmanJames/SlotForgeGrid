@@ -25,6 +25,7 @@ work/
 !/docs/TYRE-TEMPERATURE.md
 !/docs/WIDGET-COMPOSER.md
 !/docs/WIDGET-FONTS.md
+!/docs/RACE-NIGHT-HARDWARE-TESTS.md
 /docs/ui-reference/
 /vendor/slotforge-library/merge-contract/*.md
 /vendor/slotforge-library/merge-contract/*-results.json
