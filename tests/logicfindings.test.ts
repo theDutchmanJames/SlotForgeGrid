@@ -98,3 +98,13 @@ test('finding 5: Try it in the Layout Editor runs the cars it says, and offers 2
   assert.match(LT.barHtml(ed), /data-lt-lanes="12"/);
   assert.doesNotMatch(LT.barHtml(ed), /data-lt-lanes="20"/);
 });
+
+test('finding 6: a widget theme keeps the car look (number and colour) for car 9 and up', () => {
+  const WT = require('../renderer/widgetthemes.js');
+  for (const lane of [0, 8, 20, 38]) {
+    const a = WT.attrs({ type: 'name', lane, theme: 'nightrace' }, {});
+    assert.equal(a.data.wtLane, String(lane + 1), `car ${lane + 1} has its number`);
+  }
+  assert.equal(WT.attrs({ type: 'name', lane: 39, theme: 'nightrace' }, {}).data.wtLane, undefined, 'no car 40');
+  assert.equal(WT.attrs({ type: 'clock', lane: null, theme: 'nightrace' }, {}).data.wtLane, undefined, 'a race widget has no car');
+});
