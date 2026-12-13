@@ -359,7 +359,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       text.includes('Delta Timers') &&
         folder.length === 9 &&
         Object.keys(Dl.KINDS).length === 9 &&
-        ['a chosen lane', 'the leader', 'the fastest in the race', 'the track record', 'the session record'].every(w => text.includes(w)) &&
+        ['a chosen car', 'the leader', 'the fastest in the race', 'the track record', 'the session record'].every(w => text.includes(w)) &&
         text.includes('−0.045') &&
         text.includes('+0.321')
     );
@@ -695,7 +695,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         'Teams page',
         'in the order they take their turn',
         'more than one team',
-        'has a Team on every lane',
+        'has a Team on every car',
         'A session without teams has no Team choice',
         'Team Name',
         'Team Picture',
@@ -911,7 +911,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   say(
     'the Live Race help says how the Race Director page is built: the Calls first, then folders for Penalties, Balance of Power, Damage, Car Failures (1.44.0), Weather and Tyre Change (1.32.0)',
     f('live').includes('Calls come first') &&
-      f('live').includes('then the lane cards (see Lane cards), Weather, Tyre Change and Endurance (brown)')
+      f('live').includes('then the car cards (see Car cards), Weather, Tyre Change and Endurance (brown)')
   );
   say(
     '1.72.0: ...the lane cards are the Race Director (the standard), and the Lane cards help says the folders come back: Adjust, Penalties, Balance of Power, Damage and Car Failures',
@@ -947,7 +947,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     'the Race Director help explains the Adjust pads: pick a lane, [+] value [-], the four groups, during the race, Undo, and where the values and the layout are set',
     [
       'Adjust',
-      'pick a lane',
+      'pick a car',
       '[+] value [\u2212]',
       'penalty points, damage points, time, laps, championship points',
       'during the race',
@@ -966,7 +966,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body);
   say(
     'the Live Race help names the lane cards first and the brown Endurance folder',
-    f('live').includes('then the lane cards (see Lane cards), Weather, Tyre Change and Endurance (brown) in an Endurance Race')
+    f('live').includes('then the car cards (see Car cards), Weather, Tyre Change and Endurance (brown) in an Endurance Race')
   );
   say(
     '...and every folder is still short enough',
@@ -979,7 +979,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const f = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body);
   say(
     'Race screen help names its director folders and links final review',
-    ['Track actions', 'lane cards', 'Weather', 'Tyre Change', 'Endurance', "Director's Final Check"].every(t => f('screen').includes(t))
+    ['Track actions', 'car cards', 'Weather', 'Tyre Change', 'Endurance', "Director's Final Check"].every(t => f('screen').includes(t))
   );
   say(
     '...and every folder is still short enough',
@@ -1243,8 +1243,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     t.includes('default for every device') &&
       t.includes('keeps its own grid') &&
       t.includes("Use the computer's layout again") &&
-      t.includes('remembers its lane') &&
-      t.includes('Remember my lane') &&
+      t.includes('remembers its car') &&
+      t.includes('Remember my car on this device') &&
       t.length < 1400 &&
       Help.folders().findIndex((f: HelpTestFolder) => f.id === 'driverstats') === Help.folders().findIndex((f: HelpTestFolder) => f.id === 'live') + 1
   );

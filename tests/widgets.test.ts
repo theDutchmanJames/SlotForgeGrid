@@ -235,7 +235,7 @@ ok('tidy: ...also in the corner of the page, where it cannot grow outwards', t[0
   ok('...grown past the page the widgets stop at the page', sg.every((q: WidgetsTestRect) => q.x + q.w <= W && q.y + q.h <= H));
 }
 ok('widget names and folders as chosen (12 folders, the Slotcar folder holds the car widgets, every name says what it shows)', (() => { const g = {}; Wd.REGISTRY.filter((d: SF.WidgetKind) => !d.hidden).forEach((d: SF.WidgetKind) => ((g as Record<string, string[]>)[d.group] = (g as Record<string, string[]>)[d.group] || []).push(d.label)); return JSON.stringify(g) === JSON.stringify({
-  'All-in-One': ['Lane Card', 'Timing Bar', 'Driver Dashboard', 'Pit & Service Card', 'Race Overview', 'Strategy Card', 'Driver Results Card', 'Head to Head'],
+  'All-in-One': ['Car Card', 'Timing Bar', 'Driver Dashboard', 'Pit & Service Card', 'Race Overview', 'Strategy Card', 'Driver Results Card', 'Head to Head'],
   Race: ['Race Clock', 'Race Lap Counter', 'Token Clock', 'Start Lights', 'Race Flag', 'Race Info', 'Endurance Clock', 'Race Control Banner', 'Fastest Lap Banner', 'Starting Grid', 'Leaderboard', 'Heat List', 'Next Heat', 'Logo', 'Safety Car Target'],
   Driver: ['Driver Name', 'Driver Nickname', 'Driver Callsign', 'Driver Avatar', 'Driver Flag', 'Car Identity'],
   Slotcar: ['Slotcar Picture', 'Car Make Logo', 'Slotcar Name', 'Fuel Level', 'Damage', 'Repair Timer', 'Car Failure', 'Penalty Points', 'Balance of Power', 'Slotcar Speed', 'Fuel Range'],

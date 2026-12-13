@@ -84,7 +84,7 @@ const DeltaLib = (function (root: any) {
       ownWords: 'its own best lap',
       measures: ['static', 'self'],
       targets: ['lane', 'leader', 'fastest', 'track', 'session'],
-      words: { static: "This lane's last lap against theirs", self: "This lane's last lap against its own best lap" }
+      words: { static: "This car's last lap against theirs", self: "This car's last lap against its own best lap" }
     },
     dlaplap: {
       base: 'laptime',
@@ -94,7 +94,7 @@ const DeltaLib = (function (root: any) {
       measures: ['previous'],
       targets: [],
       steady: true,
-      words: { previous: "This lane's last lap against the lap before it" }
+      words: { previous: "This car's last lap against the lap before it" }
     },
     davglap: {
       base: 'avglap',
@@ -105,9 +105,9 @@ const DeltaLib = (function (root: any) {
       measures: ['static', 'live', 'self'],
       targets: ['lane', 'leader', 'fastest', 'track', 'session'],
       words: {
-        static: "This lane's average lap against theirs",
-        live: "This lane's last lap against their average lap",
-        self: "This lane's last lap against its own average lap"
+        static: "This car's average lap against theirs",
+        live: "This car's last lap against their average lap",
+        self: "This car's last lap against its own average lap"
       }
     },
     dmedlap: {
@@ -119,9 +119,9 @@ const DeltaLib = (function (root: any) {
       measures: ['static', 'live', 'self'],
       targets: ['lane', 'leader', 'fastest', 'track', 'session'],
       words: {
-        static: "This lane's median lap against theirs",
-        live: "This lane's last lap against their median lap",
-        self: "This lane's last lap against its own median lap"
+        static: "This car's median lap against theirs",
+        live: "This car's last lap against their median lap",
+        self: "This car's last lap against its own median lap"
       }
     },
     dbestlap: {
@@ -133,9 +133,9 @@ const DeltaLib = (function (root: any) {
       measures: ['static', 'live', 'self'],
       targets: ['lane', 'leader', 'fastest', 'track', 'session'],
       words: {
-        static: "This lane's best lap against theirs",
-        live: "This lane's last lap against their best lap",
-        self: "This lane's last lap against its own best lap"
+        static: "This car's best lap against theirs",
+        live: "This car's last lap against their best lap",
+        self: "This car's last lap against its own best lap"
       }
     },
     drecordlap: {
@@ -147,9 +147,9 @@ const DeltaLib = (function (root: any) {
       measures: ['static', 'live', 'self'],
       targets: ['lane', 'leader', 'fastest', 'track', 'session'],
       words: {
-        static: "This lane's personal best against theirs",
-        live: "This lane's last lap against their personal best",
-        self: "This lane's last lap against its own personal best"
+        static: "This car's personal best against theirs",
+        live: "This car's last lap against their personal best",
+        self: "This car's last lap against its own personal best"
       }
     },
     dpitstop: {
@@ -160,7 +160,7 @@ const DeltaLib = (function (root: any) {
       ownWords: 'its own pit stop',
       measures: ['static'],
       targets: ['lane', 'leader', 'fastest'],
-      words: { static: "This lane's pit stop time against theirs" }
+      words: { static: "This car's pit stop time against theirs" }
     },
     dsessionrecord: {
       base: 'sessionrecord',
@@ -169,7 +169,7 @@ const DeltaLib = (function (root: any) {
       record: 'session',
       measures: ['static', 'live'],
       targets: [],
-      words: { static: "This lane's best lap against the session record", live: "This lane's last lap against the session record" }
+      words: { static: "This car's best lap against the session record", live: "This car's last lap against the session record" }
     },
     dtrackrecord: {
       base: 'trackrecord',
@@ -178,13 +178,13 @@ const DeltaLib = (function (root: any) {
       record: 'track',
       measures: ['static', 'live'],
       targets: [],
-      words: { static: "This lane's personal best against the track record", live: "This lane's last lap against the track record" }
+      words: { static: "This car's personal best against the track record", live: "This car's last lap against the track record" }
     }
   };
   const isDelta = (type: string) => Object.prototype.hasOwnProperty.call(KINDS, type);
   const baseOf = (type: string) => (isDelta(type) ? (KINDS as Record<string, SF.DeltaKind>)[type].base : null);
   const TARGET_WORDS = {
-    lane: 'A chosen lane',
+    lane: 'A chosen car',
     leader: 'The leader',
     fastest: 'The fastest in this race',
     track: 'The track record',
@@ -306,11 +306,11 @@ const DeltaLib = (function (root: any) {
     return { dir: r === 0 ? 'equal' : ms < 0 ? 'fast' : 'slow', text: m ? m + ':' + s.padStart(d + 3, '0') : s };
   }
   const WHY = {
-    mine: 'No time for this lane yet.',
+    mine: 'No time for this car yet.',
     before: 'Needs two laps: there is no lap before this one yet.',
     ref: 'Nothing to compare with yet.',
-    self: 'This is the lane it is compared with.',
-    nolane: 'There is no car in the chosen lane.'
+    self: 'This is the car it is compared with.',
+    nolane: 'There is no car in the chosen car slot.'
   };
   const SIGN = { fast: '−', slow: '+', equal: '' };
   // the arrow: "up" (the standard) points up for a faster time, as in "you are 0.045 up on the pace"; "down" the other way round; "none" has no arrow
@@ -575,15 +575,15 @@ const DeltaLib = (function (root: any) {
       });
       out.push({
         key: 'targetLane',
-        label: 'Which lane',
+        label: 'Which car',
         type: 'select',
         default: '',
         show: (o: SF.DeltaOptions) => !ownMode(o) && compareOf(k, o) === 'lane',
         choices: [
-          ['', 'The next lane (the last lane with lane 1)'],
+          ['', 'The next car (the last car with Car 1)'],
           ...Array.from({ length: MAX_LANES }, (_, i) => [String(i + 1), 'Car ' + (i + 1)])
         ],
-        hint: 'A copy of the widget on the next lane keeps this choice: change it there if it should compare with another lane.'
+        hint: 'A copy of the widget on the next car keeps this choice: change it there if it should compare with another car.'
       });
     }
     if (!k.record && !k.steady)
@@ -593,13 +593,13 @@ const DeltaLib = (function (root: any) {
         type: 'select',
         default: 'own',
         choices: [
-          ['own', "This lane's own value"],
+          ['own', "This car's own value"],
           ['ref', 'The value it is compared with']
         ],
         hintOf: (v: string) =>
           v === 'ref'
-            ? "The left side shows the lane (or the leader, the fastest, the record, its own best) it is compared with, for example lane 2's time. The badge still says how far this lane is from it."
-            : "The left side shows this lane's own value. The badge says how far it is from what it is compared with."
+            ? "The left side shows the car (or the leader, the fastest, the record, its own best) it is compared with, for example Car 2's time. The badge still says how far this car is from it."
+            : "The left side shows this car's own value. The badge says how far it is from what it is compared with."
       });
     out.push({
       key: 'direction',

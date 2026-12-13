@@ -72,8 +72,8 @@ const DriverGridLib = (function (root: any) {
     penalty: 'Shows when Penalties are on.',
     champ: 'Shows in a championship race.',
     laps: 'Shows in a race with a number of laps or a distance.',
-    driven: 'Shows when the lane has a length (Distance Racing).',
-    togo: 'Shows in a race with a distance or laps and a lane length.'
+    driven: 'Shows when the track has a length (Distance Racing).',
+    togo: 'Shows in a race with a distance or laps and a track length.'
   };
   const BY = {};
   CELLS.forEach(c => {

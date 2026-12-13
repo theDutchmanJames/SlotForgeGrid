@@ -131,13 +131,13 @@ function renderChartForm(box: HTMLElement) {
     `<div id="chart-metric">${select('metric', 'Value', ChartWidgets.METRICS)}</div>` +
       toggle('virtual', 'Include virtual rivals') +
       select('drivers', 'Drivers', [
-        ['all', 'All active lanes'],
-        ['selected', 'Selected lanes'],
-        ['one', 'One lane']
+        ['all', 'All active cars'],
+        ['selected', 'Selected cars'],
+        ['one', 'One car']
       ]) +
-      `<div id="chart-lanes" class="chart-lanes">${Array.from({ length: Cars.MAX_CARS }, (_, i) => `<label><input type="checkbox" data-chart-lane="${i}"${d.lanes.includes(i) ? ' checked' : ''}>Lane ${i + 1}</label>`).join('')}</div><div id="chart-one">${select(
+      `<div id="chart-lanes" class="chart-lanes">${Array.from({ length: Cars.MAX_CARS }, (_, i) => `<label><input type="checkbox" data-chart-lane="${i}"${d.lanes.includes(i) ? ' checked' : ''}>Car ${i + 1}</label>`).join('')}</div><div id="chart-one">${select(
         'lane',
-        'Lane',
+        'Car',
         Array.from({ length: Cars.MAX_CARS }, (_, i) => [i, 'Car ' + (i + 1)])
       )}</div><div id="chart-aggregate">${select('aggregate', 'Calculate using', [
         ['all', 'All eligible laps so far'],
