@@ -401,7 +401,48 @@ const DeviceStatsLib = (function (root: any) {
   const laneWords = (l: SF.LaneUse | null | undefined, laps?: unknown) =>
     l ? `${int(laneTotal(l))}${Number(laps) > 0 ? ` · ${num1(round1(laneTotal(l) / Number(laps)))} a lap` : ''}` : '';
 
+  // ---- the widgets (Driver data folder of the Layout Editor): what every screen gets with the cars (car.thr, car.thrLap) ----
+  const roundelOf = (c: SF.Car) => {
+    const cs = root.Cars || (node ? require!('./cars.js') : null);
+    return cs ? cs.roundel(c.lane, null) : `<span class="thw-num">${esc(c.lane + 1)}</span>`;
+  };
+  const reported = (c: SF.Car | null | undefined) => !!c && typeof c.thr === 'number' && Number.isFinite(c.thr);
+  /** Throttle (every car): the trigger now as a bar, its %, and the mean of the last lap; opt.rows cars, in the order of the race */
+  function widgetTowerHtml(
+    eng: { cars?: SF.Car[]; standings?: () => { car: SF.Car }[] } | null | undefined,
+    opt: Record<string, unknown> = {}
+  ) {
+    let cars = ((eng && eng.cars) || []).filter(Boolean);
+    try {
+      if (eng && typeof eng.standings === 'function')
+        cars = eng
+          .standings()
+          .map(x => x.car)
+          .filter(c => cars.includes(c));
+    } catch {
+      /* the order of the cars */
+    }
+    const n = Math.max(1, Math.min(39, Math.round(Number(opt.rows)) || 8)),
+      list = cars.filter(c => !c.virtual).slice(0, n);
+    if (!list.some(reported)) return '<div class="thw-empty">The trigger shows when the oXigen controllers report it</div>';
+    return `<div class="thw-t">${list
+      .map(c => {
+        const v = reported(c) ? Math.round(c.thr as number) : null;
+        return `<div class="thw-r${v === 0 ? ' zero' : ''}">${roundelOf(c)}<span class="thw-n">${esc(c.driverName || 'Car ' + (c.lane + 1))}</span><span class="thw-bar"><span style="width:${v ?? 0}%;--tc:${barColor(v ?? 0)}"></span></span><b class="thw-p">${v === null ? '–' : v}</b><span class="thw-l">${Number.isFinite(c.thrLap) ? `lap ${c.thrLap} %` : ''}</span></div>`;
+      })
+      .join('')}</div>`;
+  }
+  /** Throttle (one car): the trigger now, big, its bar, the mean of the last lap and, on the race screen, the trace of the last lap */
+  function widgetCarHtml(_eng: unknown, c: SF.Car | null | undefined) {
+    if (!c) return '<div class="thw-empty">–</div>';
+    const v = reported(c) ? Math.round(c.thr as number) : null,
+      tr = c.thrTrace;
+    return `<div class="thw-c${v === 0 ? ' zero' : ''}"><b class="thw-big">${v === null ? '–' : v + '%'}</b><span class="thw-bar"><span style="width:${v ?? 0}%;--tc:${barColor(v ?? 0)}"></span></span><small>${Number.isFinite(c.thrLap) ? `last lap ${c.thrLap} %` : v === null ? 'no trigger reported' : 'trigger now'}</small>${tr && tr.last ? traceSvg(tr.last, tr.best, { w: 300, h: 70 }) : ''}</div>`;
+  }
+
   const api = {
+    widgetTowerHtml,
+    widgetCarHtml,
     sourceHtml,
     sectionHtml,
     driverTableHtml,

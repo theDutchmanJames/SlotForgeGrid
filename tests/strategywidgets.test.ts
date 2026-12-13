@@ -16,7 +16,7 @@ const remote = (eng: SF.Race, now: number) => { const c = context(eng, now), v =
 
 test('all seven widgets have unique definitions, samples, per-lane rendering and missing-lane behavior', () => {
   const e = race();
-  assert.equal(W.REGISTRY.length, 118); // (the four Carrera Control Unit widgets; the two Speed Limit widgets; SlotForge Grid: Car Identity; phase 7: Sector Times; the three ghost widgets; the three oXigen race rules widgets)
+  assert.equal(W.REGISTRY.length, 120); // (the two Throttle widgets; the four Carrera Control Unit widgets; the two Speed Limit widgets; SlotForge Grid: Car Identity; phase 7: Sector Times; the three ghost widgets; the three oXigen race rules widgets)
   for (const [type, label, group] of St.DEFINITIONS) {
     const d = W.def(type); assert.equal(d.label, label); assert.equal(d.group, group); assert(d.perLane);
     assert(d.sample(0, {}).includes('strategy-value'));

@@ -2301,6 +2301,16 @@ const WidgetsLib = (function (root: any) {
       ]
     }),
     T('speedlimit', 'Speed Limit', 'Car Control', { title: 'Top speed', perLane: true, w: 200, h: 110, textSize: 10 }),
+    // ---- Driver data (SlotForge Grid, O11: what the oXigen controllers report about the driver; devicestats.ts reads car.thr and car.thrLap,
+    // which every screen gets with the cars) ----
+    T('throttles', 'Throttle', 'Driver data', {
+      title: 'Trigger per car',
+      w: 340,
+      h: 220,
+      textSize: 10,
+      options: [{ key: 'rows', label: 'Cars shown', type: 'number', default: 8, min: 1, max: 39, step: 1 }]
+    }),
+    T('throttle', 'Car Throttle', 'Driver data', { title: 'Trigger', perLane: true, w: 220, h: 130, textSize: 10 }),
     // ---- oXigen Race Rules (the rules the controllers enforce; oxigenrules.ts reads the race log and car.dev, as every screen gets them) ----
     T('oxrules', 'Track Rules', 'oXigen Race Rules', { title: 'Track rules', w: 260, h: 150, textSize: 10 }),
     T('oxpush', 'Push-to-Pass', 'oXigen Race Rules', { title: 'Push-to-pass', perLane: true, w: 180, h: 100, textSize: 10 }),
@@ -2728,7 +2738,7 @@ const WidgetsLib = (function (root: any) {
     ],
     chart: ['racechart'],
     ghost: ['ghostcar', 'ghostfield', 'ghostdelta', 'cufuel', 'cubox', 'cujump', 'cuhold'],
-    carcontrol: ['speedlimits', 'speedlimit'],
+    carcontrol: ['speedlimits', 'speedlimit', 'throttles', 'throttle'], // (the Throttle widgets are laid out the same way: blocks in em)
     oxrules: ['oxrules', 'oxpush', 'oxcar'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],
     pitcontrol: ['needsattention', 'recentevents']

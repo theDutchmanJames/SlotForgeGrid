@@ -400,3 +400,74 @@ test("the statistics screens: a driver's block (one number for the deslots, the 
   assert.match(DS.driverTableHtml([{ who: 'Anna', f }], 'tot'), /<td class="n">10<span/);
   assert.equal(DS.driverTableHtml([{ who: 'Cas', f: cu }], 'p100'), '', 'no oXigen race: no table');
 });
+
+test('Live Race: the trigger now and the last lap mean go as scalars; the trace and the race figures stay on the race screen', () => {
+  const LS = require('../renderer/liveshare.js');
+  const r = E.createRace({ type: 'practice', minLap: 800, entries: [0, 1].map(i => ({ lane: i, driverName: 'D' + i })) });
+  r.start(0);
+  r.cars[0].dev = { kind: 'oxigen', link: 'on' };
+  r.cars[0].thr = 85;
+  r.cars[0].thrLap = 71;
+  DS.lap(
+    r.cars[0],
+    Array.from({ length: 40 }, (_, k) => (k % 10 < 2 ? 30 : 127)),
+    { lap: 0, ms: 7000 }
+  );
+  r.cars[0].thrLap = 71;
+  const cx = (t: number) => ({
+    raceId: 'x',
+    eng: r,
+    phase: 'running',
+    calling: false,
+    lights: 5,
+    heat: null,
+    flash: new Map(),
+    bestAll: Infinity,
+    bestAllName: '',
+    bestBy: new Map(),
+    now: t,
+    champ: null
+  });
+  const S = LS.sender();
+  const m1 = JSON.parse(JSON.stringify(S.pack(cx(1000), 1000)));
+  assert.equal(m1.cars[0].thr, 85);
+  assert.equal(m1.cars[0].thrLap, 71);
+  assert.equal(m1.cars[0].thrTrace, undefined, 'the trace is not sent');
+  assert.equal(m1.cars[0].thrUse, undefined, 'the race figures are not sent');
+  assert.equal('thr' in m1.cars[1], false, 'a car without a trigger sends none');
+  r.cars[0].thr = 90;
+  const m2 = JSON.stringify(S.pack(cx(1100), 1100));
+  assert.ok(m2.length < 4000, `a new trigger value is a small message: ${m2.length} bytes`);
+  const st = LS.applyDynamic(LS.applyDynamic(null, m1).state, JSON.parse(m2)).state;
+  assert.equal(st.cars[0].thr, 90, 'the receiver has the new value');
+});
+
+test('the Throttle widgets (Driver data): every car in race order, one car with its last lap; a Carrera race says the trigger is not reported', () => {
+  const Wd = require('../renderer/widgets.js');
+  const r = E.createRace({ type: 'race', laps: 20, minLap: 800, entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'D' + i })) });
+  r.start(0);
+  [0, 1, 2].forEach(i => r.cross(i, 1000 + i));
+  [0, 1, 2].forEach(i => r.cross(i, 8000 + i));
+  r.cross(1, 14000);
+  r.cars[0].thr = 100;
+  r.cars[1].thr = 0;
+  r.cars[1].thrLap = 64;
+  DS.lap(r.cars[1], [127, 127, 20, 127], { lap: 0, ms: 6000 });
+  r.cars[1].thrLap = 64;
+  const tower = DS.widgetTowerHtml(r, { rows: 2 });
+  assert.equal((tower.match(/class="thw-r/g) || []).length, 2, 'two cars shown');
+  assert.ok(tower.indexOf('D1') < tower.indexOf('D0'), 'the leader first');
+  assert.match(tower, /thw-r zero/, 'a car at 0');
+  assert.match(tower, /lap 64 %/);
+  const one = DS.widgetCarHtml(r, r.cars[1]);
+  assert.match(one, /thw-big">0%/);
+  assert.match(one, /last lap 64 %/);
+  assert.match(one, /class="ds-trace"/, 'the last lap trace on the race screen');
+  assert.match(DS.widgetCarHtml(r, r.cars[2]), /no trigger reported/);
+  [0, 1, 2].forEach(i => (r.cars[i].thr = null));
+  assert.match(DS.widgetTowerHtml(r, {}), /thw-empty/, 'nothing reported (Carrera): one line, no empty bars');
+  assert.equal(Wd.def('throttles').group, 'Driver data');
+  assert.equal(Wd.def('throttle').perLane, true);
+  assert.equal(Wd.def('throttles').layout, 'carcontrol', 'laid out as blocks in em, like the Speed Limit widgets');
+  assert.match(String(Wd.sampleOf(Wd.def('throttles'), 0)), /thw-/);
+});

@@ -9,6 +9,8 @@
 //                throttle (C1, car.dev.held: "stop"), driven through the pit lane (the pit limiter) or slowed by a speed word (C21)
 //   Info         oXigen (R11): ChronO2's INFO words (On track, Off the track 3 s, In the pit lane, Controller reset, Controller off), with the
 //                race rules of the car: PUSH 4 s (push-to-pass), SLOW 80 % (a slow-down penalty)
+//   Throttle     oXigen (O11, design preview device-statistics §3 A): the controller's trigger now as a live bar and its %, about three
+//                times a second (car.thr); 0 in red (the car stands). Carrera reports no trigger: no such column
 //   Fuel         Carrera: the Control Unit's fuel 0–14 (car.dev.fuel, full = 14 [FW §4.5]) when the race uses it, with EMPTY · no laps at 0
 //                (C15: the CU drops an empty car's crossings), else SlotForge's fuel as a share of the tank
 // The ghost car and the Carrera pace car are slim rows under the field, never classified (ghostview.ts reads them from the race log).
@@ -21,11 +23,13 @@ const DeviceFieldsLib = (function (root: any) {
   const CC = () => (root.CarControl || (node ? require!('./carcontrol.js') : null)) as typeof CarControlLib | null;
   const GV = () => (root.GhostView || (node ? require!('./ghostview.js') : null)) as typeof GhostViewLib | null;
   const OXR = () => (root.OxigenRules || (node ? require!('./oxigenrules.js') : null)) as typeof OxigenRulesLib | null;
+  const DS = () => (root.DeviceStats || (node ? require!('./devicestats.js') : null)) as typeof DeviceStatsLib | null;
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   /** the switches (classic options of the leaderboard): the key, its words, and the device it is for ('' both) */
   const SWITCHES: [string, string, string][] = [
     ['devId', 'Controller ID / address', ''],
+    ['devThrottle', 'Throttle: the trigger now, a live bar (oXigen)', 'oxigen'],
     ['devPit', 'Pit lane', ''],
     ['devLimit', 'Speed limit (oXigen); held, pit limiter, slowed (Carrera)', ''],
     ['devLink', 'Controller link and battery (oXigen)', 'oxigen'],
@@ -34,9 +38,13 @@ const DeviceFieldsLib = (function (root: any) {
     ['devSpecial', 'Ghost car and pace car rows (Carrera)', 'carrera']
   ];
   /** the columns of each device, in their order, and the switch of each */
-  const COLS: Record<string, string[]> = { oxigen: ['id', 'link', 'batt', 'pit', 'lim', 'info'], carrera: ['id', 'fuel', 'pit', 'lim'] };
+  const COLS: Record<string, string[]> = {
+    oxigen: ['id', 'thr', 'link', 'batt', 'pit', 'lim', 'info'],
+    carrera: ['id', 'fuel', 'pit', 'lim']
+  };
   const SWITCH: Record<string, string> = {
     id: 'devId',
+    thr: 'devThrottle',
     link: 'devLink',
     batt: 'devLink',
     pit: 'devPit',
@@ -86,6 +94,7 @@ const DeviceFieldsLib = (function (root: any) {
     (
       ({
         id: kind === 'carrera' ? 'Addr' : 'Ctrl',
+        thr: 'Throttle',
         link: 'Link',
         batt: 'Batt',
         pit: 'Pit',
@@ -133,6 +142,7 @@ const DeviceFieldsLib = (function (root: any) {
       start: d && d.kind === 'carrera' && Number.isFinite(d.start) ? (d.start as number) : null,
       info: OXR() && ctx.kind === 'oxigen' ? OXR()!.info(d, c.blockAt !== null && c.blockAt !== undefined) : { key: '', text: '' },
       push: d && Number(d.push) > 0 ? (d.push as number) : null,
+      thr: d && d.kind === 'oxigen' && typeof c.thr === 'number' && Number.isFinite(c.thr) ? c.thr : null,
       slow: c.ruleSlow && c.ruleSlow.src === 'penalty' ? { pct: c.ruleSlow.pct, left: c.ruleSlow.left || 0 } : null,
       fuelPct: ctx.fuelPct === null || ctx.fuelPct === undefined || !Number.isFinite(ctx.fuelPct) ? null : ctx.fuelPct
     };
@@ -235,6 +245,8 @@ const DeviceFieldsLib = (function (root: any) {
     switch (col) {
       case 'id':
         return idMark(s, kind);
+      case 'thr':
+        return DS() ? DS()!.barHtml(s.thr) : DASH; // (O11: the trigger now; a dash when the controller sends nothing)
       case 'link':
         return linkMark(s, false);
       case 'batt':
