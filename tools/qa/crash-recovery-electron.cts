@@ -138,9 +138,9 @@ app.on('browser-window-created', async (_e: Electron.Event, win: Electron.Browse
             const e = live.engine(), t = performance.now();
             e.cars.forEach((c, i) => {
               const id = c.address ?? i + 1, sc = qaSim.car ? qaSim.car(id) : null, p = pit.get(i);
-              if (p) { if (t >= p) { pit.delete(i); if (qaSim.pit) qaSim.pit(id, false); if (sc) sc.next = t + 4000; } return; }
+              if (p) { if (t >= p) { pit.delete(i); if (qaSim.pit) qaSim.pit(id, false); if (sc) { sc.next = t + 4000; sc.power = undefined; } } return; }
               const low = typeof c.fuel === 'number' && c.fuel < e.tankOf(i) * 0.25, due = e.enLook ? (e.enLook(i) || {}).state === 'due' : false;
-              if (low || due) { pit.set(i, t + 26000); qaBot.stops++; if (qaSim.pit) qaSim.pit(id, true); if (sc) sc.next = null; }
+              if (low || due) { pit.set(i, t + 26000); qaBot.stops++; if (qaSim.pit) qaSim.pit(id, true); if (sc) { sc.next = null; sc.power = 0; } } // (the driver lets go of the trigger: the car stands in the pit lane, so its held refuelling starts)
             });
           } catch (x) { qaBot.err = String(x && x.stack || x); }
         }, 100);`);

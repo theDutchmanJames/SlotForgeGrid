@@ -84,6 +84,7 @@
     "test:netfuzz": "node tools/node-ts.cts --test tests/netfuzz.test.js",
     "test:devices:electron": "node tools/node-ts.cts --electron tools/qa/digital-devices-electron.cts",
     "test:oxigen-speed:electron": "node tools/node-ts.cts --electron tools/qa/oxigen-speed-shots-electron.cts",
+    "test:racesystems-grip:electron": "node tools/node-ts.cts --electron tools/qa/racesystems-grip-shots-electron.cts",
     "perf": "node tools/build.cts && npm run perf:protocol && npm run perf:oxigen-long && npm run perf:reconnect && npm run perf:timers",
     "perf:protocol": "node tools/qa/perf/protocol-throughput.cjs",
     "perf:oxigen-long": "node --expose-gc tools/qa/perf/oxigen-long-race.cjs",

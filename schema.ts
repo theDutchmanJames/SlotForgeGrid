@@ -2580,7 +2580,6 @@ module.exports = {
         key: 'refuelHold',
         group: 'trackmate',
         label: 'Hold a car while it refuels (oXigen)',
-        ask: 'The stop starts when the car stands still; it is held until the tank is full',
         ui: 'switch',
         on: 'on',
         type: 'select',

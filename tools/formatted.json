@@ -474,6 +474,7 @@
     "tests/oxigenspeed.test.ts",
     "tests/oxigenmerged.test.ts",
     "tools/qa/oxigen-speed-shots-electron.cts",
+    "tools/qa/racesystems-grip-shots-electron.cts",
     "tests/leaderboardpatch.test.ts",
     "tests/hasinvalidation.test.ts",
     "tools/qa/device-stats-shots-electron.cts",

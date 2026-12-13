@@ -44,11 +44,11 @@ const FailuresLib = (function (root: any) {
   ];
   /** (FF5) what a failure can do, with its number's default and its words */
   const DOES: [string, string, number | null][] = [
-    ['cap', 'Top speed capped until the stop', 85],
-    ['fade', 'Top speed fades 5 % a lap, to 80 %', 95],
-    ['brake', 'The brake drops', 40],
-    ['limp', 'Top speed drops, then the car limps to the pit lane', 70],
-    ['flat', "The setup's top speed with a failure", null]
+    ['cap', 'Caps the speed', 85],
+    ['fade', 'Fades 5 % a lap', 95],
+    ['brake', 'Brake drops', 40],
+    ['limp', 'Limps in', 70],
+    ['flat', "Setup's speed", null]
   ];
   const DOES_KEYS = DOES.map(d => d[0]);
   /** (FF5) what a failure does when it does not say (a system saved before the rework): from its name, else the setup's one top speed */

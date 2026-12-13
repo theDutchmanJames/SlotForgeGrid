@@ -79,10 +79,10 @@ const WeatherGripLib = (function (root: any) {
       });
     const wf = Wx().wetFactors(W, st);
     if (wf.on) out.push({ text: `Deslots × ${wf.points}`, tone: 'warn' });
-    (eng.cars || []).forEach(c => {
-      if (c && !c.done && st === 'wet' && Wx().classOf(c.tyre) === 'dry')
-        out.push({ text: `${c.driverName || 'Car ' + (c.lane + 1)} on slicks`, tone: 'bad' });
-    });
+    // the cars still on slicks in the rain: one is named, more are counted
+    const slicks = (eng.cars || []).filter(c => c && !c.done && st === 'wet' && Wx().classOf(c.tyre) === 'dry');
+    if (slicks.length === 1) out.push({ text: `${slicks[0].driverName || 'Car ' + (slicks[0].lane + 1)} on slicks`, tone: 'bad' });
+    else if (slicks.length > 1) out.push({ text: `${slicks.length} cars on slicks`, tone: 'bad' });
     return out;
   }
 
@@ -99,7 +99,15 @@ const WeatherGripLib = (function (root: any) {
         fuel = eng!.fuelOf ? eng!.fuelOf(i, t) : null,
         tank = eng!.tankOf ? eng!.tankOf(i) : 0,
         rate = c.pit && c.pit.rate ? c.pit.rate : eng!.fuel ? Number(eng!.fuel.rate) || 0 : 0;
-      out.push({ text: `Refuelling ${FDl ? FDl.holdText(fuel, tank, rate) : ''}`.trim(), kind: 'pit' });
+      const full = fuel !== null && fuel !== undefined && Number(tank) > 0 && Number(fuel) >= Number(tank) - 1e-6;
+      // (still filling: the fuel and when it is full; full, or ended: held for the rest of the stop, the repair or the tyres)
+      out.push({
+        text:
+          full || (c.pit && c.pit.fuelEnd !== undefined)
+            ? 'Held for the stop'
+            : `Refuelling ${FDl ? FDl.holdText(fuel, tank, rate) : ''}`.trim(),
+        kind: 'pit'
+      });
       out.push({ text: 'Release', kind: 'call', act: 'refuelend' });
     }
     if (c.failWarn) out.push({ text: 'Sounds rough', kind: 'call' });

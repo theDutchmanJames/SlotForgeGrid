@@ -677,7 +677,8 @@ dialog:has(.rsform){width:min(1240px,96vw);padding:0;overflow:hidden;max-height:
 .wxhmap{gap:9px}.wxhmap .wxhead span:not(:first-child){display:flex;flex-direction:column;gap:2px}.wxhmap .wxhead small{font-size:10px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
 .wxhcell{position:relative;overflow:hidden;min-height:58px;padding:7px 8px;border:1px solid color-mix(in srgb,var(--line) 74%,#ffb300);border-radius:9px;background:color-mix(in srgb,#c96f20 var(--wxh),var(--panel));cursor:text;transition:border-color .14s ease,box-shadow .14s ease}
 .wxhcell.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 38%,transparent)}
-.wxgcell{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:9px}.wxgcell .wxin{width:4.4em;min-width:0}.wxgsep{color:var(--muted)}
+.wxgmap{gap:9px}.wxgmap .wxhead span:not(:first-child){display:flex;flex-direction:column;gap:2px}.wxgmap .wxhead small{font-size:10px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+.wxcell.wxgcell{flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:9px}.wxgcell .wxin{width:4.4em;min-width:0}.wxgsep{color:var(--muted)}
 .wxhbar{display:block;overflow:hidden;width:100%;height:4px;margin:0 0 7px;border-radius:99px;background:color-mix(in srgb,var(--line) 82%,transparent)}
 .wxhbar i{display:block;width:var(--wxh);height:100%;border-radius:inherit;background:linear-gradient(90deg,#e3aa20,#ff8738,#ed454d);transition:width .12s ease}
 .wxhinput{display:flex;align-items:center;gap:5px}.rsform .wxhinput .wxin{height:30px;padding:0 7px;border:0;background:transparent;box-shadow:none}.wxhinput b{font-size:13px;color:var(--muted)}
