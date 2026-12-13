@@ -312,6 +312,16 @@ declare namespace SF {
     oxStart?: "green" | "yellow";
     /** Lane changes under yellow */
     oxLanes?: "free" | "locked";
+    /** A car that moves before green gets */
+    oxJumpRule?: "none" | "time" | "drive" | "points";
+    /** Trigger counted as a move (%) */
+    oxJumpPct?: Num;
+    /** Time added for a jump start (seconds) */
+    oxJumpSecs?: Num;
+    /** Under yellow, a car that gains a place at the line gets */
+    yellowPass?: "none" | "points" | "back";
+    /** Penalty points for a place gained under yellow */
+    yellowPassPoints?: Num;
     /** Lane-change buttons while racing */
     oxLaneButtons?: "on" | "off";
     /** A car off the track calls after (ms) */
@@ -327,7 +337,7 @@ declare namespace SF {
     /** START pressed on the Control Unit during a race */
     cuStartKey?: "say" | "pause" | "red";
     /** A jump start on a Carrera track */
-    cuJumpRule?: "none" | "time" | "points";
+    cuJumpRule?: "none" | "time" | "drive" | "points";
     /** Time added for a jump start (seconds) */
     cuJumpSecs?: Num;
     /** A push starts when */
@@ -494,6 +504,24 @@ declare namespace SF {
     rules?: unknown;
     /** Special penalties */
     types?: unknown;
+    /** Free deslots per race */
+    deslotFree?: Num;
+    /** Then penalty points per deslot */
+    deslotPenPoints?: Num;
+    /** Repeat offender: deslots */
+    repeatCount?: Num;
+    /** Within (laps) */
+    repeatLaps?: Num;
+    /** A repeat offender gets */
+    repeatAct?: "slow" | "drive" | "points";
+    /** Slowed to (%) */
+    repeatPct?: Num;
+    /** For (laps) */
+    repeatFor?: Num;
+    /** A drive-through is served within (laps) */
+    dtLaps?: Num;
+    /** Not served: a stop-go of (seconds) */
+    dtStopGo?: Num;
     /** Disqualify at a point limit */
     dqOn?: "off" | "on";
     /** Disqualify at this many points */
@@ -510,12 +538,26 @@ declare namespace SF {
     name?: string;
     /** Repair and the other work in the stop */
     stop?: "overlap" | "add";
+    /** A deslot costs */
+    deslotMode?: "graded" | "flat";
+    /** Off the slot for a short time (an off) */
+    deslotShort?: Num;
+    /** Off between the two steps (a crash) */
+    deslotMid?: Num;
+    /** Off longer than the long step (a heavy crash) */
+    deslotLong?: Num;
+    /** Short step ends at (seconds) */
+    deslotShortS?: Num;
+    /** Long step starts at (seconds) */
+    deslotLongS?: Num;
     /** Damage points for a deslot */
     deslotPoints?: Num;
     /** Levels */
     levels?: unknown;
     /** Incidents */
     incidents?: unknown;
+    /** Contact: damage points for the car the Race Director picks */
+    contactPoints?: Num;
     /** Car Failures */
     failuresOn?: "off" | "on";
     /** The failures */

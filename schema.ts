@@ -1806,6 +1806,74 @@ module.exports = {
         showIf: ON_DEVICE(['oxigen'], RACING),
         hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3).'
       },
+      // (race systems DP10) a jump start by car on oXigen: the controller says it per car (penaltyrules.ts, oxigenlink.ts jumpCheck)
+      {
+        key: 'oxJumpRule',
+        group: 'call',
+        label: 'A car that moves before green gets',
+        ui: 'seg',
+        type: 'select',
+        default: 'drive',
+        options: [
+          ['none', 'Nothing'],
+          ['time', 'Time added'],
+          ['drive', 'Drive-through'],
+          ['points', '1 penalty point']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'A jump start: the trigger pressed while the lights are red. Given when the race starts; a drive-through is served by driving through the pit lane.'
+      },
+      {
+        key: 'oxJumpPct',
+        group: 'call',
+        label: 'Trigger counted as a move (%)',
+        type: 'number',
+        min: 1,
+        max: 100,
+        step: 1,
+        default: 15,
+        showIf: ON_DEVICE(['oxigen'], [{ oxJumpRule: ['time', 'drive', 'points', ''] }]),
+        hint: 'The controller says it per car. A finger resting on the trigger stays under this.'
+      },
+      {
+        key: 'oxJumpSecs',
+        group: 'call',
+        label: 'Time added for a jump start (seconds)',
+        type: 'number',
+        min: 1,
+        max: 60,
+        step: 1,
+        default: 5,
+        showIf: ON_DEVICE(['oxigen'], [{ oxJumpRule: ['time'] }])
+      },
+      // (race systems DP11) under yellow and the Safety Car: a place gained at the line, from the device's crossings (oXigen, Carrera)
+      {
+        key: 'yellowPass',
+        group: 'call',
+        label: 'Under yellow, a car that gains a place at the line gets',
+        ui: 'seg',
+        type: 'select',
+        default: 'points',
+        options: [
+          ['none', 'Nothing'],
+          ['points', 'Penalty points'],
+          ['back', 'Give it back']
+        ],
+        showIf: ON_DEVICE(['oxigen', 'carrera'], RACING),
+        hint: "Not when the car ahead was in the pit lane or off the slot. Give it back: the points only when the place is not given back by the next crossing. It replaces the Safety Car's lap-time target. Needs a penalty system."
+      },
+      {
+        key: 'yellowPassPoints',
+        group: 'call',
+        label: 'Penalty points for a place gained under yellow',
+        type: 'number',
+        min: 0,
+        max: 99,
+        step: 1,
+        default: 2,
+        suffix: 'points',
+        showIf: ON_DEVICE(['oxigen', 'carrera'], [{ yellowPass: ['points', 'back', ''] }])
+      },
       {
         key: 'oxLaneButtons',
         group: 'call',
@@ -1911,6 +1979,7 @@ module.exports = {
         options: [
           ['none', 'Name it only'],
           ['time', 'Add time'],
+          ['drive', 'Drive-through'],
           ['points', 'A penalty point']
         ],
         showIf: ON_DEVICE(CU, RACING),
@@ -2420,7 +2489,7 @@ module.exports = {
         step: 1,
         default: 15,
         showIf: [{ carControl: ['on'] }],
-        hint: 'Level 1 loses this much, level 2 twice as much, and so on (never below 20 %). A repair gives the speed back.'
+        hint: 'For a damage level without its own top speed (Damage systems › Damage levels): level 1 loses this much, level 2 twice as much, and so on (never below 20 %). A repair gives the speed back.'
       },
       {
         key: 'ccFailure',
@@ -2879,6 +2948,7 @@ module.exports = {
     groups: [
       { id: 'basics', title: 'Basics', note: 'Name, and what a driver’s growing point total does', open: true },
       { id: 'special', title: 'Special penalties', note: 'Named penalties the Race Director can give straight away', open: true },
+      { id: 'deslots', title: 'Deslots', note: 'The free deslots, the repeat offender and the drive-through', open: true },
       { id: 'limits', title: 'Disqualification and automatic points', note: 'When a driver is out, and points for an empty tank' }
     ],
     // The form of a penalty system has a rail, as the form of a race setup has (1.73.0, renderer/railform.js, words in renderer/systemwords.js): a section for every group, in the colour of the system.
@@ -2901,6 +2971,15 @@ module.exports = {
         icon: 'racesetups',
         open: true,
         groups: ['special']
+      },
+      // (race systems DP6–DP8) what deslots cost, read from the timing device (penaltyrules.ts)
+      {
+        id: 'deslots',
+        title: 'Deslots',
+        ask: 'The free deslots, the repeat offender and the drive-through',
+        icon: 'bolt',
+        open: true,
+        groups: ['deslots']
       },
       {
         id: 'limits',
@@ -2938,6 +3017,102 @@ module.exports = {
         hint: 'Each row is the total consequence from that point level onwards. A higher row replaces the earlier total; it does not add it again.'
       },
       { key: 'types', group: 'special', label: 'Special penalties', type: 'penaltytypes', optional: true },
+      {
+        key: 'deslotFree',
+        group: 'deslots',
+        label: 'Free deslots per race',
+        type: 'number',
+        min: 0,
+        step: 1,
+        default: 3,
+        suffix: 'deslots',
+        hint: 'A few deslots are part of racing. On Carrera the Check Lanes guess the deslots: a lower number is fairer there.'
+      },
+      {
+        key: 'deslotPenPoints',
+        group: 'deslots',
+        label: 'Then penalty points per deslot',
+        type: 'number',
+        min: 0,
+        step: 1,
+        default: 2,
+        suffix: 'points',
+        hint: '0 = none.'
+      },
+      {
+        key: 'repeatCount',
+        group: 'deslots',
+        label: 'Repeat offender: deslots',
+        type: 'number',
+        min: 0,
+        step: 1,
+        default: 3,
+        hint: 'This many deslots within the laps below: the driver is over the limit of the car. 0 = off.'
+      },
+      {
+        key: 'repeatLaps',
+        group: 'deslots',
+        label: 'Within (laps)',
+        type: 'number',
+        min: 1,
+        step: 1,
+        default: 5
+      },
+      {
+        key: 'repeatAct',
+        group: 'deslots',
+        label: 'A repeat offender gets',
+        ui: 'seg',
+        type: 'select',
+        default: 'slow',
+        options: [
+          ['slow', 'Slowed on track'],
+          ['drive', 'Drive-through'],
+          ['points', 'Points only']
+        ],
+        hint: 'Slowed on track: oXigen slows the car live. A Carrera car cannot be slowed by a few per cent: it gets a drive-through instead.'
+      },
+      {
+        key: 'repeatPct',
+        group: 'deslots',
+        label: 'Slowed to (%)',
+        type: 'number',
+        min: 5,
+        max: 100,
+        step: 1,
+        default: 85,
+        showIf: [{ repeatAct: ['slow', ''] }]
+      },
+      {
+        key: 'repeatFor',
+        group: 'deslots',
+        label: 'For (laps)',
+        type: 'number',
+        min: 1,
+        step: 1,
+        default: 2,
+        showIf: [{ repeatAct: ['slow', ''] }]
+      },
+      {
+        key: 'dtLaps',
+        group: 'deslots',
+        label: 'A drive-through is served within (laps)',
+        type: 'number',
+        min: 1,
+        step: 1,
+        default: 3,
+        hint: 'Served by driving from the pit entry to the pit exit: oXigen limits the speed in between, on Carrera Grid drives the car through.'
+      },
+      {
+        key: 'dtStopGo',
+        group: 'deslots',
+        label: 'Not served: a stop-go of (seconds)',
+        type: 'number',
+        min: 1,
+        step: 1,
+        default: 5,
+        hint: 'The car is held still in the pit lane for these seconds.'
+      },
       {
         key: 'dqOn',
         group: 'limits',
@@ -2995,8 +3170,8 @@ module.exports = {
     title: ['name'],
     extra: false,
     linked: false,
-    list: ['name', 'stop', 'deslotPoints'],
-    card: ['stop', 'deslotPoints'],
+    list: ['name', 'stop', 'deslotMode'],
+    card: ['stop', 'deslotMode'],
     // The form shows the fields in these collapsible groups, in this order (a field says which group it is in); a group whose fields are all hidden is hidden too.
     groups: [
       { id: 'basics', title: 'Basics', note: 'Name, the stop in the pits and the damage of a deslot', open: true },
@@ -3051,6 +3226,74 @@ module.exports = {
         ],
         hint: 'Repairs can overlap refuelling or follow it. Tyre changes have their own duration and order in Tyre Wear. An enabled fixed Service Stop fits ordinary work into its timer; penalty time is additional.'
       },
+      // (race systems DP2) a deslot costs damage by how long the car was off the slot
+      {
+        key: 'deslotMode',
+        group: 'basics',
+        label: 'A deslot costs',
+        ui: 'seg',
+        type: 'select',
+        default: 'graded',
+        options: [
+          ['graded', 'By the time off'],
+          ['flat', 'The same every time']
+        ],
+        hint: "oXigen says when a car left the slot and when it was back. Carrera does not: a Check Lanes sector over 3 × its best counts as one deslot of the short step; without sectors, a lap over the track's deslot time."
+      },
+      {
+        key: 'deslotShort',
+        group: 'basics',
+        label: 'Off the slot for a short time (an off)',
+        type: 'number',
+        suffix: 'points',
+        min: 0,
+        step: 1,
+        default: 1,
+        showIf: [{ deslotMode: ['graded', ''] }]
+      },
+      {
+        key: 'deslotMid',
+        group: 'basics',
+        label: 'Off between the two steps (a crash)',
+        type: 'number',
+        suffix: 'points',
+        min: 0,
+        step: 1,
+        default: 2,
+        showIf: [{ deslotMode: ['graded', ''] }]
+      },
+      {
+        key: 'deslotLong',
+        group: 'basics',
+        label: 'Off longer than the long step (a heavy crash)',
+        type: 'number',
+        suffix: 'points',
+        min: 0,
+        step: 1,
+        default: 3,
+        showIf: [{ deslotMode: ['graded', ''] }]
+      },
+      {
+        key: 'deslotShortS',
+        group: 'basics',
+        label: 'Short step ends at (seconds)',
+        type: 'number',
+        min: 0,
+        step: 0.5,
+        default: 2,
+        showIf: [{ deslotMode: ['graded', ''] }]
+      },
+      {
+        key: 'deslotLongS',
+        group: 'basics',
+        label: 'Long step starts at (seconds)',
+        type: 'number',
+        min: 0,
+        step: 0.5,
+        default: 8,
+        showIf: [{ deslotMode: ['graded', ''] }],
+        hint: 'A slow marshal adds to the time off, so the long step is set high.'
+      },
       {
         key: 'deslotPoints',
         group: 'basics',
@@ -3060,10 +3303,23 @@ module.exports = {
         suffix: 'points',
         min: 0,
         default: 1,
+        showIf: [{ deslotMode: ['flat'] }],
         hint: 'A deslot gives this many damage points: with oXigen when the car leaves the slot, otherwise a lap slower than the deslot time of the track (Tracks > Lap time limits). 0 = none.'
       },
       { key: 'levels', group: 'levels', label: 'Levels', type: 'damagelevels', optional: true },
       { key: 'incidents', group: 'incidents', label: 'Incidents', type: 'damageincidents', optional: true },
+      // (race systems DP3) two cars off the slot within 0.6 s: a contact card on Race Control
+      {
+        key: 'contactPoints',
+        group: 'incidents',
+        label: 'Contact: damage points for the car the Race Director picks',
+        type: 'number',
+        suffix: 'points',
+        min: 0,
+        step: 1,
+        default: 2,
+        hint: 'oXigen: two cars off the slot within 0.6 s raise a contact card. Both keep their own deslot points; Racing incident gives nothing more. 0 = no card. On Carrera the Contact button stays.'
+      },
       {
         key: 'failuresOn',
         group: 'failures',
@@ -3133,7 +3389,7 @@ module.exports = {
         suffix: 'points',
         min: 0,
         default: 1,
-        hint: 'The damage stays. It needs a penalty system in the race setup. 0 = none.'
+        hint: 'Only where the timing device cannot hold the car: oXigen, and Carrera with host-throttle holds, keep the car in the pit lane until the repair is done. The damage stays. It needs a penalty system in the race setup. 0 = none.'
       }
     ]
   },

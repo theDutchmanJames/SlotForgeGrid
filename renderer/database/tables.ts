@@ -30,7 +30,7 @@ const prRows = (rules: SF.FormDraftRow[]) =>
 // the levels of a damage system: one row each (a name, from how many damage points, how long to stand still, how urgent, the deadline in laps, what the stop does)
 const dlRows = (levels: SF.FormDraftRow[]) =>
   levels.length
-    ? `<div class="ptrow dlrow pthead muted"><span>Name</span><span>From (damage points)</span><span>Stand still (s)</span><span>Pit</span><span>Within (laps, 0 = no deadline)</span><span>The stop</span><span></span></div>` +
+    ? `<div class="ptrow dlrow pthead muted"><span>Name</span><span>From (damage points)</span><span>Stand still (s)</span><span>Pit</span><span>Within (laps, 0 = no deadline)</span><span>The stop</span><span>Top speed %</span><span>Brake %</span><span></span></div>` +
       levels
         .map(
           (
@@ -42,6 +42,8 @@ const dlRows = (levels: SF.FormDraftRow[]) =>
   <select data-dl="${i}" data-dlk="urgency" aria-label="Pit whenever you can, or as fast as you can"><option value="whenever"${l.urgency !== 'asap' ? ' selected' : ''}>Whenever you can</option><option value="asap"${l.urgency === 'asap' ? ' selected' : ''}>As fast as you can</option></select>
   <input type="number" min="0" step="1" data-dl="${i}" data-dlk="within" value="${esc(l.within)}" aria-label="Laps within which the car must be in the pits" title="After this many laps the car gets penalty points for every lap (see Penalty points below). 0 = no deadline.">
   <select data-dl="${i}" data-dlk="action" aria-label="What the stop does"><option value="repair"${l.action !== 'retire' && l.action !== 'dq' ? ' selected' : ''}>Repairs the car</option><option value="retire"${l.action === 'retire' ? ' selected' : ''}>Retires the car</option><option value="dq"${l.action === 'dq' ? ' selected' : ''}>Disqualifies the car</option></select>
+  <input type="number" min="0" max="100" step="1" data-dl="${i}" data-dlk="speed" value="${esc(l.speed ?? '')}" aria-label="Top speed at this level (%)" title="(race systems) The top speed a car carries at this level until it is repaired, with car control on: oXigen sends it live; Carrera slows the car by speed steps. Empty = the race setup's damage step.">
+  <input type="number" min="0" max="100" step="1" data-dl="${i}" data-dlk="brake" value="${esc(l.brake ?? '')}" aria-label="Brake at this level (%)" title="(race systems) The brake a car carries at this level (oXigen). Empty = 100 %.">
   <button type="button" class="btn ib" data-dldel="${i}" aria-label="Remove ${esc(l.name || 'this level')}" title="Remove">${Icons.svg('trash', { size: 16 })}</button></div>`
         )
         .join('')

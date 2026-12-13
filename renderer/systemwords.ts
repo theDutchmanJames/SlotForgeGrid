@@ -71,7 +71,9 @@ const SystemWordsLib = (function (root: any) {
         seconds: num(l.seconds, 0),
         urgency: l.urgency === 'asap' ? 'asap' : 'whenever',
         within: Math.floor(num(l.within, 0)),
-        action: ['retire', 'dq'].includes(l.action) ? l.action : 'repair'
+        action: ['retire', 'dq'].includes(l.action) ? l.action : 'repair',
+        speed: l.speed, // (race systems DP4: damage.ts clean reads them)
+        brake: l.brake
       }));
   const incidentsOf = (list: unknown) =>
     (Array.isArray(list) ? list : [])
@@ -284,6 +286,7 @@ const SystemWordsLib = (function (root: any) {
         `${P.dq > 0 ? `disqualified at ${pts(P.dq)}` : 'no point disqualification'}. ${P.fuelPoints > 0 ? `An empty tank gives ${pts(P.fuelPoints)} a lap` : 'An empty tank gives no points'}.`,
         P.dq > 0 || P.dqUnserved || P.fuelPoints > 0 ? 'ok' : 'plain'
       );
+      out.deslots = deslotEntry(v);
       return out;
     }
     // Basics: how the points turn into time
@@ -333,7 +336,25 @@ const SystemWordsLib = (function (root: any) {
         P.dq > 0 || P.fuelPoints > 0 ? 'ok' : 'plain'
       );
     }
+    out.deslots = deslotEntry(v);
     return out;
+  }
+  // (race systems DP6–DP8) the part "Deslots" of a penalty system: the free deslots, the repeat offender, the drive-through
+  function deslotEntry(v: SF.SystemFormValues) {
+    const PRl = typeof module !== 'undefined' ? require!('./penaltyrules.js') : root.PenaltyRules;
+    const o = PRl ? PRl.options({ penalty: v as Record<string, unknown>, setup: {}, device: 'oxigen' }) : null;
+    if (!o || !o.deslots) return entry('Deslots', '', 'plain');
+    const D = o.deslots,
+      r = D.repeat;
+    const rep =
+      r.count > 0
+        ? `${r.count} in ${r.laps} laps: ${r.act === 'slow' ? `slowed to ${r.pct} % for ${plural(r.for, 'lap', 'laps')}` : r.act === 'drive' ? 'a drive-through' : 'points only'}`
+        : 'no repeat-offender rule';
+    return entry(
+      `${D.free} free · then ${D.points} pt${D.points === 1 ? '' : 's'}`,
+      `${plural(D.free, 'free deslot', 'free deslots')} a race, then ${pts(D.points)} each; ${rep}; a drive-through within ${plural(o.dt.laps, 'lap', 'laps')}, else a stop-go of ${o.dt.stopgo} s`,
+      'ok'
+    );
   }
 
   // ---------------------------------------------------------------- Damage system
@@ -346,6 +367,14 @@ const SystemWordsLib = (function (root: any) {
       {
         stop: v.stop,
         deslotPoints: v.deslotPoints,
+        // (race systems DP2, DP3) a deslot by its time off, the contact card
+        deslotMode: v.deslotMode,
+        deslotShort: v.deslotShort,
+        deslotMid: v.deslotMid,
+        deslotLong: v.deslotLong,
+        deslotShortS: v.deslotShortS,
+        deslotLongS: v.deslotLongS,
+        contactPoints: v.contactPoints,
         latePoints: v.latePoints,
         earlyPoints: v.earlyPoints,
         failuresOn: v.failuresOn,
@@ -435,8 +464,28 @@ const SystemWordsLib = (function (root: any) {
     pills.push({ text: incidents.length ? plural(incidents.length, 'incident', 'incidents') : 'No incidents', tone: '' });
     pills.push({ text: on ? (nFail ? plural(nFail, 'car failure', 'car failures') : 'Car failures on') : 'Car failures off', tone: '' });
     const say = [];
-    if (D.deslotPoints > 0) say.push(T('A deslot gives a car '), B(plural(D.deslotPoints, 'damage point', 'damage points')), T('.'));
+    const dsec = (ms: number) => `${Math.round(ms / 100) / 10} s`;
+    if (dmg().graded(D))
+      say.push(
+        T('A deslot costs by how long the car was off the slot: under '),
+        B(dsec(D.deslot.shortMs)),
+        T(' '),
+        B(plural(D.deslot.short, 'point', 'points')),
+        T(', up to '),
+        B(dsec(D.deslot.longMs)),
+        T(' '),
+        B(plural(D.deslot.mid, 'point', 'points')),
+        T(', longer '),
+        B(plural(D.deslot.long, 'point', 'points')),
+        T('.')
+      );
+    else if (D.deslotPoints > 0) say.push(T('A deslot gives a car '), B(plural(D.deslotPoints, 'damage point', 'damage points')), T('.'));
     else say.push(T('A deslot gives a car '), B('no damage'), T('.'));
+    if (D.contactPoints > 0)
+      say.push(T(' Two cars off together raise a contact card: the car the Race Director picks gets '), B(pts(D.contactPoints)), T('.'));
+    const slow = D.levels.filter(l => l.speed !== null && l.speed !== undefined && l.speed < 100);
+    if (slow.length)
+      say.push(T(' With car control on, a damaged car runs at '), B(slow.map(l => `${l.speed} %`).join(', ')), T(' until it is repaired.'));
     if (L.length) {
       say.push(T(' '), ...levelSay(L[0], true));
       if (L.length > 1) say.push(T(' '), ...levelSay(L[L.length - 1], false));
@@ -478,7 +527,11 @@ const SystemWordsLib = (function (root: any) {
     // Basics: the stop and the deslot
     {
       const stop = D.stop === 'add' ? 'One after the other' : 'At the same time',
-        deslot = D.deslotPoints > 0 ? `deslot ${pts(D.deslotPoints)}` : 'no damage for a deslot';
+        deslot = dmg().graded(D)
+          ? `deslot ${D.deslot.short}/${D.deslot.mid}/${D.deslot.long} by time off`
+          : D.deslotPoints > 0
+            ? `deslot ${pts(D.deslotPoints)}`
+            : 'no damage for a deslot';
       out.basics = entry(`${stop} · ${deslot}`, `${stop.toLowerCase()}, ${deslot}`, named ? 'ok' : 'todo');
     }
     // Levels

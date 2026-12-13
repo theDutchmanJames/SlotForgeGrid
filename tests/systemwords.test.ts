@@ -80,8 +80,8 @@ console.log('-- the Penalty system');
 console.log('-- the Damage system');
 {
   const d = dam({});
-  ok('the sentence of the design: the deslot, the lowest and the highest level, the stop, the car failures', flat(d) === 'A deslot gives a car 1 damage point. From 3 points the car needs a Light damage repair: it stands still in the pit lane for 10 seconds. At 10 points, Critical damage retires the car. The repair and the other work in the stop happen at the same time, so the longest job counts. Car failures are off.');
-  ok('...with the numbers and names in bold', bolds(d).join('|') === '1 damage point|3 points|Light damage|10 seconds|10 points|Critical damage|retires|at the same time|off');
+  ok('the sentence of the design: the deslot, the contact card and the damaged speed (race systems), the lowest and the highest level, the stop, the car failures', flat(d) === 'A deslot gives a car 1 damage point. Two cars off together raise a contact card: the car the Race Director picks gets 2 points. With car control on, a damaged car runs at 95 %, 88 %, 78 %, 60 % until it is repaired. From 3 points the car needs a Light damage repair: it stands still in the pit lane for 10 seconds. At 10 points, Critical damage retires the car. The repair and the other work in the stop happen at the same time, so the longest job counts. Car failures are off.');
+  ok('...with the numbers and names in bold', bolds(d).join('|') === '1 damage point|2 points|95 %, 88 %, 78 %, 60 %|3 points|Light damage|10 seconds|10 points|Critical damage|retires|at the same time|off');
   ok('the pills: where the first level starts (marked), the levels, the incidents, the car failures', d.pills.map((p: SysWordsPill) => p.text + (p.tone ? '*' : '')).join('|') === 'Repair from 3 points*|4 levels|3 incidents|Car failures off');
   ok('a system with a name is ready, one without is not', d.ready.ok && !dam({ name: '' }).ready.ok);
   ok('one after the other: the repair starts when the other work is done', flat(dam({ stop: 'add' })).includes('happen one after the other, so the repair starts when the other work is done.'));
@@ -136,7 +136,7 @@ console.log('-- all values, also wrong ones');
     check(W.describe('damagesystems', dv)); checkRail(W.rail('damagesystems', dv, {}));
   }
   ok('169 combinations of empty and wrong values for both systems: no "undefined", "NaN" or "null" in any word, a sentence and a note for every section', bad === 0);
-  ok('nothing at all (no values, no context) still gives words', W.describe('penaltysystems').say.length > 0 && W.describe('damagesystems', null).say.length > 0 && Object.keys(W.rail('damagesystems')).length === 5 && Object.keys(W.rail('penaltysystems', null, null)).length === 3);
+  ok('nothing at all (no values, no context) still gives words', W.describe('penaltysystems').say.length > 0 && W.describe('damagesystems', null).say.length > 0 && Object.keys(W.rail('damagesystems')).length === 5 && Object.keys(W.rail('penaltysystems', null, null)).length === 4); // (race systems: + Deslots)
   ok('the words of the values are not changed by asking (the lists are only read)', (() => { const v = JSON.parse(JSON.stringify(D0)), before = JSON.stringify(v); W.describe('damagesystems', v); W.rail('damagesystems', v, {}); return JSON.stringify(v) === before; })());
   ok('a name that is not a system has no words: has() says so (also for names every object has), describe gives nothing to show', !W.has('nosuchsystem') && !W.has('constructor') && !W.has('__proto__') && !W.has('toString') && W.has('penaltysystems') && W.has('damagesystems') && W.describe('nosuchsystem', {}).say.length === 0 && Object.keys(W.rail('nosuchsystem', {})).length === 0);
 }
