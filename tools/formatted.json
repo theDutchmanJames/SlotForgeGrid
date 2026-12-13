@@ -463,6 +463,7 @@
     "renderer/carcontrolui.ts",
     "tests/oxigenspeed.test.ts",
     "tests/oxigenmerged.test.ts",
-    "tools/qa/oxigen-speed-shots-electron.cts"
+    "tools/qa/oxigen-speed-shots-electron.cts",
+    "tools/qa/device-stats-shots-electron.cts"
   ]
 }

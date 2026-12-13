@@ -4,7 +4,7 @@
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
-**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24 and about 1¼ h for the speed and per-car tests OS1 to OS6; Carrera about 1½ h, plus the firmware study C15 to C25). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
+**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24 and about 1½ h for the speed, per-car and driver-data tests OS1 to OS7; Carrera about 1½ h, plus the firmware study C15 to C25). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
 
 ## Collecting the logs
 
@@ -764,6 +764,33 @@ Notes: ______________________________________________
 - The dongle reports the mean of the trigger in every record; Grid takes the mean of a lap. A lap at 75 % trigger uses the normal fuel, flat out 120 %.
 
 **Write down:** Fuel per lap flat out / easy
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] OS7 · Driver data: the trigger and the lane-change presses
+
+*Should · 15 min · from oXigen b7, T5c, T16 (overview O11, O12, O15)*
+
+**Do**
+
+1. A race on oXigen with 2 cars. Live Race, Leaderboard, Customize: switch on **Throttle** under Device. On Race Control open Car control and choose car 1.
+2. Drive car 1 three laps: flat out on the straights, lift for each corner. Then hold the trigger at about half for a lap. Then stand still with the car on the track for 5 s.
+3. During one lap press the lane-change arrow 5 times: 3 quick taps, 2 held about half a second.
+4. Finish and save. Open the race in Results and in Statistics, Drivers.
+
+**Watch**
+
+- The Throttle bar follows the trigger with a short delay; half trigger shows about 50; standing still shows 0.
+- The car panel shows the last lap of trigger; the lifts sit where the corners are, the best lap under it.
+- Results: Trigger use about right (a lap flat out with a few lifts shows a high share at full trigger); Lane changes counts the presses that came through.
+
+**What it means**
+
+- The dongle sends the mean trigger of each record (about 3 a second). A quick tap can fall between two records: the count is a floor. How many of the 3 taps come through tells how short a press it sees.
+
+**Write down:** Bar follows? · half ≈ 50? · trace looks like the lap? · presses counted of 5 (quick / held)
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
