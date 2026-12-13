@@ -287,7 +287,7 @@ declare namespace SF {
     /** Red on a Carrera track */
     cuRedNote?: unknown;
     /** Under red the Control Unit */
-    cuRed?: "pace" | "hold";
+    cuRed?: "pace" | "hold" | "start";
     /** Resume from the START hold */
     cuResume?: "esc" | "start";
     /** A car must be in the pit lane this long to start a pit stop (seconds) */
@@ -366,6 +366,12 @@ declare namespace SF {
     cuSlowDone?: "off" | "on";
     /** Fuel weight: one level less on a full tank (the Control Unit's fuel) */
     cuSlowWeight?: "off" | "on";
+    /** Pit-lane limiter (Carrera) */
+    cuPitLimit?: "off" | "on";
+    /** Pit-lane throttle (1-15) */
+    cuPitSpeed?: Num;
+    /** How long SlotForge drives from the pit entry (ms) */
+    cuPitMs?: Num;
     /** Top speed with an empty tank (%) */
     ccEmpty?: Num;
     /** Top speed lost per damage level (%) */
