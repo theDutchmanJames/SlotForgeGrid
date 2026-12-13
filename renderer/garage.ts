@@ -731,8 +731,8 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
   function programOffered(car: unknown, timing: string) {
     return timing === 'carrera' || digitalOf(car) === 'carrera';
   }
-  // what will be written: per setting, the value, the level the Control Unit shows [?], and the frame on the serial link. The tank of cars 5/6
-  // is left out from firmware 3.36 (skipped says why)
+  // what will be written: per setting, the value, the level the Control Unit shows (C10: the firmware's own tables), and the frame on the serial
+  // link. The tank of cars 5/6 is left out from firmware 3.36 (skipped says why)
   function programPlan(address: number, values: Partial<Record<SF.CarreraSetting, number | null>>, vi?: SF.CarreraVersionInfo | null) {
     const P = CP();
     return SETTINGS.filter(([k]) => values[k] !== null && values[k] !== undefined).map(([k, label]) => {
@@ -747,19 +747,20 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
       } catch {
         frame = '';
       }
-      return { setting: k, label, value, level: P.levelOfValue(value), frame, skipped };
+      const li = P.levelInfo(value, k);
+      return { setting: k, label, value, level: li.level, exact: li.exact, frame, skipped };
     });
   }
   function programPlanHtml(plan: ReturnType<typeof programPlan>, address: number) {
     if (!plan.length) return '<p class="muted">Nothing will be written: fill in at least one of speed, brake and tank.</p>';
-    return `<table class="tm-table gx-plan"><caption>Written to the car at address ${esc(address)}</caption><thead><tr><th>Setting</th><th>Value (0-15)</th><th>Control Unit level [?]</th><th>Sent to the Control Unit</th></tr></thead><tbody>${plan
+    return `<table class="tm-table gx-plan"><caption>Written to the car at address ${esc(address)}</caption><thead><tr><th>Setting</th><th>Value (0-15)</th><th>Control Unit level</th><th>Sent to the Control Unit</th></tr></thead><tbody>${plan
       .map(
         r =>
-          `<tr data-plan="${r.setting}"><td>${esc(r.label)}</td><td>${r.value}</td><td>about ${r.level} of 10</td><td>${r.skipped ? `<i>${esc(r.skipped)}</i>` : `<code>${esc(r.frame)}</code>`}</td></tr>`
+          `<tr data-plan="${r.setting}"><td>${esc(r.label)}</td><td>${r.value}</td><td>${r.exact ? '' : 'about '}level ${r.level} of 10</td><td>${r.skipped ? `<i>${esc(r.skipped)}</i>` : `<code>${esc(r.frame)}</code>`}</td></tr>`
       )
       .join(
         ''
-      )}</tbody></table><p class="muted">J words 0 (speed), 1 (brake) and 2 (tank), each sent twice on the rails. The Control Unit shows 10 levels: which value is which level is not confirmed on hardware [?].</p>`;
+      )}</tbody></table><p class="muted">J words 0 (speed), 1 (brake) and 2 (tank), each sent twice on the rails. The Control Unit's keys write speed level 1-10 as 1, 2, 3, 5, 6, 7, 9, 11, 13, 15, brake as 6-15 and the tank as 2-11 (its firmware's tables); "about" marks a value the keys never write.</p>`;
   }
   // the warnings of Program car: it changes the car's chip, only this car on the track, the right address
   function programWarnings(address: number, vi?: SF.CarreraVersionInfo | null) {
@@ -767,7 +768,7 @@ ${chips}${sorts.length > 1 ? `<label class="gx-sort">${ic('<path d="M7 4v16M3 16
       'This changes the chip of the car for good: it keeps the new speed, brake and tank until it is programmed again, in every race and on every Control Unit.',
       `Put only this car on the track, with its lights on. Every car with address ${address} takes these values; other addresses are not changed.`,
       `Check the address: the car must be coded to address ${address} (the controller it drives with). A wrong address programs another car.`,
-      'The Control Unit lights flash and the pace car goes back to the pit lane while it writes [?]. Never during a race: SlotForge refuses while a race is on.'
+      'The Control Unit saves for 1.5 s after each speed, brake or tank word (its lights chase) and takes the pace car back to the pit lane. Never during a race: SlotForge refuses while a race is on.'
     ];
     if (!CP().tankWorks(address - 1, vi))
       out.push(

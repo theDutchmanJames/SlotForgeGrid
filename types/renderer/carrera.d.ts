@@ -9,14 +9,19 @@ declare namespace SF {
   type CarreraCommand =
     | { cmd: 'version' }
     | { cmd: 'poll' }
-    /** a key of the CU: 1 = PACE CAR / ESC, 2 = START / ENTER */
-    | { cmd: 'press'; key: 1 | 2 }
+    /** a key of the CU: 1 = PACE CAR / ESC, 2 = START / ENTER, 3 = no key (keeps the CU awake, C19) */
+    | { cmd: 'press'; key: 1 | 2 | 3 }
+    /** (C17, C18) the CU's programming keys: 5 SPEED, 6 BRAKE, 7 FUEL, 8 CODE (the Garage's key path and Code a car only) */
+    | { cmd: 'cukey'; key: 5 | 6 | 7 | 8 }
+    /** (C24) I: the CU answers II9 */
+    | { cmd: 'probe' }
     /** the ignore mask: bit n set = car address n+1 gives no timer records */
     | { cmd: 'mask'; mask: number }
-    /** sets the CU clock to 0 (=101) */
-    | { cmd: 'reset' }
-    /** a programming word, display words only: 6 position tower, 7 finished, 17/18 lap display. address is 0-based (0-7) */
-    | { cmd: 'word'; word: 6 | 7 | 17 | 18; address: number; value: number }
+    /** = : clear (default true) sets the CU clock to 0 and clears its laps, ranks and ring (=101); best: the CU ranks by best lap (C12) */
+    | { cmd: 'reset'; clear?: boolean; best?: boolean }
+    /** a programming word, display words only: 6 position tower, 7 finished, 17/18 lap display; 21 at address 7 the lane timing mode (C22).
+     * address is 0-based (0-7) */
+    | { cmd: 'word'; word: 6 | 7 | 17 | 18 | 21; address: number; value: number }
     /** car programming (J words 0/1/2, repeat 2): the Garage only, never a race. It changes the car's chip. address is 0-based (0-5), value 0-15 */
     | { cmd: 'program'; setting: CarreraSetting; address: number; value: number }
     /** (phase 7, the smart ghost only) host throttle for the driver addresses 1-6 (C, firmware 3.38/3.39): per address null = its controller
@@ -31,7 +36,7 @@ declare namespace SF {
         raw: string;
         /** fuel 0-15 for addresses 1-8 */
         fuel: number[];
-        /** start light 0-9 */
+        /** start light 0-9; 10/11 hardware 8's short-circuit protection (C9) */
         start: number;
         /** mode bits: 1 fuel, 2 real fuel, 4 pit-lane adapter, 8 lap counter */
         mode: number;
@@ -43,6 +48,8 @@ declare namespace SF {
       }
     /** a parameter command's acknowledgement */
     | { kind: 'ack'; raw: string; command: string }
+    /** (C24) the answer to the probe I */
+    | { kind: 'ident'; raw: string }
     /** '#': the CU did not know the command */
     | { kind: 'unknown'; raw: string }
     /** dropped: a bad checksum, length or value (count it as a link error) */
@@ -102,8 +109,12 @@ declare namespace SF {
     /** 8 timer records in a row without a status: the CU's ring was full, so older events may have been overwritten */
     | { type: 'ring-full'; hostMs: number }
     | { type: 'start-light'; from: number | null; to: number }
-    /** the lights went out: the race starts */
+    /** the lights went out (phase 7, C8): the race starts */
     | { type: 'go' }
+    /** (C9) hardware 8's short-circuit protection: on at start light 10/11, off when it leaves them */
+    | { type: 'short'; on: boolean; phase: number }
+    /** (EEPROM saves, carreralink.ts) a saving programming word was answered: the CU saves 1.5 s, its pace car went in */
+    | { type: 'save'; address: number; setting: CarreraSetting }
     /** start light 8/9; the CU does not say which car */
     | { type: 'false-start' }
     | { type: 'pit'; address: number; inPit: boolean }

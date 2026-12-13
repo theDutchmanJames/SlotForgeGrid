@@ -297,15 +297,15 @@ test('phase 7: Program car: the window warns (for good, one car on the track, th
   assert.match(h, /data-cu-set="speed" min="0" max="15" step="1" value="12"/);
   assert.match(h, /data-cu-set="brake" min="0" max="15" step="1" value="7"/);
   assert.match(h, /data-cu-set="tank" min="0" max="15" step="1" value=""/);
-  // what will be written: the frames on the serial link, per setting, and the level [?]
+  // what will be written: the frames on the serial link, per setting, and the level (C10: the firmware tables)
   assert.match(h, /Written to the car at address 3/);
-  assert.match(h, /<td>Speed<\/td><td>12<\/td><td>about 8 of 10<\/td><td><code>&quot;J04&lt;2/, 'the speed frame, escaped');
+  assert.match(h, /<td>Speed<\/td><td>12<\/td><td>about level 8 of 10<\/td><td><code>&quot;J04&lt;2/, 'the speed frame, escaped');
   const plan = G.programPlan(3, { speed: 12, brake: 7 }, P.versionInfo('5339'));
   assert.deepEqual(
     plan.map((r: { setting: string; frame: string; level: number }) => [r.setting, r.frame, r.level]),
     [
-      ['speed', '"' + P.encode({ cmd: 'program', setting: 'speed', address: 2, value: 12 }) + '$', P.levelOfValue(12)],
-      ['brake', '"' + P.encode({ cmd: 'program', setting: 'brake', address: 2, value: 7 }) + '$', P.levelOfValue(7)]
+      ['speed', '"' + P.encode({ cmd: 'program', setting: 'speed', address: 2, value: 12 }) + '$', P.levelOfValue(12, 'speed')],
+      ['brake', '"' + P.encode({ cmd: 'program', setting: 'brake', address: 2, value: 7 }) + '$', P.levelOfValue(7, 'brake')]
     ]
   );
   assert.ok(h.includes(G.programPlanHtml(plan, 3)), 'the window shows the plan of its values');
