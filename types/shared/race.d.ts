@@ -151,6 +151,8 @@ declare namespace SF {
     /** a rule plugin's lap: its time, how it scaled fuel and tyre use, and the top speed (%) it asked for (SlotForge Grid: the rule's
      * speed cap, read by car control, carcontrol.ts 'rule') */
     pluginLaps?: { timeMs: number; fuelMultiplier?: number; tyreMultiplier?: number; speedCap?: number }[];
+    /** (Live Race, liveshare.ts) the rule plugin's speed cap after the last lap, sent instead of pluginLaps; null: none */
+    ruleCap?: number | null;
     /** per lap: it counts for the Push and Save pace (ps), the tyre pace (tw) */
     paceEligibility?: { ps: boolean; tw: boolean }[];
     dqWasRetired?: boolean;

@@ -263,6 +263,12 @@ const LiveShare = (() => {
   const carCore = (car: SF.Car, eng: SF.RaceScreenEngine | null | undefined, number: (v: unknown) => unknown = cap) => {
     const o: Record<string, unknown> = {};
     if (eng?.cfg?.rulePlugin) o.pluginTimeMs = number(eng.pluginTimeOf(car));
+    // (performance review) the rule plugin's speed cap after the car's last lap, as one number: pluginLaps (a list a lap) is not sent, and car
+    // control on the other screens reads this instead (carcontrol.ts ruleCap)
+    if (Array.isArray(car.pluginLaps)) {
+      const cap = car.pluginLaps[car.pluginLaps.length - 1]?.speedCap;
+      o.ruleCap = typeof cap === 'number' && Number.isFinite(cap) ? cap : null;
+    }
     if (eng?.pushSave?.mode === 'median') o.paceReference = eng.psRef(car);
     CAR.forEach(k => {
       if (!isGrowing(k)) o[k] = number((car as unknown as Record<string, unknown>)[k]);

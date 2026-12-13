@@ -28,9 +28,10 @@ const CarControlLib = (function (root: any) {
     };
   }
   type Opts = ReturnType<typeof options>;
-  // the speed cap a rule plugin asked for after the car's last counted lap (engine.ts keeps it in car.pluginLaps; ruleplugin.ts capOf), or null
+  // the speed cap a rule plugin asked for after the car's last counted lap (engine.ts keeps it in car.pluginLaps; ruleplugin.ts capOf), or null.
+  // On Live Race and the phones the car has no pluginLaps: the race window sends the latest cap as car.ruleCap (liveshare.ts)
   const ruleCap = (car: Partial<SF.Car>) => {
-    const v = Array.isArray(car.pluginLaps) ? car.pluginLaps[car.pluginLaps.length - 1]?.speedCap : undefined;
+    const v = Array.isArray(car.pluginLaps) ? car.pluginLaps[car.pluginLaps.length - 1]?.speedCap : car.ruleCap;
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
   };
   type Source = { src: string; pct: number };

@@ -108,3 +108,33 @@ test('the receiver adds to its lists: it does not copy the race log or the laps 
   assert.equal(e.ok, false);
   assert.equal(b.state.events.length, n, 'nothing was added to the state of before');
 });
+
+// (performance review, finding 2) a rule plugin's speed cap (the car's pluginLaps, which Live Race does not send) reaches Live Race and the
+// phones as one number, and car control reads it there
+test("a rule plugin's speed cap reaches the other screens, and car control shows it there", () => {
+  const CC = require('../renderer/carcontrol.js');
+  const r = RE.createRace({ type: 'practice', minLap: 800, entries: entries(2) });
+  r.start(0);
+  r.cross(0, 5000);
+  r.cross(0, 11000);
+  r.cars[0].pluginLaps = [
+    { timeMs: 0, speedCap: 80 },
+    { timeMs: 0, speedCap: 60 }
+  ];
+  const S = LS.sender(),
+    a = LS.applyDynamic(null, wire(S.pack(cx(r, 12000), 12000)));
+  assert.ok(a.ok);
+  const there = a.state.cars[0];
+  assert.equal(there.pluginLaps, undefined, 'the list itself is not sent');
+  assert.equal(there.ruleCap, 60);
+  const o = CC.options({ carControl: 'on' });
+  const lim = CC.limitOf(there, o);
+  assert.equal(lim.pct, 60);
+  assert.ok(lim.why.some((w: { src: string }) => w.src === 'rule'));
+  assert.equal(CC.limitOf(a.state.cars[1], o).pct, 100, 'a car without a cap has none');
+  // the cap is lifted: the next message says so
+  r.cars[0].pluginLaps.push({ timeMs: 0 });
+  const b = LS.applyDynamic(a.state, wire(S.pack(cx(r, 12100), 12100)));
+  assert.ok(b.ok);
+  assert.equal(CC.limitOf(b.state.cars[0], o).pct, 100);
+});
