@@ -203,7 +203,7 @@ function validate(raw: any, appVersion?: string) {
   keys(raw, ['format', 'apiVersion', 'manifest', 'entry', 'files'], 'plugin package');
   ok(
     raw.format === FORMAT && raw.apiVersion === API,
-    'Not a supported executable plugin package. Content packs belong under Import and Export.'
+    'Not a supported executable plugin package. Content packs belong under App Settings, Content Packs.'
   );
   const m = manifest(raw.manifest);
   if (appVersion) compatible(m, appVersion);

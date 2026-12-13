@@ -18,6 +18,8 @@ const RailFormLib = (function (root: any) {
   const STATES = {
     ok: ['ok', 'Filled in or changed', 'Set'],
     todo: ['todo', 'Something is missing', 'Missing'],
+    // (SlotForge Grid) ready to race, only the name is still to give: a soft word, not the amber Missing
+    name: ['name', 'Ready to race; give it a name to find it again', 'Name it'],
     plain: ['off', 'Nothing changed from the standard', ''],
     // (SlotForge Grid) a section that the timing device runs (the Control Unit's start lights): a grey tag
     dev: ['dev', 'The Control Unit runs the start lights', 'Control Unit']

@@ -579,6 +579,7 @@ dialog:has(.rsform){width:min(1240px,96vw);padding:0;overflow:hidden;max-height:
 .rsic{display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;color:var(--muted)}
 .rsri.on .rsic{color:var(--accent-text,var(--accent))}
 .rsdot.todo{background:var(--rs-warn)}
+.rsdot.name{background:none;border:1.5px dashed var(--muted)}
 .rssr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rsused{margin-top:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
 .rsused .rsrl{margin:0 0 2px}
@@ -6526,6 +6527,7 @@ html .rsform .rsri .rsdot{width:auto;height:auto;min-width:0;margin:0 0 0 auto;p
 html .rsform .rsri .rsdot:empty{display:none}
 html .rsform .rsri .rsdot.ok{color:#3ecf8e;background:color-mix(in srgb,#3ecf8e 14%,transparent)}
 html .rsform .rsri .rsdot.todo{color:#f2b705;background:color-mix(in srgb,#f2b705 16%,transparent)}
+html .rsform .rsri .rsdot.name{color:var(--muted);background:color-mix(in srgb,var(--muted) 14%,transparent)}
 html:is([data-theme="light"],[data-theme="ocean"]) .rsform .rsri .rsdot.ok{color:#16803f}
 html:is([data-theme="light"],[data-theme="ocean"]) .rsform .rsri .rsdot.todo{color:#8a6400}
 html .ss-race .rssay .rseye{display:block!important;margin-bottom:4px}

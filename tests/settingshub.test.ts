@@ -54,7 +54,7 @@ test('the side list by task, and the old pages open where they are now', () => {
   assert(
     has(
       flat(app),
-      "['overview','Overview','home'],['display','Displayandunits','screen'],['theme','AppTheme','paint'],['home','Homeandclub','home'],['hardware','TimingHardware','timing'],['director','RaceDirector','director'],['sharing','Sharetherace','parallel']"
+      "['overview','Overview','home'],['display','Displayandunits','screen'],['theme','AppTheme','paint'],['home','Homeandclub','home'],['hardware','TimingHardware','timing'],['director','RaceDirector','director'],['sharing','Sharetherace','share']"
     )
   );
   assert(
@@ -90,7 +90,7 @@ test('what moved: Database storage, the Race Director password, Paddock and Cont
   assert(has(code('renderer/transferui.js'), "tf('storage', 'Database storage',"));
   assert(has(code('renderer/transferui.js'), "GeneralPage.storageOn(box.querySelector('[data-storage-body]'))"));
   assert(has(code('renderer/padui.js'), "typeof netAccessHtml === 'function' ? netAccessHtml() : ''"));
-  assert(has(code('renderer/settingspage.js'), "['phones', 'Phones and tablets', 'Password and pairing a phone', 'parallel']"));
+  assert(has(code('renderer/settingspage.js'), "['phones', 'Phones and tablets', 'Password and pairing a phone', 'share']"));
   assert(has(app, "${part === 'sharing' ? '' : `<section data-settings-group=\"access\">"), 'Share the race has no password');
   assert(has(app, "if (state.settingsSub === 'paddock')") && has(app, "if (state.settingsSub === 'packs')"));
 });

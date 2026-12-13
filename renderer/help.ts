@@ -356,7 +356,7 @@ const Help = (() => {
           <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and the break between them.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
           <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit lane time and the Service Stop.</li>
-          <li><b>Screen and sound</b> chooses the main Timing Page/Race Screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
+          <li><b>Screen and sound</b> chooses the main Race screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
           <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Championships; then More. A dot marks a system in use.</li>
         </ul>`
         },
@@ -840,7 +840,7 @@ const Help = (() => {
           note: 'Layouts, results, audio and widgets',
           body: `
         <ul>
-          <li><b>Layout Editor</b> makes the Timing Page/Race Screen and a separate Second Display. Drag, resize, align, layer, copy, Undo and Redo widgets for lap times, flags, fuel, speed and more.</li>
+          <li><b>Layout Editor</b> makes the Race screen and a separate Second Display. Drag, resize, align, layer, copy, Undo and Redo widgets for lap times, flags, fuel, speed and more.</li>
           <li><b>Leaderboard Editor</b> arranges row designs used by widgets and the Live Race Leaderboard grid.</li>
           <li><b>Race Results Screen</b> picks the look of the screen after a race.</li>
           <li><b>Results Wall</b> configures the finished-race <b>Victory Spotlight</b>: choose the large featured fact, optional supporting facts and a TV-size comparison chart. Laps, Total time driven, Gap to leader, Heat points and live Championship points are available when the race has them. For five or more results, choose either cards or <b>Victory Spotlight + leaderboard rows</b>, then choose a design made in the Leaderboard Editor. The winner stays featured and the complete classification—including first place—uses that row design. If the design is deleted, results safely return to cards.</li>

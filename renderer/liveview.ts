@@ -393,12 +393,12 @@ const LiveView = (() => {
       /* the host is not reachable: show the form anyway */
     }
     if (!info.passwordSet) {
-      body.innerHTML = `<div id="lv-login" class="card"><p>${page === 'tokens' ? 'The Tokens page' : 'The Race Director'} can only be used on the main computer, because no password is set. Set one in App Settings > Connections > Race Sharing.</p></div>`;
+      body.innerHTML = `<div id="lv-login" class="card"><p>${page === 'tokens' ? 'The Tokens page' : 'The Race Director'} can only be used on the main computer, because no password is set. Set one in App Settings > Race Director > Phones and tablets.</p></div>`;
       return;
     }
     body.innerHTML = `<form id="lv-login" class="card" style="max-width:360px"><div class="field"><label for="lv-pass">${page === 'tokens' ? 'Password for the Tokens page (the same as for the Race Director)' : 'Password for the Race Director'}</label><input id="lv-pass" type="password" autocomplete="current-password"></div>
       <div class="row"><button class="btn primary" type="submit">Log in</button><span id="lv-loginmsg" class="error" role="alert">${esc((api.pairError && api.pairError()) || '')}</span></div>
-      <p class="muted">Quicker: in App Settings > Connections on the timing computer, press <em>Pair a phone</em> and scan the QR code.</p></form>`;
+      <p class="muted">Quicker: in App Settings > Race Director > Phones and tablets on the race computer, press <em>Pair a phone</em> and scan the QR code.</p></form>`;
     $('lv-login').onsubmit = async (ev: SubmitEvent) => {
       ev.preventDefault();
       try {

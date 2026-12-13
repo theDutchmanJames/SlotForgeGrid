@@ -6314,7 +6314,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     typed('f-carControl', 'on');
     say(
       'Advanced turns green when a part of it is changed from the standard, and says which',
-      dot('advanced') === 'rsdot ok' && note('advanced') === 'Car control' && rowNote('advanced').includes('Changed: car control.')
+      dot('advanced') === 'rsdot ok' && note('advanced') === 'Systems slow the cars' && rowNote('advanced').includes('Changed: car control.')
     );
     typed('f-carControl', 'off');
     changed('f-sessionType', 'tokens');

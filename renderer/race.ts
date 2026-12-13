@@ -4318,7 +4318,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       const file = document.createElement('button');
       file.className = 'btn';
       file.textContent = 'Save results to a file…';
-      file.title = 'An export file that Import (App Settings, Import and Export) reads back later';
+      file.title = 'An export file that Import (App Settings, Backups and storage) reads back later';
       file.onclick = () => saveResultsFile();
       ui('msg').append(retry, ' ', file);
     }
@@ -4402,7 +4402,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       await Dialog.alert(
         `Saved to ${res.path}.
 
-Import it later in App Settings, Import and Export. ${live.rescue ? 'Retry saving results stays on the race screen.' : 'The race goes on.'}`,
+Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry saving results stays on the race screen.' : 'The race goes on.'}`,
         { title: 'Results saved to a file' }
       );
     else await Dialog.alert('The file could not be written either: ' + ((res && res.error) || 'no answer') + '.', { title: 'Not saved' });

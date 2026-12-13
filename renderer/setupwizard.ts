@@ -2,7 +2,7 @@
 // (Carrera), then the drivers: track → timing hardware → controllers → drivers → cars → commentary → a 3-lap test race.
 // The setup guide (2.3.0): a fresh install walks through track → drivers → cars → the device → the controllers → a 3-lap test race, instead of
 // "Create a race setup in the Race Setup tab". Every step can be skipped, and so can the whole guide ("Skip the guide": it does not come back by itself).
-// It shows on Home while no race setup exists and the guide was neither finished nor skipped; App Settings, General can start it again.
+// It shows on Home while no race setup exists and the guide was neither finished nor skipped; App Settings, Updates and help can start it again.
 // Progress is kept in the setting setupGuide ({ step, trackId, driverIds, carIds }), so going to a hardware page to connect, or closing the app, comes back
 // to the same step. 'done' / 'skipped': it is over.
 // Pure part (tested without a screen): shouldShow, setupRecord, assignmentRows. render() draws a step into Home and uses the app's globals.
@@ -20,6 +20,7 @@ const SetupWizardLib = (function (root: any) {
     ['audio', 'Commentary'], // (2.4.0)
     ['finish', 'Test race']
   ];
+  const DRIVER_STEP = STEPS.findIndex(s => s[0] === 'drivers'); // (the number of the Drivers step on the step bar)
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
   // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
   const VERSION = 3;
@@ -169,11 +170,11 @@ const SetupWizardLib = (function (root: any) {
     const laneTile = (i: number) => `<i class="wz-lane" style="--c:${esc(hue(i))}" aria-hidden="true">${i + 1}</i>`;
     const ico = (id: string, size = 18) => (typeof Icons !== 'undefined' && Icons.has && Icons.has(id) ? Icons.svg(id, { size }) : '');
     const HW_ICON = { none: 'car' };
-    const STEP_ICON = ['', 'pin', 'bolt', 'check', 'users', 'car', '', 'flag'];
+    const STEP_ICON = ['', 'pin', 'bolt', 'controller', 'users', 'car', 'say', 'flag'];
     let body = '';
     if (step === 'welcome')
-      body = `<div class="wz-welcome"><div><h2>Let’s set up your first race</h2><p class="wz-lead">A few short steps: your track, the drivers and cars, the timing hardware, the controllers of the cars, and a ${TEST_LAPS}-lap test race. It takes about five minutes.</p>
-        <p class="muted">Every step can be skipped, and so can the whole guide: you can also set everything up yourself in the Database and Race Setup tabs. App Settings, General starts this guide again.</p></div>
+      body = `<div class="wz-welcome"><div><h2>Let’s set up your first race</h2><p class="wz-lead">A few short steps: your track, the timing hardware, the controllers of the cars, the drivers and their cars, the commentary, and a ${TEST_LAPS}-lap test race. It takes about five minutes.</p>
+        <p class="muted">Every step can be skipped, and so can the whole guide: you can also set everything up yourself in the Database and Race Setup tabs. App Settings, Updates and help starts this guide again.</p></div>
         <ol class="wz-plan">${STEPS.slice(1)
           .map(([, t], i) => `<li><span class="wz-planico">${ico(STEP_ICON[i + 1])}</span><span>${esc(t)}</span></li>`)
           .join('')}</ol></div>
@@ -221,16 +222,21 @@ const SetupWizardLib = (function (root: any) {
             )
             .join('')}`;
         body = `<h2>Cars</h2><p class="muted">Choose a car for every driver from your shared library (SlotForge Paddock). You can change it on Home before every race.</p>
-        <div class="wz-src"><i aria-hidden="true"></i>Shared library on this computer · <b>${all.length} ${all.length === 1 ? 'car' : 'cars'}</b><span>New cars are added in Paddock or Database › Slotcars</span></div>
+        <div class="wz-src"><i aria-hidden="true"></i>Shared library on this computer · <b>${all.length} ${all.length === 1 ? 'car' : 'cars'}</b><span>New cars: below, in Paddock or in Database › Slotcars</span></div>
         ${
           drivers.length
             ? `<div class="wz-carlist">${drivers.map((d, i) => `<label class="wz-carpick">${laneTile(i)}<b>${esc(d.name)}</b><select data-wzcarpick="${d._k}" aria-label="Car for ${esc(d.name)}">${opts(p.carIds[d._k] || '')}</select></label>`).join('')}</div>`
-            : '<p class="muted">Add drivers first (step 2), then choose their cars here.</p>'
+            : `<p class="muted">Add drivers first (step ${DRIVER_STEP}), then choose their cars here.</p>`
+        }
+        ${
+          drivers.length
+            ? `<div class="row wz-newcar"><label class="field" style="max-width:420px"><span>${all.length < drivers.length ? `The library has ${all.length ? 'fewer cars than drivers' : 'no cars yet'}: add one by its name` : 'A car that is not in the library yet'}</span><input id="wz-newcar" type="text" maxlength="60" placeholder="For example Carrera Porsche 911 RSR"></label><button type="button" class="btn${all.length < drivers.length ? ' primary' : ''}" data-wz="newcar">New car</button></div>`
+            : ''
         }
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
       } else
         body = `<h2>Cars</h2><p class="muted">Optional: give each driver a car, so the results and the statistics know which car drove. A name is enough, such as “Scalextric Porsche 911”. Pictures, motors and tyres can follow in Database, Slotcars.</p>
-        ${drivers.length ? `<div class="wz-names">${drivers.map((d, i) => `<label class="wz-carrow">${laneTile(i)}<span>${esc(d.name)}</span><input type="text" maxlength="60" data-wzcar="${d._k}" placeholder="No car" value="${esc(((o.cars || []).find((c: SF.Slotcar) => c.id === p.carIds[d._k]) || {}).model || '')}"${p.carIds[d._k] ? ' disabled' : ''} aria-label="Car for ${esc(d.name)}"></label>`).join('')}</div>` : '<p class="muted">Add drivers first (step 2), then give them cars here.</p>'}
+        ${drivers.length ? `<div class="wz-names">${drivers.map((d, i) => `<label class="wz-carrow">${laneTile(i)}<span>${esc(d.name)}</span><input type="text" maxlength="60" data-wzcar="${d._k}" placeholder="No car" value="${esc(((o.cars || []).find((c: SF.Slotcar) => c.id === p.carIds[d._k]) || {}).model || '')}"${p.carIds[d._k] ? ' disabled' : ''} aria-label="Car for ${esc(d.name)}"></label>`).join('')}</div>` : `<p class="muted">Add drivers first (step ${DRIVER_STEP}), then give them cars here.</p>`}
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'hardware') {
       const chosen = Hardware.timingChosen(S.settings),
@@ -259,7 +265,7 @@ const SetupWizardLib = (function (root: any) {
             : `${remembered && S.settings[remembered] ? '<button type="button" class="btn primary" data-wz="reconnect">Connect</button>' : ''}${port ? `<button type="button" class="btn${remembered && S.settings[remembered] ? '' : ' primary'}" data-wz="port">Choose its port…</button>` : `<button type="button" class="btn primary" data-wz="connect">Open its page</button>`}${(VIRTUAL as Record<string, () => unknown>)[chosen] ? '<button type="button" class="btn" data-wz="virtual">No hardware at hand: a virtual one</button>' : ''}`
         }</div></div>
         ${on ? '' : `<div class="wz-how">${how.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`}
-        <p class="wz-other">Not a ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
+        <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors' && typeof Pairing !== 'undefined' && Pairing.deviceIdOf(S.settings)) {
       // SlotForge Grid: pair the controllers (oXigen: a press of a button) or check the car addresses (Carrera: drive each car over the line)
@@ -390,7 +396,7 @@ const SetupWizardLib = (function (root: any) {
       const what = b.dataset.wz;
       if (what === 'skip') {
         const ok = await Dialog.confirm(
-          'Skip the setup guide? It does not come back by itself; App Settings, General can start it again.\n\nWhat was already added (track, drivers, cars) stays.',
+          'Skip the setup guide? It does not come back by itself; App Settings, Updates and help can start it again.\n\nWhat was already added (track, drivers, cars) stays.',
           { title: 'Skip the guide', ok: 'Skip the guide', cancel: 'Keep going' }
         );
         if (!ok) return;
@@ -398,6 +404,28 @@ const SetupWizardLib = (function (root: any) {
         return render();
       }
       if (what === 'back') return go(p.step - 1);
+      if (what === 'newcar') {
+        // (SlotForge Grid) a car made in the shared library, the way the car editor of Database › Slotcars makes one, and given to the first
+        // driver without a car; the choices made so far are kept
+        const name = String(($('wz-newcar') || {}).value || '').trim();
+        if (!name) return msg('Type the name of the car first.');
+        b.disabled = true;
+        try {
+          const lib = await A.libraryStatus!();
+          const r = await A.librarySave({ databaseId: lib.databaseId, recoveryId: lib.recoveryId, action: 'create', set: { name } });
+          if (r.state !== 'committed' || !r.receipt?.car?.id)
+            throw Error(r.error || 'The library has not saved it yet. Check Save history in Database › Slotcars before trying again.');
+          const carIds = p.carIds.slice();
+          for (const sel of view.querySelectorAll('[data-wzcarpick]')) carIds[Number(sel.dataset.wzcarpick)] = sel.value;
+          const free = p.driverIds.findIndex((_, k) => !carIds[k]);
+          if (free >= 0) carIds[free] = r.receipt.car.id;
+          return await go(p.step, { carIds });
+        } catch (e) {
+          msg('The car could not be made: ' + (e && (e as Error).message ? (e as Error).message : e));
+          if (b.isConnected) b.disabled = false;
+          return;
+        }
+      }
       if (what === 'pickhw') {
         showHwCards = true;
         return render();

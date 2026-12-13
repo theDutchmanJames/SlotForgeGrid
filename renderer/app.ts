@@ -312,7 +312,7 @@ const SETTINGS_TABS = [
   ['home', 'Home and club', 'home'],
   ['hardware', 'Timing Hardware', 'timing'],
   ['director', 'Race Director', 'director'],
-  ['sharing', 'Share the race', 'parallel'],
+  ['sharing', 'Share the race', 'share'],
   ['calculations', 'Calculations', 'sliders'],
   ['transfer', 'Backups and storage', 'database'],
   ['paddock', 'Paddock', 'garage'],

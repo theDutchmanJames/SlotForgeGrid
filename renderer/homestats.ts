@@ -492,7 +492,7 @@ const HomeStatsLib = (function (root: any) {
         text: 'The automatic backup failed',
         state: 'warn',
         go: 'backup',
-        title: 'Open Import and Export to see why, and to make a backup now.'
+        title: 'Open App Settings › Backups and storage to see why, and to make a backup now.'
       });
     if ((ctx.libraryWaiting as number) > 0)
       out.push({
@@ -500,7 +500,7 @@ const HomeStatsLib = (function (root: any) {
         text: plural(ctx.libraryWaiting!, 'result', 'results') + ' waiting in Paddock',
         state: 'warn',
         go: 'connections',
-        title: 'These finished races have not reached Paddock yet. Open Connections › Paddock to see why, and Fix it.'
+        title: 'These finished races have not reached Paddock yet. Open App Settings › Paddock to see why, and Fix it.'
       });
     out.push(
       ctx.netError
@@ -530,7 +530,7 @@ const HomeStatsLib = (function (root: any) {
     const m = mode || {};
     return m.tokens ? true : m.byTeam || m.enduSingle ? !!(r && r.teamId && r.carId) : !!(r && r.driverId && r.carId);
   };
-  // how many places are ready, with the words for it: "3 of 4 lanes are ready". A participant that is not here today (a rotation) is not counted.
+  // how many places are ready, with the words for it: "3 of 4 cars are ready". A participant that is not here today (a rotation) is not counted.
   // blocked: something else stops the race (a driver on two lanes, a team without drivers...): then a full grid is "filled in", not "ready".
   function lights(
     rows: SF.HomeGridRow[] | null | undefined,
@@ -541,7 +541,7 @@ const HomeStatsLib = (function (root: any) {
     const list = (rows || []).filter(r => !(r && r.absent)),
       ok = list.map(r => mode?.ready?.(r) ?? rowReady(r, mode)),
       n = ok.filter(Boolean).length,
-      word = noun || 'lane',
+      word = noun || 'car',
       all = n === list.length;
     const text = !list.length
       ? ''

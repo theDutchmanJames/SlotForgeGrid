@@ -20,7 +20,7 @@ const SettingsOverview = (() => {
     home: 'home',
     hardware: 'timing',
     director: 'director',
-    sharing: 'parallel',
+    sharing: 'share',
     calculations: 'sliders',
     transfer: 'database',
     paddock: 'garage',
