@@ -2317,6 +2317,10 @@ html[data-layers="on"] .lw.live .lw-val{will-change:transform}
 /* Quick setup and live race-system switches. */
 .system-switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px;width:100%;margin:8px 0}
 .system-switches.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* (race systems) the race setup's read-only summary "What an incident costs" (incidentledger.ts costs) */
+.incident-costs{width:100%;border-collapse:collapse;font-size:.92em}
+.incident-costs th,.incident-costs td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line,rgba(127,127,127,.25))}
+.incident-costs th{font-weight:600;opacity:.8}
 .system-switch{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;white-space:normal;min-width:0;border-left:4px solid var(--muted)}
 .system-switch.on{border-left-color:var(--sys,#3ecf8e);background:color-mix(in srgb,var(--sys,#3ecf8e) 10%,var(--panel))}
 .system-switch.on b{color:var(--sys,#3ecf8e)}

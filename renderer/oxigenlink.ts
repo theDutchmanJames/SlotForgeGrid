@@ -744,7 +744,8 @@ const OxigenLinkLib = (function (root: any) {
     const held: { i: number; id: number; laps: number; measuredMs: number | null; at: number }[] = [];
     const counts: SF.OxigenRaceCounts = { held: 0, dropped: 0, added: 0, missed: 0 };
     const unpaired = new Set<number>(),
-      lowBattery = new Set<number>();
+      lowBattery = new Set<number>(),
+      standing = new Set<number>(); // (race systems: the cars that stand still in the pit lane, standstill())
     // (phase 7) the ghost car: a controller whose car drives at the minimum speed the race sets (ctx.ghost); it is never a car of the race
     const ghost = ctx.ghost && ctx.ghost.drive === 'oxigen' ? ctx.ghost : null;
     let ghostSent: number | null = null;
@@ -776,11 +777,16 @@ const OxigenLinkLib = (function (root: any) {
       }
     };
     // n laps for car i at host time at; the last one with the dongle's lap time (if known), the others share what is left and are marked invalid
-    function credit(i: number, e: SF.OxigenEvent, n: number, lastMs: number | null) {
+    function credit(i: number, e: SF.OxigenEvent, n: number, lastMs: number | null, own = false) {
       if (n <= 1) {
-        // (O10) the lap's mean trigger (b7), for a fuel use that follows the real throttle (engine.ts cfg.fuelThrottle)
+        // (O10) the lap's mean trigger (b7), for a fuel use that follows the real throttle (engine.ts cfg.fuelThrottle); (race systems) a lap with
+        // records of its own brings them too, for the incident ledger's trigger per lap
         const thr = typeof e.meanPower === 'number' ? { throttle: Math.max(0, Math.min(1, e.meanPower / 127)) } : {},
-          o = { ...(lastMs && lastMs > 0 ? { measuredMs: lastMs } : {}), ...thr };
+          o = {
+            ...(lastMs && lastMs > 0 ? { measuredMs: lastMs } : {}),
+            ...thr,
+            ...(own && Array.isArray(e.powers) && e.powers.length ? { powers: e.powers.slice() } : {})
+          };
         ctx.crossCar(i, e.atMs, false, Object.keys(o).length ? o : undefined);
         return 1;
       }
@@ -885,7 +891,7 @@ const OxigenLinkLib = (function (root: any) {
         if (e.resetLap) ctx.log('oxigen-reset-lap', i, { id: e.id, laps: e.laps });
         const c = carOf(i),
           before = c ? c.laps.length : 0;
-        credit(i, e, 1, e.lapMs ?? null);
+        credit(i, e, 1, e.lapMs ?? null, true);
         lapRules(i, e, before);
         trigger(i, e, before, true);
         return;
@@ -902,7 +908,10 @@ const OxigenLinkLib = (function (root: any) {
       const c = carOf(i);
       if (!c || !Array.isArray(e.powers) || !e.powers.length || c.laps.length <= before) return;
       const k = c.laps.length - 1,
-        bad = (c.invalid || []).includes(k) || !!(c.bad && c.bad[k]);
+        bad =
+          (c.invalid || []).includes(k) ||
+          !!(c.bad && c.bad[k]) ||
+          (typeof IncidentLedger !== 'undefined' && IncidentLedger.notClean(c, k)); // (race systems: a lap with a deslot is no best trace)
       DS.lap(c, e.powers, { lap: k, ms: c.laps[k], clean: !bad, trace: own });
     }
     /** (O11) the trigger now (the last record of each car's controller), on the car as a scalar: the live column, the widgets and Live Race */
@@ -944,7 +953,8 @@ const OxigenLinkLib = (function (root: any) {
         ghostSpeed(RACING.includes(phase));
       } else if (e.type === 'off-track' || e.type === 'on-track') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
-        if (i >= 0 && e.type === 'off-track' && phase === 'running' && ctx.deslot) ctx.deslot(i, e.atMs); // (the Damage System's deslot points)
+        if (i >= 0 && e.type === 'off-track' && phase === 'running' && ctx.deslot) ctx.deslot(i, e.atMs, true); // (the incident ledger and the Damage System's deslot points)
+        if (i >= 0 && e.type === 'on-track' && ctx.deslot) ctx.deslot(i, e.atMs, false); // (race systems: back on the slot, its time off is known)
         if (i >= 0) offTrack(i, e.type === 'off-track', e.atMs); // (race rules O4: the automatic call's timer)
       } else if (e.type === 'battery-low') {
         ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
@@ -1544,6 +1554,30 @@ const OxigenLinkLib = (function (root: any) {
       if (change) sync();
       else if (offAt.size || sent.size || pushUntil.size) devices();
       throttle();
+      standstill(t);
+    }
+    /** (race systems) a car that stands still in the pit lane: the pit bit with the trigger at 0, or the car held at 0 % (it cannot move).
+     * Each change goes to the incident ledger (ctx.pitStand) */
+    function standstill(t: number) {
+      if (!ctx.pitStand) return;
+      const racing = RACING.includes(ctx.phase()),
+        now = new Set<number>();
+      if (racing)
+        for (const { i, row } of raceRows()) {
+          const c = carOf(i),
+            held = !!(c && c.ccLimit && c.ccLimit.pct === 0);
+          if (row.inPit && row.online && row.lastSeenAt !== null && (row.power === 0 || held)) now.add(i);
+        }
+      for (const i of now)
+        if (!standing.has(i)) {
+          standing.add(i);
+          ctx.pitStand(i, true, t);
+        }
+      for (const i of [...standing])
+        if (!now.has(i)) {
+          standing.delete(i);
+          ctx.pitStand(i, false, t);
+        }
     }
     const PUSH_WAIT_MS = 600;
     // the cars of the race on the dongle: { i, row }

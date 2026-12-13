@@ -104,7 +104,7 @@ app.on('browser-window-created', async (_e: Electron.Event, win: Electron.Browse
       } else {
         // ---- after the crash: Home offers the race, and Resume brings back exactly what the last checkpoint holds
         const before = await run<{ laps: number[] | null; elapsed: number } | null>(
-          `state.tab = 'home'; await render(); await new Promise(r => setTimeout(r, 1500)); const r = await api.getResume(); window.__cpCars = r && r.eng ? JSON.stringify(r.eng.cars.map(c => [c.laps, c.bad, c.pits, c.en ? c.en.stints : null, c.best, c.total, c.fuel])) : ''; window.__cpEvents = r && r.eng ? JSON.stringify(r.eng.events) : ''; return r && { elapsed: r.elapsed, laps: r.eng ? r.eng.cars.map(c => c.laps.length) : null, best: r.eng ? r.eng.cars.map(c => c.best ?? null) : null, swaps: r.eng ? r.eng.cars.map(c => c.en ? c.en.swaps : null) : null, pits: r.eng ? r.eng.cars.map(c => (c.pits || []).length) : null, events: r.eng ? r.eng.events.length : null };`
+          `state.tab = 'home'; await render(); await new Promise(r => setTimeout(r, 1500)); const r = await api.getResume(); window.__cpCars = r && r.eng ? JSON.stringify(r.eng.cars.map(c => [c.laps, c.bad, c.pits, c.en ? c.en.stints : null, c.best, c.total, c.fuel, c.ledger ?? null])) : ''; window.__cpEvents = r && r.eng ? JSON.stringify(r.eng.events) : ''; return r && { elapsed: r.elapsed, laps: r.eng ? r.eng.cars.map(c => c.laps.length) : null, best: r.eng ? r.eng.cars.map(c => c.best ?? null) : null, swaps: r.eng ? r.eng.cars.map(c => c.en ? c.en.swaps : null) : null, pits: r.eng ? r.eng.cars.map(c => (c.pits || []).length) : null, events: r.eng ? r.eng.events.length : null };`
         );
         const card = await run<boolean>(`return !!document.getElementById('resumecard') && !!document.getElementById('resumego');`);
         const pulse = JSON.parse(fs.readFileSync(path.join(S.dir, 'pulse.json'), 'utf8'));
@@ -118,10 +118,10 @@ app.on('browser-window-created', async (_e: Electron.Event, win: Electron.Browse
         )
           await wait(250);
         const after = await run<{ laps: number[]; phase: string; sameCars: boolean; sameEvents: boolean }>(
-          `const e = live.engine(); return { phase: live.phase, laps: e.cars.map(c => c.laps.length), best: e.cars.map(c => c.best ?? null), swaps: e.cars.map(c => c.en ? c.en.swaps : null), pits: e.cars.map(c => (c.pits || []).length), events: e.events.length, sameCars: JSON.stringify(e.cars.map(c => [c.laps, c.bad, c.pits, c.en ? c.en.stints : null, c.best, c.total, c.fuel])) === window.__cpCars, sameEvents: JSON.stringify(e.events.slice(0, JSON.parse(window.__cpEvents || '[]').length)) === window.__cpEvents };`
+          `const e = live.engine(); return { phase: live.phase, laps: e.cars.map(c => c.laps.length), best: e.cars.map(c => c.best ?? null), swaps: e.cars.map(c => c.en ? c.en.swaps : null), pits: e.cars.map(c => (c.pits || []).length), events: e.events.length, ledgers: e.cars.filter(c => c.ledger && c.ledger.sig === 'device' && c.ledger.e.length).length, sameCars: JSON.stringify(e.cars.map(c => [c.laps, c.bad, c.pits, c.en ? c.en.stints : null, c.best, c.total, c.fuel, c.ledger ?? null])) === window.__cpCars, sameEvents: JSON.stringify(e.events.slice(0, JSON.parse(window.__cpEvents || '[]').length)) === window.__cpEvents };`
         );
         res.after = after;
-        // (every lap, flag, pit stop and stint of every car, and the race log as the checkpoint has it: the race goes on from there, so one entry may follow)
+        // (every lap, flag, pit stop and stint of every car, its incident ledger, and the race log as the checkpoint has it: the race goes on from there, so one entry may follow)
         res.exact = after.sameCars && after.sameEvents && JSON.stringify(after.laps) === JSON.stringify(before.laps);
         res.lapsLostVsPulse = (pulse.laps as number[]).map((n, i) => n - (after.laps[i] || 0));
         write('result-resumed.json', res);

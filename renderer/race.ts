@@ -248,6 +248,7 @@ function raceSavedRows({ drivers, enduCfg, nameOf, r }: any) {
           : c.bad[x.n]
             ? { noTrackRecord: true, noPersonalBest: true, tooSlow: true }
             : {}),
+        ...(typeof IncidentLedger !== 'undefined' && IncidentLedger.notClean(c, x.n) ? { noTrackRecord: true, noPersonalBest: true } : {}), // (race systems, DP1: a deslot, a contact, a flag or a pit-lane pass)
         ...(c.invalid.includes(x.n) ? { noTrackRecord: true, noPersonalBest: true, invalid: true } : {})
       }));
 
@@ -908,6 +909,7 @@ async function renderRace() {
       endRule: setup.endRule,
       // (SlotForge Grid) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
       deviceDeslots, // (oXigen says when a car leaves the slot: those are the deslots, not slow laps)
+      deslotMs: Math.round(Math.max(0, Number(r.track.deslotTime) || 0) * 1000), // (race systems: without that, a lap slower than the track's deslot time is an estimated deslot in the incident ledger)
       minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,
       deviceLaps,
       maxLap: ((Number(r.track.maxLap) || 0) * 1000) / speed,
@@ -2033,7 +2035,12 @@ async function renderRace() {
     };
     eng.cars.forEach((c: SF.Car) =>
       c.laps.forEach((t: number, n: number) => {
-        if (!c.bad[n] && !c.invalid.includes(n) && !c.removed.includes(n))
+        if (
+          !c.bad[n] &&
+          !c.invalid.includes(n) &&
+          !c.removed.includes(n) &&
+          !(typeof IncidentLedger !== 'undefined' && IncidentLedger.notClean(c, n))
+        )
           put(c.en ? Endurance.driverAtLap(c.en, n) : c.driverId, t, c.driverName);
       })
     ); // (an Endurance Race: the driver who drove that lap)
@@ -4167,6 +4174,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(o.incidents ? { incidents: o.incidents } : {}), // (review: what the device saw in all the heats, added up)
         ...(o.trigger ? { trigger: o.trigger } : {}), // (O12, O15: the trigger and the lane changes of all the heats, added up)
         ...(o.lanes ? { lanes: o.lanes } : {}),
+        ...(o.ledger ? { ledger: o.ledger } : {}), // (race systems: the incident ledgers of all the heats, added up)
         ...(o.sectors ? { sectors: o.sectors } : {}), // (review: the best of each sector over the heats)
         ...(scoreCol
           ? {
@@ -4258,6 +4266,9 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Grid: what the device saw)
         ...(DeviceStats.use(x.car) ? { trigger: DeviceStats.use(x.car)! } : {}), // (O12: how the trigger was used, oXigen)
         ...(DeviceStats.lanes(x.car) ? { lanes: DeviceStats.lanes(x.car)! } : {}), // (O15: the lane changes, oXigen)
+        ...(typeof IncidentLedger !== 'undefined' && IncidentLedger.summary(x.car, eng.endAt ?? undefined)
+          ? { ledger: IncidentLedger.summary(x.car, eng.endAt ?? undefined)! }
+          : {}), // (race systems: the incident ledger in short)
         ...(typeof SectorTimes !== 'undefined' && SectorTimes.saved(x.car.splits) ? { sectors: SectorTimes.saved(x.car.splits)! } : {}), // (phase 7: the best sector times from the Check Lanes)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }
@@ -5119,9 +5130,16 @@ Undo puts it back while the race runs.`,
         minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),
         // (Time Token Session) a car without time stops where the device can stop one car (carcontrol.ts 'token')
         ...(tokens ? { tokenState: (i: number) => (eng.cars[i] ? tokens.stateOf(eng.cars[i].lane, eng.elapsed(now())) : 'idle') } : {}),
-        deslot: (i: number, at: number) => {
-          if (i < 0 || tokens || live.phase !== 'running') return;
+        deslot: (i: number, at: number, off = true) => {
+          if (i < 0 || tokens) return;
+          if (!off) return void eng.deslotEnd(i, Math.min(at, now())); // (race systems: back on the slot, its time off goes in the incident ledger)
+          if (live.phase !== 'running') return;
           if (eng.deslot(i, Math.min(at, now()))) update();
+        },
+        // (race systems) a standstill in the pit lane, for the incident ledger
+        pitStand: (i: number, on: boolean, at: number) => {
+          if (i < 0 || tokens) return;
+          eng.ledgerStand(i, on, Math.min(at, now()));
         },
         crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
@@ -5137,15 +5155,19 @@ Undo puts it back while the race runs.`,
           }
           if (live.phase !== 'running') return; // (the device says the next crossing is fresh once the race runs again)
           const tracker = live.sectorTimes.tracker;
-          tracker.cross(i, sector, at, !!(o && o.fresh));
+          const made = tracker.cross(i, sector, at, !!(o && o.fresh));
           for (const k of tracker.cars()) {
             const sp = tracker.car(k);
             if (sp && eng.cars[k]) eng.cars[k].splits = sp;
           }
+          // (race systems) a sector over 3 × its best had a deslot in it: an estimated deslot in the incident ledger
+          if (typeof IncidentLedger !== 'undefined' && (made === 'split' || made === 'lap'))
+            if (eng.ledgerSector(i, Math.min(at, now()), IncidentLedger.sectorCheck(tracker.car(i), sector, made))) updateSoon();
         },
         pitEdge: (i: number, inPit: boolean, at: number) => {
           if (i < 0 || tokens) return;
           const t = Math.min(at, now());
+          eng.ledgerPit(i, inPit, t); // (race systems: a pass through the pit lane in the incident ledger)
           // (Service Stop) the pit lane is the car's presence in the pits: a held stop starts and ends with it, and the car is rearmed when it leaves (engine.ts pitSensor)
           eng.pitSensor(i, inPit, t);
           if (inPit) {

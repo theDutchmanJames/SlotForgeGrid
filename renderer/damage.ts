@@ -254,7 +254,22 @@ const DamageLib = (function (root: any) {
     return { on: true, info: rulesText(cfg), incidents: cfg.incidents, rows };
   }
 
+  /** (race systems) what one deslot of the incident ledger costs (incidentledger.ts: a device deslot, or an estimated one from a slow sector
+   * or a slow lap): the system's deslot points, whatever its time off the slot (graded by the time off next, DP2) */
+  const deslotCost = (cfg: { deslotPoints: number } | null | undefined, _entry?: SF.LedgerEntry | null) =>
+    cfg && cfg.deslotPoints > 0 ? cfg.deslotPoints : 0;
+  // (race systems) the race setup's summary "What an incident costs" (IncidentLedger.costs): the line of the Damage System
+  const IL: typeof IncidentLedgerLib | null =
+    (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
+  if (IL)
+    IL.costs.add('damage', 'Damage', o => {
+      const cfg = o.setup && o.setup.damageSystem ? clean(o.find('damagesystems', o.setup.damageSystem)) : null,
+        n = deslotCost(cfg);
+      return n ? { system: 'Damage', incident: 'A deslot', cost: `${n} damage point${n === 1 ? '' : 's'}` } : null;
+    });
+
   const api = {
+    deslotCost,
     noteOf,
     totalNote,
     ACTIONS,

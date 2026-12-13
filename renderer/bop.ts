@@ -209,7 +209,12 @@ const BopLib = (function (root: typeof globalThis) {
     return { use: 1 - cap(u) / 100, rate: 1 + cap(r) / 100, tank: 1 + cap(t) / 100 };
   }
 
-  // The pace of a car: the median or the average of its last laps that count (not too slow, not invalid, not taken out, not a lap with a pit stop), in ms.
+  // (race systems, BC1) the incident ledger (incidentledger.ts): a lap with a deslot, a contact, a flag or a pit-lane pass is not clean where a
+  // device or the Check Lanes judge it, and does not count for the pace
+  const IL = (): typeof IncidentLedgerLib | null =>
+    (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
+  // The pace of a car: the median or the average of its last laps that count (not too slow, not invalid, not taken out, not a lap with a pit stop,
+  // not a lap the incident ledger judges not clean), in ms.
   // null while the car has fewer of them than the settings ask for. laneFactor: how long its lane is compared with the others (1 = the same): the pace is divided by it.
   function paceOf(car: BopCar, cfg: BopConfig): number | null {
     const laps = (car && car.laps) || [],
@@ -217,9 +222,11 @@ const BopLib = (function (root: typeof globalThis) {
       inv = (car && car.invalid) || [],
       rem = (car && car.removed) || [],
       pit = (car && car.pitLaps) || [],
+      led = car && car.ledger && car.ledger.sig ? IL() : null,
       ok = [];
     for (let k = 0; k < laps.length; k++)
-      if (!bad[k] && !inv.includes(k) && !rem.includes(k) && !pit.includes(k) && Number.isFinite(laps[k])) ok.push(laps[k]);
+      if (!bad[k] && !inv.includes(k) && !rem.includes(k) && !pit.includes(k) && Number.isFinite(laps[k]) && !(led && led.notClean(car, k)))
+        ok.push(laps[k]);
     const last = ok.slice(-cfg.window);
     if (last.length < cfg.minLaps) return null;
     let v;

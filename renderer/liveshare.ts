@@ -257,7 +257,9 @@ const LiveShare = (() => {
     // each lap (O15: car.laneChanges.perLap, put back by the receiver; the entry of the lap being driven still counts up: compared as text)
     { key: 'oxShort', of: field('oxShort') },
     { key: 'oxReset', of: field('oxReset') },
-    { key: 'lanePerLap', of: (car: SF.Car) => car.laneChanges?.perLap, text: true }
+    { key: 'lanePerLap', of: (car: SF.Car) => car.laneChanges?.perLap, text: true },
+    // (race systems) the laps the incident ledger judges not clean (incidentledger.ts car.ledger.x: a lap number each, added as laps close)
+    { key: 'unclean', of: (car: SF.Car) => (car.ledger && car.ledger.sig ? car.ledger.x : undefined) }
   ];
   const LIST_KEYS = new Set(LISTS.map(s => s.key));
   const isGrowing = (k: string) => LIST_KEYS.has(k);
@@ -371,6 +373,14 @@ const LiveShare = (() => {
     ].forEach(k => {
       if (k in car) o[k] = number((car as unknown as Record<string, unknown>)[k]);
     });
+    // (race systems) the incident ledger in short: scalars only (counts, times, what is open now); the ledger itself grows with the race and
+    // stays on the race screen, its laps that are not clean go as `unclean` (LISTS)
+    if (car.ledger) {
+      const L: typeof IncidentLedgerLib | null =
+          typeof module !== 'undefined' ? require!('./incidentledger.js') : typeof IncidentLedger !== 'undefined' ? IncidentLedger : null,
+        v = L ? L.live(car) : null;
+      if (v) o.ledgerLive = v;
+    }
     // (O15) the lane-change totals; their list per lap goes as lanePerLap (LISTS)
     if (car.laneChanges) o.laneChanges = { up: car.laneChanges.up, down: car.laneChanges.down, perLap: null };
     if (car.en)

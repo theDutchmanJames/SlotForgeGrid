@@ -15,6 +15,8 @@ declare namespace SF {
     startOnly?: boolean;
     /** (SlotForge Grid, O10) the lap's mean trigger from the oXigen dongle, 0–1 (the fuel of the lap follows it when cfg.fuelThrottle) */
     throttle?: number;
+    /** (race systems) the lap's trigger records from the oXigen dongle (0-127), for the incident ledger's trigger per lap */
+    powers?: number[];
   }
 
   /** how the Race Director settles a call (engine.ts R.resolveCall) */

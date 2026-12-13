@@ -3,7 +3,8 @@
 // The crash and recovery check: the real app off-screen (offscreen.cjs: a temporary shared library, no automatic backups) in a temporary profile.
 // It races a 16-car Endurance race with fuel stops and swaps at K times the speed (crash-recovery-electron.cts), kills the whole app at crashAtHour
 // (a crash), starts it again in the same profile and checks, against fixed limits:
-//   - Home offers the race, and Resume brings back exactly the last checkpoint (laps, best laps, swaps, pit stops, race log of every car);
+//   - Home offers the race, and Resume brings back exactly the last checkpoint (laps, best laps, swaps, pit stops, the incident ledger, race log
+//     of every car);
 //   - few laps are lost to the crash (what was driven after the last checkpoint): at most LOST_MAX a car;
 //   - a checkpoint is written in at most CP_MAX_MS, and the race goes on, ends, and is saved with every lap; no error in the window.
 // Exit code 0 when every check passes. The run folder is removed after a pass (kept after a failure: its path is printed).
@@ -101,6 +102,7 @@ const read = (f: string) => {
       fails.push(
         'Resume did not bring back exactly the last checkpoint: ' + JSON.stringify({ before: resumed?.before, after: resumed?.after })
       );
+    if (!(resumed?.after?.ledgers > 0)) fails.push('no car came back with its incident ledger (pit-lane passes on the virtual dongle)');
     const lost: number[] = resumed?.lapsLostVsPulse || [];
     if (!lost.length || Math.max(...lost) > LOST_MAX)
       fails.push(`too many laps lost to the crash: ${JSON.stringify(lost)} (at most ${LOST_MAX} a car)`);

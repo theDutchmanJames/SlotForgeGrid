@@ -181,7 +181,7 @@ function openForm(e: string, item?: any, preset?: any) {
     PushSave.presetOf(Object.fromEntries(['tyreExtra', 'tyreSave', 'fuelExtra', 'fuelSave'].map(k => [k, get(k)]))); // (a push and save system: the ready-made system whose four wear numbers the form holds, '' = its own numbers)
   const one = (f: SF.DbFormField) =>
     (e === 'racesetups' && f.key === 'disabledSystems'
-      ? `<div class="field full" data-key="disabledSystems"><label>${esc(f.label)}</label><input type="hidden" id="f-disabledSystems" value="${esc(val(f) || '')}"><div id="f-system-switches"></div><small class="muted">${esc(f.hint)}</small></div>`
+      ? `<div class="field full" data-key="disabledSystems"><label>${esc(f.label)}</label><input type="hidden" id="f-disabledSystems" value="${esc(val(f) || '')}"><div id="f-system-switches"></div><small class="muted">${esc(f.hint)}</small></div><div class="field full" data-key="incidentCosts"><label>What an incident costs</label><div id="f-incident-costs"></div><small class="muted">Read-only: what one incident costs in the systems that are on. Change a cost in its system.</small></div>`
       : fieldHtml(f, f.ui === 'boxes' ? FormUI.joinList(places[f.id]) : val(f), {
           psKey: e === 'pushsavesystems' ? psNow(valueOf) : '',
           pieces,
@@ -381,6 +381,39 @@ function openForm(e: string, item?: any, preset?: any) {
     const left = el.querySelectorAll('[data-system-key]').length;
     const host = dlg.querySelector('.field[data-key="disabledSystems"]');
     if (host) host.hidden = !left;
+    drawIncidentCosts();
+  };
+  // (race systems, option A of the core idea) a read-only summary of what an incident costs across the systems that are on: each system adds
+  // its line (IncidentLedger.costs.add); a change still means opening the system
+  const drawIncidentCosts = () => {
+    if (e !== 'racesetups' || typeof IncidentLedger === 'undefined') return;
+    const box = byId('f-incident-costs');
+    if (!box) return;
+    const row = box.closest ? box.closest('.field') : null;
+    if (row) row.hidden = getValue('sessionType') === 'tokens'; // (a Time Token Session has no race systems)
+    const setup: Record<string, unknown> = { disabledSystems: getValue('disabledSystems'), track: getValue('track') };
+    for (const k of [
+      'damageSystem',
+      'penaltySystem',
+      'fuelRules',
+      'fuel',
+      'safetyCar',
+      'tyreWear',
+      'weather',
+      'pushSave',
+      'bop',
+      'bopSystem',
+      'sessionType'
+    ])
+      setup[k] = getValue(k);
+    const refs = state.refs as Record<string, { id?: unknown }[] | undefined>,
+      find = (table: string, id: unknown) =>
+        id ? ((refs[table] || []).find(x => x && x.id === id) as Record<string, unknown>) || null : null;
+    box.innerHTML = IncidentLedger.costs.html({
+      setup: setup as Partial<SF.RaceSetup>,
+      find,
+      track: find('tracks', setup.track) as Partial<SF.Track> | null
+    });
   };
   const drawTrackPreview = () => {
     if (e !== 'racesetups') return;

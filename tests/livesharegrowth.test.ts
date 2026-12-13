@@ -303,3 +303,38 @@ test('the oXigen race rules: the short-lap and reset marks and the lane changes 
   assert.deepEqual(st.cars[0].oxReset, [3, 40]);
   assert.deepEqual(st.cars[0].laneChanges, wire(c.laneChanges));
 });
+
+// (race systems) the incident ledger (incidentledger.ts) grows with the race: Live Race gets it in short, as scalars (ledgerLive), and the laps
+// that are not clean as additions (unclean); the ledger itself never goes
+test('the incident ledger: scalars and the laps that are not clean as additions, never the ledger itself', () => {
+  const r = RE.createRace({ type: 'practice', minLap: 800, deviceLaps: true, deviceDeslots: true, entries: entries(2) });
+  r.start(0);
+  let t = 5000;
+  for (let k = 0; k < 400; k++) {
+    for (let i = 0; i < 2; i++) r.cross(i, t + i * 37);
+    if (k % 4 === 1) {
+      r.deslot(0, t + 1000);
+      r.deslotEnd(0, t + 2500);
+    }
+    t += 6000;
+  }
+  const S = LS.sender();
+  let st = LS.applyDynamic(null, wire(S.pack(cx(r, t), t))).state;
+  assert.equal(st.cars[0].ledger, undefined, 'the ledger stays on the race screen');
+  assert.deepEqual(st.cars[0].unclean, r.cars[0].ledger!.x);
+  assert.equal(st.cars[0].ledgerLive.deslots, 100);
+  assert.equal(st.cars[0].ledgerLive.offMs, 150000);
+  // one more lap with a deslot still open: a small message, the open deslot as a scalar, the new lap that is not clean as an addition
+  r.deslot(0, t + 500);
+  r.cross(0, t + 1000);
+  const m = wire(S.pack(cx(r, t + 1100), t + 1100));
+  assert.ok(JSON.stringify(m).length < 3000, JSON.stringify(m).length + ' bytes');
+  assert.deepEqual(m.cars[0].unclean, { from: 100, tail: [400] });
+  const a = LS.applyDynamic(st, m);
+  assert.ok(a.ok);
+  st = a.state;
+  assert.equal(st.cars[0].ledgerLive.off, true);
+  assert.equal(st.cars[0].ledgerLive.deslots, 101);
+  assert.deepEqual(st.cars[0].unclean, r.cars[0].ledger!.x);
+  assert.equal(st.cars[1].unclean.length, 0, 'a car the device judges and never left the slot: all its laps clean');
+});
