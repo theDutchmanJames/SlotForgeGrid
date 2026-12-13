@@ -291,7 +291,7 @@ async function renderStatistics(box: HTMLElement) {
   // every race: the date, the race and its track, the driver and car, the place and the best lap (a race opens in place)
   const racesList = (rows: { s: SF.Session; x: SF.Standing }[], show: 'driver' | 'car' | 'both') =>
     rows.length
-      ? `<table class="st-tab races"><thead><tr><th>Date</th><th>Race</th><th>Track</th>${show !== 'car' ? '<th>Driver</th>' : ''}${show !== 'driver' ? '<th>Car</th>' : ''}<th>Lane</th><th>Place</th><th>Best lap</th></tr></thead><tbody>${rows
+      ? `<table class="st-tab races"><thead><tr><th>Date</th><th>Race</th><th>Track</th>${show !== 'car' ? '<th>Driver</th>' : ''}${show !== 'driver' ? '<th>Car</th>' : ''}<th>Car no.</th><th>Place</th><th>Best lap</th></tr></thead><tbody>${rows
           .map(
             ({ s, x }) =>
               `<tr><td class="m">${esc(day(s.date))}</td><td><button type="button" class="rb-link" data-st-race="${esc(s.id)}">${esc(s.setupName || s.name || 'Race')}</button></td><td>${esc(trackName(s.trackId))}</td>${

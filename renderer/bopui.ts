@@ -16,10 +16,10 @@ const BopSettings = (() => {
       ].filter(Boolean);
     const say = [
       s.mode === 'manual'
-        ? 'Manual: the Race Director presses Hinder or Help for a lane.'
+        ? 'Manual: the Race Director presses Hinder or Help for a car.'
         : s.mode === 'suggest'
           ? 'Suggest: the app watches the lap times and proposes, and the Race Director accepts.'
-          : 'Automatic: the app applies and removes it by itself. The Race Director can still overrule a lane.'
+          : 'Automatic: the app applies and removes it by itself. The Race Director can still overrule a car.'
     ];
     const who =
       s.who === 'both' ? 'Hinder the fastest, help the slowest' : s.who === 'hinder' ? 'Only hinder the fastest' : 'Only help the slowest';
@@ -113,9 +113,9 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
   const n3 = (x: number) => String(Math.round(x * 1000) / 1000);
   const choices = {
     mode: [
-      ['manual', 'Manual', 'The Race Director presses Hinder or Help for a lane.'],
+      ['manual', 'Manual', 'The Race Director presses Hinder or Help for a car.'],
       ['suggest', 'Suggest', 'The app watches the lap times and proposes, the Race Director accepts.'],
-      ['auto', 'Automatic', 'The app applies and removes it by itself. The Race Director can still overrule a lane.']
+      ['auto', 'Automatic', 'The app applies and removes it by itself. The Race Director can still overrule a car.']
     ],
     who: [
       ['both', 'Hinder the fastest, help the slowest', 'Both.'],
@@ -372,7 +372,7 @@ const BopPanel = (() => {
     const getE = () => (typeof o.eng === 'function' ? o.eng() : o.eng);
     box.hidden = false;
     box.innerHTML = `<div class="bophead"><strong>Balance of Power</strong><span class="muted" data-bop="info"></span></div>
-      <div class="wrap"><table class="fields boptable"><thead><tr><th>Lane</th><th>Driver</th><th>Now</th><th>Proposed</th><th>Set</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields boptable"><thead><tr><th>Car</th><th>Driver</th><th>Now</th><th>Proposed</th><th>Set</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-bop="who"></td><td><span class="bopchip" data-bop="now">BoP off</span> <span class="muted" data-bop="held"></span></td><td data-bop="to"></td>

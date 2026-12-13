@@ -31,7 +31,7 @@ test('the Overview: every page with how it stands, and the band on top', () => {
   );
   assert.equal(t.display.line, '100% · Soft lift · km/h · metres');
   assert.deepEqual(t.hardware, { line: 'Trackmate Interface · remembered', tone: 'ok' });
-  assert.equal(t.director.line, 'Lane cards · phones with a password');
+  assert.equal(t.director.line, 'Car cards · phones with a password');
   assert.deepEqual(t.sharing, { line: 'On · port 8799', tone: 'ok' });
   assert.deepEqual(t.transfer, { line: 'Backed up today, 14:43 · SQLite', tone: 'warn', note: 'The backups are on the same drive' });
   assert.equal(t.packs.line, '2 packs installed');

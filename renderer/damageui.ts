@@ -20,11 +20,11 @@ const DamagePanel = (() => {
       inc = Array.isArray(o.incidents) ? o.incidents : [];
     box.hidden = false;
     box.innerHTML = `<div class="bophead"><strong>Damage</strong><span class="muted" data-dm="info"></span></div>
-      <div class="wrap"><table class="fields dmtable"><thead><tr><th>Lane</th><th>Car</th><th>Points</th><th>Damage</th><th>What it asks</th><th>Give damage</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields dmtable"><thead><tr><th>Car</th><th>Driver</th><th>Points</th><th>Damage</th><th>What it asks</th><th>Give damage</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-dm="who"></td><td class="num" data-dm="points"></td><td><span class="dmchip dm-ok" data-dm="chip"></span></td><td class="muted" data-dm="note"></td>
-        <td class="actions">${inc.map((x: { name: string; points: number }, _k: number) => `<button class="btn" type="button" data-dm="give" data-n="${x.points}" aria-label="${esc(x.name)}, ${x.points} damage points on lane ${l + 1}">${esc(x.name)} +${x.points}</button>`).join(' ')}
+        <td class="actions">${inc.map((x: { name: string; points: number }, _k: number) => `<button class="btn" type="button" data-dm="give" data-n="${x.points}" aria-label="${esc(x.name)}, ${x.points} damage points on car ${l + 1}">${esc(x.name)} +${x.points}</button>`).join(' ')}
           ${inc.length ? '' : `<button class="btn" type="button" data-dm="give" data-n="1" aria-label="One damage point on car ${l + 1}">+1</button>`}
           <button class="btn" type="button" data-dm="take" data-n="-1" aria-label="Take back one damage point on car ${l + 1}">−1</button></td></tr>`
         )
@@ -98,7 +98,7 @@ const FailurePanel = (() => {
       list = Array.isArray(o.failures) ? o.failures : [];
     box.hidden = false;
     box.innerHTML = `<div class="bophead"><strong>Car Failures</strong><span class="muted" data-fl="info"></span></div>
-      <div class="wrap"><table class="fields dmtable"><thead><tr><th>Lane</th><th>Car</th><th>Failure</th><th>What it asks</th><th>Give a failure</th><th>Clear</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields dmtable"><thead><tr><th>Car</th><th>Driver</th><th>Failure</th><th>What it asks</th><th>Give a failure</th><th>Clear</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-fl="who"></td><td><span class="dmchip dm-ok" data-fl="chip"></span></td><td class="muted" data-fl="note"></td>

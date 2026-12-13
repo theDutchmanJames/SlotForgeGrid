@@ -146,7 +146,7 @@ async function renderVirtualRivals(box: any) {
           ['repeat', 'Repeat the sequence'],
           ['reference', 'Continue at a reference pace']
         ]
-      )}<div id="vr-reference">${input('reference', 'Reference lap (seconds at 100%)', 'number', 'min="0.1" max="3600" step="0.001"')}</div></div><p id="vr-end-note" class="muted"></p><p class="muted">Replay begins when the race clock starts. Pauses and red flags freeze it; yellow flags keep it running. First-lap sensor behaviour only applies to physical cars. The replay must use the same track.</p>`
+      )}<div id="vr-reference">${input('reference', 'Reference lap (seconds at 100%)', 'number', 'min="0.1" max="3600" step="0.001"')}</div></div><p id="vr-end-note" class="muted"></p><p class="muted">Replay begins when the race clock starts. Pauses and red flags freeze it; yellow flags keep it running. First-lap timing rules only apply to physical cars. The replay must use the same track.</p>`
     },
     {
       id: 'participation',

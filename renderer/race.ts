@@ -1167,8 +1167,8 @@ async function renderRace() {
       ${resourceState ? folderHtml('resources', 'Resources', 'Supplies, balances and director adjustments', 'teal', '<div id="resource-live"></div>') : ''}
       ${tokenSession ? folderHtml('tokens', 'Time tokens', 'Add time to a car to switch it on', 'teal', '<div id="tokenpanel" class="tkpanel"></div>') : ''}
       ${folderHtml('track', 'Track actions', 'Lap, pit and call buttons for each car', 'green', '<p class="trk-hint muted" id="trkhint" role="status" hidden></p><div id="trackgrid" class="trk-grid"></div>')}
-      ${tokenSession ? '' : cardsOn ? folderHtml('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each lane', 'plain', '<div id="lcpanel"></div>') : folderHtml('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one lane', 'plain', '<div id="adjpanel" class="boppanel adjpanel"></div>')}
-      ${penCfg.on && !cardsOn ? folderHtml('penalties', 'Penalties', 'Points and penalties for each lane', 'yellow', '<div id="penpanel"></div>') : ''}
+      ${tokenSession ? '' : cardsOn ? folderHtml('director', 'Race Director', 'Penalties, points, time, laps, damage and Balance of Power for each car', 'plain', '<div id="lcpanel"></div>') : folderHtml('adjust', 'Adjust', 'Penalty points, damage points, time, laps and championship points for one car', 'plain', '<div id="adjpanel" class="boppanel adjpanel"></div>')}
+      ${penCfg.on && !cardsOn ? folderHtml('penalties', 'Penalties', 'Points and penalties for each car', 'yellow', '<div id="penpanel"></div>') : ''}
       ${bopCfg && !cardsOn ? folderHtml('bop', 'Balance of Power', 'Even out fast and slow cars', 'white', '<div id="boppanel" class="boppanel"></div>') : ''}
       ${eng.damage && !cardsOn ? folderHtml('damage', 'Damage', 'Incidents and repairs', 'red', '<div id="dmpanel" class="boppanel"></div>') : ''}
       ${eng.failures && !cardsOn ? folderHtml('failures', 'Car Failures', 'Give a car a failure, or clear it', 'red', '<div id="flpanel" class="boppanel"></div>') : ''}
@@ -2451,7 +2451,7 @@ async function renderRace() {
   };
   const seatText = (d: SF.HeatListDriver) => {
     const { car, was } = seatOf(d);
-    return `<span class="hn-seat"><small>${esc(car || 'Lane car')}</small><b>${esc(d.name)}</b>${was ? `<small class="hn-was">after ${esc(was)}</small>` : ''}</span>`;
+    return `<span class="hn-seat"><small>${esc(car || 'Car of the slot')}</small><b>${esc(d.name)}</b>${was ? `<small class="hn-was">after ${esc(was)}</small>` : ''}</span>`;
   };
   const drawHeatNext = () => {
     const box = ui('heatnext');
@@ -3538,7 +3538,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       // (2.4.0) the race that is run again: said on top, its run that was set aside in a card of its own
       const runs = live.reruns[heat.idx] || [];
       bo.again = true;
-      bo.next.line = `${runs.length === 1 ? 'Its first run is' : 'Its runs before are'} not counted · same drivers, same lanes`;
+      bo.next.line = `${runs.length === 1 ? 'Its first run is' : 'Its runs before are'} not counted · same drivers, same cars`;
       bo.saved = `<span class="ro-againtxt">↻ ${esc(nx.name)} runs again · nothing of it saved yet</span>`;
       bo.aside = {
         name: nx.name,
@@ -5542,7 +5542,7 @@ Undo puts it back while the race runs.`,
     } else if (kept && kept.data && tokens.restore(kept.data, 0)) {
       live.restoring = true; // (2.4.0 review: nothing starts the session while the question is open)
       const carryOn = await Dialog.confirm(
-        'A Time Token Session of this race setup was not ended (the app was closed).\n\nCarry on: the time that was left on each lane carries on.\nNew session: what it recorded is saved, and a new session starts.',
+        'A Time Token Session of this race setup was not ended (the app was closed).\n\nCarry on: the time that was left on each car carries on.\nNew session: what it recorded is saved, and a new session starts.',
         { title: 'Session not ended', ok: 'Carry on', cancel: 'New session' }
       );
       live.restoring = false;

@@ -145,7 +145,7 @@ const ReportLib = (function (root: any) {
                 `<p><b>${esc(HT.raceName(h))}</b>${ST.weatherText(h) ? ` (${esc(ST.weatherText(h))})` : ''}: ${h.rows.map((r: any) => `${esc(r.pos)}. ${ST.isHeatWinner(session, r) ? cup + ' ' : ''}${esc(r.driverName)}${r.carName && session.laneCars ? ' in ' + esc(r.carName) : ''} (${esc(r.laps)} laps${ST.sectorText(r) ? ' + ' + esc(ST.sectorText(r)) : ''}${esc(ST.heatTimeText(session, r))}${pts ? ', ' + esc(r.points) + ' pts' + (r.bonus ? ' incl. ' + esc(r.bonus) + ' for the fastest lap' : '') : ''}${ST.adjustedText(r) ? ', adjusted: ' + esc(ST.adjustedText(r)) : ''}${ST.notesText(r) ? ', ' + esc(ST.notesText(r)) : ''})`).join(' &middot; ')}</p>` // any: a row of that heat (see above)
             )
             .join('') +
-          (SS && SS.cars(session).length ? '<h2>Lane cars</h2>' + SS.carsTable(session, esc, (ms: number) => E.fmtTime(ms)) : '');
+          (SS && SS.cars(session).length ? '<h2>The cars of the car slots</h2>' + SS.carsTable(session, esc, (ms: number) => E.fmtTime(ms)) : '');
     const soloSheet =
       session.solo && session.soloTable && SO
         ? '<h2>By car</h2>' +
@@ -227,7 +227,7 @@ const ReportLib = (function (root: any) {
       <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every driver follows (${drivers.length})` : ''}</span></footer></main>
       ${drivers.map(({ x, i }: { x: SF.Standing; i: number }) => RR.driverPage({ session, x, i, rows, fig: figs[i], F, count: drivers.length, raceTitle: session.setupName || 'Race', mono })).join('')}
       ${RR && RR.incidentsPage ? RR.incidentsPage(session, rows) : ''}
-      ${RR && RR.sectorsPage ? RR.sectorsPage(session, rows) : ''}
+      ${RR && RR.sectorsPage ? RR.sectorsPage(session, rows, { device: String((session as { device?: unknown }).device || (typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : '')) }) : ''}
       ${
         opt.laps
           ? `<div class="page2"><span class="rp-k">Every lap time</span><h1>All lap times</h1><p class="meta">${esc(session.setupName)} &middot; ${esc(session.trackName || '')} &middot; ${esc(dateText(session.date))}. The fastest lap of each driver is in bold.${laps.some((l: SF.LapFields) => l.pit) ? ' A lap with a pit stop is in italics.' : ''}</p>${lapPages || '<p>No laps were recorded.</p>'}
@@ -331,7 +331,7 @@ const ReportLib = (function (root: any) {
     const table = `<table class="hs"><thead><tr><th>Heat</th>${Array.from({ length: n }, (_, l) => `<th>Car ${l + 1}</th>`).join('')}<th>${anyResult ? 'Result' : 'Winner'}</th></tr></thead><tbody>${list
       .map(
         (x: SF.HeatListEntry) =>
-          `<tr><td class="h">${esc(x.name)}${x.label ? `<br><span style="font-weight:normal">${esc(x.label)}</span>` : ''}</td>${unplaced(x).length === x.drivers.length && x.drivers.length ? `<td colspan="${n}">${esc(HT.andList(x.drivers.map((d: SF.HeatPlace) => d.name)))} (lanes are chosen before the final)</td>` : drivers(x)}<td class="win">${result(x)}</td></tr>`
+          `<tr><td class="h">${esc(x.name)}${x.label ? `<br><span style="font-weight:normal">${esc(x.label)}</span>` : ''}</td>${unplaced(x).length === x.drivers.length && x.drivers.length ? `<td colspan="${n}">${esc(HT.andList(x.drivers.map((d: SF.HeatPlace) => d.name)))} (cars are chosen before the final)</td>` : drivers(x)}<td class="win">${result(x)}</td></tr>`
       )
       .join('')}</tbody></table>`;
     const extra = `table.hs { border-collapse: collapse; width: 100%; font-size: 10pt; }

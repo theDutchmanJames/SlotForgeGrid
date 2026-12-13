@@ -30,21 +30,21 @@ const TyrePanel = (() => {
       box.innerHTML = `<p class="muted hint tyhint">Choose the tyre a car gets at its next pit stop. Every stop changes the tyres${o.sets ? ' and takes one set out of the box; a tyre with no sets left can not be picked' : ''}.${o.weather ? ' The weather selects the tyre category. A queued custom Intermediate or Wet tyre waits until that category is needed.' : ''}</p>
         <div class="twnote" data-ty="wxnote" hidden></div>
         <div class="twnote twmand" data-ty="mandnote" hidden></div>
-        <div class="wrap"><table class="fields boptable wxtable tytable"><thead><tr><th>Lane</th><th>Driver</th><th>Tyres now</th><th>Life</th><th>Left</th><th>Grip effect</th>${o.sets ? '<th>Sets left</th>' : ''}<th>Next stop</th><th>State</th></tr></thead><tbody>${o.lanes
+        <div class="wrap"><table class="fields boptable wxtable tytable"><thead><tr><th>Car</th><th>Driver</th><th>Tyres now</th><th>Life</th><th>Left</th><th>Grip effect</th>${o.sets ? '<th>Sets left</th>' : ''}<th>Next stop</th><th>State</th></tr></thead><tbody>${o.lanes
           .map(
             (l: number) => `<tr data-lane="${l}">
           <td><strong>${l + 1}</strong></td><td data-ty="who"></td><td><span class="tyrechip" data-ty="tyre"></span></td><td class="twlifecell"><strong data-ty="life"></strong><span class="twbar"><i data-ty="bar"></i></span></td><td data-ty="left"></td><td data-ty="effect"></td>${setsCell}
-          <td><select data-ty-next="${l}" aria-label="Tyre for the next stop of lane ${l + 1}">${['', ...Wx.TYRES.map((t: SF.TyreDef) => t.code)].map(c => `<option value="${c}">${c ? esc(tyreName(c)) : 'Same'}</option>`).join('')}</select><span class="twnotesm" data-ty="nnote"></span></td><td><span class="twstate" data-ty="state"></span></td></tr>`
+          <td><select data-ty-next="${l}" aria-label="Tyre for the next stop of car ${l + 1}">${['', ...Wx.TYRES.map((t: SF.TyreDef) => t.code)].map(c => `<option value="${c}">${c ? esc(tyreName(c)) : 'Same'}</option>`).join('')}</select><span class="twnotesm" data-ty="nnote"></span></td><td><span class="twstate" data-ty="state"></span></td></tr>`
           )
           .join('')}</tbody></table></div>
         <div class="twfix"><strong>Correct the tyres now</strong> <span class="muted">(the tyre was fitted before the race, or the Race Director got it wrong: the life stays as it is)</span>
-          <div class="row"><select data-ty-fixlane aria-label="Lane">${o.lanes.map((l: number) => `<option value="${l}">Lane ${l + 1}</option>`).join('')}</select>
+          <div class="row"><select data-ty-fixlane aria-label="Car">${o.lanes.map((l: number) => `<option value="${l}">Car ${l + 1}</option>`).join('')}</select>
             <select data-ty-fixtyre aria-label="Tyre">${Wx.TYRES.map((t: SF.TyreDef) => `<option value="${t.code}"${o.weather && t.cls !== 'dry' ? ' disabled' : ''}>${esc(t.name)}</option>`).join('')}</select>
             <button type="button" class="btn" data-ty-fix="1">Change</button></div>
           <label class="inline wxsave"><input type="checkbox" data-ty-save="1"${saveTyre ? ' checked' : ''}> Also change the tyre choice of the Slotcar in the Database</label><span class="muted hint">The car keeps the life of the tyre it has. For a real change with new tyres use Next stop above.</span></div>`;
     } else {
       box.innerHTML = `<p class="muted hint tyhint">Pick another tyre for a car when its driver changes tyres during the race.${o.weather ? ' In this race Wet and Intermediate tyres come from the pit stops (see Weather): here you choose the dry tyre a car races on, and goes back to.' : ''}</p>
-      <div class="wrap"><table class="fields boptable wxtable tytable"><thead><tr><th>Lane</th><th>Driver</th><th>Tyres</th>${o.wear ? '<th>Life</th><th>Left</th><th>Grip effect</th><th>State</th>' : ''}<th>Tyre choice</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields boptable wxtable tytable"><thead><tr><th>Car</th><th>Driver</th><th>Tyres</th>${o.wear ? '<th>Life</th><th>Left</th><th>Grip effect</th><th>State</th>' : ''}<th>Tyre choice</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-ty="who"></td><td><span class="tyrechip" data-ty="tyre"></span></td>${o.wear ? '<td class="twlifecell"><strong data-ty="life"></strong><span class="twbar"><i data-ty="bar"></i></span></td><td data-ty="left"></td><td data-ty="effect"></td><td><span class="twstate" data-ty="state"></span></td>' : ''}<td><select data-ty-own="${l}" aria-label="Tyre choice of lane ${l + 1}">${Wx.TYRES.map((t: SF.TyreDef) => `<option value="${t.code}"${o.weather && t.cls !== 'dry' ? ' disabled' : ''}>${esc(t.name)}</option>`).join('')}</select></td></tr>`

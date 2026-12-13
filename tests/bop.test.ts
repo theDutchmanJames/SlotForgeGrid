@@ -215,7 +215,7 @@ ok('what a percentage does, in words: hindered, helped, only what is switched on
   const r = race({ mode: 'manual', percent: 25 }), v = B.view(r, [0, 1, 2], 'running');
   ok('manual: a row for every lane that has a car (the lane without one is not shown), the buttons say the percentage, nothing is pressed', v.on && v.mode === 'manual' && v.rows.length === 3 && v.rows[0].show && v.rows[1].show && !v.rows[2].show && v.rows[0].hinder.text === 'Hinder 25%' && v.rows[0].help.text === 'Help 25%' && v.rows[0].off.text === 'Off'
     && v.rows[0].now === 'BoP off' && v.rows[0].kind === 'off' && !v.rows[0].hinder.on && !v.rows[0].help.on && !v.rows[0].off.on && v.rows[0].who === 'D0');
-  ok('...manual has no Auto and no Accept button, and no proposal', v.rows[0].auto.show === false && v.rows[0].accept.show === false && v.rows[0].to === '' && v.info === 'Manual: press Hinder or Help for a lane.');
+  ok('...manual has no Auto and no Accept button, and no proposal', v.rows[0].auto.show === false && v.rows[0].accept.show === false && v.rows[0].to === '' && v.info === 'Manual: press Hinder or Help for a car.');
   r.bopPress(0, 'hinder', 0); r.bopPress(1, 'help', 0); const v2 = B.view(r, [0, 1], 'running');
   ok('after Hinder and Help the rows say so, with the sign and the arrow, and the button that is on is marked', v2.rows[0].now === 'BoP ▼ −25%' && v2.rows[0].kind === 'hindered' && v2.rows[0].hinder.on && !v2.rows[0].help.on && v2.rows[1].now === 'BoP ▲ +25%' && v2.rows[1].kind === 'helped' && v2.rows[1].help.on);
   r.bopPress(0, 'off', 0); const v3 = B.view(r, [0], 'running');
@@ -310,7 +310,7 @@ ok('the tank of a helped car is exactly 110 litres, not 110.00000000000001', (()
   const suggest = W.describe({ mode: 'suggest', who: 'hinder', grade: 'graded', scale: 'scaled', full: 2.5, measure: 'average', window: 8, minLaps: 4, apply: 1, remove: 0.2, lanes: false });
   ok('suggest explains the acceptance, grading, scaled strength and lap sample', ['Race Director accepts', 'Only hinder', 'Every car gets a share', '20% at 2.5 s', 'average lap over the last 8 laps (at least 4)'].every(t => suggest.say.includes(t)) && suggest.rail.who.state === 'ok' && suggest.rail.auto.state === 'ok');
   const auto = W.describe({ mode: 'auto', who: 'help' });
-  ok('automatic explains the override and only helping', auto.say.includes('overrule a lane') && auto.pills[1] === 'Only help the slowest');
+  ok('automatic explains the override and only helping', auto.say.includes('overrule a car') && auto.pills[1] === 'Only help the slowest');
   for (let mask = 0; mask < 8; mask++) {
     const cfg = B.clean({ percent: 35, use: !!(mask & 1), rate: !!(mask & 2), tank: !!(mask & 4) }), w = W.describe(cfg);
     ok('the helped and hindered examples agree with the fuel rules, effect mask ' + mask, w.hindered.join(' and ') === B.effectText(-35, cfg).replace(', ', ' and ') && w.helped.join(' and ') === B.effectText(35, cfg).replace(', ', ' and '));

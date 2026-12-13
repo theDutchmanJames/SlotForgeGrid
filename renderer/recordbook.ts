@@ -501,7 +501,7 @@ const RecordBookLib = (function (root: any) {
     return [head.join(','), ...lines].join('\r\n') + '\r\n';
   }
   function driverCsv(d: { rows: RBRow[] }, _name: string): string {
-    const head = ['Date', 'Session', 'Kind', 'Track', 'Place', 'Laps', 'Best lap', 'Points', 'Car', 'Lane']; // (2.5.4: the car and the lane)
+    const head = ['Date', 'Session', 'Kind', 'Track', 'Place', 'Laps', 'Best lap', 'Points', 'Car', 'Car no.']; // (2.5.4: the car and the lane; SlotForge Grid: the car slot)
     return (
       [
         head.join(','),

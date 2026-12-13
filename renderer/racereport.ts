@@ -418,7 +418,7 @@ const RaceReportLib = (function (root: any) {
         'bolt',
         'Fastest lap',
         `${esc(F.fastest.name)} · <b class="rp-best">${esc(t(F.fastest.time))}</b>`,
-        `lap ${F.fastest.n}${F.fastest.lane ? ' · lane ' + F.fastest.lane : ''}`
+        `lap ${F.fastest.n}${F.fastest.lane ? ' · Car ' + F.fastest.lane : ''}`
       ]);
     if (rows.length > 1) {
       const g = gapText(session, rows, 1);
@@ -502,7 +502,7 @@ const RaceReportLib = (function (root: any) {
       tile(
         'Best lap',
         `<span class="rp-best">${esc(t(x.best || (bestLap && bestLap.time)))}</span>`,
-        bestLap ? `lap ${bestLap.n}${bestLap.lane ? ' · lane ' + bestLap.lane : ''}` : ''
+        bestLap ? `lap ${bestLap.n}${bestLap.lane ? ' · Car ' + bestLap.lane : ''}` : ''
       ),
       tile('Average', esc(s3(fig && fig.avg)), 'clean laps'),
       tile('Median', esc(s3(fig && fig.median)), ''),
@@ -546,7 +546,7 @@ const RaceReportLib = (function (root: any) {
         <div class="dp-who"><span class="rp-k">Driver report · ${i + 1} of ${count}</span><h1>${esc(x.driverName)}</h1><p class="rp-meta">${esc(x.carName || '')}${x.teamName ? ' · ' + esc(x.teamName) : ''}${mainCar !== null ? ` · ${carDisc(mainCar)} ${esc(C.label(mainCar))}` : lanes.length > 1 ? ` · cars ${lanes.map(l => carDisc(l.lane - 1)).join(' ')}` : ''}</p></div>
         <div class="dp-race"><b>${esc(raceTitle)}</b><span>${esc(session.trackName || '')}</span></div></header>
       <div class="dp-tiles">${tiles}</div>
-      <section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Every lap</h2><span class="dp-legend"><i class="lg-best"></i>best lap<i class="lg-med"></i>median<i class="lg-off"></i>off<i class="lg-pit"></i>pit stop<i class="lg-lane"></i>lane</span></div>${chart(list, { h: list.length > 150 ? 190 : 210 })}</section>
+      <section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Every lap</h2><span class="dp-legend"><i class="lg-best"></i>best lap<i class="lg-med"></i>median<i class="lg-off"></i>off<i class="lg-pit"></i>pit stop<i class="lg-lane"></i>car</span></div>${chart(list, { h: list.length > 150 ? 190 : 210 })}</section>
       <div class="dp-row">
         <section class="dp-box"><h2 class="rp-h">Through the race</h2>${
           th
@@ -556,7 +556,7 @@ const RaceReportLib = (function (root: any) {
         <section class="dp-box"><h2 class="rp-h">Lap spread</h2>${histogram(list)}</section>
       </div>
       ${S ? `<div class="dp-row dp-row2"><section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Place lap by lap</h2><span class="dp-legend">${S.led[i] ? `led ${S.led[i]} ${S.led[i] === 1 ? 'lap' : 'laps'}` : 'never led'}</span></div>${miniPlace(S, i, mono)}</section><section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Gap to the leader</h2><span class="dp-legend">${Number.isFinite(maxOf(S.gap[i].filter(Number.isFinite))) ? 'up to +' + (maxOf(S.gap[i].filter(Number.isFinite)) / 1000).toFixed(1) + ' s' : ''}</span></div>${miniGap(S, i, mono)}</section></div>` : ''}
-      ${heats.length ? `<section class="dp-box dp-heats"><h2 class="rp-h">Heats</h2><div class="dh-grid">${heats.map(({ h, r }) => `<div><small>${esc(h.name || (h.final ? 'Final ' + h.final : 'Heat ' + h.heat))}</small><b>${esc(ordinal(Number(r.pos) || 0))}</b><span>${esc(r.laps ?? '')} laps${r.lane ? ' · lane ' + esc(r.lane) : ''}</span></div>`).join('')}</div></section>` : ''}
+      ${heats.length ? `<section class="dp-box dp-heats"><h2 class="rp-h">Heats</h2><div class="dh-grid">${heats.map(({ h, r }) => `<div><small>${esc(h.name || (h.final ? 'Final ' + h.final : 'Heat ' + h.heat))}</small><b>${esc(ordinal(Number(r.pos) || 0))}</b><span>${esc(r.laps ?? '')} laps${r.lane ? ' · Car ' + esc(r.lane) : ''}</span></div>`).join('')}</div></section>` : ''}
       <p class="dp-notes">${noteBits.join('<span class="sep">·</span>')}</p>
       <section class="dp-box dp-sheet"><div class="dp-bh"><h2 class="rp-h">Lap sheet</h2><span class="dp-legend"><b class="rp-best">best</b> · <s>off</s> · <i>pit</i></span></div>${lapSheet(list)}</section>
       <footer class="rp-foot"><span>${esc(raceTitle)} · ${esc(x.driverName)}</span><span class="rp-mark"><!--SF-PDF-WORDMARK--></span></footer>
@@ -721,7 +721,8 @@ const RaceReportLib = (function (root: any) {
   }
   // (SlotForge Grid, phase 7) the "Sector times" page: per car its best sector from the Check Lanes (the session's best of each sector in
   // bold) and the theoretical best lap, the best sectors added up. '' when no car has sector times
-  function sectorsPage(session: SF.Session, rows: SF.Standing[]) {
+  // o.device: the timing device of the race ('carrera': its Check Lanes give the sectors; anything else is named neutrally)
+  function sectorsPage(session: SF.Session, rows: SF.Standing[], o: { device?: string } = {}) {
     const list = (rows || []).filter(x => x && !x.virtual && x.sectors && Array.isArray(x.sectors.best));
     if (!list.length) return '';
     const n = Math.max(...list.map(x => x.sectors!.best.length)),
@@ -729,7 +730,7 @@ const RaceReportLib = (function (root: any) {
         Math.min(...list.map(x => (typeof x.sectors!.best[k] === 'number' ? (x.sectors!.best[k] as number) : Infinity)))
       ),
       t = (ms: number | null | undefined) => (typeof ms === 'number' && ms > 0 ? (ms / 1000).toFixed(3) : '·');
-    return `<section class="page2 rp-sectors"><span class="rp-k">Check Lanes</span><h1>Sector times</h1><p class="meta">${esc(session.setupName || 'Race')}: each car's best time in every sector, the session's best in bold, and the theoretical best lap: the best sectors added up.</p><table class="rp-tbl"><thead><tr><th>Pos</th><th>Driver</th>${Array.from({ length: n }, (_, k) => `<th class="r">S${k + 1}</th>`).join('')}<th class="r">Theoretical</th><th class="r">Best lap</th></tr></thead><tbody>${list
+    return `<section class="page2 rp-sectors"><span class="rp-k">${o.device === 'carrera' ? 'Check Lanes' : 'Sectors'}</span><h1>Sector times</h1><p class="meta">${esc(session.setupName || 'Race')}: each car's best time in every sector, the session's best in bold, and the theoretical best lap: the best sectors added up.</p><table class="rp-tbl"><thead><tr><th>Pos</th><th>Driver</th>${Array.from({ length: n }, (_, k) => `<th class="r">S${k + 1}</th>`).join('')}<th class="r">Theoretical</th><th class="r">Best lap</th></tr></thead><tbody>${list
       .map(x => {
         const b = x.sectors!.best;
         return `<tr><td>${esc(String(x.pos ?? ''))}</td><td>${esc(x.driverName || '')}</td>${Array.from({ length: n }, (_, k) => {

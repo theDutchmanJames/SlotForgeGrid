@@ -106,7 +106,7 @@ const DistanceLib = (function (root: any) {
       missing = [];
     for (let l = 0; l < n; l++) if (!pos(Sp.laneLength(track, l))) missing.push(l + 1);
     if (!missing.length) return '';
-    return `The cars are compared by distance, so the lane lengths are needed. ${missing.length === n ? 'The track has no length' : missing.length === 1 ? 'Lane ' + missing[0] + ' has no length' : 'Lanes ' + missing.join(', ') + ' have no length'}. Add ${missing.length === n ? 'the track length' : 'the lane lengths'} in the Database.`;
+    return 'The cars are compared by distance, so the track length is needed. The track has no length. Add it in the Database, under Tracks.';
   }
 
   // Sectors (1.66.0): the track says how many sectors it has (a whole number from 2; empty, 0 or 1 = none) and, if it wants, a name for each, separated by commas, in driving order. Sector 1 starts at the timing line.
@@ -141,7 +141,7 @@ const DistanceLib = (function (root: any) {
     if (!missing.length) return '';
     return missing.length === n
       ? 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.'
-      : `${missing.length === 1 ? 'Lane ' + missing[0] + ' has' : 'Lanes ' + missing.join(', ') + ' have'} no length, so the laps for the distance cannot be worked out. Add the lane lengths in the Database.`;
+      : 'The track has no length, so the laps for the distance cannot be worked out. Add the track length in the Database.';
   }
 
   // What keeps driver swaps that are counted in distance (1.35.1) from working: the distance a car has driven is its laps times the length of its lane, so every lane needs a length. '' when nothing does.
@@ -151,7 +151,7 @@ const DistanceLib = (function (root: any) {
       missing = [];
     for (let l = 0; l < n; l++) if (!pos(Sp.laneLength(track, l))) missing.push(l + 1);
     if (!missing.length) return '';
-    return `The driver swaps are counted in distance, so the lane lengths are needed. ${missing.length === n ? 'The track has no length' : missing.length === 1 ? 'Lane ' + missing[0] + ' has no length' : 'Lanes ' + missing.join(', ') + ' have no length'}. Add ${missing.length === n ? 'the track length' : 'the lane lengths'} in the Database.`;
+    return 'The driver swaps are counted in distance, so the track length is needed. The track has no length. Add it in the Database, under Tracks.';
   }
 
   // The laps a car has to drive in this setup's lane (0 when it has no limit), for the engine and for the widgets.

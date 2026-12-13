@@ -609,7 +609,7 @@ ${c.tracks.map((t: { trackId: string; record?: boolean; best: number; races: num
     return sec(
       n ? 'Last races' : 'Every race',
       `${plural(list.length, 'session', 'sessions')}, newest first`,
-      `${n ? '' : chips}<div class="rb-tbl${lanes ? '' : ' nolane'}"><div class="rb-tr dv-rc h"><span>Date</span><span>Race</span><span>Track</span><span>Car</span><span>Lane</span><span>Place</span><span>Best</span><span>Laps</span><span>Points</span></div>${shown
+      `${n ? '' : chips}<div class="rb-tbl${lanes ? '' : ' nolane'}"><div class="rb-tr dv-rc h"><span>Date</span><span>Race</span><span>Track</span><span>Car</span><span>Car no.</span><span>Place</span><span>Best</span><span>Laps</span><span>Points</span></div>${shown
         .map(
           ({ s, x }: any) =>
             // any: a race of the driver: its kind is looked up in a list of words, and it may have none

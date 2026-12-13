@@ -383,8 +383,8 @@ const SystemWordsLib = (function (root: any) {
       B(l.name),
       T(' repair: it '),
       ...(l.seconds > 0
-        ? [T('stands still on the sensor in the pits for '), B(secs(l.seconds))]
-        : [T('must stop on the sensor in the pits')]),
+        ? [T('stands still in the pit lane for '), B(secs(l.seconds))]
+        : [T('must stop in the pit lane')]),
       T('.')
     ];
   }

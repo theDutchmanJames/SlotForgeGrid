@@ -594,7 +594,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
               .join('') +
             '</div>' +
             (typeof SwapSeats !== 'undefined' && SwapSeats.cars(s).length
-              ? '<h4>Lane cars</h4>' +
+              ? '<h4>The cars of the car slots</h4>' +
                 SwapSeats.carsTable(s, esc, (ms: number) => RaceEngine.fmtTime(ms)).replace(
                   '<table class="ss-cars">',
                   '<table class="fields ss-cars">'

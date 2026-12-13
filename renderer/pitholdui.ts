@@ -11,7 +11,7 @@ const PitHoldPanelLib = (function (root: any) {
   ) {
     if (!host) return null;
     host.innerHTML =
-      '<p class="muted">Remove the car for service. Lap and pit triggers for that lane are ignored during the stop. The Race Director can release at any time. Fuel already added is kept; unfinished tyre changes, repairs and penalties stay unfinished. Penalties add time after service.</p><div class="pit-hold-grid"></div>';
+      '<p class="muted">The car is held in the pit lane for its service. Its laps and pit signals are ignored during the stop. The Race Director can release at any time. Fuel already added is kept; unfinished tyre changes, repairs and penalties stay unfinished. Penalties add time after service.</p><div class="pit-hold-grid"></div>';
     const grid = host.querySelector('.pit-hold-grid'),
       rows = new Map<number, HTMLElement>();
     const make = (lane: number) => {
@@ -51,7 +51,7 @@ const PitHoldPanelLib = (function (root: any) {
             : c.blockAt !== null
               ? 'Confirming pit entry…'
               : c.pitRearm
-                ? 'Clear sensor to rearm'
+                ? 'Leave the pit lane to rearm'
                 : 'On track';
         el.querySelector('.pit-hold-work').textContent = h
           ? `${r.cfg.pitControl.seconds}s service${c.pitHold!.extraMs ? ' + ' + c.pitHold!.extraMs / 1000 + 's penalties' : ''}${o.phase() === 'paused' ? ' · Paused' : ''}`

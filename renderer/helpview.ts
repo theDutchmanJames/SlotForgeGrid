@@ -317,7 +317,7 @@ const HelpViewLib = (function (root: any) {
         const hits = search(q);
         const sets = source.settings ? source.settings(q).slice(0, 4) : [];
         state.settings = sets;
-        return `<div class="help-crumb">Help / Search</div><h3 tabindex="-1">Find an answer</h3><p class="muted" role="status">${hits.length} ${hits.length === 1 ? 'topic' : 'topics'} matching “${esc(q)}”</p>${hits.map(t => `<button type="button" class="help-hit" data-help-topic="${t.id}"><strong>${marked(t.title, q)}</strong><small>${esc(groupOf(t.id)?.title)} · ${esc(t.note)}</small><span>${marked(snippet(t.text, q), q)}</span></button>`).join('') || '<p>No matching topics. Try “fuel”, “sensor” or “layout”.</p>'}${
+        return `<div class="help-crumb">Help / Search</div><h3 tabindex="-1">Find an answer</h3><p class="muted" role="status">${hits.length} ${hits.length === 1 ? 'topic' : 'topics'} matching “${esc(q)}”</p>${hits.map(t => `<button type="button" class="help-hit" data-help-topic="${t.id}"><strong>${marked(t.title, q)}</strong><small>${esc(groupOf(t.id)?.title)} · ${esc(t.note)}</small><span>${marked(snippet(t.text, q), q)}</span></button>`).join('') || '<p>No matching topics. Try “fuel”, “controller” or “layout”.</p>'}${
           sets.length
             ? `<h4>Settings</h4><div class="help-sets">${sets.map((e: SF.SettingsHit, i: number) => `<button type="button" class="help-hit help-set" data-help-setting="${i}"><strong>${marked(e.t, q)}</strong><small>${esc(e.where || 'App Settings')}</small><span class="help-go">Go to setting →</span></button>`).join('')}</div>`
             : ''

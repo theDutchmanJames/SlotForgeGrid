@@ -51,14 +51,14 @@ const PushSavePanel = (() => {
     const getE = () => (typeof o.eng === 'function' ? o.eng() : o.eng);
     box.hidden = false;
     box.innerHTML = `<div class="psrules" data-ps="rules"></div>
-      <div class="wrap"><table class="fields boptable pstable"><thead><tr><th>Lane</th><th>Driver</th><th>Pace</th><th>Last lap</th><th>Reference lap</th><th>Tyres now</th><th>Fuel now</th><th>Lasts at this pace</th></tr></thead><tbody>${o.lanes
+      <div class="wrap"><table class="fields boptable pstable"><thead><tr><th>Car</th><th>Driver</th><th>Pace</th><th>Last lap</th><th>Reference lap</th><th>Tyres now</th><th>Fuel now</th><th>Lasts at this pace</th></tr></thead><tbody>${o.lanes
         .map(
           (l: number) => `<tr data-lane="${l}">
         <td><strong>${l + 1}</strong></td><td data-ps="who"></td><td><span class="pspill" data-ps="pill"></span><small class="pssub" data-ps="pct"></small></td><td data-ps="last"></td><td data-ps="ref"></td>
         <td><b data-ps="tmult"></b><small class="pssub" data-ps="tnow"></small></td><td><b data-ps="fmult"></b><small class="pssub" data-ps="fnow"></small></td><td data-ps="tlaps"></td></tr>`
         )
         .join('')}</tbody></table></div>
-      <div class="psbylap"><label class="inline">Lap by lap for <select data-ps-lane aria-label="Lane for the lap by lap list">${o.lanes.map((l: number) => `<option value="${l}">Lane ${l + 1}</option>`).join('')}</select></label>
+      <div class="psbylap"><label class="inline">Lap by lap for <select data-ps-lane aria-label="Car for the lap by lap list">${o.lanes.map((l: number) => `<option value="${l}">Car ${l + 1}</option>`).join('')}</select></label>
         <div class="wrap"><table class="fields boptable pslaps"><thead><tr><th>Lap</th><th>Time</th><th>Over the reference</th><th>Pace</th><th>Tyres</th><th>Fuel</th></tr></thead><tbody data-ps="laps"></tbody></table></div></div>
       <p class="muted hint">PUSH: faster than normal pace, tyres and fuel wear more. NORMAL: the usual wear. SAVE: slower than normal pace, they last longer. A Fuel System with a Track or Manual reference supplies it here; otherwise the driver's track record, then their best lap in this race, is used. Lap times and grip are never changed.</p>`;
     const set = (el: { textContent: string | null } | null | undefined, text: string) => {

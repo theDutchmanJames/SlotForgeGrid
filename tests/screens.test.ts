@@ -14973,7 +14973,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...the preview cannot be used by mistake (it is inert and hidden from a screen reader), and the page says where the values are used',
       g().includes('id="pad-preview" inert aria-hidden="true"') &&
-        g().includes('lane card') &&
+        g().includes('car card') &&
         g().includes('Adjust folder') &&
         g().includes('race review')
     );
