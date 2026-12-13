@@ -7,6 +7,7 @@
 //   Balance of Power, the weather and the tyres (the engine's signed percentages; negative = hindered) → 100 + their sum, when hindered
 //   a rule plugin's speed cap (ruleplugin.ts speedCap, kept with the car's last counted lap) → that %
 //   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
+//   a Time Token Session (tokens.ts): a car with no time bought, or whose time is up → 0 % until time is added, also with car control off
 // The limit is a percentage of the top speed the device is set to (oXigen: the dongle's Max speed). Carrera has no live speed per car.
 // Pure functions over the engine's cars and the race setup, so they are tested in Node.
 const CarControlLib = (function (root: any) {
@@ -35,9 +36,11 @@ const CarControlLib = (function (root: any) {
   };
   type Source = { src: string; pct: number };
   const pctOf = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
-  /** the limit of one car: { pct, why } (why: every source that holds it below 100 %, lowest first) */
-  function limitOf(car: Partial<SF.Car> | null | undefined, o: Opts): { pct: number; why: Source[] } {
+  /** the limit of one car: { pct, why } (why: every source that holds it below 100 %, lowest first). token: the car's Time Token state in a
+   * Time Token Session ('idle', 'running', 'warning', 'out'; tokens.ts stateOf), nothing in any other race */
+  function limitOf(car: Partial<SF.Car> | null | undefined, o: Opts, token?: string | null): { pct: number; why: Source[] } {
     const why: Source[] = [];
+    if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
     if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
     if (!car || !o.on) return { pct: why.length ? 0 : 100, why };
     if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
@@ -69,7 +72,8 @@ const CarControlLib = (function (root: any) {
     failure: 'failure',
     bop: 'Balance of Power',
     rule: 'race rules',
-    pithold: 'Service Stop'
+    pithold: 'Service Stop',
+    token: 'time is up'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>

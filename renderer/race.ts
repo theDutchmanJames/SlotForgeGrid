@@ -4996,6 +4996,8 @@ Undo puts it back while the race runs.`,
         slotIndex,
         addressIndex,
         minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),
+        // (Time Token Session) a car without time stops where the device can stop one car (carcontrol.ts 'token')
+        ...(tokens ? { tokenState: (i: number) => (eng.cars[i] ? tokens.stateOf(eng.cars[i].lane, eng.elapsed(now())) : 'idle') } : {}),
         deslot: (i: number, at: number) => {
           if (i < 0 || tokens || live.phase !== 'running') return;
           if (eng.deslot(i, Math.min(at, now()))) update();

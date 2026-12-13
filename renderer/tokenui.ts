@@ -336,7 +336,7 @@ const TokenPanel = (() => {
       lastSub: Record<number, number> = {},
       dec = o.decrements || [];
     box.hidden = false;
-    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a car to switch it on. The car turns red when its time is up.</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
+    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a car to start its clock. ${esc(Tokens.endText(o.device !== undefined ? o.device : typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : ''))}</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
         <button class="btn" data-tk="pause">Pause all</button></div>
       <div class="wrap"><table class="fields tktable"><thead><tr><th>Car</th><th>Driver</th><th>Time left</th><th>${dec.length ? 'Add or take off time' : 'Add time'}</th><th></th></tr></thead><tbody>${o.lanes
         .map(
@@ -345,7 +345,7 @@ const TokenPanel = (() => {
         <td><select data-tk="who" aria-label="Driver of car ${l + 1}"><option value="">Guest</option>${o.drivers.map((d: SF.Driver) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></td>
         <td class="tkcell"><span class="tkclock" data-tk="clock">00:00</span> <span class="tkstate" data-tk="state">No time</span></td>
         <td><div class="tkbtns">${o.increments.map((m: number) => `<button class="btn" data-tk="add" data-min="${m}">${esc(Tokens.incLabel(m))}</button>`).join('')}</div>${dec.length ? `<div class="tkbtns tkminus">${dec.map((m: number) => `<button class="btn" data-tk="sub" data-min="${m}" aria-label="Take ${m} minutes off car ${l + 1}">${esc(Tokens.decLabel(m))}</button>`).join('')}</div>` : ''}</td>
-        <td><div class="tkbtns"><button class="btn" data-tk="undo" title="Take back the last time added (or End time now)">Undo</button><button class="btn danger" data-tk="end" title="The time is up right now">End time now</button><button class="btn" data-tk="clear" title="Switch the car off (neutral) for the next driver">Clear</button></div></td></tr>`
+        <td><div class="tkbtns"><button class="btn" data-tk="undo" title="Take back the last time added (or End time now)">Undo</button><button class="btn danger" data-tk="end" title="The time is up right now">End time now</button><button class="btn" data-tk="clear" title="End the car's stint and leave it without time, for the next driver">Clear</button></div></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`);

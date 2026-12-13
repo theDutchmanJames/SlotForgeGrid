@@ -71,6 +71,9 @@ declare namespace SF {
     now(): number;
     /** (phase 7) the ghost car the device drives, when the race has one on this device */
     ghost?: GhostHook | null;
+    /** (Time Token Session) the token state of car i ('idle', 'running', 'warning', 'out'; tokens.ts stateOf): a device that can stop one
+     * car (oXigen) holds a car that is idle or out at 0 % (carcontrol.ts 'token'); none in any other race */
+    tokenState?(i: number): string;
   }
   /** where a press of a call button goes (DeviceWords.callRoute) */
   interface CallRouteInput {

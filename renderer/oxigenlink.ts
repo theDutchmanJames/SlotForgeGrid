@@ -830,14 +830,14 @@ const OxigenLinkLib = (function (root: any) {
       const e = eng(),
         cc = racing && e ? CC.options(ctx.setup) : null;
       // (a car paired with a controller is reached by that one only, not also by the controller of its slot)
-      // (with car control off only a held Service Stop limits a car: carcontrol.ts 'pithold')
+      // (with car control off only a held Service Stop and a Time Token car without time limit a car: carcontrol.ts 'pithold', 'token')
       const paired = new Set<number>();
       if (cc) for (let id = 1; id <= P.MAX_ID; id++) if (ctx.addressIndex(id) >= 0) paired.add(ctx.addressIndex(id));
       for (let id = 1; id <= P.MAX_ID; id++) {
         if (ghost && id === ghost.address) continue; // (the ghost's speed is ghostSpeed's)
         const direct = cc ? ctx.addressIndex(id) : -1,
           i = direct >= 0 ? direct : cc && !paired.has(indexOf(id)) ? indexOf(id) : -1,
-          lim = i >= 0 ? CC.limitOf(e.cars[i], cc!) : null,
+          lim = i >= 0 ? CC.limitOf(e.cars[i], cc!, ctx.tokenState ? ctx.tokenState(i) : null) : null,
           value = lim ? CC.speedValue(lim.pct) : 255,
           was = limited.has(id) ? limited.get(id)! : 255;
         if (value === was) continue;

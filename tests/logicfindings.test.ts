@@ -154,3 +154,73 @@ test('finding 8: car statistics count the deslots the device saw, and guess from
   assert.equal(C.details({ id: 'c1' }, laps, S, T).deslots, 3 + 0 + 2, 'oXigen: 3 seen + 0 seen; Carrera: 2 slow laps');
   assert.equal(C.details({ id: 'c1' }, laps, [], T).deslots, 4, 'without the sessions: every slow lap is the guess, as before');
 });
+
+test('finding 9: a Time Token car whose time is up (or that has none) stops: 0 %, also with car control off', () => {
+  const CC = require('../renderer/carcontrol.js');
+  const off = CC.options({});
+  for (const st of ['idle', 'out']) assert.deepEqual(CC.limitOf({ lane: 0 }, off, st), { pct: 0, why: [{ src: 'token', pct: 0 }] }, st);
+  for (const st of ['running', 'warning', undefined]) assert.equal(CC.limitOf({ lane: 0 }, off, st).pct, 100, String(st));
+  assert.equal(CC.words(CC.limitOf({}, off, 'out')), '0 % (time is up)');
+  assert.equal(CC.limitOf({ dmgLvl: 1 }, CC.options({ carControl: 'on' }), 'out').pct, 0, 'the lowest source wins');
+});
+
+test('finding 9: on the virtual oXigen dongle a car whose token time runs out gets top speed 0, and 255 again when time is added', async () => {
+  const OL = require('../renderer/oxigenlink.js');
+  const Tk = require('../renderer/tokens.js');
+  const { createSim } = require('../renderer/oxigensim.js');
+  const sim = createSim({ cars: 3 }),
+    link = OL.createLink({ keepAliveMs: 0, minGapMs: 0 });
+  const tokens = Tk.create({ lanes: 3 });
+  let T = 0;
+  const cars = [0, 1, 2].map(lane => ({ lane, laps: [] }));
+  const ctx = {
+    eng: () => ({ cars }),
+    phase: () => 'running',
+    flag: () => '',
+    lights: () => 0,
+    setup: {},
+    slotIndex: (slot: number) => cars.findIndex(c => c.lane === slot),
+    addressIndex: () => -1,
+    crossCar() {},
+    pitEdge() {},
+    trackcall() {},
+    timingFault() {},
+    notice() {},
+    log() {},
+    actions: {},
+    now: () => 0,
+    tokenState: (i: number) => tokens.stateOf(cars[i].lane, T)
+  };
+  const wait = async (ok: () => boolean, what: string) => {
+    const end = Date.now() + 3000;
+    while (!ok() && Date.now() < end) await new Promise(res => setTimeout(res, 5));
+    assert.ok(ok(), what);
+  };
+  try {
+    assert.equal(await link.open(sim.asPort(5)), true, link.error);
+    await wait(() => link.synced, 'the link syncs');
+    tokens.add(0, 60000, T);
+    tokens.add(1, 300000, T);
+    const b = OL.bindRace(link, ctx, () => ({}));
+    b.sync();
+    await wait(() => sim.commands['3:2'] === 0, 'car 3 has no time: top speed 0');
+    assert.equal(sim.commands['1:2'], undefined, 'car 1 has time: no limit sent');
+    T = 61000;
+    b.sync();
+    await wait(() => sim.commands['1:2'] === 0, "car 1's time ran out: top speed 0");
+    tokens.add(0, 60000, T);
+    b.sync();
+    await wait(() => sim.commands['1:2'] === 255, 'time added: full speed again');
+    b.off();
+  } finally {
+    await link.close();
+  }
+});
+
+test('finding 9: the token words say what each device does when the time is up', () => {
+  const Tk = require('../renderer/tokens.js');
+  assert.match(Tk.endText('oxigen'), /stops until time is added/);
+  assert.match(Tk.endText('carrera'), /time is up: the car's laps no longer count/);
+  assert.doesNotMatch(Tk.endText('carrera'), /stop(s|ped)? (the|until)/);
+  assert.doesNotMatch(Tk.endText(''), /switch/);
+});
