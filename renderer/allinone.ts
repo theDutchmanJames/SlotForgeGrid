@@ -82,19 +82,16 @@ const AllInOneLib = (function (root: any) {
       iconLayout: ['left', 'above', 'none'].includes(opt.iconLayout) ? opt.iconLayout : 'left',
       arrangement: ['auto', 'wide', 'stacked', 'compact'].includes(opt.arrangement) ? opt.arrangement : 'auto',
       gapTo: opt.gapTo === 'ahead' ? 'ahead' : 'leader',
-      // (Head to Head: the fight for P1, P2 or P3 (that place and the one behind), or two lanes of your own)
+      // (Head to Head: the fight for P1, P2 or P3 (that place and the one behind), or two cars of your own)
       pair: ['p1', 'p2', 'p3', 'lanes'].includes(opt.pair) ? opt.pair : 'p1',
       laneA: lane(opt.laneA, 1),
       laneB: lane(opt.laneB, 2)
     };
   }
+  const MAX_CARS = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS;
   const lane = (v: unknown, fallback: number) => {
     const n = Number(v);
-    return Number.isInteger(n) &&
-      n >= 1 &&
-      n <= ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS
-      ? n
-      : fallback;
+    return Number.isInteger(n) && n >= 1 && n <= MAX_CARS ? n : fallback;
   };
   function options(type: string) {
     const d = DEFINITIONS.find(x => x[0] === type);
@@ -151,12 +148,12 @@ const AllInOneLib = (function (root: any) {
                 ['p1', 'The fight for P1 (the leader and second)'],
                 ['p2', 'The fight for P2'],
                 ['p3', 'The fight for P3'],
-                ['lanes', 'Two lanes']
+                ['lanes', 'Two cars'] // (the value stays 'lanes': saved layouts keep it)
               ],
               rerender: true
             },
-            { key: 'laneA', label: 'First lane (Two lanes)', type: 'number', default: 1, min: 1, max: 8, step: 1 },
-            { key: 'laneB', label: 'Second lane (Two lanes)', type: 'number', default: 2, min: 1, max: 8, step: 1 }
+            { key: 'laneA', label: 'First car', type: 'number', default: 1, min: 1, max: MAX_CARS, step: 1 },
+            { key: 'laneB', label: 'Second car', type: 'number', default: 2, min: 1, max: MAX_CARS, step: 1 }
           ]
         : []),
       ...(['aiotiming', 'aiodriver'].includes(type)

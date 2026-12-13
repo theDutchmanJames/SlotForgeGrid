@@ -22,10 +22,10 @@ const PitWidgetsLib = (function (root: any) {
   const CarsMod = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
   const lane = {
     key: 'lanes',
-    label: 'Show lanes',
+    label: 'Show cars',
     type: 'select',
     default: 'all',
-    choices: [['all', 'All lanes'], ...Array.from({ length: CarsMod.MAX_CARS }, (_, i) => [String(i), 'Car ' + (i + 1)])]
+    choices: [['all', 'All cars'], ...Array.from({ length: CarsMod.MAX_CARS }, (_, i) => [String(i), 'Car ' + (i + 1)])]
   };
   const options = (type: string) => [
     { ...lane },
@@ -39,7 +39,7 @@ const PitWidgetsLib = (function (root: any) {
       step: 1
     },
     { key: 'details', label: 'Show supporting detail', type: 'checkbox', default: true },
-    { key: 'laneLabels', label: 'Show lane numbers', type: 'checkbox', default: true },
+    { key: 'laneLabels', label: 'Show car numbers', type: 'checkbox', default: true },
     ...(type === 'recentevents'
       ? [{ key: 'timestamps', label: 'Show race elapsed time', type: 'checkbox', default: true }]
       : [{ key: 'raceFlag', label: 'Show current race flag', type: 'checkbox', default: true }]),

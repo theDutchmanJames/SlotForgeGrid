@@ -75,7 +75,7 @@ const LayoutCheckLib = (function (root: any) {
       .filter(x => x.words.length)
       .map(({ index, w, words }) => ({
         index,
-        title: w.title || (w.type === 'textlane' ? 'Custom text (per lane)' : 'Custom text (race)'),
+        title: w.title || (w.type === 'textlane' ? 'Custom text (per car)' : 'Custom text (race)'),
         lane: w.type === 'textlane' ? (w.lane || 0) + 1 : 0,
         words
       }));

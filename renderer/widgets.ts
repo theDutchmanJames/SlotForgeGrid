@@ -153,7 +153,7 @@ const WidgetsLib = (function (root: any) {
     ['repairs', 'Repairs made (Damage System)'],
     ['failure', 'Car failure now (Slow Puncture; No failure; a dash in a race without Car Failures)'],
     ['failures', 'Failures the car has had (Car Failures)'],
-    ['distance', 'Distance driven (84 m), or the lane has no length: a dash'],
+    ['distance', 'Distance driven (84 m), or the track has no length: a dash'],
     ['distleft', 'Distance to go to the finish (19 m; a dash in a race with no laps or distance)'],
     ['lapstogo', 'Laps to go (a dash in a race with no laps or distance)'],
     ['nextdriver', 'Next driver of the team (Endurance Race)'],
@@ -1140,7 +1140,7 @@ const WidgetsLib = (function (root: any) {
       label: 'Car number (in the colour of the car)',
       type: 'checkbox',
       default: true,
-      hint: 'The car roundel: the number of the car on its colour. From car 21 a colour comes back, with stripes and a ring. With it on, a row has no lane stripe: the roundel carries the colour.'
+      hint: 'The car roundel: the number of the car on its colour. From car 21 a colour comes back, with stripes and a ring. With it on, a row has no colour stripe: the roundel carries the colour.'
     },
     { key: 'colFlag', classic: true, label: 'Driver flag', type: 'checkbox', default: true },
     { key: 'colLaps', classic: true, label: 'Laps', type: 'checkbox', default: true },
@@ -1264,7 +1264,7 @@ const WidgetsLib = (function (root: any) {
         ['none', 'Nothing']
       ]
     },
-    { key: 'lanes', label: 'Lane numbers in front of the drivers', type: 'checkbox', default: true },
+    { key: 'lanes', label: 'Car numbers in front of the drivers', type: 'checkbox', default: true },
     { key: 'figures', label: 'Points, laps or time next to the names of the result', type: 'checkbox', default: true }
   ];
   const hlOn = (o: SF.WidgetOptions | null | undefined, k: string) => {
@@ -1325,7 +1325,7 @@ const WidgetsLib = (function (root: any) {
       ]
     },
     { key: 'title', label: 'Name of the heat above the drivers', type: 'checkbox', default: true },
-    { key: 'lanes', label: 'Lane numbers in front of the drivers', type: 'checkbox', default: true },
+    { key: 'lanes', label: 'Car numbers in front of the drivers', type: 'checkbox', default: true },
     {
       key: 'layout',
       label: 'The drivers are shown',
@@ -2190,7 +2190,7 @@ const WidgetsLib = (function (root: any) {
     // (SlotForge Grid, phase 4) Car Identity: the car's number on its colour, the one mark of a car on every screen. The Lane Colour widget is
     // dropped: it is out of the list (hidden), and a layout that has one still loads and shows the car's roundel in its place (timing.ts).
     T('carid', 'Car Identity', 'Driver', { title: 'Car', perLane: true, w: 60, h: 60, noTitle: true }),
-    T('lanecolor', 'Lane Colour', 'Driver', { title: 'Lane colour', perLane: true, w: 60, hidden: true, replacedBy: 'carid' }),
+    T('lanecolor', 'Car Colour', 'Driver', { title: 'Car colour', perLane: true, w: 60, hidden: true, replacedBy: 'carid' }),
     // ---- Slotcar ----
     T('carpicture', 'Slotcar Picture', 'Slotcar', { title: 'Slotcar picture', perLane: true, w: 160, h: 100, options: CARPIC_OPTIONS }),
     T('makelogo', 'Car Make Logo', 'Slotcar', {
@@ -2333,7 +2333,7 @@ const WidgetsLib = (function (root: any) {
       ]
     }),
     // ---- Custom ----
-    T('textlane', 'Custom text (per lane)', 'Custom', {
+    T('textlane', 'Custom text (per car)', 'Custom', {
       hidden: true,
       perLane: true,
       w: 300,
@@ -2346,7 +2346,7 @@ const WidgetsLib = (function (root: any) {
       noTitle: true,
       options: textOpts(TEXT_RACE_VARS, TEXT_RACE_DEFAULT)
     }),
-    T('imagelane', 'Custom image (per lane)', 'Custom', { hidden: true, perLane: true, w: 150, h: 150, noTitle: true }),
+    T('imagelane', 'Custom image (per car)', 'Custom', { hidden: true, perLane: true, w: 150, h: 150, noTitle: true }),
     T('imagerace', 'Custom image (race)', 'Custom', { hidden: true, w: 150, h: 150, noTitle: true }),
     // ---- Controls ----
     T('start', 'Start Button', 'Controls', { w: 140, title: 'Start', button: true, sample: 'Start' }),
@@ -2396,7 +2396,7 @@ const WidgetsLib = (function (root: any) {
   REGISTRY.splice(
     REGISTRY.findIndex(d => d.group === 'Custom'),
     0,
-    T('pluginlane', 'Plugin lane widget', 'Plugins', { perLane: true, layoutOnly: true, w: 240, h: 160, textSize: 28, noTitle: true }),
+    T('pluginlane', 'Plugin car widget', 'Plugins', { perLane: true, layoutOnly: true, w: 240, h: 160, textSize: 28, noTitle: true }),
     T('pluginrace', 'Plugin race widget', 'Plugins', { layoutOnly: true, w: 400, h: 220, textSize: 28, noTitle: true })
   );
   // (2.4.0 review, speed) looked up in a map, built again whenever the list grows; the live page asks this for every widget on every frame

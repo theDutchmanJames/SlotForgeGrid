@@ -108,3 +108,24 @@ test('finding 6: a widget theme keeps the car look (number and colour) for car 9
   assert.equal(WT.attrs({ type: 'name', lane: 39, theme: 'nightrace' }, {}).data.wtLane, undefined, 'no car 40');
   assert.equal(WT.attrs({ type: 'clock', lane: null, theme: 'nightrace' }, {}).data.wtLane, undefined, 'a race widget has no car');
 });
+
+test('finding 7: the All-in-One Head to Head picks any two cars, and the widgets say car where a car is meant', () => {
+  const A = require('../renderer/allinone.js');
+  const o = A.options('aiohead');
+  const pair = o.find((x: Rec) => x.key === 'pair');
+  assert.deepEqual(pair.choices.at(-1), ['lanes', 'Two cars']);
+  for (const [key, label] of [
+    ['laneA', 'First car'],
+    ['laneB', 'Second car']
+  ]) {
+    const f = o.find((x: Rec) => x.key === key);
+    assert.equal(f.label, label);
+    assert.equal(f.max, Cars.MAX_CARS, label + ': up to car 39');
+  }
+  const W = require('../renderer/widgets.js');
+  assert.equal(W.def('pluginlane').label, 'Plugin car widget');
+  assert.equal(W.def('textlane').label, 'Custom text (per car)');
+  const P = require('../renderer/pitwidgets.js');
+  const labels = P.options('recentevents').map((x: Rec) => x.label);
+  assert.ok(labels.includes('Show cars') && labels.includes('Show car numbers'), 'Recent Events: cars');
+});

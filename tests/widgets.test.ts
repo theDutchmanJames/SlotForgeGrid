@@ -250,7 +250,7 @@ ok('widget names and folders as chosen (12 folders, the Slotcar folder holds the
   'Push & Save': ['Push & Save'],
   Weather: ['Weather Forecast', 'Track Conditions'],
   Charts: ['Race Chart'],
-  Plugins: ['Plugin lane widget', 'Plugin race widget'],
+  Plugins: ['Plugin car widget', 'Plugin race widget'],
   Controls: ['Start Button', 'Pause / Resume Button', 'Stop Button', 'Yellow Flag Button', 'Red Flag Button'] }); })());
 ok('renamed widgets keep the title they showed in existing layouts', Wd.titleOf({ type: 'bestlap', title: '' }) === 'Best lap' && Wd.titleOf({ type: 'fuel', title: '' }) === 'Fuel' && Wd.titleOf({ type: 'position', title: '' }) === 'Position' && Wd.titleOf({ type: 'sessionrecord', title: '' }) === 'Session record lap');
 ok('1.42.1: the 19 widgets with a new name show the title they showed before (so a saved layout looks the same)', (() => {
