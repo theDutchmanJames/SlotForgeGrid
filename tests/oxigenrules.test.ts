@@ -418,3 +418,20 @@ test('R3: the radio power is sent at the start when it is not full; the Race Con
   assert.match(html, /waits for a hardware test/);
   assert.match(OR.rulesCardHtml({ events: [{ type: 'oxigen-lanelock', locked: true, why: 'yellow' }] }), /Locked/);
 });
+
+test('O7 in the engine: a named penalty with the effect "slow" puts the slow-down on the car (served on the track, no stop)', () => {
+  const { createRace, penaltyConfig } = require('../renderer/engine.js');
+  const P2 = penaltyConfig({ types: [{ name: 'Contact', points: 0, effect: 'slow', amount: 2, pct: 80 }] });
+  const race = createRace({ type: 'race', laps: 20, minLap: 800, penalty: P2, entries: [{ lane: 0, driverId: 'a', driverName: 'Alex' }] });
+  race.start(0);
+  race.cross(0, 1000);
+  race.cross(0, 2000);
+  assert.equal(race.assign(0, 0, 2100), true);
+  assert.deepEqual(race.cars[0].slowPen, { pct: 80, until: race.cars[0].laps.length + 2, name: 'Contact' });
+  assert.equal(race.cars[0].pending.length, 0);
+  assert.deepEqual(OR.slowOf(race.cars[0], OR.options({}), { pushing: false, racing: true, green: true }), {
+    src: 'penalty',
+    pct: 80,
+    left: 2
+  });
+});

@@ -3409,6 +3409,14 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           chips = [];
         if (eng.calls.some((k: SF.RaceCall) => k.open && k.car === i)) chips.push({ text: 'Call', kind: 'call' });
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
+        // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
+        if (c.ruleSlow && c.ruleSlow.src === 'penalty')
+          chips.push({
+            text: `Slow ${c.ruleSlow.pct} %${c.ruleSlow.left ? ` · ${c.ruleSlow.left} lap${c.ruleSlow.left === 1 ? '' : 's'}` : ''}`,
+            kind: 'pit'
+          });
+        if (c.dev && Number(c.dev.push) > 0) chips.push({ text: `Push ${c.dev.push} s`, kind: 'call' });
+        if (c.dev && c.dev.send) chips.push({ text: 'To the pit lane', kind: 'pit' });
         if (c.dq) chips.push({ text: 'DQ', kind: 'dq' });
         else if (c.retired) chips.push({ text: c.retiredBy === 'director' ? 'DNF' : 'Out', kind: 'out' });
         return {

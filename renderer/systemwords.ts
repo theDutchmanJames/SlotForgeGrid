@@ -57,8 +57,9 @@ const SystemWordsLib = (function (root: any) {
           : {
               name: text(t.name).trim(),
               points: Math.max(0, Math.floor(num(t.points, 0))),
-              effect: ['time', 'laps', 'pit'].includes(t.effect) ? t.effect : 'none',
-              amount: Math.max(0, num(t.amount, 0))
+              effect: ['time', 'laps', 'pit', 'slow'].includes(t.effect) ? t.effect : 'none',
+              amount: Math.max(0, num(t.amount, 0)),
+              ...(t.effect === 'slow' ? { pct: Math.max(5, Math.min(100, num(t.pct, 80))) } : {})
             }
       );
   const levelsOf = (list: unknown) =>

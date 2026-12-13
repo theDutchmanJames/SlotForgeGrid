@@ -47,8 +47,10 @@ declare namespace SF {
     seconds?: number;
     extra?: number;
     unserved?: number;
-    effect?: 'time' | 'laps' | 'pit' | 'none';
+    effect?: 'time' | 'laps' | 'pit' | 'slow' | 'none';
     amount?: number;
+    /** (O7) effect 'slow': the share of the top speed the car is held at, for `amount` laps (oXigen) */
+    pct?: number;
     cost?: number;
     length?: number;
   }

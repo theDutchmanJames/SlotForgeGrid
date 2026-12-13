@@ -1499,6 +1499,7 @@ function openForm(e: string, item?: any, preset?: any) {
     if (t && t.dataset && t.dataset.pt !== undefined) {
       const ty = types[Number(t.dataset.pt)];
       if (ty) ty[t.dataset.ptk] = t.value;
+      if (ty && t.dataset.ptk === 'effect') byId('pt-box').innerHTML = ptRows(types); // (O7: a slow-down asks for its % and laps)
       return;
     }
     if (t && t.dataset && t.dataset.pr !== undefined) {
@@ -1699,8 +1700,9 @@ function openForm(e: string, item?: any, preset?: any) {
               : {
                   name: String(t.name).trim(),
                   points: Math.max(0, Math.floor(Number(t.points) || 0)),
-                  effect: ['time', 'laps', 'pit'].includes(t.effect as string) ? t.effect : 'none',
-                  amount: Math.max(0, Number(t.amount) || 0)
+                  effect: ['time', 'laps', 'pit', 'slow'].includes(t.effect as string) ? t.effect : 'none',
+                  amount: Math.max(0, Number(t.amount) || 0),
+                  ...(t.effect === 'slow' ? { pct: Math.max(5, Math.min(100, Number(t.pct) || 80)) } : {}) // (O7: slow to pct for amount laps)
                 }
           );
         continue;

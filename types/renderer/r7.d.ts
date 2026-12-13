@@ -172,6 +172,8 @@ declare namespace SF {
     points?: number | string;
     effect?: string;
     amount?: number | string;
+    /** (O7) the slow-down penalty: the share of the top speed */
+    pct?: number | string;
   }
 }
 // Help (helpview.ts)

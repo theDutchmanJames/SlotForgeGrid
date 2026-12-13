@@ -2094,6 +2094,9 @@ const RaceEngineLib = (function (root: any) {
         if (ty.points) R.addPoints(i, ty.points, t, 'special');
         if (ty.effect === 'time' && ty.amount) c.extraMs = (c.extraMs || 0) + ty.amount * 1000;
         if (ty.effect === 'laps' && ty.amount) c.specialLaps = (c.specialLaps || 0) + Math.round(ty.amount);
+        // (SlotForge Grid, O7) slow to pct for amount laps: served on the track (oXigen car control holds the car, carcontrol.ts 'penalty')
+        if (ty.effect === 'slow' && ty.amount)
+          c.slowPen = { pct: Number(ty.pct) || 80, until: c.laps.length + Math.max(1, Math.round(ty.amount)), name: ty.name };
         if (ty.effect === 'pit' && ty.amount)
           c.pending.push({
             name: ty.name,
