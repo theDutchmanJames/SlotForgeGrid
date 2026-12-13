@@ -60,9 +60,20 @@ const OxigenSimLib = (function (root: any) {
       sent: 0,
       txLog: [],
       commands: {},
+      queues: {},
+      dropped: [],
       maxSpeed: 0
     } as unknown as SF.OxigenSim;
     const now = () => lastT;
+    const globalQ = new Set<number>();
+    // a code into car id's queue: true when it is there (already, or a slot was free)
+    function take(id: number, code: number) {
+      const q = (S.queues[String(id)] = S.queues[String(id)] || []);
+      if (q.includes(code)) return true;
+      if (q.length >= 5) return false;
+      q.push(code);
+      return true;
+    }
     const send = (bytes: Uint8Array) => {
       S.sent++;
       listeners.forEach(f => f(bytes));
@@ -88,7 +99,7 @@ const OxigenSimLib = (function (root: any) {
           link: t < c.linkUntil,
           inPit: c.inPit,
           onTrack: c.onTrack,
-          power: moving(S.state) && c.onTrack ? 0x50 : 0,
+          power: moving(S.state) && c.onTrack ? (c.power ?? 0x50) : 0,
           lapTicks: c.lapTicks,
           laps,
           firmware: c.firmware,
@@ -138,6 +149,8 @@ const OxigenSimLib = (function (root: any) {
       if (prev === 'stop' && next === 'run') {
         S.timerCs = 0;
         for (const k of Object.keys(S.commands)) delete S.commands[k]; // (the limits the PC sent before are gone: it must send them again)
+        for (const k of Object.keys(S.queues)) delete S.queues[k];
+        globalQ.clear();
         S.cars.forEach((c, i) => {
           Object.assign(c, { laps: 0, shownLaps: 0, lapTicks: 0, instantCs: 0, lastCrossCs: 0, remaining: null, shortLaps: false });
           c.next = t + lapMs(c) + i * 180;
@@ -171,8 +184,23 @@ const OxigenSimLib = (function (root: any) {
       if (d.kind !== 'state' || !d.race) return;
       if (d.sync) S.synced = true;
       S.maxSpeed = d.maxSpeed;
-      if (d.global) S.commands[String(d.global.code)] = d.global.value;
-      if (d.individual) S.commands[`${d.individual.id}:${d.individual.code}`] = d.individual.value;
+      // (SlotForge Grid, the five-slot rule: OPP §4, I:F) each car keeps at most five distinct codes, a global one counting in every car; a
+      // sixth is dropped without a word, until Start after Stop clears the queues
+      if (d.global) {
+        const code = d.global.code;
+        if (!globalQ.has(code)) {
+          globalQ.add(code);
+          S.cars.forEach(c => {
+            if (!take(c.id, code)) S.dropped.push(`${c.id}:${code}`);
+          });
+        }
+        S.commands[String(code)] = d.global.value;
+      }
+      if (d.individual) {
+        const { id, code } = d.individual;
+        if (id !== undefined && take(id, code)) S.commands[`${id}:${code}`] = d.individual.value;
+        else S.dropped.push(`${id}:${code}`);
+      }
       setState(d.race);
       // the yellow dongle answers each PC frame with up to 3 records behind a length byte
       if (o.yellow && S.synced && o.activated !== false) {
@@ -237,6 +265,7 @@ const OxigenSimLib = (function (root: any) {
     // one corrupt record with a wrong total (it repeats the previous lap field), as in the real race log
     S.glitch = (id, total) => each(id, c => (c.glitchNext = total));
     S.shortLap = id => each(id, c => (c.shortNext = true));
+    S.throttle = (id, power) => each(id, c => (c.power = Math.max(0, Math.min(127, Math.round(Number(power) || 0)))));
     S.asPort = (tickMs = 10) => {
       let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null,
         timer: ReturnType<typeof setInterval> | null = null,

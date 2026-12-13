@@ -21,6 +21,45 @@ declare namespace SF {
     low?: boolean;
     fuel?: number | null;
   }
+  /** (SlotForge Grid, oXigen speed effects O8) a driver's level as a car carries it (carcontrol.ts levelEntry): top speed and minimum speed (%) */
+  interface CarLevel {
+    key: string;
+    name: string;
+    pct: number;
+    min: number;
+  }
+  /** (SlotForge Grid, R5) what the Race Director set for one car by hand on Race Control (carcontrol.ts setManual): percentages, unset = none */
+  interface CarManual {
+    max?: number;
+    min?: number;
+    brake?: number;
+    pit?: number;
+    /** the lane change command 3 forces while the minimum speed drives the car: the up or down arrow; '' none */
+    lane?: '' | 'up' | 'down';
+  }
+  /** (SlotForge Grid) one reason of a car's limit (carcontrol.ts): its source, the % it allows, the signed % of a BoP / weather / tyre / fuel
+   * weight effect, the level's name */
+  interface CarControlSource {
+    src: string;
+    pct: number;
+    delta?: number;
+    name?: string;
+  }
+  /** (SlotForge Grid) everything car control sends one car (carcontrol.ts settingsOf), kept on the car as car.ccLimit by the oXigen binding */
+  interface CarControlState {
+    pct: number;
+    why: CarControlSource[];
+    brake: number;
+    brakeWhy: CarControlSource[];
+    min: number;
+    minSrc: string;
+    lane: '' | 'up' | 'down';
+    pit: number;
+    values: { maxSpeed: number; minSpeed: number; brake: number; pitSpeed: number };
+    /** (oxigenlink.ts) the dongle's command slots this car uses (of 5), and a command that found no slot */
+    slots?: number;
+    full?: string;
+  }
   /** (SlotForge Grid, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
    * and '0', oldest first (at most 20) */
   interface CarGhostBeat {
@@ -165,6 +204,10 @@ declare namespace SF {
     scf?: number;
     /** Resources: the account the tyres were taken from */
     resourceTyreAccount?: string;
+    /** (SlotForge Grid, oXigen speed effects) the driver's level (O8), the Race Director's own values (R5), and what the binding sends (car control) */
+    ccLevel?: CarLevel | null;
+    ccManual?: CarManual;
+    ccLimit?: CarControlState | null;
     /** (a car also keeps what its entry brought: engine.ts copies the entry's fields onto it) */
     [extra: string]: unknown;
   }
@@ -175,6 +218,8 @@ declare namespace SF {
     lane: number;
     /** (SlotForge Grid) the device key: an oXigen controller ID (1–39) or a Carrera car address (1–8), set by pairing */
     address?: number;
+    /** (SlotForge Grid, O8) the driver level chosen for this race on the Home grid row ('' or missing: the driver's own) */
+    level?: string;
     driverId?: string;
     driverName?: string;
     nickname?: string;

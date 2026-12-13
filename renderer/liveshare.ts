@@ -283,7 +283,9 @@ const LiveShare = (() => {
       'pitLaps',
       'resumed',
       'started',
-      'fuelSamples'
+      'fuelSamples',
+      'ccLimit', // (oXigen speed effects: what car control sends the car, for the Limit column and the Speed Limit widgets)
+      'ccLevel'
     ].forEach(k => {
       if (k in car) o[k] = number((car as unknown as Record<string, unknown>)[k]);
     });

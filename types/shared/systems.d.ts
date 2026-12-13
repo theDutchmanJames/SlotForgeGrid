@@ -74,6 +74,10 @@ declare namespace SF {
     use: boolean;
     rate: boolean;
     tank: boolean;
+    /** (SlotForge Grid, oXigen speed effects O1) through the fuel, the top speed or both; the room for helped cars and the most a car is hindered (%) */
+    via: string;
+    room: number;
+    maxHinder: number;
   }
   /** the Damage System (damage.ts clean) */
   interface DamageSettings {

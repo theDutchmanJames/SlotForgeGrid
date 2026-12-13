@@ -236,11 +236,15 @@ const RaceEngineLib = (function (root: any) {
       ...(cfg.fuel || {})
     };
     // Balance of Power (cfg.bop, see bop.js): only in a race or a timed race that has fuel, because it works through the fuel rules. Every car has its own percentage (car.bop: negative = hindered, positive = helped).
-    const BP = cfg.bop && F.on && (type === 'race' || type === 'timed') ? B.clean(cfg.bop) : null,
+    // (SlotForge Grid, oXigen speed effects O1) cfg.speedFx: the race runs on oXigen with car control on: Balance of Power, the weather and the tyres
+    // also act as a top-speed cap (carcontrol.ts), so their percentages exist without fuel too. BP.via 'speed' keeps BoP off the fuel rules.
+    const SPD = !!cfg.speedFx;
+    const BP = cfg.bop && (F.on || SPD) && (type === 'race' || type === 'timed') ? B.clean(cfg.bop) : null,
       ONE = { use: 1, rate: 1, tank: 1 };
+    const bopLive = () => systemOn('bop') && (systemOn('fuel') || SPD); // (BoP works: through the fuel, or through the top speed)
     // Weather (cfg.weather, see weather.js): only in a race or a timed race. The tyres and the penalty points need no fuel; hurting a car on the wrong tyres (WXH) works through the fuel rules, like Balance of Power.
     const WXC = cfg.weather && (type === 'race' || type === 'timed') ? cfg.weather : null,
-      WXH = WXC && F.on && WXC.hinder ? WXC : null;
+      WXH = WXC && (F.on || SPD) && WXC.hinder ? WXC : null;
     // Tyre Wear (cfg.tyrewear, see tyrewear.js): a race or a timed race (heats are those too), and a practice or qualifying when the system says so. The 0% rule and the display need no fuel; the grip curve (TWH) works through the fuel rules, like Balance of Power and the weather.
     const TWC =
         cfg.tyrewear &&
@@ -251,15 +255,19 @@ const RaceEngineLib = (function (root: any) {
           (type === 'qualifying' && cfg.tyrewear.qualifying))
           ? cfg.tyrewear
           : null,
-      TWH = TWC && F.on && TWC.effect ? TWC : null;
+      TWH = TWC && (F.on || SPD) && TWC.effect ? TWC : null;
     const MAND = TWC && TWC.mand && (type === 'race' || type === 'timed') ? TWC.mand : null; // Tyre Wear mandatory stops (1.52.0): null = no rule (also in practice and qualifying)
     const SETS = TWC && TWC.sets && (TWC.sets.mode === 'car' || TWC.sets.mode === 'team') && TWC.sets.n ? TWC.sets : null; // Tyre Wear sets (1.41.0): null = no limit, every stop gives a fresh set
     const hasFx = (c: SF.Car) =>
       systemOn('fuel') &&
-      !!((BP && systemOn('bop') && c.bop) || (WXH && systemOn('weather') && c.wx) || (TWH && systemOn('tyrewear') && c.tw));
+      !!(
+        (BP && BP.via !== 'speed' && systemOn('bop') && c.bop) ||
+        (WXH && systemOn('weather') && c.wx) ||
+        (TWH && systemOn('tyrewear') && c.tw)
+      );
     // what the car gets of the fuel rules now: from Balance of Power (car.bop), from the weather (car.wx) and from its tyres (car.tw), all signed whole percentages (negative: hindered), added up lever by lever
     const fx = (c: SF.Car) => {
-      const bp = systemOn('bop') ? BP : null,
+      const bp = systemOn('bop') && BP && BP.via !== 'speed' ? BP : null,
         wx = systemOn('weather') ? WXH : null,
         tw = systemOn('tyrewear') ? TWH : null;
       return !hasFx(c)
@@ -530,7 +538,7 @@ const RaceEngineLib = (function (root: any) {
           {
             available: !!available,
             enabled: !!available && systemOn(key),
-            effective: !!available && systemOn(key) && (key !== 'bop' || systemOn('fuel'))
+            effective: !!available && systemOn(key) && (key !== 'bop' || systemOn('fuel') || SPD)
           }
         ])
       );
@@ -539,7 +547,7 @@ const RaceEngineLib = (function (root: any) {
       systemsOff = new Set<string>(Sys ? Sys.clean(state ? state.disabled : cfg.systemsDisabled) : []);
       R.fuel = systemOn('fuel') ? F : { ...F, on: false };
       R.penalty = systemOn('penalty') ? P : { ...P, on: false };
-      R.bop = systemOn('bop') && systemOn('fuel') ? BP : null;
+      R.bop = bopLive() ? BP : null;
       R.weather = systemOn('weather') ? WXC : null;
       R.tyrewear = systemOn('tyrewear') ? TWC : null;
       R.damage = systemOn('damage') ? DM : null;
@@ -908,6 +916,8 @@ const RaceEngineLib = (function (root: any) {
       if (R.status === 'running') R.cars.forEach((_: SF.Car, i: number) => fuelNotice(i, t));
       checkEnd(t);
     };
+    // (O10) the fuel factor of a lap from its mean trigger t (0–1): 40 % at idle, 100 % at 75 %, 120 % at full trigger
+    const throttleFactor = (t: number) => Math.round(Math.max(0.4, Math.min(1.2, 0.4 + 0.8 * t)) * 1000) / 1000;
     // After the time is up, each car finishes on its next crossing, and that lap still counts.
     R.cross = (i: number, t: number, o?: SF.CrossOptions) => {
       if (R.status !== 'running') return false;
@@ -957,7 +967,12 @@ const RaceEngineLib = (function (root: any) {
             : use === 1
               ? fuelUse(F, dt)
               : Math.round(fuelUse(F, dt) * use * 1e6) / 1e6;
-      const need = rulePlugin ? Math.round(baseNeed * ruleFuel * 1e6) / 1e6 : baseNeed;
+      // (SlotForge Grid, O10) the fuel of a lap follows its mean trigger on oXigen (cfg.fuelThrottle; o.throttle 0–1 from the dongle): a lap at 75 %
+      // trigger uses the fuel per lap, full trigger 120 %, a lap at idle 40 % (carcontrol.ts throttleFactor)
+      const thr = fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle) ? throttleFactor(o.throttle as number) : 1;
+      if (thr !== 1) c.lastThrottle = Math.round((o!.throttle as number) * 100);
+      const need0 = rulePlugin ? Math.round(baseNeed * ruleFuel * 1e6) / 1e6 : baseNeed,
+        need = thr === 1 ? need0 : Math.round(need0 * thr * 1e6) / 1e6;
       const fuelShort = fuelOn && c.fuel < need - 1e-9; // the tank did not hold enough for this lap
       if (fuelShort) {
         // not enough fuel to have driven this lap
@@ -1233,7 +1248,7 @@ const RaceEngineLib = (function (root: any) {
     // Give car i a percentage (negative: hindered, positive: helped, 0: none). It counts from the next lap and the next pit stop. Every change is in the race log.
     R.bopSet = (i: number, pct: string | number | undefined, t: number, by?: string) => {
       const c = R.cars[i];
-      if (!BP || !c || !systemOn('bop') || !systemOn('fuel') || R.status === 'finished') return false;
+      if (!BP || !c || !bopLive() || R.status === 'finished') return false;
       const n = Math.round(Math.max(-B.MAXP, Math.min(B.MAXP, Number(pct) || 0))),
         was = c.bop || 0;
       if (n === was) return false;
@@ -1250,7 +1265,7 @@ const RaceEngineLib = (function (root: any) {
     // What the Race Director presses for a lane: hinder, help, off (these stay until he says auto), auto (the system decides again), accept (take over the suggestion)
     R.bopPress = (i: number, how: string | undefined, t: number) => {
       const c = R.cars[i];
-      if (!BP || !c || !systemOn('bop') || !systemOn('fuel')) return false;
+      if (!BP || !c || !bopLive()) return false;
       if (how === 'hinder' || how === 'help' || how === 'off') {
         c.bopHold = true;
         return R.bopSet(i, how === 'off' ? 0 : how === 'hinder' ? -BP.percent : BP.percent, t, 'director');
@@ -1265,7 +1280,7 @@ const RaceEngineLib = (function (root: any) {
     // After every lap: the pace of every car still racing, who should get how much (suggested, or applied in automatic mode). Not under a flag, and not before two cars have enough laps.
     function bopEval(t: number) {
       if (!systemOn('bop')) return;
-      if (!BP || !systemOn('fuel') || BP.mode === 'manual' || R.status !== 'running' || R.flag) return;
+      if (!BP || !bopLive() || BP.mode === 'manual' || R.status !== 'running' || R.flag) return;
       const paces = R.cars.map((c: SF.Car) => (c.done || c.retired || c.dq ? null : B.paceOf(c, BP))),
         p = B.plan(paces, BP, R.bopActive);
       R.bopActive = p.active;
@@ -1314,7 +1329,7 @@ const RaceEngineLib = (function (root: any) {
     // the percentage the weather takes from a car on its tyres (negative: hindered); a tank that gets smaller keeps only what fits
     function wxRefresh(c: SF.Car) {
       if (!systemOn('weather')) return;
-      if (!WXH || !systemOn('fuel')) return;
+      if (!WXH || (!systemOn('fuel') && !SPD)) return;
       const pct = -W.hinderOf(WXH, R.wxState, c.tyre);
       if (pct === (c.wx || 0)) return;
       c.wx = pct === 0 ? 0 : pct;
@@ -1399,7 +1414,7 @@ const RaceEngineLib = (function (root: any) {
     // the percentage the tyres of a car give it now (negative: hinder); a tank that gets smaller keeps only what fits
     function twRefresh(c: SF.Car) {
       if (!systemOn('tyrewear')) return;
-      if (!TWH || !systemOn('fuel')) return;
+      if (!TWH || (!systemOn('fuel') && !SPD)) return;
       const pct = Tw.effectLever(TWC, c.tyre, c.twLife);
       if (pct === (c.tw || 0)) return;
       c.tw = pct === 0 ? 0 : pct;

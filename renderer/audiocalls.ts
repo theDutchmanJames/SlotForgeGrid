@@ -292,7 +292,12 @@ const AudioCallsLib = (function (root: any) {
     damage: 'Damage',
     failure: 'A failure',
     bop: 'Balance of Power',
-    rule: 'Race rules'
+    weather: 'The weather',
+    tyres: 'Worn tyres',
+    rule: 'Race rules',
+    manual: 'The Race Director',
+    driver: 'The driver level',
+    fuelweight: 'A full tank'
   };
   const GROUPS = {
     Start: 'Start & session',
@@ -753,6 +758,8 @@ const AudioCallsLib = (function (root: any) {
             if (!(pct >= 0)) return;
             if (pct >= 100) emit('speedfree', v());
             else if (pct > 0) {
+              // (oXigen speed effects) the field cap of Balance of Power alone slows every car a little: nothing to say about one car
+              if (Array.isArray(x.why) && x.why.length && x.why.every((s: string) => s === 'headroom')) return;
               const why = (Array.isArray(x.why) ? x.why : []).map((s: string) => SPEED_WHY[s] || '').filter(Boolean);
               emit('speedlimit', { ...v(), limit: pct, reason: why.length ? why.join(' and ') + '.' : '' });
             }

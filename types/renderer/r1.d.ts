@@ -13,6 +13,8 @@ declare namespace SF {
     measuredMs?: number;
     /** the crossing only starts the timing */
     startOnly?: boolean;
+    /** (SlotForge Grid, O10) the lap's mean trigger from the oXigen dongle, 0–1 (the fuel of the lap follows it when cfg.fuelThrottle) */
+    throttle?: number;
   }
 
   /** how the Race Director settles a call (engine.ts R.resolveCall) */

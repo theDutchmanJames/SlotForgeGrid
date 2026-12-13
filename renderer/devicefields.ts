@@ -37,7 +37,15 @@ const DeviceFieldsLib = (function (root: any) {
     damage: 'damage',
     failure: 'failure',
     bop: 'BoP',
-    rule: 'race rules'
+    weather: 'weather',
+    tyres: 'tyres',
+    headroom: 'field cap',
+    rule: 'race rules',
+    manual: 'Race Director',
+    driver: 'level',
+    fuelweight: 'fuel weight',
+    pithold: 'Service Stop',
+    token: 'time is up'
   };
 
   /** the device of the race, from what its binding put on the cars ('' none: no device, or not connected yet) */
@@ -77,7 +85,8 @@ const DeviceFieldsLib = (function (root: any) {
       id = Number.isInteger(c.address) ? (c.address as number) : c.lane + 1;
     const cc = CC(),
       o = cc && ctx.kind === 'oxigen' ? cc.options(ctx.setup) : null,
-      l = o && o.on && cc ? cc.limitOf(c, o) : null;
+      // (oXigen speed effects) what the binding sent the car (car.ccLimit), else worked out from the setup
+      l = ctx.kind === 'oxigen' && c.ccLimit ? c.ccLimit : o && o.on && cc ? cc.limitOf(c, o) : null;
     return {
       id,
       swap: id !== c.lane + 1,
@@ -86,7 +95,10 @@ const DeviceFieldsLib = (function (root: any) {
       low: d && d.kind === 'oxigen' ? !!d.low : null,
       pit: c.blockAt !== null && c.blockAt !== undefined,
       out: !!(c.retired || c.dq),
-      lim: l && l.pct < 100 ? { pct: l.pct, why: l.why.filter(w => w.pct < 100).map(w => LIMIT_WORDS[w.src] || w.src) } : null,
+      lim:
+        l && l.pct < 100
+          ? { pct: l.pct, why: [...new Set(l.why.filter(w => w.pct <= l.pct).map(w => LIMIT_WORDS[w.src] || w.src))] }
+          : null,
       fuel: d && d.kind === 'carrera' && Number.isFinite(d.fuel) ? (d.fuel as number) : null,
       fuelPct: ctx.fuelPct === null || ctx.fuelPct === undefined || !Number.isFinite(ctx.fuelPct) ? null : ctx.fuelPct
     };

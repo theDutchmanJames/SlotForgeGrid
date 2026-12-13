@@ -128,6 +128,9 @@ const OxigenLinkLib = (function (root: any) {
       close,
       setState,
       carCommand,
+      globalCommand,
+      slotsOf,
+      slotFree,
       emergencyStop,
       cars,
       captureText,
@@ -182,15 +185,26 @@ const OxigenLinkLib = (function (root: any) {
       if (!link.synced) return;
       // (review, OPP §4) Start after Stop clears the dongle's command queues: the frame that starts carries no car command, which would be lost
       const startAfterStop = lastRace === 'stop' && link.tx.race === 'run',
-        one = startAfterStop ? null : cmds[0] || null;
+        one = startAfterStop ? null : cmds[0] || null,
+        all = startAfterStop ? null : gcmds[0] || null;
+      if (startAfterStop) slotsClear(); // (the dongle empties every car's queue: OPP §4)
       let bytes: Uint8Array;
       try {
-        bytes = P.encodeTx(one ? { ...link.tx, global: null, individual: { id: one.id, code: one.code, value: one.value } } : link.tx);
+        bytes = P.encodeTx(
+          one || all
+            ? {
+                ...link.tx,
+                global: all ? { code: all.code, value: all.value } : null,
+                individual: one ? { id: one.id, code: one.code, value: one.value } : null
+              }
+            : link.tx
+        );
       } catch (x) {
-        link.note((one ? 'a car command that cannot be sent: ' : 'a state that cannot be sent: ') + (x as Error).message);
-        if (!one) return;
-        cmds.shift();
-        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
+        link.note((one || all ? 'a command that cannot be sent: ' : 'a state that cannot be sent: ') + (x as Error).message);
+        if (!one && !all) return;
+        if (one) cmds.shift();
+        if (all) gcmds.shift();
+        if (cmds.length || gcmds.length) flushTimer = setTimeout(flush, gapMs);
         return;
       }
       lastSent = bytes;
@@ -198,11 +212,19 @@ const OxigenLinkLib = (function (root: any) {
       trackers.setRaceState(link.tx.race); // (Start after Stop zeroes the dongle: the trackers restart with it)
       lastRace = link.tx.race;
       write(bytes);
-      if (!one && cmds.length) flushTimer = setTimeout(flush, gapMs); // (the commands that wait follow the start frame)
-      if (one) {
-        cmds.shift();
-        if (--one.left > 0) cmds.push(one);
-        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
+      if (one) slotTake(one.id, one.code);
+      if (all) slotTake(0, all.code);
+      if (!one && !all && (cmds.length || gcmds.length)) flushTimer = setTimeout(flush, gapMs); // (the commands that wait follow the start frame)
+      if (one || all) {
+        if (one) {
+          cmds.shift();
+          if (--one.left > 0) cmds.push(one);
+        }
+        if (all) {
+          gcmds.shift();
+          if (--all.left > 0) gcmds.push(all);
+        }
+        if (cmds.length || gcmds.length) flushTimer = setTimeout(flush, gapMs);
         else if (!same(lastSent, P.encodeTx(link.tx))) flushTimer = setTimeout(flush, gapMs); // (the plain state follows the last command)
       }
     }
@@ -210,10 +232,71 @@ const OxigenLinkLib = (function (root: any) {
      * command replaces one that waits. Sent in the next frames, CAR_REPEAT times. False: not connected (nothing is kept). */
     function carCommand(id: number, code: SF.OxigenCommandName, value: number) {
       if (!link.synced) return false;
+      if (!slotFree(id, code)) {
+        link.note(`car ${id}: no free command slot for ${code} (the dongle keeps five per car until Start after Stop)`);
+        return false;
+      }
       const c = { id, code, value, left: CAR_REPEAT },
         i = cmds.findIndex(x => x.id === id && x.code === code);
       if (i >= 0) cmds[i] = c;
       else cmds.push(c);
+      if (flushTimer === null) {
+        const wait = lastSentAt + gapMs - now();
+        if (wait <= 0) flush();
+        else flushTimer = setTimeout(flush, wait);
+      }
+      return true;
+    }
+    // ---- (SlotForge Grid, oXigen speed effects) the dongle's five command slots per car (OPP §4, I:F only; hardware test T22) ----
+    // The dongle repeats every command forever and keeps at most five distinct codes per car; a sixth is dropped without a word, and only Start
+    // after Stop empties the queues. A global code takes a slot in every car. So the link counts the codes each car holds (sent or waiting), says
+    // no to a sixth, and keeps the last slot of a car for its top speed (command 2): the one that stops a retired car, a held Service Stop and a car
+    // whose time is up. gcmds: global commands that wait (a frame carries one beside a car command).
+    const SLOTS = 5;
+    const gcmds: { code: SF.OxigenCommandName; value: number; left: number }[] = [];
+    const slotCodes = new Map<number, Set<number>>(),
+      globalCodes = new Set<number>();
+    function slotsClear() {
+      slotCodes.clear();
+      globalCodes.clear();
+    }
+    function slotTake(id: number, code: SF.OxigenCommandName) {
+      const n = P.COMMANDS[code];
+      if (!id) globalCodes.add(n);
+      else {
+        const s = slotCodes.get(id) || new Set<number>();
+        s.add(n);
+        slotCodes.set(id, s);
+      }
+    }
+    /** the codes the dongle holds (or will hold) for controller id: its own, the global ones, and those waiting to go */
+    function slotsOf(id: number): number[] {
+      const s = new Set<number>([...(slotCodes.get(id) || []), ...globalCodes]);
+      for (const c of cmds) if (c.id === id) s.add(P.COMMANDS[c.code]);
+      for (const g of gcmds) s.add(P.COMMANDS[g.code]);
+      return [...s].sort((a, b) => a - b);
+    }
+    const fits = (held: number[], n: number) =>
+      held.includes(n) ||
+      (held.length < SLOTS && !(n !== P.COMMANDS.maxSpeed && !held.includes(P.COMMANDS.maxSpeed) && held.length >= SLOTS - 1));
+    /** does one more command of this code fit car id's queue (with the last slot kept for the top speed)? */
+    function slotFree(id: number, code: SF.OxigenCommandName) {
+      return fits(slotsOf(id), P.COMMANDS[code]);
+    }
+    /** (SlotForge Grid) a command for every car (the global brake): a newer one of the same code replaces one that waits; sent CAR_REPEAT
+     * times. False: not connected, or a car it would reach has no slot for it (nothing is sent: a car that missed it would differ from the rest) */
+    function globalCommand(code: SF.OxigenCommandName, value: number) {
+      if (!link.synced) return false;
+      const ids = new Set<number>([...trackers.cars.keys(), ...slotCodes.keys()]);
+      for (const id of ids)
+        if (!slotFree(id, code)) {
+          link.note(`no free command slot on car ${id} for a global ${code} (the dongle keeps five per car until Start after Stop)`);
+          return false;
+        }
+      const c = { code, value, left: CAR_REPEAT },
+        i = gcmds.findIndex(x => x.code === code);
+      if (i >= 0) gcmds[i] = c;
+      else gcmds.push(c);
       if (flushTimer === null) {
         const wait = lastSentAt + gapMs - now();
         if (wait <= 0) flush();
@@ -399,6 +482,8 @@ const OxigenLinkLib = (function (root: any) {
       lastSentAt = -Infinity;
       lastRace = null;
       cmds.length = 0; // (a new connection: what the binding wants is sent again)
+      gcmds.length = 0;
+      if (!resume) slotsClear(); // (a fresh connection: the race starts with Start after Stop, which empties the queues; a reconnect in a race keeps them)
       link.bytesIn = 0;
       link.framesOut = 0;
       link.records = 0;
@@ -632,7 +717,10 @@ const OxigenLinkLib = (function (root: any) {
     // n laps for car i at host time at; the last one with the dongle's lap time (if known), the others share what is left and are marked invalid
     function credit(i: number, e: SF.OxigenEvent, n: number, lastMs: number | null) {
       if (n <= 1) {
-        ctx.crossCar(i, e.atMs, false, lastMs && lastMs > 0 ? { measuredMs: lastMs } : undefined);
+        // (O10) the lap's mean trigger (b7), for a fuel use that follows the real throttle (engine.ts cfg.fuelThrottle)
+        const thr = typeof e.meanPower === 'number' ? { throttle: Math.max(0, Math.min(1, e.meanPower / 127)) } : {},
+          o = { ...(lastMs && lastMs > 0 ? { measuredMs: lastMs } : {}), ...thr };
+        ctx.crossCar(i, e.atMs, false, Object.keys(o).length ? o : undefined);
         return 1;
       }
       const c = carOf(i),
@@ -814,6 +902,8 @@ const OxigenLinkLib = (function (root: any) {
     let lastRace: SF.OxigenRaceState | null = null;
     function forget() {
       limited.clear();
+      sentCar.clear();
+      brakeAllSent = 255;
       minLapSent = null;
       minLapOn = false;
       ghostSent = null;
@@ -827,8 +917,9 @@ const OxigenLinkLib = (function (root: any) {
       else if (!RACING.includes(phase)) raced = false;
       const race = stateFor(phase, flag, power, raced);
       if (lastRace === 'stop' && (race === 'run' || race === 'flag')) forget();
+      const was = lastRace;
       lastRace = race;
-      link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
+      link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : rampSpeed(was, race, o) });
       // (SlotForge Grid) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
       if ((race === 'flag') !== paceOn) {
         paceOn = race === 'flag';
@@ -836,6 +927,7 @@ const OxigenLinkLib = (function (root: any) {
       }
       devices();
       limitCars(RACING.includes(phase));
+      brakeAllCars(RACING.includes(phase));
       minLapCars(RACING.includes(phase));
       ghostSpeed(RACING.includes(phase));
       if (phase === 'running' && flag !== 'red' && power) release(true);
@@ -844,29 +936,163 @@ const OxigenLinkLib = (function (root: any) {
     // (SlotForge Grid, car control) each car's top speed from the race systems (renderer/carcontrol.ts): a car command when it changes, a line in
     // the race log with the reasons, and full speed again for every car when the race is over. 255 = no limit of its own. [?] Whether the car's
     // own top speed is a share of the dongle's Max speed or a second cap: with Max speed at 255 (the default) both are the same.
-    const limited = new Map<number, number>(); // controller ID → the value it was sent
+    // (oXigen speed effects) beside it each car's minimum speed (command 3: a traffic car, a Kid's level), its brake (command 5, T15) and its
+    // pit-lane speed (command 1, T23), each sent only when it differs from what the car holds (neutral at first: a code that never leaves its
+    // neutral value takes no slot). What the car gets goes on it as car.ccLimit, for Race Control, Live Race and the widgets.
+    const limited = new Map<number, number>(); // controller ID → the top speed it was sent
+    const sentCar = new Map<string, number>(); // "ID:code" → the value (minSpeed, brake, pitSpeed) it was sent
+    const NEUTRAL: Record<string, number> = { minSpeed: 0, brake: 255, pitSpeed: 255 };
+    const fullSaid = new Set<string>();
+    // the controller of car i (its own, else the one of its slot), or null
+    function idOf(i: number) {
+      let alt: number | null = null;
+      for (let id = 1; id <= P.MAX_ID; id++) {
+        if (ghost && id === ghost.address) continue;
+        if (ctx.addressIndex(id) === i) return id;
+        if (alt === null && indexOf(id) === i) alt = id;
+      }
+      return alt;
+    }
     function limitCars(racing: boolean) {
       if (!link.carCommand) return;
       const e = eng(),
-        cc = racing && e ? CC.options(ctx.setup) : null;
+        cc = racing && e ? CC.options(ctx.setup, e.bop || null) : null,
+        wet = !!e && e.wxState === 'wet';
       // (a car paired with a controller is reached by that one only, not also by the controller of its slot)
-      // (with car control off only a held Service Stop and a Time Token car without time limit a car: carcontrol.ts 'pithold', 'token')
+      // (with car control off only a held Service Stop, a Time Token car without time and the Race Director's own values act: carcontrol.ts)
       const paired = new Set<number>();
       if (cc) for (let id = 1; id <= P.MAX_ID; id++) if (ctx.addressIndex(id) >= 0) paired.add(ctx.addressIndex(id));
+      const seen = new Set<number>();
       for (let id = 1; id <= P.MAX_ID; id++) {
         if (ghost && id === ghost.address) continue; // (the ghost's speed is ghostSpeed's)
         const direct = cc ? ctx.addressIndex(id) : -1,
           i = direct >= 0 ? direct : cc && !paired.has(indexOf(id)) ? indexOf(id) : -1,
-          lim = i >= 0 ? CC.limitOf(e.cars[i], cc!, ctx.tokenState ? ctx.tokenState(i) : null) : null,
-          value = lim ? CC.speedValue(lim.pct) : 255,
+          st =
+            i >= 0 && e && e.cars[i]
+              ? CC.settingsOf(e.cars[i], cc!, ctx.tokenState ? ctx.tokenState(i) : null, {
+                  tank: typeof e.tankOf === 'function' ? e.tankOf(i) : null,
+                  wet
+                })
+              : null,
+          value = st ? st.values.maxSpeed : 255,
           was = limited.has(id) ? limited.get(id)! : 255;
-        if (value === was) continue;
-        if (!link.carCommand(id, 'maxSpeed', value)) continue;
-        if (value === 255) limited.delete(id);
-        else limited.set(id, value);
-        if (i >= 0 && lim)
-          ctx.log('carcontrol-limit', i, { id, pct: lim.pct, why: lim.why.map(w => w.src), was: Math.round((was / 255) * 100) });
+        if (value !== was && link.carCommand(id, 'maxSpeed', value)) {
+          if (value === 255) limited.delete(id);
+          else limited.set(id, value);
+          if (i >= 0 && st)
+            ctx.log('carcontrol-limit', i, { id, pct: st.pct, why: st.why.map(w => w.src), was: Math.round((was / 255) * 100) });
+        } else if (value !== was) full(id, i, 'maxSpeed');
+        // the other three: minimum speed (with its forced lane), brake, pit-lane speed
+        const want: [SF.OxigenCommandName, number][] = [
+          [
+            'minSpeed',
+            st && st.values.minSpeed ? P.minSpeedValue(st.values.minSpeed, { up: st.lane === 'up', down: st.lane === 'down' }) : 0
+          ],
+          ['brake', st ? st.values.brake : 255],
+          ['pitSpeed', st ? st.values.pitSpeed : 255]
+        ];
+        for (const [code, v] of want) {
+          const key = id + ':' + code,
+            had = sentCar.has(key) ? sentCar.get(key)! : NEUTRAL[code];
+          if (v === had) continue;
+          if (link.carCommand(id, code, v)) {
+            if (v === NEUTRAL[code]) sentCar.delete(key);
+            else sentCar.set(key, v);
+            if (i >= 0) ctx.log('carcontrol-' + code, i, { id, value: v });
+          } else full(id, i, code);
+        }
+        if (i >= 0 && e && e.cars[i] && st && !seen.has(i)) {
+          seen.add(i);
+          const slots = link.slotsOf ? link.slotsOf(id).length : 0,
+            miss = [...fullSaid].filter(k => k.startsWith(id + ':')).map(k => k.split(':')[1])[0] || '',
+            next: SF.CarControlState = { ...st, slots, ...(miss ? { full: miss } : {}) };
+          if (JSON.stringify(e.cars[i].ccLimit || null) !== JSON.stringify(next)) e.cars[i].ccLimit = next;
+        }
       }
+      if (e && Array.isArray(e.cars))
+        e.cars.forEach((c: SF.Car, i: number) => {
+          if (c && c.ccLimit && !seen.has(i)) c.ccLimit = null;
+        });
+    }
+    // a car needs a command its five slots cannot take: said once (log and notice), shown on Race Control (car.ccLimit.full)
+    function full(id: number, i: number, code: string) {
+      if (!link.slotFree || link.slotFree(id, code as SF.OxigenCommandName)) return; // (not connected: tried again with the next sync)
+      const key = id + ':' + code;
+      if (fullSaid.has(key)) return;
+      fullSaid.add(key);
+      ctx.log('oxigen-slots-full', i, { id, code, codes: link.slotsOf ? link.slotsOf(id) : [] });
+      const what =
+        ({ maxSpeed: 'top speed', minSpeed: 'minimum speed', brake: 'brake', pitSpeed: 'pit-lane speed' } as Record<string, string>)[
+          code
+        ] || code;
+      say(
+        `controller ${id} already holds five commands (the most the dongle keeps for a car until the next start): its ${what} was not sent. Clear a value of this car on Race Control, or restart the race.`
+      );
+    }
+    // (O13, R5) the brake of every car (command 5 global, waits for hardware test T15): the setup's value, or the Race Director's (Race Control).
+    // A car's own brake can only be lower: the dongle takes the lower of the two.
+    let brakeAllLive: number | null = null,
+      brakeAllSent = 255;
+    {
+      const ev = (() => {
+        const e = eng();
+        return e && Array.isArray(e.events) ? e.events : [];
+      })();
+      for (let k = ev.length - 1; k >= 0; k--)
+        if (ev[k] && ev[k].type === 'carcontrol-brakeall') {
+          brakeAllLive = Number((ev[k] as unknown as { pct?: number }).pct);
+          break;
+        }
+    }
+    const brakeAllPct = () => (brakeAllLive !== null && Number.isFinite(brakeAllLive) ? brakeAllLive : CC.options(ctx.setup).brakeAll);
+    function brakeAllCars(racing: boolean) {
+      if (!link.globalCommand) return;
+      const v = racing ? CC.speedValue(brakeAllPct()) : 255;
+      if (v === brakeAllSent) return;
+      if (link.globalCommand('brake', v)) {
+        brakeAllSent = v;
+        ctx.log('oxigen-brakeall', -1, { value: v });
+      } else if (link.connected && !fullSaid.has('all:brake')) {
+        fullSaid.add('all:brake');
+        say('a car already holds five commands: the brake for all cars was not sent.');
+      }
+    }
+    // (R8) after a yellow or a red the dongle's maximum speed climbs from the pace speed to the race's maximum in the setup's seconds
+    // (oxSoftRestart; 0 = at once), one frame per 50 ms. Waits for hardware test T21 (byte 1 in steps)
+    let ramp: { from: number; to: number; t0: number; ms: number } | null = null,
+      rampTimer: ReturnType<typeof setInterval> | null = null;
+    const softMs = () => Math.max(0, Math.min(10, Number((ctx.setup || {}).oxSoftRestart) || 0)) * 1000;
+    function rampSpeed(was: SF.OxigenRaceState | null, race: SF.OxigenRaceState, o: Required<SF.OxigenOptions>) {
+      if (race !== 'run') {
+        rampStop();
+        return o.maxSpeed;
+      }
+      if ((was === 'flag' || was === 'pause') && !ramp && softMs() > 0 && o.paceSpeed < o.maxSpeed) {
+        ramp = { from: o.paceSpeed, to: o.maxSpeed, t0: ctx.now(), ms: softMs() };
+        ctx.log('oxigen-softrestart', -1, { from: ramp.from, to: ramp.to, seconds: ramp.ms / 1000 });
+        if (typeof setInterval !== 'undefined' && rampTimer === null) {
+          rampTimer = setInterval(rampStep, 50);
+          const t = rampTimer as unknown as { unref?: () => void };
+          if (typeof t.unref === 'function') t.unref();
+        }
+      }
+      if (!ramp) return o.maxSpeed;
+      const k = (ctx.now() - ramp.t0) / ramp.ms;
+      if (k >= 1) {
+        rampStop();
+        return o.maxSpeed;
+      }
+      return Math.round(ramp.from + (ramp.to - ramp.from) * Math.max(0, k));
+    }
+    function rampStop() {
+      ramp = null;
+      if (rampTimer !== null) clearInterval(rampTimer);
+      rampTimer = null;
+    }
+    function rampStep() {
+      if (stopped || !ramp) return rampStop();
+      if (lastRace !== 'run') return rampStop();
+      link.setState({ maxSpeed: rampSpeed('run', 'run', opts()) });
     }
     // (SlotForge Grid) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
     // held by the controller and added to the next one, so the race never sees it. Sent once a race, when it starts; older firmware is said once.
@@ -915,6 +1141,10 @@ const OxigenLinkLib = (function (root: any) {
       if (stopped || !link.connected || !link.carCommand || !RACING.includes(ctx.phase())) return;
       const jobs: [number, SF.OxigenCommandName, number][] = [];
       for (const [id, v] of limited) jobs.push([id, 'maxSpeed', v]);
+      for (const [key, v] of sentCar) {
+        const [id, code] = key.split(':');
+        jobs.push([Number(id), code as SF.OxigenCommandName, v]);
+      }
       if (minLapOn && minLapSent !== null)
         for (let id = 1; id <= P.MAX_ID; id++)
           if (!(ghost && id === ghost.address) && (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) jobs.push([id, 'minLap', minLapSent]);
@@ -942,6 +1172,31 @@ const OxigenLinkLib = (function (root: any) {
       },
       ready: () => !!link.connected && !!link.synced,
       counts: () => ({ ...counts }),
+      // (R5) Race Control's car panel: one car by hand, the brake of every car, the slots a car uses (carcontrolui.ts)
+      carControl: {
+        setManual(i: number, patch: Partial<SF.CarManual> | null) {
+          const c = carOf(i);
+          if (!c || !CC.setManual(c, patch)) return false;
+          ctx.log('carcontrol-manual', i, { ...CC.manualOf(c) });
+          for (const k of [...fullSaid]) if (k.startsWith(idOf(i) + ':')) fullSaid.delete(k); // (a value cleared may free a slot: said again if not)
+          sync();
+          return true;
+        },
+        brakeAll: brakeAllPct,
+        setBrakeAll(pct: number) {
+          const v = Math.max(0, Math.min(100, Math.round(Number(pct))));
+          if (!Number.isFinite(v) || v === brakeAllPct()) return false;
+          brakeAllLive = v;
+          ctx.log('carcontrol-brakeall', -1, { pct: v });
+          sync();
+          return true;
+        },
+        slotsOf(i: number) {
+          const id = idOf(i),
+            codes = id !== null && link.slotsOf ? link.slotsOf(id) : [];
+          return { used: codes.length, codes, id };
+        }
+      } as SF.DeviceCarControl,
       off() {
         if (stopped) return;
         stopped = true;
@@ -950,7 +1205,9 @@ const OxigenLinkLib = (function (root: any) {
         offEvent();
         offStatus();
         held.length = 0;
+        rampStop();
         limitCars(false); // (every car at full speed again)
+        brakeAllCars(false);
         if (ghost && ghostSent !== null && link.carCommand && link.carCommand(ghost.address, 'minSpeed', 0))
           link.carCommand(ghost.address, 'maxSpeed', 255); // (the ghost stands; its controller drives its car again)
         link.setState({ race: opts().idle === 'free' ? 'free' : 'stop' }); // (no race: the cars stop, or drive freely if asked for)

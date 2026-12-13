@@ -465,6 +465,8 @@ const OxigenProtocolLib = (function (root: any) {
     declare raceState: SF.OxigenRaceState | null;
     declare resumed: boolean;
     declare glitches: number;
+    declare powerSum: number;
+    declare powerN: number;
     constructor(id: number, o: SF.OxigenTrackerOptions = {}) {
       this.id = id;
       this.opts = {
@@ -480,6 +482,9 @@ const OxigenProtocolLib = (function (root: any) {
       this.raceState = null;
       this.resumed = false;
       this.glitches = 0;
+      // (SlotForge Grid, O10) the power byte (b7: the trigger, unless the PC asked for PWM) of the records since the last lap, for its mean
+      this.powerSum = 0;
+      this.powerN = 0;
     }
     /** Start after Stop: the dongle zeroed the laps and its race timer */
     restart() {
@@ -528,6 +533,10 @@ const OxigenProtocolLib = (function (root: any) {
       // the steps first, so every event after them carries the new total
       const steps = this.filter.push(r.laps, r.lapTicks);
       if (first || this.offline) out.push(this.event('online', atMs));
+      if (RUNNING.includes(this.raceState) || this.raceState === 'free') {
+        this.powerSum += r.power;
+        this.powerN++;
+      }
       this.offline = false;
       this.lastSeenAt = atMs;
       // levels held ~2 s: an event on the rising edge only (the first record counts as one)
@@ -569,6 +578,9 @@ const OxigenProtocolLib = (function (root: any) {
       }
       const burst = this.resumed && step > 1;
       this.resumed = false;
+      const meanPower = this.powerN ? Math.round((this.powerSum / this.powerN) * 10) / 10 : null;
+      this.powerSum = 0;
+      this.powerN = 0;
       this.lastInstantCs = r.instantCs;
       return this.event('lap', atMs, {
         step,
@@ -582,7 +594,8 @@ const OxigenProtocolLib = (function (root: any) {
         resetLap,
         confirmed: !!s.confirmed,
         raceState: this.raceState,
-        burst
+        burst,
+        meanPower
       });
     }
   }
