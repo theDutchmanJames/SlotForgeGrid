@@ -1,463 +1,67 @@
 # Changelog
 
-## Unreleased
-
-- **Qualy Shootout: qualifying in rounds.** A new kind in Race Setup. Under *Rounds* you set the minutes of every round (5, 5, 3 is three rounds, the last of three minutes; up to 10), whether the lanes rotate every round, and the break between rounds. Each round is a timed qualifying, with the break screen between rounds (the next round, its lanes, the best lap of every round so far). Each driver's fastest lap of all rounds counts; a tie goes to the second-best round. With more drivers than lanes, every round runs in groups. Home shows who drives which lane in every round, and says when not every driver drives every lane equally often (on 2 lanes: choose 2, 4 or 6 rounds). The result is saved as a qualifying, so pole picks the starting lane on Home (now with that driver's best lap in each lane), and championships, heat seeding and records take it as any qualifying.
-- **Finish practice:** a free practice has no limit, so the race controls now have *Finish practice* (next to Stop). It ends the practice as finished rather than stopped, then the Director's Final Check and the results screen.
-- **DS Electronics: the DS-030, DS-200b and DS-300 RC race too** (before, only the DS-200 and DS-300 counted laps; the others were capture-only). The DS-200b and DS-300 RC send the same 21-byte packets as the DS-200 and DS-300; the DS-030's short messages (a lane code and three time bytes) have their own reader. The DS-030 sends no lap counter, so a missed crossing on it cannot be seen. A two-lane box may also send its lanes as the codes of lanes 1 and 2 instead of 8 and 7. The DS-200b and DS-300 RC get 57600 baud as their suggested speed, as Race Coordinator uses. The virtual DS box plays every model. Only the DS-0045 stays capture-only.
-- **DS Electronics reconnects by itself** when the connection is lost (a cable that came loose, a box switched off and on): every 2 seconds, and at once when a serial port is plugged in, until the same port is back. A race that was running stays paused until it is resumed in Timing; Disconnect stops the reconnecting.
-
-## 2.7.0 — 2026-12-10
-
-- **Charts and Widget Studio parts in the widget themes.** The Race Chart and saved chart designs have a look in Grand Prix TV, Endurance and Night Race (Heritage keeps its ruled lap chart), and the Chart Editor's preview can be shown in any widget theme. A standard widget inside a Widget Studio widget can switch on any theme's touches for its kind (the Night Race diamond, the Endurance number plate, LEADER in the gap, P1 on white and more), off to begin with; they follow the race like a placed widget's. A themed part fills the height of its row, so the leader's white P1 block and the Endurance plates are as tall as the row with a big number; Endurance has a new touch, *Position on a navy plate (gold for the leader)*.
-- **Championship rounds, qualifying and practice on the themed results screen:** the title fight's points cards, standings and award bar take the theme's look; a driver level on points says *Level* (not −0); a qualifying says *takes pole* and a practice *is fastest* instead of *wins*.
-- **The race results screen in the widget themes.** The screen after a race (and the break between two heats, and both on the second screen) can be Grand Prix TV (a broadcast result graphic), Endurance (the scoring board), Heritage (the official programme with a WINNER stamp) or Night Race (the neon HUD on glass). New in Customization: **Race Results Screen**, with the looks as cards and a preview of a sample race. The standard follows the theme of the layout the race used. The tab of before is now called **Results Wall**.
-- **The Grand Prix TV gantry grows with its widget:** its five pods are drawn one by one under the beam, as tall as the widget allows, the room between them spreading with its width (the lamps were small in a wide widget).
-- **The theme clocks, flags and start lights are the whole widget**, not a plate inside a panel: the Grand Prix TV clock and flag are the white plate with the red edge, the Endurance clock and flag the white scoring band (the flag's colour fills its left part), the Endurance scoring board of lights the white board. The theme start lights draw only their lights, as large as the Original ones (no count line, no frame of their own).
-- **Every theme touch on any widget, in any theme.** Under *Touches from the other themes*, a widget can borrow any cue of another theme (Classic too): the Endurance number plate on a Night Race name, the Night Race neon diamond on an Endurance position, Heritage typewriter figures on a Classic lap time, and so on. A borrowed cue keeps the widget's own text colour; a borrowed surface brings a text colour that reads on it.
-  - *Tyre picture* (Current Tyres) and *Weather pictures* (Weather Forecast) can be any theme's, or the standard one, in any theme.
-- **Theme review fixes:** a theme's flag (chip, plate, cloth, flooded glass) is fitted to its widget instead of running out of it; the flooded flag's title reads on its colour; Night Race's glow keeps a widget's own text colour; the LEADER word is bigger in Night Race and brighter in Grand Prix TV; the Heritage fuel bar shows its figures larger with a LOW · REFUEL NOW warning; the Heritage leaderboard column names read on the cream page; titles stay clear of the Grand Prix TV plate and the Heritage pennant; the Heritage roundel's label stays inside it; the Night Race All-in-One place is a diamond like the widgets.
-- **Tyres, fuel and weather of their own for the widget themes.** Without a picture set, the Current Tyres widget, the Weather Forecast and the fuel bar are drawn in the theme's way:
-  - *Tyres:* Endurance the GT endurance wheel (the compound as arcs on the sidewall, the letter on the centre nut), Heritage the fitter's card tag, Night Race a neon glass hexagon. Grand Prix TV and Classic keep the standard tyre.
-  - *Fuel:* a new first choice in *Fuel Bar style*, *The widget theme's own*: Grand Prix TV twenty slim segments (BOX · LOW FUEL), Endurance the white scoring band with ten cells (PIT THIS LAP), Heritage a petrol sight glass with E · ½ · F, Night Race sixteen neon segments (PIT NOW); each says about how many laps the fuel lasts. Classic keeps the Original bar.
-  - *Weather:* Grand Prix TV white pictograms, Endurance navy tiles with the state on a white band, Heritage enamel roundels, Night Race symbols bent from neon tube.
-- **Night Race remade: a neon HUD on clear glass.** Panels with cut corners made of clear glass (a bright rim, a bevel line, glints of light), the neon in each widget's colour bleeding in from the edges, lane rows lit in their lane colour, the place in a neon diamond, figures in Chakra Petch (a new font, also under *Fonts*), and on the live screens a city at night with a neon grid. Switches: *Cut corners*, *Neon edge*, *Neon diamond*, *Glow*, *LEADER*.
-  - *Its own start lights, the Neon gate:* five tall glass prisms that flood with red light, the count in the header, then a huge *GO* for 3 seconds.
-  - *Its own flag, Flooded glass:* the whole widget fills with the flag colour and one big word (GREEN, YELLOW, SAFETY CAR, RED FLAG, LAST LAP, FINISH), readable from across the room.
-  - *Its own clock, the Light trail:* big neon figures, the race as a trail of light filling to the finish; magenta in the last 10 seconds or on the last lap.
-- **Start lights, flags and race clocks of their own for Grand Prix TV, Endurance and Heritage.** A widget without a style of its own (or set to *The widget theme's own*) takes its theme's; Classic keeps the look of before (Night Race's are above). Every look can also be chosen on its own in the widget's style list.
-  - *Grand Prix TV:* the gantry (five pods of two), then *LIGHTS OUT – AND AWAY WE GO* for 3 seconds; the flag as a race-control chip (GREEN · TRACK CLEAR, SC · SAFETY CAR); the clock on a white plate with a red edge and a bar for the race.
-  - *Endurance:* two start lights, the *LED beam* (five LED panels) and the *Scoring board* (round lamps on the white board), both counting the lights in their header and turning green at the start; the flag on a plate with its call (FULL COURSE YELLOW for the safety car); the clock on the white scoring band.
-  - *Heritage:* the riveted *Enamel board* with brass-rimmed bulbs, then *THEY'RE OFF!*; a painted cloth flag on a wooden pole; the clock as *Scoreboard drums* or an *Enamel plate* with the lap in a red roundel. The stopwatch clock is gone: it did not read at a glance.
-- **Fixed:** a widget theme's font loading after the race screen was drawn no longer leaves a widget sized for the font of before.
-- **The widget themes made their own:**
-  - **Night Race is now neon glass:** frosted, rounded glass edged by neon tubes in each widget's colour, the place glowing in a neon ring, the leader's row lit gold, leaderboard rows as glass capsules, and a rainy city behind. Switches: *Neon tubes*, *Neon ring*, *Glow*.
-  - **Heritage is now the official programme:** the rows a white results sheet with a dotted line from the name to the figures, the figures typed (Courier Prime, a new font, also under *Fonts*), the race info a red pennant, the clock a stopwatch, the start lights enamel bulbs in brass rims, the Race Chart a hand-ruled lap chart. Each is a switch.
-  - **Endurance:** *IN PIT* and *OUT LAP* after the name, a class colour band beside the position (Multi-Class), and a door-number plate (a switch, off to begin with). The Driver Dashboard shows the stint and the next driver swap in an Endurance Race.
-  - **Grand Prix TV:** the Logo widget as the dark tile at the top of the tower, a row that flashes green or red when the car gains or loses a place, banners that wipe in, and glass that blurs what is behind it.
-- **New widgets:** the *Gap Line* (every car on one line by its gap to the leader, battles marked), the *Endurance Clock* (HOUR 3 OF 6, the time left, a bar from day into night) and the *Stint Timeline* (each team's stints and who is next). They work in every theme.
-- **Fixed:** a theme touch that starts off can be switched on in the editor and stays on.
-- **New widget theme: Grand Prix TV.** Dark glass panels as on a Grand Prix broadcast, upright capitals in Titillium Web (a new font, also under *Fonts*), white header plates with a red edge, the leader's position on white and the fastest lap on purple. Its touches: a lane bar before the name, the leader on white, the race info plate and LEADER.
-- **New for any theme:**
-  - *Driver Name* can show a three-letter code (the callsign, else the first three letters: SVE).
-  - *Gap to Leader* can show the interval to the car ahead instead.
-  - *Position* can show an arrow with the places gained or lost on the car's last lap.
-  - *Lap Times List* can colour its laps: purple the fastest of the session, green a personal best, yellow slower.
-  - *Current Tyres* can be a ring in the tyre's colour with its letter (S, M, H).
-  - Three new widgets in the Race folder: the *Race Control Banner* (the race state and a message: green flag and the lap, yellow flag and the target, safety car, red flag, last lap, chequered flag), the *Fastest Lap Banner* (who and the time; optionally only for 15 seconds after a new fastest lap) and the *Starting Grid* (the cars two by two, as on a grid).
-  - *Driver Dashboard* can show the last five laps as coloured bars; *Head to Head* says in how many laps the car behind catches up while it is closing.
-  - The race-over screen has **Save a result card (PNG)**: one picture of 1080 × 1350 with the winner, every finisher, the fastest lap, the track and the date, to post or share.
-- **Credits:** the SlotForum thanks on Racing Rules now also name Gripping Pneus, Steve-E-D and martincheman.
-- **Renamed:** the Arduino box (also called the Arduino Sketch) is now the Arduino Nano everywhere: the Timing Hardware choice and page, the race setup folder, Home, the race messages and the Help. Its page says "Find the Nano", "Use the virtual Nano" and "Save to the Nano". Saved settings and the sketch files keep their old names, so nothing needs setting up again.
-- **SlotForge box sketch 1.0.8** (download the new sketch from the Arduino page and upload it to the box):
-  - Start/Pause and Track call no longer count a second press when a long press is let go, and a spike on a long button wire is no press. The call-button ladder no longer reads a passing voltage as another lane's button.
-  - The box keeps reading the sensors while it sends a long reply: the laps it kept while the PC was away, the settings list and the calibration results now go out a piece at a time. Before, a car crossing during them could be missed.
-  - A new box saves its first calibration by itself. Before, it calibrated again at every reset until Save was pressed, so a car parked on the line could leave a lane dead.
-  - Saved settings are checked field by field when the box starts; settings spoiled by a power cut during a save go back to the defaults.
-- **SlotForge Mega sketch 1.0.1** (upload the new sketch from the SlotForge Mega page):
-  - A beam must stay broken for 0.1 ms before it counts, so a spike on a sensor wire (a relay, a motor) is no lap and no jump start. The lap time is still the moment the beam broke.
-  - D13 takes no relay or light: the Mega's bootloader blinks it after every reset. The page no longer offers them there.
-  - A stray byte before a command no longer spoils it.
-- **SlotForge Mega:** Timing sends nothing while the Mega is silent, as it is when it restarts: a byte then could keep it in its bootloader for seconds, with the timing stopped. What was waiting goes out as soon as the Mega is heard.
-
-## 2.6.2 — 2026-12-09
-
-- **Empty pages say what you'd get:** an empty Race Setup system page, Rotation Setups, Championships, Audio sets, Chart Editor, Leaderboard Editor and Picture sets show one card: what the thing adds to a race, a small picture of how it shows on the race screen, and the New button. The seven race systems (Fuel, Penalty, Damage, Safety Car, Tyre Wear, Weather, Push & Save) also offer three ready-made starts each; *Use and edit* opens the New form filled in, and nothing is saved until you save it.
-- **Race page:**
-  - At S and M the race screen is the real one, shrunk: its text no longer runs over itself.
-  - Stop has its own place after the flags, and says *Stop…* because it asks first.
-  - The timing hardware is a pill, like Simulated and Saved.
-  - On a lane card the race time and lap correctors fold away behind **Adjust**; a lane that was corrected keeps them in sight.
-- **One name for making something:** every button that makes something new says *＋ New …* (New fuel system, New slotcar, New profile…), and so does the window it opens.
-- **Car make logos:** give a car make its logo once, in the form of any of its cars (under Car make), and every car of that make shows it: set the Mercedes logo on the NSR AMG GT3 and every Mercedes has it. An SVG stays sharp at any size, and a PNG keeps its see-through background. The new **Car Make Logo** widget (Slotcar) shows the logo of each lane's car, as uploaded or in one light or dark colour, and the make's name when it has no logo. The Garage shows the logo before the car's name.
-- **Database:** the pictures on the Slotcars, Drivers, Tracks and Teams cards are taller, so a portrait or a car shows more.
-- **Fixed, Statistics and Results and Records:** a driver's own picture shows there again, in place of the lane helmet.
-- **App Settings:** Home and club, Performance and Updates and help open straight on their page, without a second side list that only repeated the title.
-- **SlotForge Mega:** new timing hardware: an Arduino Mega wired as in the Slotcar Timing Setup Guide, with its own sketch (download it from its page). Start from the guide (the lanes and the parts you have fill in every pin), Find a wire (trip a sensor or press a button and its pin lights up), a Test for every lamp and relay, and Save to the Mega. In a race the Mega times the laps to 0.001 s, and its central call, lane calls and yellow button cut or slow the track at once and raise the race's flags; the start light counts down and the flag lights follow the race. A virtual Mega to try it without a board. Tried on a real Mega on the bench (a lane sensor is seen); not yet tested on a track.
-
-## 2.6.1 — 2026-12-07
-
-- **Fixed, race screen:**
-  - Night Race: the Race Clock shows its flag colour again (green, yellow, red); the theme's white-to-blue text hid it.
-  - Head to Head no longer shows "1 lap" for a moment every time the car ahead crosses the line; a car is laps down only when it has really been lapped.
-  - Race Overview: no "leads by Out" or "leads by DQ"; the lead over a car a lap or more down is in laps.
-  - Race Overview in practice and qualifying: a car with more laps than the fastest one is no longer drawn on the finish line.
-- **Fixed, Database › Statistics:**
-  - A track with a very long history (more than about 120,000 laps) no longer shows an empty page.
-  - Heat races (which have no lane) are no longer counted as wins from Lane 1 in the lane comparison.
-  - The lists of cars and tracks, and their search, are much faster with a large history.
-  - Back goes to the page you came from (a car's driver, a track's car…), not to the list.
-- **Fixed, Leaderboard Editor:** an effect switched on while previewing another theme is saved as on, whatever the leaderboard's theme.
-- **Endurance:** the number on the car-number plate is dark on a light lane colour, such as yellow, so it can be read.
-
-## 2.6.0 — 2026-12-07
-
-- **Widget themes: Endurance, Night Race and Heritage.** A whole look for the widgets of a layout (Background › Widgets › Widget theme), or for one widget of its own. A theme is a starting look: a widget's own background, border, colours and fonts still win, and each theme's touches (car-number plate, light trail, roundel, LEADER…) can be switched off. The leader, the leader's gap and the fastest lap are marked.
-- **Effects for every widget, in any theme:** Light trail, Lane wash, Outlined text and Neon glow (text, border and stripe), each with its own strength. Any widget can also have a **Slant** on one or both sides.
-- **All-in-One cards redesigned** in their widget theme, and they scale with the widget: the card picks a wide, standard, square or tall shape, and the lap time grows into the room.
-- **Head to Head:** a new All-in-One card for the fight for a place or two lanes of your choice, with the gap between them, who is closing and by how much a lap.
-- **Race Overview remade as a race board:** a flag block that follows the race, the countdown large, the leader and the fastest lap, and a progress line with every car.
-- **Built-in race layouts:** a race setup without a layout of its own uses race cards in Night Race on one to four lanes (five to eight lanes keep the timing rows). Layouts lists both with Copy to edit.
-- **Start Lights: six new Light styles:** Gantry, LED cluster, Light bar, Neon rings, Classic bulbs and Tower.
-- **Race Clock: an LED board style:** glowing dot-matrix figures, green while racing, yellow under a yellow flag.
-- **Leaderboard rows take the widget theme**, with marks for P1, the leader's gap and the fastest lap; out, pit and penalty rows still show. A design can choose "Always Classic".
-- **Widget settings sorted by task:** Arrange, Content, Text, Look, Effects, Race states and Saved styles, with a summary on every closed folder and **Find a setting**. The Leaderboard Editor has them too, with **Preview in** any theme.
-- **Widget Builder:** a Look strip to preview a design in each widget theme, with its effects and slant.
-- **Database › Statistics:** a page for every driver, car and track: figures, form, highlights, the lanes compared, the record as it fell, and every race. The driver pages of the Record Book move here.
-- **Fixed:** a refused Download in the update check now says why; Back while a picture set is being saved; a catalogue refresh from Paddock that could fail halfway; a cancel while the database restarts its worker.
-- **Under the hood:** the app is now written in TypeScript.
-
-## 2.5.4 — 2026-11-30
-
-- **Results and Records: a page for every driver.** *Full history* (and a top-3 card) now opens a page instead of a window, with tabs:
-  - **Overview:** races, wins and podiums with their share, average place, laps and distance, best lap and track records held; the form; highlights (first race, first win, longest winning run, the car with most wins).
-  - **Cars:** every car the driver raced, with races, wins, podiums, laps, when it was raced, and the best lap on every track (gold when it is the track record). A car opens it in Slotcars.
-  - **Tracks:** races, wins, average place, the personal best and its car, and the gap to the record; a personal best can be taken out here.
-  - **Head to head:** every rival, and who finished ahead in the races they drove together. A rival opens their page.
-  - **Every race:** with the car and the lane, filtered by car, and saved as CSV (now with the car and the lane). A race opened here goes back to the page.
-  - **Open in Drivers** opens the driver in the Database.
-- **Fixed:** the value of a widget with a title sits on the middle line of the widget again (since 2.4.0 it sat lower, in the middle of the room under the title). It never moves onto the title.
-- **Record Book:** Personal bests has a heading like Track records (the title with a line beside it), and its cards start on the same line as the record cards.
-
-## 2.5.3 — 2026-11-30
-
-- **Race over: Photo finish.** A track strip with the finish line shows where every car was when the winner crossed it, with the gap in time and in metres (or feet), worked out from the length of its lane and its best lap.
-- **Home, Personal bests:** with two drivers on the grid the card is a timing screen: two columns in their lane colours, each with the picture, the best lap large with its car and day, and the record or the gap to it; the gap between the two in the middle. In a light theme the columns fade into white.
-- **Home, Head to head:** with two drivers on the grid the card is new: split in their lane colours with a helmet each, the score in the middle and a tale of the tape (wins, best lap, podiums and the run they are on) in the races they drove together.
-- **Fixed:** Start a race sits halfway over the cover photo of Home again (since 2.5.0 it sat under it).
-- **Record Book:** the three fastest drivers of a track, by their personal best, next to the track records. It shows the track of the Track filter, else the first track; a card opens that driver.
-- **Changed:** Start a race no longer has **Draw lanes** and **Clear all**: the card is as it was before 2.5.2. Drivers and cars already on another lane stay greyed out.
-- **Credits:** the SlotForum thanks are updated.
-
-## 2.5.2 — 2026-11-26
-
-- **Solo:** a new kind of session for driving and testing on your own. One driver and one car, on any lane: Switch lane (the Track Call button, Tab, or the button on the race page) tells Timing which lane the car is on, or it follows the car by itself. Widgets set to the new lane "Followed" show the lane the car is on, with the best lap of that lane. The results show your laps by lane and car.
-- **Small things that help on a race night:**
-  - The computer and its screen stay awake while a race is on.
-  - **Ctrl + Shift + lane number** takes back a lap counted by hand.
-  - **Undo DNF** when you check the results.
-  - "Saving the results…" while a race is saved.
-  - Phones reconnect at once when you tap "Reconnecting", or when they wake up, and the Race Director page names the race and the heat.
-  - Start a race: **Draw lanes** (by lot, with Undo) and **Clear all**; a driver or car already on another lane is greyed out.
-  - The race check says when the setup uses a deleted layout, audio set or system, or a Solo layout without Followed widgets.
-  - Record Book: "Data as of" and **Refresh**.
-  - Choice questions work with the arrow keys and Enter.
-- **Race night safety nets:**
-  - Stop in a heat race asks: **End this heat** (then the break and the next heat) or **End the event**.
-  - **Retire car** on every lane card (⋯), also on the phone: the car is listed as DNF and the race no longer waits for it. Undo puts it back.
-  - A **recovery pill** in the race bar says when the race was last saved for recovery, and turns red when that fails.
-  - **Reconnect** in the race bar when the Trackmate or Arduino box drops out.
-  - **Save results to a file** when the results cannot be saved: Import reads it back.
-  - Phones and the second screen: a **Live / Reconnecting** pill, the clock stops on old data, and Race Director buttons show **Sending… / Done**, or why nothing was done.
-- **Fixes from an app-wide check:**
-  - Race-night risks: resuming with DS or plugin timing, remapped pit sensors, the SQLite worker restarting after a crash, a race without a limit, the championship check on Home, imports that doubled races.
-  - The race: an aborted start, the Review laps panel, Space after red, timing hardware locked during a race, track power after a disconnect, a silent Trackmate.
-  - Live screens and phones: reconnecting after an error, staying in step, commands for the right heat, a double-tapped Pause, logins that last, private settings kept off phones.
-  - Speed: the race screen paints less while hidden or in full screen, Home, Results and the Record Book read less.
-- **Changed:** with a Trackmate or Arduino box the track power now goes off at the finish and stays off through the break between heats; it comes back on at the next start.
-
-## 2.5.1 — 2026-11-24
-
-- **The second screen before a race:** your Home page for the audience (banner, the next race with its line-up, your cards, "Starting soon"). It switches to Race timing by itself when you press Start race, and back to Home when you leave the race. Move the mouse for the Live Race pages.
-
-## 2.5.0 — 2026-11-24
-
-- **Swap Seats:** a heat race where every lane has its own car and the drivers move from lane to lane, so everyone drives every car. Choose it under Race Setup › Heats › The cars, pick the car of every lane on Home, and the results show how every car did.
-- **A new app icon:** two crossed chequered flags in red and white, in the style of the other SlotForge apps.
-- **Fixed:** the Weather card on Home had dark words on its dark sky in the light themes.
-
-## 2.4.0 — 2026-11-22
-
-- **A new look on every page:**
-  - Home as a broadcast-style page with seven new cards, Start a race for up to 8 lanes and the club logo.
-  - Race Setup, Database, Customization and App Settings with a side list of sections and calmer cards.
-  - The screens after a race as broadcast graphics, also on the second screen for the audience.
-  - Race Control: a window of its own while a race is on.
-  - Live Race: the classic board, driver stats as tiles, and a Lane Desk under the widgets.
-  - Race report PDF with a page for every driver, in colour or monochrome.
-- **Find everything:** every kind of thing, a preview with actions, and Recent.
-- **Help:** "?" and F1 on every page.
-- **Lap explorer:** after the race, on the Race Director page and in the race window.
-- **Finalize results:** the heat named, your changes with undo, and a heat can be run again.
-- **Championships:** real round dates, a season strip, a calendar file and a points tally.
-- **Rotation setups:** lanes from the track, participants from an entry list, and lane fairness.
-- **Multi-Class** classes from the entry list; a **virtual rival** can be added in a lane.
-- **Balance of Power and Time Tokens** as named profiles.
-- **Import and Export:** every backup listed with Restore; an import can replace or skip.
-- **Database:** Track, Driver and Team sheets, and a safer driver delete.
-- **Layout Editor:** try a layout with a sample race, and see which setups use it.
-- **Trackmate:** a Live monitor with lap times, and Track power with its state and rules.
-- **Pit Lights:** choose each pit sensor's lane in Lane Check.
-- **Shared library:** a race that failed can be retried or removed.
-- **Update check:** the same one every SlotForge app has.
-- **Much faster with a large history** (measured with 2,500 races, 450,000 laps and 800 cars):
-  - Home statistics 88 s → 2 s, a car's statistics 70 s → under 0.1 s, records 77 s → 1.4 s.
-  - Results and Records 167 s → 5 s, a page of the car list 3 s → 0.2 s.
-  - A backup 261 s → 162 s, and Timing keeps working meanwhile.
-  - The first start with a big history is 4x faster and shows progress.
-  - The Layout Editor and the race screens are faster.
-  - Updated shared-library engine with faster statistics, lookups, backup and restore.
-- **Fixes:**
-  - A full code review, with fixes in every area.
-  - Penalties, disqualification, yellow flags and pit time during a pause.
-  - Arduino after a reboot or a late connect.
-  - DS split packets.
-  - Hardware lap times on the window's own clock.
-
-## 2.3.0 — 2026-11-17
-
-- **Problems are visible:**
-  - Home shows chips that open the page where you fix them: timing hardware connected but not in use, results waiting for the shared library, a failed automatic backup.
-  - The app's own dialogs replace the Windows pop-ups. They name their buttons, Escape cancels, and laps keep counting while a question is open.
-- **Updates and diagnostics:**
-  - On start, the app checks GitHub for a newer release and shows it on Home. It only notifies and never installs anything; the check can be turned off.
-  - **Save diagnostics** writes a bug-report file without passwords, names or user folders.
-- **Setup guide for a fresh install:** track, drivers, cars, timing hardware, a sensor test and a 3-lap test race. Every step can be skipped, and App Settings, General starts it again.
-- **Test sensors** on Home: each lane lights up when its sensor sees a car, and lanes that saw nothing are named.
-- **DS Electronics pause choice:** laps driven during a pause are either not counted (as before), or kept and added on resume with the box's own lap times.
-- **Virtual DS box and virtual Trackmate** for trying the app without hardware.
-- **USB timing hardware is detected when plugged in:**
-  - A remembered device reconnects by itself.
-  - Another one is offered on Home.
-  - DS now remembers its port.
-- **Automatic backups** every day or week the app is used, keeping the newest few (Import and Export).
-- **Records with the shared library:** a race the library has not accepted yet still counts in records and on Home, marked "not yet in the shared library".
-- **Sharing results:** Save as web page, Save as CSV and Copy as text (for a club chat), next to Export to PDF.
-- **Driver progress** on the driver card: best and average lap and consistency per track and month, with a small chart.
-- **Race Setup:** "Choose systems…" hides the systems a club never uses, from the tabs and from the race setup form.
-- **App Settings search** finds any setting by a few words and opens it.
-- **Pair a phone:** a one-time QR code logs a phone in to the Race Director. On a phone, the race controls stay at the top.
-- **Accessibility:**
-  - Every built-in theme meets WCAG AA contrast for text.
-  - A focus ring shows on everything you can reach with the keyboard.
-  - Animations are reduced when Windows asks for less motion.
-- **Fixes:**
-  - Results that never reached the shared library because of lap-time rounding.
-  - DS pause and resume messages.
-  - Lag from DS signal polling.
-  - Many issues from a full review.
-  - The code was cleaned up: formatter, linter, and split modules.
-
-## 2.2.3 — 2026-11-14
-
-- Support Paddock's Wishlist: unpurchased cars stay out of Timing's catalogue, editors and race selection. Purchasing a car makes the same record available without duplicating it or changing existing history.
-- Refresh older Dealership caches when Wishlist support is detected, even if the public catalogue revision has not changed. Preserve cached data on failed refreshes and prevent unverified older selections from racing offline.
-- Retain saves and results rejected for Wishlist cars for attention and deliberate retry after purchase or correction, instead of repeatedly retrying automatically.
-- Update the shared-library engine and verify purchase, pagination, restore recovery, thumbnails and result delivery with JSON and SQLite storage.
-- Add Slotranger to the Racing Rules thank-you message.
-
-## 2.2.2 — 2026-11-13
-
-- Put **Race Sharing** and **Dealership Mode** under **App Settings → Connections**. Connect directly from **Dealership Cars**, with cached cars still available offline and existing result queues retained.
-- Improve shared thumbnail reuse and recovery, including photo changes and catalogue refreshes.
-- Improve widget auto-scaling, smaller manual text/title sizes, All-in-One layouts, Last Laps spacing and latest-lap emphasis, Fuel Bar number placement, and leaderboard fitting.
-- Place Results and Records paging controls with their folders, keeping record grouping and calculations unchanged. Give the Race Setup toolbar quieter theme styling.
-- Rework Service Stop release modes: timer, Race Director, or a sensor-observed remove/return/drive-off sequence. Service jobs keep their real durations; early departure preserves fuel added and completed work. Fix recorded timer deadlines and tyre cooling on delayed updates.
-- Add Trackmate Track Call input feedback and remove unsupported Phidget hardware integration.
-- Update Help and fix issues found during the regression and visual reviews.
-
-## 2.2.1 — 2026-11-13
-
-- Store and reuse shared car thumbnails for catalogue cards; load the full picture for car details.
-- Reduce catalogue loading work and avoid overlapping requests exhausting the shared-library queue.
-- Enable DS-200 and DS-300 timing through their serial interface. Timing controls starts, pauses, race systems and results; DS start signals never start a race automatically.
-- Protect DS lap handling against duplicate/conflicting packets, counter gaps, buffered rejected laps, partial packets across pauses, and inactive lanes.
-- Reset DS counter tracking for new Time Token stints and ignore unpaid lanes. Keep disconnect handling working if an observer fails.
-- Expand protocol, race-system, catalogue and desktop regression coverage. Physical DS hardware qualification remains outstanding.
-
-## 2.2.0 — 2026-11-10
-
-### Shared car library and racing history
-
-- Use a common same-computer car library with Paddock for car browsing, editing and race selection. Preserve Timing identities and race history when bringing existing collections together.
-- Save finalised results, corrections and withdrawals through durable operations with retry, acknowledgement and restore protection. Support resumable history uploads and explicit historical approval in compatible Paddock versions.
-- Respect car merges and source-specific simulation settings, reject stale or retired selections, and retain original raced identities and historical evidence.
-- Restore the original Results and Records presentation and track/personal-best grouping. Preserve recorded dates, totals, penalties and lap details without duplicate history panels.
-
-### Storage and reliability
-
-- Read paginated SQLite lap history and indexed per-car/session statistics without loading full histories. Repair disposable indexes and summaries while preserving authoritative records.
-- Retain editor-save identities across lost replies and reloads, fence stale writes after restore, and drain accepted writes safely when closing.
-- Fix Layout Editor opening failures caused by oversized unrelated records; load targeted choices and preview assets.
-
-### Interface and race systems
-
-- Compact Race Setup cards with system icons, expose frequently used system tabs, and improve Home lane/class spacing and Database navigation.
-- Make Push & Save the sole pace-related tyre-wear control for new races, preserve frozen legacy race rules, and clarify temperature wear modifiers.
-- Update theme-aware SlotForge header/footer branding and related Help guidance.
-
-### Distribution
-
-- Exclude local handoffs, audit reports and design previews from release source and desktop packages. Keep build tools, regression tests, licences and user guides.
-
-## 2.1.0 — 2026-11-03
-
-### Database and performance
-
-- New installations use SQLite. Existing users can convert from App Settings → General → Database storage, request a reminder, or keep JSON. Conversion verifies a separate copy before activation and preserves the original JSON files.
-- Read catalogue pages, selected records, race history and Home statistics through a background database worker. Prepare race screens from their referenced assets instead of loading whole collections. Maintain indexed lap summaries and Home totals as results change.
-- Store identical image/audio bodies once while preserving each reference's original representation. Bound catalogue thumbnail caches and retain full-quality originals for editing and export. Show database size, shared-media savings, reusable space and available disk space.
-- Add verified native SQLite backup and restore for larger collections, retain legacy export/import support, and check available space before staging storage operations. Restore into a separate generation before switching.
-- Make finalization, resource recovery and Paddock delivery durable across restarts. Keep correction and acknowledgement identities, reject stale writes, and preserve retry state without duplicating race results or resource spending.
-
-### Paddock integration
-
-- Use incremental catalogue updates and lazy photo loading, preserving offline browsing, signed configuration data and local race settings.
-- Include reviewed race context and adjustment information in result delivery. Show Paddock's public technical specifications and installed components in a read-only, grouped view without replacing Timing's simpler local editor.
-
-### Appearance and reliability
-
-- Add the collection-style header with Timing's icon, SlotForge wordmark and “EVERY LAP COUNTS”. Place a 120 × 22 px SlotForge footer on main-menu pages, selecting artwork for light, dark and custom backgrounds, and update the Racing Rules credits.
-- Add storage migration, disk-full, abrupt-exit, recovery, media, integration and UI regressions. Require explicit completion from single-process UI checks and block accidental test relaunches.
-- Allow a slower cold start of the Windows Phidget helper without relaxing race heartbeat or output-safety deadlines.
-
-## 2.0.0 — 2026-11-02
-
-- Improve DS Electronics capture diagnostics using PC Lap Counter's documented settings and installed DS interface: add 56000 baud, explicit model-specific starting points, DS-0045 capture selection and comparison guidance. DS remains capture-only; no unverified race decoder or control commands are enabled.
-- Preserve capture model/connection metadata, report omitted log lines, bound and throttle the monitor, retain connection errors and close ended read streams. Add an offline SlotForge log integrity check, Help guidance and serial lifecycle/UI regression tests.
-- Review DS diagnostics: distinguish payload text from capture metadata, validate long rows and omission counts, retain failed-close ownership with Retry disconnect, guard pending port/model changes and stale asynchronous results, and use 4800 as the DS-200 reference starting point. Update legacy screen tests for batched painting, locked models and explicit cleared-log markers. Protocol research remains outside the shipped app.
-
-## 1.99.9 — 2026-11-02
-
-- Follow-up Arduino review: switch removed lane-relay outputs off using their previous polarity; reject out-of-range or malformed options before storage conversions; discard oversized diagnostic messages without interpreting their contents as race events; validate explicit release durations.
-- Include Arduino Sketch 1.0.7 with matching embedded download and virtual-device behavior. Validate numeric settings in the UI and widen output inputs so full values remain visible.
-- Run Nano/Mega firmware regression tests in the Linux desktop release job, in addition to application regressions and packaged-app checks.
-- Make the independent sketch ZIP test report unavailable Python as skipped and genuine extraction errors as failures.
-
-## 1.99.8 — 2026-11-01
-
-- Rename the Arduino setup and hardware labels to Arduino Sketch. Verify the implementation against RCAI's Arduino reference while retaining SlotForge's existing protocol and saved settings.
-- Ship Arduino firmware 1.0.6: discard oversized serial commands, clear old sensor assignments, release disabled plain LEDs, and prevent shared Nano LED/relay pin configurations. Use explicit sensor release in Timing so short blackout settings do not merge separate laps; show board-specific pin labels and read back changed output settings. Add firmware, parser, simulator and actual-app regression checks; compile for Nano and Mega.
-
-- Review and repair Circuit integration: fit coloured lanes independently of invisible table/scenery bounds, prevent saving a previous design during file loading, and remove repeated geometry regeneration. Verify file-read failures, retry/cancel, animation projection and legacy import behaviour.
-
-- Update Live Tracker to accept SlotForge Circuit 0.3.16 exports, including routed tracks, flowing curves, FreeForm circuits and lane squeezes. Preserve older Track Builder exports and saved layouts.
-- Keep both coloured lanes and Circuit artwork following the same 2D paths with existing lap-time and imported tuning-profile pace choices.
-- Clarify FreeForm sensor positioning and refresh import, chart and Help labels for Circuit. Add legacy compatibility, new geometry, persistence, second-display and actual-app visual checks.
-
-## 1.99.7 — 2026-11-01
-
-- Rename the Paddock connection field to Dealership password and accept 4–128 characters, preserving legacy Timing credentials and existing browsing/results behaviour. Update connection guidance for remembered Dealership passwords.
-- Replace the application icon with the approved SlotForge red chequered-flag design, including Windows icon sizes and main/Live Race window icons.
-
-## 1.99.6 — 2026-11-01
-
-- Reduce Paddock-related stalls by preserving serialization caches for unchanged photos, laps and sessions. Keep durable saves and rollback behaviour for links, captures and delivery receipts.
-- Send lightweight catalogue metadata to the window and load photographs one at a time for the visible page. Unchanged checks preserve cards and decoded images.
-- Avoid redundant photo copies during catalogue refresh, use measured response bytes for transfer limits, and keep connection-dialog car lists paginated with photo-free local selectors.
-- Add targeted persistence tests and a photo-heavy actual-app performance check covering search, pagination, changed pictures, narrow layouts and cleanup.
-- Restore local-car detail navigation after browsing Paddock; bypass local photo-table reads when entering the remote database view and validating a selected race car.
-- Preserve keyboard focus during background catalogue checks and finish a queued car-selection click using the refreshed data.
-- Restore linked-car state after a failed archive save, and use explicit missing/archived error codes rather than matching arbitrary error text.
-- Group catalogue Help under Database & app settings and clarify Paddock 0.19.0 compatibility and the exact limits of native release smoke tests.
-
-## 1.99.5 — 2026-11-01
-
-- Add separate Local Database and connected Paddock Database views, with direct race-car selection and automatic profile caching.
-- Check catalogue revisions every 30 seconds while browsing; download only changed catalogues, retain complete caches after failures and back off retries. Empty result queues no longer poll the network.
-- Preserve linked car identities and race history across renames, refresh public specifications and race classes, and retain pinned configurations for recorded races.
-- Keep previously selected cars available offline, including upgrades without a full catalogue cache; prevent newly archived or reclassified cars from silently entering an unsuitable race.
-- Preserve Multi-Class car filtering and the existing reviewed-results, corrections and withdrawals workflow.
-- Add a Paddock host handoff for an optional public catalogue revision, with compatibility fallback to the current API.
-- Add regression tests, updated Help and actual-app verification across all themes and narrow layouts.
-
-## 1.99.4 download refresh — 2026-11-01
-
-- Add native GitHub Actions desktop builds for Windows, universal macOS and Linux, with regression tests, packaged-app smoke checks and verified release uploads.
-- Display Paddock receipt warnings and check previously delivered results on demand without resending them.
-- Refresh the bundled Paddock v0.18.0 handoff schema, fixtures and guidance.
-- Accept generated Paddock Timing codes and custom case-sensitive passwords without storing credentials.
-- Respect authentication cooldowns across connection attempts, catalogue requests and result delivery; show the remaining wait while preserving queued results.
-- Clarify independent Paddock JSON imports versus live links, with compatibility coverage for car specifications, photographs, race classes and repeat imports.
-
-## 1.99.4 — 2026-10-31
-
-### SlotForge Paddock integration
-
-- Added a local-network Paddock connection under Database → Slotcars, with discovery, pairing, car linking, catalogue refresh and delivery status. Requires Paddock's Timing v1 API.
-- Linked cars keep their Timing identity and race history. Paddock owns catalogue specifications and Race Class; Timing retains local simulation and service settings.
-- Capture signed car configurations before racing, use dated cached configurations offline, and queue finalized results with corrections and withdrawals. Virtual rivals do not contribute physical mileage.
-- Repaired lap timestamps and driver attribution after review deletion, fractional-clock boundaries, late sensor input, network retries, persistence failures, incomplete catalogues and error-state presentation.
-- Fixed local Endurance stint counts, distance boundaries and driver attribution after lap deletion while preserving actual swap times.
-- Improved automatic discovery with four attempts over about four seconds, per-adapter sockets, a local subnet broadcast fallback and clearer search/error messages.
-- Added regression coverage and actual-app checks across all themes and at 600px. Two-PC Windows LAN connection is user-verified; the discovery retry fix still needs confirmation on that setup.
-
-### SlotForge Track Builder integration
-
-- Import track profiles, lane lengths, transparent artwork and supported route/tuning data into the Track Database.
-- Live Track follows imported layouts with either coloured lanes or the imported artwork, including profile-based estimated movement.
-- Repaired imported-track selection, validation, drawing and scrolling workflows.
-
-### Licence
-
-- Adopted the SlotForge source-available licence used by Track Builder. See LICENSE for the terms applying to this release.
-
-## 1.99.3 — 2026-10-29
-
-### Plugins
-
-- Added separately installed JavaScript plugins with generated settings, commands, persistent data, supervised background processes, logs, safe startup, updates and rollback.
-- Added plugin timing interfaces with sensor assignments and acknowledged power/light controls through the shared timing path.
-- Added plugin widgets, pages and tools using app-rendered controls and existing widget styling, including shared race screens.
-- Added bounded race-rule contributions for fuel use, tyre wear, time consequences and competition points. Rules are frozen before racing and preserved with recovery and results; Time Token sessions are not supported by this API.
-- Improved the Plugins page with clearer feature groups, relevant navigation shortcuts and explanations of installation, settings resets, recovery and rollback.
-
-### Content Packs and integration repairs
-
-- Added versioned Content Packs under Import and Export for sharing reusable content and themes, with dependency handling, preview, updates and rollback. Content Packs remain separate from executable plugins.
-- Fixed plugin recovery validation, package-manifest integrity checks, missing timing-event detection, tool execution/re-entry handling and display sample indexes.
-- Fixed Content Pack rollback identity validation and native heat disqualification metadata; reduced race-rule lap-history processing.
-- Added developer API documentation, example fixtures and automated integration tests. Physical timing hardware was not available for validation.
-
-## 1.99.2 — 2026-10-29
-
-### Widget customization and live feedback
-
-- Added reusable appearance styles with linking, copying, updates and import/export; independent padding and content spacing; number formatting; text outlines and shadows; and All-in-One arrangements.
-- Added conditional appearance rules for race state, driver status and numerical thresholds, with matching behaviour on the main and shared screens.
-- Added configurable inward Lap Highlights for completed laps, personal bests and track records, including lane colours, intensity and duration.
-- Added horizontal and vertical Fuel Bar and Tyre Wear bar display styles, including digital segments, plus revised flat tyre icons for current and historical compounds.
-- Fixed units-below alignment, missing formatting on supported values, numeric driver names, text-colour restoration, specialised widget padding, imported-style validation and shared-screen threshold precision. Existing saved layouts retain their settings.
-
-### Navigation, guidance and race setup
-
-- Redesigned Audio Sets with a side rail for Race Calls, Ambient Sounds and Voice & Playback, preserving existing calls and settings.
-- Redesigned Help & Guides with grouped navigation, search, clearer explanations and all 97 existing topics.
-- Added responsive Race Setup comparison cards, consistent system controls, session-type sorting and matching editor colours. Fuel, Tyre Wear and Penalty Systems remain directly accessible.
-- Clarified Tyre Performance, system guidance and calculation options, with linked visual explanations.
-
-### Pit overviews and fixes
-
-- Added independent Needs Attention and Recent Events widgets under Pit Stops, with lane/category filters, shared styling, readable compact layouts and second-display support. Flag changes and fuel warning transitions are logged independently of audio, with pause-safe race timestamps.
-- Fuel Bar widgets now blend from green when full through yellow to red as fuel runs low, independently of the app theme. Saved warning and critical colours and thresholds remain supported.
-- Audited the new overviews: added weather tyre deadlines, mandatory stops, overheating, endurance swaps, resource shortages and Service Stop release states; completed the event mappings and second-screen data. Fixed repeated resource warnings after pauses, missed fuel recovery on sensor exit, warning state on lane restart, duplicate tyre-fit history, oversized-title overlap and clipped row backgrounds. Shared history sorting now runs only when the journal changes.
-
-### Validation
-
-- Complete `npm test` chain passed: 184 commands.
-- Focused Electron checks passed for widget customization, Audio Sets, Help, Lap Highlights and Race Setup across themes and narrow layouts.
-- Physical timing hardware remains untested; see the interface documentation for requirements and limitations.
-
-## 1.99.1 — 2026-10-28
-
-Initial source snapshot for this repository's fresh Git history.
-
-### Included
-
-- Lap timing and race management for practice, qualifying, races, heats, championships and team endurance events.
-- Configurable Race Systems, Multi-Class racing, Virtual Rivals, Resource Systems and simulated tyre temperature.
-- Custom timing layouts, leaderboards, charts, results screens, audio and the free-canvas Widget Builder.
-- Trackmate, SlotForge Arduino, Parallel Port and Phidget interface implementations, with the documented platform and hardware-validation limits. DS Electronics remains capture-only; oXigen Digital is not implemented.
-- Updated App Settings and interface pages, setup copying and alphabetical driver, car and track databases.
-
-### Repairs included in this snapshot
-
-- Arduino configuration and output tests respect race ownership; pending light tests are cancelled when a race opens. Emergency power-off remains available without resuming an existing red flag.
-- Charts embedded in custom widgets animate through the shared update loop, fit their allocated boxes and retain their state when repeated in leaderboard/results rows.
-- Updated regression assertions and reviewed CSS fixtures, with independent option and surface checks retained.
-
-### Validation
-
-- Complete `npm test` regression chain passed.
-- Eleven Electron/performance suites passed, including 24 focused repair checks and visual inspection in Electron.
-- Physical timing hardware has not been validated for the new interface implementations. See the relevant documentation in `docs/`.
+## 1.0.0 — 2026-12-13
+
+The first release of **SlotForge Grid**, the race manager for digital slot racing. Compared with SlotForge Timing 2.7.0, from which it was forked:
+
+### Digital timing hardware
+
+- **Slot.it oXigen:** the blue dongle (firmware 4.13 or later) with up to 20 cars (controller IDs 1–39). Laps from each car's own lap count with the dongle's lap times; a lap the radio missed is counted without a time and said. Grid sends the race state to the cars (Start, pause, red and yellow flag, the end of the race), and stops them when the app closes or the link is lost. The pit-lane lap rule, the speed under a yellow flag and the laps driven in a pause are settings of the dongle page.
+- **Carrera Digital 124/132:** the Control Unit by the PC-Unit (serial) or by **AppConnect over Bluetooth**, with up to 6 cars plus the ghost car (7) and the pace car (8). The Control Unit runs the start lights and the race follows them; crossings are timed by its own clock; Grid presses START and PACE CAR. Fuel from the Control Unit or from Grid, with a warning before the start when the fuel mode does not match.
+- **Program a car (Carrera)** from the Garage: speed, brake and tank.
+- **The Position Tower and lap display** show the race's positions and the leader's lap.
+- **Sector times** from the Carrera Check Lanes: the Sector Times widget, best sectors and the theoretical best lap, kept with every result (also per heat) and on a page of the race report.
+- A **virtual dongle** and a **virtual Control Unit** on the device pages, to try everything without a track; one COM port picker for every device; the capture log of each device behind *Diagnostics*.
+- The minimum lap time: the oXigen dongle holds short laps; the race keeps an 800 ms floor for device laps.
+
+### Up to 39 cars
+
+- Room for **39 car slots**: every row on Home is a car (Car 1, Car 2 …), with the controller or car address that drives it. The grid is the cars that race at once, not the lanes; "Car 3" wherever the screens said "Lane 3".
+- Race screens, the Leaderboard, Race Over, results, the PDF race report and Live Race for more than 8 cars. Every car is shown by its **number in its colour** (the car roundel); from car 21 the colours come back with stripes and a ring.
+- **The car table** for more than 8 cars, with a **filter strip** for 9 to 39 cars (state, class, driver, number); car numbers by keyboard for more than 9 cars.
+- The Circuit artwork and the charts show every car on one route, in its roundel colour.
+
+### Car control, pairing, ghost and pace car
+
+- **Controller pairing** on Home and in the setup guide: Pair, then a button on the oXigen controller, or the Carrera address. Red and amber marks for a shared, missing or unseen controller; the Home cards *Controllers & batteries* and *Dongle / Control Unit*.
+- **Car control (oXigen):** damage, failures, an empty tank and Balance of Power slow the car itself, each with its reason in the race log, and the speed-limit calls hear it.
+- **Ghost car:** Beat the Ghost, Pacer and the Smart ghost. On oXigen a linked controller at a speed corrected every lap; on Carrera the ghost car 7, with its speed as a level 1–15 that Grid learns per track and names for programming; host throttle on firmware 3.38/3.39.
+- **The Carrera pace car** goes out under a yellow flag and keeps its state across a reconnect.
+- Widgets: **Ghost Car**, **Ghost vs the Field** and **You vs the Ghost**.
+
+### Flags, calls and incidents
+
+- **The Track Call per device:** an oXigen controller's call names the car on Race Control; on a Carrera track the call goes through the flags. Only the same controller escalates to red, and under red only the Race Director lifts it.
+- **Carrera track power:** the same flag words on every screen; under red, a pause or the power off the pace car comes out (holding START waits for the hardware test).
+- **Controller incidents** per car (deslots, resets, link drops, battery warnings, missed laps, pit-lane visits, calls, speed limits), saved with every result and every heat, added up in the statistics and on a page of the race report.
+- **oXigen deslots** come from the car leaving the slot; they feed the Damage System.
+- **Service Stop on a device:** the device's pit lane drives the held stop; the pit button is now *Pit lane in/out* and never makes a lap.
+
+### Screens and words
+
+- **Device fields** on the Live Race Leaderboard: controller or address, link, battery, pit, speed limit and fuel, with rows for the ghost and pace car.
+- The **digital race calls** in the audio sets; `{carno}` says the car number on screen, not the controller.
+- **Home:** the starting grid from qualifying instead of a lane choice.
+- **Solo** is single-car practice; heats are planned by cars; finals without lane picks; Swap Seats, Time Tokens and the Qualy Shootout without lanes.
+- The wording speaks of car, pit lane and device instead of lane, sensor and relay.
+- The app identity: SlotForge Grid, the G-track icon, the bolt-T and GRID wordmark, and the slogan **FULL GRID. FULL CONTROL.**
+
+### Data and plugins
+
+- **The shared library** with SlotForge Timing and Paddock: Grid signs as SlotForge Grid, keeps only its own races, and does not adopt Timing's history.
+- **Import from SlotForge Timing:** drivers, teams, classes, cars, tracks (with one length), race systems, pictures, sounds and layouts. Timing's race setups, lane rotations, championships and results are left out, and Timing's backups are not restored.
+- Grid's own export and backup formats.
+- **Plugin Display API 2** (any of the 39 cars, with what the device reported) and the digital **Rules API** (deslots, resets, link drops, pit lane, speed limit). Content packs and plugins made for SlotForge Timing 2.7 install in Grid.
+
+### Removed
+
+- The analogue timing hardware: SlotForge Mega, the Arduino boxes, the Trackmate, the parallel port, DS Electronics and the timing-driver plugins.
+- Lane rotation and the Rotation Setups tab.
+- Lane lengths: every car drives the one track length.
+- The lane-based statistics and the lane verdict of the track statistics.
+- The sensor test (Lane Check).
+- *Track power when a race starts* in the race setup.
+
+---
+
+Forked from SlotForge Timing 2.7.0; its history is in the SlotForge Timing changelog.

@@ -146,6 +146,13 @@ ok('SlotForge Grid has its own name and data folder, never copies another app\'s
   ok('package and lockfile agree on the custom licence', locked.packages[''].license === pkg.license);
   ok('...it is in the installer too, and the QR code library keeps the licence it came with', patterns.includes('LICENSE') && fs.existsSync(path.join(root, 'vendor', 'QRCode', 'LICENSE-qrcode-terminal.txt')));
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  ok('the README tells the licence and whose program it is', /## Licen[cs]e and copyright/.test(readme) && readme.includes('SlotForge Source-Available License 1.0') && readme.includes('SlotForge Timing is made by theDutchmanJames. Copyright 2026 theDutchmanJames.'));
+  { // Grid 1.0.0: its own version, its own changelog, and the packs and plugins of SlotForge Timing 2.7
+    const log = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), mainSrc = fs.readFileSync(path.join(root, 'main.ts'), 'utf8');
+    ok('Grid counts its own versions: package and lockfile agree on it', /^\d+\.\d+\.\d+$/.test(pkg.version) && locked.version === pkg.version && locked.packages[''].version === pkg.version);
+    ok('...the changelog starts with the version of the package, and points to Timing for what came before the fork', (/^## (\d+\.\d+\.\d+)/m.exec(log) || [])[1] === pkg.version && log.includes('Forked from SlotForge Timing 2.7.0') && !/^## 2\.\d+\.\d+/m.test(log));
+    ok('...the README names the version and says plainly that real-hardware checks are pending', readme.includes('**Status:** version ' + pkg.version) && readme.includes('docs/RACE-NIGHT-HARDWARE-TESTS.md') && !/Trackmate|Arduino/.test(readme));
+    ok('...content packs and plugins are checked against the SlotForge version Grid was forked from, not against Grid\'s own', /const SLOTFORGE_COMPAT = '2\.7\.0';/.test(mainSrc) && (mainSrc.match(/compatVersion: SLOTFORGE_COMPAT/g) || []).length === 2);
+  }
+  ok('the README tells the licence and whose program it is (SlotForge Grid)',/## Licen[cs]e and copyright/.test(readme) && readme.includes('SlotForge Source-Available License 1.0') && readme.includes('SlotForge Grid is made by theDutchmanJames. Copyright 2026 theDutchmanJames.'));
 }
 console.log(fails ? fails + ' PACKAGE TESTS FAILED' : 'ALL PACKAGE TESTS PASSED'); process.exit(fails ? 1 : 0);
