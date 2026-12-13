@@ -435,6 +435,7 @@
     "tests/carfilter.test.ts",
     "tests/ghostview.test.ts",
     "tools/qa/device-ui-shots-electron.cts",
+    "tools/qa/carrera-shots-electron.cts",
     "tests/pluginapi2.test.ts",
     "tests/grid-library-sharing.test.ts",
     "tools/qa/perf/app-load-electron.cjs",

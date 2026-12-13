@@ -60,11 +60,15 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await api.setSettings({ cuOptions: { fuelSource: 'cu', tower: true, fill: 'new' } }); state.settings = await api.getSettings();
         await Devices.get('carrera').useVirtual();`);
       await wait(2000);
-      await run(`CarreraUi.sim.setMode(5); await setTimingHw('carrera'); state.tab='settings'; state.settingsSub='hardware'; state.hwSub='carrera'; await render();`);
+      await run(
+        `CarreraUi.sim.setMode(5); await setTimingHw('carrera'); state.tab='settings'; state.settingsSub='hardware'; state.hwSub='carrera'; await render();`
+      );
       await wait(1500);
       // ---- the device page ----
       const open = async (id: string) => {
-        await run(`const b = document.querySelector('[data-sr-sec="${id}"]') || document.querySelector('[data-interface-go="${id}"]'); if (b) b.click();`);
+        await run(
+          `const b = document.querySelector('[data-sr-sec="${id}"]') || document.querySelector('[data-interface-go="${id}"]'); if (b) b.click();`
+        );
         await wait(400);
       };
       await open('program');
@@ -86,13 +90,18 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.match(prog[0], /Kid.*6.*8.*7/, 'Program the field: the Kid values');
       assert.match(prog[4], /–.*–.*–/, 'address 5: not written');
       // write the field to the virtual Control Unit: it records what each car was programmed to
-      await run(`await CarreraUi.programField([[1,'kid'],[2,'rookie'],[3,'club'],[4,'pro']].map(([address, level]) => ({ address, level })));`);
+      await run(
+        `await CarreraUi.programField([[1,'kid'],[2,'rookie'],[3,'club'],[4,'pro']].map(([address, level]) => ({ address, level })));`
+      );
       const programmed = await run(`return CarreraUi.sim.state && JSON.stringify(Object.keys(Devices.get('carrera').info()))`);
       console.log('  programmed (info keys):', programmed);
       await wait(2500);
       await open('cu');
       await shot('carrera-device-cu');
-      assert(await run(`return !!document.querySelector('#cu-awake') && document.querySelectorAll('.cu-powerup tr').length === 6;`), 'the Control Unit section');
+      assert(
+        await run(`return !!document.querySelector('#cu-awake') && document.querySelectorAll('.cu-powerup tr').length === 6;`),
+        'the Control Unit section'
+      );
       assert.equal(await run(`return /hardware test/i.test(document.body.textContent);`), false, 'no hardware-test words in the app');
       // ---- a race on the Control Unit's fuel, with the widgets ----
       const layout = await run(`
@@ -108,7 +117,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await render();
         live.actions.start();`);
       // the start walk: START, all red, START; then a jump start by car 3 during the count
-      assert(await until(`return CarreraUi.link.status && CarreraUi.link.status.start >= 2 && CarreraUi.link.status.start <= 6;`), 'the CU counts down');
+      assert(
+        await until(`return CarreraUi.link.status && CarreraUi.link.status.start >= 2 && CarreraUi.link.status.start <= 6;`),
+        'the CU counts down'
+      );
       await run(`CarreraUi.sim.falseStart(3);`);
       assert(await until(`return CarreraUi.link.status && CarreraUi.link.status.start === 9;`), 'phase 9: the false start');
       assert.equal(await run(`return CarreraUi.sim.state.lamp;`), 4, 'car 3 blinks L4');
@@ -123,7 +135,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`live.actions.start();`);
       assert(await until(`return live.phase === 'running';`, 30000), 'the race runs after the restart');
       // drive a while; then car 2 runs dry and car 4 waits in a held Service Stop
-      for (let t = 0; t < 60 && !(await run(`return live.engine().cars.filter(c => c.laps.length >= 3).length >= 5;`)); t++) await wait(250);
+      for (let t = 0; t < 60 && !(await run(`return live.engine().cars.filter(c => c.laps.length >= 3).length >= 5;`)); t++)
+        await wait(250);
       await run(`CarreraUi.sim.setFuel(2, 0); CarreraUi.sim.setFuel(3, 3); live.engine().cars[3].pitHold = true;`);
       await wait(2000);
       await run(`const b = document.querySelector('[data-rc="fullscreen"]'); if (b) b.click();`);
@@ -135,10 +148,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(dev[1].fuel, 0, 'car 2: empty');
       assert.equal(dev[1].box, 'empty');
       assert.equal(dev[3].held, 'Service Stop', 'car 4: held by host throttle');
-      assert(
-        (await run(`return CarreraUi.sim.host;`))[3] === 0,
-        'the virtual CU holds address 4 at 0'
-      );
+      assert((await run(`return CarreraUi.sim.host;`))[3] === 0, 'the virtual CU holds address 4 at 0');
       // Live Race, the classic board with the Control Unit's fuel and the Limit column
       if (!liveWin) await run(`api.liveOpen();`);
       for (let i = 0; i < 60 && !liveWin; i++) await wait(250);
@@ -172,7 +182,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         const t = document.querySelector('[data-key="cuHold"]'); if (t) t.scrollIntoView({ block: 'start' });`);
       await wait(800);
       await shot('carrera-setup');
-      assert(await run(`return !!document.querySelector('[data-key="cuHold"]') && !!document.querySelector('[data-key="cuSlow"]');`), 'the Carrera car control settings');
+      assert(
+        await run(`return !!document.querySelector('[data-key="cuHold"]') && !!document.querySelector('[data-key="cuSlow"]');`),
+        'the Carrera car control settings'
+      );
       await run(`const c = document.querySelector('#dlg [data-act="cancel"], #dlg .btn-cancel'); if (c) c.click();`);
       await run(`await Devices.get('carrera').close(); await setTimingHw('none');`);
       assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
