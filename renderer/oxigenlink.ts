@@ -1039,7 +1039,7 @@ const OxigenLinkLib = (function (root: any) {
       const paced = rs.why === 'yellow' || rs.why === 'start-yellow';
       if (paced !== paceOn) {
         paceOn = paced;
-        ctx.log('oxigen-pace', -1, { on: paceOn, speed: o.paceSpeed });
+        ctx.log('oxigen-pace', -1, { on: paceOn, speed: paceNow() });
       }
       devices();
       ruleCommands(RACING.includes(phase));
@@ -1341,9 +1341,22 @@ const OxigenLinkLib = (function (root: any) {
       rfSent = null;
       bringSent = null;
     }
+    /** (FS1) the Safety Car that is out (the race's Safety Car system, safetycar.ts scState): its pace and its lanes, null when none is out */
+    const scNow = () => {
+      const e = eng();
+      const v = e && typeof e.scState === 'function' ? (e.scState() as SF.SafetyCarView) : null;
+      return v && v.out ? v : null;
+    };
+    /** the pace speed the dongle holds the cars at under a flag (0-255): the Safety Car's while it is out, else the setting */
+    const paceNow = () => {
+      const sc = scNow();
+      return sc ? OR.value(sc.pace) : opts().paceSpeed;
+    };
     /** the race state with the rules: O3 lanes locked under yellow, R7 buttons off, R12 start under yellow, R4 live power, O16 bring-in */
     function raceState(base: SF.OxigenRaceState, phase: string) {
-      const r = rules(),
+      const sc = scNow(),
+        r0 = rules(),
+        r = sc && sc.lanes === 'locked' ? { ...r0, lanes: 'locked' as const } : r0, // (FS1: the Safety Car locks the lanes)
         o = opts();
       if (!RACING.includes(phase)) {
         startYellow = false;
@@ -1367,7 +1380,7 @@ const OxigenLinkLib = (function (root: any) {
       const max = livePower === null ? o.maxSpeed : OR.value(livePower, o.maxSpeed);
       const res = OR.raceState(base, r, {
         max,
-        pace: o.paceSpeed,
+        pace: paceNow(),
         startYellow,
         bringIn: bringing,
         laneButtons: buttonsOn(),
@@ -1458,6 +1471,11 @@ const OxigenLinkLib = (function (root: any) {
     }
     function push(i: number) {
       const r = rules();
+      // (BC9, BC10) the push costs fuel and tyre, and a push charge of the event: none left, no push
+      if (ctx.pushCharge && !ctx.pushCharge(i)) {
+        ctx.log('oxigen-push-none', i, { by: r.push });
+        return;
+      }
       pushUntil.set(i, tnow() + r.pushMs);
       ctx.log('oxigen-push', i, { s: r.pushMs / 1000, by: r.push });
       limitCars(RACING.includes(ctx.phase()));
@@ -1599,7 +1617,6 @@ const OxigenLinkLib = (function (root: any) {
     /** what the rules do now, for Race Control */
     function status(): SF.OxigenRulesStatus {
       const r = rules(),
-        o = opts(),
         phase = ctx.phase(),
         l = raceRows(),
         onTrack = l.filter(x => x.row.online && x.row.onTrack && !x.row.inPit).length,
@@ -1608,7 +1625,7 @@ const OxigenLinkLib = (function (root: any) {
       return {
         racing: RACING.includes(phase),
         paced: paceOn,
-        pacePct: pct(o.paceSpeed),
+        pacePct: pct(paceNow()),
         lanesLocked,
         laneButtons: buttonsOn(),
         auto: { on: autoOn(), ms: r.autoMs },

@@ -13,6 +13,11 @@
 //   (R5) the Race Director's own value for the car (car.ccManual.max, the Race Control car panel) → that % ('manual'), also with car control off
 //   a held Service Stop (engine.ts car.pitHold) → 0 % until the stop is released, also with car control off: the car stays in the pit lane
 //   a Time Token Session (tokens.ts): a car with no time bought, or whose time is up → 0 % until time is added, also with car control off
+//   (race systems, Service Stop) a hold of the shared hold API (pithold.ts, car.holds: a driver swap, the spare engine, a repair, a refuel, a
+//   stop-and-go) → 0 % ('pithold') while it lasts, also with car control off, as a held Service Stop
+//   (BC3) a protected Kid or Rookie (rookie.ts, car.rook): the speed earned with clean laps ('rookie') instead of the level's cap, and its minimum
+//   (BC4) the car's class (multiclass.ts, car.classCap): its top speed ('class'), its brake and its pit-lane speed
+//   (BC10) a used-up engine (resources.ts, car.engWorn): 90 % ('engine') until the next stop fits the spare
 // Beside the top speed (command 2) a car has a minimum speed (command 3: the Race Director's traffic car, a Kid's level), a brake (command 5:
 // a brake failure, a wet track, the Race Director's value; O13, waits for hardware test T15) and a pit-lane speed (command 1, the Race
 // Director's value; T23). settingsOf() gives all four as device values; the oXigen binding sends them (oxigenlink.ts).
@@ -32,7 +37,8 @@ const CarControlLib = (function (root: any) {
       room: 6,
       maxHinder: 15
     },
-    FLOOR = 20; // (the lowest a damaged car goes: it can still limp to the pits)
+    FLOOR = 20, // (the lowest a damaged car goes: it can still limp to the pits)
+    ENGINE_WORN = 90; // (BC10: a used-up engine runs on at this top speed until the spare is fitted)
   /** (O8) the driver levels: top speed and minimum speed (%); App Settings › Timing Hardware › oXigen can change them (settings.ccLevelTable) */
   const LEVELS: [string, string, number, number][] = [
     ['kid', 'Kid', 50, 8],
@@ -121,7 +127,7 @@ const CarControlLib = (function (root: any) {
   ): { pct: number; why: Source[] } {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
-    if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
+    if (car && (car.pitHold || (car.holds && Object.keys(car.holds).length)) && !car.done) why.push({ src: 'pithold', pct: 0 });
     const man = manualOf(car);
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
     // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
@@ -139,8 +145,14 @@ const CarControlLib = (function (root: any) {
     if (car.fail) why.push({ src: 'failure', pct: pctOf(o.failure) });
     const rule = ruleCap(car);
     if (rule !== null && rule < 100) why.push({ src: 'rule', pct: pctOf(rule) });
-    const lv = car.ccLevel as SF.CarLevel | null | undefined;
-    if (o.levels && lv && Number.isFinite(lv.pct) && lv.pct < 100) why.push({ src: 'driver', pct: pctOf(lv.pct), name: lv.name });
+    const lv = car.ccLevel as SF.CarLevel | null | undefined,
+      rook = car.rook as SF.RookieState | null | undefined;
+    if (rook && Number.isFinite(rook.pct)) {
+      if (rook.pct < 100) why.push({ src: 'rookie', pct: pctOf(rook.pct), name: lv ? lv.name : 'Rookie' }); // (BC3: earned, instead of the level's cap)
+    } else if (o.levels && lv && Number.isFinite(lv.pct) && lv.pct < 100) why.push({ src: 'driver', pct: pctOf(lv.pct), name: lv.name });
+    const cls = car.classCap as SF.ClassCap | null | undefined;
+    if (cls && cls.speed < 100) why.push({ src: 'class', pct: pctOf(cls.speed), name: cls.name });
+    if (car.engWorn) why.push({ src: 'engine', pct: ENGINE_WORN });
     const tank = Number(more.tank);
     if (o.fuelWeight > 0 && tank > 0 && Number.isFinite(Number(car.fuel))) {
       const cost = (o.fuelWeight * Math.max(0, Math.min(tank, Number(car.fuel)))) / tank,
@@ -180,6 +192,8 @@ const CarControlLib = (function (root: any) {
       const f = car.fail as { name?: string } | null | undefined;
       if (f && /brake/i.test(String(f.name || '')) && o.brakeFail < 100) why.push({ src: 'failure', pct: pctOf(o.brakeFail) });
       if (more.wet && o.brakeWet < 100) why.push({ src: 'weather', pct: pctOf(o.brakeWet) });
+      const cls = car.classCap as SF.ClassCap | null | undefined;
+      if (cls && cls.brake < 100) why.push({ src: 'class', pct: pctOf(cls.brake), name: cls.name }); // (BC4)
     }
     why.sort((a, b) => a.pct - b.pct);
     return { pct: why.length ? why[0].pct : 100, why };
@@ -188,7 +202,11 @@ const CarControlLib = (function (root: any) {
   function minOf(car: Partial<SF.Car> | null | undefined, o: Opts): { pct: number; src: string; lane: '' | 'up' | 'down' } {
     const man = manualOf(car);
     if (man.min !== null) return { pct: man.min, src: 'manual', lane: man.lane };
-    const lv = car && (car.ccLevel as SF.CarLevel | null | undefined);
+    const lv = car && (car.ccLevel as SF.CarLevel | null | undefined),
+      rook = car && (car.rook as SF.RookieState | null | undefined);
+    // (BC3) a protected driver's minimum speed (6 %: the car never stalls in a corner), or the level's own when that is higher
+    if (car && o.on && rook && Number(rook.min) > 0)
+      return { pct: Math.min(50, pctOf(Math.max(Number(rook.min), lv && lv.min > 0 ? lv.min : 0))), src: 'rookie', lane: '' };
     if (car && o.on && o.levels && lv && lv.min > 0) return { pct: Math.min(50, pctOf(lv.min)), src: 'driver', lane: '' };
     return { pct: 0, src: '', lane: '' };
   }
@@ -207,7 +225,10 @@ const CarControlLib = (function (root: any) {
     const limit = limitOf(car, o, token, more),
       brake = brakeOf(car, o, more),
       min = minOf(car, o),
-      pit = manualOf(car).pit;
+      cls = car && o.on ? (car.classCap as SF.ClassCap | null | undefined) : null,
+      own = manualOf(car).pit,
+      // (BC4) the class's pit-lane speed: the lower of it and the Race Director's own
+      pit = cls && cls.pit < 100 ? (own === null ? pctOf(cls.pit) : Math.min(own, pctOf(cls.pit))) : own;
     // (a car that must stand never drives itself)
     const minPct = limit.pct === 0 ? 0 : min.pct;
     return {
@@ -270,7 +291,10 @@ const CarControlLib = (function (root: any) {
     driver: 'driver level',
     fuelweight: 'fuel weight',
     penalty: 'slow-down penalty',
-    push: 'push-to-pass'
+    push: 'push-to-pass',
+    rookie: 'rookie protection',
+    class: 'class',
+    engine: 'engine used up'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>
@@ -302,6 +326,12 @@ const CarControlLib = (function (root: any) {
         return `Empty tank ${w.pct} %`;
       case 'rule':
         return `Race rules ${w.pct} %`;
+      case 'rookie':
+        return `${w.name || 'Rookie'} ${w.pct} % (earned)`;
+      case 'class':
+        return `${w.name || 'Class'} ${w.pct} %`;
+      case 'engine':
+        return `Engine used up ${w.pct} %`;
       case 'retired':
         return 'Retired';
       case 'pithold':
@@ -315,6 +345,7 @@ const CarControlLib = (function (root: any) {
   const api = {
     DEFAULTS,
     FLOOR,
+    ENGINE_WORN,
     LEVELS,
     levelTable,
     levelEntry,

@@ -918,7 +918,7 @@ const CarreraRaceLib = (function (root: any) {
         stop = racing && (flag === 'red' || phase === 'paused' || powerOff),
         redHow = redMode(),
         // (C21) a Virtual Safety Car slows the cars by the speed word instead of the pace car; (C11, C1) a held red needs no pace car
-        vsc = slowOn('vsc'),
+        vsc = vscNow(),
         want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
       startHold(stop && redHow === 'start');
       slowSync(phase, flag);
@@ -982,6 +982,19 @@ const CarreraRaceLib = (function (root: any) {
       const key = { vsc: 'cuSlowVsc', dry: 'cuSlowDry', done: 'cuSlowDone', weight: 'cuSlowWeight' }[k];
       return su[key] !== undefined ? su[key] === 'on' : k !== 'weight';
     };
+    // (FS5) a race with a Safety Car system: while the Safety Car is out it is the virtual Safety Car by default (every car one speed level down,
+    // J0), the PACE CAR key when the system says so; a plain yellow (FS3) follows the setup's own choice (cuSlowVsc), as before
+    const vscNow = () => {
+      let sc: SF.SafetyCarView | null = null;
+      try {
+        const e = ctx.eng();
+        sc = e && typeof e.scState === 'function' ? e.scState() : null;
+      } catch {
+        sc = null;
+      }
+      if (sc && sc.out) return sc.cuMode === 'vsc' && !!(link.versionInfo && link.versionInfo.words);
+      return slowOn('vsc');
+    };
     const slowSent = new Map<number, number>(), // (per address: the speed value last written)
       slowLevel = new Map<number, number>(); // (per address: the level of a slow-down that holds it, for the screens)
     let slowWords = 0;
@@ -1005,7 +1018,7 @@ const CarreraRaceLib = (function (root: any) {
         const base = baseOf(c),
           levels: number[] = [];
         if (active && phase !== 'finished' && phase !== 'review') {
-          if (flag === 'yellow' && slowOn('vsc')) levels.push(SLOW_LEVEL.vsc);
+          if (flag === 'yellow' && vscNow()) levels.push(SLOW_LEVEL.vsc);
           const f = fuelSeen.get(a);
           if (slowOn('dry') && ((fuelSource() === 'cu' && f === 0) || c.outOfFuel)) levels.push(SLOW_LEVEL.dry);
           if (slowOn('done') && c.done && !c.retired) levels.push(SLOW_LEVEL.done);

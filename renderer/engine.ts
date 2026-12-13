@@ -26,6 +26,8 @@ const RaceEngineLib = (function (root: any) {
   const Heats = typeof module !== 'undefined' ? require!('./engine/heats.js') : root.RaceEngineHeats;
   // (race systems) the incident ledger of each car (incidentledger.ts): deslots, contacts, pit-lane passes and standstills, the trigger per lap
   const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+  // (race systems, BC3) rookie protection: a Kid or Rookie earns speed with clean laps (rookie.ts; looked up when needed: loaded after this file)
+  const Rk = (): typeof RookieLib | null => (typeof module !== 'undefined' ? require!('./rookie.js') : root.Rookie) || null;
   const {
     fmtTime,
     num,
@@ -297,7 +299,9 @@ const RaceEngineLib = (function (root: any) {
     // records without mode retain the former reference-lap behaviour.
     const PSC = Ps.fromConfig(cfg.pushsave);
     const tyreCombination = Ps.responsePolicy(TWC?.pace?.response || {}).combine;
-    const Y = SCC ? { target: SCC.target, points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }; // the yellow flag target lap time (ms; 0 = none) and the penalty points for a full lap under yellow that is faster
+    // (FS1) the Safety Car's target lap only where the device does not hold the pace (Carrera's PACE CAR key, or no device)
+    const scTarget = () => (SCC && Sc.targetApplies(SCC, cfg.device) ? SCC.target : 0);
+    const Y = SCC ? { target: scTarget(), points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }; // the yellow flag target lap time (ms; 0 = none) and the penalty points for a full lap under yellow that is faster
     // Endurance Race (cfg.endurance, see endurance.js): only in a race or a timed race. A car whose entry has a roster of two drivers or more swaps drivers; the state of its swaps is car.en.
     const EN = cfg.endurance && cfg.endurance.on && (type === 'race' || type === 'timed') ? { ...cfg.endurance } : null,
       enRnd = cfg.rnd || Math.random;
@@ -452,6 +456,17 @@ const RaceEngineLib = (function (root: any) {
       return event;
     };
     R.logEvent = log; // Attached systems use the same frozen driver identity and race clock.
+    // (race systems) the moments an attached system acts on (safetycar.ts, rookie.ts, pushsave.ts, resources.ts attach): 'lap' (i, t, { lapStart,
+    // k, dt }) after a lap counted, 'deslot' (i, t, entry) a deslot in the incident ledger, 'tick' (t) while running, 'sc' (out, t) the Safety
+    // Car went out or in, 'stop' (i, start) a stop started, 'close' (i, t) it ended
+    const hooks: Record<string, ((...a: any[]) => void)[]> = {}; // any: each kind of moment passes its own values
+    R.hook = (kind: string, fn: (...a: any[]) => void) => {
+      // any: as above
+      (hooks[kind] = hooks[kind] || []).push(fn);
+    };
+    const fire = (kind: string, ...a: unknown[]) => {
+      for (const f of hooks[kind] || []) f(...a);
+    };
 
     const end = (t: number, why: string) => {
       // (audit 2026-11) a race stopped after its time was up or after a car finished is judged as a finished one: the mandatory stops and the DQ for an
@@ -560,7 +575,7 @@ const RaceEngineLib = (function (root: any) {
       R.pushSave = systemOn('pushsave') ? PSC : null;
       Object.assign(
         Y,
-        systemOn('safetycar') && SCC ? { target: SCC.target, points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }
+        systemOn('safetycar') && SCC ? { target: scTarget(), points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }
       );
       if (state && state.weatherPlan) R.wxPlan = state.weatherPlan;
     };
@@ -792,13 +807,29 @@ const RaceEngineLib = (function (root: any) {
         fuelLaps: fNow > 0 ? c.fuel / fNow : null
       };
     };
-    R.scOut = () => !!SCC && systemOn('safetycar') && R.flag === 'yellow';
+    R.scOut = () => !!SCC && systemOn('safetycar') && R.flag === 'yellow' && !R.scPlain; // (FS3: a plain yellow is no Safety Car)
     let scWas = false;
     const scEdge = (t: number) => {
       const now = R.scOut();
       if (now === scWas) return;
       scWas = now;
       log('safetycar', -1, t, { out: now, laps: R.cars.reduce((m: number, c: SF.Car) => Math.max(m, c.laps.length), 0) });
+      fire('sc', now, t);
+    };
+    R.scEdgeNow = (t: number) => scEdge(t);
+    // (FS3, FS4) the Safety Car system raises or lifts the yellow itself: by 'auto-sc' (cars off), 'sc-restart' (the leader crossed after
+    // "in this lap") or 'director' (Race Control's Safety Car button on a suggestion)
+    R.scFlag = (up: boolean, t: number, by: string) => {
+      if (!['running', 'paused'].includes(R.status) || R.flag === 'red' || up === (R.flag === 'yellow')) return false;
+      R.cars.forEach((c: SF.Car) => tempUpdate(c, t));
+      R.flag = up ? 'yellow' : '';
+      R.yellowAt = up ? (R.status === 'paused' ? R.pausedAt : t) : null;
+      callYellow = false;
+      R.scPlain = false;
+      R.scEnding = false;
+      log('raceflag', -1, t, { flag: R.flag, by });
+      scEdge(t);
+      return true;
     };
     // A Random Flag can keep a Service Stop open at the pit exit. It deliberately has no effect without the Service Stop system: a timing interface can observe a sensor, but cannot safely hold a real car on its own.
     const randomPitExit = () => !!(RN && RN.up && RNC && RNC.pitExit && heldPits && systemOn('safetycar'));
@@ -837,6 +868,11 @@ const RaceEngineLib = (function (root: any) {
         }
       }
       if (R.flag !== was) callYellow = false; // (the Race Director set the flag himself: a call no longer takes it in)
+      if (R.flag !== was) {
+        R.scPlain = false; // (FS3, FS4: the Race Director's own flag is the Safety Car, and ends an "in this lap")
+        R.scEnding = false;
+        R.scWhy = null;
+      }
       if (R.flag !== was) log('raceflag', -1, t, { flag: R.flag, by: 'director' });
       scEdge(t);
     };
@@ -850,6 +886,7 @@ const RaceEngineLib = (function (root: any) {
         R.flag = 'yellow';
         R.yellowAt = R.status === 'paused' ? R.pausedAt : t;
         callYellow = true; // (the yellow of a call: settling the last call can take it in again, see resolveCall)
+        R.scPlain = !!(by && by.kind === 'auto' && cfg.scAuto); // (FS3: one car off is a yellow; the Safety Car comes for a bigger incident)
         log('raceflag', -1, t, { flag: 'yellow', by: 'call' });
         scEdge(t);
       }
@@ -882,6 +919,8 @@ const RaceEngineLib = (function (root: any) {
         R.flag = '';
         R.yellowAt = null;
         callYellow = false;
+        R.scPlain = false;
+        R.scEnding = false;
         log('raceflag', -1, t, { flag: '', by: 'call' });
         scEdge(t);
       }
@@ -914,7 +953,9 @@ const RaceEngineLib = (function (root: any) {
           flCheck(R.cars[i], i, t);
           repairCheck(i, t);
           twCheck(i, t);
+          if (Ph) Ph.expire(R.cars[i], t); // (Service Stop: a hold whose time is up)
         });
+      if (R.status === 'running') fire('tick', t);
       rnCheck(t);
       if (R.status === 'running' && timeLimit && !R.timeUp && t - R.t0 >= timeLimit) R.timeUp = true;
       wxEval(t);
@@ -963,7 +1004,9 @@ const RaceEngineLib = (function (root: any) {
       const ruleFuel = rulePlugin ? Rules.multiplier(rulePlugin, 'fuelMultiplier', ruleInput) : 1,
         ruleTyres = rulePlugin ? Rules.multiplier(rulePlugin, 'tyreMultiplier', ruleInput) : 1;
       R.tick(t);
-      const pse = PSC && systemOn('pushsave') ? psLap(c, dt, lapStart) : null; // (what the pace of this lap does to the wear)
+      // (BC8) the lap's mean trigger (oXigen, 0-100 %): Push & Save reads the effort from it against the driver's own median
+      const trigPct = o && Number.isFinite(o.throttle) ? Math.round((o.throttle as number) * 1000) / 10 : null;
+      const pse = PSC && systemOn('pushsave') ? psLap(c, dt, lapStart, trigPct) : null; // (what the pace of this lap does to the wear)
       const use = fx(c).use,
         baseNeed = !fuelOn
           ? 0
@@ -1080,13 +1123,14 @@ const RaceEngineLib = (function (root: any) {
       }
       // The current lap never moves its own pace benchmark. Only clean green laps are kept.
       if (PSC && PSC.mode === 'median' && paceClean) (c.psPace || (c.psPace = [])).push(dt);
+      if (PSC && trigPct !== null && paceClean) c.psTrig = (c.psTrig || []).concat(trigPct).slice(-20); // (BC8: the driver's own trigger median)
       if (c.en && c.en.lost) {
         c.swapLost++;
         c.swapLaps.push(c.laps.length - 1);
       } // a swap that was refused: this lap is driven, but it does not count
       if (!slow && !wasRedInterrupted && devClean && (c.best === null || dt < c.best)) c.best = dt; // (race systems: not a lap the ledger judges not clean)
       // the yellow flag target: a lap that began after the yellow flag went up, and ended with it still up, must not be faster than the target (a lap that was part green does not count)
-      if (Y.target > 0 && R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt && dt < Y.target) {
+      if (Y.target > 0 && R.flag === 'yellow' && (!SCC || R.scOut()) && R.yellowAt !== null && lapStart >= R.yellowAt && dt < Y.target) {
         const i = R.cars.indexOf(c),
           e = log('yellowfast', i, t, { lap: c.laps.length, ms: dt, target: Y.target, points: 0 }); // (logged before the penalty, so it is called out first)
         c.yellowFast.push(c.laps.length - 1);
@@ -1115,6 +1159,8 @@ const RaceEngineLib = (function (root: any) {
       if (!wxEntering) wxDueCheck(c, i, t); // (a car that comes into the pits on this crossing is judged by its stop, or by its next crossing)
       enEval(R.cars.indexOf(c), t); // (the laps of a stint are counted: a swap that is due by laps, or a swap by the sensor, may come with this crossing)
       bopEval(t);
+      if (guessed) fire('deslot', i, t, guessed);
+      fire('lap', i, t, { lapStart, k, dt });
       checkEnd(t);
       return true;
     };
@@ -1153,7 +1199,16 @@ const RaceEngineLib = (function (root: any) {
         'pitRearm',
         'dropMs',
         'scf',
-        'ledger'
+        'ledger',
+        'holds',
+        'rook',
+        'scPos',
+        'scOwe',
+        'scBy',
+        'scAutoAt',
+        'engMs',
+        'engWorn',
+        'psTrig'
       ].forEach(k => {
         delete c[k];
       });
@@ -1183,15 +1238,29 @@ const RaceEngineLib = (function (root: any) {
     // blocked for pitHold, the pit stop starts (refuelling begins). The stop lasts until the car leaves.
     function pitCheck(i: number, t: number) {
       const c = R.cars[i];
-      if (c.blockAt === null || c.pit || t - c.blockAt < F.pitHold) return;
+      if (c.blockAt === null || c.pit) return;
+      // (Service Stop, race systems) with a device that reports a standstill in the pit lane the held stop starts there (PitHold.stopStart);
+      // else after the pit hold time on the sensor, as before
+      const startAt = Ph
+        ? Ph.stopStart({
+            blockAt: c.blockAt,
+            standing: IL().standingSince(c),
+            device: !!(heldPits && cfg.deviceStand),
+            block: F.pitHold,
+            t
+          })
+        : t - c.blockAt >= F.pitHold
+          ? c.blockAt + F.pitHold
+          : null;
+      if (startAt === null || startAt > t) return;
       c.resourceBlocks = {};
       c.resourceBlocked = ''; // Blocked work belongs to this stop, not a previous visit.
       const quick = !!TWC && systemOn('tyrewear') && TWC.changeMs <= 0; // Tyre Wear without a time to change tyres: the fresh set is on from the start of the stop
-      const tyres = TWC && systemOn('tyrewear') ? null : wxTyres(c, c.blockAt + F.pitHold); // (the tyres are changed when the stop starts; with Tyre Wear: at once when it takes no time, else when the time is up: twCheck)
-      const fit = quick ? twFit(c, c.blockAt + F.pitHold) : null;
+      const tyres = TWC && systemOn('tyrewear') ? null : wxTyres(c, startAt); // (the tyres are changed when the stop starts; with Tyre Wear: at once when it takes no time, else when the time is up: twCheck)
+      const fit = quick ? twFit(c, startAt) : null;
       if (quick) tempUpdate(c, t); // (the new set is on before the stop works out the refuelling speed and the tank)
       c.pit = {
-        start: c.blockAt + F.pitHold,
+        start: startAt,
         fuel0: c.fuel,
         full: false,
         ...(hasFx(c) ? { rate: F.rate * fx(c).rate, tank: tankOf(c) } : {})
@@ -1216,6 +1285,7 @@ const RaceEngineLib = (function (root: any) {
       log('pitstart', i, c.pit.start);
       if (tyres) log('tyres', i, c.pit.start, tyres);
       if (fit) twFitLog(i, c.pit.start, 0, fit);
+      fire('stop', i, c.pit.start);
     }
     function fuelAt(i: number, t: number) {
       const c = R.cars[i];
@@ -1259,6 +1329,8 @@ const RaceEngineLib = (function (root: any) {
       }
       c.blockAt = null;
       c.pit = null;
+      if (Ph) Ph.freeAll(c); // (Service Stop: every hold ends with the stop)
+      fire('close', i, t);
       if (wasHeld) {
         c.pitHold = null;
         // (review) a device counts the laps itself, and its line can be in the pit lane: a car released there is not rearmed, or its next lap is lost
@@ -1525,10 +1597,12 @@ const RaceEngineLib = (function (root: any) {
           : { ms: race, src: 'race' };
     };
     // The current lap is compared before it joins the rolling pace history.
-    function psLap(c: SF.Car, lapMs: number, lapStart: number) {
+    function psLap(c: SF.Car, lapMs: number, lapStart: number, trig: number | null = null) {
       const slowLap = maxLap > 0 && lapMs > maxLap;
       const ref = psRef(c, slowLap ? 0 : lapMs);
       const effect = Ps.lapEffect(PSC, {
+        trig,
+        trigRef: Ps.medianOf(c.psTrig || []),
         lapMs,
         ref: ref.ms,
         lapNo: c.laps.length + 1,
@@ -1956,7 +2030,7 @@ const RaceEngineLib = (function (root: any) {
     };
     const enWheel = (c: SF.Car, id: string) => {
       const r = (c.roster || []).find(x => x.id === id);
-      if (r)
+      if (r) {
         Object.assign(c, {
           driverId: r.id,
           driverName: r.name || '',
@@ -1965,6 +2039,12 @@ const RaceEngineLib = (function (root: any) {
           flag: r.flag || '',
           avatar: r.avatar || ''
         });
+        // (BC6) the car takes the incoming driver's level (race.ts gives each roster driver his own), and a rookie's earned speed starts again
+        const rr = r as { ccLevel?: SF.CarLevel | null };
+        if ('ccLevel' in rr) c.ccLevel = rr.ccLevel || null;
+        if (Rk()) Rk()!.reset(c, cfg.rookie);
+        c.psTrig = []; // (BC8: the effort is against the driver's own median)
+      }
     };
     // the swap is made (by: 'sensor' or 'button'); gives the result of Endurance.swap, or null when it can not be made
     function enSwap(i: number, t: number, by: string, to?: string) {
@@ -1976,6 +2056,7 @@ const RaceEngineLib = (function (root: any) {
         wasName = c.driverName,
         res = En.swap(EN, c.en, { el, laps, m, to, by, roster: c.roster, busy: enBusy(i), rnd: enRnd });
       if (!res.ok) return null;
+      if (Ph) Ph.free(c, 'swap'); // (BC5: the car moves again)
       enWheel(c, res.to);
       if (c.blockAt !== null) {
         c.enSwapAt = c.blockAt;
@@ -2000,12 +2081,24 @@ const RaceEngineLib = (function (root: any) {
       return res;
     }
     // the sensor: the car stands still for the swap time, and a swap is wanted (it is due; in a free swap also when the shortest stint is over)
+    // (BC5) a swap is a held standstill in the pit lane: with a device that reports the standstill it counts from there and the car is held for
+    // the swap seconds (oXigen 0 %, Carrera host throttle 0: PitHold 'swap'); without one, from the stop on the sensor, as before
+    const enFrom = (c: SF.Car) => {
+      if (c.blockAt === null) return null;
+      if (!cfg.deviceStand) return c.blockAt;
+      const st = IL().standingSince(c);
+      return st !== null && st >= c.blockAt ? st : c.holds && c.holds.swap ? c.holds.swap.at : null;
+    };
     function enSensor(i: number, t: number) {
       const c = R.cars[i];
-      if (!c.en || EN.confirm === 'button' || c.blockAt === null || c.done || c.enSwapAt === c.blockAt || t - c.blockAt < EN.seconds * 1000)
-        return; // (the caller looks at a race that is running)
+      if (!c.en || EN.confirm === 'button' || c.blockAt === null || c.done || c.enSwapAt === c.blockAt) return; // (the caller looks at a race that is running)
       const l = En.look(EN, c.en, enClock(t), c.laps.length, enOdo(c, t));
-      if (l.due || (EN.mode === 'free' && l.allowed)) enSwap(i, t, 'sensor');
+      if (!(l.due || (EN.mode === 'free' && l.allowed))) return void (Ph && Ph.free(c, 'swap'));
+      const from = enFrom(c);
+      if (from === null) return; // (the car still rolls in the pit lane)
+      if (cfg.deviceStand && Ph)
+        Ph.hold(c, 'swap', from, { until: from + EN.seconds * 1000, why: `${enName(c, c.en.nextId) || 'the next driver'} takes over` });
+      if (t - from >= EN.seconds * 1000) enSwap(i, t, 'sensor');
     }
     // every look at a car: the swap that is due (once), the penalty for a swap that is refused, the laps that stop counting, who is next, and the sensor
     function enEval(i: number, t: number) {
@@ -2064,7 +2157,8 @@ const RaceEngineLib = (function (root: any) {
       const el = R.status === 'ready' ? 0 : enClock(t),
         laps = c.laps.length,
         m = enOdo(c, t),
-        standing = c.blockAt !== null && R.status === 'running' ? Math.max(0, EN.seconds * 1000 - (t - c.blockAt)) : null; // (standing: how long the car has to stand still for a swap by the sensor)
+        from = enFrom(c),
+        standing = from !== null && R.status === 'running' ? Math.max(0, EN.seconds * 1000 - (t - from)) : null; // (standing: how long the car has to stand still for a swap by the sensor)
       return {
         ...En.look(EN, c.en, el, laps, m),
         dist: m,
@@ -2264,6 +2358,7 @@ const RaceEngineLib = (function (root: any) {
       const got = IL().deslotOff(R.cars, i, t);
       if (!got) return false;
       for (const j of got.contacts) log('contact', i, t, { with: j, lap: got.entry.lap + 1 });
+      fire('deslot', i, t, got.entry);
       if (!DM || !systemOn('damage') || c.dmgOut || c.failOut || c.blockAt !== null) return false;
       const n = Dm.deslotCost(DM, got.entry);
       return n > 0 ? R.addDamage(i, n, t, 'deslot') : false;
@@ -2289,7 +2384,12 @@ const RaceEngineLib = (function (root: any) {
       const c = R.cars[i];
       if (!c || !['running', 'paused', 'finished'].includes(R.status) || !Number.isFinite(t)) return false;
       if (on && (R.status !== 'running' || c.done || IL().inPitSince(c) === null)) return false;
-      return !!IL().stand(c, on, on ? t : ledgerEnd(t));
+      const got = !!IL().stand(c, on, on ? t : ledgerEnd(t));
+      if (got && on && R.status === 'running') {
+        pitCheck(i, t); // (Service Stop: the stop starts when the car stands still in the pit lane)
+        enEval(i, t); // (BC5: a swap that is due starts its hold now)
+      }
+      return got;
     };
     // (race systems, Carrera Check Lanes) car i closed a sector (IncidentLedger.sectorCheck): a sector over 3 × its best is an estimated deslot,
     // unless the car was in the pit lane in it. A sector that closed the car's lap belongs to that lap: it is no longer clean, and its best lap
@@ -2310,6 +2410,7 @@ const RaceEngineLib = (function (root: any) {
       const lap = chk.closed ? c.laps.length - 1 : c.laps.length;
       if (lap < 0) return false;
       const entry = IL().estimate(c, t, { how: 'sector', lap, ms: chk.ms - chk.best, sector: chk.sector });
+      fire('deslot', i, t, entry);
       if (chk.closed) {
         ensurePaceEligibility(c);
         if (c.paceEligibility![lap]) c.paceEligibility![lap] = { ps: false, tw: false };
@@ -2980,7 +3081,11 @@ const RaceEngineLib = (function (root: any) {
       'twTeams',
       'resumes',
       'systemState',
-      'flagSeen'
+      'flagSeen',
+      'scPlain',
+      'scEnding',
+      'scSuggest',
+      'scWhy'
     ];
     R.resumes = 0; // how many times this race was continued after an interruption
     // (a car is kept as what differs from its entry: the names, the pictures and the roster of the entry are made again from the entry, so a snapshot stays small)
@@ -3327,6 +3432,10 @@ const RaceEngineLib = (function (root: any) {
       );
     if (Res) Res.attach(R, cfg);
     if (MC) MC.attach(R, cfg);
+    // (race systems rework) the Safety Car package (FS1-FS5), rookie protection (BC3), the push-to-pass costs (BC9)
+    if (Sc.attach) Sc.attach(R, cfg);
+    if (Rk()) Rk()!.attach(R, cfg);
+    if (Ps.attach) Ps.attach(R, cfg);
     return R;
   }
 
