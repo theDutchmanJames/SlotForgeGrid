@@ -69,7 +69,7 @@ ok('build-windows.bat has the quick way: it skips the check of the app (npm test
 }
 ok('the flag icons (stylesheet and the flag pictures) are in the installer, and build-windows.bat installs them', /node_modules\/flag-icons\/css\//.test(html) && covered('node_modules/flag-icons/css/flag-icons.min.css') && covered('node_modules/flag-icons/flags/4x3/nl.svg') && /npm install flag-icons/.test(bat));
 ok('the app icon exists as a square picture of at least 256 pixels', (() => { const b = fs.existsSync(path.join(root, 'build', 'icon.png')) ? fs.readFileSync(path.join(root, 'build', 'icon.png')) : Buffer.alloc(0); return b.length > 24 && b.readUInt32BE(16) >= 256 && b.readUInt32BE(16) === b.readUInt32BE(20); })());
-{ // The approved family icon (2.4.1): a rounded red tile with two crossed chequered flags, in red and white only.
+{ // The approved family icon (SlotForge Grid): a rounded red tile with a two-lane slot track drawn as a G and a car, in red and white only.
   const zlib = require('zlib');
   const decode = (b: Buffer) => { // an 8-bit picture with colour and see-through (RGBA), not interlaced: what the icon is made as
     if (b.length < 33 || b.readUInt32BE(0) !== 0x89504e47) return null;
@@ -103,7 +103,7 @@ ok('the app icon exists as a square picture of at least 256 pixels', (() => { co
   ok('the app icon has a solid rounded tile and transparent outer corners', roundedTile(icon) && icon!.w >= 256);
   const sample = (x: number, y: number) => icon!.colour(Math.floor(icon!.w * x / 256), Math.floor(icon!.h * y / 256));
   const red = (c: number[]) => c.join() === '229,72,77', white = (c: number[]) => c.every((v: number) => v === 255);
-  ok('two crossed chequered flags in white on the SlotForge red tile: red and white squares on both flags, the poles white where they cross', red(sample(128, 30)) && red(sample(44, 101)) && white(sample(60, 96)) && red(sample(68, 114)) && red(sample(212, 101)) && white(sample(196, 96)) && white(sample(128, 141)));
+  ok('a two-lane slot track drawn as a G with a car on its outer lane, in white on the SlotForge red tile', red(sample(128, 20)) && red(sample(128, 128)) && white(sample(128, 46)) && white(sample(160, 111)) && white(sample(47, 128)));
   ok('the window icon is included in the packaged application', covered('build/icon.png'));
   const ico = fs.readFileSync(path.join(root, 'build', 'icon.ico')), count = ico.readUInt16LE(4), entries = Array.from({ length: count }, (_, i) => { const o = 6 + i * 16; return { size: ico[o] || 256, bytes: ico.readUInt32LE(o + 8), at: ico.readUInt32LE(o + 12) }; });
   ok('the Windows icon holds the picture in the sizes Windows asks for (16, 32, 48, 256 and more)', ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && [16, 32, 48, 256].every(n => entries.some(e => e.size === n)));
