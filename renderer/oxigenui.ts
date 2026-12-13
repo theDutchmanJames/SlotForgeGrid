@@ -494,6 +494,8 @@ Devices.register({
       sync: b.sync,
       power: b.power,
       ready: b.ready,
+      rules: b.rules, // (the race rules on Race Control: what they do now, and its actions)
+      act: b.act,
       off() {
         if (!done) oxu.racing--;
         done = true;

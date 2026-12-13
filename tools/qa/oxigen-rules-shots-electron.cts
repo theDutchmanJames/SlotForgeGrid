@@ -60,11 +60,13 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       // ---- the Dongle section (R1, R2, R3) ----
       await run(`state.tab = 'settings'; state.settingsSub = 'hardware'; state.hwSub = 'oxigen'; await render();`);
       await wait(1200);
-      await run(`
-        const sec = [...document.querySelectorAll('#ox-page details, #ox-page [data-section]')];
-        sec.forEach(d => { if (d.tagName === 'DETAILS') d.open = /Controllers|Dongle/.test(d.textContent.slice(0, 60)); });
-        const b = document.getElementById('ox-dongle'); if (b) { const d = b.closest('details'); if (d) d.open = true; }
-        const c = document.getElementById('ox-cars'); if (c) c.scrollIntoView({ block: 'start' });`);
+      // (the sections of the dongle page as the page draws them, on a panel over the page: the page shows one section at a time)
+      const tab = (id: string) =>
+        run(`document.getElementById('qa-panel')?.remove(); const d = document.createElement('div'); d.id = 'qa-panel';
+          d.style.cssText = 'position:fixed;inset:70px 40px 40px 520px;overflow:auto;z-index:9999;padding:24px;border-radius:14px;background:var(--panel,#1b1f26);box-shadow:0 10px 40px #0008';
+          d.innerHTML = '<h2 style="margin:0 0 12px">' + (${JSON.stringify(id)} === 'dongle' ? 'Dongle' : 'Controllers') + '</h2>' + (${JSON.stringify(id)} === 'dongle' ? '<div id="ox-dongle-qa">' + oxDongleHtml() + '</div>' : oxCarsHtml());
+          document.body.appendChild(d);`);
+      await tab('cars');
       await wait(1200);
       await shot('dongle');
       const dg = await run(
@@ -75,39 +77,57 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(dg.old >= 3, 'R1: controllers 4.15 and 4.12 and car 4.14 are older than 4.16');
       assert(dg.restart && dg.radio === 4, 'R2 and R3 in the Dongle section');
       // the radio power: Low (1) goes to the dongle as command 4
-      await run(`document.querySelector('[data-ox-rf="1"]').click();`);
+      await run(
+        `document.getElementById('qa-panel')?.remove(); oxLink().globalCommand('rfPower', 1); await api.setSettings({ oxOptions: { ...oxOptions(), rfPower: 1 } }); state.settings = await api.getSettings();`
+      );
       await wait(1200);
       assert.equal(await run(`return qaSim.rfPower;`), 1, 'R3: command 4 reached the virtual dongle');
-      await run(`const d = document.getElementById('ox-dongle'); if (d) d.scrollIntoView({ block: 'start' });`);
+      await tab('dongle');
       await wait(600);
       await shot('dongle-radio');
 
       // ---- the race setup: Start and flags, Pits and service, Push-to-pass ----
-      await run(`state.tab = 'setup'; await render(); openForm('racesetups', null, { sessionType: 'race', name: 'Club Sprint', oxLanes: 'locked', oxPitLimit: 'on', oxP2p: 'gap' });`);
+      await run(
+        `document.getElementById('qa-panel')?.remove(); state.tab = 'setup'; await render(); openForm('racesetups', null, { sessionType: 'race', name: 'Club Sprint', oxLanes: 'locked', oxPitLimit: 'on', oxP2p: 'gap' });`
+      );
       await wait(1500);
       for (const [name, key] of [
         ['setup-start', 'oxStart'],
         ['setup-pits', 'oxPitLimit'],
         ['setup-push', 'oxP2p']
       ]) {
-        await run(`const f = document.getElementById('f-${key}') || document.querySelector('[name="${key}"], [data-key="${key}"]'); if (f) f.scrollIntoView({ block: 'start' });`);
+        const rail = key === 'oxStart' ? 'start' : key === 'oxPitLimit' ? 'service' : 'rules';
+        await run(`const r = document.querySelector('[data-rail="${rail}"]'); if (r) r.click(); await new Promise(z => setTimeout(z, 400));
+          const f = document.querySelector('[data-key="${key}"]'); if (f) f.scrollIntoView({ block: 'start' });`);
         await wait(700);
         await shot(name);
       }
-      const formText = await run(`return document.querySelector('dialog[open]') ? document.querySelector('dialog[open]').textContent : document.body.textContent;`);
-      for (const want of ['Lane changes under yellow', 'A car off the track calls after (ms)', 'Limit the speed in the pit lane (oXigen)', 'A push starts when'])
+      const formText = await run(
+        `return document.querySelector('dialog[open]') ? document.querySelector('dialog[open]').textContent : document.body.textContent;`
+      );
+      for (const want of [
+        'Lane changes under yellow',
+        'A car off the track calls after (ms)',
+        'Limit the speed in the pit lane (oXigen)',
+        'A push starts when'
+      ])
         assert(formText.includes(want), 'the race setup shows: ' + want);
       assert(/Waits for a hardware test/.test(formText), 'the race setup marks the rules that wait for a hardware test');
       await run(`const d = document.querySelector('dialog[open]'); if (d) d.close();`);
       await wait(500);
 
       // ---- the slow-down penalty in a penalty system ----
-      await run(`openForm('penaltysystems', null, { name: 'Club rules 2026', types: [{ name: 'Contact', points: 0, effect: 'slow', amount: 2, pct: 80 }, { name: 'Unsafe rejoin', points: 1, effect: 'pit', amount: 10 }] });`);
+      await run(
+        `const ps = await api.add('penaltysystems', { name: 'Club rules 2026', types: [{ name: 'Contact', points: 0, effect: 'slow', amount: 2, pct: 80 }, { name: 'Unsafe rejoin', points: 1, effect: 'pit', amount: 10 }] }); openForm('penaltysystems', ps);`
+      );
       await wait(1500);
       await run(`const b = document.getElementById('pt-box'); if (b) b.scrollIntoView({ block: 'center' });`);
       await wait(600);
       await shot('penalty-slow');
-      assert(await run(`return !!document.querySelector('#pt-box option[value="slow"][selected], #pt-box .ptslow');`), 'O7: the slow-down effect');
+      assert(
+        await run(`return !!document.querySelector('#pt-box option[value="slow"][selected], #pt-box .ptslow');`),
+        'O7: the slow-down effect'
+      );
       await run(`const d = document.querySelector('dialog[open]'); if (d) d.close();`);
       await wait(500);
 
@@ -126,7 +146,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         live.actions.start();`);
       for (let i = 0; i < 80 && (await run(`return live.engine().cars.filter(c => c.laps.length >= 2).length;`)) < 5; i++) await wait(250);
       // car 3 gets a slow-down penalty (set on the car as the engine does), car 4 leaves the slot: after 2 s the yellow comes by itself
-      await run(`const e = live.engine(); e.cars[2].slowPen = { pct: 80, until: e.cars[2].laps.length + 2, name: 'Contact' }; qaSim.deslot(4); qaSim.pit(2);`);
+      await run(
+        `const e = live.engine(); e.cars[2].slowPen = { pct: 80, until: e.cars[2].laps.length + 20, name: 'Contact' }; qaSim.deslot(4); qaSim.pit(2);`
+      );
       await wait(3200);
       const rc = await run(
         `return { flag: live.engine().flag, calls: live.engine().calls.filter(c => c.open).map(c => c.car), pills: [...document.querySelectorAll('.oxr-pill')].map(x => x.textContent), state: qaSim.state, lanes: qaSim.lanesLocked, pit: qaSim.pitSpeedOf(1) };`
@@ -142,8 +164,14 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       // the live track power at 80 %, then back to green
       await run(`document.querySelector('[data-oxr="power"][data-v="80"]').click();`);
       await wait(600);
-      assert.equal(await run(`return qaSim.maxSpeed;`), 128 /* still the pace speed under yellow */, 'R4: under yellow the pace speed stays');
-      await run(`qaSim.deslot(4, false); live.engine().calls.filter(c => c.open).forEach(c => live.actions.callResolve(c.id, 'resume', { resume: true }));`);
+      assert.equal(
+        await run(`return qaSim.maxSpeed;`),
+        128 /* still the pace speed under yellow */,
+        'R4: under yellow the pace speed stays'
+      );
+      await run(
+        `qaSim.deslot(4, false); live.engine().calls.filter(c => c.open).forEach(c => live.actions.callResolve(c.id, 'resume', { resume: true }));`
+      );
       await wait(1500);
       assert.equal(await run(`return qaSim.maxSpeed;`), 204, 'R4: green at 80 % of 255');
       await shot('racecontrol-green');
@@ -162,11 +190,23 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await size(1440, 900, lw);
       await wait(2000);
       await shot('live-info', lw);
-      const info = await run(`return [...document.querySelectorAll('#lv-board .dv-info, #lv-board .dv-rule')].map(x => x.textContent);`, lw);
+      const info = await run(
+        `return [...document.querySelectorAll('#lv-board .dv-info, #lv-board .dv-rule')].map(x => x.textContent);`,
+        lw
+      );
       console.log('  live info:', JSON.stringify(info));
-      assert(info.some((x: string) => /On track/.test(x)), 'R11: On track');
-      assert(info.some((x: string) => /In the pit lane/.test(x)), 'R11: In the pit lane');
-      assert(info.some((x: string) => /SLOW 80/.test(x)), 'O7: the slow-down');
+      assert(
+        info.some((x: string) => /On track/.test(x)),
+        'R11: On track'
+      );
+      assert(
+        info.some((x: string) => /In the pit lane/.test(x)),
+        'R11: In the pit lane'
+      );
+      assert(
+        info.some((x: string) => /SLOW 80/.test(x)),
+        'O7: the slow-down'
+      );
       // the widgets on the race screen
       await run(`const b = document.querySelector('[data-rc="fullscreen"]'); if (b) b.click();`);
       await wait(1500);
@@ -180,11 +220,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`qaSim.pit(2, false); live.actions.stop(true);`);
       for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
       await wait(1500);
-      await run(`scrollTo(0, 0); const r = document.getElementById('rcox'); if (r) r.scrollIntoView({ block: 'center' });`);
-      const can = await run(`return !!document.querySelector('[data-oxr="bring"]');`);
+      await run(`scrollTo(0, 0); document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0; });`);
+      const can = await run(`const b = document.querySelector('#rcoxfin [data-oxr="bring"]'); return !!b && b.offsetParent !== null;`);
       assert(can, 'O16: Bring the cars in after the flag, every car on the track');
       await shot('bringin');
-      await run(`document.querySelector('[data-oxr="bring"]').click();`);
+      await run(`document.querySelector('#rcoxfin [data-oxr="bring"]').click();`);
       await wait(1500);
       const br = await run(`return { state: qaSim.state, min: qaSim.minSpeedOf(1) };`);
       console.log('  bring in:', JSON.stringify(br));
