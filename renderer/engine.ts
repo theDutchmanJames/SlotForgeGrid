@@ -2081,24 +2081,26 @@ const RaceEngineLib = (function (root: any) {
       return res;
     }
     // the sensor: the car stands still for the swap time, and a swap is wanted (it is due; in a free swap also when the shortest stint is over)
-    // (BC5) a swap is a held standstill in the pit lane: with a device that reports the standstill it counts from there and the car is held for
-    // the swap seconds (oXigen 0 %, Carrera host throttle 0: PitHold 'swap'); without one, from the stop on the sensor, as before
+    // (BC5) a swap is a held standstill in the pit lane: with a device, a car in the pit lane while its swap is due is held at once (oXigen 0 %,
+    // Carrera host throttle 0: PitHold 'swap'), so it stands, and the swap seconds count from that moment (its standstill, when the device saw
+    // it stand first); without a device, from the stop on the sensor, as before
     const enFrom = (c: SF.Car) => {
       if (c.blockAt === null) return null;
       if (!cfg.deviceStand) return c.blockAt;
-      const st = IL().standingSince(c);
-      return st !== null && st >= c.blockAt ? st : c.holds && c.holds.swap ? c.holds.swap.at : null;
+      return c.holds && c.holds.swap ? c.holds.swap.at : null;
     };
     function enSensor(i: number, t: number) {
       const c = R.cars[i];
       if (!c.en || EN.confirm === 'button' || c.blockAt === null || c.done || c.enSwapAt === c.blockAt) return; // (the caller looks at a race that is running)
       const l = En.look(EN, c.en, enClock(t), c.laps.length, enOdo(c, t));
       if (!(l.due || (EN.mode === 'free' && l.allowed))) return void (Ph && Ph.free(c, 'swap'));
+      if (cfg.deviceStand && Ph) {
+        const st = IL().standingSince(c),
+          at = enFrom(c) ?? (st !== null && st >= c.blockAt ? st : t);
+        Ph.hold(c, 'swap', at, { until: at + EN.seconds * 1000, why: `${enName(c, c.en.nextId) || 'the next driver'} takes over` });
+      }
       const from = enFrom(c);
-      if (from === null) return; // (the car still rolls in the pit lane)
-      if (cfg.deviceStand && Ph)
-        Ph.hold(c, 'swap', from, { until: from + EN.seconds * 1000, why: `${enName(c, c.en.nextId) || 'the next driver'} takes over` });
-      if (t - from >= EN.seconds * 1000) enSwap(i, t, 'sensor');
+      if (from !== null && t - from >= EN.seconds * 1000) enSwap(i, t, 'sensor');
     }
     // every look at a car: the swap that is due (once), the penalty for a swap that is refused, the laps that stop counting, who is next, and the sensor
     function enEval(i: number, t: number) {

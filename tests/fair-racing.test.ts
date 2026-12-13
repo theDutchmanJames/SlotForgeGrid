@@ -324,11 +324,9 @@ test('BC5, BC6 on oXigen: a swap is a held standstill in the pit lane; the car t
   for (let n = 0; n < 400 && a.laps.length < 3; n++) x.run(100);
   assert.equal((x.R.enLook(0, x.t) as Rec).state, 'due', 'the swap is due');
   x.sim.pit(1);
-  x.run(1500);
-  assert.equal(a.holds, undefined, 'it rolls in the pit lane: no hold yet');
-  x.sim.throttle(1, 0);
   x.run(400);
-  assert.ok(a.holds && a.holds.swap, 'held for the swap');
+  assert.ok(a.holds && a.holds.swap, 'in the pit lane with a swap due: held at once, so it stands');
+  x.run(300);
   assert.equal(a.ccLimit.pct, 0, 'at 0 %');
   assert.match(PH.holdText('swap'), /Driver swap/);
   x.sim.car(1).power = undefined; // (the driver presses the trigger: the hold keeps the car still)
