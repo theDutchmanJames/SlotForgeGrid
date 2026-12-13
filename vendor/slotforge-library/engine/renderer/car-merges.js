@@ -2,6 +2,107 @@
 // A private bridge supplies bounded projections, never the complete collection.
 // Normal builds advertise enabled:false until the coordinated client phase.
 let mergeReviewAvailable = false;
+/** What mergeReviewAction hands the merge dialog: the collection and a bounded query bridge. */
+                       
+                     
+                            
+                                                                                      
+                              
+ 
+/** One page of rows from the merge bridge. */
+                        
+            
+                
+                 
+                
+                      
+ 
+/** A merge review, an archive or a late-history inclusion in the review hub. */
+                       
+             
+                 
+                      
+                   
+                   
+               
+                
+                 
+                                              
+                       
+ 
+/** A row of one comparison group (fields, settings, stock, photos, history or records). */
+                    
+              
+                
+                
+                    
+                    
+                                                                             
+                      
+                 
+                     
+                   
+                                          
+                   
+                  
+                     
+ 
+/** A preserved archive or source-evidence entry. */
+                           
+              
+                 
+                 
+                   
+                  
+ 
+/** The selections of a pending merge, saved with the review. */
+                        
+                                 
+                                   
+                                  
+                                   
+                                                   
+                                     
+                                                                   
+                
+                  
+ 
+                       
+             
+                   
+                      
+                        
+                                           
+                                                       
+                            
+                      
+                   
+                         
+                                
+ 
+                      
+                     
+                            
+                      
+               
+              
+                 
+                                    
+                 
+                             
+                      
+                
+                      
+                       
+                          
+                         
+                    
+                 
+                                 
+                                                         
+                                  
+                         
+ 
 async function initMergeReview() {
   mergeReviewAvailable = !!((window.slotforge                                    ).carMerge && (await api('carMerge', { action: 'status' })).enabled);
 }
@@ -11,15 +112,15 @@ function renderMergeHub() {
     btn('Open merge reviews', 'merge-hub', 'primary')
   );
 }
-async function mergeReviewAction(action     , id     ) {
+async function mergeReviewAction(action        , id                    ) {
   if (!['merge-hub', 'merge-start'].includes(action)) return false;
   if (!mergeReviewAvailable || !local()) throw Error('Car merging is not activated.');
-  if ($('#dialog').open) $('#dialog').close();
+  if ($                   ('#dialog').open) $                   ('#dialog').close();
   await CarMergeUI.open({
     databaseId: db.id,
     mainCarId: action === 'merge-start' ? id : null,
-    request: (q     ) => api('carMerge', q),
-    onCar: (id     ) => {
+    request: q => api('carMerge', q),
+    onCar: id => {
       carId = id;
       page = 'Cars';
       section = 'Overview';
@@ -29,13 +130,13 @@ async function mergeReviewAction(action     , id     ) {
   return true;
 }
 const CarMergeUI = (() => {
-  const E = (v     ) =>
+  const E = (v         ) =>
     String(v ?? '').replace(
       /[&<>"']/g,
       c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }                          )[c]
     );
   // stored timestamps (2026-10-31T10:01:00.000Z) read as a local date and time
-  const W = (v     ) =>
+  const W = (v         ) =>
     E(
       String(v ?? '').replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b/g, m => {
         const d = new Date(m);
@@ -92,36 +193,36 @@ const CarMergeUI = (() => {
     inclusions: 'History inclusion decisions',
     definitions: 'Custom field definitions'
   };
-  const archiveLabel = (k     ) =>
-    (archiveTitles       )[k] ||
+  const archiveLabel = (k        ) =>
+    (archiveTitles                          )[k] ||
     String(k)
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .replace(/^./, c => c.toUpperCase());
-  let dialog     ,
-    state     ,
-    bridge     ,
+  let dialog                               ,
+    state            ,
+    bridge             ,
     busy = false,
-    pendingCommand      = null,
-    retries     ;
-  const B = (label     , action     , id = '', disabled = false) =>
+    pendingCommand                                                               = null,
+    retries                                     ;
+  const B = (label        , action        , id = '', disabled = false) =>
     `<button type="button" class="btn" data-merge="${action}" data-key="${E(id)}" ${disabled ? 'disabled' : ''}>${label}</button>`;
-  const choice = (value     , label     , current     ) =>
+  const choice = (value        , label        , current                    ) =>
     `<option value="${E(value)}" ${value === current ? 'selected' : ''}>${E(label)}</option>`;
-  const select = (kind     , key     , options     ) =>
+  const select = (kind        , key        , options        ) =>
     `<select aria-label="${E(key)}" data-choice="${kind}" data-key="${E(key)}">${options}</select>`;
-  const check = (kind     , key     , value     , label     ) =>
+  const check = (kind        , key        , value         , label        ) =>
     `<label class="merge-check"><input type="checkbox" data-choice="${kind}" data-key="${E(key)}" ${value ? 'checked' : ''}>${E(label)}</label>`;
-  function announce(message     , error = false) {
-    const el = dialog.querySelector('[data-merge-message]');
+  function announce(message        , error = false) {
+    const el = dialog .querySelector             ('[data-merge-message]');
     if (el) {
       el.textContent = message;
       el.className = error ? 'note warning' : 'muted';
     }
   }
-  async function query(action     , extra                      = {}) {
+  async function query   (action        , extra                          = {})             {
     return bridge.request({ action, databaseId: state.databaseId, recoveryId: state.recoveryId, ...extra });
   }
-  async function command(action     , payload     ) {
+  async function command             (action        , payload                         )             {
     const content = JSON.stringify({ action, payload });
     if (pendingCommand && pendingCommand.content !== content)
       throw Error('The previous save has an uncertain outcome. Retry that same action before making another change.');
@@ -137,20 +238,20 @@ const CarMergeUI = (() => {
         }
       };
     try {
-      const r = await retries.run(pendingCommand.command, (value     , operationId     ) =>
+      const r = await retries.run(pendingCommand.command, (value                         , operationId        ) =>
         bridge.request({ command: { ...value, operationId } })
       );
       pendingCommand = null;
       return r.result;
     } catch (e) {
-      if ((e       ).code && (e       ).code !== 'WRITE_UNCERTAIN') pendingCommand = null;
+      if ((e                     ).code && (e                     ).code !== 'WRITE_UNCERTAIN') pendingCommand = null;
       throw e;
     }
   }
-  function frame(title     , body     , footer = '') {
-    dialog.innerHTML = `<div class="dialog-head"><div><span class="muted">CAR MERGES</span><h2>${E(title)}</h2></div>${B('Close', 'close')}</div><div class="dialog-body"><p data-merge-message role="status" aria-live="polite"></p>${body}</div><div class="dialog-footer">${footer}</div>`;
+  function frame(title        , body        , footer = '') {
+    dialog .innerHTML = `<div class="dialog-head"><div><span class="muted">CAR MERGES</span><h2>${E(title)}</h2></div>${B('Close', 'close')}</div><div class="dialog-body"><p data-merge-message role="status" aria-live="polite"></p>${body}</div><div class="dialog-footer">${footer}</div>`;
   }
-  function pager(data     ) {
+  function pager(data                    ) {
     return `<div class="merge-pager"><span>${data.total ? data.offset + 1 : 0}–${Math.min(data.total, data.offset + data.limit)} of ${data.total}</span>${B('Previous', 'prev', '', !data.offset)}${B('Next', 'next', '', data.offset + data.limit >= data.total)}</div>`;
   }
   async function hub(tab = 'pending', offset = 0) {
@@ -160,7 +261,7 @@ const CarMergeUI = (() => {
     state.draft = null;
     state.dirty = false;
     const action = tab === 'archives' ? 'archives' : tab === 'late' ? 'late' : 'list',
-      data = await query(action, { offset, completed: tab === 'completed' });
+      data = await query                        (action, { offset, completed: tab === 'completed' });
     state.recoveryId = data.recoveryId;
     const nav = `<div class="tabs">${[
       ['pending', 'Pending reviews'],
@@ -171,7 +272,7 @@ const CarMergeUI = (() => {
       .map(([key, label]) => B(label, 'hub', key))
       .join('')}</div>`;
     const cards = data.rows
-      .map((r     ) =>
+      .map(r =>
         tab === 'archives'
           ? `<article class="panel"><h3>${E(r.retiredName)} → ${E(r.mainName)}</h3><p>Original information preserved · ${W(r.date)}</p>${B('Retired car archive', 'archive', r.archives.retired)} ${B('Main car before merge', 'archive', r.archives.main)}</article>`
           : tab === 'late'
@@ -190,27 +291,27 @@ const CarMergeUI = (() => {
       B('New merge review', 'new')
     );
   }
-  async function chooser(mainCarId      , offset = 0, search      = '') {
+  async function chooser(mainCarId                , offset = 0, search                            = '') {
     state.view = 'choose';
     state.offset = offset;
     state.search = search;
     if (mainCarId) state.mainCarId = mainCarId;
-    const data = await query('candidates', { offset, search, main: !state.mainCarId });
+    const data = await query                                                         ('candidates', { offset, search, main: !state.mainCarId });
     state.recoveryId = data.recoveryId;
     frame(
       state.mainCarId ? 'Choose the duplicate to retire' : 'Choose the main car to keep',
       `<p>${state.mainCarId ? 'The main car keeps its identity. The duplicate will be preserved in an archive only after you approve.' : 'The selected main car will remain in the collection. You will choose the duplicate next.'}</p><form data-merge-search><label>Find a car <input name="search" value="${E(search)}"></label><button class="btn" type="submit">Search</button></form><div class="merge-cards">${data.rows
-        .filter((c     ) => c.id !== state.mainCarId)
+        .filter(c => c.id !== state.mainCarId)
         .map(
-          (c     ) =>
+          c =>
             `<article class="panel"><h3>${E(c.name)}</h3><p>${E(c.detail)} · ${E(c.id)}</p>${B(state.mainCarId ? 'Create pending review' : 'Keep as main car', state.mainCarId ? 'create' : 'main', c.id)}</article>`
         )
         .join('')}</div>${pager(data)}`,
       B('Back to reviews', 'hub', 'pending') + (state.mainCarId ? B('Choose a different main car', 'new') : '')
     );
   }
-  async function inspect(id     ) {
-    const detail = await query('inspect', { id });
+  async function inspect(id        ) {
+    const detail = await query             ('inspect', { id });
     state.recoveryId = detail.recoveryId;
     state.detail = detail;
     state.draft = structuredClone(detail.choices);
@@ -220,8 +321,8 @@ const CarMergeUI = (() => {
     state.offset = 0;
     await editor();
   }
-  function row(r     ) {
-    const d = state.draft,
+  function row(r          ) {
+    const d = state.draft ,
       g = state.group;
     if (g === 'settings')
       return `<article class="panel"><h4>${E(r.label)}</h4><p>Timing installation: ${E(r.sourceId)}</p><p>Main: ${E(r.mainText)}</p><label>Selected value ${select(
@@ -229,8 +330,8 @@ const CarMergeUI = (() => {
         r.key,
         choice('keep', 'Keep main: ' + r.mainText, d.settings[r.key]) +
           r.candidates
-            .filter((v     ) => v.valid)
-            .map((v     ) => choice(v.key, v.label + ' — ' + v.text, d.settings[r.key]))
+            .filter(v => v.valid)
+            .map(v => choice(v.key, v.label + ' — ' + v.text, d.settings[r.key]))
             .join('')
       )}</label><p class="muted">Original values stay preserved. Missing incoming fields cannot clear the main value.</p></article>`;
     if (g === 'fields')
@@ -243,30 +344,30 @@ const CarMergeUI = (() => {
         ];
       if (r.kind === 'installation' && !r.main && r.matches.length)
         opts.push(['same', 'Same physical part (correct duplicate stock)']);
-      return `<article class="panel"><h4>${E(r.label)}</h4><p>${E(r.detail)}</p>${select(r.kind, r.key, opts.map(([v, l]) => choice(v, l, current)).join(''))}${r.kind === 'installation' && current === 'same' ? select('match', r.key, r.matches.map((j     ) => choice(j.id, j.name, d.installations[r.key].with)).join('')) : ''}</article>`;
+      return `<article class="panel"><h4>${E(r.label)}</h4><p>${E(r.detail)}</p>${select(r.kind , r.key, opts.map(([v, l]) => choice(v, l, current)).join(''))}${r.kind === 'installation' && current === 'same' ? select('match', r.key, r.matches.map(j => choice(j.id, j.name, d.installations[r.key].with)).join('')) : ''}</article>`;
     }
     const checked = g === 'photos' ? d.photos[r.key] : g === 'history' ? d.history[r.key] : d.records[g][r.key];
     return `<article class="panel">${check(g, r.key, checked, r.label)}${r.active ? '<p class="note info">Active job: transfer it, or cancel it in Workshop before refreshing this review.</p>' : ''}${r.detail ? `<details><summary>Details</summary><pre>${E(r.detail)}</pre></details>` : ''}${r.asset ? B('View photo', 'photo', r.key) : r.document ? B('Open document', 'document', r.key) : g === 'history' ? B('Inspect source evidence', 'evidence', r.key) : ''}</article>`;
   }
-  function sectionChoices() {
-    const d = state.draft,
+  function sectionChoices()                                               {
+    const d = state.draft ,
       g = state.group;
-    return ['fields', 'photos', 'history'].includes(g) ? d[g] : d.records[g];
+    return ['fields', 'photos', 'history'].includes(g) ? d[g                                   ] : d.records[g];
   }
   function selectionCount() {
     const values = Object.values(sectionChoices() || {});
     return values.filter(v => v === true || v === 'take').length + ' of ' + values.length + ' selected in this section';
   }
   function updateSelectionCount() {
-    const el = dialog.querySelector('[data-merge-count]');
+    const el = dialog .querySelector('[data-merge-count]');
     if (el) el.textContent = selectionCount();
   }
   async function editor() {
     const p = state.detail,
       g = state.group,
-      data = await query('rows', { id: p.id, revision: p.revision, group: g, offset: state.offset });
-    const choices = state.draft,
-      nav = `<div class="merge-tabs">${p.groups.map((s     ) => B(`${E((titles       )[s.key])} (${s.count})`, 'group', s.key).replace('data-merge=', `aria-pressed="${s.key === g}" data-merge=`)).join('')}</div>`;
+      data = await query                     ('rows', { id: p.id, revision: p.revision, group: g, offset: state.offset });
+    const choices = state.draft ,
+      nav = `<div class="merge-tabs">${p.groups.map(s => B(`${E((titles                          )[s.key])} (${s.count})`, 'group', s.key).replace('data-merge=', `aria-pressed="${s.key === g}" data-merge=`)).join('')}</div>`;
     const service = `<details><summary>Service counter baselines</summary><div class="merge-summary"><div><h4>Current main car</h4><pre>${E(JSON.stringify(p.serviceDetails.main, null, 2))}</pre></div><div><h4>Incoming duplicate</h4><pre>${E(JSON.stringify(p.serviceDetails.incoming, null, 2))}</pre></div></div></details><label>Service counters ${select('service', 'Service baseline', choice('keep', 'Keep main car baseline', choices.service) + (p.incomingService ? choice('take', 'Use duplicate baseline', choices.service) : ''))}</label>`;
     const cover =
       g === 'photos'
@@ -282,7 +383,7 @@ const CarMergeUI = (() => {
         : '';
     frame(
       `${p.retiredName} → ${p.mainName}`,
-      `<div class="merge-summary"><div><span class="badge">Pending · revision ${p.revision}</span><p><strong>Main car: ${E(p.mainName)}</strong><br>Retire duplicate: ${E(p.retiredName)}</p></div><p>Originals are preserved. Unticked information is excluded from the main car, not deleted.</p></div>${p.needsRefresh ? '<p class="note warning">Related data or the recovery generation changed. Refresh before continuing.</p>' : ''}${p.blocker ? `<p class="note warning">${E(p.blocker.message)}</p>` : ''}${nav}<h3>${E((titles       )[g])}</h3>${cover}${sectionChoices() ? '<div class="actions review-selection-bar">' + B('Select all in section', 'select-all') + B('Clear section selection', 'select-none') + '<span class="tiny muted" data-merge-count role="status" aria-live="polite">' + selectionCount() + '</span></div>' : ''}${g === 'fields' ? '<div class="table-wrap"><table><thead><tr><th>Field</th><th>Current main</th><th>Incoming duplicate</th><th>Choice</th></tr></thead><tbody>' + data.rows.map(row).join('') + '</tbody></table></div>' : '<div class="merge-cards">' + data.rows.map(row).join('') + '</div>'}${!data.total ? '<p>No incoming items in this section.</p>' : ''}${pager(data)}${g === 'stock' ? '<p>Return creates available stock. “Same physical part” removes a duplicate count and does not create a spare. Assemblies are handled as a whole.</p>' : ''}${g === 'history' ? '<p>Selected sessions retain their original car and configuration evidence. Unticked sessions do not contribute to the main car, but remain in overall Timing records, wins and mileage. Later old-car history requires its own inclusion review.</p>' : ''}${service}`,
+      `<div class="merge-summary"><div><span class="badge">Pending · revision ${p.revision}</span><p><strong>Main car: ${E(p.mainName)}</strong><br>Retire duplicate: ${E(p.retiredName)}</p></div><p>Originals are preserved. Unticked information is excluded from the main car, not deleted.</p></div>${p.needsRefresh ? '<p class="note warning">Related data or the recovery generation changed. Refresh before continuing.</p>' : ''}${p.blocker ? `<p class="note warning">${E(p.blocker.message)}</p>` : ''}${nav}<h3>${E((titles                          )[g])}</h3>${cover}${sectionChoices() ? '<div class="actions review-selection-bar">' + B('Select all in section', 'select-all') + B('Clear section selection', 'select-none') + '<span class="tiny muted" data-merge-count role="status" aria-live="polite">' + selectionCount() + '</span></div>' : ''}${g === 'fields' ? '<div class="table-wrap"><table><thead><tr><th>Field</th><th>Current main</th><th>Incoming duplicate</th><th>Choice</th></tr></thead><tbody>' + data.rows.map(row).join('') + '</tbody></table></div>' : '<div class="merge-cards">' + data.rows.map(row).join('') + '</div>'}${!data.total ? '<p>No incoming items in this section.</p>' : ''}${pager(data)}${g === 'stock' ? '<p>Return creates available stock. “Same physical part” removes a duplicate count and does not create a spare. Assemblies are handled as a whole.</p>' : ''}${g === 'history' ? '<p>Selected sessions retain their original car and configuration evidence. Unticked sessions do not contribute to the main car, but remain in overall Timing records, wins and mileage. Later old-car history requires its own inclusion review.</p>' : ''}${service}`,
       B('Back to reviews', 'back') +
         B('Refresh comparison', 'refresh') +
         B('Reject merge', 'reject') +
@@ -298,21 +399,23 @@ const CarMergeUI = (() => {
   async function save() {
     const p = state.detail;
     await command('save', { id: p.id, expectedRevision: p.revision, choices: state.draft });
-    state.detail = await query('inspect', { id: p.id });
+    state.detail = await query             ('inspect', { id: p.id });
     state.draft = structuredClone(state.detail.choices);
     state.dirty = false;
   }
-  async function archiveView(id     , path        = [], offset = 0) {
-    const data = await query('archive', { id, path, offset });
+  async function archiveView(id        , path           = [], offset = 0) {
+    const data = await query 
+                                                                                                                          
+     ('archive', { id, path, offset });
     state.view = 'archive';
     state.archiveId = id;
     state.path = path;
     state.offset = offset;
-    const control = (r     , i     ) =>
+    const control = (r                 , i        ) =>
       r.branch ? B('Inspect', 'node', String(i)) : r.asset ? B('Open attachment', 'archive-asset', String(i)) : '';
     const contents = path.length
-      ? `<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Preserved information</th><th>View</th></tr></thead><tbody>${data.rows.map((r     , i     ) => `<tr><th>${E(archiveLabel(r.label || r.key || 'Value'))}</th><td class="merge-value">${E(r.value)}</td><td>${control(r, i)}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="merge-archive-grid">${data.rows.map((r     , i     ) => `<article class="panel"><h4>${E(archiveLabel(r.key))}</h4><p>${E(r.value)}</p>${control(r, i)}</article>`).join('')}</div>`;
+      ? `<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Preserved information</th><th>View</th></tr></thead><tbody>${data.rows.map((r, i) => `<tr><th>${E(archiveLabel(r.label || r.key || 'Value'))}</th><td class="merge-value">${E(r.value)}</td><td>${control(r, i)}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="merge-archive-grid">${data.rows.map((r, i) => `<article class="panel"><h4>${E(archiveLabel(r.key))}</h4><p>${E(r.value)}</p>${control(r, i)}</article>`).join('')}</div>`;
     frame(
       data.carName + ' · preserved original',
       `<p class="note info">Read-only ${data.side === 'retired' ? 'retired duplicate' : 'main-car pre-merge'} snapshot · ${W(data.created)}. Includes information excluded from the merge.</p><p>Linked main car: <strong>${E(data.mainName)}</strong> ${B('Open main car', 'car', data.mainCarId)}</p><p>${E(['Archive', ...path.map(archiveLabel)].join(' / '))}</p>${path.length ? B('Up one level', 'up') : ''}${contents}${pager(data)}`,
@@ -320,8 +423,8 @@ const CarMergeUI = (() => {
     );
     state.archiveRows = data.rows;
   }
-  async function media(action     , key     ) {
-    const v = await query(
+  async function media(action        , key        ) {
+    const v = await query                                              (
       action,
       action !== 'archiveAsset'
         ? { id: state.detail.id, key }
@@ -336,19 +439,19 @@ const CarMergeUI = (() => {
     viewer.addEventListener('close', () => viewer.remove(), { once: true });
     viewer.showModal();
   }
-  async function evidenceView(path        = [], offset = 0) {
-    const data = await query('evidence', { ...state.evidence, path, offset });
+  async function evidenceView(path           = [], offset = 0) {
+    const data = await query                                                ('evidence', { ...state.evidence, path, offset });
     state.view = 'evidence';
     state.path = path;
     state.offset = offset;
     state.evidenceRows = data.rows;
     frame(
       data.title + ' · source evidence',
-      `<p class="note info">Read-only source record. Unknown values stay unknown; inspecting evidence does not approve or alter it.</p><p>${E(['Evidence', ...path].join(' / '))}</p>${path.length ? B('Up one level', 'evidence-up') : ''}<div class="merge-cards">${data.rows.map((r     , i     ) => `<article class="panel"><h4>${E(r.label || r.key || 'Value')}</h4><p class="merge-value">${E(r.value)}</p>${r.branch ? B('Inspect', 'evidence-node', String(i)) : ''}</article>`).join('')}</div>${pager(data)}`,
+      `<p class="note info">Read-only source record. Unknown values stay unknown; inspecting evidence does not approve or alter it.</p><p>${E(['Evidence', ...path].join(' / '))}</p>${path.length ? B('Up one level', 'evidence-up') : ''}<div class="merge-cards">${data.rows.map((r, i) => `<article class="panel"><h4>${E(r.label || r.key || 'Value')}</h4><p class="merge-value">${E(r.value)}</p>${r.branch ? B('Inspect', 'evidence-node', String(i)) : ''}</article>`).join('')}</div>${pager(data)}`,
       B('Back to review', 'evidence-back')
     );
   }
-  function dirtyLeave(next     ) {
+  function dirtyLeave(next            ) {
     if (!state.dirty) {
       return next();
     }
@@ -359,8 +462,8 @@ const CarMergeUI = (() => {
       B('Keep editing', 'resume') + B('Discard unsaved changes', 'discard') + B('Save and continue', 'save-leave')
     );
   }
-  async function action(a     , key      ) {
-    if (a === 'close') return dirtyLeave(() => dialog.close());
+  async function action(a        , key         )                {
+    if (a === 'close') return dirtyLeave(() => dialog .close());
     if (a === 'evidence') {
       state.editorGroup = state.group;
       state.editorOffset = state.offset;
@@ -397,21 +500,21 @@ const CarMergeUI = (() => {
     }
     if (a === 'main') return chooser(key);
     if (a === 'create') {
-      const p = await command('create', { mainCarId: state.mainCarId, retiredCarId: key });
+      const p = await command                ('create', { mainCarId: state.mainCarId, retiredCarId: key });
       return inspect(p.id);
     }
-    if (a === 'inspect') return inspect(key);
+    if (a === 'inspect') return inspect(key );
     if (a === 'select-all' || a === 'select-none') {
       const choices = sectionChoices();
       if (!choices) return;
       const on = a === 'select-all';
       for (const key of Object.keys(choices)) choices[key] = state.group === 'fields' ? (on ? 'take' : 'keep') : on;
-      if (state.group === 'photos' && !on) state.draft.cover = 'keep';
+      if (state.group === 'photos' && !on) state.draft .cover = 'keep';
       state.dirty = true;
       return editor();
     }
     if (a === 'group') {
-      state.group = key;
+      state.group = key ;
       state.offset = 0;
       return editor();
     }
@@ -449,7 +552,7 @@ const CarMergeUI = (() => {
     }
     if (a === 'confirm') {
       if (state.dirty) await save();
-      const p = (state.detail = await query('inspect', { id: state.detail.id }));
+      const p = (state.detail = await query             ('inspect', { id: state.detail.id }));
       if (p.blocker) {
         await editor();
         return;
@@ -463,21 +566,21 @@ const CarMergeUI = (() => {
     }
     if (a === 'approve') {
       const p = state.detail,
-        r = await command('approve', { id: p.id, expectedRevision: p.revision });
+        r = await command                                   ('approve', { id: p.id, expectedRevision: p.revision });
       state.dirty = false;
       return archiveView(r.archives.retired);
     }
-    if (a === 'archive') return archiveView(key);
+    if (a === 'archive') return archiveView(key );
     if (a === 'node') return archiveView(state.archiveId, [...state.path, state.archiveRows[Number(key)].key]);
     if (a === 'up') return archiveView(state.archiveId, state.path.slice(0, -1));
     if (['archive-asset', 'photo', 'document'].includes(a))
-      return media(a === 'archive-asset' ? 'archiveAsset' : a, key);
+      return media(a === 'archive-asset' ? 'archiveAsset' : a, key );
     if (a === 'car') {
-      dialog.close();
-      return bridge.onCar(key);
+      dialog .close();
+      return bridge.onCar(key );
     }
     if (a === 'late') {
-      const r = state.lateRows.find((r     ) => r.id === key);
+      const r = state.lateRows.find(r => r.id === key) ;
       state.inclusion = r;
       frame(
         'Review late old-car history',
@@ -495,30 +598,30 @@ const CarMergeUI = (() => {
       return hub('late');
     }
   }
-  async function run(fn     ) {
+  async function run(fn               ) {
     if (busy) return;
     busy = true;
-    dialog.setAttribute('aria-busy', 'true');
-    dialog.inert = true;
+    dialog .setAttribute('aria-busy', 'true');
+    dialog .inert = true;
     try {
       await fn();
     } catch (e) {
-      announce((e       ).message, true);
+      announce((e         ).message, true);
     } finally {
       busy = false;
-      dialog.inert = false;
-      dialog.removeAttribute('aria-busy');
-      if (dialog.open && !dialog.contains(document.activeElement))
-        dialog.querySelector('button:not(:disabled)')?.focus();
+      dialog .inert = false;
+      dialog .removeAttribute('aria-busy');
+      if (dialog .open && !dialog .contains(document.activeElement))
+        dialog .querySelector             ('button:not(:disabled)')?.focus();
     }
   }
-  function changed(el     ) {
+  function changed(el                  ) {
     if (busy) {
       el.blur();
       return;
     }
-    const k = el.dataset.key,
-      t = el.dataset.choice,
+    const k = el.dataset.key ,
+      t = el.dataset.choice ,
       d = state.draft;
     if (!d) return;
     if (t === 'fields') d.fields[k] = el.checked ? 'take' : 'keep';
@@ -536,21 +639,21 @@ const CarMergeUI = (() => {
     announce('Unsaved selections — save before leaving.');
     if (t === 'installation' && el.value === 'same')
       void run(async () => {
-        const r = await query('rows', {
+        const r = await query                     ('rows', {
           id: state.detail.id,
           revision: state.detail.revision,
           group: 'stock',
           offset: state.offset
         });
-        d.installations[k].with = r.rows.find((r     ) => r.key === k).matches[0].id;
+        d.installations[k].with = r.rows.find(r => r.key === k) .matches[0].id;
         await editor();
       });
     else if (t === 'installation' || t === 'photos') void run(editor);
   }
-  async function open(options     ) {
+  async function open(options             ) {
     if (dialog?.open) return;
     bridge = options;
-    state = { databaseId: options.databaseId, mainCarId: options.mainCarId };
+    state = { databaseId: options.databaseId, mainCarId: options.mainCarId }              ;
     pendingCommand = null;
     retries ??= SaveRetry.create({ storage: localStorage, crypto });
     if (!dialog) {
@@ -558,20 +661,20 @@ const CarMergeUI = (() => {
       dialog.className = 'merge-dialog';
       dialog.setAttribute('aria-label', 'Merge review');
       document.body.append(dialog);
-      dialog.addEventListener('click', (e     ) => {
-        const b = e.target .closest('[data-merge]');
-        if (b && !b.disabled) void run(() => action(b.dataset.merge, b.dataset.key));
+      dialog.addEventListener('click', e => {
+        const b = (e.target               ).closest                   ('[data-merge]');
+        if (b && !b.disabled) void run(() => action(b.dataset.merge , b.dataset.key));
       });
-      dialog.addEventListener('change', (e     ) => {
-        if (e.target .matches('[data-choice]')) changed(e.target);
+      dialog.addEventListener('change', e => {
+        if ((e.target               ).matches('[data-choice]')) changed(e.target                    );
       });
-      dialog.addEventListener('submit', (e     ) => {
-        if (e.target .matches('[data-merge-search]')) {
+      dialog.addEventListener('submit', e => {
+        if ((e.target               ).matches('[data-merge-search]')) {
           e.preventDefault();
           void run(() => chooser(state.mainCarId, 0, new FormData(e.target                   ).get('search')));
         }
       });
-      dialog.addEventListener('cancel', (e     ) => {
+      dialog.addEventListener('cancel', e => {
         e.preventDefault();
         if (!busy) void run(() => action('close'));
       });

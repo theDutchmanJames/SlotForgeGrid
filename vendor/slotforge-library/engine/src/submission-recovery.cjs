@@ -1,14 +1,23 @@
 'use strict';
-const { isDeepStrictEqual } = require('node:util'),
-  crypto = require('node:crypto');
-const { validatePackage } = require('./store.cjs'),
-  { boundedStringify } = require('./json-encoding.cjs');
+const { isDeepStrictEqual }                             = require('node:util'),
+  crypto                               = require('node:crypto');
+const { validatePackage }                                 = require('./store.cjs'),
+  { boundedStringify }                                                = require('./json-encoding.cjs');
+                                                                           
+/** A car package checked by the store. */
+                                                                                       
+/** A submission kept for retry until the original host acknowledges it. */
+                                    
+                 
+               
+                     
+ 
 const MAX = 32 * 1024 * 1024,
   FILE_MAX = MAX + 4096;
-const check = (ok     , message     ) => {
+const check = (ok         , message        ) => {
   if (!ok) throw Error(message);
 };
-function validate(input     ) {
+function validate(input     )                    { // any: imported file
   check(input && typeof input === 'object' && !Array.isArray(input), 'Choose a submission recovery file.');
   check(
     Object.keys(input).sort().join(',') === 'bundle,format,hostId,name,version' &&
@@ -26,7 +35,7 @@ function validate(input     ) {
   check(isDeepStrictEqual(clean, input.bundle), 'Recovery contains unsupported package fields. Nothing was restored.');
   return { hostId: input.hostId, name: input.name, bundle: clean };
 }
-function envelope(pending     ) {
+function envelope(pending                   ) {
   return {
     format: 'slotforge-submission-recovery',
     version: 1,
@@ -35,25 +44,25 @@ function envelope(pending     ) {
     bundle: pending.bundle
   };
 }
-function encode(pending     ) {
+function encode(pending                   ) {
   const input = envelope(pending);
   validate(input);
   return boundedStringify(input, FILE_MAX, 'Recovery file exceeds its size limit.');
 }
-function fingerprint(pending     ) {
+function fingerprint(pending                          ) {
   return pending ? crypto.createHash('sha256').update(encode(pending)).digest('hex') : null;
 }
-function saved(network     ) {
+function saved(network         ) {
   return !!network.pending && network.recoveryPending === network.pending;
 }
-function assertPreserved(network     ) {
+function assertPreserved(network         ) {
   check(!network.sending, 'Wait for the current submission to finish.');
   check(
     !network.pending || (saved(network) && network.recoveryProof === fingerprint(network.pending)),
     'Save the pending submission recovery file, retry it, or explicitly discard its retry copy before continuing.'
   );
 }
-function restore(network     , input     ) {
+function restore(network         , input         ) {
   check(!network.sending, 'Wait for the current submission to finish.');
   const pending = validate(input);
   check(

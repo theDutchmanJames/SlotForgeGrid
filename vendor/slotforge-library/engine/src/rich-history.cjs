@@ -2,27 +2,54 @@
 // Shared rich preparation. Public measured delivery uses this only behind the
 // fixed, closed rich-history gate. Owner Review has its own closed approval gate.
 // Both formats use timing.sessions, its identity index and durable receipts.
-const T = require('./timing-integration.cjs'),
-  I = require('./history-imports.cjs'),
-  IS = require('./history-import-schema.cjs'),
-  Q = require('./sqlite-query.cjs');
-const fail = (code     , message     , status = 400, current      = null) => {
+             
+                     
+                
+                    
+                 
+              
+                   
+                  
+                     
+               
+               
+               
+               
+                
+             
+               
+                                      
+                                                 
+                                              
+const T                                                          = require('./timing-integration.cjs'),
+  I                                                    = require('./history-imports.cjs'),
+  IS                                                               = require('./history-import-schema.cjs'),
+  Q                                              = require('./sqlite-query.cjs');
+const fail                                                                               = (
+  code,
+  message,
+  status = 400,
+  current = null
+) => {
   const e = T.fault(code, message, status);
   e.details = { current };
   throw e;
 };
-const check = (ok     , message     ) => {
+const check                                               = (ok, message) => {
   if (!ok) fail('INVALID_PAYLOAD', message);
 };
-const tuple = (r     ) => (r ? { revision: r.payload.revision, contentHash: r.contentHash, state: r.payload.state } : null);
-const key = (source     , session     ) => JSON.stringify(['timing', 'sessions', 'session:' + JSON.stringify([source, session])]);
-const auditId = (source     , session     , revision     ) => 'history-' + T.digest([source, session, revision]);
+const tuple = (r                      ) => (r ? { revision: r.payload.revision, contentHash: r.contentHash, state: r.payload.state } : null);
+const key = (source        , session        ) => JSON.stringify(['timing', 'sessions', 'session:' + JSON.stringify([source, session])]);
+const auditId = (source        , session        , revision        ) => 'history-' + T.digest([source, session, revision]);
 function operationSchema() {
-  const schema = structuredClone(require('./shared-history-schema.cjs').operation);
+  const schema                            = structuredClone(require('./shared-history-schema.cjs').operation);
   for (const variant of schema.anyOf) if (variant.properties.bundle) variant.properties.bundle = IS.historyBundle;
   return schema;
 }
-function validateBundle(bundle     , { historicalIntake = false, nativeTiming = false }                      = {}) {
+function validateBundle(
+  bundle               ,
+  { historicalIntake = false, nativeTiming = false }                                                         = {}
+) {
   IS.validate(bundle, IS.historyBundle);
   check(Buffer.byteLength(JSON.stringify(bundle)) <= T.MAX_BYTES, 'History bundle exceeds 8 MiB.');
   // The provenance rule also applies to future corrections, not just Review intake.
@@ -35,30 +62,30 @@ function validateBundle(bundle     , { historicalIntake = false, nativeTiming = 
   const duration = race.startedAt && race.endedAt ? Date.parse(race.endedAt) - Date.parse(race.startedAt) : null;
   check(duration === null || (duration >= 0 && duration <= 604800000), 'Session duration exceeds seven days.');
   if (measured) check(duration !== null, 'Measured history requires actual session dates.');
-  const within = (x     , parent     ) => {
+  const within = (x                 , parent                 ) => {
     if (parent.startedAtMs !== null && x.startedAtMs !== null)
       check(x.startedAtMs >= parent.startedAtMs, 'Interval starts outside its parent.');
     if (parent.endedAtMs !== null && x.endedAtMs !== null)
       check(x.endedAtMs <= parent.endedAtMs, 'Interval ends outside its parent.');
   };
-  const heats = new Map          (race.heats.map((h     ) => [h.id, h]));
+  const heats = new Map                            (race.heats.map(h => [h.id, h]));
   for (const h of race.heats) within(h, { startedAtMs: 0, endedAtMs: duration });
   for (const p of race.participants) {
     if (measured && p.carId)
       check(p.configuration?.kind === 'current', 'Measured linked cars require a signed captured configuration.');
     if (p.configuration?.kind === 'historical')
       check(p.configuration.evidence.trim(), 'Historical configuration needs evidence.');
-    const stints = new Map          (p.stints.map((s     ) => [s.id, s]));
+    const stints = new Map                             (p.stints.map(s => [s.id, s]));
     let priorStintEnd = null;
-    for (const s of p.stints.toSorted((a     , b     ) => (a.startedAtMs ?? Infinity) - (b.startedAtMs ?? Infinity))) {
-      within(s, heats.get(s.heatId));
+    for (const s of p.stints.toSorted((a, b) => (a.startedAtMs ?? Infinity) - (b.startedAtMs ?? Infinity))) {
+      within(s, heats.get(s.heatId) );
       if (priorStintEnd !== null && s.startedAtMs !== null)
         check(s.startedAtMs >= priorStintEnd, 'Overlapping driver stints.');
       if (s.endedAtMs !== null) priorStintEnd = Math.max(priorStintEnd ?? 0, s.endedAtMs);
     }
-    const sequences = new Set     ();
+    const sequences = new Set        ();
     let lastEnd = null;
-    for (const l of p.laps.toSorted((a     , b     ) => (a.endedAtMs ?? Infinity) - (b.endedAtMs ?? Infinity))) {
+    for (const l of p.laps.toSorted((a, b) => (a.endedAtMs ?? Infinity) - (b.endedAtMs ?? Infinity))) {
       const s = stints.get(l.stintId),
         h = heats.get(l.heatId);
       if (measured)
@@ -78,7 +105,7 @@ function validateBundle(bundle     , { historicalIntake = false, nativeTiming = 
         check(!sequences.has(id), 'Duplicate lap number within a heat.');
         sequences.add(id);
       }
-      check(new Set     (l.flags).size === l.flags.length, 'Duplicate lap flags.');
+      check(new Set(l.flags).size === l.flags.length, 'Duplicate lap flags.');
       if (l.flags.includes('invalid')) check(l.valid !== true, 'Invalid flag contradicts valid lap.');
       if (l.personalRecordEligible === true || l.trackRecordEligible === true)
         check(
@@ -91,7 +118,7 @@ function validateBundle(bundle     , { historicalIntake = false, nativeTiming = 
         );
       if (l.endedAtMs !== null) {
         if (duration !== null) check(l.endedAtMs <= duration, 'Lap ends outside session.');
-        for (const parent of [h, s].filter(Boolean)) {
+        for (const parent of [h, s].filter(Boolean)                     ) {
           if (parent.startedAtMs !== null) check(l.endedAtMs >= parent.startedAtMs, 'Lap ends before heat/stint.');
           if (parent.endedAtMs !== null) check(l.endedAtMs <= parent.endedAtMs, 'Lap ends after heat/stint.');
         }
@@ -104,7 +131,7 @@ function validateBundle(bundle     , { historicalIntake = false, nativeTiming = 
       }
     }
   }
-  const awards = new Set     ();
+  const awards = new Set        ();
   for (const row of context.classification) {
     const id = JSON.stringify([row.participantId, row.scope, row.scopeId, row.classId]);
     check(!awards.has(id), 'Duplicate classification award.');
@@ -118,18 +145,18 @@ function validateBundle(bundle     , { historicalIntake = false, nativeTiming = 
   }
   return bundle;
 }
-function envelope(store     , input     , options                      = {}) {
+function envelope(store              , input               , options                                                         = {}) {
   IS.validate(input, operationSchema());
   check(Buffer.byteLength(JSON.stringify(input)) <= T.MAX_BYTES, 'History operation exceeds 8 MiB.');
-  Q.read(store, null, (r     ) => {
+  Q.read(store, null, (r        ) => {
     if (input.databaseId !== r.id) fail('DATABASE_MISMATCH', 'History targets another library.', 409);
     if (input.recoveryId !== r.epoch)
       fail('RECOVERY_CHANGED', 'Reconcile this operation after the restore; do not rewrite recoveryId.', 409);
   });
   if (input.bundle) validateBundle(input.bundle, options);
 }
-function validateRecord(db     , r     ) {
-  const S = require('./shared-history-schema.cjs'),
+function validateRecord(db                   , r            ) {
+  const S                                                               = require('./shared-history-schema.cjs'),
     p = r.payload;
   check(r.format === 'history-v1' && p && p.databaseId === db.id, 'Invalid rich history identity.');
   IS.validate(p, {
@@ -180,8 +207,8 @@ function validateRecord(db     , r     ) {
   check(
     Array.isArray(r.carIds) &&
       r.carIds.length <= 10000 &&
-      new Set     (r.carIds).size === r.carIds.length &&
-      r.carIds.every((id     ) => /^[\w-]{1,100}$/.test(id)),
+      new Set(r.carIds).size === r.carIds.length &&
+      r.carIds.every(id => /^[\w-]{1,100}$/.test(id)),
     'Invalid car references.'
   );
   check(typeof r.lastName === 'string' && r.lastName.length <= 200, 'Invalid session name.');
@@ -209,12 +236,13 @@ function validateRecord(db     , r     ) {
     previous = h.revision;
   }
   if (p.state === 'active') {
-    validateBundle(r.bundle, { nativeTiming: r.nativeTiming === 1 });
+    // An active record keeps its bundle; a withdrawal's bundle is null (checked below).
+    validateBundle(r.bundle , { nativeTiming: r.nativeTiming === 1 });
     check(
-      r.contentHash === T.digest(r.bundle) && r.provenanceKind === r.bundle.provenance.kind,
+      r.contentHash === T.digest(r.bundle) && r.provenanceKind === r.bundle .provenance.kind,
       'History content hash or provenance mismatch.'
     );
-    const race = r.bundle.race;
+    const race = r.bundle .race;
     check(
       r.lastName === race.name &&
         T.canonical(r.lastActive) ===
@@ -222,7 +250,7 @@ function validateRecord(db     , r     ) {
             startedAt: race.startedAt,
             trackId: race.track.id,
             trackName: race.track.name,
-            ...(Object.hasOwn(r.lastActive, 'savedAt') ? { savedAt: r.bundle.context.savedAt } : {})
+            ...(Object.hasOwn(r.lastActive, 'savedAt') ? { savedAt: r.bundle .context.savedAt } : {})
           }),
       'Invalid history metadata.'
     );
@@ -234,7 +262,7 @@ function validateRecord(db     , r     ) {
       }
   } else check(r.bundle === null && r.contentHash === T.digest(p), 'Invalid withdrawal evidence.');
 }
-function archive(record     , operation     ) {
+function archive(record            , operation                           ) {
   return {
     id: auditId(record.payload.source.id, record.payload.sessionId, record.payload.revision),
     sourceId: record.payload.source.id,
@@ -247,7 +275,7 @@ function archive(record     , operation     ) {
     operation
   };
 }
-function validateAudit(db     , row     ) {
+function validateAudit(db                   , row              ) {
   check(
     Object.keys(row).length === 9 &&
       Object.keys(row).every(k =>
@@ -280,10 +308,10 @@ function validateAudit(db     , row     ) {
   IS.validate(row.operation, attribution);
   check(row.operation && row.operation.databaseId === db.id, 'Missing history editor attribution.');
 }
-function prepare(store     , command     , { nativeTiming = false }                      = {}) {
+function prepare(store              , command                               , { nativeTiming = false }                             = {}) {
   const input = command.payload;
   envelope(store, input, { nativeTiming });
-  const old = Q.read(store, null, (r     ) => r.record(key(input.sourceId, input.sessionId))).value,
+  const old = Q.read(store, null, (r        ) => r.record(key(input.sourceId, input.sessionId))).value,
     accepted = tuple(old);
   if (T.canonical(accepted) !== T.canonical(input.expected))
     fail('REVISION_CONFLICT', 'Accepted history changed; compare the current revision.', 409, accepted);
@@ -306,7 +334,7 @@ function prepare(store     , command     , { nativeTiming = false }             
   const scoped = require('./scoped-write.cjs'),
     before = scoped.context(store, '@timing', { ...payload, participants: race?.participants || [] }).data;
   if (active)
-    for (const p of race.participants)
+    for (const p of race .participants)
       if (p.carId) {
         const car = before.cars.find((c     ) => c.id === p.carId);
         if (!car)
@@ -317,7 +345,7 @@ function prepare(store     , command     , { nativeTiming = false }             
           );
         require('./car-membership.cjs').physical(car);
       }
-  const record                      = {
+  const record             = {
     format: 'history-v1',
     payload,
     bundle: active ? structuredClone(input.bundle) : null,
@@ -326,7 +354,7 @@ function prepare(store     , command     , { nativeTiming = false }             
     receivedAt: now,
     warnings: [],
     carIds: [
-      ...new Set     ([...(old?.carIds || []), ...(race?.participants || []).map((p     ) => p.carId).filter(Boolean)])
+      ...new Set        ([...(old?.carIds || []), ...(race?.participants || []).map(p => p.carId).filter(Boolean)])
     ],
     history: [...(old?.history || []), ...(old ? [{ ...tuple(old), receivedAt: old.receivedAt }] : [])],
     lastName: race?.name || old.lastName,
@@ -335,7 +363,7 @@ function prepare(store     , command     , { nativeTiming = false }             
           startedAt: race.startedAt,
           trackId: race.track.id,
           trackName: race.track.name,
-          ...(input.bundle.context.savedAt ? { savedAt: input.bundle.context.savedAt } : {})
+          ...(input.bundle .context.savedAt ? { savedAt: input.bundle .context.savedAt } : {})
         }
       : old.lastActive,
     guard: old?.guard || { version: 1, adoptedAt: now, adoptedRevision: revision }
@@ -351,8 +379,8 @@ function prepare(store     , command     , { nativeTiming = false }             
     requestHash: T.digest(input),
     reason: input.reason
   };
-  const roots = new Map          (JSON.parse(store.persistedManifest).object),
-    timing = new Map          (roots.get('timing').object);
+  const roots = new Map             (JSON.parse(store.persistedManifest).object), // any: parsed JSON, the saved manifest
+    timing = new Map                              (roots.get('timing').object);
   if ((timing.get('audit')?.array.length || 0) >= require('./shared-history.cjs').MAX_AUDIT)
     fail('CAPACITY_EXCEEDED', 'Immutable history audit is full.', 507);
   before.timing.audit = [];
@@ -378,15 +406,15 @@ function prepare(store     , command     , { nativeTiming = false }             
   };
   return scoped.prepare(store, before, after, result);
 }
-function receiveQualified(store     , input     ) {
+function receiveQualified(store              , input               ) {
   store.assertIdle();
   envelope(store, input);
   return require('./shared-history.cjs').execute(store, input, prepare);
 }
-function approveQualified(store     , input     ) {
+function approveQualified(store              , input                    ) {
   store.assertIdle();
   check(input.action === 'approve' && typeof input.note === 'string' && input.note.length <= 2000, 'Invalid approval.');
-  const row = Q.read(store, null, (r     ) => {
+  const row                   = Q.read(store, null, (r        ) => {
     if (input.databaseId !== r.id) fail('DATABASE_MISMATCH', 'Wrong library.', 409);
     if (input.recoveryId !== r.epoch) fail('RECOVERY_CHANGED', 'Reconcile after restore.', 409);
     const value = r.record(I.recordKey(input.id));
@@ -400,7 +428,7 @@ function approveQualified(store     , input     ) {
   if (row.status === 'approved' && row.decisionNote !== input.note)
     fail('OPERATION_CONFLICT', 'An approval retry must retain its original note.', 409);
   validateBundle(row.item.bundle, { historicalIntake: true });
-  const operation = {
+  const operation                = {
     version: 1,
     databaseId: input.databaseId,
     recoveryId: input.recoveryId,
@@ -414,7 +442,7 @@ function approveQualified(store     , input     ) {
     bundle: row.item.bundle
   };
   envelope(store, operation);
-  return require('./shared-history.cjs').execute(store, operation, (s     , c     ) => {
+  return require('./shared-history.cjs').execute(store, operation, (s              , c                               ) => {
     if (row.status !== 'pending')
       fail('STORAGE_FAILED', 'Approval receipt is missing; reconcile accepted history.', 503);
     const prepared = prepare(s, c),

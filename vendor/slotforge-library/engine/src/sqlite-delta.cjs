@@ -1,9 +1,15 @@
 'use strict';
-const { isDeepStrictEqual } = require('node:util');
-const { cloneJSON } = require('./json-data.cjs');
+const { isDeepStrictEqual }                             = require('node:util');
+const { cloneJSON }                                     = require('./json-data.cjs');
+/** One change between two manifests: a spliced array range, or a replaced value. */
+                         
+                            
+                                                               
+                  
+ 
 // Internal manifest deltas. A history insertion stores one splice, not the IDs
 // of every existing event. Public protocols must negotiate their own schema.
-function delta(before     , after     , path        = [], out        = []) {
+function delta(before         , after         , path                      = [], out                  = [])                  {
   if (isDeepStrictEqual(before, after)) return out;
   if (Array.isArray(before) && Array.isArray(after)) {
     if (before.length === after.length) {
@@ -34,7 +40,8 @@ function delta(before     , after     , path        = [], out        = []) {
     !Array.isArray(after) &&
     isDeepStrictEqual(Object.keys(before), Object.keys(after))
   ) {
-    for (const key of Object.keys(after)) delta(before[key], after[key], [...path, key], out);
+    for (const key of Object.keys(after))
+      delta((before                           )[key], (after                           )[key], [...path, key], out);
     return out;
   }
   out.push({ path, value: cloneJSON(after) });
@@ -43,3 +50,4 @@ function delta(before     , after     , path        = [], out        = []) {
 const api = { delta };
 module.exports = api;
                                      
+                              

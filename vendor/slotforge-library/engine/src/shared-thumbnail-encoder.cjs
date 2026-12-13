@@ -1,5 +1,5 @@
 'use strict';
-const { randomUUID } = require('node:crypto');
+const { randomUUID }                               = require('node:crypto');
 // Renderer replies are accepted only from the current window's main frame.
                                                
                
@@ -8,7 +8,7 @@ const { randomUUID } = require('node:crypto');
                                
                              
                          
-                     
+                 
  
 class SharedThumbnailEncoder {
                                                      

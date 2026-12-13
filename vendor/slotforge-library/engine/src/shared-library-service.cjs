@@ -1,13 +1,25 @@
 'use strict';
-const Q = require('./sqlite-query.cjs'),
-  S = require('./scoped-write.cjs'),
-  C = require('./shared-car-library.cjs'),
-  counts = require('./shared-library-timing-read.cjs').serviceCount;
-const fail = (code     , message     ) => {
+                                                                                                              
+/** A car's service counters as the library keeps them (car.service). */
+                        
+                    
+                                 
+                        
+                            
+                            
+                         
+                         
+ 
+const Q                                              = require('./sqlite-query.cjs'),
+  S                                              = require('./scoped-write.cjs'),
+  C                                                         = require('./shared-car-library.cjs'),
+  counts                                                                                        =
+    require('./shared-library-timing-read.cjs').serviceCount;
+const fail = (code        , message        ) => {
   throw Object.assign(Error(message), { code });
 };
-function project(r     , car     ) {
-  const s = car.service || {},
+function project(r               , car                                        ) {
+  const s               = car.service || {},
     total = counts(r, car.id),
     since = s.lastServicedAt ? counts(r, car.id, s.lastServicedAt) : total;
   return {
@@ -20,8 +32,8 @@ function project(r     , car     ) {
     includesOriginalOnly: true
   };
 }
-function read(store     , input     ) {
-  return Q.read(store, null, (r     ) => {
+function read(store              , input              ) {
+  return Q.read(store, null, (r               ) => {
     const car = r.one('cars', input.carId);
     if (!car) fail('CAR_NOT_FOUND', 'Car no longer exists.');
     return {
@@ -33,7 +45,7 @@ function read(store     , input     ) {
     };
   }).value;
 }
-function prepare(store     , options     , input     ) {
+function prepare(store              , options                , input              ) {
   if (
     !['initialize', 'set', 'reset'].includes(input.action) ||
     !Number.isSafeInteger(input.expectedRevision) ||
@@ -56,7 +68,7 @@ function prepare(store     , options     , input     ) {
     },
     { allowCompanionOnly: true }
   );
-  const current = Q.read(store, null, (r     ) => {
+  const current = Q.read(store, null, (r               ) => {
     const car = r.one('cars', input.carId);
     return { car, total: counts(r, car.id), view: project(r, car) };
   }).value;
@@ -94,7 +106,7 @@ function prepare(store     , options     , input     ) {
           : v.lastServicedAt === null
             ? null
             : new Date(v.lastServicedAt).toISOString();
-  const since = Q.read(store, null, (r     ) => counts(r, input.carId, lastServicedAt)).value;
+  const since = Q.read(store, null, (r               ) => counts(r, input.carId, lastServicedAt)).value;
   const next = {
     ...old,
     revision: current.view.revision + 1,
@@ -116,7 +128,12 @@ function prepare(store     , options     , input     ) {
     after = {
       ...before,
       revision: before.revision + 1,
-      cars: before.cars.map((c     ) => ({ ...c, service: next, revision: c.revision + 1, updated: new Date().toISOString() }))
+      cars: before.cars.map((c                                  ) => ({
+        ...c,
+        service: next,
+        revision: c.revision + 1,
+        updated: new Date().toISOString()
+      }))
     };
   if (input.action === 'reset')
     after.events = [

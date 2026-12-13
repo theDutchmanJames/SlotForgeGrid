@@ -1,8 +1,21 @@
 'use strict';
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
-const { Network } = require('./network.cjs');
+                                                                  
+/** What status() reports to the interface. */
+                  
+                  
+                   
+                     
+                
+                     
+               
+                             
+                
+                 
+ 
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
+const { Network }                                     = require('./network.cjs');
 // This directory is per operating-system user, never in a shared collection,
 // backup, install folder or LAN advertisement. The location is independent
 // of either application name or installation path.
@@ -18,27 +31,27 @@ function directory({ platform = process.platform, env = process.env, home = requ
     : path.join(env.XDG_STATE_HOME || path.join(home, '.local', 'state'), 'slotforge', 'local-libraries', 'v1');
 }
 class LocalLibrary {
-                        
-                        
-                                 
-                     
-                      
-                        
+                         // any: Launcher or null; tests/support/shared-launch-desktop.cts reads launcher.file with no null check
+                                             
+                                          
+                               
                          
-                            
-                       
-                          
-                     
-                      
-                     
-                    
-                       
+                                                        
+                                   
+                               
+                           
+                             
                         
                           
                         
-                        
-                           
-                           
+                       
+                                                                               
+                                        
+                                                         
+                                        
+                                                       
+                                                       
+                                           
   constructor({
     store,
     folder,
@@ -48,7 +61,16 @@ class LocalLibrary {
     unavailableReason = () => 'The local library is temporarily unavailable.',
     onStatus = () => {},
     onChange = () => {}
-  }     ) {
+  }   
+                         
+                   
+                    
+                                                                                                            
+                              
+                                     
+                                        
+                                                   
+   ) {
     this.launcher = launcher
       ? new (require('./local-library-launcher.cjs').Launcher)({ folder, profile, command: launcher })
       : null;
@@ -89,13 +111,13 @@ class LocalLibrary {
       handle: require('./local-library-api.cjs').handle
     });
   }
-  status() {
+  status()         {
     const available =
       !this.closed &&
       !this.sleeping &&
       !this.error &&
       !!this.network.server?.listening &&
-      this.network.local.available();
+      this.network.local .available();
     return {
       version: 1,
       enabled: this.enabled,
@@ -237,13 +259,13 @@ class LocalLibrary {
         }
       });
     } catch (error) {
-      this.error = 'Local connection unavailable: ' + (error       ).message;
+      this.error = 'Local connection unavailable: ' + (error         ).message;
       await this.network.stop();
       this.remove();
     }
     return this.status();
   }
-  async setEnabled(enabled     ) {
+  async setEnabled(enabled         ) {
     if (typeof enabled !== 'boolean') throw Error('Choose whether local access is enabled.');
     if (this.terminating) throw Error('Paddock is closing.');
     if (this.changing) throw Error('Wait for the local connection to finish changing.');

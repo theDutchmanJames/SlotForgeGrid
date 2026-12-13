@@ -1,21 +1,42 @@
 'use strict';
-const { Worker } = require('node:worker_threads');
+const { Worker }                                       = require('node:worker_threads');
+                                                   
+/** A save waiting for, or being handled by, the worker. */
+            
+             
+               
+                  
+                    
+                                
+                               
+  
+/** The worker's acknowledgement of one job: its value, or the error it failed with. */
+                    
+             
+                  
+                 
+                
+                   
+                      
+                    
+  
 // A single persistent writer avoids starting a Node runtime for every keystroke.
 // SQLite connections still open/close per commit so shutdown and backups never
 // depend on an idle connection. Pending work keeps the worker alive; idle does not.
 class Writer {
-                         
-                        
                             
-                      
-                     
-                      
-                        
-                     
-                        
+                           
+                                     
+                                
+                       
+                             
+                           
+                                            
+                                                        
   constructor(
-    createWorker = () => new Worker(require('./worker-file.cjs').workerFile(__dirname, 'sqlite-worker.cjs')),
-    { timeoutMs = 120000, maxQueue = 32 }                      = {}
+    createWorker = () =>
+      new Worker((require('./worker-file.cjs')                                             ).workerFile(__dirname, 'sqlite-worker.cjs')),
+    { timeoutMs = 120000, maxQueue = 32 }                                            = {}
   ) {
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || !Number.isSafeInteger(maxQueue) || maxQueue < 1)
       throw Error('Invalid writer limits.');
@@ -27,12 +48,12 @@ class Writer {
     this.active = null;
     this.sequence = 0;
   }
-  write(file     , packed     , expected     ) {
+  write(file        , packed         , expected         ) {
     if (this.queue.length + (this.active ? 1 : 0) >= this.maxQueue)
       return Promise.reject(
         Object.assign(Error('Database worker queue is full. Retry shortly.'), { code: 'WORKER_BUSY' })
       );
-    return new Promise     ((resolve, reject) => {
+    return new Promise     ((resolve, reject) => { // any: wire data (the worker's reply)
       this.queue.push({ id: ++this.sequence, file, packed, expected, resolve, reject });
       this.pump();
     });
@@ -40,7 +61,7 @@ class Writer {
   pump() {
     if (this.active || this.stopping || !this.queue.length) return;
     if (!this.worker) {
-      let worker;
+      let worker        ;
       try {
         worker = this.createWorker();
       } catch (error) {
@@ -48,7 +69,7 @@ class Writer {
         return;
       }
       this.worker = worker;
-      worker.on('message', (message     ) => {
+      worker.on('message', (message             ) => {
         if (this.worker !== worker) return;
         const job = this.active;
         if (!job || message.id !== job.id) {
@@ -70,13 +91,13 @@ class Writer {
         if (this.queue.length) this.pump();
         else worker.unref();
       });
-      worker.on('error', (error     ) => this.failed(worker, error));
-      worker.on('exit', (code     ) => {
+      worker.on('error', (error       ) => this.failed(worker, error));
+      worker.on('exit', (code        ) => {
         if (this.worker === worker)
           this.failed(worker, Error('SQLite writer stopped before acknowledging the save (' + code + ').'));
       });
     }
-    const job = this.queue.shift();
+    const job = this.queue.shift() ;
     this.active = job;
     this.worker.ref();
     this.timer = setTimeout(
@@ -86,10 +107,10 @@ class Writer {
     try {
       this.worker.postMessage({ id: job.id, file: job.file, packed: job.packed, expected: job.expected });
     } catch (error) {
-      this.failed(this.worker, error);
+      this.failed(this.worker, error         );
     }
   }
-  failed(worker     , error     ) {
+  failed(worker               , error                           ) {
     if (this.worker !== worker) return;
     clearTimeout(this.timer);
     error.code = 'WRITE_UNCERTAIN';
@@ -97,7 +118,7 @@ class Writer {
     const jobs = [...(this.active ? [this.active] : []), ...this.queue];
     this.active = null;
     this.queue = [];
-    this.stopping = Promise.resolve(worker.terminate())
+    this.stopping = Promise.resolve(worker .terminate())
       .catch(() => {})
       .finally(() => {
         this.stopping = null;
@@ -107,6 +128,6 @@ class Writer {
   }
 }
 const writer = new Writer();
-const api = { Writer, write: (...args                  ) => writer.write(...args) };
+const api = { Writer, write: (...args                             ) => writer.write(...args) };
 module.exports = api;
                                          

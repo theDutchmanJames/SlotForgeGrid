@@ -1,5 +1,11 @@
 // @ts-check
 'use strict';
+/** A car as the sort reads it: a full car, or a car row of a page view. */
+                         
+              
+                                              
+                         
+ 
 const CarSort = (() => {
   const fields = {
     name: 'Name',
@@ -28,23 +34,24 @@ const CarSort = (() => {
     updated: 'date'
   };
   const CUSTOM = /^custom_[\w-]{1,100}$/;
-  const valid = (key     ) => typeof key === 'string' && (Object.hasOwn(fields, key) || CUSTOM.test(key)),
-    direction = (key     , value      ) =>
-      ['asc', 'desc'].includes(value) ? value : ['created', 'updated'].includes(key) ? 'desc' : 'asc';
-  const customKind = (type     ) => (['number', 'date', 'yesno'].includes(type) ? type : 'text');
-  function kind(key     , customFields        = []) {
+  const valid = (key         )                => typeof key === 'string' && (Object.hasOwn(fields, key) || CUSTOM.test(key)),
+    direction = (key        , value          )         =>
+      (['asc', 'desc']             ).includes(value) ? (value          ) : ['created', 'updated'].includes(key) ? 'desc' : 'asc';
+  const customKind = (type                    )         =>
+    (['number', 'date', 'yesno']                          ).includes(type) ? type  : 'text';
+  function kind(key        , customFields                                           = []) {
     if (CUSTOM.test(key)) return customKind(customFields.find(f => 'custom_' + f.id === key)?.type);
-    return (kinds       )[key] || 'text';
+    return (kinds                          )[key] || 'text';
   }
   // Every sort the Cars page offers: the built-in fields, then each custom field.
-  function options(customFields        = []) {
+  function options(customFields                                                          = []) {
     return [
       ...Object.entries(fields).map(([key, label]) => ({ key, label, kind: kind(key) })),
       ...customFields.map(f => ({ key: 'custom_' + f.id, label: f.label, kind: customKind(f.type), custom: true }))
     ];
   }
   // "€ 45,50", "1,234.5" and "45.5" all read as numbers; anything else has no number.
-  function number(value     ) {
+  function number(value         ) {
     let s = String(value ?? '').trim();
     if (!s) return null;
     if (s.includes(',') && !s.includes('.') && /,\d{1,2}$/.test(s)) s = s.replace(',', '.');
@@ -53,21 +60,21 @@ const CarSort = (() => {
     const n = m ? Number(m[0]) : NaN;
     return Number.isFinite(n) ? n : null;
   }
-  function yesno(value     ) {
+  function yesno(value         ) {
     const s = String(value ?? '')
       .trim()
       .toLowerCase();
     return s === 'yes' ? 0 : s === 'no' ? 1 : null;
   }
   // A comparable value, or null when the car has none (those always come last).
-  function sortValue(value     , k     ) {
+  function sortValue(value         , k        ) {
     if (k === 'number') return number(value);
     if (k === 'yesno') return yesno(value);
     const s = String(value ?? '').trim();
     return s ? (k === 'date' ? s : s.toLowerCase()) : null;
   }
-  const valueOf = (car     , key     ) => (CUSTOM.test(key) ? car.custom?.[key.slice(7)] : car[key]);
-  function compare(a     , b     , key     , order     , k = kind(key)) {
+  const valueOf = (car               , key        ) => (CUSTOM.test(key) ? car.custom?.[key.slice(7)] : car[key]);
+  function compare(a               , b               , key        , order          , k = kind(key)) {
     const x = sortValue(valueOf(a, key), k),
       y = sortValue(valueOf(b, key), k);
     return (
@@ -83,7 +90,7 @@ const CarSort = (() => {
     } catch {}
     return { sort: 'name', sortDirection: 'asc' };
   }
-  function save(sort     , sortDirection     ) {
+  function save(sort        , sortDirection        ) {
     try {
       localStorage.setItem('paddock-car-sort', JSON.stringify({ sort, sortDirection }));
     } catch {}

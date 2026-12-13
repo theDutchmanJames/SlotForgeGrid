@@ -1,8 +1,8 @@
 'use strict';
 // Personal shortcuts belong to the desktop profile, never the collection or Review.
-const fs = require('node:fs');
-const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const fs                           = require('node:fs');
+const path                             = require('node:path');
+const { randomUUID }                               = require('node:crypto');
 const DEFAULTS = [
   ['slot-it', 'Slot.it', 'https://catalog.slot.it/en/', 'brands'],
   ['nsr', 'NSR', 'https://nsrslot.com/en/ricambi-2/', 'brands'],
@@ -102,14 +102,14 @@ class QuickLinks {
       if (fs.statSync(this.file).size > 1024 * 1024) throw Error('Quick Links preferences are too large.');
       raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
     } catch (e) {
-      if ((e       ).code === 'ENOENT') return { revision: 'initial', links: DEFAULTS.map(x => ({ ...x })), defaults: DEFAULTS };
-      throw Error('Cannot read Quick Links preferences. The saved file has been kept. ' + (e       ).message);
+      if ((e                         ).code === 'ENOENT') return { revision: 'initial', links: DEFAULTS.map(x => ({ ...x })), defaults: DEFAULTS };
+      throw Error('Cannot read Quick Links preferences. The saved file has been kept. ' + (e         ).message);
     }
     if (raw.version !== 1 || typeof raw.revision !== 'string')
       throw Error('Unsupported Quick Links preferences; the saved file has been kept.');
     return { revision: raw.revision, links: validateLinks(raw.links), defaults: DEFAULTS };
   }
-  save(payload     ) {
+  save(payload                                         ) {
     const current = this.read();
     if (payload?.revision !== current.revision)
       throw Error('Quick Links changed in another window. Reopen Manage links before saving.');
@@ -130,7 +130,7 @@ class QuickLinks {
       try {
         fs.unlinkSync(tmp);
       } catch (e) {
-        if ((e       ).code !== 'ENOENT') throw e;
+        if ((e                         ).code !== 'ENOENT') throw e;
       }
     }
     return this.read();

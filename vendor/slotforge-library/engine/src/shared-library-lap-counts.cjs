@@ -1,19 +1,25 @@
 'use strict';
-const Q = require('./sqlite-query.cjs'),
-  T = require('./timing-integration.cjs');
-function startedAt(raw     ) {
+                                                                                              
+const Q                                              = require('./sqlite-query.cjs'),
+  T                                                          = require('./timing-integration.cjs');
+function startedAt(raw                                ) {
   const date = raw?.session?.startedAt ?? raw?.session?.date,
     ms = typeof date === 'number' ? date : typeof date === 'string' ? Date.parse(date) : NaN;
   return Number.isFinite(ms) && Math.abs(ms) <= 8640000000000000 ? new Date(ms).toISOString() : null;
 }
-function rawMeta(store     , sourceId     , raw     , carIds     ) {
-  return Q.read(store, null, (r     ) => {
-    const allowed = new Set(carIds),
-      counts = Object.fromEntries(carIds.map((id     ) => [id, 0])),
-      links = new Map();
+function rawMeta(
+  store                                                     ,
+  sourceId        ,
+  raw                                ,
+  carIds          
+) {
+  return Q.read(store, null, (r               ) => {
+    const allowed = new Set                    (carIds),
+      counts = Object.fromEntries(carIds.map(id => [id, 0])),
+      links = new Map                            ();
     for (const lap of raw?.laps || []) {
       if (lap.virtual || lap.virtualRival || typeof lap.carId !== 'string') continue;
-      let id = lap.carId;
+      let id                     = lap.carId;
       if (!allowed.has(id)) {
         if (!links.has(id)) {
           const origin = r.record(JSON.stringify(['libraryOrigins', 'id:origin-' + T.digest([sourceId, 'car', id])]));
@@ -21,17 +27,18 @@ function rawMeta(store     , sourceId     , raw     , carIds     ) {
         }
         id = links.get(id);
       }
-      if (allowed.has(id)) counts[id]++;
+      if (allowed.has(id)) counts[id ]++;
     }
     return { carLapCounts: counts, startedAt: startedAt(raw) };
   }).value;
 }
 // options.dated: skip sessions without a known date (Paddock lap reminders).
-function originals(r     , carId        , from        , options                      = {}) {
+function originals(r               , carId        , from               , options                      = {}) {
   let total = 0;
-  const originalIds = r.merges.originalIds(carId);
+  const originalIds           = r.merges.originalIds(carId);
   if (!originalIds.length) return 0;
-  const included = (o     , id     ) => {
+  // The raw-only origins below are sessions' origins: they have a sessionId.
+  const included = (o                                       , id        ) => {
     const v = r.merges.contribution(
       o.sourceId,
       o.sessionId,
@@ -48,7 +55,7 @@ function originals(r     , carId        , from        , options                 
     )
     .iterate(JSON.stringify(originalIds));
   for (const row of rows) {
-    const o = r.record(row.key);
+    const o                                        = r.record(row.key          );
     if (o.state === 'withdrawn') continue;
     if (from && o.startedAt && o.startedAt < from) continue;
     if (options.dated && o.carLapCounts && !o.startedAt) continue;
@@ -61,11 +68,11 @@ function originals(r     , carId        , from        , options                 
       JSON.stringify(['libraryExtras', 'id:extra-' + T.digest(['timing.historyOriginals', o.sourceId, o.originalId])])
     );
     if (!body) continue;
-    const raw = require('./shared-library-evidence.cjs').decode(body);
+    const raw              = require('./shared-library-evidence.cjs').decode(body);
     const date = o.startedAt || startedAt(raw);
     if (from && date && date < from) continue;
     if (options.dated && !date) continue;
-    const links = new Map(originalIds.map((id     ) => [id, id]));
+    const links = new Map                            (originalIds.map(id => [id, id]));
     for (const lap of raw.laps || []) {
       if (lap.virtual || lap.virtualRival || typeof lap.carId !== 'string') continue;
       if (!links.has(lap.carId)) {
@@ -74,7 +81,7 @@ function originals(r     , carId        , from        , options                 
         );
         links.set(lap.carId, origin?.carId);
       }
-      if (originalIds.includes(links.get(lap.carId)) && included(o, links.get(lap.carId))) total++;
+      if (originalIds.includes(links.get(lap.carId) ) && included(o, links.get(lap.carId) )) total++;
     }
   }
   return total;

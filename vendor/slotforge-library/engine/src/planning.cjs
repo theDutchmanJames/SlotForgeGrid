@@ -1,42 +1,60 @@
-const validPhoto = (f     ) => {
-  const m = require('./lazy-assets.cjs').property(f, 'data')?.meta;
+             
+      
+             
+      
+           
+          
+          
+        
+       
+        
+           
+        
+               
+               
+         
+              
+                            
+const validPhoto = (f          ) => {
+  const m = (require('./lazy-assets.cjs')                                             ).property(f, 'data')?.meta;
   return m
     ? m.photo && m.chars <= 12 * 1024 * 1024
     : typeof f.data === 'string' &&
         f.data.length <= 12 * 1024 * 1024 &&
         /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(f.data);
 };
-const { randomUUID } = require('node:crypto');
-const { assemblyForPart } = require('./workshop.cjs');
-const purchasing = require('./purchasing.cjs');
-const check = (ok     , message     ) => {
+const { randomUUID }                               = require('node:crypto');
+const { assemblyForPart }                                       = require('./workshop.cjs');
+const purchasing                                           = require('./purchasing.cjs');
+const check                                               = (ok         , message        ) => {
   if (!ok) throw Error(message);
 };
-const object = (x     ) => x && typeof x === 'object' && !Array.isArray(x);
-const text = (x     , max = 200) => typeof x === 'string' && x.length <= max;
-const date = (x     ) =>
+const object = (x         ) => x && typeof x === 'object' && !Array.isArray(x);
+const text = (x         , max = 200)              => typeof x === 'string' && x.length <= max;
+const date = (x         ) =>
   x === '' ||
   (typeof x === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(x) &&
     Number.isFinite(Date.parse(x)) &&
     new Date(x).toISOString().slice(0, 10) === x);
-const id = (x     ) =>
+const id = (x         ) =>
   typeof x === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(x) && !Object.hasOwn(Object.prototype, x) && x !== 'prototype';
-const empty = () => ({ shopping: [], jobs: [], shelves: [], focus: [] });
+const empty = ()           => ({ shopping: [], jobs: [], shelves: [], focus: [] });
 // Imported extra-photo IDs may be 'main'; keep that identity separate from the cover photo.
-const photoData = (car     , key     ) => {
-  const object = key === 'main' ? car : car?.photos.find((p     ) => p.id === (key === 'photo:main' ? 'main' : key)),
+const photoData = (car                        , key        )                => {
+  const object                                 =
+      key === 'main' ? car : car?.photos.find((p       ) => p.id === (key === 'photo:main' ? 'main' : key)),
     field = key === 'main' ? 'picture' : 'data',
-    lazy = require('./lazy-assets.cjs'),
+    lazy                                            = require('./lazy-assets.cjs'),
     asset = lazy.property(object, field);
-  return asset?.meta.hash || (object?.[field] ? lazy.digest(object[field]) : null);
+  return asset?.meta.hash || (object?.[field] ? lazy.digest(object[field]          ) : null); // a photo's data URL
 };
-const number = (value     ) => {
+const number = (value         ) => {
   check(typeof value === 'number' || (typeof value === 'string' && value.trim() !== ''), 'Enter a numeric value.');
   return Number(value);
 };
-function purchasePart(db     , partId     ) {
-  const part = db.parts.find((p     ) => p.id === partId);
+function purchasePart(db            , partId        )       {
+  const part = db.parts.find((p      ) => p.id === partId);
   check(part, 'Choose a catalogue part.');
   check(
     !assemblyForPart(db, partId),
@@ -44,7 +62,7 @@ function purchasePart(db     , partId     ) {
   );
   return part;
 }
-function validate(db     ) {
+function validate(db                 ) {
   const p = db.planning;
   check(object(p), 'Invalid collection planning.');
   if (p.shoppingChecklistSources !== undefined) {
@@ -52,7 +70,7 @@ function validate(db     ) {
       Array.isArray(p.shoppingChecklistSources) && p.shoppingChecklistSources.length <= 20000,
       'Invalid checklist sources.'
     );
-    const seen = new Set     ();
+    const seen = new Set        ();
     for (const s of p.shoppingChecklistSources) {
       check(
         object(s) && ['build', 'job'].includes(s.kind) && id(s.id) && !seen.has(s.kind + ':' + s.id),
@@ -71,13 +89,13 @@ function validate(db     ) {
     ['jobs', 10000],
     ['shelves', 100],
     ['focus', 50000]
-  ]                      )
+  ]                                                         )
     check(
       Array.isArray(p[key]) && p[key].length <= max,
       'Too many ' + (key === 'shelves' ? 'showroom groups' : key) + ' records.'
     );
-  for (const key of ['shopping', 'shelves']) {
-    const seen = new Set     ();
+  for (const key of ['shopping', 'shelves']         ) {
+    const seen = new Set        ();
     for (const r of p[key]) {
       check(object(r) && id(r.id) && !seen.has(r.id), 'Invalid planning identity.');
       seen.add(r.id);
@@ -85,13 +103,14 @@ function validate(db     ) {
   }
   for (const r of p.shopping) {
     check(
-      ((r.purchase?.item.kind && r.purchase.item.kind !== 'part') || db.parts.some((x     ) => x.id === r.partId)) &&
+      ((r.purchase?.item.kind && r.purchase.item.kind !== 'part') || db.parts.some((x      ) => x.id === r.partId)) &&
         (!r.jobId || db.jobs.some((j     ) => j.id === r.jobId)),
       'Shopping item has a missing part or job.'
     );
     check(
       Number.isSafeInteger(r.quantity) &&
-        (r.quantity > 0 || (r.quantity === 0 && require('./purchase-orders.cjs').history(r))) &&
+        (r.quantity > 0 ||
+          (r.quantity === 0 && (require('./purchase-orders.cjs')                                                     ).history(r))) &&
         r.quantity <= 1000000 &&
         Number.isSafeInteger(r.received) &&
         r.received >= 0 &&
@@ -104,7 +123,7 @@ function validate(db     ) {
     );
   }
   purchasing.validate(db);
-  const jobs = new Set     ();
+  const jobs = new Set        ();
   for (const r of p.jobs) {
     check(object(r) && db.jobs.some((j     ) => j.id === r.jobId) && !jobs.has(r.jobId), 'Invalid job plan.');
     jobs.add(r.jobId);
@@ -113,7 +132,7 @@ function validate(db     ) {
       'Invalid job schedule.'
     );
     check(Array.isArray(r.checklist) && r.checklist.length <= 50, 'Maximum 50 checklist steps.');
-    const steps = new Set     ();
+    const steps = new Set        ();
     for (const s of r.checklist) {
       check(
         object(s) && id(s.id) && !steps.has(s.id) && text(s.text, 300) && s.text.trim() && typeof s.done === 'boolean',
@@ -122,7 +141,7 @@ function validate(db     ) {
       steps.add(s.id);
     }
     check(Array.isArray(r.photos) && r.photos.length <= 8, 'Maximum eight job photographs.');
-    const photos = new Set     ();
+    const photos = new Set        ();
     for (const f of r.photos) {
       check(
         object(f) &&
@@ -142,11 +161,11 @@ function validate(db     ) {
         s.name.trim() &&
         Array.isArray(s.carIds) &&
         s.carIds.length <= 10000 &&
-        new Set     (s.carIds).size === s.carIds.length &&
-        s.carIds.every((i     ) => db.cars.some((c     ) => c.id === i)),
+        new Set        (s.carIds).size === s.carIds.length &&
+        s.carIds.every((i        ) => db.cars.some((c     ) => c.id === i)),
       'Invalid showroom group.'
     );
-  const focuses = new Set     ();
+  const focuses = new Set        ();
   for (const f of p.focus) {
     check(object(f), 'Invalid photograph focus.');
     const car = db.cars.find((c     ) => c.id === f.carId),
@@ -162,21 +181,21 @@ function validate(db     ) {
     focuses.add(key);
   }
 }
-function mutate(db     , action     , p     ) {
+function mutate(db            , action        , p     ) { // any: untrusted IPC payload
   check(p.revision === db.revision, 'The database changed. Reopen this action.');
   const state = db.planning,
     stamp = new Date().toISOString();
-  if (action.startsWith('planning.checklist.')) return require('./shopping-checklist.cjs').mutate(db, action, p, stamp);
+  if (action.startsWith('planning.checklist.')) return (require('./shopping-checklist.cjs')                                                           ).mutate(db, action, p, stamp);
   if (action === 'planning.shopping.applyRequirements')
-    return require('./shopping-requirements.cjs').apply(db, p, stamp);
+    return (require('./shopping-requirements.cjs')                                                                 ).apply(db, p, stamp);
   if (
     ['planning.order.place', 'planning.order.cancel', 'planning.delivery.receive', 'planning.receipt.correct'].includes(
       action
     )
   )
-    return require('./purchase-orders.cjs').mutate(db, action, p, stamp);
+    return (require('./purchase-orders.cjs')                                                     ).mutate(db, action, p, stamp);
   if (action === 'planning.shopping.reconcile') {
-    require('./shopping-requirements.cjs').refresh(db, stamp);
+    (require('./shopping-requirements.cjs')                                                                 ).refresh(db, stamp);
     return true;
   }
   if (action === 'planning.shopping.migrate') {
@@ -191,8 +210,8 @@ function mutate(db     , action     , p     ) {
     if (item.kind === 'part') {
       const part = purchasePart(db, item.id),
         outstanding = state.shopping
-          .filter((s     ) => s.partId === part.id)
-          .reduce((n     , s     ) => n + require('./shopping-checklist.cjs').outstanding(s), 0);
+          .filter((s              ) => s.partId === part.id)
+          .reduce((n        , s              ) => n + (require('./shopping-checklist.cjs')                                                           ).outstanding(s), 0);
       check(
         part.tracking !== 'individual' || part.quantity + outstanding + quantity <= 1,
         'An individually tracked part can only contain one item. Use a separate record for another identity.'
@@ -200,10 +219,10 @@ function mutate(db     , action     , p     ) {
     }
     if (item.kind === 'supply')
       check(
-        db.supplies.some((s     ) => s.id === item.id && !s.archived),
+        db.supplies.some((s        ) => s.id === item.id && !s.archived),
         'Choose an active workshop supply.'
       );
-    const r                      = {
+    const r               = {
       id: randomUUID(),
       partId: item.kind === 'part' ? item.id : '',
       jobId: p.jobId || '',
@@ -218,57 +237,57 @@ function mutate(db     , action     , p     ) {
     };
     state.shopping.push(r);
     purchasing.upgrade(db);
-    r.purchase.item = JSON.parse(JSON.stringify(item));
+    r.purchase .item = JSON.parse(JSON.stringify(item));
     if (p.unitPrice !== undefined) {
-      const price = require('./purchase-orders.cjs').price(p.unitPrice, p.currency);
-      if (price) r.purchase.price = price;
+      const price = (require('./purchase-orders.cjs')                                                     ).price(p.unitPrice, p.currency);
+      if (price) r.purchase .price = price;
     }
-    if (p.listId) r.purchase.listId = p.listId;
+    if (p.listId) r.purchase .listId = p.listId;
     return r.id;
   }
   if (action === 'planning.list.save') {
     purchasing.upgrade(db);
-    const list = p.id ? state.shoppingLists.find((l     ) => l.id === p.id) : null;
+    const list = p.id ? state.shoppingLists .find((l              ) => l.id === p.id) : null;
     check(!p.id || list?.source.kind === 'manual', 'Only custom lists can be renamed.');
     check(text(p.name) && p.name.trim(), 'Enter a list name.');
     if (list) {
       list.name = p.name.trim();
       return list.id;
     }
-    const value = { id: randomUUID(), name: p.name.trim(), source: { kind: 'manual' } };
-    state.shoppingLists.push(value);
+    const value               = { id: randomUUID(), name: p.name.trim(), source: { kind: 'manual' } };
+    state.shoppingLists .push(value);
     return value.id;
   }
   if (action === 'planning.shopping.edit') {
     purchasing.upgrade(db);
-    const line = state.shopping.find((s     ) => s.id === p.id);
+    const line = state.shopping.find((s              ) => s.id === p.id);
     check(line, 'Shopping item not found.');
     if (p.checklistQuantity !== undefined)
-      require('./shopping-checklist.cjs').mutate(
+      (require('./shopping-checklist.cjs')                                                           ).mutate(
         db,
         'planning.checklist.edit',
         { id: line.id, quantity: p.checklistQuantity },
         stamp
       );
-    if (p.listId !== undefined) line.purchase.listId = p.listId;
+    if (p.listId !== undefined) line.purchase .listId = p.listId;
     if (p.unitPrice !== undefined) {
-      const price = require('./purchase-orders.cjs').price(p.unitPrice, p.currency);
-      if (price) line.purchase.price = price;
-      else delete line.purchase.price;
+      const price = (require('./purchase-orders.cjs')                                                     ).price(p.unitPrice, p.currency);
+      if (price) line.purchase .price = price;
+      else delete line.purchase .price;
     }
-    for (const key of ['supplier', 'date', 'notes', 'url']) if (p[key] !== undefined) line[key] = p[key];
+    for (const key of ['supplier', 'date', 'notes', 'url']         ) if (p[key] !== undefined) line[key] = p[key];
     if (p.quantity !== undefined) {
       check(
-        !line.buildId && !line.purchase.requirement,
+        !line.buildId && !line.purchase .requirement,
         'Required quantities are managed by the linked build or workshop plan.'
       );
       const quantity = number(p.quantity);
-      check(quantity >= line.received + line.purchase.ordered, 'Keep quantities already received or ordered.');
-      const part = db.parts.find((x     ) => x.id === line.partId);
+      check(quantity >= line.received + line.purchase .ordered, 'Keep quantities already received or ordered.');
+      const part = db.parts.find((x      ) => x.id === line.partId);
       if (part?.tracking === 'individual') {
         const other = state.shopping
-          .filter((s     ) => s.id !== line.id && s.partId === part.id)
-          .reduce((n     , s     ) => n + require('./shopping-checklist.cjs').outstanding(s), 0);
+          .filter((s              ) => s.id !== line.id && s.partId === part.id)
+          .reduce((n        , s              ) => n + (require('./shopping-checklist.cjs')                                                           ).outstanding(s), 0);
         check(
           part.quantity + other + quantity - line.received <= 1,
           'An individually tracked part can only contain one item.'
@@ -278,46 +297,46 @@ function mutate(db     , action     , p     ) {
     }
     if (p.item !== undefined) {
       check(
-        line.purchase.item.kind === 'free' && !line.received,
+        line.purchase .item.kind === 'free' && !line.received,
         'Only an unreceived free-text item can be changed or linked.'
       );
       purchasing.validateItem(p.item);
       if (p.item.kind === 'part') {
         const part = purchasePart(db, p.item.id),
           other = state.shopping
-            .filter((s     ) => s.partId === part.id)
-            .reduce((n     , s     ) => n + require('./shopping-checklist.cjs').outstanding(s), 0);
+            .filter((s              ) => s.partId === part.id)
+            .reduce((n        , s              ) => n + (require('./shopping-checklist.cjs')                                                           ).outstanding(s), 0);
         check(
           part.tracking !== 'individual' ||
-            part.quantity + other + require('./shopping-checklist.cjs').quantity(line) <= 1,
+            part.quantity + other + (require('./shopping-checklist.cjs')                                                           ).quantity(line) <= 1,
           'An individually tracked part can only contain one item.'
         );
         line.partId = part.id;
       }
       if (p.item.kind === 'supply')
         check(
-          db.supplies.some((s     ) => s.id === p.item.id && !s.archived),
+          db.supplies.some((s        ) => s.id === p.item.id && !s.archived),
           'Choose an active workshop supply.'
         );
-      if (p.item.kind !== 'free') line.purchase.originalItem = line.purchase.item;
-      line.purchase.item = JSON.parse(JSON.stringify(p.item));
+      if (p.item.kind !== 'free') line.purchase .originalItem = line.purchase .item;
+      line.purchase .item = JSON.parse(JSON.stringify(p.item));
     }
     line.updated = stamp;
     return line.id;
   }
   if (action === 'planning.receive') {
     const supplyLine = p.shoppingId
-      ? state.shopping.find((s     ) => s.id === p.shoppingId && s.purchase?.item.kind === 'supply')
+      ? state.shopping.find((s              ) => s.id === p.shoppingId && s.purchase?.item.kind === 'supply')
       : null;
     if (supplyLine) {
       check(p.confirmed === true, 'Confirm that these supplies have been received.');
-      const supply = db.supplies.find((s     ) => s.id === supplyLine.purchase.item.id),
+      const supply = db.supplies.find((s        ) => s.id === supplyLine.purchase .item.id),
         amount = number(p.quantity);
       check(supply, 'Workshop supply not found.');
       check(!p.partId, 'Supply receipt cannot target a part.');
       purchasing.upgrade(db);
       purchasing.receipt(supplyLine, amount, stamp);
-      const before = Object.fromEntries(['kind', 'quantity', 'remaining', 'minimum', 'unit'].map(k => [k, supply[k]]));
+      const before = Object.fromEntries(['kind', 'quantity', 'remaining', 'minimum', 'unit'].map(k => [k, supply[k]]))                ;
       supply.quantity += amount;
       supply.updated = stamp;
       supply.history.push({ date: stamp, before, after: { ...before, quantity: supply.quantity } });
@@ -327,7 +346,7 @@ function mutate(db     , action     , p     ) {
     const part = purchasePart(db, p.partId),
       amount = number(p.quantity);
     check(Number.isSafeInteger(amount) && amount > 0 && amount <= 1000000, 'Enter a positive whole quantity.');
-    const line = p.shoppingId ? state.shopping.find((x     ) => x.id === p.shoppingId && x.partId === part.id) : null;
+    const line = p.shoppingId ? state.shopping.find((x              ) => x.id === p.shoppingId && x.partId === part.id) : null;
     check(!p.shoppingId || line, 'Shopping item not found.');
     if (line) {
       check(amount <= line.quantity - line.received, 'Quantity exceeds the remaining shopping quantity.');
@@ -340,23 +359,23 @@ function mutate(db     , action     , p     ) {
     );
     part.quantity += amount;
     part.updated = stamp;
-    require('./shopping-requirements.cjs').refresh(db, stamp, part.id);
+    (require('./shopping-requirements.cjs')                                                                 ).refresh(db, stamp, part.id);
     return part.id;
   }
   if (action === 'planning.shopping.remove') {
-    const r = state.shopping.find((x     ) => x.id === p.id);
+    const r = state.shopping.find((x              ) => x.id === p.id);
     check(r, 'Shopping item not found.');
     check(!r.received, 'Keep received purchases as history.');
     check(!r.purchase?.ordered, 'Cancel the outstanding order before removing this purchase.');
     check(r.purchase?.requirement?.state !== 'active', 'Change the linked plan to remove its generated requirement.');
-    check(!require('./purchase-orders.cjs').history(r), 'Keep order and receipt history.');
-    state.shopping = state.shopping.filter((x     ) => x.id !== p.id);
+    check(!(require('./purchase-orders.cjs')                                                     ).history(r), 'Keep order and receipt history.');
+    state.shopping = state.shopping.filter((x              ) => x.id !== p.id);
     return p.id;
   }
   if (action.startsWith('planning.job.')) {
     const job = db.jobs.find((j     ) => j.id === p.jobId);
     check(job && job.status === 'active', 'Reopen an active workshop job.');
-    let plan = state.jobs.find((j     ) => j.jobId === job.id);
+    let plan = state.jobs.find((j         ) => j.jobId === job.id);
     if (!plan) {
       plan = { jobId: job.id, priority: 'Normal', targetDate: '', waiting: false, checklist: [], photos: [] };
       state.jobs.push(plan);
@@ -364,27 +383,27 @@ function mutate(db     , action     , p     ) {
     if (action === 'planning.job.save') {
       check(Array.isArray(p.checklist), 'Enter a checklist.');
       check(
-        p.checklist.every((s     ) => object(s) && (s.done === undefined || typeof s.done === 'boolean')),
+        p.checklist.every((s     ) => object(s) && (s.done === undefined || typeof s.done === 'boolean')), // any: untrusted IPC payload
         'Invalid checklist step.'
       );
       Object.assign(plan, {
         priority: p.priority,
         targetDate: p.targetDate,
         waiting: p.waiting,
-        checklist: p.checklist.map((s     ) => ({ id: s.id || randomUUID(), text: s.text, done: s.done === true }))
+        checklist: p.checklist.map((s     ) => ({ id: s.id || randomUUID(), text: s.text, done: s.done === true })) // any: untrusted IPC payload
       });
     } else if (action === 'planning.job.check') {
-      const step = plan.checklist.find((s     ) => s.id === p.id);
+      const step = plan.checklist.find((s         ) => s.id === p.id);
       check(step && typeof p.done === 'boolean', 'Checklist step missing.');
       step.done = p.done;
     } else if (action === 'planning.job.photo') {
       plan.photos.push({ id: randomUUID(), stage: p.stage, name: p.name, data: p.data });
     } else if (action === 'planning.job.photo.remove') {
       check(
-        plan.photos.some((f     ) => f.id === p.id),
+        plan.photos.some((f          ) => f.id === p.id),
         'Photo not found.'
       );
-      plan.photos = plan.photos.filter((f     ) => f.id !== p.id);
+      plan.photos = plan.photos.filter((f          ) => f.id !== p.id);
     } else throw Error('Unknown job planning action.');
     job.updated = stamp;
     return job.id;
@@ -392,36 +411,36 @@ function mutate(db     , action     , p     ) {
   if (action === 'planning.shelf.save') {
     check(
       Array.isArray(p.carIds) &&
-        p.carIds.every((id     ) => !require('./car-membership.cjs').isWishlist(db.cars.find((c     ) => c.id === id))),
+        p.carIds.every((id         ) => !(require('./car-membership.cjs')                                                ).isWishlist(db.cars.find((c     ) => c.id === id))),
       'Wishlist cars cannot be added to Showroom groups.'
     );
-    check(!p.id || state.shelves.some((s     ) => s.id === p.id), 'Group not found.');
-    const s = { id: p.id || randomUUID(), name: p.name, carIds: p.carIds };
-    const i = state.shelves.findIndex((x     ) => x.id === s.id);
+    check(!p.id || state.shelves.some((s       ) => s.id === p.id), 'Group not found.');
+    const s        = { id: p.id || randomUUID(), name: p.name, carIds: p.carIds };
+    const i = state.shelves.findIndex((x       ) => x.id === s.id);
     if (i < 0) state.shelves.push(s);
     else state.shelves[i] = s;
     return s.id;
   }
   if (action === 'planning.shelf.remove') {
     check(
-      state.shelves.some((s     ) => s.id === p.id),
+      state.shelves.some((s       ) => s.id === p.id),
       'Group not found.'
     );
-    state.shelves = state.shelves.filter((s     ) => s.id !== p.id);
+    state.shelves = state.shelves.filter((s       ) => s.id !== p.id);
     return p.id;
   }
   if (action === 'planning.focus') {
     const car = db.cars.find((c     ) => c.id === p.carId);
     check(car && photoData(car, p.photoKey), 'Photograph not found.');
-    const focus = { carId: p.carId, photoKey: p.photoKey, x: number(p.x), y: number(p.y) };
-    state.focus = state.focus.filter((f     ) => f.carId !== p.carId || f.photoKey !== p.photoKey);
+    const focus        = { carId: p.carId, photoKey: p.photoKey, x: number(p.x), y: number(p.y) };
+    state.focus = state.focus.filter((f       ) => f.carId !== p.carId || f.photoKey !== p.photoKey);
     state.focus.push(focus);
     return p.carId;
   }
   throw Error('Unknown planning operation.');
 }
-function pruneFocus(db     , previous     ) {
-  db.planning.focus = db.planning.focus.filter((f     ) => {
+function pruneFocus(db            , previous                               ) {
+  db.planning.focus = db.planning.focus.filter((f       ) => {
     const c = db.cars.find((c     ) => c.id === f.carId),
       old = previous?.cars.find((c     ) => c.id === f.carId);
     if (!c) return false;
@@ -433,3 +452,36 @@ function pruneFocus(db     , previous     ) {
 const api = { empty, validate, mutate, pruneFocus, photoData };
 module.exports = api;
                                      
+
+// The planning records are domain types (types/domain.d.ts); exported here too for the modules that use them.
+             
+               
+        
+                  
+             
+                    
+                   
+                      
+                         
+           
+               
+                     
+               
+                  
+          
+           
+          
+        
+        
+          
+                            
+/**
+ * The collection records planning writes read and change. A Collection is one once Collection.planning
+ * is Planning; scoped writes (src/shopping-write.cjs) pass a workspace with only what their actions read.
+ */
+/** What validate() reads. */
+                                                                                                    
+                                                                         
+             
+                                                                                         
+  

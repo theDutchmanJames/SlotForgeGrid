@@ -1,11 +1,11 @@
 (function (root) {
-  function cars(data     , filters                      = {}) {
+  function cars                            (data                        , filters                       = {}) {
     const query = String(filters.query || '')
       .trim()
       .toLocaleLowerCase();
     return data.cars
       .filter(
-        (c     ) =>
+        c =>
           !c.archived &&
           c.collectionStatus !== 'wishlist' &&
           (!filters.favourites || c.favourite === true) &&
@@ -16,7 +16,7 @@
               .toLocaleLowerCase()
               .includes(query))
       )
-      .sort((a     , b     ) => {
+      .sort((a, b) => {
         const value =
           filters.sort === 'maker'
             ? String(a.maker || '').localeCompare(String(b.maker || ''))
@@ -26,9 +26,9 @@
         return value || String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id));
       });
   }
-  function photos(car     ) {
+  function photos(car                                             ) {
     const result = [],
-      seen = new Set     ();
+      seen = new Set        ();
     for (const p of [{ data: car.picture, name: 'Main photograph' }, ...(car.photos || [])])
       if (
         typeof p.data === 'string' &&
@@ -41,17 +41,17 @@
       }
     return result;
   }
-  function featured(list     , id     ) {
-    return list.find((c     ) => c.id === id) || list.find((c     ) => photos(c).length) || list[0] || null;
+  function featured                            (list              , id        ) {
+    return list.find(c => c.id === id) || list.find(c => photos(c).length) || list[0] || null;
   }
-  function options(value                      = {}) {
+  function options(value                                   = {})                       {
     if (!value || typeof value !== 'object') value = {};
     return {
-      mode: ['fixed', 'startup', 'visit', 'rotate'].includes(value.mode) ? value.mode : 'fixed',
+      mode: (['fixed', 'startup', 'visit', 'rotate']             ).includes(value.mode) ? value.mode  : 'fixed',
       carId: typeof value.carId === 'string' ? value.carId : '',
-      source: ['all', 'usage', 'group', 'favourites'].includes(value.source) ? value.source : 'all',
+      source: (['all', 'usage', 'group', 'favourites']             ).includes(value.source) ? value.source  : 'all',
       groupId: typeof value.groupId === 'string' ? value.groupId : '',
-      labels: Array.isArray(value.labels) ? [...new Set     (value.labels.filter(x => typeof x === 'string'))] : [],
+      labels: Array.isArray(value.labels) ? [...new Set        (value.labels.filter(x => typeof x === 'string'))] : [],
       photosOnly: value.photosOnly === true,
       shuffle: value.shuffle === true,
       seconds: Number.isFinite(Number(value.seconds))
@@ -60,21 +60,25 @@
       layout: value.layout === 'photo' ? 'photo' : 'history'
     };
   }
-  function candidates(all     , groups     , value     ) {
+  function candidates                            (
+    all              ,
+    groups                               ,
+    value                                   
+  ) {
     const o = options(value),
       active = cars({ cars: all }),
-      group = groups.find((g     ) => g.id === o.groupId);
-    const byId = new Map          (active.map((c     ) => [c.id, c])),
-      list = o.source === 'group' ? (group?.carIds || []).map((id     ) => byId.get(id)).filter(Boolean) : active;
+      group = groups.find(g => g.id === o.groupId);
+    const byId = new Map           (active.map(c => [c.id, c])),
+      list = o.source === 'group' ? ((group?.carIds || []).map(id => byId.get(id)).filter(Boolean)       ) : active;
     return list.filter(
-      (c     ) =>
+      c =>
         (o.source !== 'usage' || o.labels.some(x => (c.usage || []).includes(x))) &&
         (o.source !== 'favourites' || c.favourite === true) &&
         (!o.photosOnly || (typeof c.hasPhoto === 'boolean' ? c.hasPhoto : !!c.picture))
     );
   }
   // Seeded order remains stable across page refreshes and lazy view requests.
-  function ordered(list     , shuffle     , seed = 1) {
+  function ordered   (list              , shuffle         , seed = 1) {
     const out = [...list];
     if (!shuffle) return out;
     let state = Number(seed) >>> 0;
@@ -85,16 +89,21 @@
     }
     return out;
   }
-  function cover(all     , groups     , value     , { id = '', avoid = '', seed = 1 }                      = {}) {
+  function cover                            (
+    all              ,
+    groups                               ,
+    value                                   ,
+    { id = '', avoid = '', seed = 1 }                                                 = {}
+  ) {
     const o = options(value),
       active = cars({ cars: all });
     if (o.mode === 'fixed')
-      return active.find((c     ) => c.id === o.carId) || active.find((c     ) => c.hasPhoto ?? !!c.picture) || active[0] || null;
+      return active.find(c => c.id === o.carId) || active.find(c => c.hasPhoto ?? !!c.picture) || active[0] || null;
     const list = candidates(all, groups, o);
     if (!list.length) return null;
-    const selected = list.find((c     ) => c.id === id);
+    const selected = list.find(c => c.id === id);
     if (selected) return selected;
-    const pool = list.length > 1 ? list.filter((c     ) => c.id !== avoid) : list;
+    const pool = list.length > 1 ? list.filter(c => c.id !== avoid) : list;
     return ordered(pool, o.mode !== 'rotate' || o.shuffle, seed)[0];
   }
   const api = { cars, photos, featured, options, candidates, ordered, cover };

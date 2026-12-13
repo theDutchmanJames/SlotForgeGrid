@@ -2,14 +2,31 @@
 // This is separate from the slotcar's maintenance and race history.
 const classifications = ['Unverified', 'Real Racing Car', 'Fantasy Livery', 'Tribute Livery', 'Road / Show Car'];
 const fields = ['team', 'drivers', 'event', 'year', 'raceNumber', 'qualifying', 'finish', 'history'];
-function check(ok     , message     ) {
+/** A reference photograph as a car save sends it; the data may be a stored attachment. */
+                              
+              
+               
+                   
+                     
+                 
+                         
+ 
+/** Real-car research as a car save sends it (checked by clean()). */
+                         
+                          
+                     
+                                              
+                                
+                           
+ 
+function check(ok         , message        )             {
   if (!ok) throw Error(message);
 }
-function text(value     , max     ) {
+function text(value         , max        ) {
   check(typeof value === 'string' && value.length <= max, 'Invalid real-car history text.');
   return value;
 }
-function url(value     ) {
+function url(value        ) {
   text(value, 2000);
   if (!value) return '';
   let parsed;
@@ -24,17 +41,17 @@ function url(value     ) {
   );
   return value;
 }
-function clean(input     , photo     , ident     ) {
+function clean(input               , photo                             , ident                            ) {
   check(input && typeof input === 'object' && !Array.isArray(input), 'Invalid real-car history.');
   const classification = input.classification ?? 'Unverified';
   check(classifications.includes(classification), 'Choose a supported livery classification.');
-  const out                      = { classification };
+  const out                          = { classification };
   for (const field of fields) out[field] = text(input[field] ?? '', field === 'history' ? 20000 : 500);
   out.evidence = require('../renderer/history-research-model.js').evidence(input.evidence ?? []);
   const sources = input.sources ?? [],
     photos = input.photos ?? [];
   check(Array.isArray(sources) && sources.length <= 20, 'Maximum 20 history sources.');
-  out.sources = sources.map((s     ) => {
+  out.sources = sources.map(s => {
     check(s && typeof s === 'object', 'Invalid history source.');
     const link = url(s.url);
     check(link, 'A source needs a link.');
@@ -43,12 +60,12 @@ function clean(input     , photo     , ident     ) {
   check(Array.isArray(photos) && photos.length <= 8, 'Maximum eight real-car photographs.');
   const ids = new Set();
   if (Object.hasOwn(input, 'photos'))
-    out.photos = photos.map((p     ) => {
+    out.photos = photos.map(p => {
       check(p && typeof p === 'object', 'Invalid history photograph.');
       const id = ident(p.id);
       check(!ids.has(id), 'Duplicate history photograph.');
       ids.add(id);
-      const lazy = require('./lazy-assets.cjs');
+      const lazy                                            = require('./lazy-assets.cjs');
       check(lazy.property(p, 'data') || p.data, 'A reference photograph needs image data.');
       return lazy.copyPhoto(
         {
@@ -65,7 +82,7 @@ function clean(input     , photo     , ident     ) {
     });
   return out;
 }
-function patch(current = {}, changes     ) {
+function patch(current                          = {}, changes                         ) {
   check(changes && typeof changes === 'object' && !Array.isArray(changes), 'Invalid real-car history.');
   const next = { ...current, ...changes };
   // Sparse edits retain unrelated research, but never retain evidence for a

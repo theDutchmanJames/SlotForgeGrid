@@ -1,12 +1,20 @@
 'use strict';
 // Image-only command. Never fetches a URL or edits inventory/configuration fields.
-const C = require('./catalogue-pictures-contract.cjs'),
-  P = require('./catalogue-picture-requests.cjs'),
-  lazy = require('./lazy-assets.cjs'),
-  crypto = require('node:crypto');
-const fault = (code     , message     ) => Object.assign(Error(message), { code });
-const action = 'catalogue.picture';
-function validate(p     ) {
+                                                     
+                                                                  
+const C                                                                           = require('./catalogue-pictures-contract.cjs'),
+  P                                                                         = require('./catalogue-picture-requests.cjs'),
+  lazy                                            = require('./lazy-assets.cjs'),
+  crypto                               = require('node:crypto');
+                                                                   
+/** The picture-only command payload. */
+                          
+                        
+                  
+ 
+const fault = (code        , message        ) => Object.assign(Error(message), { code });
+const action                                                                          = 'catalogue.picture';
+function validate(p                ) {
   if (!p || Object.keys(p).some(k => !['intent', 'picture'].includes(k)))
     throw fault('INVALID_INTENT', 'Invalid picture-only command.');
   const i = C.validateIntent(p.intent);
@@ -23,25 +31,26 @@ function validate(p     ) {
     throw fault('PICTURE_HASH_MISMATCH', 'The staged image no longer matches the selected original.');
   return i;
 }
-function current(store     , i     ) {
-  return P.withReader(store, (r     , active     ) => {
+function current(store       , i               ) {
+  // FileStore wants a string file: a picture is saved only into a saved collection.
+  return P.withReader(store                    , (r, active) => {
     P.identity(active, i);
     if (active.revision !== store.data.revision) throw fault('QUERY_CHANGED', 'The collection changed before saving.');
-    const bucket = i.kind === 'part' ? 'parts' : 'supplies',
+    const bucket                       = i.kind === 'part' ? 'parts' : 'supplies',
       key = JSON.stringify([bucket, 'id:' + i.recordId]),
       record = r.record(key, { assetHandle: true });
     if (!record) throw fault('TARGET_MISSING', 'This catalogue entry was removed.');
-    const versions = r.db.prepare('SELECT path,revision FROM field_versions WHERE record=?').all(key);
+    const versions = r.db.prepare('SELECT path,revision FROM field_versions WHERE record=?').all(key)                                        ;
     const state = {
       ...active,
       kind: i.kind,
       recordId: i.recordId,
-      fieldFloor: Number(r.db.prepare("SELECT value FROM state WHERE key='field_floor'").get()?.value || 0),
+      fieldFloor: Number((r.db.prepare("SELECT value FROM state WHERE key='field_floor'").get()                                 )?.value || 0),
       pictureVersion: Math.max(
         0,
         ...versions
-          .filter((v     ) => v.path === '*' || ['picture', 'pictureProvenance'].includes(JSON.parse(v.path)[0]))
-          .map((v     ) => v.revision)
+          .filter((v) => v.path === '*' || ['picture', 'pictureProvenance'].includes(JSON.parse(v.path)[0]))
+          .map((v) => v.revision)
       ),
       productHash: C.productHash({
         kind: i.kind,
@@ -59,7 +68,7 @@ function current(store     , i     ) {
     return { record, bucket, state };
   });
 }
-function prepare(store     , p     ) {
+function prepare(store       , p                ) {
   const i = validate(p),
     { record, bucket, state } = current(store, i),
     same = state.pictureHash === i.assetHash;
@@ -85,8 +94,8 @@ function prepare(store     , p     ) {
     updated: new Date().toISOString()
   };
   if (!store.deferredState)
-    return store.prepareDraft(store.data, (db     ) => {
-      db[bucket][db[bucket].findIndex((r     ) => r.id === i.recordId)] = afterRecord;
+    return store.prepareDraft(store.data, (db            ) => {
+      db[bucket][db[bucket].findIndex((r                ) => r.id === i.recordId)] = afterRecord;
       return result;
     });
   const before = {
@@ -99,12 +108,13 @@ function prepare(store     , p     ) {
     after = { ...before, revision: before.revision + 1, [bucket]: [afterRecord] };
   return require('./scoped-write.cjs').prepare(store, before, after, result);
 }
-function command(p     ) {
+/** The receipt command of a payload: the whole payload to save, or just its intent to look the receipt up. */
+function command                                                                                     (p   ) {
   return { id: p.intent.operationId, action, payload: p, databaseId: p.intent.databaseId, epoch: p.intent.recoveryId };
 }
 // Review includes both originals in its admission budget even though its small
 // text comparison uses descriptions. This keeps legacy bounded transport safe.
-function reviewBudget(store     , p     ) {
+function reviewBudget(store       , p                ) {
   const { record } = current(store, p.intent),
     meta = lazy.property(record, 'picture')?.meta;
   const size = meta?.encodedBytes || Buffer.byteLength(record.picture || '');

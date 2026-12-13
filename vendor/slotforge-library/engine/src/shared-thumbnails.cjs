@@ -1,16 +1,39 @@
 'use strict';
 // Disposable, shared derivatives. Never modifies the collection or its revision.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite'),
-  Q = require('./sqlite-query.cjs'),
-  lazy = require('./lazy-assets.cjs');
+                                                                        
+                                                       
+/** A row of the thumbnail cache: the thumbnail, or a lease while one app makes it. */
+                        
+              
+                      
+                        
+                       
+                  
+ 
+/** What read() found in the cache: the thumbnail, a lease to make it, or that another app is making it. */
+                  
+                                                                         
+                                                                       
+                                                                                              
+/**
+ * What read() answers: no photograph (or not the expected one), the cached thumbnail, that another app is making it,
+ * or a lease with the photograph to make it from (then storeResult() takes the thumbnail).
+ */
+                            
+                                                                                               
+                                                                                          
+                                                                                       
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
+const { DatabaseSync }                               = require('node:sqlite'),
+  Q                                              = require('./sqlite-query.cjs'),
+  lazy                                            = require('./lazy-assets.cjs');
 const FORMAT = 'png-512-v1',
   MAX_BYTES = 2 * 1024 * 1024,
   LEASE_MS = 60000;
-const digest = (b     ) => crypto.createHash('sha256').update(b).digest('hex');
-function valid(data     ) {
+const digest = (b                                  ) => crypto.createHash('sha256').update(b).digest('hex');
+function valid(data         ) {
   if (
     typeof data !== 'string' ||
     data.length > MAX_BYTES * 1.4 ||
@@ -29,7 +52,7 @@ function valid(data     ) {
     b.readUInt32BE(20) <= 512
   );
 }
-function cache(root     , fn     ) {
+function cache   (root        , fn                         ) {
   const folder = path.join(root, 'thumbnails', FORMAT);
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(path.join(folder, 'cache.sqlite'), { timeout: 5000 });
@@ -42,12 +65,16 @@ function cache(root     , fn     ) {
     db.close();
   }
 }
-function read(store     , root     , input     ) {
+function read(
+  store                                                     ,
+  root        ,
+  input              
+)                 {
   if (!input || typeof input.carId !== 'string' || !/^[\w-]{1,100}$/.test(input.carId))
     throw Error('Choose a car for its thumbnail.');
   if (input.expectedHash !== undefined && !/^[a-f0-9]{64}$/.test(input.expectedHash))
     throw Error('Invalid expected photograph hash.');
-  return Q.read(store, input.token, (r     ) => {
+  return Q.read(store, input.token, (r                                                      )                 => {
     const car = r.one('cars', input.carId);
     if (!car) throw Object.assign(Error('Car no longer exists.'), { code: 'CAR_NOT_FOUND' });
     const asset = lazy.property(car, 'picture'),
@@ -56,10 +83,10 @@ function read(store     , root     , input     ) {
     const key = asset?.meta.hash || digest(source);
     // Immutable media URLs must never receive a newer photograph's derivative.
     if (input.expectedHash && input.expectedHash !== key) return { data: null };
-    const result = cache(root, (db     ) => {
+    const result = cache(root, (db)              => {
       db.exec('BEGIN IMMEDIATE');
       try {
-        const row = db.prepare('SELECT * FROM thumbnails WHERE key=?').get(key);
+        const row = db.prepare('SELECT * FROM thumbnails WHERE key=?').get(key)                            ;
         if (row?.data && digest(row.data) === row.digest && valid(row.data)) {
           db.exec('COMMIT');
           return { key, data: row.data };
@@ -88,7 +115,7 @@ function read(store     , root     , input     ) {
     }
   }).value;
 }
-function storeResult(root     , input     ) {
+function storeResult(root        , input              ) {
   if (
     !input ||
     !/^[a-f0-9]{64}$/.test(input.key) ||
@@ -97,7 +124,7 @@ function storeResult(root     , input     ) {
     (input.data !== null && !valid(input.data))
   )
     throw Error('Invalid shared thumbnail result.');
-  return cache(root, (db     ) => ({
+  return cache(root, db => ({
     stored:
       db
         .prepare('UPDATE thumbnails SET data=?,digest=?,lease=NULL,expires=0 WHERE key=? AND lease=?')

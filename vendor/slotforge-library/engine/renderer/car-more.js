@@ -17,19 +17,31 @@ const carMoreIcons = {
   framing:
     '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/>',
   research: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  setup: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  compare: '<rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   delete: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>'
 };
-function carMoreItem(action     , id     , iconName     , tone     , title     , text     , cls = '') {
-  return `<button type="button" class="car-more-item ${cls}" data-action="${action}" data-id="${esc(id)}" data-tone="${tone}" role="menuitem"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(carMoreIcons       )[iconName]}</svg></i><span><b>${title}</b><small>${text}</small></span></button>`;
+function carMoreItem(action        , id        , iconName                           , tone        , title        , text        , cls = '') {
+  return `<button type="button" class="car-more-item ${cls}" data-action="${action}" data-id="${esc(id)}" data-tone="${tone}" role="menuitem"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${carMoreIcons[iconName]}</svg></i><span><b>${title}</b><small>${text}</small></span></button>`;
 }
-function carMoreMenu(c     ) {
+/** A car's rebuild link (src/rebuild.cts): `to` is set once it has been rebuilt into another car. */
+                                                                                          
+function carMoreMenu(c                                  ) {
   const id = c.id,
     wish = slotforgeDomain.isWishlist(c),
-    groups        = [
+    groups                       = [
+      [
+        'Setups & comparison',
+        [
+          carMoreItem('save-setup', id, 'setup', 'amber', 'Add setup…', 'Save how the car is set up today'),
+          carMoreItem('car-compare', id, 'compare', 'amber', 'Compare…', 'Side by side with another car')
+        ]
+      ],
       [
         'Rebuild & life',
         [
-          !wish && !c.archived && !c.rebuild?.to
+          !wish && !c.archived && !(c.rebuild                      )?.to
             ? carMoreItem(
                 'rebuild-start',
                 id,
@@ -39,7 +51,7 @@ function carMoreMenu(c     ) {
                 'Turn this car into a linked new one; its history stays'
               )
             : '',
-          !c.rebuild?.to
+          !(c.rebuild                      )?.to
             ? c.archived
               ? carMoreItem(
                   'archive-car',
@@ -103,6 +115,7 @@ function carMoreMenu(c     ) {
       [
         'Photos & research',
         [
+          carMoreItem('google-car', id, 'web', 'blue', 'Search the web', 'Look this car up in your browser'),
           carMoreItem('photo-focus', id, 'framing', 'blue', 'Photo framing…', 'Choose the focus point for Fill views'),
           carMoreItem(
             'slotcar-research',
@@ -116,14 +129,14 @@ function carMoreMenu(c     ) {
       ]
     ];
   return `<div class="car-more-menu" id="car-more-menu" role="menu" aria-label="More actions for ${esc(c.name)}">${groups
-    .map(([g, items]) => [g, items.filter(Boolean)])
+    .map(([g, items])                     => [g, items.filter(Boolean)])
     .filter(([, items]) => items.length)
     .map(([g, items]) => `<div class="car-more-group">${esc(g)}</div>${items.join('')}`)
     .join(
       ''
     )}<div class="car-more-sep"></div>${carMoreItem('car-delete', id, 'delete', 'red', 'Permanently delete car…', 'Removes the car and its history. You type its name to confirm.', 'danger')}</div>`;
 }
-let carMoreOpen      = null;
+let carMoreOpen                = null;
 const carMoreButton = () =>
   carMoreOpen ? $(`#main [data-action="car-more"][data-id="${CSS.escape(carMoreOpen)}"]`) : null;
 function closeCarMore(focusButton = false) {
@@ -149,9 +162,9 @@ function placeCarMore() {
   menu.style.top = (below >= h || below > r.top ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
   menu.style.maxHeight = Math.max(220, below >= h || below > r.top ? below : r.top - 16) + 'px';
 }
-function toggleCarMore(id     ) {
+function toggleCarMore(id        ) {
   if (closeCarMore()) return;
-  const c = db.cars.find((c     ) => c.id === id),
+  const c = db.cars.find(c => c.id === id),
     button = $(`[data-action="car-more"][data-id="${CSS.escape(id)}"]`);
   if (!c || !button) return;
   carMoreOpen = id;
@@ -181,19 +194,19 @@ document.addEventListener(
   e => {
     const menu = $('#car-more-menu');
     if (!menu) return;
-    if (menu.contains(e.target)) {
-      if (e.target .closest('[data-action]')) setTimeout(() => closeCarMore(), 0);
+    if (menu.contains(e.target        )) {
+      if ((e.target           ).closest('[data-action]')) setTimeout(() => closeCarMore(), 0);
       return;
     }
-    if (!e.target .closest('[data-action="car-more"]')) closeCarMore();
+    if (!(e.target           ).closest('[data-action="car-more"]')) closeCarMore();
   },
   true
 );
 document.addEventListener('keydown', e => {
   const menu = $('#car-more-menu');
   if (!menu) return;
-  const items = [...menu.querySelectorAll('.car-more-item')],
-    at = items.indexOf(document.activeElement);
+  const items = [...menu.querySelectorAll             ('.car-more-item')],
+    at = items.indexOf(document.activeElement               );
   if (e.key === 'Escape') {
     e.preventDefault();
     closeCarMore(true);

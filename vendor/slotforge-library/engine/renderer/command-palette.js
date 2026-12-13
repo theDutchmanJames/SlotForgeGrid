@@ -7,25 +7,45 @@
 const PALETTE_DEBOUNCE_MS = 120;
 const PALETTE_MAX = 200;
 let paletteSerial = 0;
-let paletteTimer      = null;
-let paletteItems        = [];
+/** One row in the palette: a command, a page or a search hit. */
+                       
+                
+                  
+                
+                
+                     
+ 
+                        
+                
+                         
+ 
+/** One search hit as the main process's search returns it. */
+                      
+             
+                
+                  
+                  
+                    
+ 
+let paletteTimer                = null;
+let paletteItems                = [];
 let paletteIndex = 0;
-let paletteShown      = null; // The query the listed items belong to.
-let paletteRunning      = null; // The search in progress, so Enter can wait for it.
+let paletteShown                = null; // The query the listed items belong to.
+let paletteRunning                       = null; // The search in progress, so Enter can wait for it.
 
 const isMac = /Mac/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Ctrl';
 const PALETTE_SPECIAL = { ø: 'o', ł: 'l', æ: 'ae', œ: 'oe', ß: 'ss', đ: 'd', þ: 'th' };
 
 /** Same matching as the collection search: every word, any order, no accents. */
-function paletteFold(value     ) {
+function paletteFold(value         ) {
   return String(value || '')
     .toLowerCase()
-    .replace(/[øłæœßđþ]/g, ch => (PALETTE_SPECIAL       )[ch])
+    .replace(/[øłæœßđþ]/g, ch => (PALETTE_SPECIAL                          )[ch])
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '');
 }
-function paletteMatches(textValue     , query     ) {
+function paletteMatches(textValue         , query        ) {
   const hay = paletteFold(textValue);
   return paletteFold(query)
     .split(/\s+/)
@@ -33,15 +53,15 @@ function paletteMatches(textValue     , query     ) {
     .every(w => hay.includes(w));
 }
 
-const PALETTE_COMMANDS = [
+const PALETTE_COMMANDS                = [
   { label: 'Add car', detail: 'New car in your collection', keys: `${MOD} N`, run: () => paletteRunAction('add-car') },
   {
-    label: 'Create backup',
-    detail: 'Import & Export · save a complete backup now',
+    label: 'Save a backup as…',
+    detail: 'Settings › Backups · save a complete backup file now',
     run: () => paletteRunAction('backup')
   },
   {
-    label: 'Settings: Database and backups',
+    label: 'Settings: Backups and your data',
     detail: 'Automatic backups, updates, library',
     keys: `${MOD} ,`,
     run: () => paletteGo('Settings', 'Database')
@@ -60,7 +80,7 @@ function paletteBusy() {
 }
 
 /** Opens one of the app's actions exactly as a click on its button would. */
-function paletteRunAction(action     , id      ) {
+function paletteRunAction(action        , id         ) {
   if (paletteBusy()) return;
   const button = document.createElement('button');
   button.type = 'button';
@@ -78,17 +98,18 @@ function paletteLeavePage() {
   carId = null;
 }
 
-function paletteGo(targetPage     , targetSection     ) {
+function paletteGo(targetPage        , targetSection        ) {
   if (paletteBusy()) return;
   if (targetPage === 'Settings' && !local()) switchCollection('local');
   paletteLeavePage();
   page = targetPage;
   if (targetPage === 'Settings' && targetSection) settingsSection = targetSection;
   render();
+  if (targetPage === 'Settings') settingsScrollSoon();
   paletteFocusPage();
 }
 
-function paletteOpenPart(item     ) {
+function paletteOpenPart(item            ) {
   if (paletteBusy()) return;
   paletteLeavePage();
   page = 'Parts';
@@ -108,7 +129,7 @@ function paletteOpenPart(item     ) {
 function paletteFocusPage() {
   window.scrollTo(0, 0);
   setTimeout(() => {
-    const heading = document.querySelector('#main h1, #main h2');
+    const heading = document.querySelector             ('#main h1, #main h2');
     if (!heading) return;
     if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
     heading.focus({ preventScroll: true });
@@ -116,7 +137,7 @@ function paletteFocusPage() {
 }
 
 function paletteDialog() {
-  let dialog = document.querySelector('#palette');
+  let dialog = document.querySelector                   ('#palette');
   if (dialog) return dialog;
   dialog = document.createElement('dialog');
   dialog.id = 'palette';
@@ -131,9 +152,9 @@ function paletteDialog() {
     <p class="palette-help tiny muted">↑ ↓ to choose · Enter to open · ${MOD} K to search from anywhere · ? for all shortcuts</p>
   </div>`;
   document.body.append(dialog);
-  const input = dialog.querySelector('#palette-query');
+  const input = dialog.querySelector                  ('#palette-query');
   input .addEventListener('input', () => {
-    clearTimeout(paletteTimer);
+    clearTimeout(paletteTimer );
     paletteTimer = setTimeout(() => {
       paletteTimer = null;
       void paletteSearch(input .value);
@@ -145,12 +166,12 @@ function paletteDialog() {
       dialog.close();
       return;
     } // Click outside the box.
-    const row = event.target .closest('[data-palette-index]');
+    const row = (event.target               ).closest             ('[data-palette-index]');
     if (row) void paletteChoose(Number(row.dataset.paletteIndex));
   });
   dialog.addEventListener('close', () => {
     paletteSerial++;
-    clearTimeout(paletteTimer);
+    clearTimeout(paletteTimer );
     paletteTimer = null;
   });
   return dialog;
@@ -158,9 +179,9 @@ function paletteDialog() {
 
 function openPalette(initial = '') {
   if (typeof db === 'undefined' || !db) return; // Still starting.
-  if (document.querySelector('#dialog')?.open || document.querySelector('#showroom-viewer')?.open) return;
+  if (document.querySelector                   ('#dialog')?.open || document.querySelector                   ('#showroom-viewer')?.open) return;
   const dialog = paletteDialog();
-  const input = dialog.querySelector('#palette-query');
+  const input = dialog.querySelector                  ('#palette-query');
   input .value = initial;
   if (!dialog.open) dialog.showModal();
   input .focus();
@@ -168,11 +189,11 @@ function openPalette(initial = '') {
   void paletteSearch(input .value);
 }
 
-function paletteGroup(title     , entries     ) {
+function paletteGroup(title        , entries               )                      {
   return entries.length ? { title, entries } : null;
 }
 
-function paletteSearch(query     ) {
+function paletteSearch(query        ) {
   const job = paletteLookup(query);
   paletteRunning = job;
   return job.finally(() => {
@@ -180,7 +201,7 @@ function paletteSearch(query     ) {
   });
 }
 
-async function paletteLookup(query     ) {
+async function paletteLookup(query        ) {
   const serial = ++paletteSerial;
   const q = query.trim();
   const commands = PALETTE_COMMANDS.filter(c => !q || paletteMatches(c.label + ' ' + c.detail, q));
@@ -189,7 +210,7 @@ async function paletteLookup(query     ) {
     detail: 'Go to page',
     run: () => paletteRunAction('nav', n)
   }));
-  let groups        = [];
+  let groups                          = [];
   let note = '';
   if (q) {
     if (!local()) {
@@ -201,7 +222,7 @@ async function paletteLookup(query     ) {
         groups = [
           paletteGroup(
             'Cars',
-            r.cars.items.map((c     ) => ({
+            r.cars.items.map((c            ) => ({
               label: c.label,
               detail: c.detail,
               icon: 'car',
@@ -210,22 +231,22 @@ async function paletteLookup(query     ) {
           ),
           paletteGroup(
             'Parts',
-            r.parts.items.map((p     ) => ({ label: p.label, detail: p.detail, icon: 'box', run: () => paletteOpenPart(p) }))
+            r.parts.items.map((p            ) => ({ label: p.label, detail: p.detail, icon: 'box', run: () => paletteOpenPart(p) }))
           ),
           paletteGroup(
             'Workshop jobs',
-            r.jobs.items.map((j     ) => ({
+            r.jobs.items.map((j            ) => ({
               label: j.label,
               detail: j.detail,
               icon: 'tool',
-              run: ()      => {
+              run: ()                       => {
                 if (!paletteBusy()) return openJob(j.id);
               }
             }))
           ),
           paletteGroup(
             'Manuals and part guides',
-            r.guides.items.map((g     ) => ({
+            r.guides.items.map((g            ) => ({
               label: g.label,
               detail: g.detail,
               icon: 'list',
@@ -240,28 +261,28 @@ async function paletteLookup(query     ) {
         if (more) note = `${more} more ${more === 1 ? 'match' : 'matches'}. Type more to narrow it down.`;
       } catch (e) {
         if (serial !== paletteSerial) return;
-        note = (e       ).message;
+        note = (e         ).message;
       }
     }
   }
   if (serial !== paletteSerial) return;
   groups.push(paletteGroup('Pages', pages), paletteGroup(q ? 'Commands' : 'Quick commands', commands));
-  paletteRender(groups.filter(Boolean), q, note);
+  paletteRender(groups.filter(Boolean)                  , q, note);
 }
 
-function paletteRender(groups     , query     , note     ) {
+function paletteRender(groups                , query        , note        ) {
   const out = document.querySelector('#palette-results');
   if (!out) return;
-  paletteItems = groups.flatMap((g     ) => g.entries);
+  paletteItems = groups.flatMap(g => g.entries);
   paletteIndex = 0;
   paletteShown = query;
   let index = 0,
     group = 0;
   out.innerHTML = groups
-    .map((g     ) => {
+    .map(g => {
       const headingId = `palette-group-${group++}`;
       return `<div class="palette-group" role="group" aria-labelledby="${headingId}"><h3 id="${headingId}" role="presentation">${esc(g.title)}</h3>${g.entries
-        .map((e     ) => {
+        .map(e => {
           const i = index++;
           return `<div class="palette-row" id="palette-row-${i}" role="option" data-palette-index="${i}" aria-selected="${i === 0}">${e.icon ? icon(e.icon) : ''}<span><strong>${esc(e.label)}</strong>${e.detail ? `<small>${esc(e.detail)}</small>` : ''}</span>${e.keys ? `<kbd aria-hidden="true">${esc(e.keys)}</kbd>` : ''}</div>`;
         })
@@ -278,7 +299,7 @@ function paletteRender(groups     , query     , note     ) {
 }
 
 function paletteHighlight() {
-  for (const row of document.querySelectorAll('#palette-results .palette-row')) {
+  for (const row of document.querySelectorAll             ('#palette-results .palette-row')) {
     const active = Number(row.dataset.paletteIndex) === paletteIndex;
     row.classList.toggle('active', active);
     row.setAttribute('aria-selected', String(active));
@@ -290,11 +311,11 @@ function paletteHighlight() {
   else input.removeAttribute('aria-activedescendant');
 }
 
-function paletteKeys(event     ) {
+function paletteKeys(event               ) {
   if (event.isComposing || event.keyCode === 229) return; // Typing with an input method (Japanese, Chinese…).
   if (event.key === 'Escape') {
     event.preventDefault();
-    document.querySelector('#palette')?.close();
+    document.querySelector                   ('#palette')?.close();
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     if (!paletteItems.length) return;
@@ -303,15 +324,15 @@ function paletteKeys(event     ) {
     paletteHighlight();
   } else if (event.key === 'Enter') {
     event.preventDefault();
-    void paletteEnter(event.target.value);
+    void paletteEnter((event.target                    ).value);
   }
 }
 
 /** Enter opens the highlighted item, but only from the results for what is typed now. */
-async function paletteEnter(value     ) {
+async function paletteEnter(value        ) {
   const q = value.trim();
   if (paletteShown !== q || paletteTimer || paletteRunning) {
-    clearTimeout(paletteTimer);
+    clearTimeout(paletteTimer );
     paletteTimer = null;
     await paletteSearch(value);
     if (paletteShown !== q) return; // Still not up to date (typed again): ignore this Enter.
@@ -319,15 +340,15 @@ async function paletteEnter(value     ) {
   await paletteChoose(paletteIndex);
 }
 
-async function paletteChoose(index     ) {
+async function paletteChoose(index        ) {
   const item = paletteItems[index];
   if (!item) return;
   if (paletteBusy()) return;
-  document.querySelector('#palette')?.close();
+  document.querySelector                   ('#palette')?.close();
   try {
     await item.run();
   } catch (e) {
-    toast((e       ).message, true);
+    toast((e         ).message, true);
   }
 }
 
@@ -354,7 +375,7 @@ function paletteButtonHtml() {
   return `<button type="button" class="palette-button" data-action="palette-open" title="Search everything (${MOD} K)">${icon('search')}<span>Search…</span><kbd aria-hidden="true">${MOD} K</kbd></button>`;
 }
 
-async function paletteAction(action     ) {
+async function paletteAction(action        ) {
   if (action === 'palette-open') {
     openPalette();
     return true;
@@ -362,8 +383,8 @@ async function paletteAction(action     ) {
   return false;
 }
 
-function typingInField(target     ) {
-  return !!target?.closest?.('input,textarea,select,[contenteditable="true"]');
+function typingInField(target                    ) {
+  return !!(target                  )?.closest?.('input,textarea,select,[contenteditable="true"]');
 }
 
 document.addEventListener('keydown', event => {
@@ -372,20 +393,20 @@ document.addEventListener('keydown', event => {
   // AltGr on European keyboards arrives as Ctrl+Alt, so every Ctrl shortcut requires no Alt.
   const mod = (isMac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey;
   const key = event.key.toLowerCase();
-  const palette = document.querySelector('#palette');
+  const palette = document.querySelector                   ('#palette');
   if (mod && key === 'k') {
     event.preventDefault();
     if (palette?.open) palette.close();
     else openPalette();
     return;
   }
-  if (palette?.open || document.querySelector('#dialog')?.open || document.querySelector('#showroom-viewer')?.open)
+  if (palette?.open || document.querySelector                   ('#dialog')?.open || document.querySelector                   ('#showroom-viewer')?.open)
     return;
   const typing = typingInField(event.target);
   if (mod && key === 'f') {
     // Focus this page's own search box if it has one, otherwise search everything.
     event.preventDefault();
-    const own = document.querySelector(
+    const own = document.querySelector                  (
       '#car-search, #main input[type="search"], #main input[placeholder^="Search" i], #main input[placeholder^="Find" i]'
     );
     if (own) {
@@ -401,7 +422,7 @@ document.addEventListener('keydown', event => {
   }
   if (mod && event.key === ',') {
     event.preventDefault();
-    paletteGo('Settings', settingsSection || 'Appearance');
+    paletteGo('Settings', settingsSection || 'Backups');
     return;
   }
   if (typing) return;

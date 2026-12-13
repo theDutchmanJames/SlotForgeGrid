@@ -3,7 +3,7 @@
                                                                                                                                                         
 // Shared by host apps. Encoding runs in their browser worker, never SQLite's worker.
 module.exports=function(invoke        ,encode          ,{timeout=20000}         ={})        {
- const flights=new Map                     (),cancellations=new Set          ();let tail                  =Promise.resolve(),closed=false;
+ const flights=new Map                     (),cancellations=new Set          ();let tail                  =Promise.resolve(),closed=false; // any: wire data
  const fault=(code        ,message        )=>Object.assign(Error(message),{code});
  function encoding(source         ){
   return new Promise         ((resolve,reject)=>{
@@ -15,7 +15,7 @@ module.exports=function(invoke        ,encode          ,{timeout=20000}         
   });
  }
  function wait(){return new Promise      (resolve=>{const finish=()=>{clearTimeout(timer);cancellations.delete(finish);resolve();},timer=setTimeout(finish,1000);cancellations.add(finish);});}
- async function get(input         )              {
+ async function get(input         ){
   if(closed)throw fault('LIBRARY_CLOSED','Library handle is closed.');
   input=structuredClone(input);
   const key=JSON.stringify(input);if(flights.has(key))return flights.get(key);

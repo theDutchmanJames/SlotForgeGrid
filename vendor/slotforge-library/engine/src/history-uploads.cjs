@@ -2,29 +2,63 @@
 // Disposable transport staging, separate from the authoritative library. All
 // calls run under its domain-worker lock. Accepted content/receipts ONLY live
 // in the ordinary guarded history or historical Review transaction, never here.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto'),
-  { DatabaseSync } = require('node:sqlite');
-const T = require('./timing-integration.cjs'),
-  S = require('./shared-history-schema.cjs'),
-  H = require('./shared-history.cjs');
+                                                      
+                                                                                                          
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto'),
+  { DatabaseSync }                               = require('node:sqlite');
+const T                                                          = require('./timing-integration.cjs'),
+  S                                                               = require('./shared-history-schema.cjs'),
+  H                                                  = require('./shared-history.cjs');
+/** An upload's start request (src/shared-history-schema.cjs uploads.uploadStart), kept as its manifest. */
+                          
+                  
+                     
+                     
+                   
+                        
+               
+                     
+                 
+ 
+/** A row of the staging database's uploads table, with its manifest parsed. */
+                     
+             
+                      
+                
+                   
+                  
+                
+                         
+                        
+ 
+/** What the domain worker runs (src/history-upload-http.cjs handle() builds it). */
+                      
+                
+                 
+                    
+                 
+                 
+                  
+ 
 const CHUNK = 262144,
   MAX = T.MAX_BYTES,
   TTL = 86400000,
   APP_ID = 1397118032;
-const fail = (code     , message     , status = 400) => {
+const fail                                                            = (code, message, status = 400) => {
   throw T.fault(code, message, status);
 };
-const hash = (bytes     ) => crypto.createHash('sha256').update(bytes).digest('hex');
-function space(store     , bytes     ) {
+const hash = (bytes        ) => crypto.createHash('sha256').update(bytes).digest('hex');
+function space(store              , bytes        ) {
   try {
-    require('./storage-resources.cjs').requireSpace(path.dirname(store.file), bytes);
+    // Uploads are staged only for a saved library (and path.dirname() of no file throws, caught below).
+    require('./storage-resources.cjs').requireSpace(path.dirname(store.file ), bytes);
   } catch {
     fail('CAPACITY_EXCEEDED', 'Not enough disk space to stage this upload safely.', 507);
   }
 }
-function transaction(db     , fn     ) {
+function transaction   (db    , fn         ) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const value = fn();
@@ -37,23 +71,23 @@ function transaction(db     , fn     ) {
     throw e;
   }
 }
-function open(store     ) {
+function open(store              ) {
   const file = store.file + '.history-staging.sqlite';
   try {
     const fd = fs.openSync(file, 'wx', 0o600);
     fs.closeSync(fd);
   } catch (e) {
-    if ((e       ).code !== 'EEXIST') throw e;
+    if ((e                         ).code !== 'EEXIST') throw e;
   }
   const stat = fs.lstatSync(file);
   if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw Error('Invalid history staging file.');
   const db = new DatabaseSync(file, { timeout: 5000 });
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');
-    const app = db.prepare('PRAGMA application_id').get().application_id,
-      version = db.prepare('PRAGMA user_version').get().user_version;
+    const app = (db.prepare('PRAGMA application_id').get()                              ).application_id,
+      version = (db.prepare('PRAGMA user_version').get()                            ).user_version;
     if (app !== APP_ID) {
-      if (app !== 0 || version !== 0 || db.prepare('SELECT count(*) n FROM sqlite_master').get().n)
+      if (app !== 0 || version !== 0 || (db.prepare('SELECT count(*) n FROM sqlite_master').get()                 ).n)
         throw Error('Unexpected history staging database.');
       transaction(db, () =>
         db.exec(`CREATE TABLE uploads(id TEXT PRIMARY KEY, database_id TEXT NOT NULL, epoch TEXT NOT NULL, manifest TEXT NOT NULL, created INTEGER NOT NULL, state TEXT NOT NULL, command TEXT) STRICT;
@@ -61,7 +95,7 @@ CREATE TABLE chunks(upload TEXT NOT NULL REFERENCES uploads(id) ON DELETE CASCAD
 PRAGMA application_id=${APP_ID}; PRAGMA user_version=1;`)
       );
     } else if (version !== 1) throw Error('Unsupported history staging version.');
-    const pageSize = db.prepare('PRAGMA page_size').get().page_size;
+    const pageSize = (db.prepare('PRAGMA page_size').get()                         ).page_size;
     db.exec('PRAGMA max_page_count=' + Math.floor((256 * 1024 * 1024) / pageSize));
     return db;
   } catch (e) {
@@ -69,7 +103,7 @@ PRAGMA application_id=${APP_ID}; PRAGMA user_version=1;`)
     throw e;
   }
 }
-function current(store     , input     ) {
+function current(store              , input                                            ) {
   const state = H.status(store);
   if (input.databaseId !== state.databaseId) fail('DATABASE_MISMATCH', 'This upload belongs to another library.', 409);
   if (input.recoveryId !== state.recoveryId)
@@ -78,15 +112,16 @@ function current(store     , input     ) {
       'This library was restored or replaced. Reconcile the original operation before uploading again.',
       409
     );
-  return state;
+  // Equal to the input's recovery ID (checked above), so it is set.
+  return state                                         ;
 }
-function find(db     , id     ) {
-  const row = db.prepare('SELECT * FROM uploads WHERE id=?').get(id);
+function find(db    , id        ) {
+  const row = db.prepare('SELECT * FROM uploads WHERE id=?').get(id)                         ;
   if (!row) fail('UPLOAD_NOT_FOUND', 'No staging upload with this identity.', 404);
   row.input = JSON.parse(row.manifest);
   return row;
 }
-function reconcile(store     , db     , row     ) {
+function reconcile(store              , db    , row           ) {
   if (!row.command) return null;
   const command = JSON.parse(row.command);
   let receipt;
@@ -99,7 +134,7 @@ function reconcile(store     , db     , row     ) {
           })
         : H.lookup(store, command.installationId, command.operationId, row.epoch);
   } catch (e) {
-    if ((e       ).apiCode === 'OPERATION_NOT_FOUND') return null;
+    if ((e                ).apiCode === 'OPERATION_NOT_FOUND') return null;
     throw e;
   }
   if (receipt.requestHash !== command.requestHash) return null;
@@ -111,13 +146,13 @@ function reconcile(store     , db     , row     ) {
   row.state = 'committed';
   return receipt;
 }
-function live(row     ) {
+function live(row           ) {
   if (row.state === 'cancelled')
     fail('UPLOAD_CANCELLED', 'This upload was cancelled. Use a new upload ID for deliberate new work.', 410);
   if (row.state === 'expired' || Date.now() >= row.created + TTL)
     fail('UPLOAD_EXPIRED', 'This upload expired. Retain the original operation for reconciliation.', 410);
 }
-function result(db     , row     , receipt      = null) {
+function result(db    , row           , receipt          = null) {
   return {
     version: 1,
     databaseId: row.database_id,
@@ -130,21 +165,20 @@ function result(db     , row     , receipt      = null) {
     received:
       row.state === 'committed'
         ? Array.from({ length: Math.ceil(row.input.byteLength / CHUNK) }, (_, i) => i)
-        : db
-            .prepare('SELECT position FROM chunks WHERE upload=? ORDER BY position')
-            .all(row.id)
-            .map((r     ) => r.position),
+        : (db.prepare('SELECT position FROM chunks WHERE upload=? ORDER BY position').all(row.id)                          ).map(
+            r => r.position
+          ),
     expiresAt: new Date(row.created + TTL).toISOString(),
     receipt
   };
 }
-function clean(store     , db     , state     ) {
+function clean(store              , db    , state                                            ) {
   transaction(db, () =>
     db.prepare('DELETE FROM uploads WHERE database_id<>? OR epoch<>?').run(state.databaseId, state.recoveryId)
   );
   for (const value of db
     .prepare("SELECT id FROM uploads WHERE state IN ('staging','committing') AND created<=?")
-    .all(Date.now() - TTL)) {
+    .all(Date.now() - TTL)                    ) {
     const row = find(db, value.id);
     if (reconcile(store, db, row)) continue;
     transaction(db, () => {
@@ -153,8 +187,8 @@ function clean(store     , db     , state     ) {
     });
   }
 }
-function run(store     , task     ) {
-  let input     ;
+function run(store              , task            ) {
+  let input     ; // any: wire data, checked below by the action's schema
   if (task.bytes) {
     try {
       input = require('./strict-json.cjs').parse(task.bytes);
@@ -168,7 +202,7 @@ function run(store     , task     ) {
     commit: S.uploads.uploadCommit,
     status: S.uploads.uploadLookup,
     cancel: S.uploads.uploadLookup
-  }                       )[task.action];
+  }                              )[task.action];
   if (!definition) fail('NOT_FOUND', 'Unknown upload action.', 404);
   S.validate(input, definition);
   if ((task.uploadId && input.uploadId !== task.uploadId) || (task.index !== undefined && input.index !== task.index))
@@ -190,8 +224,9 @@ function run(store     , task     ) {
       }
       const count = db
         .prepare("SELECT count(*) total,sum(state IN ('staging','committing')) unfinished FROM uploads")
-        .get();
-      if (count.total >= 10000 || count.unfinished >= 4)
+        .get()                                                ;
+      // unfinished is null when there are no uploads (sum() of no rows); null >= 4 is false.
+      if (count.total >= 10000 || count.unfinished  >= 4)
         fail('CAPACITY_EXCEEDED', 'Upload staging is full (four unfinished uploads or 10,000 identities).', 507);
       space(store, input.byteLength * 2);
       transaction(db, () =>
@@ -242,7 +277,9 @@ function run(store     , task     ) {
         fail('INVALID_PAYLOAD', 'Chunk index or decoded length does not match the manifest.');
       if (hash(bytes) !== input.sha256) fail('HASH_MISMATCH', 'Chunk checksum does not match its bytes.', 409);
       // Small checksums remain for idempotent chunk retries after acceptance.
-      const old = db.prepare('SELECT hash,bytes FROM chunks WHERE upload=? AND position=?').get(row.id, input.index);
+      const old = db.prepare('SELECT hash,bytes FROM chunks WHERE upload=? AND position=?').get(row.id, input.index)   
+                                                    
+                   ;
       if (old) {
         if (old.hash !== input.sha256 || (old.bytes !== null && !Buffer.from(old.bytes).equals(bytes)))
           fail('CHUNK_CONFLICT', 'This chunk index already contains different bytes.', 409);
@@ -256,11 +293,15 @@ function run(store     , task     ) {
       );
       return result(db, row);
     }
-    const rows = db.prepare('SELECT position,hash,bytes FROM chunks WHERE upload=? ORDER BY position').all(row.id),
+    const rows = db.prepare('SELECT position,hash,bytes FROM chunks WHERE upload=? ORDER BY position').all(row.id)     
+                         
+                     
+                          
+         ,
       total = Math.ceil(row.input.byteLength / CHUNK);
-    if (rows.length !== total || rows.some((r     , i     ) => r.position !== i))
+    if (rows.length !== total || rows.some((r, i) => r.position !== i))
       fail('UPLOAD_INCOMPLETE', 'Upload every chunk before committing.', 409);
-    const chunks = rows.map((r     ) => {
+    const chunks = rows.map(r => {
         const bytes = Buffer.from(r.bytes);
         if (hash(bytes) !== r.hash) fail('HASH_MISMATCH', 'Staged chunk checksum failed.', 409);
         return bytes;
@@ -301,7 +342,7 @@ function run(store     , task     ) {
         db.prepare('UPDATE chunks SET bytes=NULL WHERE upload=?').run(row.id);
       });
     } catch (e) {
-      (e       ).code = 'WRITE_UNCERTAIN';
+      (e                ).code = 'WRITE_UNCERTAIN';
       throw e;
     }
     row.state = 'committed';

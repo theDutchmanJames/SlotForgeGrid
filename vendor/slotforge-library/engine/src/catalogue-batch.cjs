@@ -1,8 +1,8 @@
 'use strict';
-const fs = require('node:fs/promises'),
-  path = require('node:path'),
-  { createHash } = require('node:crypto');
-const catalogue = require('./catalogue-import.cjs');
+const fs                                    = require('node:fs/promises'),
+  path                             = require('node:path'),
+  { createHash }                               = require('node:crypto');
+const catalogue                                                      = require('./catalogue-import.cjs');
 const limits = Object.freeze({
   files: 64,
   fileBytes: 16 * 1024 * 1024,
@@ -10,25 +10,25 @@ const limits = Object.freeze({
   products: 5000,
   productBytes: 16 * 1024 * 1024
 });
-const normal = (v     ) =>
+const normal = (v         ) =>
   String(v || '')
     .normalize('NFKC')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ');
-const check = (ok     , message     ) => {
+const check                                               = (ok, message) => {
   if (!ok) throw Error(message);
 };
-function combine(files     ) {
+function combine(files                 ) {
   check(
     Array.isArray(files) && files.length > 0 && files.length <= limits.files,
     'Choose between 1 and 64 catalogue files.'
   );
-  const products = [],
-    sources = [],
-    conflicts = [],
-    coverage = [],
-    identities = new Map          ();
+  const products            = [],
+    sources             = [],
+    conflicts                                           = [],
+    coverage                                    = [],
+    identities = new Map                      ();
   let count = 0,
     bytes = 0,
     collapsed = 0;
@@ -68,14 +68,14 @@ function combine(files     ) {
         group = {
           index,
           variants: [{ product: raw, sources: [source] }],
-          hashes: new Map          (hash ? [[hash, 0]] : [])
+          hashes: new Map                (hash ? [[hash, 0]] : [])
         };
         if (key) identities.set(key, group);
         continue;
       }
       sources[group.index].push(source);
       if (hash && group.hashes.has(hash)) {
-        group.variants[group.hashes.get(hash)].sources.push(source);
+        group.variants[group.hashes.get(hash) ].sources.push(source);
         collapsed++;
         continue;
       }
@@ -93,12 +93,12 @@ function combine(files     ) {
     sources,
     conflicts,
     coverage,
-    files: files.map((f     ) => f.name),
+    files: files.map(f => f.name),
     originalRows: count,
     collapsed
   };
 }
-async function readFiles(paths     ) {
+async function readFiles(paths          )                           {
   check(
     Array.isArray(paths) && paths.length > 0 && paths.length <= limits.files,
     'Choose between 1 and 64 catalogue files.'
@@ -134,7 +134,7 @@ async function readFiles(paths     ) {
         )
       });
     } catch (e) {
-      throw Error(name + ': ' + (e       ).message);
+      throw Error(name + ': ' + (e         ).message);
     } finally {
       await handle?.close();
     }
@@ -144,3 +144,13 @@ async function readFiles(paths     ) {
 const api = { limits, combine, readFiles };
 module.exports = api;
                                            
+/** A catalogue file as read: its name and parsed JSON, which combine() checks before use. */
+                             
+               
+                                                                                                       
+  
+/** Where a product row came from: the file and its 1-based row. */
+                                            
+                                                       
+/** The rows that describe one product identity, grouped by identical content. */
+                                                                                        

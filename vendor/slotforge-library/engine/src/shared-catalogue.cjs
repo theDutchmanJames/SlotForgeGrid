@@ -1,9 +1,16 @@
 'use strict';
 // One snapshot and one IPC reply for a bounded overview. No photo bodies or galleries.
-const Q = require('./sqlite-query.cjs'),
-  C = require('./shared-car-library.cjs'),
-  T = require('./timing-integration.cjs');
-function read(store     , options     , input                      = {}) {
+const Q                                              = require('./sqlite-query.cjs'),
+  C                                                         = require('./shared-car-library.cjs'),
+  T                                                          = require('./timing-integration.cjs');
+                                                                   
+                                                                                  
+                                            
+function read(
+  store       ,
+  options                            ,
+  input                      = {} // any: untrusted IPC payload
+) {
   if (
     Object.keys(input).some(k => !['search', 'limit', 'offset', 'token'].includes(k)) ||
     !Number.isSafeInteger(input.limit) ||
@@ -12,7 +19,7 @@ function read(store     , options     , input                      = {}) {
     (input.offset && !input.token)
   )
     throw Error('Invalid overview page.');
-  return Q.read(store, input.token, (r     ) => {
+  return Q.read(store, input.token, (r        ) => {
     const page = r.list('cars', {
       collectionStatus: 'collection',
       offset: input.offset || 0,

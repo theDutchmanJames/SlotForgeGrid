@@ -1,25 +1,33 @@
 'use strict';
 // Guarded writes and expanded reads of timing-v1. New history formats stay gated.
-const T = require('./timing-schema.cjs');
+                                                                             
+const T                                                = require('./timing-schema.cjs');
 const id = { type: 'string', minLength: 1, maxLength: 100, pattern: '^[a-zA-Z0-9_-]+$' },
   hash = { type: 'string', pattern: '^[a-f0-9]{64}$' };
-const text = (n     ) => ({ type: 'string', maxLength: n }),
-  object = (properties     ) => ({
+const text = (n        ) => ({ type: 'string', maxLength: n }),
+  object =                                       (properties   )                  => ({
     type: 'object',
     properties,
     required: Object.keys(properties),
     additionalProperties: false
   });
 const date = { type: 'string', format: 'date-time' },
-  nullable = (s     ) => ({ anyOf: [s, { type: 'null' }] });
+  nullable = (s            ) => ({ anyOf: [s, { type: 'null' }] });
 const accepted = object({
   revision: { type: 'integer', minimum: 1, maximum: 1000000 },
   contentHash: hash,
   state: { enum: ['active', 'withdrawn'] }
 });
+const apps                                                                  = require('./slotforge-applications.cjs');
+// A new write names a known application; a stored audit row may name any SlotForge application (library 1.2.0).
 const editor = object({
   installationId: id,
-  application: { enum: ['SlotForge Timing', 'SlotForge Paddock'] },
+  application: apps.written,
+  name: text(200)
+});
+const storedEditor = object({
+  installationId: id,
+  application: apps.stored,
   name: text(200)
 });
 const base = { version: { const: 1 }, databaseId: id, recoveryId: id },
@@ -56,7 +64,7 @@ const audit = object({
   contentHash: hash,
   payload: { anyOf: [T.schema.$defs.active, T.schema.$defs.withdrawal] },
   acceptedAt: date,
-  operation: nullable(object({ ...base, operationId: id, editor, requestHash: hash, reason: text(2000) }))
+  operation: nullable(object({ ...base, operationId: id, editor: storedEditor, requestHash: hash, reason: text(2000) }))
 });
 const root = '/v1/shared-history';
 const capability = {
@@ -96,11 +104,16 @@ const integer = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER 
   num = { type: 'number', minimum: 0, maximum: 1e15 },
   bool = { type: 'boolean' },
   token = { type: 'string', minLength: 1, maxLength: 4096 };
-const array = (items     , maxItems     ) => ({ type: 'array', items, maxItems });
-const v1head = structuredClone(T.schema.$defs.active);
+const array =                       (items   , maxItems        ) => ({ type: 'array', items, maxItems });
+const v1head                                                                       = structuredClone(T.schema.$defs.active);
 delete v1head.properties.participants.items.properties.laps;
-v1head.properties.participants.items.required = v1head.properties.participants.items.required.filter((k     ) => k !== 'laps');
-const reads                      = {
+v1head.properties.participants.items.required = v1head.properties.participants.items.required.filter(k => k !== 'laps');
+const reads   
+                                                                        
+                                                                     
+                   
+                           
+  = {
   list: object({
     ...base,
     snapshot: token,
@@ -200,7 +213,7 @@ const rich = structuredClone(require('./history-import-schema.cjs').historyBundl
   richLap = rich.properties.race.properties.participants.items.properties.laps.items;
 delete rich.properties.race.properties.participants.items.properties.laps;
 rich.properties.race.properties.participants.items.required =
-  rich.properties.race.properties.participants.items.required.filter((k     ) => k !== 'laps');
+  rich.properties.race.properties.participants.items.required.filter((k        ) => k !== 'laps');
 reads.list.properties.entries.items.properties.format = { enum: ['timing-v1', 'history-v1'] };
 reads.list.properties.entries.items.properties.provenance = { enum: ['measured', 'historical'] };
 // Additive date context: a saved timestamp must never masquerade as race start.

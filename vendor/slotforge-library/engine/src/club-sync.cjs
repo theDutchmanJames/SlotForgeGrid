@@ -1,18 +1,94 @@
 'use strict';
 // Negotiated Dealership-only transport. This is not the public Timing API.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
-const S = require('./sqlite-storage.cjs'),
-  F = require('./sqlite-records.cjs'),
-  lazy = require('./lazy-assets.cjs');
+                                                     
+                                                                         
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
+const S                                                  = require('./sqlite-storage.cjs'),
+  // Override: hash() also takes a Buffer at run time (crypto's update()); sqlite-records.cts types it as string only.
+  F                                                                                                        = require('./sqlite-records.cjs'),
+  lazy                                            = require('./lazy-assets.cjs');
+                                                                   
+                                                               
+/** The replica's saved sync cursor (state replica_sync, written by Store.replaceReplica()). */
+                        
+                
+                
+                   
+                   
+ 
+/** A JSON object or array read by key. */
+                                            
+/** The committed collection's shape: which record holds each part (src/sqlite-storage.cjs). */
+                        
+                  
+                         
+                                    
+ 
+/** One edit of the manifest in a replicated transaction. */
+                      
+                  
+                  
+                                                               
+ 
+/** One record changed by a replicated transaction: its new header and changed fields. */
+                        
+              
+                        
+                   
+                 
+                                                             
+ 
+/** One committed transaction of the dealership's change log, as sent to members. */
+                       
+                   
+                                
+                         
+                       
+                         
+                        
+                                
+                          
+ 
+/** A page of the change log (changes() on the dealership, the wire answer on a member). */
+                    
+                  
+                                                                      
+                       
+                 
+                                
+                             
+     
+     
+                                                                                            
+                             
+                     
+                         
+                       
+                       
+     
+                                                                                         
+  
+/** A member's copy of a shared snapshot, while it is being transferred. */
+                                                                                                        
+               
+                  
+               
+                   
+  
+/** The dealership address and password to use instead of the saved pairing. */
+                                 
+                                                                                         
+               
+ 
 const KEY = JSON.stringify(['timing', 'key']),
   CHUNK = 1024 * 1024,
   MAX = 220 * 1024 * 1024;
-const check = (v     , m     ) => {
+const check                                       = (v, m) => {
   if (!v) throw Error(m);
 };
-function removeStage(folder     , target     ) {
+function removeStage(folder        , target        ) {
   const root = path.resolve(folder),
     resolved = path.resolve(target);
   check(
@@ -24,8 +100,8 @@ function removeStage(folder     , target     ) {
 // Photo staging folders in use by this run. Paddock runs once per profile, so any other staging folder
 // belongs to a copy that was cut off (computer switched off, app closed mid-transfer). It can hold every
 // photo of the collection, so it is removed at once instead of after a day.
-const activeStages = new Set     ();
-function cleanup(folder     ) {
+const activeStages = new Set        ();
+function cleanup(folder        ) {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     if (!/^sync-(snapshot-[a-f0-9-]{36}|stage-[a-zA-Z0-9]+)$/.test(entry.name)) continue;
     const file = path.join(folder, entry.name);
@@ -41,19 +117,21 @@ function cleanup(folder     ) {
   }
 }
 
-function cursor(store     ) {
-  const s = S.syncState(store.file);
+function cursor(store       ) {
+  const s = S.syncState(store.file );
   return { epoch: s.epoch, after: s.after, revision: s.identity[1] };
 }
-function project(entry     ) {
-  return { ...entry, changes: entry.changes.filter((c     ) => c.key !== KEY) };
+function project(entry             ) {
+  return { ...entry, changes: entry.changes.filter(c => c.key !== KEY) };
 }
-function changes(store     , epoch     , after     ) {
-  const r = S.changesSince(store.file, { epoch, after, limit: 32, maxBytes: 2 * CHUNK });
-  return { version: 2, ...r, entries: r.entries?.map(project) };
+// The declared result: sqlite-storage changesSince() always has entries unless it requires a snapshot.
+                                                                                 
+function changes(store       , epoch               , after        ) {
+  const r = S.changesSince(store.file , { epoch, after, limit: 32, maxBytes: 2 * CHUNK });
+  return { version: 2, ...r, entries: (r                               ).entries?.map(project) };
 }
-function safePath(root     , parts     ) {
-  let node = root;
+function safePath(root         , parts           ) {
+  let node = root       ;
   for (const p of parts) {
     check(
       (typeof p === 'string' || Number.isInteger(p)) &&
@@ -62,11 +140,11 @@ function safePath(root     , parts     ) {
         Object.hasOwn(node, p),
       'Invalid change path.'
     );
-    node = node[p];
+    node = node[p]       ;
   }
   return node;
 }
-function patch(manifest     , ops     ) {
+function patch(manifest              , ops              ) {
   let root = manifest;
   for (const op of ops) {
     check(Array.isArray(op.path), 'Invalid manifest patch.');
@@ -85,21 +163,26 @@ function patch(manifest     , ops     ) {
         'Invalid manifest splice.'
       );
       a.splice(s.start, s.remove, ...s.items);
-    } else if (!op.path.length) root = op.value;
+    } else if (!op.path.length) root = op.value                ;
     else {
       const parent = safePath(root, op.path.slice(0, -1)),
-        key = op.path.at(-1);
+        key = op.path.at(-1) ;
       check(Object.hasOwn(parent, key), 'Invalid manifest destination.');
       parent[key] = op.value;
     }
   }
   return root;
 }
-function decode(manifest     , rows     , assets     , unchanged      = null) {
-  function record(key     ) {
+function decode(
+  manifest              ,
+  rows                     ,
+  assets                        ,
+  unchanged                              = null
+) {
+  function record(key        ) {
     if (!rows.has(key) && unchanged?.has(key)) return unchanged.get(key);
     check(rows.has(key), 'Missing replicated record.');
-    const e = JSON.parse(rows.get(key));
+    const e = JSON.parse(rows.get(key) );
     for (const ref of e.refs) {
       check(assets.has(ref.hash), 'Missing replicated attachment.');
       if (!ref.path.length) {
@@ -109,15 +192,15 @@ function decode(manifest     , rows     , assets     , unchanged      = null) {
       const owner = safePath(e.value, ref.path.slice(0, -1)),
         key = ref.path.at(-1);
       check(Object.hasOwn(owner, key), 'Invalid attachment destination.');
-      lazy.attach(owner, key, assets.get(ref.hash));
+      lazy.attach(owner, key, assets.get(ref.hash) );
     }
     return e.value;
   }
-  function tree(t     ) {
+  function tree(t              )          {
     if (t.record) return t.record === KEY ? null : record(t.record);
     if (t.array || t.object) {
       const target = t.array ? [] : {};
-      for (const [key, n] of t.array ? t.array.map((n     , i     ) => [i, n]) : t.object) {
+      for (const [key, n] of t.array ? t.array.map((n, i)                         => [i, n]) : t.object ) {
         const value = tree(n);
         if (lazy.isAsset(value)) lazy.attach(target, key, value);
         else Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
@@ -126,13 +209,19 @@ function decode(manifest     , rows     , assets     , unchanged      = null) {
     }
     throw Error('Invalid replicated manifest.');
   }
-  const db = tree(manifest);
+  const db = tree(manifest)              ;
   check(db.club && db.timing, 'Invalid Dealership snapshot.');
   db.club.replica = true;
   db.timing.key = null;
   return db;
 }
-async function fetchAssets(club     , hashes     , assets     , route     , stage     ) {
+async function fetchAssets(
+  club                                                                                                   ,
+  hashes                  ,
+  assets                        ,
+  route                                          ,
+  stage       
+) {
   for (const hash of hashes) {
     if (assets.has(hash)) continue;
     let offset = 0,
@@ -157,15 +246,15 @@ async function fetchAssets(club     , hashes     , assets     , route     , stag
     } while (offset < size);
     const value = Buffer.concat(chunks).toString('utf8');
     check(F.hash(value) === hash, 'Attachment checksum mismatch.');
-    const meta = S.stageAsset(stage.file, hash, value);
-    assets.set(hash, lazy.asset(stage.file, meta));
+    const meta = S.stageAsset(stage.file , hash, value);
+    assets.set(hash, lazy.asset(stage.file , meta));
   }
 }
-function hashes(rows     ) {
-  return new Set     ([...rows.values()].flatMap(json => JSON.parse(json).refs.map((r     ) => r.hash)));
+function hashes(rows                     ) {
+  return new Set        ([...rows.values()].flatMap(json => JSON.parse(json).refs.map((r                  ) => r.hash)));
 }
-async function staging(club     , fn     ) {
-  const { Store } = require('./store.cjs'),
+async function staging   (club      , fn                              ) {
+  const { Store }                                 = require('./store.cjs'),
     dir = fs.mkdtempSync(path.join(club.folder, 'sync-stage-'));
   activeStages.add(path.resolve(dir));
   try {
@@ -181,8 +270,8 @@ async function staging(club     , fn     ) {
     }
   }
 }
-async function apply(club     , batch     , generation     ) {
-  const state = S.syncState(club.cache.file).replica;
+async function apply(club      , batch             , generation                    ) {
+  const state = S.syncState(club.cache.file ).replica                       ;
   check(batch.version === 2 && state && batch.epoch === state.epoch, 'Replication epoch changed.');
   if (batch.snapshotRequired) return false;
   check(
@@ -193,10 +282,10 @@ async function apply(club     , batch     , generation     ) {
   check(batch.entries.length > 0, 'Empty advancing change batch.');
   let current = { ...state },
     manifest = JSON.parse(state.manifest);
-  const keys = [...new Set     (batch.entries.flatMap((e     ) => e.changes.map((c     ) => c.key)))],
-    rows = S.envelopes(club.cache.file, keys),
+  const keys = [...new Set        (batch.entries.flatMap(e => e.changes.map(c => c.key)))],
+    rows = S.envelopes(club.cache.file , keys)                       , // its undefined entries are deleted below
     unchanged = S.recordValues(club.cache.data),
-    assets = new Map          ();
+    assets = new Map                   ();
   for (const [key, value] of rows) if (value === undefined) rows.delete(key);
   for (const e of batch.entries) {
     check(
@@ -219,7 +308,7 @@ async function apply(club     , batch     , generation     ) {
         unchanged.delete(c.key);
       } else {
         const split = old ? F.split(old) : { fields: [] },
-          values = new Map          (split.fields);
+          values = new Map                (split.fields);
         for (const f of c.fields) {
           if (f.remove) values.delete(f.path);
           else values.set(f.path, f.json);
@@ -231,14 +320,14 @@ async function apply(club     , batch     , generation     ) {
   }
   check(current.after === batch.next, 'Invalid batch cursor.');
   if (current.after === state.after) return true;
-  for (const meta of S.availableAssetMetadata(club.cache.file, [...hashes(rows)]))
-    assets.set(meta.hash, lazy.asset(club.cache.file, meta));
-  return staging(club, async (stage     ) => {
+  for (const meta of S.availableAssetMetadata(club.cache.file , [...hashes(rows)]))
+    assets.set(meta.hash, lazy.asset(club.cache.file , meta));
+  return staging(club, async stage => {
     await fetchAssets(
       club,
       hashes(rows),
       assets,
-      (hash     , offset     ) => '/v1/club/sync/asset?hash=' + hash + '&offset=' + offset,
+      (hash, offset) => '/v1/club/sync/asset?hash=' + hash + '&offset=' + offset,
       stage
     );
     check(generation === club.generation && !club.closed, 'Connection changed during synchronization.');
@@ -246,9 +335,11 @@ async function apply(club     , batch     , generation     ) {
     check(data.revision === current.revision, 'Replicated revision mismatch.');
     await club.cache.replaceReplica(data, current, () => {
       check(generation === club.generation && !club.closed, 'Connection changed during synchronization.');
-      const live = S.syncState(club.cache.file).replica;
+      const live = S.syncState(club.cache.file ).replica                       ;
       if (!live || live.epoch !== state.epoch || live.after !== state.after || live.manifest !== state.manifest) {
-        const e      = Error('The saved copy advanced during this transfer. Reconnecting from its committed cursor.');
+        const e                                  = Error(
+          'The saved copy advanced during this transfer. Reconnecting from its committed cursor.'
+        );
         e.retryable = true;
         throw e;
       }
@@ -257,11 +348,12 @@ async function apply(club     , batch     , generation     ) {
   });
 }
 class Snapshots {
-                    
-                        
-  constructor(club     ) {
+                     
+  /** Keyed by transfer id; a request without one finds nothing. */
+                                                        
+  constructor(club      ) {
     this.club = club;
-    this.sessions = new Map          ();
+    this.sessions = new Map                                ();
     if (fs.existsSync(club.folder)) cleanup(club.folder);
   }
   prune() {
@@ -283,7 +375,7 @@ class Snapshots {
       id = crypto.randomUUID(),
       file = path.join(this.club.folder, 'sync-snapshot-' + id),
       written = S.sharedSnapshot(store, file, MAX);
-    const s                      = {
+    const s                  = {
       file,
       ...written,
       expires: Date.now() + 120000,
@@ -294,7 +386,7 @@ class Snapshots {
     return { version: 2, id, size: s.size, digest: s.digest, cursor: s.cursor, chunkSize: CHUNK };
   }
 
-  get(id     ) {
+  get(id               ) {
     this.prune();
     const s = this.sessions.get(id);
     check(s, 'Snapshot transfer expired. Restart the transfer.');
@@ -302,7 +394,7 @@ class Snapshots {
     s.used = Date.now();
     return s;
   }
-  chunk(id     , offset     ) {
+  chunk(id               , offset        ) {
     const s = this.get(id);
     check(Number.isSafeInteger(offset) && offset >= 0 && offset < s.size, 'Invalid snapshot offset.');
     const fd = fs.openSync(s.file, 'r');
@@ -314,7 +406,7 @@ class Snapshots {
       fs.closeSync(fd);
     }
   }
-  release(id     ) {
+  release(id               ) {
     const s = this.sessions.get(id);
     if (s) {
       this.sessions.delete(id);
@@ -329,9 +421,9 @@ class Snapshots {
     for (const id of this.sessions.keys()) this.release(id);
   }
 }
-async function snapshot(club     , connection     , expected     ) {
+async function snapshot(club      , connection                 , expected         ) {
   const generation = club.generation;
-  const request = (route     ) => club.request(route, undefined, connection),
+  const request = (route        ) => club.request(route, undefined, connection),
     head = await request('/v1/club/sync/snapshot');
   check(head.version === 2 && head.size > 0 && head.size <= MAX && head.chunkSize === CHUNK, 'Invalid snapshot offer.');
   try {
@@ -358,23 +450,23 @@ async function snapshot(club     , connection     , expected     ) {
     }
     const bytes = Buffer.concat(chunks);
     check(F.hash(bytes) === head.digest, 'Snapshot checksum mismatch.');
-    const payload = JSON.parse(bytes       ),
-      rows = new Map          (payload.rows),
-      assets = new Map          (
+    const payload = JSON.parse(bytes       ), // any: JSON.parse reads the Buffer as text
+      rows = new Map                (payload.rows),
+      assets = new Map                   (
         club.cache.expectedIdentity
-          ? S.availableAssetMetadata(club.cache.file, [...hashes(rows)]).map((meta     ) => [
+          ? S.availableAssetMetadata(club.cache.file , [...hashes(rows)]).map((meta                                                  )                      => [
               meta.hash,
-              lazy.asset(club.cache.file, meta)
+              lazy.asset(club.cache.file , meta)
             ])
           : []
       );
-    return await staging(club, async (stage     ) => {
+    return await staging(club, async stage => {
       const adapter = { request };
       await fetchAssets(
         adapter,
         hashes(rows),
         assets,
-        (hash     , offset     ) => '/v1/club/sync/asset?id=' + head.id + '&hash=' + hash + '&offset=' + offset,
+        (hash, offset) => '/v1/club/sync/asset?id=' + head.id + '&hash=' + hash + '&offset=' + offset,
         stage
       );
       const data = club.verify(

@@ -1,8 +1,10 @@
 'use strict';
 // Legacy Timing history never had a Paddock capture key. Establish one before
 // adoption, or repair only a provably unsigned historical-only cutover.
-function ensure(file     ) {
-  const { Store, validateDatabase } = require('./store.cjs'),
+                                                                                                                    
+                                                                                                                 
+function ensure(file        ) {
+  const { Store, validateDatabase }                                 = require('./store.cjs'),
     store = new Store(file, { deferred: true }),
     key = store.data.timing.key;
   if (key !== null) {
@@ -12,20 +14,23 @@ function ensure(file     ) {
     });
   }
   store.ensureLoaded();
-  const db = store.data;
-  const unsigned = (b     ) =>
+  // Legacy Timing collections may still carry these lists beside sessions; Collection does not name them.
+  const db                                             
+                                                                                                 
+    = store.data;
+  const unsigned = (b                    ) =>
     b?.provenance?.kind === 'historical' &&
     Array.isArray(b.race?.participants) &&
-    b.race.participants.every((p     ) => !p.configuration || p.configuration.kind === 'historical');
-  const historical = (r     ) =>
+    b.race.participants.every(p => !p.configuration || p.configuration.kind === 'historical');
+  const historical = (r                           ) =>
     r?.format === 'history-v1' &&
     r.provenanceKind === 'historical' &&
     (r.payload?.state === 'withdrawn' || unsigned(r.bundle));
   if (
     db.club?.replica ||
     !db.timing.sessions.every(historical) ||
-    !(db.timing.audit || []).every((a     ) => historical(a.record)) ||
-    !(db.timing.imports || []).every((i     ) => unsigned(i.item?.bundle))
+    !(db.timing.audit || []).every((a                            ) => historical(a.record)) ||
+    !(db.timing.imports || []).every((i                                ) => unsigned(i.item?.bundle))
   )
     throw Object.assign(
       Error(
@@ -34,7 +39,7 @@ function ensure(file     ) {
       { code: 'CAPTURE_KEY_MISSING' }
     );
   validateDatabase(db);
-  store.transact((d     ) => {
+  store.transact((d                                         ) => {
     d.timing.key = require('node:crypto').randomBytes(32).toString('hex');
   });
   return true;

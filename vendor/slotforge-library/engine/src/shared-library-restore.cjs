@@ -2,23 +2,52 @@
 // Explicit whole-library restore, never a background synchronization operation.
 // The marker is committed with the restored records, so a lost reply can be
 // resolved without applying an old backup a second time.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
-const Q = require('./sqlite-query.cjs'),
-  B = require('./portable-backup.cjs'),
-  L = require('./shared-library-location.cjs'),
-  T = require('./timing-integration.cjs');
-const fault = (code     , message     ) => Object.assign(Error(message), { code });
-function state(store     ) {
-  return Q.read(store, null, (r     ) => ({
+             
+                  
+               
+               
+                 
+                
+               
+                   
+                                      
+/** The restore marker, committed with the restored records (libraryRestore). */
+                         
+                  
+              
+                      
+                         
+                      
+                       
+                         
+                           
+                                                                         
+ 
+/** The library's identity, revision and last restore, as a restore checks them. */
+                        
+                     
+                                                                                                             
+                                 
+                   
+                                            
+ 
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
+const Q                                              = require('./sqlite-query.cjs'),
+  B                                                    = require('./portable-backup.cjs'),
+  L                                                                   = require('./shared-library-location.cjs'),
+  T                                                          = require('./timing-integration.cjs');
+const fault = (code        , message        ) => Object.assign(Error(message), { code });
+function state(store              ) {
+  return Q.read(store, null, (r               )               => ({
     databaseId: r.id,
     recoveryId: r.epoch,
     revision: r.revision,
     restore: r.scalar('libraryRestore')
   })).value;
 }
-function check(s     , input     ) {
+function check(s              , input              ) {
   if (s.databaseId !== input.databaseId)
     throw fault('DATABASE_MISMATCH', 'This restore was prepared for another shared library.');
   if (s.recoveryId !== input.recoveryId)
@@ -26,7 +55,7 @@ function check(s     , input     ) {
   if (s.revision !== input.revision)
     throw fault('REVISION_CONFLICT', 'The library changed. Review the restore again before replacing it.');
 }
-function receipt(s     , marker     , duplicate     ) {
+function receipt(s              , marker               , duplicate         ) {
   return {
     status: 'restored',
     operationId: marker.operationId,
@@ -39,7 +68,12 @@ function receipt(s     , marker     , duplicate     ) {
     reopenRequired: true
   };
 }
-async function restore(file     , options     , input     ) {
+/** A restore reads only the installation, the open collection and the shared folder of the client options. */
+async function restore(
+  file        ,
+  options                                                                                      ,
+  input              
+) {
   if (
     !input ||
     !/^[\w-]{1,100}$/.test(input.operationId || '') ||
@@ -52,7 +86,7 @@ async function restore(file     , options     , input     ) {
       'INVALID_RESTORE',
       'Restore requires an operation ID, captured library identity/revision and an absolute backup path.'
     );
-  const { Store } = require('./store.cjs'),
+  const { Store }                                 = require('./store.cjs'),
     store = new Store(file, { deferred: true }),
     current = state(store),
     requestHash = T.digest(input),
@@ -84,16 +118,21 @@ async function restore(file     , options     , input     ) {
   const token = crypto.randomUUID(),
     stage = path.join(folder, 's-' + token + '.sqlite'),
     recoveryBackup = path.join(folder, 'r-' + token + '.sfpbackup');
-  let ticket,
+  let ticket                                      ,
     committed = false;
   try {
-    const staged = B.stageBackup(input.source, stage, { keepData: true });
+    // stageBackup() adds the validated collection as a hidden data property (keepData).
+    const staged                                                                                        = B.stageBackup(
+      input.source,
+      stage,
+      { keepData: true }
+    );
     // (Timing 2.4.0, speed) the collection staging validated, unless the capture key was written into it since: opening the staged
     // library a second time took over a minute with a large history
     const keyed = require('./shared-library-key.cjs').ensure(stage);
-    const validated = keyed === false && staged.data ? staged.data : new Store(stage).data;
+    const validated                  = keyed === false && staged.data ? staged.data : new Store(stage).data;
     check(state(store), input);
-    const result = await L.withReplacement(options.sharedRoot, file, input.databaseId, async (active     ) => {
+    const result = await L.withReplacement(options.sharedRoot, file, input.databaseId, async (active                   ) => {
       ticket = active;
       check(state(store), input);
       B.exportBackup(file, recoveryBackup, {
@@ -101,7 +140,7 @@ async function restore(file     , options     , input     ) {
         expectedEpoch: input.recoveryId,
         exclusive: true
       });
-      const marker = {
+      const marker                = {
         version: 1,
         key,
         operationId: input.operationId,
@@ -127,7 +166,7 @@ async function restore(file     , options     , input     ) {
     return result;
   } catch (error) {
     if (committed) {
-      const uncertain      = fault(
+      const uncertain               = fault(
         'RESTORE_UNCERTAIN',
         'The restore committed but its registration acknowledgement failed. Retry only this identical restore operation.'
       );

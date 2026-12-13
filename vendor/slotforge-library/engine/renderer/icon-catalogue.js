@@ -216,29 +216,29 @@
     'wheel-tyre-set': 'Wheel & tyre set'
   };
   const icons = Object.entries(groups).flatMap(([group, ids]) =>
-      ids.map(id => ({ id, group, label: (labels       )[id] || id.replaceAll('-', ' ').replace(/^./, s => s.toUpperCase()) }))
+      ids.map(id => ({ id, group, label: (labels                          )[id] || id.replaceAll('-', ' ').replace(/^./, s => s.toUpperCase()) }))
     ),
-    ids = new Set     (icons.map(i => i.id));
+    ids = new Set        (icons.map(i => i.id));
   const colours = { auto: 'Theme default', red: 'Red', blue: 'Blue', green: 'Green', amber: 'Amber', purple: 'Purple' };
-  const typeLookup = new Map          (Object.entries(types).map(([key, value]) => [key.toLowerCase(), value]));
-  function automatic(item     ) {
+  const typeLookup = new Map                (Object.entries(types).map(([key, value]) => [key.toLowerCase(), value]));
+  function automatic(item                   ) {
     const type = String(item.partType || '')
         .trim()
         .toLowerCase(),
-      valid = Object.hasOwn(catalogue.parts, item.category)
-        ? catalogue.parts[item.category]
-        : Object.hasOwn(catalogue.supplies, item.category)
-          ? catalogue.supplies[item.category]
+      valid = Object.hasOwn(catalogue.parts, item.category )
+        ? catalogue.parts[item.category ]
+        : Object.hasOwn(catalogue.supplies, item.category )
+          ? catalogue.supplies[item.category ]
           : [];
     return (
-      (valid.some((t     ) => t.toLowerCase() === type) ? typeLookup.get(type) : null) ||
-      (Object.hasOwn(groups, item.category) ? (groups       )[item.category][0] : 'other-part')
+      (valid.some(t => t.toLowerCase() === type) ? typeLookup.get(type) : null) ||
+      (Object.hasOwn(groups, item.category ) ? (groups                            )[item.category ][0] : 'other-part')
     );
   }
-  function resolve(item     ) {
-    return ids.has(item.iconId) ? item.iconId : automatic(item);
+  function resolve(item                   ) {
+    return ids.has(item.iconId ) ? item.iconId  : automatic(item);
   }
-  function validate(item     ) {
+  function validate(item                                            ) {
     if (item.iconId !== undefined && (typeof item.iconId !== 'string' || (item.iconId !== '' && !ids.has(item.iconId))))
       throw Error('Choose an icon from the library.');
     if (
@@ -247,7 +247,7 @@
     )
       throw Error('Choose a preset icon colour.');
   }
-  function fields(data     , previous                      = {}) {
+  function fields(data                                            , previous                                             = {}) {
     const value = {
       iconId: data.iconId ?? previous.iconId ?? '',
       iconColour: data.iconColour ?? previous.iconColour ?? 'auto'

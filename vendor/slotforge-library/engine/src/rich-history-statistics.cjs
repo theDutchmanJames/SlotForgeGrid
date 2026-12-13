@@ -1,10 +1,28 @@
 'use strict';
 // SQL over one participant's indexed laps; null timing/eligibility stays unknown.
-function participant(db     , key     , id     , { lane, driverId }                      = {}) {
+/** One participant's lap totals; a best lap is null when no lap qualifies. */
+                  
+            
+                       
+                    
+                         
+                             
+                          
+                                   
+                                
+                    
+                              
+  
+function participant(
+  db                                    ,
+  key        ,
+  id        ,
+  { lane, driverId }                                       = {}
+) {
   const valid = 'duration IS NOT NULL AND valid=1 AND pit=0';
-  const eligible = (kind     ) => valid + ' AND ' + kind + '_eligible=1';
+  const eligible = (kind        ) => valid + ' AND ' + kind + '_eligible=1';
   const where = ['key=?', 'participant=?'],
-    args = [key, id];
+    args                      = [key, id];
   if (lane !== undefined) {
     where.push('lane=?');
     args.push(lane);
@@ -27,7 +45,7 @@ function participant(db     , key     , id     , { lane, driverId }             
  coalesce(sum(counts_distance=1 AND distance IS NULL),0) unknownDistanceLaps
  FROM query_lap_values WHERE ${where.join(' AND ')}`
     )
-    .get(...args);
+    .get(...args)              ; // an aggregate without GROUP BY always answers one row
   return row;
 }
 const api = { participant };

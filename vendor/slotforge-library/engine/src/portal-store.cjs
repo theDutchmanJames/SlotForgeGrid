@@ -1,18 +1,20 @@
 'use strict';
-const { DatabaseSync } = require('node:sqlite');
-const fault = (code     , message     , httpStatus = 400) => Object.assign(Error(message), { code, httpStatus });
-function identity(store     , expected     ) {
+                                                                                                             
+                                                         
+const { DatabaseSync }                               = require('node:sqlite');
+const fault = (code        , message        , httpStatus = 400) => Object.assign(Error(message), { code, httpStatus });
+function identity(store               , expected                ) {
   const token = store.deferredState?.token || require('./sqlite-storage.cjs').syncState(store.file);
   if (store.data.id !== expected.databaseId || token.epoch !== expected.recoveryId)
     throw fault('PORTAL_COLLECTION_CHANGED', 'The collection changed. Reopen Paddock Portal on the computer.', 409);
   if (store.data.club?.replica)
     throw fault('PORTAL_UNAVAILABLE', 'Open the original local collection to use Paddock Portal.', 409);
 }
-function operation(id     ) {
+function operation(id         ) {
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) throw fault('INVALID_UPLOAD', 'Invalid upload identity.');
   return 'portal_' + id;
 }
-function fields(input     ) {
+function fields(input     ) { // any: wire data, checked here
   if (
     !input ||
     typeof input !== 'object' ||
@@ -20,7 +22,7 @@ function fields(input     ) {
     Object.keys(input).some(k => !['operationId', 'manufacturer', 'model', 'reference', 'picture'].includes(k))
   )
     throw fault('INVALID_UPLOAD', 'Send only the Portal car fields.');
-  const data                      = {};
+  const data                         = {};
   for (const key of ['manufacturer', 'model', 'reference']) {
     const value = input[key] ?? '';
     if (typeof value !== 'string' || value.length > 200 || /[\x00-\x1f\x7f]/.test(value))
@@ -36,7 +38,7 @@ function fields(input     ) {
     bytes
   };
 }
-function photo(picture     ) {
+function photo(picture         ) {
   if (typeof picture !== 'string' || picture.length > 12 * 1024 * 1024)
     throw fault('PHOTO_TOO_LARGE', 'The original photo exceeds approximately 9 MiB. Choose a smaller copy.', 413);
   const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(picture || '');
@@ -49,7 +51,7 @@ function photo(picture     ) {
   require('./portal-photo.cjs').check(bytes);
   return bytes;
 }
-function create(store     , input     , expected     ) {
+function create(store               , input         , expected                ) {
   identity(store, expected);
   const p = fields(input);
   const command = {
@@ -62,16 +64,16 @@ function create(store     , input     , expected     ) {
   const saved = require('./command-receipts.cjs').execute(store, command);
   return { carId: saved.result, duplicate: saved.duplicate };
 }
-function receipt(store     , id     , expected     ) {
+function receipt(store               , id         , expected                ) {
   identity(store, expected);
-  const db = new DatabaseSync(store.file, { readOnly: true, timeout: 5000 });
+  const db = new DatabaseSync(store.file , { readOnly: true, timeout: 5000 });
   try {
     db.exec('BEGIN');
     const state = Object.fromEntries(
       db
         .prepare("SELECT key,value FROM state WHERE key IN ('identity','change_epoch')")
         .all()
-        .map((r     ) => [r.key, r.value])
+        .map(r => [r.key          , r.value          ])
     );
     if (JSON.parse(state.identity)[0] !== expected.databaseId || state.change_epoch !== expected.recoveryId)
       throw fault('PORTAL_COLLECTION_CHANGED', 'The collection was replaced. Check Paddock before sending again.', 409);
@@ -88,7 +90,7 @@ function receipt(store     , id     , expected     ) {
     db.close();
   }
 }
-function batch(input     ) {
+function batch(input     ) { // any: wire data, checked here
   if (
     !input ||
     typeof input !== 'object' ||
@@ -117,7 +119,7 @@ function batch(input     ) {
   }
   return input;
 }
-function carIdentity(input     ) {
+function carIdentity(input     ) { // any: wire data, checked here
   if (
     typeof input?.carId !== 'string' ||
     !/^[a-zA-Z0-9_-]{1,100}$/.test(input.carId) ||
@@ -126,7 +128,7 @@ function carIdentity(input     ) {
   )
     throw fault('INVALID_CAR', 'Select a car again.');
 }
-function selected(reader     , input     ) {
+function selected(reader               , input                                     ) {
   carIdentity(input);
   const c = reader.one('cars', input.carId);
   if (!c) throw fault('CAR_NOT_FOUND', 'This car was deleted. Select a car again.', 409);
@@ -144,11 +146,11 @@ function selected(reader     , input     ) {
     throw fault('CAR_CHANGED', 'This car changed. Select it again before uploading.', 409);
   return c;
 }
-function append(store     , input     , expected     ) {
+function append(store               , input     , expected                ) { // any: wire data, checked by batch()
   identity(store, expected);
   batch(input);
-  const C = require('./command-receipts.cjs'),
-    S = require('./scoped-write.cjs');
+  const C                                                      = require('./command-receipts.cjs'),
+    S                                              = require('./scoped-write.cjs');
   const command = {
     id: operation(input.operationId),
     action: 'portal.photos',
@@ -157,7 +159,7 @@ function append(store     , input     , expected     ) {
     epoch: expected.recoveryId
   };
   const saved = C.execute(store, command, () => {
-    store.deferredState.read((r     ) => selected(r, input));
+    store.deferredState .read((r               ) => selected(r, input));
     const scope = S.context(store, 'car.favourite', { id: input.carId }),
       before = scope.data,
       c = before.cars[0];
@@ -169,16 +171,21 @@ function append(store     , input     , expected     ) {
       );
     const photos = [
       ...c.photos,
-      ...input.photos.map((p     ) => ({ id: require('node:crypto').randomUUID(), name: p.name, data: p.data }))
+      ...input.photos.map((p                                ) => ({
+        id: require('node:crypto').randomUUID(),
+        name: p.name,
+        data: p.data
+      }))
     ];
-    scope.mutate('car.save', { id: c.id, revision: c.revision, data: { photos } }, { snapshot: false });
+    // mutate.d.ts leaves out the revision store.cjs checks when a car is updated.
+    scope.mutate('car.save', { id: c.id, revision: c.revision, data: { photos } }                              , { snapshot: false });
     return S.prepare(store, before, scope.data, { carId: c.id, count: input.photos.length });
   });
   return { ...saved.result, duplicate: saved.duplicate };
 }
-function read(store     , input     , expected     ) {
+function read(store               , input     , expected                ) { // any: wire data, checked here
   identity(store, expected);
-  return store.deferredState.read((r     ) => {
+  return store.deferredState .read((r               ) => {
     if (input.kind === 'thumbnail') {
       const c = selected(r, input);
       return { picture: c.picture || '' };
@@ -197,14 +204,14 @@ function read(store     , input     , expected     ) {
       throw fault('LIST_CHANGED', 'The collection changed. Search again to refresh the list.', 409);
     const where = `q.bucket='["cars"]' AND q.archived=0 AND NOT EXISTS(SELECT 1 FROM record_fields membership WHERE membership.record=q.key AND membership.path='["collectionStatus"]' AND membership.json='"wishlist"') AND (?='' OR EXISTS(SELECT 1 FROM record_fields f WHERE f.record=q.key AND f.path IN ('["name"]','["maker"]','["model"]','["reference"]') AND instr(sf_sort_text(json_extract(f.json,'$')),?)>0))`;
     const params = [query.toLowerCase(), query.toLowerCase()],
-      total = r.db.prepare('SELECT count(*) n FROM query_records q WHERE ' + where).get(...params).n;
+      total = (r.db.prepare('SELECT count(*) n FROM query_records q WHERE ' + where).get(...params)                 ).n;
     const keys = r.db
       .prepare('SELECT q.key FROM query_records q WHERE ' + where + ' ORDER BY q.name,q.key LIMIT 20 OFFSET ?')
-      .all(...params, offset);
+      .all(...params, offset)                     ;
     const cars = keys
-      .map((row     ) => r.record(row.key))
-      .filter((c     ) => !c.rebuild?.to && r.merges.identity(c.id).state === 'current')
-      .map((c     ) => ({
+      .map((row                 ) => r.record(row.key))
+      .filter((c            ) => !c.rebuild?.to && r.merges.identity(c.id).state === 'current')
+      .map((c            ) => ({
         id: c.id,
         revision: c.revision,
         name: c.name,

@@ -141,7 +141,7 @@ test('the library holds up to 1 GiB of race history and other records', () => {
 test('a car lap count looks only at the races of its own cars, and the original-only races through their index', () => {
   const T = code(V + 'engine/src/shared-library-timing-read.cjs');
   assert.ok(has(T, 'WHERE key IN (SELECT key FROM query_car_results WHERE car_id IN (SELECT value FROM json_each(?)))'));
-  assert.ok(has(T, 'r.db.prepare(SERVICE_COUNT(!!from)).get(JSON.stringify(own), ...(from ? [from] : []), carId).n'));
+  assert.ok(has(T, 'r.db.prepare(SERVICE_COUNT(!!from)).get(JSON.stringify(own), ...(from ? [from] : []), carId)')); // (1.2.0: a blanked type cast leaves spaces before `.n`)
   for (const f of ['shared-library-lap-counts.cjs', 'shared-library-originals.cjs', 'shared-library-raw-history.cjs'])
     assert.ok(code(V + 'engine/src/' + f).includes('FROM record_fields p CROSS JOIN records r ON r.key=p.record'), f);
   const L = code(V + 'engine/src/timing-legacy/index.cjs');

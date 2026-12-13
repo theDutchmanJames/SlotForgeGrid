@@ -1,15 +1,30 @@
 'use strict';
 // Original-only sessions live in the shared file, but never enter measured
 // statistics. Keep their exact source body, including unsupported race types.
-const Q = require('./sqlite-query.cjs'),
-  T = require('./timing-integration.cjs'),
-  S = require('./scoped-write.cjs'),
-  codec = require('./shared-library-evidence.cjs');
-const fail = (code     , message     ) => {
+             
+                  
+              
+               
+                
+                
+              
+                                      
+/** An original session's keys, and its origin and preserved body when they exist. */
+                    
+                 
+                
+                            
+                           
+ 
+const Q                                              = require('./sqlite-query.cjs'),
+  T                                                          = require('./timing-integration.cjs'),
+  S                                              = require('./scoped-write.cjs'),
+  codec                                                                   = require('./shared-library-evidence.cjs');
+const fail                                           = (code, message) => {
   throw Object.assign(Error(message), { code });
 };
-const validId = (value     ) => typeof value === 'string' && /^[\w-]{1,100}$/.test(value);
-function keys(input     ) {
+const validId = (value         ) => typeof value === 'string' && /^[\w-]{1,100}$/.test(value);
+function keys(input              ) {
   if (
     !validId(input.sourceId) ||
     typeof input.originalId !== 'string' ||
@@ -22,22 +37,22 @@ function keys(input     ) {
     extra: 'extra-' + T.digest(['timing.historyOriginals', input.sourceId, input.originalId])
   };
 }
-const record = (r     , bucket     , id     ) => r.record(JSON.stringify([bucket, 'id:' + id]));
-function existing(r     , input     ) {
+const record = (r               , bucket        , id        ) => r.record(JSON.stringify([bucket, 'id:' + id]));
+function existing(r               , input              )           {
   const k = keys(input);
   return { ...k, row: record(r, 'libraryOrigins', k.origin), body: record(r, 'libraryExtras', k.extra) };
 }
-function requireOriginal(value     ) {
+function requireOriginal(value          )                                                                        {
   if (value.row?.projectionStatus !== 'raw-only' || !value.body)
     fail(
       value.row ? 'UNSUPPORTED_COVERAGE' : 'ORIGINAL_NOT_FOUND',
       'This operation requires original-only history, not accepted measured history.'
     );
 }
-function accepted(row     , body     ) {
+function accepted(row               , body             ) {
   return { revision: body.revision, state: row.state || 'active', contentHash: body.hash };
 }
-function summary(row     , body     ) {
+function summary(row               , body             ) {
   return {
     sourceId: row.sourceId,
     originalId: row.originalId,
@@ -50,7 +65,7 @@ function summary(row     , body     ) {
     ...accepted(row, body)
   };
 }
-function prepare(store     , input     ) {
+function prepare(store              , input              ) {
   if (
     !['create', 'replace', 'withdraw', 'restore'].includes(input.action) ||
     !validId(input.sessionId) ||
@@ -61,8 +76,8 @@ function prepare(store     , input     ) {
     input.reason.length > 2000
   )
     fail('INVALID_PAYLOAD', 'Original history requires an action, expected revision and reason.');
-  const prior = Q.read(store, null, (r     ) => existing(r, input)).value;
-  Q.read(store, null, (r     ) => {
+  const prior           = Q.read(store, null, (r               ) => existing(r, input)).value;
+  Q.read(store, null, (r               ) => {
     if (
       r.record(
         JSON.stringify(['timing', 'sessions', 'session:' + JSON.stringify([input.sourceId, input.sessionId])])
@@ -90,7 +105,7 @@ function prepare(store     , input     ) {
   if (input.action !== 'create' && !prior.row) fail('ORIGINAL_NOT_FOUND', 'Original session no longer exists.');
   const content = ['create', 'replace'].includes(input.action),
     oldState = prior.row?.state || 'active';
-  let body, row;
+  let body             , row               ;
   if (content) {
     if (input.action === 'replace' && oldState === 'withdrawn')
       fail('REVISION_CONFLICT', 'Restore the withdrawn original explicitly before editing.');
@@ -101,7 +116,7 @@ function prepare(store     , input     ) {
       Array.isArray(raw) ||
       (raw.session !== null && (!raw.session || typeof raw.session !== 'object' || Array.isArray(raw.session))) ||
       !Array.isArray(raw.laps) ||
-      raw.laps.some((l     ) => !l || typeof l !== 'object' || Array.isArray(l))
+      raw.laps.some((l         ) => !l || typeof l !== 'object' || Array.isArray(l))
     )
       fail('INVALID_ORIGINAL', 'Preserve a session object (or null for orphans) and the original lap objects.');
     if (typeof raw.session?.id === 'string' && raw.session.id !== input.originalId)
@@ -112,11 +127,11 @@ function prepare(store     , input     ) {
       input.projectionReason.length > 2000 ||
       !Array.isArray(input.carIds) ||
       input.carIds.length > 10000 ||
-      new Set     (input.carIds).size !== input.carIds.length ||
-      input.carIds.some((id     ) => !validId(id))
+      new Set         (input.carIds).size !== input.carIds.length ||
+      input.carIds.some((id         ) => !validId(id))
     )
       fail('INVALID_PAYLOAD', 'Supply linked car identities and an explicit preservation reason.');
-    Q.read(store, null, (r     ) => {
+    Q.read(store, null, (r               ) => {
       for (const id of input.carIds)
         if (!r.one('cars', id)) fail('CAR_NOT_FOUND', 'Original history references a missing car.');
     });
@@ -151,8 +166,9 @@ function prepare(store     , input     ) {
       (input.action === 'withdraw' && oldState === 'withdrawn')
     )
       fail('REVISION_CONFLICT', 'Original history is already in that state.');
-    body = { ...prior.body, revision: prior.body.revision + 1 };
-    row = { ...prior.row, state: input.action === 'withdraw' ? 'withdrawn' : 'active' };
+    // An existing original-only session (checked above): its origin and body are there.
+    body = { ...prior.body , revision: prior.body .revision + 1 };
+    row = { ...prior.row , state: input.action === 'withdraw' ? 'withdrawn' : 'active' };
   }
   if (content)
     Object.assign(
@@ -176,7 +192,7 @@ function prepare(store     , input     ) {
     originalOnly: true,
     duplicate: false
   };
-  const before = S.context(store, '@history-import').data,
+  const before                  = S.context(store, '@history-import').data,
     after = { ...before, revision: before.revision + 1 };
   before.libraryOrigins = prior.row ? [prior.row] : [];
   after.libraryOrigins = [row];
@@ -184,7 +200,37 @@ function prepare(store     , input     ) {
   after.libraryExtras = [body];
   return S.prepare(store, before, after, result);
 }
-function read(store     , input     ) {
+/** The snapshot a page was read from. */
+                       
+                     
+                                 
+                                
+ 
+/** An original-only session as the listings show it. */
+                                             
+/** An original's preserved body (src/shared-library-evidence.cjs decode()). */
+                                                                                                          
+/** The reply of read() for each kind ('sessions' when no kind is given). */
+                                    
+                                                                                                           
+                                                                                                               
+                     
+                  
+                                             
+                    
+                     
+                                
+      
+ 
+/** Whatever read() answers when the kind is not known from the input's type. */
+                                                                         
+                                                 
+                      
+                                   
+                        
+                                                                                                          
+                                                                         
+function read(store              , input              )                  {
   const kind = input.kind || 'sessions',
     offset = input.offset ?? 0,
     limit = input.limit ?? (kind === 'laps' ? 200 : 50);
@@ -198,7 +244,7 @@ function read(store     , input     ) {
     (offset && !input.token)
   )
     fail('INVALID_QUERY', 'Use bounded original history pages and their snapshot token.');
-  return Q.read(store, input.token, (r     ) => {
+  return Q.read(store, input.token, (r               )                  => {
     const identity = { databaseId: r.id, recoveryId: r.epoch, token: r.token };
     if (kind === 'sessions') {
       const state = input.state || 'active';
@@ -210,7 +256,7 @@ function read(store     , input     ) {
         fail('INVALID_QUERY', 'Invalid original history filters.');
       // (Timing 2.4.0, speed) from the few "raw-only" origins through record_fields_lookup
       let from = `FROM record_fields p CROSS JOIN records r ON r.key=p.record WHERE p.path='["projectionStatus"]' AND p.json='"raw-only"' AND length(p.json)<=512 AND r.bucket='["libraryOrigins"]'`,
-        args = [];
+        args           = [];
       if (input.sourceId) {
         from += ` AND EXISTS(SELECT 1 FROM record_fields s WHERE s.record=r.key AND s.path='["sourceId"]' AND s.json=?)`;
         args.push(JSON.stringify(input.sourceId));
@@ -223,16 +269,17 @@ function read(store     , input     ) {
         from += ` AND COALESCE((SELECT json_extract(s.json,'$') FROM record_fields s WHERE s.record=r.key AND s.path='["state"]'),'active')=?`;
         args.push(state);
       }
-      const total = r.db.prepare('SELECT count(*) n ' + from).get(...args).n,
-        rows = r.db
-          .prepare('SELECT r.key ' + from + ' ORDER BY r.key LIMIT ? OFFSET ?')
-          .all(...args, limit, offset)
-          .map((x     ) => {
-            const row = r.record(x.key),
-              value = existing(r, row);
-            requireOriginal(value);
-            return summary(row, value.body);
-          });
+      const total = (r.db.prepare('SELECT count(*) n ' + from).get(...args)                 ).n,
+        rows = (
+          r.db.prepare('SELECT r.key ' + from + ' ORDER BY r.key LIMIT ? OFFSET ?').all(...args, limit, offset)     
+                        
+             
+        ).map(x => {
+          const row = r.record(x.key),
+            value = existing(r, row);
+          requireOriginal(value);
+          return summary(row, value.body);
+        });
       return {
         ...identity,
         rows,

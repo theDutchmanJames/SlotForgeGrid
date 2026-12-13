@@ -1,24 +1,78 @@
 'use strict';
 // Trusted-local history projections. Run in the domain worker, never hydrate
 // the collection or reconstruct complete lap arrays to browse accepted history.
-const crypto = require('node:crypto'),
-  Q = require('./sqlite-query.cjs'),
-  T = require('./timing-integration.cjs');
+                                                                                                                 
+                                                 
+const crypto                               = require('node:crypto'),
+  Q                                              = require('./sqlite-query.cjs'),
+  T                                                          = require('./timing-integration.cjs');
+/** A stored session's identity fields, as the listings project them from query_sessions. */
+                     
+                                                                                          
+                      
+                    
+ 
+/** A listing's continuation: sealed (signed) so that a client cannot change it. */
+                     
+                   
+                  
+                
+                                 
+ 
+/** Query parameters by name. */
+                                    
+/** One row of the session listing's query. */
+                
+                 
+                  
+                         
+                       
+                               
+                       
+                    
+               
+                        
+                            
+                   
+                
+  
+/** A car's participation in a session, as statistics() reads it (JSON text; standings and classification are present for their format). */
+                      
+              
+               
+                             
+                      
+                    
+                        
+                            
+                         
+  
+/** A timing-v1 participant's lap sums (statistics()); sums of no laps are null. */
+                
+            
+                          
+                       
+                      
+                          
+                      
+                          
+                         
+  
 const BASE = '/v1/shared-history',
   ID = /^[a-zA-Z0-9_-]{1,100}$/;
-const fail = (code     , message     , status = 400) => {
+const fail                                                            = (code, message, status = 400) => {
   throw T.fault(code, message, status);
 };
-const encode = (x     ) => Buffer.from(JSON.stringify(x)).toString('base64url');
-const snapshot = (r     ) =>
+const encode = (x         ) => Buffer.from(JSON.stringify(x)).toString('base64url');
+const snapshot = (r        ) =>
   encode({
     databaseId: r.id,
     epoch: r.epoch,
-    after: Number(r.db.prepare("SELECT value FROM state WHERE key='change_sequence'").get().value)
+    after: Number((r.db.prepare("SELECT value FROM state WHERE key='change_sequence'").get()                     ).value)
   });
-const base = (r     ) => ({ version: 1, databaseId: r.id, recoveryId: r.epoch });
-const accepted = (x     ) => ({ revision: x.payload.revision, contentHash: x.contentHash, state: x.payload.state });
-const token = (r     , x     ) =>
+const base = (r        ) => ({ version: 1, databaseId: r.id, recoveryId: r.epoch });
+const accepted = (x           ) => ({ revision: x.payload.revision, contentHash: x.contentHash, state: x.payload.state });
+const token = (r        , x           ) =>
   T.digest({
     databaseId: r.id,
     epoch: r.epoch,
@@ -26,21 +80,21 @@ const token = (r     , x     ) =>
     sessionId: x.payload.sessionId,
     contentHash: x.contentHash
   });
-function params(url     , allowed     ) {
-  const result                      = {};
+function params(url     , allowed          ) {
+  const result        = {};
   for (const [k, v] of url.searchParams) {
     if (!allowed.includes(k) || Object.hasOwn(result, k)) fail('INVALID_QUERY', 'Unknown or repeated query parameter.');
     result[k] = v;
   }
   return result;
 }
-function integer(v     , min     , max     , fallback     ) {
+function integer   (v                    , min        , max        , fallback   ) {
   if (v === undefined) return fallback;
   if (!/^\d+$/.test(v) || !Number.isSafeInteger(+v) || +v < min || +v > max)
     fail('INVALID_QUERY', 'Integer outside the supported range.');
   return +v;
 }
-function filters(p     ) {
+function filters(p       ) {
   if (p.dateBasis !== undefined && !['started', 'available'].includes(p.dateBasis))
     fail('INVALID_QUERY', 'Unknown date basis.');
   for (const k of ['carId', 'sourceId', 'trackId', 'sessionId', 'participantId', 'driverId'])
@@ -72,10 +126,10 @@ const meta = `WITH metadata AS (SELECT s.key,s.source,s.session,s.json,
  CASE WHEN json_extract(s.json,'$.payload.state')='active' THEN json_extract(s.json,'$.payload.track.id') ELSE json_extract(s.json,'$.lastActive.trackId') END track,
  CASE WHEN json_extract(s.json,'$.payload.state')='active' THEN json_extract(s.json,'$.payload.track.name') ELSE coalesce(json_extract(s.json,'$.lastActive.trackName'),'') END trackName,
  coalesce(json_extract(s.json,'$.payload.name'),json_extract(s.json,'$.lastName'),'') name FROM query_sessions s)`;
-function where(p     , r     ) {
+function where(p       , r        ) {
   const sql = [],
-    args = [];
-  const add = (s     , v     ) => {
+    args                      = [];
+  const add = (s        , v        ) => {
     sql.push(s);
     args.push(v);
   };
@@ -89,6 +143,12 @@ function where(p     , r     ) {
     }
   }
   if (p.sourceId) add('m.source=?', p.sourceId);
+  if (p.application !== undefined) {
+    // (library 1.2.0) Only one SlotForge application's sources.
+    const only = (require('./shared-library-sources.cjs')                                                                  ).condition('m.source', p.application);
+    sql.push(only.sql);
+    args.push(...(only.args            ));
+  }
   if (p.trackId) add('m.track=?', p.trackId);
   const dateColumn = p.dateBasis === 'available' ? 'm.effectiveDate' : 'm.started';
   if (p.from) add('julianday(' + dateColumn + ')>=julianday(?)', p.from);
@@ -100,17 +160,17 @@ function where(p     , r     ) {
   }
   return { sql: sql.length ? sql.join(' AND ') : '1', args };
 }
-function seal(r     , value     ) {
+function seal(r        , value           ) {
   const body = encode(value),
     key = r.scalar('timing', 'key');
   if (!key) fail('STORAGE_FAILED', 'History signing key is unavailable.', 503);
   return body + '.' + crypto.createHmac('sha256', key).update(body).digest('hex');
 }
-function open(r     , raw     ) {
-  let value;
+function open(r        , raw        ) {
+  let value           ;
   try {
     if (raw.length > 4096 || !/^[\w-]+\.[a-f0-9]{64}$/.test(raw)) throw Error();
-    value = JSON.parse(Buffer.from(raw.split('.')[0], 'base64url')       );
+    value = JSON.parse(Buffer.from(raw.split('.')[0], 'base64url'));
     if (!value || typeof value.snapshot !== 'string') throw Error();
   } catch {
     fail('INVALID_PAGE', 'Invalid history continuation.');
@@ -125,9 +185,9 @@ function open(r     , raw     ) {
     fail('INVALID_PAGE', 'Invalid history continuation.');
   }
 }
-function list(r     , url     ) {
+function list(r        , url     ) {
   const p = filters(
-      params(url, ['carId', 'sourceId', 'trackId', 'from', 'to', 'q', 'state', 'limit', 'page', 'dateBasis'])
+      params(url, ['carId', 'sourceId', 'trackId', 'from', 'to', 'q', 'state', 'limit', 'page', 'dateBasis', 'application'])
     ),
     limit = integer(p.limit, 1, 50, 50),
     page = p.page;
@@ -153,7 +213,7 @@ function list(r     , url     ) {
  json_object('payload',json_object('source',json_object('id',m.source),'sessionId',m.session,'revision',json_extract(m.json,'$.payload.revision'),'state',m.state),'contentHash',json_extract(m.json,'$.contentHash'),'carIds',json_extract(m.json,'$.carIds')) value
  FROM metadata m WHERE ${f.sql}${after} ORDER BY sortDate DESC,m.source,m.session LIMIT ?`
     )
-    .all(...f.args, limit + 1);
+    .all(...f.args, limit + 1)             ;
   const more = rows.length > limit;
   if (more) rows.pop();
   const last = rows.at(-1);
@@ -161,8 +221,8 @@ function list(r     , url     ) {
     ...base(r),
     snapshot: now,
     cursor: now,
-    entries: rows.map((row     ) => {
-      const x = JSON.parse(row.value);
+    entries: rows.map((row         ) => {
+      const x            = JSON.parse(row.value);
       return {
         sourceId: row.source,
         sessionId: row.session,
@@ -181,11 +241,12 @@ function list(r     , url     ) {
       };
     }),
     nextPage: more
-      ? seal(r, { snapshot: now, filters: T.canonical(p), limit, last: [last.sortDate, last.source, last.session] })
+      ? // More rows than the limit: there is a last one.
+        seal(r, { snapshot: now, filters: T.canonical(p), limit, last: [last .sortDate, last .source, last .session] })
       : null
   };
 }
-function session(r     , url     , match     ) {
+function session(r        , url     , match                  ) {
   const [, sourceId, sessionId, participantId] = match,
     p = params(url, participantId ? ['offset', 'token'] : []);
   const projection = participantId
@@ -193,14 +254,15 @@ function session(r     , url     , match     ) {
     : "json_remove(json,'$._query','$.history')";
   const row = r.db
     .prepare('SELECT key,' + projection + ' json FROM query_sessions WHERE source=? AND session=?')
-    .get(sourceId, sessionId);
+    // The route matched both identifiers.
+    .get(sourceId , sessionId )                                             ;
   if (!row) fail('SESSION_NOT_FOUND', 'No accepted session with this identity.', 404);
   const x = JSON.parse(row.json),
     resultToken = token(r, x),
     common = { ...base(r), sourceId, sessionId, resultToken };
   if (!participantId) {
     const payload = x.payload;
-    if (payload.state === 'active') payload.participants = payload.participants.map(({ laps, ...v }     ) => v);
+    if (payload.state === 'active') payload.participants = payload.participants.map(({ laps, ...v }                   ) => v);
     return {
       ...common,
       accepted: accepted(x),
@@ -216,17 +278,17 @@ function session(r     , url     , match     ) {
   if (!p.token) fail('TOKEN_REQUIRED', 'Read the session head before downloading laps.');
   if (p.token !== resultToken) fail('RESULT_CHANGED', 'Discard partial pages and reload the accepted session.', 409);
   if (x.payload.state !== 'active') fail('SESSION_WITHDRAWN', 'Session has been withdrawn.', 409);
-  if (!x.payload.participants.some((v     ) => v.id === participantId))
+  if (!x.payload.participants.some((v                ) => v.id === participantId))
     fail('PARTICIPANT_NOT_FOUND', 'Unknown participant.', 404);
   const offset = integer(p.offset, 0, 1000000, 0),
-    total = r.db
+    total = (r.db
       .prepare('SELECT count(*) n FROM query_laps WHERE key=? AND participant=?')
-      .get(row.key, participantId).n;
+      .get(row.key, participantId)                 ).n;
   if (offset > total) fail('INVALID_PAGE', 'Offset exceeds lap count.');
-  const laps = r.db
+  const laps = (r.db
     .prepare('SELECT json FROM query_laps WHERE key=? AND participant=? ORDER BY position LIMIT 250 OFFSET ?')
-    .all(row.key, participantId, offset)
-    .map((v     ) => JSON.parse(v.json));
+    .all(row.key, participantId, offset)                      )
+    .map((v                  ) => JSON.parse(v.json));
   return {
     ...common,
     participantId,
@@ -237,7 +299,7 @@ function session(r     , url     , match     ) {
     laps
   };
 }
-function statistics(r     , url     , carId     , { sessionScope = false }                      = {}) {
+function statistics(r        , url     , carId        , { sessionScope = false }                             = {}) {
   const p = filters(
     params(url, [
       'sourceId',
@@ -249,7 +311,8 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
       'sessionId',
       'participantId',
       'snapshot',
-      'dateBasis'
+      'dateBasis',
+      'application'
     ])
   );
   if (
@@ -286,8 +349,8 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
     trackRecordLaps: 0,
     measuredTimeMs: 0,
     averageLapMs: null                 ,
-    bestPersonalLapMs: null,
-    bestTrackLapMs: null,
+    bestPersonalLapMs: null                 ,
+    bestTrackLapMs: null                 ,
     distanceM: 0,
     distanceComplete: true,
     unknownDistanceLaps: 0,
@@ -305,12 +368,12 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
  p.value participant,json_extract(m.json,'$.payload.standings') standings,json_extract(m.json,'$.format') format,json_extract(m.json,'$.bundle.provenance.kind') provenance,json_extract(m.json,'$.bundle.context.classification') classification FROM metadata m,json_each(m.json,'$.payload.participants') p
  WHERE ${f.sql} AND json_extract(p.value,'$.kind')='physical' AND ${require('./car-merge-query.cjs').owner('m')}=?`
     )
-    .iterate(...f.args, carId);
-  const counted = new Set     (),
-    historical = new Set     (),
-    classes = new Set     (),
-    quarantined = new Set     (),
-    wins = new Set     ();
+    .iterate(...f.args, carId)                           ;
+  const counted = new Set        (),
+    historical = new Set        (),
+    classes = new Set        (),
+    quarantined = new Set        (),
+    wins = new Set        ();
   for (const row of rows) {
     const participant = JSON.parse(row.participant);
     if (p.participantId && participant.id !== p.participantId) continue;
@@ -331,10 +394,10 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
         'trackRecordLaps',
         'distanceM',
         'unknownDistanceLaps'
-      ])
-        (out       )[field] += v[field];
-      for (const field of ['bestPersonalLapMs', 'bestTrackLapMs'])
-        if (v[field] !== null) (out       )[field] = (out       )[field] === null ? v[field] : Math.min((out       )[field], v[field]);
+      ]         )
+        out[field] += v[field];
+      for (const field of ['bestPersonalLapMs', 'bestTrackLapMs']         )
+        if (v[field] !== null) out[field] = out[field] === null ? v[field] : Math.min(out[field], v[field]);
       if (lane === undefined && !p.driverId && !['practice', 'qualifying'].includes(row.type))
         for (const award of JSON.parse(row.classification))
           if (award.participantId === participant.id && award.position === 1 && award.status === 'finished') {
@@ -344,8 +407,8 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
       continue;
     }
     const stints = participant.stints
-      .filter((s     ) => (lane === undefined || s.lane === lane) && (!p.driverId || s.driverId === p.driverId))
-      .map((s     ) => s.id);
+      .filter((s             ) => (lane === undefined || s.lane === lane) && (!p.driverId || s.driverId === p.driverId))
+      .map((s             ) => s.id);
     if (!stints.length) continue;
     if (row.quarantined) {
       quarantined.add(row.key);
@@ -362,7 +425,7 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
  sum(counts_distance=1 AND distance IS NULL) unknown
  FROM query_lap_values WHERE key=? AND participant=? AND stint_id IN (SELECT value FROM json_each(?))`
       )
-      .get(row.key, participant.id, JSON.stringify(stints));
+      .get(row.key, participant.id, JSON.stringify(stints))           ;
     if (v.n) counted.add(row.key);
     out.measuredLaps += v.measured || 0;
     out.validLaps += v.valid || 0;
@@ -372,14 +435,14 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
     out.distanceM += v.distance || 0;
     out.unknownDistanceLaps += v.unknown || 0;
     if (v.best !== null)
-      for (const field of ['bestPersonalLapMs', 'bestTrackLapMs'])
-        (out       )[field] = (out       )[field] === null ? v.best : Math.min((out       )[field], v.best);
+      for (const field of ['bestPersonalLapMs', 'bestTrackLapMs']         )
+        out[field] = out[field] === null ? v.best : Math.min(out[field], v.best);
     if (
       lane === undefined &&
       !p.driverId &&
       !['practice', 'qualifying'].includes(row.type) &&
       JSON.parse(row.standings).some(
-        (s     ) => s.participantId === participant.id && s.position === 1 && s.status === 'finished'
+        (s                ) => s.participantId === participant.id && s.position === 1 && s.status === 'finished'
       )
     )
       wins.add(row.key);
@@ -393,7 +456,7 @@ function statistics(r     , url     , carId     , { sessionScope = false }      
   out.averageLapMs = out.validLaps ? out.measuredTimeMs / out.validLaps : null;
   return out;
 }
-function readWith(r     , raw     ) {
+function readWith(r        , raw        ) {
   const url = new URL(raw);
   let value, match;
   if (url.pathname === BASE + '/sessions') value = list(r, url);
@@ -410,9 +473,24 @@ function readWith(r     , raw     ) {
     fail('RESPONSE_TOO_LARGE', 'History response exceeds 8 MiB.', 413);
   return value;
 }
-function read(store     , raw     ) {
-  return Q.read(store, null, (r     ) => readWith(r, raw)).value;
+/** A query string, or none. */
+                                      
+/** read() by route, for a caller that passes the URL as a literal; any other string gets the union of every route's answer. */
+                                                                                                               
+                                                                                                                                   
+                                                                                                                        
+                                                                                                                                      
+                                                              
+function read(store              , raw        )               {
+  return Q.read(store, null, (r        ) => readWith(r, raw)).value;
 }
 const api = { read, readWith, statistics };
 module.exports = api;
                                               
+/** readWith() answers by route: a session listing, a session's head or one page of its laps, or a car's statistics. */
+                                                     
+                                                                                             
+                                                                                    
+                                                                 
+/** Whatever read() answers when the route is not known from the URL's type. */
+                                                       

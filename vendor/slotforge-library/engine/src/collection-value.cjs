@@ -2,9 +2,24 @@
 // Collection value for the Overview page: reads only the few money and date fields of each
 // car straight from the database (no car records are loaded), then summarizes them with
 // renderer/collection-value-model.js. Private values stay on this computer's screen.
-                                                     
+                                                          
                                                 
-const model      = require('../renderer/collection-value-model.js');
+/** The money and date fields summarize() reads from a car. */
+                 
+                  
+                     
+                  
+                      
+                     
+                     
+                     
+  
+/** renderer/collection-value-model.js, a script shared with the interface (its types are written out here). */
+                   
+                                            
+                                    
+  
+const model             = require('../renderer/collection-value-model.js');
 
 const FIELDS = ['price', 'currency', 'costs', 'valuation', 'acquired', 'collectionStatus', 'merge'];
 
@@ -43,3 +58,16 @@ function fromData(db                          ) {
 const api = { summary, fromData };
 module.exports = api;
                                          
+/** Per currency: what the cars are worth now, and what was spent on them per year. */
+                            
+               
+                     
+                  
+                       
+                  
+                       
+                        
+                                                           
+      
+                                                                                                     
+  

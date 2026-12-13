@@ -1,13 +1,31 @@
 'use strict';
-const { DatabaseSync } = require('node:sqlite'),
-  crypto = require('node:crypto'),
-  zlib = require('node:zlib');
+const { DatabaseSync }                               = require('node:sqlite'),
+  crypto                               = require('node:crypto'),
+  zlib                             = require('node:zlib');
+                                                   
+                                                                   
+/** A save identified so that a retry after a lost answer is not applied twice. */
+                                 
+             
+                     
+                                                                                                                         
+                        
+                 
+                                            
+ 
+/** A stored receipt row (see receipt()). */
+                       
+             
+                
+                      
+                 
+  
 const MAX_RESULT = 200 * 1024 * 1024;
-const fault = (code     , message     ) => Object.assign(Error(message), { code });
-function ensure(db     ) {
+const fault = (code        , message        ) => Object.assign(Error(message), { code });
+function ensure(db          ) {
   require('./storage-structure.cjs').initializeReceipts(db);
 }
-function check(command     ) {
+function check(command                )                                                        {
   if (
     !command ||
     typeof command.id !== 'string' ||
@@ -20,7 +38,7 @@ function check(command     ) {
   if (typeof command.databaseId !== 'string' || typeof command.epoch !== 'string')
     throw fault('INVALID_COMMAND', 'A save must identify its database and generation.');
 }
-function receipt(command     , result     ) {
+function receipt(command                , result         )          {
   check(command);
   let json = JSON.stringify(result ?? null);
   const size = Buffer.byteLength(json);
@@ -41,9 +59,9 @@ function receipt(command     , result     ) {
     result: json
   };
 }
-function find(db     , wanted     ) {
+function find(db          , wanted                         ) {
   if (!require('./storage-structure.cjs').receipts(db).exists) return null;
-  const row = db.prepare('SELECT * FROM command_receipts WHERE id=?').get(wanted.id);
+  const row = db.prepare('SELECT * FROM command_receipts WHERE id=?').get(wanted.id)                       ;
   if (!row) return null;
   if (row.epoch !== wanted.epoch || row.fingerprint !== wanted.fingerprint)
     throw fault('COMMAND_CONFLICT', 'This save identity was already used with different content.');
@@ -52,12 +70,12 @@ function find(db     , wanted     ) {
     : row.result;
   return { result: JSON.parse(json), duplicate: true };
 }
-function insert(db     , value     ) {
+function insert(db          , value         ) {
   ensure(db);
   if (find(db, value)) return;
   const size = db
     .prepare('SELECT count(*) n,coalesce(sum(length(CAST(result AS BLOB))),0) bytes FROM command_receipts')
-    .get();
+    .get()                                ;
   if (size.n >= 100000 || size.bytes + Buffer.byteLength(value.result) > 32 * 1024 * 1024)
     throw fault('COMMAND_RECEIPT_LIMIT', 'This database has reached its durable save-receipt limit.');
   db.prepare('INSERT INTO command_receipts VALUES(?,?,?,?)').run(
@@ -67,7 +85,7 @@ function insert(db     , value     ) {
     value.result
   );
 }
-function lookupFile(file     , command     ) {
+function lookupFile(file        , command                ) {
   if (command.action === 'catalogue.picture' && Object.hasOwn(command.payload || {}, 'picture'))
     require('./catalogue-picture-apply.cjs').validate(command.payload);
   const wanted = receipt(command, null),
@@ -78,7 +96,7 @@ function lookupFile(file     , command     ) {
       db
         .prepare("SELECT key,value FROM state WHERE key IN ('identity','change_epoch')")
         .all()
-        .map((r     ) => [r.key, r.value])
+        .map(r => [r.key          , r.value          ])
     );
     if (JSON.parse(state.identity)[0] !== command.databaseId || state.change_epoch !== command.epoch)
       throw fault('COMMAND_EPOCH_CHANGED', 'The collection was replaced. Review the current data before saving again.');
@@ -87,19 +105,19 @@ function lookupFile(file     , command     ) {
     db.close();
   }
 }
-function execute(store     , command     , prepare = (s     , c     ) => require('./scoped-write.cjs').command(s, c.action, c.payload)) {
-  const existing = lookupFile(store.file, command);
+function execute(store       , command                , prepare = (s       , c                ) => require('./scoped-write.cjs').command(s, c.action, c.payload)) {
+  const existing = lookupFile(store.file , command);
   if (existing) return existing;
   const prepared = prepare(store, command),
     saved = receipt(command, prepared.result);
   if (prepared.noop) {
-    const db = new DatabaseSync(store.file, { timeout: 5000 });
+    const db = new DatabaseSync(store.file , { timeout: 5000 });
     try {
       db.exec('PRAGMA synchronous=FULL; BEGIN IMMEDIATE;');
       const release = require('./car-merge-fence.cjs').begin(db);
       if (
-        db.prepare("SELECT value FROM state WHERE key='identity'").get().value !== store.expectedIdentity ||
-        db.prepare("SELECT value FROM state WHERE key='change_epoch'").get().value !== command.epoch
+        db.prepare("SELECT value FROM state WHERE key='identity'").get() .value !== store.expectedIdentity ||
+        db.prepare("SELECT value FROM state WHERE key='change_epoch'").get() .value !== command.epoch
       )
         throw fault('QUERY_CHANGED', 'The database changed before saving.');
       insert(db, saved);
@@ -119,7 +137,7 @@ function execute(store     , command     , prepare = (s     , c     ) => require
   }
   return { result: prepared.result ?? null, duplicate: false };
 }
-function decodeResult(value     ) {
+function decodeResult(value        ) {
   return JSON.parse(
     value.startsWith('z1:')
       ? zlib.inflateRawSync(Buffer.from(value.slice(3), 'base64'), { maxOutputLength: MAX_RESULT }).toString('utf8')

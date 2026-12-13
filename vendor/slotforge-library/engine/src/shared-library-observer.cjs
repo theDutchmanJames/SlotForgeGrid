@@ -1,8 +1,8 @@
 'use strict';
-const fs = require('node:fs'),
-  path = require('node:path'),
-  { DatabaseSync } = require('node:sqlite');
-function token(file     ) {
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  { DatabaseSync }                               = require('node:sqlite');
+function token(file        )                                                  {
   const db = new DatabaseSync(file, { readOnly: true, timeout: 100 });
   try {
     db.exec('BEGIN');
@@ -10,25 +10,30 @@ function token(file     ) {
       db
         .prepare("SELECT key,value FROM state WHERE key IN ('identity','change_epoch')")
         .all()
-        .map((r     ) => [r.key, r.value])
+        .map(r => [r.key, r.value]                    )
     );
     return { identity: values.identity, epoch: values.change_epoch };
   } finally {
     db.close();
   }
 }
-function observe(store     , onChange     , onError                       = () => {}) {
+function observe(
+  store                                                     ,
+  onChange            ,
+  onError                                                                       = () => {}
+) {
+  // The shared library's store is always file-backed, so store.file is set below.
   let closed = false,
-    pending      = null,
-    timer     ,
-    last = token(store.file),
-    reportedError      = null;
+    pending                          = null,
+    timer                            ,
+    last                                                         = token(store.file ),
+    reportedError                = null;
   async function refresh() {
     if (closed) return false;
     if (pending) return pending;
     pending = (async () => {
       await store.whenIdle();
-      const actual = token(store.file);
+      const actual = token(store.file );
       if (JSON.parse(actual.identity)[0] !== store.data.id)
         throw Object.assign(
           Error(
@@ -44,7 +49,8 @@ function observe(store     , onChange     , onError                       = () =
         return false;
       }
       await require('./domain-tasks.cjs').run(store, { kind: 'refresh', databaseId: store.data.id });
-      last = { identity: store.expectedIdentity, epoch: store.deferredState.token.epoch };
+      // The refresh above leaves the store deferred.
+      last = { identity: store.expectedIdentity, epoch: store.deferredState .token.epoch };
       onChange();
       return true;
     })().finally(() => {
@@ -70,10 +76,10 @@ function observe(store     , onChange     , onError                       = () =
     timer = setTimeout(poll, 100);
     timer.unref();
   };
-  let watcher     ;
+  let watcher                                         ;
   try {
-    watcher = fs.watch(path.dirname(store.file), { persistent: false }, (_kind     , name     ) => {
-      if (!name || String(name).startsWith(path.basename(store.file))) check();
+    watcher = fs.watch(path.dirname(store.file ), { persistent: false }, (_kind, name) => {
+      if (!name || String(name).startsWith(path.basename(store.file ))) check();
     });
   } catch {
     /* Bounded fallback also covers dropped filesystem notifications. */

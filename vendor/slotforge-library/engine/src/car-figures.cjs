@@ -3,16 +3,12 @@
 // and the next service reminder. Read for one car; nothing here loads the whole collection.
                                                    
 
-/** The parts of a collection reader (src/sqlite-query.cjs) these figures use. */
-                  
-                                                                   
-                                                                                    
-                                                                                       
- 
+/** A collection reader (src/sqlite-query.cjs). */
+                                                  
 
 function timing(r        , carId        )                       {
   try {
-    const s = require('./shared-history-read.cjs').statistics(
+    const s = (require('./shared-history-read.cjs')                                                            ).statistics(
       r,
       new URL('http://paddock.local/v1/history/cars/x/statistics'),
       carId
@@ -24,7 +20,8 @@ function timing(r        , carId        )                       {
       averageLapMs: s.averageLapMs ?? null,
       validLaps: s.validLaps || 0,
       laps: s.measuredLaps || 0,
-      distanceM: s.distanceComplete ? s.distanceM : null
+      distanceM: s.distanceComplete ? s.distanceM : null,
+      applications: (require('./shared-library-sources.cjs')                                                                  ).applicationsForCar(r         , carId)
     };
   } catch {
     return null;

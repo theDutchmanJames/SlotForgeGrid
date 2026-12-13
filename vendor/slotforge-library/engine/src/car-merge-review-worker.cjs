@@ -1,8 +1,10 @@
 'use strict';
 require('./typescript-dev.cjs'); // Development: load converted .cts files (see that file).
 // Qualification only. No normal database path is accepted by this worker.
-const { parentPort } = require('node:worker_threads');
-parentPort.on('message', (job     ) => {
+const { parentPort }                                                            = require('node:worker_threads');
+/** A request from src/sqlite-writer.cjs Writer: a merge command or a review query for a qualification folder. */
+                                                                                                     
+parentPort.on('message', (job           ) => {
   try {
     const repo = require('./car-merge-storage.cjs').openQualification(job.file),
       q = job.packed;
@@ -14,6 +16,10 @@ parentPort.on('message', (job     ) => {
     }
     parentPort.postMessage({ id: job.id, value });
   } catch (e) {
-    parentPort.postMessage({ id: job.id, error: (e       ).message, code: (e       ).code });
+    parentPort.postMessage({
+      id: job.id,
+      error: (e                                                       ).message,
+      code: (e                                                       ).code
+    });
   }
 });

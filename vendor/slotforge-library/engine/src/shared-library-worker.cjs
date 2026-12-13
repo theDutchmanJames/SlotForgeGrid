@@ -1,19 +1,27 @@
 'use strict';
 require('./typescript-dev.cjs'); // Development: load converted .cts files (see that file).
-const { parentPort, workerData } = require('node:worker_threads');
-let file     ,
-  databaseId     ,
-  root     ,
+                                                                                                             
+/** The library's identity, change epoch and query index, as its state table says. */
+                                    
+// This file only runs as the library's worker (packages/shared-library/index.cjs), so parentPort is there.
+const {
+  parentPort,
+  workerData
+}                                                                                        = require('node:worker_threads');
+// Set together when the library opens; every other request first checks that file is set.
+let file                    ,
+  databaseId        ,
+  root        ,
   queue = Promise.resolve(),
   closed = false,
-  kept      = null; // { stamp, store }: the view of the library from the last request.
+  kept                                                      = null; // { stamp, store }: the view of the library from the last request.
 
 // Building a view of the library reads its whole record directory (about 15 ms for a few
 // thousand records), and used to happen for every request, even one cached thumbnail. The
 // library's identity, revision and change epoch say whether anything changed since: when
 // they are the same as after the last request, that view is still exact and is reused.
 // Requests run one at a time, and a view is never kept across a failed request.
-function stamp() {
+function stamp()               {
   try {
     const db = new (require('node:sqlite').DatabaseSync)(file, { readOnly: true, timeout: 5000 });
     try {
@@ -23,7 +31,7 @@ function stamp() {
             "SELECT key,value FROM state WHERE key IN ('identity','change_epoch','query_index_identity','query_index_version')"
           )
           .all()
-          .map((r     ) => [r.key, r.value])
+          .map((r                                ) => [r.key, r.value])
       );
       return state.identity && state.change_epoch ? state : null;
     } finally {
@@ -33,10 +41,10 @@ function stamp() {
     return null; // Unreadable just now: build a fresh view, which reports the real problem.
   }
 }
-const sameStamp = (a     , b     ) =>
+const sameStamp = (a              , b              ) =>
   !!a && !!b && ['identity', 'change_epoch', 'query_index_identity', 'query_index_version'].every(k => a[k] === b[k]);
 /** Whether this view still describes exactly what the stamp says is on disk. */
-function current(store     , state     ) {
+function current(store              , state              ) {
   const token = store.deferredState?.token;
   if (!state || !token || store.pendingWrite) return false;
   try {
@@ -46,14 +54,14 @@ function current(store     , state     ) {
     return false;
   }
 }
-parentPort.on('message', (message     ) => {
+parentPort.on('message', (message                                                     ) => {
   queue = queue.then(async () => {
     try {
       if (closed) throw Error('Library handle closed.');
       let value;
       if (message.method === 'open') {
-        const bootstrap = require('./shared-library-bootstrap.cjs'),
-          locations = require('./shared-library-location.cjs');
+        const bootstrap                                                                     = require('./shared-library-bootstrap.cjs'),
+          locations                                                                   = require('./shared-library-location.cjs');
         // resolve() reads library.json without the lock. Re-check it inside the lock
         // so a library moved meanwhile is reopened at its new path, never written at the old one.
         for (let attempt = 0; ; attempt++) {
@@ -62,13 +70,13 @@ parentPort.on('message', (message     ) => {
             legacyPaddockPath: bootstrap.paddockPath(workerData)
           });
           try {
-            const within = (fn     ) =>
+            const within =     (fn                      ) =>
               locations.lock(location.root, () => {
                 locations.assertCurrent(location.root, location.file, location.databaseId);
                 return fn();
               });
             const adoption = await within(() =>
-                bootstrap.adopt(location.file, location.root, workerData, (progress     ) => parentPort.postMessage({ progress }))
+                bootstrap.adopt(location.file, location.root, workerData, (progress         ) => parentPort.postMessage({ progress }))
               ),
               nativeHistoryRepair = await within(() =>
                 require('./shared-library-native-history.cjs').repair(location.file, location.root)
@@ -79,7 +87,7 @@ parentPort.on('message', (message     ) => {
             value = { ...location, adoption, nativeHistoryRepair };
             break;
           } catch (e) {
-            if ((e       ).code !== 'LIBRARY_MOVED' || attempt >= 2) throw e;
+            if ((e                ).code !== 'LIBRARY_MOVED' || attempt >= 2) throw e;
           }
         }
       } else if (message.method === 'close') {
@@ -104,7 +112,7 @@ parentPort.on('message', (message     ) => {
                 });
               const before = stamp(),
                 reuse = kept && sameStamp(kept.stamp, before) && current(kept.store, before);
-              const store = reuse ? kept.store : new (require('./store.cjs').Store)(file, { deferred: true });
+              const store = reuse ? kept .store : new (require('./store.cjs').Store)(file, { deferred: true });
               kept = null; // Kept again only after this request succeeds.
               value = await require('./shared-library-engine.cjs').call(
                 store,
@@ -118,8 +126,8 @@ parentPort.on('message', (message     ) => {
             } catch (e) {
               if (
                 attempt >= 5 ||
-                (!['QUERY_CHANGED', 'SQLITE_BUSY'].includes((e       ).code) &&
-                  !/database changed in another process|database is locked/.test((e       ).message))
+                (!['QUERY_CHANGED', 'SQLITE_BUSY'].includes((e                ).code) &&
+                  !/database changed in another process|database is locked/.test((e                ).message))
               )
                 throw e;
               await new Promise(r => setTimeout(r, 20 * (attempt + 1)));
@@ -129,7 +137,11 @@ parentPort.on('message', (message     ) => {
     } catch (e) {
       parentPort.postMessage({
         id: message.id,
-        error: { message: (e       ).message, code: (e       ).apiCode || (e       ).code, details: (e       ).details }
+        error: {
+          message: (e                ).message,
+          code: (e                ).apiCode || (e                ).code,
+          details: (e                ).details
+        }
       });
     }
   });

@@ -1,5 +1,6 @@
 'use strict';
-self.onmessage = async ({ data }) => {
+// A job media-lifecycle.ts forwards from the main process (window.slotforge.onSharedThumbnail): a data URL.
+self.onmessage = async ({ data }                                              ) => {
   let bitmap, canvas;
   try {
     const comma = data.source.indexOf(','),

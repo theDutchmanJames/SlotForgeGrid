@@ -1,18 +1,56 @@
-const http = require('node:http');
-const os = require('node:os');
-const crypto = require('node:crypto');
-const discovery = require('./discovery.cjs');
-const timing = require('./timing-integration.cjs');
-const telemetry = require('./telemetry-export.cjs');
-const { publicCar, makePackage, validatePackage } = require('./store.cjs');
+                                                               
+                                                                   
+                                                    
+const http                             = require('node:http');
+const os                           = require('node:os');
+const crypto                               = require('node:crypto');
+const discovery                                      = require('./discovery.cjs');
+const timing                                                          = require('./timing-integration.cjs');
+const telemetry                                                      = require('./telemetry-export.cjs');
+const { publicCar, makePackage, validatePackage }                                 = require('./store.cjs');
+                                                                   
+                                                               
+                                                                                  
+/** A refusal or storage failure while answering a request; see the catch in startHost(). */
+                                                                                                     
+/** A failed read of the host, as failed() records it. */
+                                                                              
+/** The local library's gate (src/local-library.cjs makeNetwork()). */
+                     
+                
+                     
+                       
+                                                                         
+ 
+/** The host this computer is connected to. */
+                      
+                  
+               
+             
+               
+                
+                   
+                    
+                                                           
+                       
+                            
+ 
+/** The public part of a host's collection, as shared and as cached by a connected computer. */
+                                                
+/** Where the open library is saved, and whether it is registered for sharing (src/library-status.cjs). */
+                                                                                                  
+/** A part of Paddock that reports its own state in status(). */
+                        
+                    
+ 
 const MAX = 32 * 1024 * 1024;
 const PAGE_BYTES = 16 * 1024 * 1024;
 function identityError() {
-  const error      = Error('A different database is at this address. Disconnect and pair with it explicitly.');
+  const error              = Error('A different database is at this address. Disconnect and pair with it explicitly.');
   error.identityChanged = true;
   return error;
 }
-function publicView(id     , revision     , name     , cars     ) {
+function publicView(id        , revision        , name        , cars             ) {
   return {
     schema: 1,
     id,
@@ -31,7 +69,7 @@ function publicView(id     , revision     , name     , cars     ) {
     customFields: []
   };
 }
-function localAddress(address     ) {
+function localAddress(address         ) {
   if (typeof address !== 'string' || address.length > 2048)
     throw new Error('Enter the sharing computer’s local IPv4 address and port.');
   let url;
@@ -56,49 +94,57 @@ function localAddress(address     ) {
   return url.origin;
 }
 class Network {
-                          
-                                
-                      
-                              
-                            
-                    
+  /** Set by the main process right after construction (not for a local library's network). */
+                                                                                                                 
+  /** Set by the main process (src/library-status.cjs libraryStatus()); status() only passes it on. */
+                                                                                                           
+                                                                                                             
+                                                   
+                                                                                                                
                                  
-                     
-                      
-                    
+                                                
+                                  
+                                                                                        
+                                                                                
+                                         
+                       
+                                                        
+                                                                                                
+                                                    
+                       
                              
-                     
-                        
-                         
-                      
-                    
-                          
-                                
-                      
-                      
-                       
-                          
-                         
-                        
-                          
-                              
-                          
-                        
-                        
-                        
-                       
-                          
+                                    
+                                    
+                                    
+                                            
+                             
+                                     
+                                            
+                                                         
+                                 
+                                                                                                  
                            
-                        
-                            
-                               
-                              
-                    
-                                 
-                       
-                               
-                             
-  constructor(store     , onChange = () => {}, onNetwork = () => {}, local      = null) {
+                           
+                                                                               
+                           
+                                         
+                                                                     
+                                       
+  /** Incorrect passwords by peer address, for one minute. */
+                                                                                  
+                                                                                                              
+                                                                                                     
+                                   
+                                                
+                                       
+                                                                
+                                                   
+  constructor(
+    store       ,
+    onChange                      = () => {},
+    onNetwork                       = () => {},
+    local                   = null
+  ) {
     this.local = local;
     this.intake = new (require('./host-intake.cjs').HostIntake)();
     this.work = new (require('./work-gate.cjs').WorkGate)();
@@ -142,7 +188,7 @@ class Network {
       discoveryError: this.discoveryError,
       port: this.port || 0,
       addresses: this.server
-        ? (Object.values(os.networkInterfaces())         )
+        ? (Object.values(os.networkInterfaces())                                              )
             .flat()
             .filter(i => i.family === 'IPv4' && !i.internal)
             .map(i => i.address + ':' + this.port)
@@ -169,14 +215,14 @@ class Network {
         : null
     };
   }
-  notify(data      ) {
+  notify(data          ) {
     try {
       this.onNetwork({ status: this.status(), ...(data ? { data } : {}) });
     } catch {}
   }
-  access(code     ) {
+  access(code         )                    {
     const token = Buffer.from(String(code || ''));
-    const matches = (value     ) => {
+    const matches = (value                    ) => {
       const expected = Buffer.from(value || '');
       return expected.length > 0 && token.length === expected.length && crypto.timingSafeEqual(token, expected);
     };
@@ -192,20 +238,20 @@ class Network {
       [this.code, true, false],
       [this.browseCode, false, false],
       [this.timingCode, false, true]
-    ])
+    ]         )
       if (matches(value)) return { browse: true, submit: submit && this.allowSubmissions, timingResults };
     return null;
   }
-  controls(p                      = {}) {
+  controls(p                      = {}) { // any: untrusted IPC payload
     this.retirement?.assertIdle();
     if (this.club?.coordinator) throw Error('Use the Dealership password and hosting controls.');
     if (!this.server) throw Error('Start sharing first.');
     // Validate every change before applying any of it, including permission flags.
     for (const key of ['allowSubmissions'])
       if (p[key] !== undefined && typeof p[key] !== 'boolean') throw Error('Invalid permission.');
-    let credentialKey     ;
+    let credentialKey                                                  ;
     if (p.password !== undefined) {
-      credentialKey = ({ browse: 'browseCode', submit: 'code', timing: 'timingCode' }                          )[p.access];
+      credentialKey = ({ browse: 'browseCode', submit: 'code', timing: 'timingCode' }                                                                 )[p.access];
       if (!['browse', 'submit', 'timing'].includes(p.access) || !credentialKey)
         throw Error('Choose a valid access type.');
       if (p.rotate === true) throw Error('Set a password or revoke all passwords separately.');
@@ -218,12 +264,12 @@ class Network {
       )
         throw Error('Use 8–128 characters: English letters, numbers, spaces or symbols, with no spaces at either end.');
       if (
-        ['code', 'browseCode', 'timingCode', 'clubCode'].some(key => key !== credentialKey && (this       )[key] === p.password)
+        (['code', 'browseCode', 'timingCode', 'clubCode']         ).some(key => key !== credentialKey && this[key] === p.password)
       )
         throw Error('Use a different password for each access type.');
     }
-    for (const key of ['allowSubmissions']) if (p[key] !== undefined) (this       )[key] = p[key];
-    if (credentialKey) (this       )[credentialKey] = p.password;
+    for (const key of ['allowSubmissions']         ) if (p[key] !== undefined) this[key] = p[key];
+    if (credentialKey) this[credentialKey] = p.password;
     if (p.rotate === true) {
       this.code = crypto.randomBytes(12).toString('hex');
       this.browseCode = crypto.randomBytes(12).toString('hex');
@@ -241,9 +287,9 @@ class Network {
       this.scanning = discovery.scan().finally(() => {
         this.scanning = null;
       });
-    return (await this.scanning).filter((h     ) => h.id !== this.store.data.id);
+    return (await this.scanning).filter(h => h.id !== this.store.data.id);
   }
-  async start(token     ) {
+  async start(token         ) {
     this.retirement?.assertIdle(token);
     if (this.work.closing) throw require('./work-gate.cjs').closingError();
     if (!this.local) this.club?.assertHost();
@@ -270,7 +316,7 @@ class Network {
       this.timingCode = '';
       this.clubCode = '';
     } else if (this.hostingMode === 'dealership') {
-      this.clubCode = this.club.password(this.club.device.hostPassword);
+      this.clubCode = this.club .password(this.club .device.hostPassword);
       this.code = '';
       this.browseCode = '';
       this.timingCode = '';
@@ -281,12 +327,12 @@ class Network {
       this.timingCode = crypto.randomBytes(12).toString('hex');
     }
     this.allowSubmissions = true;
-    this.authAttempts = new Map          ();
+    this.authAttempts = new Map                                                      ();
     this.server = http.createServer(
       require('./work-gate.cjs').http(
         this.work,
-        this.intake.wrap(async (req     , res     ) => {
-          const send = (status     , value     ) => {
+        this.intake.wrap(async (req                                     , res                                    ) => {
+          const send = (status        , value         ) => {
             if (res.destroyed || res.writableEnded) return;
             if (res.headersSent) {
               res.destroy();
@@ -297,9 +343,9 @@ class Network {
               'Cache-Control': 'no-store',
               'X-Content-Type-Options': 'nosniff',
               ...(status >= 400 &&
-              !req.url.startsWith('/v1/timing/') &&
-              !req.url.startsWith('/v1/local-library/') &&
-              !req.url.startsWith('/v1/shared-history/') &&
+              !req.url .startsWith('/v1/timing/') &&
+              !req.url .startsWith('/v1/local-library/') &&
+              !req.url .startsWith('/v1/shared-history/') &&
               req.url !== '/v1/submissions'
                 ? { 'Connection': 'close' }
                 : {})
@@ -311,7 +357,7 @@ class Network {
               }, 2000);
               timer.unref();
               req.once('end', () => clearTimeout(timer));
-              req.on('data', (chunk     ) => {
+              req.on('data', (chunk        ) => {
                 discarded += chunk.length;
                 if (discarded > 16 * 1024 * 1024) req.destroy();
               });
@@ -330,8 +376,8 @@ class Network {
             peer = req.socket.remoteAddress;
           for (const [key, value] of this.authAttempts) if (value.until <= now) this.authAttempts.delete(key);
           const attempt = this.authAttempts.get(peer);
-          if (attempt?.count >= 10) {
-            res.setHeader('Retry-After', Math.max(1, Math.ceil((attempt.until - now) / 1000)));
+          if (attempt?.count  >= 10) {
+            res.setHeader('Retry-After', Math.max(1, Math.ceil((attempt .until - now) / 1000)));
             return send(429, {
               error: 'Too many incorrect passwords. Wait one minute before trying again.',
               code: 'AUTH_RATE_LIMITED'
@@ -342,14 +388,14 @@ class Network {
             access = this.access(code);
           if (!access) {
             if (!attempt && this.authAttempts.size >= 256)
-              this.authAttempts.delete(this.authAttempts.keys().next().value);
+              this.authAttempts.delete(this.authAttempts.keys().next().value );
             this.authAttempts.set(peer, { count: (attempt?.count || 0) + 1, until: attempt?.until || now + 60000 });
             return send(401, { error: 'Incorrect connection code or password.', code: 'UNAUTHENTICATED' });
           }
           // Keep failed guesses for the whole window: a valid browse credential
           // must not reset the limit while guessing a higher-permission password.
           try {
-            const url = new URL(req.url, 'http://localhost');
+            const url = new URL(req.url , 'http://localhost');
             if (this.local && req.headers['x-slotforge-instance'] !== this.local.instanceId)
               throw timing.fault('INSTANCE_CHANGED', 'Rediscover this local library instance.', 409);
             if (this.local && url.pathname !== '/v1/status') {
@@ -369,7 +415,7 @@ class Network {
               return send(403, { error: 'Use the reviewed local import endpoint.', code: 'LOCAL_ROUTE_FORBIDDEN' });
             if (this.work.closing && (url.pathname.endsWith('/events') || url.pathname === '/v1/telemetry/changes'))
               return send(503, { error: 'Host is closing.', code: 'HOST_CLOSING' });
-            if (url.pathname === '/v1/scalable/events') return await this.scalableEvents.open(req, res, url, code);
+            if (url.pathname === '/v1/scalable/events') return await this.scalableEvents .open(req, res, url, code);
             if (url.pathname === '/v1/scalable' || url.pathname.startsWith('/v1/scalable/'))
               return await this.store.withIdle(() =>
                 send(
@@ -423,12 +469,12 @@ class Network {
                     ...(this.club?.coordinator ? { club: 1 } : {}),
                     ...(clubFieldReview ? { clubFieldReview: 1 } : {})
                   },
-                  ...(this.club?.coordinator ? { clubId: this.store.data.club.id } : {}),
+                  ...(this.club?.coordinator ? { clubId: this.store.data.club .id } : {}),
                   ...(clubFieldReview ? { clubFieldReview } : {})
                 });
               });
-            if (url.pathname === '/v1/telemetry/events') return this.telemetryEvents.open(req, res, url, access, code);
-            if (url.pathname === '/v1/telemetry/changes') return this.telemetryEvents.wait(req, res, url, access, code);
+            if (url.pathname === '/v1/telemetry/events') return this.telemetryEvents .open(req, res, url, access, code);
+            if (url.pathname === '/v1/telemetry/changes') return this.telemetryEvents .wait(req, res, url, access, code);
             if (url.pathname.startsWith('/v1/telemetry/'))
               return await this.store.withIdle(() =>
                 send(
@@ -492,8 +538,9 @@ class Network {
                         guard
                       )
                     );
-                  const record = this.store.data.timing.sessions.find(
-                    (r     ) => r.payload.source.id === receiptMatch[1] && r.payload.sessionId === receiptMatch[2]
+                  const record = (this.store.data.timing.sessions                                                         ).find(
+                    r =>
+                      r.payload.source.id === receiptMatch[1] && r.payload.sessionId === receiptMatch[2]
                   );
                   if (!record)
                     throw timing.fault(
@@ -555,14 +602,14 @@ class Network {
                     this.store.expectedIdentity !== null &&
                     Number.isSafeInteger(offset) &&
                     offset >= 0
-                      ? require('./sqlite-query.cjs').read(this.store, null, (r     ) =>
+                      ? require('./sqlite-query.cjs').read(this.store, null, (r        ) =>
                           r.list('cars', { collectionStatus: 'collection', archived: false, offset, limit: 25 })
                         ).value
                       : null,
                   all = paged ? null : db.cars.filter(require('./car-membership.cjs').active),
-                  total = paged ? paged.total : all.length;
+                  total = paged ? paged.total : all .length;
                 if (req.headers['x-slotforge-pages'] !== '1') {
-                  const view = publicView(db.id, db.revision, db.settings.name, all.map(publicCar));
+                  const view = publicView(db.id, db.revision, db.settings.name, all .map(publicCar));
                   if (require('./json-encoding.cjs').byteLength(view) > MAX)
                     return send(413, {
                       error: 'This photo collection needs a newer SlotForge client with paged transfers.'
@@ -579,7 +626,7 @@ class Network {
                   return send(409, { error: 'The shared collection changed during transfer. Refresh to try again.' });
                 const cars = [];
                 let size = 0;
-                for (const car of paged ? paged.rows : all.slice(offset, offset + 25)) {
+                for (const car of paged ? paged.rows : all .slice(offset, offset + 25)) {
                   const value = publicCar(car),
                     bytes = require('./json-encoding.cjs').byteLength(value);
                   if (cars.length && size + bytes > PAGE_BYTES) break;
@@ -601,7 +648,7 @@ class Network {
               if (Number(req.headers['content-length']) > MAX)
                 return send(413, { error: 'Package exceeds the 32 MB network limit. Use a file export.' });
               let size = 0;
-              const chunks        = [];
+              const chunks           = [];
               for await (const chunk of req) {
                 size += chunk.length;
                 if (size > MAX) {
@@ -638,7 +685,7 @@ class Network {
             }
             send(404, { error: 'Unknown operation.' });
           } catch (e) {
-            if ((e       ).code === 'WORKER_BUSY') {
+            if ((e             ).code === 'WORKER_BUSY') {
               res.setHeader('Retry-After', '1');
               return send(503, {
                 error: 'Paddock is busy processing earlier requests. Keep this request queued and retry shortly.',
@@ -646,15 +693,15 @@ class Network {
               });
             }
             const recovery =
-              (e       ).code === 'WRITE_UNCERTAIN'
+              (e             ).code === 'WRITE_UNCERTAIN'
                 ? 'The save acknowledgement was interrupted. Check its receipt or retry the same request; do not create a new transfer.'
-                : (e       ).code === 'QUERY_CHANGED'
+                : (e             ).code === 'QUERY_CHANGED'
                   ? 'The library changed while processing this request. Reconnect to the original database and check its receipt before retrying.'
                   : 'The host could not save this request. Check storage on the Paddock computer, then retry the same request.';
-            send((e       ).httpStatus || ((e       ).code ? 500 : 400), {
-              error: (e       ).code ? recovery : (e       ).message,
-              code: (e       ).apiCode || ((e       ).code ? 'STORAGE_FAILED' : 'INVALID_PAYLOAD'),
-              ...((e       ).details ? { details: (e       ).details } : {})
+            send((e             ).httpStatus || ((e             ).code ? 500 : 400), {
+              error: (e             ).code ? recovery : (e             ).message,
+              code: (e             ).apiCode || ((e             ).code ? 'STORAGE_FAILED' : 'INVALID_PAYLOAD'),
+              ...((e             ).details ? { details: (e             ).details } : {})
             });
           }
         })
@@ -665,17 +712,17 @@ class Network {
     this.server.requestTimeout = 15000;
     this.server.headersTimeout = 10000;
     this.server.maxConnections = 30;
-    const listening = new Promise     ((resolve, reject) => {
-      this.server.once('error', reject);
-      this.server.listen(0, this.local ? '127.0.0.1' : '0.0.0.0', resolve);
+    const listening = new Promise      ((resolve, reject) => {
+      this.server .once('error', reject);
+      this.server .listen(0, this.local ? '127.0.0.1' : '0.0.0.0', resolve);
     });
     try {
       await listening;
-      this.port = this.server.address().port;
+      this.port = (this.server.address()                                  ).port;
       try {
         if (!this.local)
           this.advertiser = await discovery.advertise(() =>
-            this.server ? { id: this.store.data.id, name: this.store.data.settings.name, port: this.port } : null
+            this.server ? { id: this.store.data.id, name: this.store.data.settings.name, port: this.port  } : null
           );
         this.discoveryError = '';
       } catch {
@@ -694,7 +741,7 @@ class Network {
     }
     return this.status();
   }
-  async stop(token      ) {
+  async stop(token         ) {
     this.retirement?.assertIdle(token);
     if (this.starting) await this.starting.catch(() => {});
     this.scalableEvents?.close();
@@ -715,11 +762,18 @@ class Network {
     this.discoveryError = '';
     if (s) {
       s.closeAllConnections();
-      await new Promise     (resolve => s.close(resolve));
+      await new Promise         (resolve => s.close(resolve));
     }
     return this.status();
   }
-  async request(address     , code     , route     , body     , expectedDatabase     , signal      ) {
+  async request(
+    address        ,
+    code        ,
+    route        ,
+    body          ,
+    expectedDatabase         ,
+    signal              
+  ) {
     if (this.work.closing) throw require('./work-gate.cjs').closingError();
     signal = signal ? AbortSignal.any([signal, this.shutdownAbort.signal]) : this.shutdownAbort.signal;
     const payload = body
@@ -770,13 +824,13 @@ class Network {
       throw new Error('The host returned an invalid response.');
     }
     if (!response.ok) {
-      const error      = new Error(result?.error || 'Connection failed.');
+      const error              = new Error(result?.error || 'Connection failed.');
       error.httpStatus = response.status;
       throw error;
     }
     return result;
   }
-  async readCollection(address     , code     , generation     , signal     ) {
+  async readCollection(address        , code        , generation        , signal              ) {
     const deadline = AbortSignal.timeout(this.transferTimeoutMs ?? 60000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     address = localAddress(address);
@@ -785,7 +839,7 @@ class Network {
       offset = 0,
       totalBytes = 0,
       permissions = null;
-    const ids = new Set     ();
+    const ids = new Set        ();
     while (true) {
       const received = await this.request(address, code, route, undefined, undefined, signal);
       if (generation !== this.generation) throw new Error('Connection canceled.');
@@ -835,11 +889,11 @@ class Network {
     }
     return { data, permissions };
   }
-  checkedPermissions(p     ) {
+  checkedPermissions(p                                                           ) {
     if (!p || p.browse !== true || typeof p.submit !== 'boolean') throw Error('Invalid host permissions.');
     return { browse: true, submit: p.submit };
   }
-  async connect(address     , code     ) {
+  async connect(address        , code        ) {
     address = localAddress(address);
     if (typeof code !== 'string' || !code.trim() || code.length > 200)
       throw Error('Enter the host connection code or password.');
@@ -896,7 +950,7 @@ class Network {
         this.notify(data);
         return { data, status: this.status() };
       } catch (e) {
-        if (this.remote === remote && generation === this.generation) this.failed(e);
+        if (this.remote === remote && generation === this.generation) this.failed(e               );
         throw e;
       } finally {
         if (this.refreshing === task ) this.refreshing = null;
@@ -905,7 +959,7 @@ class Network {
     this.refreshing = task;
     return task;
   }
-  failed(e     ) {
+  failed(e             ) {
     if (!this.remote) return;
     this.remote.identityChanged = !!e.identityChanged;
     this.remote.state =
@@ -917,7 +971,7 @@ class Network {
     this.nextPoll = Date.now() + Math.min(60000, 5000 * 2 ** Math.min(++this.failures, 4));
     this.notify();
   }
-  autoRefresh(enabled     ) {
+  autoRefresh(enabled         ) {
     if (!this.remote) throw Error('Connect first.');
     if (typeof enabled !== 'boolean') throw Error('Invalid refresh preference.');
     this.remote.autoRefresh = enabled;
@@ -951,7 +1005,7 @@ class Network {
           this.readAbort.signal
         );
       } catch (e) {
-        if ((e       ).httpStatus === 404) {
+        if ((e               ).httpStatus === 404) {
           if (this.remote === remote && generation === this.generation) {
             try {
               await this.refresh();
@@ -974,7 +1028,7 @@ class Network {
       )
         throw Error('Host identity or status changed. Reconnect to verify the host.');
       const permissions = this.checkedPermissions(status.permissions);
-      if (status.revision !== this.cached.revision || status.name !== this.cached.settings.name) {
+      if (status.revision !== this.cached .revision || status.name !== this.cached .settings.name) {
         try {
           await this.refresh();
         } catch {}
@@ -985,7 +1039,7 @@ class Network {
       this.nextPoll = Date.now() + 5000;
       this.notify();
     } catch (e) {
-      if (this.remote === remote && generation === this.generation) this.failed(e);
+      if (this.remote === remote && generation === this.generation) this.failed(e               );
     } finally {
       this.polling = false;
     }
@@ -1000,11 +1054,11 @@ class Network {
     this.notify();
     return this.status();
   }
-  async submit(ids     , options                      = {}) {
+  async submit(ids         , options                                         = {}) {
     if (this.pending)
       throw Error('Resolve the previous submission first: retry it or discard its retry copy in Settings → Database.');
     if (!this.remote) throw Error('Connect to a database first.');
-    if (!this.remote.permissions.submit) throw Error('This connection is browse-only or submissions are paused.');
+    if (!this.remote.permissions .submit) throw Error('This connection is browse-only or submissions are paused.');
     if (this.remote.state !== 'connected') throw Error('Reconnect before submitting cars.');
     const bundle = makePackage(this.store.snapshot(), ids, { photos: options.photos, setups: options.setups });
     if (require('./json-encoding.cjs').byteLength(bundle) > MAX)
@@ -1019,7 +1073,7 @@ class Network {
     if (!this.pending || !this.remote || this.pending.hostId !== this.remote.id)
       throw Error('Connect to the original host to retry this submission.');
     if (this.remote.identityChanged) throw identityError();
-    if (!this.remote.permissions.submit)
+    if (!this.remote.permissions .submit)
       throw Error('The current connection cannot submit. Use a submission code or ask the host to resume submissions.');
     const pending = this.pending,
       remote = this.remote;
@@ -1038,7 +1092,7 @@ class Network {
     } catch (e) {
       this.notify();
       throw Error(
-        (e       ).message +
+        (e         ).message +
           ' The retry copy is retained in Settings → Database. Retry sends the same package, so the host can recognise an already received submission.'
       );
     } finally {

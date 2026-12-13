@@ -1,10 +1,12 @@
 'use strict';
-const crypto = require('node:crypto');
-const digest = (v     ) => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
-const id = (v     ) => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
-const fault = (code     , message     ) => Object.assign(Error(message), { apiCode: code, httpStatus: 409 });
-const identity = (source     , transfer     ) => 'local-' + digest([source, transfer]);
-function validate(sub     ) {
+                                                                                  
+                                                          
+const crypto                               = require('node:crypto');
+const digest = (v         ) => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
+const id = (v         ) => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(v);
+const fault = (code        , message        ) => Object.assign(Error(message), { apiCode: code, httpStatus: 409 });
+const identity = (source        , transfer        ) => 'local-' + digest([source, transfer]);
+function validate(sub            ) {
   const m = sub.localTransfer;
   if (m === undefined) return;
   const fail = () => {
@@ -36,23 +38,23 @@ function validate(sub     ) {
     )
       fail();
     seen.add(item.timingCarId);
-    if (item.action === 'link' && (!Number.isSafeInteger(item.expectedRevision) || item.expectedRevision < 1)) fail();
+    if (item.action === 'link' && (!Number.isSafeInteger(item.expectedRevision) || item.expectedRevision  < 1)) fail();
     if (item.action === 'create' && item.paddockCarId !== 'local-timing-' + digest([m.sourceId, item.timingCarId]))
       fail();
   }
 }
-function origin(db     , sourceId     , timingCarId     ) {
+function origin(db                               , sourceId        , timingCarId        ) {
   for (const sub of db.submissions) {
     if (sub.localTransfer?.sourceId !== sourceId) continue;
-    const item = sub.localTransfer.items.find((i     ) => i.timingCarId === timingCarId);
+    const item = sub.localTransfer.items.find((i                   ) => i.timingCarId === timingCarId);
     if (item && sub.outcomes[item.paddockCarId]?.decision !== 'reject') return { sub, item };
   }
   return null;
 }
 // Called inside the existing submission.review transaction, after its ordinary
 // pending checks. A link acknowledges identity only; it never writes car fields.
-function accept(db     , sub     , incoming     ) {
-  const item = sub.localTransfer?.items.find((i     ) => i.paddockCarId === incoming.id);
+function accept(db            , sub            , incoming                ) {
+  const item = sub.localTransfer?.items.find((i                   ) => i.paddockCarId === incoming.id);
   if (!item) return false;
   const car = db.cars.find((c     ) => c.id === item.paddockCarId);
   if (item.action === 'create') {

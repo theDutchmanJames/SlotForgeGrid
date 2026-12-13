@@ -1,5 +1,5 @@
 'use strict';
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL }                            = require('node:url');
 // Node and Chromium serialize the same file location differently: drive casing
 // on Windows, and percent-encoded unreserved characters (notably ~ in 8.3 paths).
 // Normalize those equivalent representations only. Do not resolve paths, fold
@@ -19,7 +19,7 @@ function fileURL(file        )         {
 }
 function owns(
   window                                                     ,
-  event                                     ,
+  event                                                                                                   ,
   url        
 )          {
   return !!(

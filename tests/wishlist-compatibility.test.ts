@@ -48,7 +48,7 @@ async function fixture(t: import('node:test').TestContext,backend: string){
 test('bundled wishlist support is qualified by capability; the activation is as Paddock ships it and all manifest hashes match',()=>{
  const dir=path.join(__dirname,'../vendor/slotforge-library'),m=require('../vendor/slotforge-library/MANIFEST.json');
  assert.equal(require('../vendor/slotforge-library/engine/src/wishlist-activation.json').enabled,true); // (since the 17 Nov 2026 engine, still in 1.1.0: Paddock's own window shows its Wishlist; Timing goes by the capability)
- assert.equal(m.upstreamManifestSha256,'1891ee88df95ff7d4c730c28635232cc7ad8d617f1d7cab346c759d658d48885'); // (library 1.1.0, built from Paddock's TypeScript, taken in on 1 Dec 2026)
+ assert.equal(m.upstreamManifestSha256,'294242f4e83f950bc6d375f1c172013446932c2cfc69ab4354a8aa5402802218'); // (library 1.2.0, Paddock v1.10.3, release fingerprint 327e67bb...ec6f, taken in on 13 Dec 2026)
  for(const f of m.files)assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,f.path))).digest('hex'),f.sha256,f.path);
 });
 for(const backend of ['json','sqlite']){

@@ -1,17 +1,31 @@
 'use strict';
-const fs = require('node:fs'),
-  crypto = require('node:crypto'),
-  C = require('./catalogue-pictures-contract.cjs'),
-  A = require('./catalogue-picture-apply.cjs'),
-  P = require('./catalogue-picture-requests.cjs');
-const unresolved = (row     ) => ['uncertain', 'pending'].includes(row.attempt?.status);
-const terminal = (row     ) => ['applied', 'unchanged', 'rejected'].includes(row.attempt?.status);
+                                                                                                                
+const fs                           = require('node:fs'),
+  crypto                               = require('node:crypto'),
+  C                                                                           = require('./catalogue-pictures-contract.cjs'),
+  A                                                                   = require('./catalogue-picture-apply.cjs'),
+  P                                                                         = require('./catalogue-picture-requests.cjs');
+                                                                                                                               
+/** The Dealership connection, as far as picture saves use it (src/club.cjs). */
+                       
+                                                               
+                                                                                             
+ 
+/** The saves in progress. */
+                    
+             
+                   
+                                   
+ 
+const unresolved = (row                                ) => ['uncertain', 'pending'].includes(row.attempt?.status          );
+const terminal = (row               ) => ['applied', 'unchanged', 'rejected'].includes(row.attempt?.status          );
 class PictureApplication {
-                        
-                    
-                    
-                     
-  constructor(previews     , club     ) {
+                                    
+  /** null for a local library: only Dealership mode uses the club. */
+                                   
+                                
+                                    
+  constructor(previews                 , club                    ) {
     this.previews = previews;
     this.club = club;
     this.work = null;
@@ -23,25 +37,26 @@ class PictureApplication {
   mode() {
     return this.previews.getStore().data.club ? 'dealership' : 'local';
   }
-  check(attempt     ) {
+  check(attempt                ) {
     const p = this.previews;
     P.identity(p.activeIdentity(), attempt.intent);
     if (this.mode() !== attempt.mode)
       throw Error('The connection mode changed. Return to the original collection and connection to check this save.');
   }
-  update(id     , itemId     , patch     ) {
+  update(id        , itemId        , patch                         ) {
     const p = this.previews,
       job = p.job(id),
-      row = job.rows.find((r     ) => r.itemId === itemId);
-    Object.assign(row.attempt, patch);
+      // Only rows with a recorded attempt are updated.
+      row = job.rows.find((r) => r.itemId === itemId) ;
+    Object.assign(row.attempt , patch);
     row.selected = false;
     p.save(job);
     return row.attempt;
   }
-  async lookup(attempt     ) {
+  async lookup(attempt                )                         {
     this.check(attempt);
     const i = attempt.intent;
-    if (attempt.mode === 'dealership') return this.club.lookupPicture(i);
+    if (attempt.mode === 'dealership') return this.club .lookupPicture(i); // !: Dealership mode always has a club
     const result = await require('./domain-tasks.cjs').run(this.previews.getStore(), {
       kind: 'receipt',
       command: A.command({ intent: i })
@@ -49,10 +64,10 @@ class PictureApplication {
     this.check(attempt);
     return result ? { status: 'accepted', result: { ...result.result, duplicate: true } } : { status: 'absent' };
   }
-  outcome(id     , itemId     , answer     ) {
+  outcome(id        , itemId        , answer               ) {
     if (answer.status === 'accepted') {
-      const a = this.previews.job(id).rows.find((r     ) => r.itemId === itemId).attempt,
-        r = answer.result;
+      const a = this.previews.job(id).rows.find((r) => r.itemId === itemId) .attempt ,
+        r = answer.result ; // checked below
       C.shape(r, 'receipt');
       if (
         r.operationId !== a.intent.operationId ||
@@ -75,24 +90,24 @@ class PictureApplication {
     if (answer.status !== 'absent') throw Error('The picture save response is not understood.');
     return false;
   }
-  async reconcile(id     ) {
+  async reconcile(id        ) {
     this.assertIdle();
     this.previews.idle(id);
     this.error = '';
-    const work                      = { id, stopped: false, promise: null };
+    const work           = { id, stopped: false, promise: null };
     this.work = work;
     work.promise = (async () => {
-      for (const row of this.previews.job(id).rows.filter((r     ) => r.attempt && !terminal(r))) {
+      for (const row of this.previews.job(id).rows.filter((r) => r.attempt && !terminal(r))) {
         if (work.stopped) break;
         try {
-          const answer = await this.lookup(row.attempt);
+          const answer = await this.lookup(row.attempt );
           if (!this.outcome(id, row.itemId, answer))
             this.update(id, row.itemId, {
               status: 'failed',
               error: 'No saved operation found. Retry this picture when ready.'
             });
         } catch (e) {
-          this.update(id, row.itemId, { error: (e       ).message });
+          this.update(id, row.itemId, { error: (e         ).message });
         }
       }
     })();
@@ -103,7 +118,7 @@ class PictureApplication {
     }
     return this.previews.view(id);
   }
-  async start(id     , { retry = false }                      = {}) {
+  async start(id        , { retry = false }                      = {}) {
     const p = this.previews,
       generation = p.generation;
     this.assertIdle();
@@ -114,16 +129,17 @@ class PictureApplication {
     p.idle(id);
     if (p.closed || p.generation !== generation) throw Error('Picture save was cancelled.');
     const job = p.job(id),
-      rows = job.rows.filter((r     ) => (retry ? r.attempt && !terminal(r) : r.selected && !r.attempt));
+      rows = job.rows.filter((r) => (retry ? r.attempt && !terminal(r) : r.selected && !r.attempt));
     if (!rows.length)
       throw Error(retry ? 'There are no unresolved picture saves to retry.' : 'Select pictures to apply first.');
     for (const row of rows)
       if (!row.attempt) {
-        const target = descriptor.targets.find((t     ) => t.itemId === row.itemId),
-          current = result.rows.find((r     ) => r.itemId === row.itemId).current;
+        // Every saved row has a target and an inspected state.
+        const target = descriptor.targets.find((t) => t.itemId === row.itemId) ,
+          current = result.rows.find((r) => r.itemId === row.itemId) .current;
         if (row.status !== 'ready' || !row.asset || p.outcome({ ...target, ...result.active }, current) !== 'READY')
           throw Error('The selected product or photograph changed. Refresh the preview.');
-        const intent = {
+        const intent                = {
           version: 1,
           operationId: crypto.randomUUID(),
           databaseId: descriptor.request.databaseId,
@@ -139,7 +155,7 @@ class PictureApplication {
             itemId: row.itemId,
             imageUrl: row.imageUrl,
             imagePageUrl: row.imagePageUrl,
-            downloadedAt: row.downloadedAt,
+            downloadedAt: row.downloadedAt , // set with the asset
             sourceBytesHash: row.asset.hash
           }
         };
@@ -151,7 +167,7 @@ class PictureApplication {
     // unsent when Stop is pressed. Never rebase these intents on retry.
     p.save(job);
     this.error = '';
-    const work                      = { id, stopped: false, promise: null };
+    const work           = { id, stopped: false, promise: null };
     this.work = work;
     work.promise = (async () => {
       for (const row of rows) {
@@ -159,7 +175,7 @@ class PictureApplication {
         await this.one(id, row.itemId);
       }
     })()
-      .catch(error => {
+      .catch((error       ) => {
         this.error =
           'Picture progress could not be saved: ' +
           error.message +
@@ -170,12 +186,13 @@ class PictureApplication {
       });
     return { started: rows.length };
   }
-  async one(id     , itemId     ) {
+  async one(id        , itemId        ) {
     const p = this.previews;
     let dispatched = false;
     try {
-      const row = p.job(id).rows.find((r     ) => r.itemId === itemId),
-        a = row.attempt,
+      // start() recorded an attempt for this row.
+      const row = p.job(id).rows.find((r) => r.itemId === itemId) ,
+        a = row.attempt ,
         prior = await this.lookup(a);
       if (this.outcome(id, itemId, prior)) return;
       if (!row.asset || !p.exists(row.asset) || row.asset.size > C.limits.sourcePhotoBytes)
@@ -205,7 +222,7 @@ class PictureApplication {
       dispatched = true;
       const answer =
         a.mode === 'dealership'
-          ? await this.club.submitPicture(payload)
+          ? await this.club .submitPicture(payload) // !: Dealership mode always has a club
           : {
               status: 'accepted',
               result: (
@@ -223,7 +240,7 @@ class PictureApplication {
       // A failed dispatch can have committed. A readable absent receipt is the
       // only evidence permitting release; a lookup error keeps bytes pinned.
       try {
-        const a = p.job(id).rows.find((r     ) => r.itemId === itemId).attempt;
+        const a = p.job(id).rows.find((r) => r.itemId === itemId) .attempt ;
         if (dispatched) {
           const answer = await this.lookup(a);
           if (this.outcome(id, itemId, answer)) return;
@@ -231,11 +248,11 @@ class PictureApplication {
           const answer = await this.lookup(a);
           if (this.outcome(id, itemId, answer)) return;
         }
-        this.update(id, itemId, { status: 'failed', error: (e       ).message });
+        this.update(id, itemId, { status: 'failed', error: (e         ).message });
       } catch {
         this.update(id, itemId, {
           status: 'uncertain',
-          error: (e       ).message + ' Check saved outcomes before retrying or discarding.'
+          error: (e         ).message + ' Check saved outcomes before retrying or discarding.'
         });
       }
     }

@@ -3,9 +3,9 @@ const MAX_FILE = 16 * 1024 * 1024,
   MAX_ROWS = 5001,
   MAX_COLS = 200,
   MAX_CELLS = 500000;
-function csv(text     , separator     ) {
-  const rows        = [],
-    row        = [];
+function csv(text        , separator        ) {
+  const rows                = [],
+    row              = [];
   let value = '',
     quoted = false,
     closed = false;
@@ -58,7 +58,7 @@ function csv(text     , separator     ) {
   if (value || row.length || closed) line();
   return rows;
 }
-function zipBudget(bytes     ) {
+function zipBudget(bytes        ) {
   let end = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--)
     if (bytes.readUInt32LE(i) === 0x06054b50) {
@@ -89,13 +89,15 @@ function zipBudget(bytes     ) {
         method === 0
           ? packed
           : method === 8
-            ? require('node:zlib').inflateRawSync(packed, { maxOutputLength: Math.max(1, size) })
+            ? (require('node:zlib')                              ).inflateRawSync(packed, {
+                maxOutputLength: Math.max(1, size)
+              })
             : null;
     if (!actual || actual.length !== size) throw Error('Invalid workbook entry size or compression');
     offset += 46 + bytes.readUInt16LE(offset + 28) + bytes.readUInt16LE(offset + 30) + bytes.readUInt16LE(offset + 32);
   }
 }
-function parse(bytes        , extension        , options                      = {}) {
+function parse(bytes        , extension        , options                         = {})             {
   bytes = Buffer.from(bytes);
   if (bytes.length > MAX_FILE) throw Error('Choose a file of at most 16 MiB');
   if (extension === '.csv') {
@@ -135,7 +137,7 @@ function parse(bytes        , extension        , options                      = 
   }
   if (extension !== '.xlsx') throw Error('Choose a .csv or .xlsx file');
   zipBudget(bytes);
-  const X = require('xlsx'),
+  const X                        = require('xlsx'),
     book = X.read(bytes, {
       type: 'buffer',
       cellNF: true,
@@ -146,22 +148,22 @@ function parse(bytes        , extension        , options                      = 
       bookVBA: false,
       sheetRows: MAX_ROWS + 1
     }),
-    sheets = [];
+    sheets                       = [];
   let cells = 0;
   if (book.SheetNames.length > 50) throw Error('Use a workbook with at most 50 sheets');
   for (const name of book.SheetNames) {
     const sheet = book.Sheets[name],
       range = sheet['!ref'] ? X.utils.decode_range(sheet['!fullref'] || sheet['!ref']) : null,
-      rows = [];
+      rows                = [];
     if (range && (range.e.r >= MAX_ROWS || range.e.c >= MAX_COLS))
       throw Error('Sheet ' + name + ' exceeds 5,000 cars plus a header or 200 columns; export only the car table');
     if (range)
       for (let r = 0; r <= range.e.r; r++) {
-        const row = [];
+        const row              = [];
         for (let c = 0; c <= range.e.c; c++) {
           if (++cells > MAX_CELLS) throw Error('Workbook contains more than 500,000 cells');
-          const cell = sheet[X.utils.encode_cell({ r, c })];
-          let result                      = { text: '' };
+          const cell                                        = sheet[X.utils.encode_cell({ r, c })];
+          let result            = { text: '' };
           if (cell) {
             result = { text: String(cell.w ?? cell.v ?? '') };
             if (cell.t === 'e') result.issue = 'Excel error: ' + result.text;
@@ -177,7 +179,7 @@ function parse(bytes        , extension        , options                      = 
                     String(d.m).padStart(2, '0') +
                     '-' +
                     String(d.d).padStart(2, '0');
-              } else result.number = cell.v;
+              } else result.number = cell.v          ;
             }
             if (result.text.length > 20000) result.issue = 'Cell exceeds 20,000 characters';
           }
@@ -192,3 +194,7 @@ function parse(bytes        , extension        , options                      = 
 const api = { parse, MAX_FILE };
 module.exports = api;
                                            
+/** One cell as read: its shown text, and its number or date when the sheet stores one. */
+                                                                                         
+/** A parsed CSV (one sheet, with the separator used) or workbook. */
+                                                                                                 

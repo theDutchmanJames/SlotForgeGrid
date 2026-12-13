@@ -21,12 +21,12 @@ const values = {
   driver_id: '$.driverId',
   stint_id: '$.stintId'
 };
-const columns = Object.keys(values);
+const columns = Object.keys(values)                           ;
 const TRIGGERS = ['query_lap_values_insert', 'query_lap_values_update', 'query_lap_values_delete'];
-const extracted = (row     ) => columns.map(c => `json_extract(${row}.json,'${(values       )[c]}')`).join(',');
-const insert = (row     ) =>
+const extracted = (row        ) => columns.map(c => `json_extract(${row}.json,'${values[c]}')`).join(',');
+const insert = (row        ) =>
   `INSERT INTO query_lap_values(key,participant,position,${columns.join(',')}) VALUES(${row}.key,${row}.participant,${row}.position,${extracted(row)});`;
-const remove = (row     ) =>
+const remove = (row        ) =>
   `DELETE FROM query_lap_values WHERE key=${row}.key AND participant=${row}.participant AND position=${row}.position;`;
 function schema(db              )       {
   db.exec(`${TRIGGERS.map(t => `DROP TRIGGER IF EXISTS ${t};`).join(' ')} DROP TABLE IF EXISTS query_lap_values;

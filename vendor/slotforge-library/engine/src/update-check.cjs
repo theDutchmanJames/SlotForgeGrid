@@ -9,8 +9,8 @@
 // app's own release pages can be opened.
 //
 // Settings and the last result belong to this computer's profile (update-check.json).
-const fs = require('node:fs');
-const path = require('node:path');
+const fs                           = require('node:fs');
+const path                             = require('node:path');
 
 const FILE = 'update-check.json';
 const VERSION = 1;
@@ -28,12 +28,12 @@ function fault(message        , code         ) {
 }
 
 /** "1.6.0" or "v1.6.0" → [1, 6, 0]; anything else → null. */
-function parse(version     ) {
+function parse(version         ) {
   const m = SEMVER.exec(String(version || '').trim());
   return m ? m.slice(1).map(Number) : null;
 }
 
-function compare(a     , b     ) {
+function compare(a         , b         ) {
   const x = parse(a),
     y = parse(b);
   if (!x || !y) return 0;
@@ -42,7 +42,7 @@ function compare(a     , b     ) {
 }
 
 /** "https://github.com/owner/repo" (package.json homepage, optionally .git or #readme) → "owner/repo". */
-function repository(homepage     ) {
+function repository(homepage         ) {
   const m = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?(?:#.*)?$/.exec(
     String(homepage || '')
   );
@@ -50,12 +50,12 @@ function repository(homepage     ) {
   return `${m[1]}/${m[2]}`;
 }
 
-function pageUrl(repo     , tag     ) {
+function pageUrl(repo               , tag        ) {
   return `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`;
 }
 
 /** Validates GitHub's "latest release" answer and keeps only what Paddock shows. */
-function release(json     ) {
+function release(json     ) { // any: wire data
   if (!json || typeof json !== 'object') throw fault('GitHub sent an unexpected answer.', 'BAD_RESPONSE');
   if (json.draft || json.prerelease) throw fault('GitHub sent an unpublished release.', 'BAD_RESPONSE');
   const tag = String(json.tag_name || '');
@@ -68,19 +68,40 @@ function release(json     ) {
   };
 }
 
-class UpdateCheck {
-                    
-                       
-                    
-                           
-                     
-                         
-                        
+                                          
+/** What update-check.json keeps (the saved file adds its format version). */
+                      
                    
-                        
-                          
-                       
+                           
+                             
+                         
+                         
+                           
+ 
+/** The constructor's options; see its comment. */
+                              
+                  
+                  
                      
+                                                               
+                      
+                        
+                     
+ 
+
+class UpdateCheck {
+                       
+                          
+                              
+                                          
+                                             
+                             
+                               
+                            
+                                            
+                                             
+                           
+                            
   /**
    * @param {object} o
    * @param {string} o.profile          Profile folder that holds update-check.json.
@@ -91,14 +112,14 @@ class UpdateCheck {
    * @param {() => void} [o.onChange]
    * @param {() => number} [o.now]
    */
-  constructor(o     ) {
+  constructor(o                    ) {
     this.file = path.join(o.profile, FILE);
     this.current = o.current;
     try {
       this.repo = repository(o.homepage);
     } catch (e) {
       this.repo = null; // Never stop Paddock from opening over this; Settings explains it.
-      this.unavailable = (e       ).message;
+      this.unavailable = (e         ).message;
     }
     this.fetch = o.fetch;
     this.automatic = o.automatic !== false;
@@ -110,7 +131,7 @@ class UpdateCheck {
     this.state = this.load();
   }
 
-  load() {
+  load()             {
     let saved = null;
     try {
       saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
@@ -171,7 +192,7 @@ class UpdateCheck {
     if (!this.automatic || !this.repo || !this.state.enabled || this.checking || this.stopped) return null;
     const now = this.now();
     // A time in the future means the clock was wrong when it was saved: check anyway.
-    const age = (at     ) => (Number.isFinite(at) && at <= now ? now - at : Infinity);
+    const age = (at               ) => (Number.isFinite(at) && at  <= now ? now - at  : Infinity);
     if (age(this.state.lastCheck) < CHECK_EVERY || age(this.state.lastAttempt) < RETRY_AFTER) return null;
     try {
       return await this.check();
@@ -182,7 +203,7 @@ class UpdateCheck {
 
   /** Resolves with the status after the check has finished (checking is false by then). */
   check() {
-    if (!this.repo) return Promise.reject(fault(this.unavailable, 'NO_REPOSITORY'));
+    if (!this.repo) return Promise.reject(fault(this.unavailable , 'NO_REPOSITORY'));
     if (this.stopped) return Promise.reject(fault('Paddock is closing.'));
     if (!this.checking) {
       this.checking = this.request().finally(() => {
@@ -236,7 +257,7 @@ class UpdateCheck {
       }
       found = release(json);
     } catch (e) {
-      this.state.lastError = (e       ).message;
+      this.state.lastError = (e         ).message;
       try {
         this.persist();
       } catch {
@@ -259,7 +280,7 @@ class UpdateCheck {
     return this.status();
   }
 
-  setEnabled(enabled     ) {
+  setEnabled(enabled         ) {
     if (typeof enabled !== 'boolean') throw fault('Choose whether Paddock checks for new versions.');
     this.state.enabled = enabled;
     this.persist();
@@ -268,7 +289,7 @@ class UpdateCheck {
   }
 
   /** "Not now": hides the notice until a version newer than this one appears. */
-  skip(version     ) {
+  skip(version        ) {
     if (!this.state.latest || version !== this.state.latest.version)
       throw fault('This version is no longer the latest.');
     this.state.skipped = version;
@@ -280,7 +301,9 @@ class UpdateCheck {
   /** The release page to open: built from the repository and the validated version tag only. */
   releaseUrl() {
     if (!this.status().latest) throw fault('There is no newer version to download.');
-    return pageUrl(this.repo, this.state.latest.tag);
+    // A release saved earlier, with no usable repository now: no address to send anyone to.
+    if (!this.repo) throw fault(this.unavailable , 'NO_REPOSITORY');
+    return pageUrl(this.repo, this.state.latest .tag);
   }
 
   /** At quit: no new checks, and a check in progress is abandoned. */

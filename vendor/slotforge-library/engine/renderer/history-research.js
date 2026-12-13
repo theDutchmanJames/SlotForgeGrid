@@ -1,33 +1,34 @@
-function historyResearchTools(c     ) {
+                                                                 
+function historyResearchTools(c                                  ) {
   return `<div class="history-research-tools mt">${panel('Research this car', `<p class="muted">Read a webpage, or give a research template to your own AI. Review proposed values before saving.</p><div class="actions">${btn('Read webpage…', 'history-web', '', c.id)}${btn('Download research template', 'history-kit', '', c.id)}${btn('Import research JSON…', 'history-pick', '', c.id)}</div><p class="tiny muted mt">The template contains this car’s identity, English instructions and empty research fields. Paddock has no built-in AI and does not send it anywhere.</p>`)}</div>`;
 }
-function researchContext(id     ) {
-  const c = db.cars.find((c     ) => c.id === id);
+function researchContext(id                    ) {
+  const c = db.cars.find(c => c.id === id);
   if (!c) throw Error('Car not found.');
   return {
     databaseId: db.id,
-    carId: id,
+    carId: id ,
     revision: c.revision,
     path: dataPath,
     history: HistoryResearch.textHistory(c.realHistory || { classification: 'Unverified', sources: [] })
   };
 }
-function checkResearchContext(ctx     ) {
+function checkResearchContext(ctx                               ) {
   if (
     !ctx ||
     !local() ||
     db.id !== ctx.databaseId ||
     dataPath !== ctx.path ||
-    db.cars.find((c     ) => c.id === ctx.carId)?.revision !== ctx.revision
+    db.cars.find(c => c.id === ctx.carId)?.revision !== ctx.revision
   )
     throw Error('The car or collection changed. Reopen its research tools.');
 }
-function reviewHistoryResearch(ctx     , result     ) {
+function reviewHistoryResearch(ctx                        , result                             ) {
   checkResearchContext(ctx);
   modal(
     'Review car research',
-    `<p>Choose the fields to import. Selected values replace those fields; unselected values and photographs stay as they are.</p><p class="tiny muted">Source links and uncertainty are retained. Neither AI output nor extracted webpage text is automatically verified. Choose only one value per field.</p><p class="tiny muted">Select all skips fields with competing suggestions; choose those individually.</p><div data-review-selection>${ReviewSelection.toolbar()}<div class="research-proposals">${result.proposals.map((p     , i     ) => `<article class="research-proposal"><label class="check"><input type="checkbox" data-review-choice data-review-alternative="${esc(p.field)}" name="research-${i}"> <strong>${esc(HistoryResearch.labels[p.field])}</strong></label><div class="research-values"><div><span class="tiny muted">Saved value</span><p class="prewrap">${esc(ctx.history[p.field] || '—')}</p></div><div><span class="tiny muted">Proposed value</span><p class="prewrap">${esc(p.value)}</p></div></div><p class="tiny muted prewrap">${esc(p.uncertainty || 'No uncertainty supplied. Check the evidence before accepting.')}</p>${p.sourceUrls.length ? p.sourceUrls.map((url     ) => historySourceButton(url, result.sources.find((s     ) => s.url === url)?.title || url)).join('') : '<p class="tiny">No source provided.</p>'}</article>`).join('')}</div></div>`,
-    async (values     ) => {
+    `<p>Choose the fields to import. Selected values replace those fields; unselected values and photographs stay as they are.</p><p class="tiny muted">Source links and uncertainty are retained. Neither AI output nor extracted webpage text is automatically verified. Choose only one value per field.</p><p class="tiny muted">Select all skips fields with competing suggestions; choose those individually.</p><div data-review-selection>${ReviewSelection.toolbar()}<div class="research-proposals">${result.proposals.map((p, i) => `<article class="research-proposal"><label class="check"><input type="checkbox" data-review-choice data-review-alternative="${esc(p.field)}" name="research-${i}"> <strong>${esc(HistoryResearch.labels[p.field])}</strong></label><div class="research-values"><div><span class="tiny muted">Saved value</span><p class="prewrap">${esc(ctx.history[p.field] || '—')}</p></div><div><span class="tiny muted">Proposed value</span><p class="prewrap">${esc(p.value)}</p></div></div><p class="tiny muted prewrap">${esc(p.uncertainty || 'No uncertainty supplied. Check the evidence before accepting.')}</p>${p.sourceUrls.length ? p.sourceUrls.map(url => historySourceButton(url, result.sources.find(s => s.url === url)?.title || url)).join('') : '<p class="tiny">No source provided.</p>'}</article>`).join('')}</div></div>`,
+    async (values                                    ) => {
       checkResearchContext(ctx);
       const indices = Object.keys(values)
         .filter(k => k.startsWith('research-'))
@@ -38,22 +39,22 @@ function reviewHistoryResearch(ctx     , result     ) {
     'Import selected fields'
   );
 }
-let historyWebContext      = null;
-async function historyResearchAction(action     , id     ) {
+let historyWebContext                                = null;
+async function historyResearchAction(action        , id                    ) {
   if (!['history-kit', 'history-pick', 'history-web', 'history-fetch'].includes(action)) return false;
   if (!local()) throw Error('Switch to your local collection to research a car.');
   if (action === 'history-fetch') {
     const ctx = historyWebContext;
     checkResearchContext(ctx);
-    const input = $('#history-web-url');
+    const input = $                  ('#history-web-url');
     if (!input.reportValidity()) return true;
     const status = $('#history-web-status');
     status.textContent = 'Reading webpage…';
     try {
-      const result = await api('file', 'history.web', { ...ctx, url: input.value.trim(), history: undefined });
-      reviewHistoryResearch(ctx, result);
+      const result                              = await api('file', 'history.web', { ...ctx, url: input.value.trim(), history: undefined });
+      reviewHistoryResearch(ctx , result);
     } catch (e) {
-      status.textContent = (e       ).message;
+      status.textContent = (e         ).message;
       throw e;
     }
     return true;
@@ -66,7 +67,7 @@ async function historyResearchAction(action     , id     ) {
     return true;
   }
   if (action === 'history-pick') {
-    const result = await api('file', 'history.pick', request);
+    const result                                     = await api('file', 'history.pick', request);
     if (result) reviewHistoryResearch(ctx, result);
     return true;
   }

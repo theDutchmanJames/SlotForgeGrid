@@ -1,26 +1,34 @@
 'use strict';
 // Revision/epoch/sequence-bound derived size counters. Updated in the same SQL
 // transaction as records; older writers invalidate them by advancing the cursor.
-function overhead(node     ) {
+                                                       
+                                                                
+/** A collection's size as JSON: in full, and with each photo counted as a 256-byte reference. */
+                           
+                       
+                        
+ 
+function overhead(node              )         {
   if (Object.hasOwn(node, 'record')) return 0;
-  if (node.array) return 2 + Math.max(0, node.array.length - 1) + node.array.reduce((n     , c     ) => n + overhead(c), 0);
+  if (node.array) return 2 + Math.max(0, node.array.length - 1) + node.array.reduce((n        , c) => n + overhead(c), 0);
   return (
     2 +
-    Math.max(0, node.object.length - 1) +
-    node.object.reduce((n     , [k, c]     ) => n + Buffer.byteLength(JSON.stringify(k)) + 1 + overhead(c), 0)
+    Math.max(0, node.object .length - 1) +
+    node.object .reduce((n        , [k, c]) => n + Buffer.byteLength(JSON.stringify(k)) + 1 + overhead(c), 0)
   );
 }
-function cached(db     , identity     ) {
+function cached(db              , identity        )                         {
   try {
-    const entry = JSON.parse(
-      db.prepare("SELECT value FROM state WHERE key='collection_sizes_v1'").get()?.value || 'null'
+    const entry                                                                                      = JSON.parse(
+      (db.prepare("SELECT value FROM state WHERE key='collection_sizes_v1'").get()                                 )?.value ||
+        'null'
     );
     const state = db.prepare('SELECT value FROM state WHERE key=?');
     if (
       entry?.identity === identity &&
       entry.epoch === state.get('change_epoch')?.value &&
       entry.sequence === state.get('change_sequence')?.value &&
-      ['logicalBytes', 'metadataBytes'].every(k => Number.isSafeInteger(entry[k]) && entry[k] >= 2)
+      (['logicalBytes', 'metadataBytes']         ).every(k => Number.isSafeInteger(entry[k]) && entry[k] >= 2)
     )
       return { logicalBytes: entry.logicalBytes, metadataBytes: entry.metadataBytes };
   } catch {
@@ -28,29 +36,29 @@ function cached(db     , identity     ) {
   }
   return null;
 }
-function tracker(db     , identity     , previous     , next     ) {
+function tracker(db              , identity        , previous        , next        ) {
   const size = cached(db, identity);
   if (!size) return null;
   const delta = overhead(JSON.parse(next)) - overhead(JSON.parse(previous));
   size.logicalBytes += delta;
   size.metadataBytes += delta;
   const length = db.prepare('SELECT length(value) bytes FROM assets WHERE hash=?'),
-    assets = new Map();
+    assets = new Map                ();
   return {
     size,
-    change(json     , sign     ) {
+    change(json               , sign        ) {
       if (!json) return;
-      const entry = JSON.parse(json),
+      const entry                                                = JSON.parse(json),
         base = Buffer.byteLength(JSON.stringify(entry.value));
       let logical = base,
         metadata = base;
       for (const ref of entry.refs) {
         if (!assets.has(ref.hash)) {
-          const row = length.get(ref.hash);
+          const row = length.get(ref.hash)                                 ;
           if (!row) throw Error('Missing attachment.');
           assets.set(ref.hash, row.bytes);
         }
-        logical += assets.get(ref.hash) - 2;
+        logical += assets.get(ref.hash)  - 2;
         metadata += 252;
       }
       size.logicalBytes += sign * logical;
@@ -58,9 +66,13 @@ function tracker(db     , identity     , previous     , next     ) {
     }
   };
 }
-function save(db     , identity     , manifest     , tracking     ) {
-  const size = tracking?.size || require('./deferred-store.cjs').measure(db, JSON.parse(manifest));
-  require('./storage-resources.cjs').checkCollectionSize(size.metadataBytes);
+function save(db              , identity        , manifest        , tracking                ) {
+  const size =
+    tracking?.size ||
+    (require('./deferred-store.cjs')                                                   ).measure(db, JSON.parse(manifest));
+  (require('./storage-resources.cjs')                                                      ).checkCollectionSize(
+    size.metadataBytes
+  );
   if (!Number.isSafeInteger(size.logicalBytes) || size.logicalBytes < 2) throw Error('Invalid collection size.');
   const state = db.prepare('SELECT value FROM state WHERE key=?');
   db.prepare(
@@ -78,3 +90,6 @@ function save(db     , identity     , manifest     , tracking     ) {
 const api = { cached, tracker, save };
 module.exports = api;
                                         
+/** Keeps the stored sizes current while a save changes records (null when they must be measured afresh). */
+                                                       
+                                         

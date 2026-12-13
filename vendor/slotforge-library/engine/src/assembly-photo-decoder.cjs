@@ -1,18 +1,46 @@
 'use strict';
-const { randomUUID } = require('node:crypto');
+/** The small copy the decoder worker returns when asked for one. */
+                            
+               
+                    
+                
+                 
+ 
+/** The photograph being checked. */
+                     
+             
+                                                                
+                                   
+                                                    
+                                              
+                     
+                       
+                     
+                         
+ 
+                                                                    
+const { randomUUID }                               = require('node:crypto');
 // One cancellable renderer worker performs full decoding off the main thread.
 class AssemblyPhotoDecoder {
-                         
-                   
-                       
-                   
-  constructor({ getWindow, url, timeout = 10000 }     ) {
+                                                         
+                      
+                          
+                                
+  constructor({
+    getWindow,
+    url,
+    timeout = 10000
+  }   
+                                                   
+                
+                     
+   ) {
     this.getWindow = getWindow;
     this.url = url;
     this.timeout = timeout;
     this.job = null;
   }
-  owns(e     ) {
+  owns(e          ) {
     const w = this.getWindow();
     return !!(
       w &&
@@ -22,12 +50,12 @@ class AssemblyPhotoDecoder {
       e.senderFrame.url === this.url
     );
   }
-  decode(picture     , { thumbnail = false, signal }                      = {}) {
+  decode(picture        , { thumbnail = false, signal }                                                = {}) {
     if (signal?.aborted) return Promise.reject(Error('Photograph checking was cancelled.'));
     if (this.job) return Promise.reject(Error('A photograph is already being checked. Please wait.'));
     const expected = require('./assembly-photo.cjs').admission(picture);
-    return new Promise     ((resolve, reject) => {
-      const job                      = { id: randomUUID(), resolve, reject, expected, thumbnail, signal };
+    return new Promise                                     ((resolve, reject) => {
+      const job            = { id: randomUUID(), resolve, reject, expected, thumbnail, signal };
       this.job = job;
       job.abort = () => {
         try {
@@ -51,13 +79,14 @@ class AssemblyPhotoDecoder {
       }, this.timeout);
       job.timer.unref?.();
       try {
-        this.getWindow().webContents.send('sf:assembly-photo-decode', { id: job.id, picture, thumbnail });
+        // (No window throws here, and is reported below.)
+        this.getWindow() .webContents.send('sf:assembly-photo-decode', { id: job.id, picture, thumbnail });
       } catch (e) {
         this.finish(e);
       }
     });
   }
-  receive(e     , id     , result     ) {
+  receive(e          , id        , result     ) { // any: untrusted IPC payload, checked here
     if (!this.owns(e) || this.job?.id !== id) return;
     const expected = this.job.expected,
       valid =
@@ -98,12 +127,12 @@ class AssemblyPhotoDecoder {
       this.job.thumbnail ? thumb : undefined
     );
   }
-  finish(error     , value      ) {
+  finish(error         , value                          ) {
     const job = this.job;
     if (!job) return;
     this.job = null;
     clearTimeout(job.timer);
-    job.signal?.removeEventListener('abort', job.abort);
+    job.signal?.removeEventListener('abort', job.abort );
     if (error) job.reject(error);
     else job.resolve(value);
   }

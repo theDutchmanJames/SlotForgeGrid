@@ -1,11 +1,17 @@
 'use strict';
 // Direct-file UI projections. SQL aggregates indexed laps inside the worker;
 // original-only evidence is deliberately absent from this index.
-const Q = require('./sqlite-query.cjs');
-const fail = (message     ) => {
+                                                                                              
+/** A value bound to a statement's ? placeholder. */
+                                     
+/** A checked Timing projection: its filtered laps (sql and args) and page. */
+                                      
+const Q                                              = require('./sqlite-query.cjs');
+const fail                             = (message) => {
   throw Object.assign(Error(message), { code: 'INVALID_QUERY' });
 };
-const owner = require('./car-merge-query.cjs').owner;
+const owner                                                            = require('./car-merge-query.cjs').owner;
+const sources                                                                 = require('./shared-library-sources.cjs');
 function physical(includeUnselected = false, restricted = false, narrow = '') {
   // Inclusion controls attribution to the main car, not the historical race.
   // Global Timing records retain all evidence under its original
@@ -49,11 +55,11 @@ const lapColumns = (
  CASE WHEN rich THEN ${x}v.track_eligible ELSE ${x}v.record_eligible END trackEligible,
  CASE WHEN rich THEN ${x}v.lane ELSE ${x}st.lane END lane,
  CASE WHEN rich THEN ${x}v.driver_id ELSE ${x}st.driverId END driverId`;
-const laps = (from     , id     ) => `stints AS MATERIALIZED (
+const laps = (from        , id        ) => `stints AS MATERIALIZED (
  SELECT ${id} pid,json_extract(st.value,'$.id') id,json_extract(st.value,'$.lane') lane,json_extract(st.value,'$.driverId') driverId
  FROM ${from} p JOIN json_each(p.participant,'$.stints') st WHERE NOT p.rich
 )`;
-const JOIN_LAPS = (id     ) => `JOIN query_lap_values v ON v.key=p.sessionKey AND v.participant=p.participantId
+const JOIN_LAPS = (id        ) => `JOIN query_lap_values v ON v.key=p.sessionKey AND v.participant=p.participantId
  LEFT JOIN stints st ON NOT p.rich AND st.pid=${id} AND st.id=v.stint_id`;
 function base(includeUnselected = false) {
   return (
@@ -70,7 +76,7 @@ function base(includeUnselected = false) {
 // not copied for every car in it (60 MB a request): the two questions that read it look it up.
 const SMALL = `sessionKey,sourceId,sessionId,participantIndex,rich,historical,sessionName,sessionType,startedAt,savedAt,effectiveDate,dateBasis,
  trackId,trackName,carId,participantId,carName`;
-function prepare(r     , input     ) {
+function prepare(r               , input              ) {
   const own = input.carId && r.merges?.originalIds ? r.merges.originalIds(input.carId) : [];
   r.db.exec('DROP TABLE IF EXISTS temp.timing_physical; DROP TABLE IF EXISTS temp.timing_laps;');
   // (Timing 2.4.0, speed) A request about one source, track or period only builds the races it can match; the request's own filter still
@@ -78,6 +84,12 @@ function prepare(r     , input     ) {
   let narrow = '';
   const args = own.length ? [JSON.stringify(own)] : [];
   if (input.sourceId !== undefined) (narrow += ' AND s.source=?'), args.push(input.sourceId);
+  if (input.application !== undefined) {
+    // (library 1.2.0) Only the races of one application's sources, for example Timing leaving out Grid's.
+    const only = sources.condition('s.source', input.application);
+    narrow += ' AND ' + only.sql;
+    args.push(...(only.args            ));
+  }
   if (input.trackId !== undefined)
     (narrow += " AND json_extract(s.json,'$.payload.track.id')=?"), args.push(input.trackId);
   const dated =
@@ -132,7 +144,7 @@ const SUMMARY = `count(*) recordedLaps,count(DISTINCT sessionKey) acceptedSessio
 const NARROW = `sourceId,sessionId,sessionName,startedAt,savedAt,effectiveDate,dateBasis,trackId,trackName,carId,carName,participantId,lapId,originLapId,lapNumber,lane,driverId,durationMs,endedAtMs`;
 const RECORD = `${NARROW},
  (SELECT json_extract(d.value,'$.name') FROM temp.timing_physical x JOIN json_each(x.participant,'$.drivers') d WHERE x.rowid=pid AND json_extract(d.value,'$.id')=driverId LIMIT 1) driverName`;
-function query(input     ) {
+function query(input              ) {
   if (
     !input ||
     !['home', 'records', 'carStatistics', 'classes', 'resultSessions', 'sessionState', 'sessionIds'].includes(
@@ -158,13 +170,14 @@ function query(input     ) {
     'sort',
     'grouping',
     'excludeSourceId',
-    'keepSessionIds'
+    'keepSessionIds',
+    'application'
   ];
   if (Object.keys(input).some(k => !allowed.includes(k))) fail('Unknown Timing projection option.');
   if (input.kind === 'classes' && Object.keys(input).some(k => !['kind', 'offset', 'limit', 'token'].includes(k)))
     fail('Class labels support pagination only.');
-  const terms = [],
-    args = [];
+  const terms           = [],
+    args           = [];
   for (const k of ['sourceId', 'trackId', 'driverId', 'carId'])
     if (input[k] !== undefined) {
       if (typeof input[k] !== 'string' || !/^[\w-]{1,100}$/.test(input[k])) fail('Invalid ' + k);
@@ -172,6 +185,11 @@ function query(input     ) {
       args.push(input[k]);
     }
   if ((input.trackId || input.driverId) && !input.sourceId) fail('Track and driver identities require sourceId.');
+  if (input.application !== undefined) {
+    const only = sources.condition('sourceId', input.application);
+    terms.push(only.sql);
+    args.push(...only.args);
+  }
   if (input.lane !== undefined) {
     if (!Number.isInteger(input.lane) || input.lane < 1 || input.lane > 64) fail('Invalid lane.');
     terms.push('lane=?');
@@ -212,7 +230,7 @@ function query(input     ) {
       Object.keys(input).some(
         k =>
           !['kind', 'sourceId', 'sessionId', 'offset', 'limit', 'token']
-            .concat(input.kind === 'resultSessions' ? ['excludeSourceId', 'keepSessionIds'] : [])
+            .concat(input.kind === 'resultSessions' ? ['excludeSourceId', 'keepSessionIds', 'application'] : [])
             .includes(k)
       )
     )
@@ -230,7 +248,7 @@ function query(input     ) {
       (input.excludeSourceId === undefined ||
         !Array.isArray(input.keepSessionIds) ||
         input.keepSessionIds.length > 100000 ||
-        input.keepSessionIds.some((x     ) => typeof x !== 'string' || !x || x.length > 200))
+        input.keepSessionIds.some((x         ) => typeof x !== 'string' || !x || x.length > 200))
     )
       fail('Invalid keepSessionIds');
     if (input.kind === 'sessionIds' && (!input.sourceId || input.offset !== undefined || input.limit !== undefined))
@@ -255,12 +273,13 @@ function query(input     ) {
   };
 }
 // (Timing 2.4.0, speed) The finishers in first place of each race, read from its stored text once per race, not once for every car in it.
-const FIRSTS = (from     ) => `firsts AS MATERIALIZED (
+const FIRSTS = (from        ) => `firsts AS MATERIALIZED (
  SELECT s.sessionKey,a.value award,json_extract(a.value,'$.participantId') participantId FROM (SELECT DISTINCT sessionKey,rich,sessionType FROM ${from}) s
  JOIN query_sessions j ON j.key=s.sessionKey JOIN json_each(j.json,CASE WHEN s.rich THEN '$.bundle.context.classification' ELSE '$.payload.standings' END) a
  WHERE s.sessionType NOT IN ('practice','qualifying') AND json_extract(a.value,'$.position')=1 AND json_extract(a.value,'$.status')='finished')`;
-function summary(r     , q     , where = '1', args        = []) {
-  const row = r.db.prepare(q.sql + ` SELECT ${SUMMARY} FROM filtered WHERE ${where}`).get(...q.args, ...args);
+function summary(r               , q       , where = '1', args           = []) {
+  // An aggregate SELECT always answers one row.
+  const row = r.db.prepare(q.sql + ` SELECT ${SUMMARY} FROM filtered WHERE ${where}`).get(...q.args, ...args) ;
   // Count classifications separately from laps; an award never adds distance.
   const wins = r.db
     .prepare(
@@ -280,21 +299,61 @@ function summary(r     , q     , where = '1', args        = []) {
   };
 }
 // (Timing 2.4.0, speed) The rows are found once, then counted and paged: finding them twice took 1.5 s each for the records.
-function page(r     , q     , sql     , args        = []) {
+function page(r               , q       , sql        , args           = []) {
   r.db.exec('DROP TABLE IF EXISTS temp.timing_page');
   r.db.prepare('CREATE TEMP TABLE timing_page AS ' + q.sql + sql).run(...q.args, ...args);
-  const total = r.db.prepare('SELECT count(*) n FROM temp.timing_page').get().n,
+  const total = (r.db.prepare('SELECT count(*) n FROM temp.timing_page').get()                 ).n,
     rows = r.db.prepare('SELECT * FROM temp.timing_page ORDER BY rowid LIMIT ? OFFSET ?').all(q.limit, q.offset);
   return { rows, total, offset: q.offset, nextOffset: q.offset + rows.length < total ? q.offset + rows.length : null };
 }
-function read(store     , input     ) {
+/** A row as SQLite answers it. */
+                                                                   
+/** The snapshot every reply was read from. */
+                          
+                  
+                     
+                                 
+                                
+ 
+/** The reply of read() for each kind. */
+                                    
+                                                                       
+                                                                                 
+                                                             
+                                                        
+                                            
+                                                 
+                                                               
+                                                                                                         
+                                     
+                                                                        
+                                                    
+                                                                                                                          
+                              
+                          
+                                        
+                      
+                              
+                         
+                             
+                                   
+    
+ 
+/** Whatever read() answers when the kind is not known from the input's type. */
+                                                                         
+                                                 
+                      
+                                   
+                        
+                                                                         
+function read(store              , input              )                  {
   const q = query(input);
-  return Q.read(store, input.token, (r     ) => {
+  return Q.read(store, input.token, (r               )                  => {
     const identity = { version: 1, databaseId: r.id, recoveryId: r.epoch, token: r.token };
     if (['resultSessions', 'sessionState', 'sessionIds'].includes(input.kind)) {
       // Timing's Results restoration relies on these small metadata reads. Keep
       // session/evidence identities independent of merge contribution selections.
-      const field = (name     ) =>
+      const field = (name        ) =>
         `(SELECT json_extract(f.json,'$') FROM record_fields f WHERE f.record=o.key AND f.path='["${name}"]')`;
       const sql = `SELECT source sourceId,session sessionId,json_extract(json,'$.payload.state') state,
    coalesce(json_extract(json,'$.bundle.context.savedAt'),json_extract(json,'$.payload.startedAt')) date,
@@ -315,16 +374,22 @@ function read(store     , input     ) {
       if (input.kind === 'sessionIds')
         return {
           ...identity,
-          ids: r.db
-            .prepare('SELECT sessionId FROM (' + sql + ") WHERE state='active' AND sourceId=? ORDER BY sessionId")
-            .all(input.sourceId)
-            .map((x     ) => x.sessionId)
+          ids: (
+            r.db
+              .prepare('SELECT sessionId FROM (' + sql + ") WHERE state='active' AND sourceId=? ORDER BY sessionId")
+              .all(input.sourceId)                           
+          ).map(x => x.sessionId)
         };
       let where = "state='active'" + (input.sourceId ? ' AND sourceId=?' : '');
       const args = input.sourceId ? [input.sourceId] : [];
       if (input.excludeSourceId !== undefined) {
         where += ' AND (sourceId IS NOT ? OR sessionId IN (SELECT value FROM json_each(?)))';
         args.push(input.excludeSourceId, JSON.stringify(input.keepSessionIds || []));
+      }
+      if (input.application !== undefined) {
+        const only = sources.condition('sourceId', input.application);
+        where += ' AND ' + only.sql;
+        args.push(...(only.args            ));
       }
       const rows = r.db
         .prepare(
@@ -341,7 +406,7 @@ function read(store     , input     ) {
     }
     if (input.kind === 'classes') {
       const sql = `SELECT DISTINCT json_extract(f.json,'$') label FROM records r JOIN record_fields f ON f.record=r.key AND f.path='["raceClass"]' WHERE r.bucket='["cars"]' AND NOT EXISTS(SELECT 1 FROM record_fields w WHERE w.record=r.key AND w.path='["collectionStatus"]' AND w.json='"wishlist"') AND json_type(f.json)='text' AND trim(json_extract(f.json,'$'))<>''`;
-      const total = r.db.prepare('SELECT count(*) n FROM (' + sql + ')').get().n,
+      const total = (r.db.prepare('SELECT count(*) n FROM (' + sql + ')').get()                 ).n,
         rows = r.db.prepare(sql + ' ORDER BY label LIMIT ? OFFSET ?').all(q.limit, q.offset);
       return {
         ...identity,
@@ -436,7 +501,7 @@ function read(store     , input     ) {
 }
 // The same laps as "SELECT count(*) FROM samples WHERE carId=?", read without the columns a count does not need: those read a dozen values
 // out of the stored text of the race for every car in it (about 100 ms a car with a large history).
-const SERVICE_COUNT = (from     ) => `WITH ss AS MATERIALIZED (
+const SERVICE_COUNT = (from         ) => `WITH ss AS MATERIALIZED (
  SELECT key,source,session,json,coalesce(json_extract(json,'$.format')='history-v1',0) rich FROM query_sessions
  WHERE key IN (SELECT key FROM query_car_results WHERE car_id IN (SELECT value FROM json_each(?)))
  AND json_extract(json,'$.payload.state')='active' AND coalesce(json_extract(json,'$._query.requiresCorrection'),0)=0${
@@ -450,34 +515,37 @@ const SERVICE_COUNT = (from     ) => `WITH ss AS MATERIALIZED (
 )
 SELECT count(*) n FROM pp JOIN query_lap_values v ON v.key=pp.key AND v.participant=pp.pid
  LEFT JOIN json_each(pp.pv,'$.stints') st ON NOT pp.rich AND json_extract(st.value,'$.id')=v.stint_id`;
-function serviceCount(r     , carId     , from      = null) {
+function serviceCount(r               , carId        , from                = null) {
   const own = r.merges?.originalIds ? r.merges.originalIds(carId) : [];
   const indexed = own.length
-    ? r.db.prepare(SERVICE_COUNT(!!from)).get(JSON.stringify(own), ...(from ? [from] : []), carId).n
-    : r.db
-        .prepare(
-          BASE +
-            ' SELECT count(*) n FROM samples WHERE carId=?' +
-            (from ? ' AND (startedAt IS NULL OR julianday(startedAt)>=julianday(?))' : '')
-        )
-        .get(...(from ? [carId, from] : [carId])).n;
+    ? (r.db.prepare(SERVICE_COUNT(!!from)).get(JSON.stringify(own), ...(from ? [from] : []), carId)                 ).n
+    : (
+        r.db
+          .prepare(
+            BASE +
+              ' SELECT count(*) n FROM samples WHERE carId=?' +
+              (from ? ' AND (startedAt IS NULL OR julianday(startedAt)>=julianday(?))' : '')
+          )
+          .get(...(from ? [carId, from] : [carId]))                 
+      ).n;
   return indexed + require('./shared-library-lap-counts.cjs').originals(r, carId, from);
 }
 // Paddock lap reminders: laps per reminder in one pass over the lap index.
 // wanted: [{key,carId,from}]. Only sessions with a known date count (a start time, or when
 // Timing saved them): undated imported history must not make every new reminder due.
-function datedLapCounts(r     , wanted     ) {
-  const counts = new Map          (wanted.map((w     ) => [w.key, 0]));
+function datedLapCounts(r               , wanted                                                       ) {
+  const counts = new Map                (wanted.map(w => [w.key, 0]));
   if (!wanted.length) return counts;
   const rows = r.db
     .prepare(
       BASE +
         `, wanted AS (SELECT json_extract(value,'$.key') k,json_extract(value,'$.carId') carId,json_extract(value,'$.from') since FROM json_each(?)) SELECT w.k key,count(s.sessionKey) n FROM wanted w LEFT JOIN samples s ON s.carId=w.carId AND s.effectiveDate IS NOT NULL AND julianday(s.effectiveDate)>=julianday(w.since) GROUP BY w.k`
     )
-    .all(JSON.stringify(wanted));
+    .all(JSON.stringify(wanted))                                ;
   for (const row of rows) counts.set(row.key, row.n);
-  const originals = require('./shared-library-lap-counts.cjs').originals;
-  for (const w of wanted) counts.set(w.key, counts.get(w.key) + originals(r, w.carId, w.from, { dated: true }));
+  const originals                                                                                   =
+    require('./shared-library-lap-counts.cjs').originals;
+  for (const w of wanted) counts.set(w.key, counts.get(w.key)  + originals(r, w.carId, w.from, { dated: true }));
   return counts;
 }
 const api = { read, serviceCount, datedLapCounts };

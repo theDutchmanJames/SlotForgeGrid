@@ -1,6 +1,18 @@
 'use strict';
-// "A new version is available": a quiet notice in the top bar, plus Settings → Database → Updates.
-let updateState      = null;
+// "A new version is available": a quiet notice in the top bar, plus Settings → Updates.
+/** UpdateCheck.status() in src/update-check.cts, as the main process answers it. */
+                        
+                   
+                     
+                  
+                                     
+                    
+                  
+                           
+                           
+                    
+ 
+let updateState                      = null;
 let updateLoading = false;
 let updateReloadQueued = false;
 
@@ -33,12 +45,12 @@ async function loadUpdateStatus() {
 /** Updates what is on screen without rebuilding the page the user is working on. */
 function showUpdateState() {
   if (!updateAppReady()) return;
-  if (page === 'Settings' && settingsSection === 'Database') {
+  if (page === 'Settings') {
     // Never redraw under an open form or a running action; the next redraw shows it.
-    if (!document.querySelector('#dialog')?.open && !actionBusy && !modalSaving) render();
+    if (!document.querySelector                   ('#dialog')?.open && !actionBusy && !modalSaving) render();
     return;
   }
-  const bar = document.querySelector('#database-bar');
+  const bar = document.querySelector('#header .tk-status') || document.querySelector('#database-bar');
   if (!bar) return;
   const html = updateNoticeHtml();
   const old = bar.querySelector('.update-notice');
@@ -58,15 +70,16 @@ function updateNoticeHtml() {
   );
 }
 
-function updateWhen(ms     ) {
+function updateWhen(ms        ) {
   return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function renderUpdateSettings() {
+/** Settings → Updates, without a panel round it. */
+function updateSettingsBody() {
   const s = updateState;
   if (!s) {
     void loadUpdateStatus();
-    return panel('Updates', '<p class="muted">Loading…</p>');
+    return '<p class="muted">Loading…</p>';
   }
   let state;
   if (s.checking) state = 'Checking…';
@@ -92,10 +105,10 @@ function renderUpdateSettings() {
     (s.latest
       ? '<p class="tiny muted mt">Download opens the release page in your browser. Make a backup, close Paddock, then install the new version as before; your collection stays where it is.</p>'
       : '');
-  return panel('Updates', body);
+  return body;
 }
 
-async function updateAction(action     ) {
+async function updateAction(action        ) {
   if (!action.startsWith('update-')) return false;
   if (action === 'update-open') {
     await api('updateCheck', 'open');
@@ -105,7 +118,7 @@ async function updateAction(action     ) {
     updateState = await api('updateCheck', 'skip', { version: updateState?.latest?.version });
     showUpdateState();
     toast(
-      'Paddock will remind you again when a newer version appears. Settings → Database → Updates has the download.'
+      'Paddock will remind you again when a newer version appears. Settings → Updates has the download.'
     );
     return true;
   }
@@ -113,12 +126,12 @@ async function updateAction(action     ) {
     // Not awaited: a slow network must not hold up every other button. The status event
     // redraws Settings when the check ends.
     api('updateCheck', 'check').then(
-      s => {
+      (s              ) => {
         updateState = s;
         showUpdateState();
         toast(s.latest ? `Version ${s.latest.version} is available.` : 'You have the latest version.');
       },
-      e => {
+      (e       ) => {
         toast(e.message, true);
         void loadUpdateStatus();
       }

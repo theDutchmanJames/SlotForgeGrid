@@ -7,7 +7,7 @@
               
            
  
-class StringCache          {
+class StringCache              {
                                                       
                                
   constructor() {
@@ -68,5 +68,6 @@ class StringCache          {
   }
 }
 const api = { StringCache };
+                            
 module.exports = api;
                                         

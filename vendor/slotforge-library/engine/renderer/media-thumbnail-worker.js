@@ -1,5 +1,6 @@
 'use strict';
-self.onmessage = async ({ data }) => {
+// A job media-lifecycle.ts forwards from the main process (window.slotforge.onThumbnail).
+self.onmessage = async ({ data }                                                                            ) => {
   let bitmap;
   try {
     const blob = new Blob([data.bytes], { type: data.mime });

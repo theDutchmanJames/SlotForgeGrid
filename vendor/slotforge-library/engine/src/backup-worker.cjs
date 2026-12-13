@@ -1,12 +1,26 @@
 require('./typescript-dev.cjs'); // Development: load converted .cts files (see that file).
-const { parentPort, workerData } = require('node:worker_threads');
-const api = require('./portable-backup.cjs'),
+                                                                                  
+// Started by backup-jobs.cjs, which sends these.
+const {
+  parentPort,
+  workerData
+}   
+                                                        
+               
+                   
+                   
+                        
+                           
+                              
+    
+  = require('node:worker_threads');
+const api                                                    = require('./portable-backup.cjs'),
   cancel = new Int32Array(workerData.cancel);
 let last = 0;
 const options = {
   ...workerData.options,
   cancel: () => Atomics.load(cancel, 0) !== 0,
-  progress: (value     ) => {
+  progress: (value                ) => {
     const now = Date.now();
     if (now - last > 100 || value.done === value.total) {
       last = now;
@@ -25,5 +39,5 @@ try {
           })();
   parentPort.postMessage({ value });
 } catch (e) {
-  parentPort.postMessage({ error: (e       ).message, code: (e       ).code });
+  parentPort.postMessage({ error: (e         ).message, code: (e                         ).code });
 }

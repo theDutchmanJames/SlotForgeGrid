@@ -1,37 +1,58 @@
-const { randomUUID } = require('node:crypto');
-const w = require('./workshop.cjs');
-const jobTypes = require('../renderer/job-types.js');
-const { cloneJSON: clone } = require('./json-data.cjs');
+                                                                                                                       
+                                                      
+                                                       
+                                                                             
+const { randomUUID }                               = require('node:crypto');
+const w                                       = require('./workshop.cjs');
+const jobTypes           = require('../renderer/job-types.js');
+const { cloneJSON: clone }                                     = require('./json-data.cjs');
 const now = () => new Date().toISOString();
-function check(ok     , message     ) {
+function check(ok         , message        )             {
   if (!ok) throw Error(message);
 }
-const signature = (rows     ) =>
+const signature = (rows                                               ) =>
   JSON.stringify(
     rows
-      .map((i     ) => [i.partId, i.quantity, i.field || '', i.position || '', i.assemblyId || ''])
-      .sort((a     , b     ) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+      .map((i) => [i.partId, i.quantity, i.field || '', i.position || '', i.assemblyId || ''])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
   );
-const snapshot = (db     , carId     ) => ({
-  technical: clone(db.cars.find((c     ) => c.id === carId).technical),
+const snapshot = (db                                                      , carId        )              => ({
+  technical: clone(db.cars.find((c) => c.id === carId) .technical),
   installations: clone(
     w
       .active(db)
-      .filter((i     ) => i.carId === carId)
-      .map((i     ) => ({ ...i, name: db.parts.find((p     ) => p.id === i.partId).name }))
+      .filter((i) => i.carId === carId)
+      .map((i) => ({ ...i, name: db.parts.find((p) => p.id === i.partId) .name }))
   )
 });
-function model(db     , id     , techFields     , { choices = true, requirementsOnly = false }                      = {}) {
-  const job = db.jobs.find((j     ) => j.id === id);
+               
+                   
+             
+                       
+                                                           
+                                   
+               
+                   
+             
+                       
+                                                        
+                      
+function model(
+  db              ,
+  id        ,
+  techFields          ,
+  { choices = true, requirementsOnly = false }                                                    = {}
+)                                                       {
+  const job = db.jobs.find((j) => j.id === id);
   check(job, 'Workshop job not found.');
   if (job.kind === 'general') {
-    const car = db.cars.find((c     ) => c.id === job.carId);
+    const car = db.cars.find((c) => c.id === job.carId) ;
     return { revision: db.revision, job: clone(job), carName: car.name, remaining: 0, actual: snapshot(db, car.id) };
   }
-  const car = db.cars.find((c     ) => c.id === job.carId),
-    installed = w.active(db).filter((i     ) => i.carId === car.id),
-    claimed = new Set     ();
-  const options = choices
+  const car = db.cars.find((c) => c.id === job.carId) ,
+    installed = w.active(db).filter((i) => i.carId === car.id),
+    claimed = new Set        ();
+  const options                                                                        = choices
     ? w.setupOptions(
         {
           cars: db.cars,
@@ -45,16 +66,16 @@ function model(db     , id     , techFields     , { choices = true, requirements
     : { rows: w.requirements(job.target) };
   // Honour explicit step confirmations before matching remaining original stock.
   // Otherwise an indistinguishable earlier row can steal a later row's fitted part.
-  const matchesByKey = new Map          ();
+  const matchesByKey = new Map                        ();
   for (const explicit of [true, false])
     for (const r of options.rows) {
       if (matchesByKey.has(r.key) || (explicit && !job.accepted[r.key])) continue;
-      let matches = [];
+      let matches                 = [];
       if (r.kind === 'assembly') {
-        for (const a of w.liveAssemblies(db).filter((a     ) => a.carId === car.id && w.compatible(a, r))) {
-          const candidates = installed.filter((i     ) => i.assemblyId === a.id);
+        for (const a of w.liveAssemblies(db).filter((a) => a.carId === car.id && w.compatible(a, r))) {
+          const candidates = installed.filter((i) => i.assemblyId === a.id);
           if (
-            candidates.every((i     ) => !claimed.has(i.id)) &&
+            candidates.every((i) => !claimed.has(i.id)) &&
             signature(candidates) === (explicit ? job.accepted[r.key] : signature(r.components))
           ) {
             matches = candidates;
@@ -63,7 +84,7 @@ function model(db     , id     , techFields     , { choices = true, requirements
         }
       } else {
         const candidate = installed.find(
-          (i     ) =>
+          (i) =>
             !i.assemblyId &&
             !claimed.has(i.id) &&
             i.quantity === r.quantity &&
@@ -75,34 +96,34 @@ function model(db     , id     , techFields     , { choices = true, requirements
       }
       if (matches.length) {
         matchesByKey.set(r.key, matches);
-        matches.forEach((i     ) => claimed.add(i.id));
+        matches.forEach((i) => claimed.add(i.id));
       }
     }
-  const rows = options.rows.map((r     ) => {
+  const rows = options.rows.map((r) => {
     const matches = matchesByKey.get(r.key) || [];
     return {
       ...r,
       done: matches.length > 0,
-      actual: matches.map((i     ) => db.parts.find((p     ) => p.id === i.partId).name).join(' / '),
-      installationIds: matches.map((i     ) => i.id)
+      actual: matches.map((i) => db.parts.find((p) => p.id === i.partId) .name).join(' / '),
+      installationIds: matches.map((i) => i.id)
     };
   });
   if (requirementsOnly) return { rows };
   // Tracked component names are derived from stock, including explicit substitutes.
-  const tracked = new Set     (job.target.installations.map((i     ) => i.field).filter(Boolean));
+  const tracked = new Set        (job.target.installations.map((i                   ) => i.field).filter(Boolean));
   const settings = techFields
-    .filter((key     ) => !tracked.has(key) && (job.target.technical[key] || '' || car.technical[key] || ''))
-    .map((key     ) => ({
+    .filter((key) => !tracked.has(key) && (job.target.technical[key] || '' || car.technical[key] || ''))
+    .map((key) => ({
       key,
       target: job.target.technical[key] || '',
       actual: car.technical[key] || '',
       done: (job.target.technical[key] || '') === (car.technical[key] || '')
     }));
-  const extras = installed.filter((i     ) => !claimed.has(i.id));
+  const extras = installed.filter((i) => !claimed.has(i.id));
   const remaining =
-    rows.filter((r     ) => !r.done).length +
-    settings.filter((s     ) => !s.done).length +
-    new Set     (extras.map((i     ) => i.assemblyId || i.id)).size;
+    rows.filter((r) => !r.done).length +
+    settings.filter((s) => !s.done).length +
+    new Set        (extras.map((i) => i.assemblyId || i.id)).size;
   return {
     revision: db.revision,
     job: clone(job),
@@ -114,18 +135,18 @@ function model(db     , id     , techFields     , { choices = true, requirements
     actual: snapshot(db, car.id)
   };
 }
-function mutate(db     , action     , p     , techFields     ) {
+function mutate(db            , action        , p     , techFields          ) { // any: untrusted IPC payload
   check(p.revision === db.revision, 'The database changed. Reopen the job to review the current car.');
   if (action === 'job.start') {
     check(p.category === undefined || jobTypes.valid(p.category), 'Choose a valid job category.');
     check(p.kind === undefined || ['general', 'setup'].includes(p.kind), 'Choose a job type.');
     if (p.kind === 'general') {
-      const car = db.cars.find((c     ) => c.id === p.carId);
+      const car = db.cars.find((c) => c.id === p.carId);
       check(car, 'Choose a car.');
-      require('./car-membership.cjs').physical(car);
+      (require('./car-membership.cjs')                                                ).physical(car);
       check(!car.archived, 'Restore this car from the archive first.');
       check(
-        !db.jobs.some((j     ) => j.carId === car.id && j.status === 'active'),
+        !db.jobs.some((j) => j.carId === car.id && j.status === 'active'),
         'This car already has an active workshop job.'
       );
       check(
@@ -136,7 +157,7 @@ function mutate(db     , action     , p     , techFields     ) {
         p.notes === undefined || (typeof p.notes === 'string' && p.notes.length <= 20000),
         'Job notes are too long.'
       );
-      const job = {
+      const job             = {
         id: randomUUID(),
         kind: 'general',
         category: p.category || 'general',
@@ -155,16 +176,16 @@ function mutate(db     , action     , p     , techFields     ) {
       });
       return job.id;
     }
-    const setup = db.setups.find((s     ) => s.id === p.setupId);
+    const setup = db.setups.find((s) => s.id === p.setupId);
     check(setup, 'Setup not found.');
     check(p.carId === undefined || p.carId === setup.carId, 'Setup does not belong to the selected car.');
-    require('./car-membership.cjs').physical(db.cars.find((c     ) => c.id === setup.carId));
-    check(!db.cars.find((c     ) => c.id === setup.carId).archived, 'Restore this car from the archive first.');
+    (require('./car-membership.cjs')                                                ).physical(db.cars.find((c) => c.id === setup.carId));
+    check(!db.cars.find((c) => c.id === setup.carId) .archived, 'Restore this car from the archive first.');
     check(
-      !db.jobs.some((j     ) => j.carId === setup.carId && j.status === 'active'),
+      !db.jobs.some((j) => j.carId === setup.carId && j.status === 'active'),
       'This car already has an active workshop job.'
     );
-    const job = {
+    const job           = {
       id: randomUUID(),
       category: p.category || 'general',
       carId: setup.carId,
@@ -183,15 +204,15 @@ function mutate(db     , action     , p     , techFields     ) {
     });
     return job.id;
   }
-  const job = db.jobs.find((j     ) => j.id === p.id);
+  const job = db.jobs.find((j) => j.id === p.id);
   check(job && job.status === 'active', 'This job is already closed or missing.');
-  const car = db.cars.find((c     ) => c.id === job.carId);
+  const car = db.cars.find((c) => c.id === job.carId) ;
   let note = '',
     change;
   if (action === 'job.shopping') {
     check(job.kind !== 'general', 'Use the rebuild editor or add purchases manually for general work.');
     job.shoppingRequirements = true;
-    require('./shopping-requirements.cjs').job(db, job, now());
+    (require('./shopping-requirements.cjs')                    ).job(db, job, now());
     return job.id;
   }
   if (action === 'job.edit') {
@@ -207,7 +228,7 @@ function mutate(db     , action     , p     , techFields     ) {
     check(p.category === undefined || jobTypes.valid(p.category), 'Choose a valid job category.');
     const category = p.category ?? job.category ?? 'general';
     check(
-      !db.buildDrafts.some((d     ) => d.data.rebuild?.jobId === job.id) || category === 'rebuild',
+      !db.buildDrafts.some((d            ) => d.data.rebuild?.jobId === job.id) || category === 'rebuild',
       'A rebuild draft must keep the Rebuild job category.'
     );
     if (job.name === p.name.trim() && (job.notes || '') === p.notes && (job.category || 'general') === category)
@@ -238,22 +259,22 @@ function mutate(db     , action     , p     , techFields     ) {
     note = p.note.trim();
   } else if (action === 'job.cancel') {
     check(p.confirmed === true, 'Confirm cancellation. Completed physical work will remain.');
-    const drafts = new Set     (db.buildDrafts.filter((d     ) => d.data.rebuild?.jobId === job.id).map((d     ) => d.id));
-    for (const draftId of drafts) require('./purchasing.cjs').cancelBuild(db, draftId, now());
-    db.buildDrafts = db.buildDrafts.filter((d     ) => !drafts.has(d.id));
+    const drafts = new Set        (db.buildDrafts.filter((d            ) => d.data.rebuild?.jobId === job.id).map((d            ) => d.id));
+    for (const draftId of drafts) (require('./purchasing.cjs')               ).cancelBuild(db, draftId, now());
+    db.buildDrafts = db.buildDrafts.filter((d            ) => !drafts.has(d.id));
     job.status = 'cancelled';
     job.finished = now();
     job.actual = snapshot(db, car.id);
     note = 'Cancelled; recorded physical changes retained.';
   } else if (action === 'job.complete') {
     check(
-      !db.buildDrafts.some((d     ) => d.data.rebuild?.jobId === job.id),
+      !db.buildDrafts.some((d            ) => d.data.rebuild?.jobId === job.id),
       'Complete this rebuild through Build from Scratch to create its linked successor.'
     );
     check(p.confirmed === true, 'Confirm the completed physical configuration.');
-    const plan = db.planning?.jobs.find((x     ) => x.jobId === job.id);
+    const plan = db.planning?.jobs.find((x         ) => x.jobId === job.id);
     check(!plan?.waiting, 'Clear Waiting for parts before completing this job.');
-    check(!plan?.checklist.some((s     ) => !s.done), 'Finish the checklist before completing this job.');
+    check(!plan?.checklist.some((s         ) => !s.done), 'Finish the checklist before completing this job.');
     check(model(db, job.id, techFields).remaining === 0, 'There are still outstanding parts, settings or removals.');
     job.status = 'completed';
     job.finished = now();
@@ -263,51 +284,51 @@ function mutate(db     , action     , p     , techFields     ) {
     check(job.kind !== 'general', 'Use the car page to record parts and specification changes for this job.');
     check(p.confirmed === true, 'Confirm that you have made this physical change.');
     if (action === 'job.setting') {
-      const row = model(db, job.id, techFields).settings.find((r     ) => r.key === p.key);
+      const row = (model(db, job.id, techFields)                 ).settings.find((r) => r.key === p.key);
       check(row && !row.done, 'This setting no longer needs changing.');
       check(
-        !w.active(db).some((i     ) => i.carId === car.id && i.field === p.key),
+        !w.active(db).some((i) => i.carId === car.id && i.field === p.key),
         'Remove the tracked component in this position first.'
       );
       change = { key: p.key, before: row.actual, after: row.target };
       car.technical[p.key] = row.target;
-      const brief = (value     ) => (value.length > 200 ? value.slice(0, 200) + '…' : value);
+      const brief = (value        ) => (value.length > 200 ? value.slice(0, 200) + '…' : value);
       note = 'Adjusted ' + p.key + ': ' + brief(row.actual) + ' → ' + brief(row.target);
     } else if (action === 'job.remove') {
-      const row = w.active(db).find((i     ) => i.id === p.installationId && i.carId === car.id);
+      const row = w.active(db).find((i) => i.id === p.installationId && i.carId === car.id);
       check(row, 'That component is no longer fitted.');
       if (row.assemblyId) {
-        const a = w.liveAssemblies(db).find((a     ) => a.id === row.assemblyId);
+        const a = w.liveAssemblies(db).find((a) => a.id === row.assemblyId) ;
         note = 'Returned complete assembly ' + a.name + ' to Used spares';
         w.detachAssembly(db, a, 'Used spares');
       } else {
-        note = 'Returned ' + row.quantity + ' × ' + db.parts.find((p     ) => p.id === row.partId).name + ' to Used spares';
+        note = 'Returned ' + row.quantity + ' × ' + db.parts.find((p) => p.id === row.partId) .name + ' to Used spares';
         w.returnPart(db, row);
       }
     } else if (action === 'job.fit') {
-      const before = model(db, job.id, techFields),
-        row = before.rows.find((r     ) => r.key === p.key);
+      const before = model(db, job.id, techFields)                 ,
+        row = before.rows.find((r) => r.key === p.key);
       check(row, 'Target component not found.');
       check(
-        row.choices.some((c     ) => c.value === p.selection),
+        row.choices .some((c) => c.value === p.selection),
         'This choice is no longer available.'
       );
       const [type, id] = p.selection.split(':');
-      let fitted = [];
+      let fitted                 = [];
       if (row.kind === 'assembly') {
-        const a = w.liveAssemblies(db).find((a     ) => a.id === id);
+        const a = w.liveAssemblies(db).find((a) => a.id === id);
         check(type === 'a' && a && w.compatible(a, row), 'Choose a compatible assembly.');
         check(!a.carId || a.carId === car.id || p.allowTransfer === true, 'Confirm the transfer from the other car.');
         if (a.carId !== car.id) w.installAssembly(db, a, car.id);
-        fitted = w.active(db).filter((i     ) => i.assemblyId === a.id);
+        fitted = w.active(db).filter((i) => i.assemblyId === a.id);
         note = 'Fitted assembly ' + a.name + ' for ' + row.name;
       } else {
-        const i = type === 'i' ? w.active(db).find((i     ) => i.id === id && !i.assemblyId) : null,
-          part = db.parts.find((x     ) => x.id === (i ? i.partId : id));
+        const i = type === 'i' ? w.active(db).find((i) => i.id === id && !i.assemblyId) : null,
+          part = db.parts.find((x) => x.id === (i ? i.partId : id));
         check(part && (type === 'p' || i), 'Component unavailable.');
         const from = i?.carId;
         check(
-          !i || !before.rows.some((r     ) => r.key !== row.key && r.installationIds.includes(i.id)),
+          !i || !before.rows.some((r) => r.key !== row.key && r.installationIds.includes(i.id)),
           'This component already fulfils another job step.'
         );
         check(!from || from === car.id || p.allowTransfer === true, 'Confirm the transfer from the other car.');
@@ -316,8 +337,8 @@ function mutate(db     , action     , p     , techFields     ) {
           if (i) {
             w.endInstallation(db, i, 'job transfer');
             if (from !== car.id) {
-              w.touch(db, from);
-              w.event(db, from, 'Transferred ' + part.name, 'To ' + car.name);
+              w.touch(db, from );
+              w.event(db, from , 'Transferred ' + part.name, 'To ' + car.name);
             }
           }
           check(w.available(db, part) >= row.quantity, 'Insufficient available stock.');
@@ -327,24 +348,24 @@ function mutate(db     , action     , p     , techFields     ) {
       }
       // A single physical group/installation cannot fulfil two target rows.
       check(
-        !before.rows.some((r     ) => r.key !== row.key && r.installationIds.some((id     ) => fitted.some((i     ) => i.id === id))),
+        !before.rows.some((r) => r.key !== row.key && r.installationIds.some((id) => fitted.some((i) => i.id === id))),
         'This component already fulfils another job step.'
       );
-      for (const i of fitted) if (i.field) car.technical[i.field] = db.parts.find((p     ) => p.id === i.partId).name;
+      for (const i of fitted) if (i.field) car.technical[i.field] = db.parts.find((p) => p.id === i.partId) .name;
       job.accepted[row.key] = signature(fitted);
     } else throw Error('Unknown job operation.');
     w.touch(db, car.id);
   }
-  require('./shopping-requirements.cjs').job(db, job, now());
+  (require('./shopping-requirements.cjs')                    ).job(db, job, now());
   job.updated = now();
   job.log.push({ date: now(), action, note, ...(change ? { change } : {}), actual: snapshot(db, car.id) });
   w.event(db, car.id, 'Workshop: ' + job.name, note, { jobId: job.id, ...(change ? { change } : {}) });
   return job.id;
 }
-function validate(db     , techFields     ) {
+function validate(db            , techFields          ) {
   check(Array.isArray(db.jobs) && db.jobs.length <= 10000, 'Invalid workshop jobs.');
-  const ids = new Set     (),
-    activeCars = new Set     ();
+  const ids = new Set        (),
+    activeCars = new Set        ();
   for (const j of db.jobs) {
     check(
       j &&
@@ -357,7 +378,7 @@ function validate(db     , techFields     ) {
     );
     ids.add(j.id);
     check(
-      db.cars.some((c     ) => c.id === j.carId),
+      db.cars.some((c) => c.id === j.carId),
       'Orphan workshop job.'
     );
     check(
@@ -368,7 +389,7 @@ function validate(db     , techFields     ) {
     check(j.category === undefined || jobTypes.valid(j.category), 'Invalid job category.');
     check(j.notes === undefined || (typeof j.notes === 'string' && j.notes.length <= 20000), 'Invalid job notes.');
     check(
-      ['active', 'completed', 'cancelled'].includes(j.status) &&
+      ['active', 'completed', 'cancelled'].includes(j.status ) &&
         typeof j.name === 'string' &&
         j.name.length <= 200 &&
         typeof j.created === 'string' &&
@@ -383,18 +404,18 @@ function validate(db     , techFields     ) {
       validateSnapshot(db, j.baseline, techFields);
     } else {
       check(
-        db.setups.some((s     ) => s.id === j.setupId && s.carId === j.carId),
+        db.setups.some((s) => s.id === j.setupId && s.carId === j.carId),
         'Orphan workshop job.'
       );
       check(
         j.target &&
           j.target.id === j.setupId &&
           j.target.carId === j.carId &&
-          JSON.stringify(j.target) === JSON.stringify(db.setups.find((s     ) => s.id === j.setupId)),
+          JSON.stringify(j.target) === JSON.stringify(db.setups.find((s) => s.id === j.setupId)),
         'Invalid job target snapshot.'
       );
       check(j.accepted && typeof j.accepted === 'object' && !Array.isArray(j.accepted), 'Invalid accepted components.');
-      const keys = new Set     (w.requirements(j.target).map((r     ) => r.key));
+      const keys = new Set        (w.requirements(j.target).map((r) => r.key));
       for (const [key, value] of Object.entries(j.accepted))
         check(
           keys.has(key) && typeof value === 'string' && value.length <= 100000,
@@ -404,7 +425,7 @@ function validate(db     , techFields     ) {
     check(
       Array.isArray(j.log) &&
         j.log.every(
-          (e     ) =>
+          (e             ) =>
             e &&
             typeof e.date === 'string' &&
             typeof e.action === 'string' &&
@@ -428,11 +449,11 @@ function validate(db     , techFields     ) {
       check(!activeCars.has(j.carId), 'Only one active job is allowed per car.');
       activeCars.add(j.carId);
     } else check(typeof j.finished === 'string' && j.actual, 'Missing finished job snapshot.');
-    for (const snap of [...j.log.map((e     ) => e.actual), ...(j.actual ? [j.actual] : [])])
+    for (const snap of [...j.log.map((e             ) => e.actual), ...(j.actual ? [j.actual] : [])])
       validateSnapshot(db, snap, techFields);
   }
 }
-function validateSnapshot(db     , snap     , techFields     ) {
+function validateSnapshot(db                           , snap     , techFields          ) { // any: parsed JSON, checked below
   check(
     snap &&
       snap.technical &&
@@ -446,7 +467,7 @@ function validateSnapshot(db     , snap     , techFields     ) {
   for (const i of snap.installations)
     check(
       i &&
-        db.parts.some((p     ) => p.id === i.partId) &&
+        db.parts.some((p) => p.id === i.partId) &&
         Number.isSafeInteger(i.quantity) &&
         i.quantity > 0 &&
         typeof i.name === 'string' &&
@@ -458,6 +479,43 @@ function validateSnapshot(db     , snap     , techFields     ) {
       'Invalid snapshot inventory.'
     );
 }
+/** renderer/job-types.js, a classic script (so typed here rather than imported). */
+                 
+                                 
+                                                                                 
+  
+/** src/shopping-requirements.cjs job(), whose stock argument callers here leave out. */
+                                                                             
+/** src/purchasing.cjs cancelBuild(); its PlanningDb is Collection once Collection.planning is typed as Planning. */
+                                                                                         
+/** The fitted configuration of a car at one moment (Job.baseline, Job.actual, JobLogEntry.actual). */
+                                   
+                                                      
+                                                                                                                         
+/** A target requirement of a setup job and whether the car already has it fitted. */
+                                    
+                     
+                    
+                
+                                                              
+                 
+                            
+  
+/** A target setting that no tracked component sets. */
+                                                                                        
+/** model() for a general job. */
+                                                                                                                    
+/** model() for a setup job: the rows, settings and extras still to reconcile. */
+                             
+                    
+           
+                  
+                 
+                         
+                         
+                    
+                   
+  
 const api = { model, mutate, validate, snapshot, validateSnapshot };
 module.exports = api;
                                  

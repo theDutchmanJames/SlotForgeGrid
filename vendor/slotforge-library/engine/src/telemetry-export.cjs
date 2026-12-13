@@ -1,5 +1,32 @@
 // Public analysis projection. Never export a database snapshot or private car fields.
-const timing = require('./timing-integration.cjs');
+                                                                 
+             
+                
+                 
+               
+                
+              
+                                      
+                                                 
+const timing                                                          = require('./timing-integration.cjs');
+/** What the telemetry index reads of a collection: the whole collection, or handleStore()'s small model. */
+                                  
+             
+                   
+                             
+                                                                                                                              
+                                                  
+ 
+/** A connected notification client: an event stream (snapshot) or a long poll (since). */
+                       
+                      
+                
+                     
+                 
+                    
+                   
+                         
+ 
 const PAGE_SIZE = 100;
 const capability = {
   version: 1,
@@ -12,17 +39,41 @@ const capability = {
   snapshot: true,
   pageSize: PAGE_SIZE
 };
-const manifests = new WeakMap          ();
-function manifest(db     ) {
+/** One session in the telemetry index: public metadata only. A withdrawal has no track, dates or summary. */
+                          
+                   
+                    
+                   
+                
+                      
+                     
+                     
+               
+                      
+                           
+                         
+                                                               
+                            
+            
+                 
+                 
+                      
+                    
+                      
+                              
+           
+ 
+const manifests = new WeakMap                                                                  ();
+function manifest(db                 ) {
   let value = manifests.get(db);
   if (value) return value;
   const entries = db.timing.sessions
-    .filter((record     ) => record.format !== 'history-v1')
-    .map((record     ) => {
+    .filter((record)                         => record.format !== 'history-v1')
+    .map((record)                 => {
       const p = record.payload,
         active = p.state === 'active';
       const carIds = active
-        ? p.participants.filter((p     ) => p.kind === 'physical' && p.carId).map((p     ) => p.carId)
+        ? p.participants.filter(p => p.kind === 'physical' && p.carId).map(p => p.carId)
         : record.carIds;
       return {
         sourceId: p.source.id,
@@ -53,7 +104,7 @@ function manifest(db     ) {
   manifests.set(db, value);
   return value;
 }
-function authorize(db     , method     , access     , expected     ) {
+function authorize(db                , method                    , access               , expected         ) {
   if (!expected) throw timing.fault('DATABASE_REQUIRED', 'Pair with this Paddock database first.');
   if (expected !== db.id) throw timing.fault('DATABASE_MISMATCH', 'A different database is at this address.', 409);
   if (!access.timingResults)
@@ -64,15 +115,40 @@ function authorize(db     , method     , access     , expected     ) {
     );
   if (method !== 'GET') throw timing.fault('NOT_FOUND', 'This interface is read-only.', 404);
 }
-function parameters(url     , allowed     ) {
-  const seen = new Set     ();
+function parameters(url     , allowed          ) {
+  const seen = new Set        ();
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || seen.has(key))
       throw timing.fault('INVALID_QUERY', 'Unknown or repeated query parameter: ' + key.slice(0, 100));
     seen.add(key);
   }
 }
-function handle(db     , method     , url     , access     , expected     ) {
+/** The fields every result reply after the status route starts with. */
+                         
+                  
+                     
+                           
+                   
+                      
+ 
+/** The reply of each route of handle() and handleStore(), keyed by a name for the route (the route is in the URL). */
+                                   
+                                 
+                                                                                              
+                                                         
+                                                                                                
+                                                   
+                                                                                                             
+ 
+/** Whatever handle() and handleStore() answer: one of the route replies. */
+                                                                      
+function handle(
+  db                 ,
+  method                    ,
+  url     ,
+  access               ,
+  expected         
+)                 {
   authorize(db, method, access, expected);
   if (url.pathname === '/v1/telemetry/status') {
     parameters(url, []);
@@ -106,10 +182,10 @@ function handle(db     , method     , url     , access     , expected     ) {
     const filters = Object.fromEntries(
       ['carId', 'sourceId', 'trackId', 'from', 'to'].map(k => [k, url.searchParams.get(k)])
     );
-    for (const key of ['carId', 'sourceId', 'trackId'])
+    for (const key of ['carId', 'sourceId', 'trackId']         )
       if (filters[key] !== null && !/^[a-zA-Z0-9_-]{1,100}$/.test(filters[key]))
         throw timing.fault('INVALID_QUERY', 'Invalid ' + key + '.');
-    for (const key of ['from', 'to'])
+    for (const key of ['from', 'to']         )
       if (
         filters[key] !== null &&
         (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(filters[key]) ||
@@ -121,13 +197,14 @@ function handle(db     , method     , url     , access     , expected     ) {
       throw timing.fault('INVALID_QUERY', 'from must not be later than to.');
     // Withdrawals stay visible even when their former track/date no longer exists.
     const entries = view.entries.filter(
-      (e     ) =>
+      e =>
         e.state === 'withdrawn' ||
+        // Active entries have a track and a start.
         ((!filters.carId || e.carIds.includes(filters.carId)) &&
           (!filters.sourceId || e.sourceId === filters.sourceId) &&
-          (!filters.trackId || e.track.id === filters.trackId) &&
-          (!filters.from || e.startedAt >= filters.from) &&
-          (!filters.to || e.startedAt < filters.to))
+          (!filters.trackId || e.track .id === filters.trackId) &&
+          (!filters.from || e.startedAt  >= filters.from) &&
+          (!filters.to || e.startedAt  < filters.to))
     );
     const raw = url.searchParams.get('offset') ?? '0',
       offset = Number(raw);
@@ -155,25 +232,26 @@ function handle(db     , method     , url     , access     , expected     ) {
   }
   if (revision === null && snapshot === null)
     throw timing.fault('REVISION_REQUIRED', 'Read the result index before downloading a session.');
-  const record = db.timing.sessions.find((r     ) => r.payload.source.id === match[1] && r.payload.sessionId === match[2]);
+  // Not the index, so the route matched.
+  const record = (db.timing.sessions                   ).find(r => r.payload.source.id === match [1] && r.payload.sessionId === match [2]);
   if (record?.format === 'history-v1')
     throw timing.fault('RESULT_REQUIRES_SHARED_HISTORY', 'Read this session through the shared-history API.', 409);
   if (!record) throw timing.fault('SESSION_NOT_FOUND', 'This session no longer exists.', 404);
-  return { ...base, payload: record.payload, receipt: timing.receipt(db, record) };
+  return { ...base, payload: record.payload, receipt: timing.receipt(db, record                ) };
 }
 
 // Notifications are hints. Reconcile the complete small index after connecting,
 // then download only changed sessions. No persistent journal or polling loop.
 class Events {
-                       
-                       
-                       
-                       
-                           
-  constructor(network     ) {
+                                  
+                                    
+                                    
+                                           
+                                  
+  constructor(network                ) {
     this.network = network;
-    this.clients = new Set     ();
-    this.waiters = new Set     ();
+    this.clients = new Set             ();
+    this.waiters = new Set             ();
     this.pending = null;
     this.unsubscribe = network.store.subscribe(() => {
       if (!(this.clients.size + this.waiters.size) || this.pending) return;
@@ -183,21 +261,21 @@ class Events {
       });
     });
   }
-  valid(client     ) {
+  valid(client             ) {
     return this.network.store.data.id === client.databaseId && this.network.access(client.code)?.timingResults;
   }
-  cleanup(client     ) {
+  cleanup(client             ) {
     client.closed = true;
     clearTimeout(client.timer);
     clearInterval(client.timer);
     this.clients.delete(client);
     this.waiters.delete(client);
   }
-  end(client     ) {
+  end(client             ) {
     this.cleanup(client);
     if (!client.res.destroyed && !client.res.writableEnded) client.res.end();
   }
-  write(client     , text     ) {
+  write(client             , text        ) {
     if (client.closed || client.res.destroyed || client.res.writableEnded) {
       this.cleanup(client);
       return;
@@ -216,7 +294,7 @@ class Events {
       client.res.destroy();
     }
   }
-  track(client     , set     ) {
+  track(client             , set                  ) {
     set.add(client);
     client.res.once('close', () => this.cleanup(client));
     client.res.once('error', () => {
@@ -228,7 +306,7 @@ class Events {
     if (this.clients.size + this.waiters.size >= 10)
       throw timing.fault('STREAM_LIMIT', 'Maximum 10 Telemetry notification connections.', 429);
   }
-  finishWait(client     ) {
+  finishWait(client             ) {
     if (client.closed || client.res.destroyed || client.res.writableEnded) {
       this.cleanup(client);
       return;
@@ -261,7 +339,7 @@ class Events {
       client.res.destroy();
     }
   }
-  wait(req     , res     , url     , access     , code     ) {
+  wait(req                 , res                , url     , access               , code         ) {
     const db = this.network.store.data;
     authorize(db, req.method, access, req.headers['x-slotforge-database']);
     parameters(url, ['since', 'wait']);
@@ -272,7 +350,7 @@ class Events {
         'INVALID_QUERY',
         'Supply a nonempty since token (maximum 256 characters) and wait from 0 to 25 seconds.'
       );
-    const client                      = { res, code, databaseId: db.id, since };
+    const client              = { res, code, databaseId: db.id, since };
     if (Number(raw) === 0 || since !== manifest(db).snapshot) {
       this.finishWait(client);
       return;
@@ -301,12 +379,12 @@ class Events {
     for (const c of this.clients) if (!this.valid(c)) this.end(c);
     for (const c of this.waiters) if (!this.valid(c)) this.finishWait(c);
   }
-  open(req     , res     , url     , access     , code     ) {
+  open(req                 , res                , url     , access               , code         ) {
     const db = this.network.store.data;
     authorize(db, req.method, access, req.headers['x-slotforge-database']);
     parameters(url, []);
     this.capacity();
-    const c                      = { res, code, databaseId: db.id, snapshot: manifest(db).snapshot };
+    const c              = { res, code, databaseId: db.id, snapshot: manifest(db).snapshot };
     this.track(c, this.clients);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -324,10 +402,16 @@ class Events {
     for (const c of [...this.clients, ...this.waiters]) this.end(c);
   }
 }
-function handleStore(store     , method     , url     , access     , expected     ) {
+function handleStore(
+  store              ,
+  method                    ,
+  url     ,
+  access               ,
+  expected         
+)                 {
   if (!store.file || store.expectedIdentity === null) return handle(store.data, method, url, access, expected);
   authorize(store.data, method, access, expected);
-  return require('./sqlite-query.cjs').read(store, null, (r     ) => {
+  return require('./sqlite-query.cjs').read(store, null, (r        ) => {
     const model = {
       id: store.data.id,
       revision: store.data.revision,
@@ -341,7 +425,7 @@ function handleStore(store     , method     , url     , access     , expected   
       const record = require('./query-timing.cjs').full(r, match[1], match[2]);
       if (record) {
         const index = model.timing.sessions.findIndex(
-          (s     ) => s.payload.source.id === match[1] && s.payload.sessionId === match[2]
+          (s               ) => s.payload.source.id === match[1] && s.payload.sessionId === match[2]
         );
         model.timing.sessions[index] = record;
       }

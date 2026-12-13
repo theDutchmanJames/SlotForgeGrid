@@ -1,19 +1,38 @@
 'use strict';
-const { randomUUID } = require('node:crypto');
+const { randomUUID }                               = require('node:crypto');
+/** A picture to encode, as load() gives it and send() passes it on. */
+                       
+                    
+               
+ 
+/** An encoded thumbnail, as the cache keeps it. */
+                       
+                             
+               
+ 
+                    
+             
+              
+              
+                                       
+                                               
+                     
+                         
+ 
 class ThumbnailCache {
-                                      
-                                              
+                                                               
+                                                                         
                         
                           
-                                  
-                                    
-                                   
-                       
+                                          
+                                         
+                                        
+                            
                         
                              
   constructor(
-    send                       ,
-    load                               ,
+    send                                                ,
+    load                                                          ,
     { limit = 16 * 1024 * 1024, timeout = 15000 } = {}
   ) {
     this.send = send;
@@ -29,16 +48,16 @@ class ThumbnailCache {
   }
   get(key        , url        ) {
     if (this.cache.has(key)) {
-      const v = this.cache.get(key);
+      const v = this.cache.get(key) ;
       this.cache.delete(key);
       this.cache.set(key, v);
       return Promise.resolve(v);
     }
-    if (this.pending.has(key)) return this.pending.get(key).promise;
+    if (this.pending.has(key)) return this.pending.get(key) .promise;
     if (this.queue.length >= 64) return Promise.resolve(null);
-    let resolve;
-    const promise = new Promise(r => (resolve = r)),
-      job = { id: randomUUID(), key, url, promise, resolve, generation: this.generation };
+    let resolve                                      ;
+    const promise = new Promise                    (r => (resolve = r)),
+      job           = { id: randomUUID(), key, url, promise, resolve, generation: this.generation };
     this.pending.set(key, job);
     this.queue.push(job);
     this.pump();
@@ -46,7 +65,7 @@ class ThumbnailCache {
   }
   pump() {
     while (this.active.size < 2 && this.queue.length) {
-      const job = this.queue.shift();
+      const job = this.queue.shift() ;
       this.active.set(job.id, job);
       job.timer = setTimeout(() => this.finish(job, null), this.timeout);
       job.timer.unref?.();
@@ -58,7 +77,7 @@ class ThumbnailCache {
         .catch(() => this.finish(job, null));
     }
   }
-  receive(id        , result     ) {
+  receive(id        , result     ) { // any: untrusted IPC payload
     const job = this.active.get(id);
     if (!job) return;
     const valid =
@@ -69,14 +88,14 @@ class ThumbnailCache {
       result.bytes.length <= 4 * 1024 * 1024;
     this.finish(job, valid ? { mime: result.mime, bytes: Buffer.from(result.bytes) } : null);
   }
-  finish(job     , value     ) {
+  finish(job          , value                    ) {
     if (!this.active.delete(job.id)) return;
     clearTimeout(job.timer);
     this.pending.delete(job.key);
     if (value && job.generation === this.generation && value.bytes.length <= this.limit) {
       while (this.bytes + value.bytes.length > this.limit && this.cache.size) {
         const key = this.cache.keys().next().value;
-        this.bytes -= this.cache.get(key ).bytes.length;
+        this.bytes -= this.cache.get(key ) .bytes.length;
         this.cache.delete(key );
       }
       this.cache.set(job.key, value);

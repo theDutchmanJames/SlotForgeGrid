@@ -1,21 +1,33 @@
 'use strict';
 // Same session/lap index as timing-v1, with a format discriminator. Lap JSON
 // preserves unknown values; ended=0 is only an internal ordering index sentinel.
-function update(db     , key     , record     ) {
+                                                
+                                                                            
+/** A racer in a shared-history race bundle, with its laps. */
+                              
+             
+                                                         
+                         
+ 
+/** A stored shared-history race (format 'history-v1'): the session record plus the race bundle. */
+                                            
+                                                                                                                     
+  
+function update(db              , key        , record               )       {
   const race = record.bundle?.race,
     participants = race?.participants || [];
   const head = record.bundle
-    ? { ...record.bundle, race: { ...race, participants: participants.map(({ laps, ...p }     ) => p) } }
+    ? { ...record.bundle, race: { ...race, participants: participants.map(({ laps, ...p }) => p) } }
     : null;
   const payload = {
     ...record.payload,
-    ...(race ? { ...race, participants: participants.map(({ laps, ...p }     ) => ({ ...p, laps: [] })) } : {})
+    ...(race ? { ...race, participants: participants.map(({ laps, ...p }) => ({ ...p, laps: [] })) } : {})
   };
   const lite = { ...record, bundle: head, payload, _query: { requiresCorrection: false, summaries: [], runs: [] } };
   db.prepare(
     'INSERT INTO query_sessions(key,source,session,received,json) VALUES(?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET source=excluded.source,session=excluded.session,received=excluded.received,json=excluded.json'
   ).run(key, record.payload.source.id, record.payload.sessionId, record.receivedAt, JSON.stringify(lite));
-  const ids = new Set     (participants.map((p     ) => p.id));
+  const ids = new Set         (participants.map(p => p.id));
   for (const row of db.prepare('SELECT DISTINCT participant FROM query_laps WHERE key=?').all(key))
     if (!ids.has(row.participant))
       db.prepare('DELETE FROM query_laps WHERE key=? AND participant=?').run(key, row.participant);
@@ -23,11 +35,11 @@ function update(db     , key     , record     ) {
     'INSERT INTO query_laps VALUES(?,?,?,?,?) ON CONFLICT(key,participant,position) DO UPDATE SET ended=excluded.ended,json=excluded.json'
   );
   for (const p of participants) {
-    const old = new Map          (
+    const old = new Map(
       db
         .prepare('SELECT position,json FROM query_laps WHERE key=? AND participant=?')
         .all(key, p.id)
-        .map((r     ) => [r.position, r.json])
+        .map(r => [r.position, r.json])
     );
     for (let i = 0; i < p.laps.length; i++) {
       const l = p.laps[i],
@@ -38,12 +50,15 @@ function update(db     , key     , record     ) {
   }
   // Existing car-result keys drive filtering and invalidation. Legacy summaries
   // must not approximate separate eligibility/classification as timing-v1.
-  const zero = JSON.stringify(require('../renderer/timing-results-model.js').aggregateStatistics([]));
-  const old = new Map          (
+  const zero = JSON.stringify(
+    // The interface script has no module types; only this call is typed.
+    (require('../renderer/timing-results-model.js')                                                           ).aggregateStatistics([])
+  );
+  const old = new Map(
     db
       .prepare('SELECT car_id,json,lanes FROM query_car_results WHERE key=?')
       .all(key)
-      .map((r     ) => [r.car_id, r])
+      .map(r => [r.car_id          , r])
   );
   for (const id of record.carIds) {
     const prior = old.get(id);

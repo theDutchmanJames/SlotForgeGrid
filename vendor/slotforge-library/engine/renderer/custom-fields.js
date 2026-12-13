@@ -14,8 +14,10 @@ const CustomFields = (() => {
     yesno: 'Yes / no',
     notes: 'Notes'
   };
-  const section = (field     ) => (SECTIONS.includes(field?.group) ? field.group : DEFAULT);
-  const inSection = (fields     , name     ) => (fields || []).filter((f     ) => section(f) === name);
+  const section = (field                                       )         =>
+    SECTIONS.includes(field?.group          ) ? field .group  : DEFAULT;
+  const inSection =                               (fields                                 , name        )      =>
+    (fields || []).filter(f => section(f) === name);
   return { SECTIONS, DEFAULT, TYPES, section, inSection };
 })();
 if (typeof module === 'object') module.exports = CustomFields;

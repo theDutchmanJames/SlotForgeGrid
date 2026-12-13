@@ -1,6 +1,30 @@
 'use strict';
-const path = require('node:path'),
-  { DatabaseSync } = require('node:sqlite');
+/** A collection reader (src/sqlite-query.cjs) that may have the acknowledgements attached. */
+                                                                                          
+                                
+  
+/** One unseen result notice (a page row of read() with an offset). */
+                               
+                 
+                  
+               
+                   
+                      
+                   
+                
+                                                      
+                            
+                       
+                 
+                                                                      
+                             
+ 
+/** read() without an offset: only the count of unseen notices. */
+                                                                                    
+/** read() with an offset: the count and one page of notices. */
+                                                                                                         
+const path                             = require('node:path'),
+  { DatabaseSync }                               = require('node:sqlite');
 // Read acknowledgements belong to this installation. Results themselves remain
 // in the collection, committed by the existing Timing transaction. The inbox is
 // derived from those durable results, so a crash between delivery and notice
@@ -23,13 +47,15 @@ class ResultInbox {
     }
     this.generation = 0;
   }
-  attach(reader     ) {
+  attach(reader             ) {
     if (!reader.resultInboxAttached) {
       reader.db.prepare('ATTACH DATABASE ? AS result_review').run(this.file);
       reader.resultInboxAttached = true;
     }
   }
-  read(reader     , offset          = null) {
+                                                             
+                                                                                        
+  read(reader             , offset                = null)                                     {
     try {
       return this.readPage(reader, offset);
     } catch {
@@ -40,12 +66,12 @@ class ResultInbox {
       };
     }
   }
-  readPage(reader     , offset          = null) {
+  readPage(reader             , offset                = null)                                                              {
     const cacheKey = JSON.stringify([reader.token, this.generation]);
     if (offset === null && this.cache?.key === cacheKey) return { total: this.cache.total };
     this.attach(reader);
     const from = `FROM query_sessions s INDEXED BY query_session_notice LEFT JOIN result_review.seen a ON a.database_id=? AND a.source=s.source AND a.session=s.session WHERE a.hash IS NULL OR a.hash<>json_extract(s.json,'$.contentHash')`;
-    const total = reader.db.prepare('SELECT count(*) n ' + from).get(reader.id).n;
+    const total = (reader.db.prepare('SELECT count(*) n ' + from).get(reader.id)                 ).n;
     this.cache = { key: cacheKey, total };
     if (offset === null) return { total };
     const rows = reader.db
@@ -55,10 +81,16 @@ class ResultInbox {
    (SELECT json_extract(p.value,'$.carId') FROM json_each(s.json,'$.payload.participants') p WHERE json_extract(p.value,'$.kind')='physical' LIMIT 1) primaryCar,json_extract(s.json,'$.payload.track.name') track,json_extract(s.json,'$.carIds') cars,
    json_array_length(s.json,'$.history') corrections ${from} ORDER BY s.received DESC,s.key LIMIT 20 OFFSET ?`
       )
-      .all(reader.id, offset);
-    return { total, rows: rows.map((row     ) => ({ ...row, cars: JSON.parse(row.cars || '[]') })) };
+      .all(reader.id, offset)                                                            ;
+    return {
+      total,
+      rows: rows.map((row                                                      )               => ({
+        ...row,
+        cars: JSON.parse(row.cars || '[]')
+      }))
+    };
   }
-  seen(databaseId        , p     ) {
+  seen(databaseId        , p     ) { // any: untrusted IPC payload, checked here
     for (const key of ['source', 'session', 'hash'])
       if (typeof p?.[key] !== 'string' || !p[key] || p[key].length > 256)
         throw Error('Invalid result acknowledgement.');

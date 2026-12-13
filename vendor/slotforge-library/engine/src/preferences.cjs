@@ -1,6 +1,19 @@
-                                                   
-const Theme      = require('../renderer/theme.js');
-const OverviewLayout      = require('../renderer/overview-layout.js');
+                                                                       
+// Scripts shared with the interface (their types are written out here).
+                   
+                    
+                             
+                                      
+                                     
+                               
+                                                                         
+  
+/** A car list column (collection.cjs metadata()); the overview may show each of them. */
+                              
+                                                                                  
+const Theme             = require('../renderer/theme.js');
+const OverviewLayout                      = require('../renderer/overview-layout.js');
+const brandLogos                                            = require('./brand-logos.cjs');
 const check = (ok         , message        )       => {
   if (!ok) throw Error(message);
 };
@@ -13,7 +26,7 @@ function validate(settings          , columns           = []) {
       'Invalid spotlight car.'
     );
   check(
-    Theme.THEMES.some(([key]     ) => key === settings.theme),
+    Theme.THEMES.some(([key]) => key === settings.theme),
     'Invalid theme.'
   );
   if (settings.customColors !== undefined) {
@@ -22,6 +35,7 @@ function validate(settings          , columns           = []) {
     for (const [key] of Theme.COLORS)
       check(typeof colors[key] === 'string' && !!Theme.hex6(colors[key]), 'Choose a valid colour for ' + key + '.');
   }
+  if (settings.brandLogos !== undefined) brandLogos.validate(settings.brandLogos);
   if (settings.banner !== undefined) {
     const banner = settings.banner;
     check(banner && typeof banner === 'object' && !Array.isArray(banner), 'Invalid welcome banner.');
@@ -29,7 +43,7 @@ function validate(settings          , columns           = []) {
       ['line1', 120],
       ['line2', 200],
       ['line3', 500]
-    ]                      )
+    ]                          )
       check(
         typeof banner[key] === 'string' &&
           banner[key].trim() &&
@@ -39,7 +53,17 @@ function validate(settings          , columns           = []) {
       );
   }
 }
-function save(settings          , p                     , columns           = []) {
+// What a settings save may send over IPC; every field is checked before it is kept.
+                        
+                                            
+                              
+                 
+                                        
+                         
+                                                                                    
+                                                                               
+  
+function save(settings          , p                 , columns           = []) {
   if (p.overviewLayout !== undefined) {
     OverviewLayout.validate(p.overviewLayout, columns);
     settings.overviewLayout = structuredClone(p.overviewLayout);
@@ -53,8 +77,9 @@ function save(settings          , p                     , columns           = []
   if (p.banner === null) delete settings.banner;
   else if (p.banner !== undefined) {
     validate({ ...settings, banner: p.banner }, columns);
-    settings.banner = Object.fromEntries(['line1', 'line2', 'line3'].map(k => [k, p.banner[k].trim()]));
+    settings.banner = Object.fromEntries((['line1', 'line2', 'line3']         ).map(k => [k, p.banner [k].trim()]))          ;
   }
+  if (p.brandLogo !== undefined) brandLogos.save(settings, p.brandLogo, new Date().toISOString());
   validate(settings, columns);
 }
 const api = { validate, save };

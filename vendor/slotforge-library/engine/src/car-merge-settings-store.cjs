@@ -1,22 +1,45 @@
 'use strict';
-const Q = require('./sqlite-query.cjs'),
-  S = require('./scoped-write.cjs'),
-  M = require('./car-merge-settings.cjs'),
-  A = require('./car-merge-archive.cjs');
-const fail = (code     , message     ) => {
+             
+                      
+              
+                
+                
+               
+                
+                                      
+const Q                                              = require('./sqlite-query.cjs'),
+  S                                              = require('./scoped-write.cjs'),
+  M                                                         = require('./car-merge-settings.cjs'),
+  A                                                       = require('./car-merge-archive.cjs');
+/** A Timing settings query from Timing (through the shared library); identifiers() checks it. */
+                                                         
+/** A Timing settings command; prepare() checks it. */
+                                        
+                      
+                      
+                       
+                 
+                            
+                                
+                                
+  
+const fail                                           = (code, message) => {
   throw Object.assign(Error(message), { code });
 };
-function identifiers(input     ) {
-  if (!input || !['sourceId', 'carId'].every(k => typeof input[k] === 'string' && /^[\w-]{1,100}$/.test(input[k])))
+function identifiers(input               ) {
+  if (
+    !input ||
+    !(['sourceId', 'carId']         ).every(k => typeof input[k] === 'string' && /^[\w-]{1,100}$/.test(input[k]))
+  )
     fail('INVALID_QUERY', 'Choose a source installation and car.');
 }
-function load(r     , input     ) {
+function load(r               , input               ) {
   identifiers(input);
   require('./car-merge-query.cjs').assertWritable(r, input.carId);
   const bindingId = M.id(input.sourceId, input.carId),
-    stored = r.record(JSON.stringify(['mergeCompanions', 'id:' + bindingId]));
-  let fields = {},
-    provenance = {},
+    stored                        = r.record(JSON.stringify(['mergeCompanions', 'id:' + bindingId]));
+  let fields                          = {},
+    provenance                                      = {},
     localCarId = input.carId;
   if (stored) {
     fields = stored.fields;
@@ -30,10 +53,10 @@ function load(r     , input     ) {
         `SELECT o.key FROM record_fields c CROSS JOIN records o ON o.key=c.record JOIN record_fields s ON s.record=o.key AND s.path='["sourceId"]' AND s.json=?1
  WHERE c.path='["carId"]' AND c.json=?2 AND length(c.json)<=512 AND o.bucket='["libraryOrigins"]' ORDER BY o.identity,o.rowid`
       )
-      .all(JSON.stringify(input.sourceId), JSON.stringify(input.carId));
-    const origins = keys.map((k     ) => r.record(k.key)).filter((o     ) => o.entity === 'car');
+      .all(JSON.stringify(input.sourceId), JSON.stringify(input.carId))                     ;
+    const origins = keys.map((k                 )                => r.record(k.key)).filter((o               ) => o.entity === 'car');
     const extras = origins
-      .map((o     ) =>
+      .map((o               )                     =>
         r.record(
           JSON.stringify([
             'libraryExtras',
@@ -41,9 +64,9 @@ function load(r     , input     ) {
           ])
         )
       )
-      .filter(Boolean);
+      .filter(Boolean)                 ;
     const states = M.states({ libraryOrigins: origins, libraryExtras: extras }, input.carId, input.sourceId);
-    const ids = [...new Set     (states.map((s     ) => s.localCarId))];
+    const ids = [...new Set        (states.map(s => s.localCarId))];
     if (ids.length === 1) localCarId = ids[0];
     for (const key of M.fields) {
       const b = M.baseline(states, key);
@@ -52,8 +75,8 @@ function load(r     , input     ) {
           'SETTINGS_CONFLICT',
           'Several original Timing records disagree on ' + M.labels[key] + '. Resolve their values in merge Review.'
         );
-      if (b.present) (fields       )[key] = b.value;
-      (provenance       )[key] = { kind: b.present ? 'main' : 'default', carId: input.carId, origins: b.origins };
+      if (b.present) fields[key] = b.value;
+      provenance[key] = { kind: b.present ? 'main' : 'default', carId: input.carId, origins: b.origins };
     }
   }
   M.validateFields(fields);
@@ -78,13 +101,13 @@ function load(r     , input     ) {
     }
   };
 }
-function read(store     , input     ) {
+function read(store              , input               ) {
   identifiers(input);
   if (Object.keys(input).some(k => !['carId', 'sourceId'].includes(k)))
     fail('INVALID_QUERY', 'Unknown Timing settings query option.');
-  return Q.read(store, null, (r     ) => load(r, input).value).value;
+  return Q.read(store, null, (r               ) => load(r, input).value).value;
 }
-function prepare(store     , options     , input     ) {
+function prepare(store              , options                            , input                 ) {
   identifiers(input);
   if (input.sourceId !== options.installationId)
     fail('SOURCE_MISMATCH', 'Timing settings belong to this installation only.');
@@ -110,7 +133,7 @@ function prepare(store     , options     , input     ) {
   M.validateFields(set);
   if (input.action === 'bind' && Object.keys(set).length)
     fail('INVALID_OPERATION', 'Binding does not change settings.');
-  const { stored, value } = Q.read(store, null, (r     ) => load(r, input)).value;
+  const { stored, value } = Q.read(store, null, (r               ) => load(r, input)).value;
   if (input.expectedRevision !== value.revision || input.expectedBindingToken !== value.bindingToken)
     fail('REVISION_CONFLICT', 'Timing settings changed. Reopen the editor before saving.');
   if (input.action === 'bind' && stored) return { noop: true, result: value };
@@ -127,7 +150,10 @@ function prepare(store     , options     , input     ) {
     provenance,
     ...(stored?.mergeId ? { mergeId: stored.mergeId } : {})
   };
-  const before = S.context(store, '@history-import').data;
+  const before                                          = S.context(
+    store,
+    '@history-import'
+  ).data;
   before.mergeCompanions = stored ? [stored] : [];
   const after = { ...before, revision: before.revision + 1, mergeCompanions: [row] };
   const result = {

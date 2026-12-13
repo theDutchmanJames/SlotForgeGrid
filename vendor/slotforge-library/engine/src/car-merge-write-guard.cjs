@@ -1,9 +1,29 @@
 'use strict';
 // Last-line storage protection, shared by full, scoped and worker writes.
 // Verified restore/reset intentionally replaces a complete recovery generation.
-function check(bucket     , before     , after     , db     ) {
+/** A stored record as the guard reads it; which fields exist depends on its bucket. */
+                      
+              
+                  
+                  
+                  
+                 
+                    
+                     
+                      
+                      
+                    
+                   
+                         
+  
+function check(
+  bucket        ,
+  before                                  ,
+  after                                  ,
+  db                                    
+) {
   if (!before) return;
-  const fail = (message     ) => {
+  const fail                             = message => {
     throw Object.assign(Error(message), { code: 'MERGE_IMMUTABLE' });
   };
   if (bucket === '["cars"]' && before.merge)
@@ -37,7 +57,7 @@ function check(bucket     , before     , after     , db     ) {
    JOIN record_fields c ON c.record=r.key AND c.path='["carId"]' WHERE r.bucket='["libraryOrigins"]'`
       )
       .all(JSON.stringify(before.sourceId), JSON.stringify(before.originalId));
-    if (origins.some((o     ) => protectedCar(JSON.parse(o.car), before.sourceId, db)))
+    if (origins.some(o => protectedCar(JSON.parse(o.car          ), before.sourceId, db)))
       fail('Original Timing settings remain preserved; edit the effective settings binding.');
   }
   if (bucket === '["mergeCompanions"]') {
@@ -48,11 +68,11 @@ function check(bucket     , before     , after     , db     ) {
       .get(JSON.stringify(before.carId));
     if (retired || !after || ['id', 'sourceId', 'carId', 'localCarId'].some(k => before[k] !== after[k]))
       fail('Effective settings identities and retired settings cannot be changed or deleted.');
-    if (after.revision !== before.revision + 1) fail('Effective settings require the next revision.');
+    if (after.revision !== before.revision  + 1) fail('Effective settings require the next revision.');
     require('./car-merge-settings.cjs').validateFields(after.fields);
   }
 }
-function protectedCar(carId     , sourceId     , db     ) {
+function protectedCar(carId         , sourceId         , db                                    ) {
   return !!db
     .prepare(
       `SELECT 1 FROM records r JOIN record_fields c ON c.record=r.key WHERE

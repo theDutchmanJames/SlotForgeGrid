@@ -1,24 +1,48 @@
 'use strict';
 // Persistent same-user launch registration. This is not a login service, a
 // network endpoint, a shell command or a second SQLite owner.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
+                                                                  
+/** How to start this installation of Paddock (command()). */
+                         
+                     
+                 
+ 
+/** A launchers/<key>.json registration (Launcher.publish()). */
+                                                      
+                 
+                  
+                     
+                     
+               
+                  
+ 
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
 const PREFIX = '--slotforge-library-start=';
-const key = (profile     ) => crypto.createHash('sha256').update(path.resolve(profile)).digest('hex');
-function noRedirect(file     ) {
+const key = (profile        ) => crypto.createHash('sha256').update(path.resolve(profile)).digest('hex');
+function noRedirect(file        ) {
   for (let p = file; ; p = path.dirname(p)) {
     if (fs.existsSync(p) && fs.lstatSync(p).isSymbolicLink()) throw Error('Redirected local launcher path.');
     if (p === path.dirname(p)) break;
   }
 }
-function command({ packaged, execPath = process.execPath, appPath, env = process.env }     ) {
+function command({
+  packaged,
+  execPath = process.execPath,
+  appPath,
+  env = process.env
+}                                                    
+                                        
+                                                              
+                                        
+ )                {
   const executable = packaged ? env.PORTABLE_EXECUTABLE_FILE || env.APPIMAGE || execPath : execPath;
   if (!path.isAbsolute(executable) || !fs.statSync(executable).isFile())
     throw Error('Local launcher executable is unavailable.');
   return { executable: path.resolve(executable), args: packaged ? [] : [path.resolve(appPath)] };
 }
-function privateFile(file     ) {
+function privateFile(file        ) {
   noRedirect(file);
   const stat = fs.lstatSync(file);
   if (!stat.isFile() || stat.size > 16384) throw Error('Invalid local launcher file.');
@@ -44,13 +68,13 @@ foreach($p in @($env:SLOTFORGE_LAUNCH_FILE,[IO.Path]::GetDirectoryName($env:SLOT
   );
 }
 class Launcher {
+                         
+                          
                       
                        
-                   
-                    
-                       
-                     
-  constructor({ folder, profile, command: launch }     ) {
+                                 
+                         
+  constructor({ folder, profile, command: launch }                                                             ) {
     this.folder = path.join(folder, 'launchers');
     this.profile = path.resolve(profile);
     this.key = key(profile);
@@ -62,7 +86,7 @@ class Launcher {
     await require('./local-library-security.cjs').secureDirectory(this.folder);
     this.ready = true;
   }
-  publish(store     ) {
+  publish(store               ) {
     if (!this.ready) return;
     const value = {
       format: 'slotforge-local-library-launcher',
@@ -93,8 +117,11 @@ class Launcher {
     }
   }
 }
-function readStart(argv     , { folder, command: launch }     ) {
-  const flags = argv.filter((a     ) => a.startsWith(PREFIX));
+function readStart(
+  argv          ,
+  { folder, command: launch }                                            
+)                              {
+  const flags = argv.filter((a        ) => a.startsWith(PREFIX));
   if (!flags.length) return null;
   if (flags.length !== 1 || !/^[a-f0-9]{64}$/.test(flags[0].slice(PREFIX.length)))
     throw Error('Invalid local library startup request.');
@@ -125,7 +152,7 @@ function readStart(argv     , { folder, command: launch }     ) {
   if (fs.existsSync(settings)) {
     noRedirect(settings);
     if (fs.statSync(settings).size > 8192) throw Error('Invalid local settings.');
-    const p = JSON.parse(fs.readFileSync(settings));
+    const p = JSON.parse(fs.readFileSync(settings)       ); // any: JSON.parse reads the Buffer as its text
     if (p.version !== 1 || p.enabled !== true) throw Error('Local library access is disabled.');
   }
   return r;

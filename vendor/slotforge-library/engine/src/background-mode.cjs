@@ -1,24 +1,38 @@
 'use strict';
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
+                                          
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
+/** The local library's state as the tray menu shows it. */
+                                                                                                 
+                   
+                                                 
+                  
+                       
+                         
+                         
+                                                
+                                                                       
+                                  
+                        
+ 
 // Desktop preference, not collection data: never replicated or exported.
 class BackgroundMode {
-                    
                        
-                     
-                        
-                      
-                    
                            
-                   
-                    
-                    
-                    
-                               
+                        
+                            
+                                      
+                                                           
+                                           
+                              
                                 
-                                             
-  constructor({ profile, app, Tray, Menu, icon, getWindow, getLibrary, onChange = () => {} }                     ) {
+                                
+                                
+                                          
+                                            
+                               
+  constructor({ profile, app, Tray, Menu, icon, getWindow, getLibrary, onChange = () => {} }         ) {
     Object.assign(this, { app, Tray, Menu, icon, getWindow, getLibrary, onChange });
     this.file = path.join(profile, 'desktop-settings.json');
     this.enabled = false;
@@ -49,8 +63,8 @@ class BackgroundMode {
       this.onChange();
     } catch {}
   }
-  attach(win     ) {
-    win.on('close', (event     ) => {
+  attach(win                                  ) {
+    win.on('close', event => {
       if (!this.quitting && (this.enabled || this.sessionOnly) && this.status().ready) {
         event.preventDefault();
         win.hide();
@@ -63,7 +77,7 @@ class BackgroundMode {
       this.changed();
     });
     // Windows session end must not be mistaken for the ordinary close button.
-    win.on('query-session-end', (event     ) => {
+    win.on('query-session-end', event => {
       event.preventDefault();
       this.quit();
     });
@@ -92,7 +106,7 @@ class BackgroundMode {
     if (!this.status().ready) return;
     const s = this.getLibrary?.(),
       label = s?.available ? 'Local library ready' : s?.enabled ? 'Local library unavailable' : 'Local access disabled';
-    this.tray.setContextMenu(
+    this.tray .setContextMenu(
       this.Menu.buildFromTemplate([
         { label: 'Open Paddock', click: () => this.open() },
         { label: s?.name || 'SlotForge Paddock', enabled: false },
@@ -102,7 +116,7 @@ class BackgroundMode {
       ])
     );
   }
-  setEnabled(enabled     ) {
+  setEnabled(enabled         ) {
     if (typeof enabled !== 'boolean') throw Error('Choose whether background mode is enabled.');
     if (this.quitting) throw Error('Paddock is closing.');
     const hadTray = this.status().ready;
@@ -134,7 +148,7 @@ class BackgroundMode {
       this.createTray();
       this.sessionOnly = true;
       const win = this.getWindow();
-      win.hide();
+      win .hide(); // without a window this throws, and Paddock opens visibly (below)
       this.hidden = true;
       this.changed();
       return true;

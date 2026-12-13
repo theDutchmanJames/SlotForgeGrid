@@ -4,7 +4,7 @@
 
 /** what open() needs: who opens the library, and where things are (everything but the two functions goes to the library's worker, so it must be plain data) */
 export interface OpenOptions {
-  /** the app that opens it ('SlotForge Timing') */
+  /** the app that opens it ('SlotForge Timing', 'SlotForge Paddock', 'SlotForge Grid') */
   application: string;
   /** a persistent id of this installation (1–100 letters, digits, _ or -) */
   installationId: string;
@@ -22,7 +22,7 @@ export interface OpenOptions {
   onProgress?: (progress: unknown) => void;
 }
 
-type Call = (input?: any) => Promise<any>;
+type Call = (input?: any) => Promise<any>; // any: wire data; any: wire data
 
 /** the open library: every method asks the library's worker and answers with what it gives */
 export interface Handle {
@@ -57,12 +57,14 @@ export interface Handle {
   extensionRead: Call;
   extensionWrite: Call;
   profile: Call;
+  /** (1.2.0) which SlotForge application each race source belongs to: `{application?}` → `{version,databaseId,recoveryId,revision,rows:[{sourceId,application,sessions}]}` */
+  sources: Call;
   /** the thumbnail of a car's picture */
   thumbnail: Call;
   /** one car, by id */
-  car(id: string, options?: Record<string, unknown>): Promise<any>;
+  car(id: string, options?: Record<string, unknown>): Promise<any>; // any: wire data
   /** what the library said when it opened */
-  bootstrapInfo(): Promise<any>;
+  bootstrapInfo(): Promise<any>; // any: wire data
   /** closes the library (a second call waits for the first) */
   close(): Promise<void>;
 }

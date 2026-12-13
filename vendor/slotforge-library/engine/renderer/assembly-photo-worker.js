@@ -1,10 +1,16 @@
 'use strict';
-self.onmessage = async ({ data }) => {
+// A job media-lifecycle.ts forwards from the main process (window.slotforge.onAssemblyPhoto).
+self.onmessage = async ({ data }                                                                    ) => {
   let image;
   try {
     const response = await fetch(data.picture);
     image = await createImageBitmap(await response.blob());
-    const result                      = { ok: true, width: image.width, height: image.height };
+    const result   
+                  
+                    
+                     
+                                                                                     
+      = { ok: true, width: image.width, height: image.height };
     if (data.thumbnail) {
       const scale = Math.min(1, 512 / image.width, 512 / image.height),
         canvas = new OffscreenCanvas(

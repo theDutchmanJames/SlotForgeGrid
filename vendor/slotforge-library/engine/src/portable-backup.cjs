@@ -1,27 +1,58 @@
 'use strict';
 // Portable logical backup v2. This is a separate SQLite container, not a copy
 // of the application's live schema, journal, passwords or derived indexes.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto'),
-  { DatabaseSync } = require('node:sqlite');
-const S = require('./sqlite-storage.cjs'),
-  F = require('./sqlite-records.cjs'),
-  lazy = require('./lazy-assets.cjs'),
-  { sameFile } = require('./files.cjs');
+                                                                  
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto'),
+  { DatabaseSync }                               = require('node:sqlite');
+const S                                                  = require('./sqlite-storage.cjs'),
+  F                                               = require('./sqlite-records.cjs'),
+  lazy                                            = require('./lazy-assets.cjs'),
+  { sameFile }                                 = require('./files.cjs');
+/** A backup's metadata table (header() checks that it has exactly these names). */
+                     
+                   
+                                    
+                   
+                  
+                 
+                      
+                     
+  
+/** A record of a backup: its value, with null where each attachment (by hash) goes. */
+                    
+                                                      
+                 
+ 
+/** A staged backup (stageBackup()); data is the validated collection when options.keepData asked for it. */
+                        
+               
+                       
+                     
+                   
+                
+                
+                                                 
+ 
+// Rows of the queries below, by the columns each one names.
+                                                               
+                                                 
+                                               
+                                                   
 const APPLICATION = 0x53464250,
   VERSION = 2,
   CHUNK = 1024 * 1024,
   MAX_RECORD = 32 * CHUNK,
   MAX_ASSET = 28 * CHUNK;
-const check = (v     , m     ) => {
+const check                                       = (v, m) => {
     if (!v) throw Error(m);
   },
-  hash = (v     ) => crypto.createHash('sha256').update(v).digest('hex');
-function guard(options     ) {
+  hash = (v                                  ) => crypto.createHash('sha256').update(v).digest('hex');
+function guard(options               ) {
   if (options.cancel?.()) throw Object.assign(Error('Backup operation cancelled.'), { code: 'CANCELLED' });
 }
-function space(folder     , required     , options                      = {}) {
+function space(folder        , required        , options                = {}) {
   const stat = fs.statfsSync(folder),
     available = options.freeBytes ?? stat.bavail * stat.bsize;
   check(
@@ -29,7 +60,7 @@ function space(folder     , required     , options                      = {}) {
     'Not enough free disk space for the backup, staging files and recovery copy.'
   );
 }
-function open(file     , readOnly = false) {
+function open(file        , readOnly = false) {
   const db = new DatabaseSync(file, { readOnly, timeout: 5000 });
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');
@@ -39,10 +70,10 @@ function open(file     , readOnly = false) {
     throw error;
   }
 }
-function keysOf(manifest     ) {
-  const keys = new Set     ();
+function keysOf(manifest        ) {
+  const keys = new Set        ();
   let count = 0;
-  function visit(n     , depth = 0) {
+  function visit(n     , depth = 0) { // any: parsed JSON, checked below
     check(
       depth < 64 && ++count < 2000000 && n && typeof n === 'object' && !Array.isArray(n),
       'Invalid backup manifest.'
@@ -52,9 +83,9 @@ function keysOf(manifest     ) {
     if (Object.hasOwn(n, 'record')) {
       check(typeof n.record === 'string' && !keys.has(n.record), 'Duplicate backup record reference.');
       keys.add(n.record);
-    } else if (Array.isArray(n.array)) n.array.forEach((x     ) => visit(x, depth + 1));
+    } else if (Array.isArray(n.array)) n.array.forEach((x         ) => visit(x, depth + 1));
     else if (Array.isArray(n.object)) {
-      const names = new Set     ();
+      const names = new Set        ();
       for (const pair of n.object) {
         check(
           Array.isArray(pair) &&
@@ -72,11 +103,11 @@ function keysOf(manifest     ) {
   visit(JSON.parse(manifest));
   return keys;
 }
-function envelope(json     ) {
+function envelope(json        )           {
   check(Buffer.byteLength(json) <= MAX_RECORD, 'Backup record exceeds 32 MiB.');
   const e = JSON.parse(json);
   check(e && Object.keys(e).sort().join() === 'refs,value' && Array.isArray(e.refs), 'Invalid backup record.');
-  const paths = new Set     ();
+  const paths = new Set        ();
   for (const ref of e.refs) {
     check(
       ref && /^[a-f0-9]{64}$/.test(ref.hash) && Array.isArray(ref.path) && ref.path.length < 64,
@@ -100,29 +131,33 @@ function envelope(json     ) {
   }
   return e;
 }
-function assetHash(db     , schema     , id     , size     , options     ) {
+function assetHash(db          , schema        , id        , size        , options               ) {
   check(Number.isSafeInteger(size) && size > 0 && size <= MAX_ASSET, 'Backup attachment exceeds 28 MiB.');
   const digest = crypto.createHash('sha256'),
     get = db.prepare('SELECT substr(value,?,?) bytes FROM ' + schema + 'assets WHERE hash=?');
   for (let offset = 0; offset < size; offset += CHUNK) {
     guard(options);
-    const bytes = Buffer.from(get.get(offset + 1, Math.min(CHUNK, size - offset), id).bytes);
+    const bytes = Buffer.from((get.get(offset + 1, Math.min(CHUNK, size - offset), id)                         ).bytes);
     check(bytes.length === Math.min(CHUNK, size - offset), 'Truncated attachment.');
     digest.update(bytes);
   }
   check(digest.digest('hex') === id, 'Backup attachment checksum mismatch.');
 }
-function header(db     , prefix = '') {
+function header(db          , prefix = '') {
   const schema = prefix ? prefix.slice(0, -1) : 'main';
   check(
-    db.prepare('PRAGMA ' + schema + '.application_id').get().application_id === APPLICATION &&
-      db.prepare('PRAGMA ' + schema + '.user_version').get().user_version === VERSION,
+    (db.prepare('PRAGMA ' + schema + '.application_id').get()                              ).application_id ===
+      APPLICATION &&
+      (db.prepare('PRAGMA ' + schema + '.user_version').get()                            ).user_version === VERSION,
     'Choose a supported SlotForge portable backup.'
   );
-  const objects = db.prepare('SELECT type,name FROM ' + prefix + "sqlite_master WHERE name NOT LIKE 'sqlite_%'").all();
+  const objects = db.prepare('SELECT type,name FROM ' + prefix + "sqlite_master WHERE name NOT LIKE 'sqlite_%'").all()     
+                 
+                 
+     ;
   check(
     objects.length === 3 &&
-      objects.every((x     ) => x.type === 'table' && ['metadata', 'records', 'assets'].includes(x.name)),
+      objects.every(x => x.type === 'table' && ['metadata', 'records', 'assets'].includes(x.name)),
     'Unexpected backup database schema.'
   );
   for (const [table, columns] of [
@@ -130,23 +165,29 @@ function header(db     , prefix = '') {
     ['records', 'key,json,digest'],
     ['assets', 'hash,value']
   ]) {
-    const info = db.prepare('PRAGMA ' + schema + '.table_info(' + table + ')').all();
+    const info = db.prepare('PRAGMA ' + schema + '.table_info(' + table + ')').all()     
+                   
+                   
+                      
+                 
+       ;
     check(
-      info.map((x     ) => x.name).join() === columns &&
+      info.map(x => x.name).join() === columns &&
         info.every(
-          (x     , i     ) =>
+          (x, i) =>
             x.type === (table === 'assets' && i === 1 ? 'BLOB' : 'TEXT') &&
             x.notnull === 1 &&
             x.pk === (i === 0 ? 1 : 0)
         ) &&
-        db
-          .prepare('PRAGMA ' + schema + '.table_list')
-          .all()
-          .some((x     ) => x.name === table && x.strict === 1 && x.ncol === info.length),
+        (db.prepare('PRAGMA ' + schema + '.table_list').all()                                                    ).some(
+          x => x.name === table && x.strict === 1 && x.ncol === info.length),
       'Invalid backup table.'
     );
   }
-  check(db.prepare('SELECT count(*) n FROM ' + prefix + 'metadata').get().n === 6, 'Invalid backup metadata count.');
+  check(
+    (db.prepare('SELECT count(*) n FROM ' + prefix + 'metadata').get()                 ).n === 6,
+    'Invalid backup metadata count.'
+  );
   for (const [table, condition] of [
     ['metadata', 'length(name)>50 OR length(CAST(value AS BLOB))>33554432'],
     ['records', 'length(key)>2048 OR length(CAST(json AS BLOB))>33554432 OR length(digest)<>64'],
@@ -156,12 +197,13 @@ function header(db     , prefix = '') {
       !db.prepare('SELECT 1 FROM ' + prefix + table + ' WHERE ' + condition + ' LIMIT 1').get(),
       'Backup row exceeds its format limit.'
     );
+  // The names are checked next.
   const meta = Object.fromEntries(
-    db
-      .prepare('SELECT name,value FROM ' + prefix + 'metadata')
-      .all()
-      .map((x     ) => [x.name, x.value])
-  );
+    (db.prepare('SELECT name,value FROM ' + prefix + 'metadata').all()                                     ).map(x => [
+      x.name,
+      x.value
+    ])
+  )                ;
   check(
     Object.keys(meta).sort().join() === 'assetCount,created,digest,identity,manifest,recordCount',
     'Invalid backup metadata.'
@@ -171,7 +213,7 @@ function header(db     , prefix = '') {
       /^\d{4}-\d{2}-\d{2}T/.test(meta.created) &&
       Number.isFinite(Date.parse(meta.created)) &&
       /^[a-f0-9]{64}$/.test(meta.digest) &&
-      ['recordCount', 'assetCount'].every(
+      (['recordCount', 'assetCount']         ).every(
         k => /^(0|[1-9][0-9]*)$/.test(meta[k]) && Number.isSafeInteger(Number(meta[k]))
       ),
     'Invalid backup metadata values.'
@@ -187,18 +229,18 @@ function header(db     , prefix = '') {
   );
   return meta;
 }
-function verify(file     , options                      = {}) {
+function verify(file        , options                = {}) {
   guard(options);
   const db = open(file, true);
   try {
     db.exec('BEGIN');
     const meta = header(db),
       keys = keysOf(meta.manifest),
-      assets = new Set     (),
+      assets = new Set        (),
       digest = crypto.createHash('sha256');
     digest.update(JSON.stringify([VERSION, meta.created, meta.identity, meta.manifest]));
     let records = 0;
-    for (const row of db.prepare('SELECT key,json,digest FROM records ORDER BY key').iterate()) {
+    for (const row of db.prepare('SELECT key,json,digest FROM records ORDER BY key').iterate()                       ) {
       guard(options);
       check(keys.delete(row.key), 'Unreferenced or duplicate backup record.');
       check(hash(row.json) === row.digest, 'Backup record checksum mismatch.');
@@ -210,7 +252,7 @@ function verify(file     , options                      = {}) {
     }
     check(!keys.size && records === Number(meta.recordCount), 'Backup record count mismatch.');
     let count = 0;
-    for (const row of db.prepare('SELECT hash,length(value) size FROM assets ORDER BY hash').iterate()) {
+    for (const row of db.prepare('SELECT hash,length(value) size FROM assets ORDER BY hash').iterate()                      ) {
       guard(options);
       check(assets.delete(row.hash), 'Unreferenced backup attachment.');
       assetHash(db, '', row.hash, row.size, options);
@@ -222,9 +264,12 @@ function verify(file     , options                      = {}) {
       !assets.size && count === Number(meta.assetCount) && digest.digest('hex') === meta.digest,
       'Backup manifest checksum or attachment count mismatch.'
     );
-    check(db.prepare('PRAGMA quick_check').get().quick_check === 'ok', 'Backup SQLite integrity check failed.');
+    check(
+      (db.prepare('PRAGMA quick_check').get()                           ).quick_check === 'ok',
+      'Backup SQLite integrity check failed.'
+    );
     guard(options);
-    return { ...meta, identity: JSON.parse(meta.identity) };
+    return { ...meta, identity: JSON.parse(meta.identity)                     };
   } finally {
     db.close();
   }
@@ -233,7 +278,7 @@ function verify(file     , options                      = {}) {
 // journal behind. Each export clears such leftovers in its own folder once they are a day old; younger
 // ones may belong to another computer writing to a shared folder right now.
 const LEFTOVER = /^\.slotforge-backup-[0-9a-f-]{36}\.tmp(-journal)?$/;
-function sweepLeftovers(folder     , now = Date.now()) {
+function sweepLeftovers(folder        , now = Date.now()) {
   let names;
   try {
     names = fs.readdirSync(folder);
@@ -256,7 +301,7 @@ function sweepLeftovers(folder     , now = Date.now()) {
   }
   return removed;
 }
-function exportBackup(source     , destination     , options                      = {}) {
+function exportBackup(source        , destination        , options                = {}) {
   check(fs.existsSync(source), 'Save the database before backing it up.');
   check(
     ![source, ...(options.protectedFiles || [])].some(f => sameFile(f, destination)),
@@ -266,7 +311,7 @@ function exportBackup(source     , destination     , options                    
   space(path.dirname(destination), fs.statSync(source).size * 1.2 + 16 * CHUNK, options);
   guard(options);
   const temp = path.join(path.dirname(destination), '.slotforge-backup-' + crypto.randomUUID() + '.tmp');
-  let db     ;
+  let db                             ;
   try {
     fs.closeSync(fs.openSync(temp, 'wx'));
     db = open(temp);
@@ -274,7 +319,8 @@ function exportBackup(source     , destination     , options                    
     db.exec(
       `PRAGMA application_id=${APPLICATION};PRAGMA user_version=${VERSION};CREATE TABLE metadata(name TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT;CREATE TABLE records(key TEXT PRIMARY KEY,json TEXT NOT NULL,digest TEXT NOT NULL) STRICT;CREATE TABLE assets(hash TEXT PRIMARY KEY,value BLOB NOT NULL) STRICT;BEGIN;`
     );
-    const state = (name     ) => db.prepare('SELECT value FROM original.state WHERE key=?').get(name)?.value;
+    const state = (name        ) =>
+      (db .prepare('SELECT value FROM original.state WHERE key=?').get(name)                                 )?.value;
     check(
       !options.expectedIdentity || state('identity') === options.expectedIdentity,
       'Database changed before backup; try again.'
@@ -287,7 +333,7 @@ function exportBackup(source     , destination     , options                    
     check(manifest, 'There is no preceding saved revision yet.');
     check(Buffer.byteLength(manifest) <= MAX_RECORD, 'Backup manifest exceeds 32 MiB.');
     const keys = keysOf(manifest),
-      assets = new Set     (),
+      assets = new Set        (),
       put = db.prepare('INSERT INTO records VALUES(?,?,?)'),
       // (Timing 2.4.0, speed) prepared once, not for every record: 27 s for the records of a large history
       undoOf = db.prepare('SELECT json FROM original.undo_records WHERE key=?'),
@@ -296,17 +342,17 @@ function exportBackup(source     , destination     , options                    
     let done = 0;
     for (const key of keys) {
       guard(options);
-      const undo = options.previous ? undoOf.get(key) : null;
+      const undo = options.previous ? (undoOf.get(key)                                       ) : null;
       let json;
       if (undo) {
         check(undo.json !== null, 'Previous revision has a missing record.');
         json = undo.json;
       } else {
-        const row = rowOf.get(key);
+        const row = rowOf.get(key)                                ;
         check(row, 'Backup has a missing record.');
         json = F.merge(
           row.json,
-          fieldsOf.all(key).map((f     ) => [f.path, f.json])
+          (fieldsOf.all(key)                                    ).map((f)                   => [f.path, f.json])
         );
       }
       const e = envelope(json);
@@ -317,21 +363,24 @@ function exportBackup(source     , destination     , options                    
     done = 0;
     for (const id of assets) {
       guard(options);
-      const row = db.prepare('SELECT length(value) size FROM original.assets WHERE hash=?').get(id);
+      const row = db.prepare('SELECT length(value) size FROM original.assets WHERE hash=?').get(id)   
+                          
+                   ;
       check(row, 'Backup attachment is missing.');
       check(row.size <= MAX_ASSET, 'Backup attachment exceeds 28 MiB.');
       db.prepare('INSERT INTO assets SELECT hash,value FROM original.assets WHERE hash=?').run(id);
       options.progress?.({ phase: 'Saving photos and documents', done: ++done, total: assets.size });
     }
-    const value = (key     ) =>
-        JSON.parse(db.prepare('SELECT json FROM records WHERE key=?').get(JSON.stringify([key])).json).value,
+    const value = (key        ) =>
+        JSON.parse((db .prepare('SELECT json FROM records WHERE key=?').get(JSON.stringify([key]))                    ).json)
+          .value,
       identity = JSON.stringify([value('id'), value('revision')]),
       created = new Date().toISOString(),
       digest = crypto.createHash('sha256');
     digest.update(JSON.stringify([VERSION, created, identity, manifest]));
-    for (const r of db.prepare('SELECT key,digest FROM records ORDER BY key').iterate())
+    for (const r of db.prepare('SELECT key,digest FROM records ORDER BY key').iterate()                       )
       digest.update(JSON.stringify([r.key, r.digest]));
-    for (const a of db.prepare('SELECT hash,length(value) size FROM assets ORDER BY hash').iterate())
+    for (const a of db.prepare('SELECT hash,length(value) size FROM assets ORDER BY hash').iterate()                      )
       digest.update(JSON.stringify([a.hash, a.size]));
     for (const [k, v] of Object.entries({
       manifest,
@@ -359,10 +408,10 @@ function exportBackup(source     , destination     , options                    
     for (const file of [temp, temp + '-journal']) if (fs.existsSync(file)) fs.unlinkSync(file);
   }
 }
-function stageBackup(source     , destination     , options                      = {}) {
+function stageBackup(source        , destination        , options                = {})               {
   check(!fs.existsSync(destination), 'Backup staging file already exists.');
   space(path.dirname(destination), fs.statSync(source).size * 3 + 64 * CHUNK, options);
-  const meta                      = verify(source, options);
+  const meta = verify(source, options);
   guard(options);
   let db;
   try {
@@ -383,17 +432,21 @@ function stageBackup(source     , destination     , options                     
     );
     const checksum = crypto.createHash('sha256');
     checksum.update(JSON.stringify([VERSION, current.created, current.identity, current.manifest]));
-    for (const r of db.prepare('SELECT key,digest FROM archive.records ORDER BY key').iterate())
+    for (const r of db.prepare('SELECT key,digest FROM archive.records ORDER BY key').iterate()                       )
       checksum.update(JSON.stringify([r.key, r.digest]));
-    for (const a of db.prepare('SELECT hash,length(value) size FROM archive.assets ORDER BY hash').iterate())
+    for (const a of db
+      .prepare('SELECT hash,length(value) size FROM archive.assets ORDER BY hash')
+      .iterate()                      )
       checksum.update(JSON.stringify([a.hash, a.size]));
     check(checksum.digest('hex') === meta.digest, 'Backup changed during staging.');
     let done = 0;
-    for (const row of db.prepare('SELECT hash,length(value) size FROM archive.assets ORDER BY hash').iterate()) {
+    for (const row of db
+      .prepare('SELECT hash,length(value) size FROM archive.assets ORDER BY hash')
+      .iterate()                      ) {
       guard(options);
       assetHash(db, 'archive.', row.hash, row.size, options);
       const value = Buffer.from(
-          db.prepare('SELECT value FROM archive.assets WHERE hash=?').get(row.hash).value
+          (db.prepare('SELECT value FROM archive.assets WHERE hash=?').get(row.hash)                         ).value
         ).toString('utf8'),
         m = lazy.metadata(value);
       check(lazy.valid(m, row.hash, row.size), 'Invalid backup attachment encoding.');
@@ -406,7 +459,9 @@ function stageBackup(source     , destination     , options                     
       options.progress?.({ phase: 'Staging photos and documents', done: ++done, total: Number(meta.assetCount) });
     }
     done = 0;
-    for (const row of db.prepare('SELECT key,json,digest FROM archive.records ORDER BY key').iterate()) {
+    for (const row of db
+      .prepare('SELECT key,json,digest FROM archive.records ORDER BY key')
+      .iterate()                       ) {
       guard(options);
       check(hash(row.json) === row.digest, 'Backup changed during staging.');
       const e = envelope(row.json),
@@ -423,7 +478,7 @@ function stageBackup(source     , destination     , options                     
         split.header
       );
       for (const [p, j] of split.fields) db.prepare('INSERT INTO record_fields VALUES(?,?,?)').run(row.key, p, j);
-      for (const id of new Set     (e.refs.map((r     ) => r.hash)))
+      for (const id of new Set        (e.refs.map(r => r.hash)))
         db.prepare('INSERT INTO asset_refs VALUES(?,?)').run(row.key, id);
       options.progress?.({ phase: 'Staging records', done: ++done, total: Number(meta.recordCount) });
     }
@@ -447,7 +502,10 @@ function stageBackup(source     , destination     , options                     
     guard(options);
     // Validation includes domain references, stock invariants, received result
     // signatures and the existing collection cap, with original bodies lazy.
-    let info                      = { databaseId: meta.identity[0], revision: meta.identity[1] },
+    let info                                                                         = {
+        databaseId: meta.identity[0],
+        revision: meta.identity[1]
+      },
       kept = null;
     if (options.validate !== false) {
       options.progress?.({ phase: 'Validating collection', done: 0, total: 1 });

@@ -1,12 +1,21 @@
 // @ts-check
 'use strict';
 // UI projections only. Mutations still run the authoritative domain checks.
-const { cloneJSON } = require('./json-data.cjs');
-const { fault } = require('./sqlite-query.cjs');
-const pageQuery = require('./page-query.cjs');
-const pick = (value     , keys     ) =>
-  Object.fromEntries(keys.filter((k     ) => Object.hasOwn(value, k)).map((k     ) => [k, cloneJSON(value[k])]));
-const carChoice = (c     ) =>
+                                                                   
+                                                    
+                                                  
+                                                
+                                                          
+                                                                
+                                                        
+                                                              
+                                                        
+const { cloneJSON }                                     = require('./json-data.cjs');
+const { fault }                                              = require('./sqlite-query.cjs');
+const pageQuery                                          = require('./page-query.cjs');
+const pick =                                            (value   , keys     ) =>
+  Object.fromEntries(keys.filter(k => Object.hasOwn(value, k)).map(k => [k, cloneJSON(value[k])]))              ;
+const carChoice = (c               ) =>
   pick(c, [
     'id',
     'name',
@@ -23,7 +32,7 @@ const carChoice = (c     ) =>
     'updated',
     'favourite'
   ]);
-const partChoice = (p     ) =>
+const partChoice = (p      ) =>
   pick(p, [
     'id',
     'name',
@@ -42,9 +51,9 @@ const partChoice = (p     ) =>
   ]);
 // The presentation's "On track" box: the car's Timing races, best and average lap. Null when
 // the car has no accepted Timing race, or the race history cannot be read.
-function viewerTiming(r     , carId     ) {
+function viewerTiming(r        , carId        )                      {
   try {
-    const s = require('./shared-history-read.cjs').statistics(
+    const s = (require('./shared-history-read.cjs')                                                            ).statistics(
       r,
       new URL('http://paddock.local/v1/history/cars/x/statistics'),
       carId
@@ -56,61 +65,62 @@ function viewerTiming(r     , carId     ) {
       averageLapMs: s.averageLapMs ?? null,
       validLaps: s.validLaps,
       distanceM: s.distanceComplete ? s.distanceM : null,
-      wins: s.overallWins
+      wins: s.overallWins,
+      applications: (require('./shared-library-sources.cjs')                                                                  ).applicationsForCar(r         , carId)
     };
   } catch {
     return null;
   }
 }
-function helpers(db     , data     , r     ) {
-  const add = (bucket     , id     ) => {
+function helpers(db        , data                , r        ) {
+  const add = (bucket        , id                           )                    => {
     if (!id) return null;
-    const value = r.one(bucket, id);
+    const value = r.one(bucket, id)                     ;
     if (value) {
-      const i = data[bucket].findIndex((v     ) => v.id === id);
-      if (i < 0) data[bucket].push(value);
-      else data[bucket][i] = value;
+      const i = (data[bucket              ]                ).findIndex(v => v.id === id);
+      if (i < 0) (data[bucket              ]                ).push(value);
+      else (data[bucket              ]                )[i] = value;
     }
     return value;
   };
   const chooseCars = (includeWishlist = false) => {
-    const full = new Map          (data.cars.map((c     ) => [c.id, c]));
+    const full = new Map(data.cars.map(c => [c.id, c]));
     data.cars = pageQuery
       .cars(r)
       .filter(
-        (c     ) =>
+        c =>
           includeWishlist ||
-          !(require('./car-membership.cjs').isWishlist(c))
+          !(require('./car-membership.cjs')                                                ).isWishlist(c)
       )
-      .map((c     ) => full.get(c.id) || carChoice(c));
+      .map(c => full.get(c.id) || carChoice(c));
   };
   const stock = () => {
-    const full = new Map          (data.parts.map((p     ) => [p.id, p]));
-    data.parts = db.parts.map((p     ) => full.get(p.id) || partChoice(p));
+    const full = new Map(data.parts.map(p => [p.id, p]));
+    data.parts = db.parts.map(p => full.get(p.id) || partChoice(p));
     data.assemblies = db.assemblies
-      .filter((a     ) => !a.dismantled)
-      .map((a     ) => pick(a, ['id', 'name', 'carId', 'location', 'dismantled', 'components']));
-    const used = new Map          ();
+      .filter(a => !a.dismantled)
+      .map(a => pick(a, ['id', 'name', 'carId', 'location', 'dismantled', 'components']));
+    const used = new Map                ();
     for (const i of db.installations) if (!i.removed) used.set(i.partId, (used.get(i.partId) || 0) + i.quantity);
     for (const a of data.assemblies)
-      if (!a.carId) for (const c of a.components) used.set(c.partId, (used.get(c.partId) || 0) + c.quantity);
-    data._view.available = Object.fromEntries(db.parts.map((p     ) => [p.id, p.quantity - (used.get(p.id) || 0)]));
+      if (!a.carId) for (const c of a.components ) used.set(c.partId, (used.get(c.partId) || 0) + c.quantity);
+    data._view.available = Object.fromEntries(db.parts.map(p => [p.id, p.quantity - (used.get(p.id) || 0)]));
   };
-  const related = (bucket     , carId     ) => {
-    data[bucket] = pageQuery.relatedIds(r, bucket, carId).map((id     ) => r.one(bucket, id));
+  const related = (bucket                             , carId        ) => {
+    data[bucket] = pageQuery.relatedIds(r, bucket, carId).map(id => r.one(bucket, id)              );
   };
-  const installations = (carId     ) => {
+  const installations = (carId        ) => {
     data.installations = pageQuery
       .relatedIds(r, 'installations', carId, { active: true })
-      .map((id     ) => r.one('installations', id));
+      .map(id => r.one('installations', id)              );
     for (const i of data.installations) {
       add('parts', i.partId);
       if (i.assemblyId) add('assemblies', i.assemblyId);
     }
   };
-  const shopping = (items     ) => {
+  const shopping = (items                ) => {
     data.planning.shopping = cloneJSON(items);
-    for (const line of data.planning.shopping)
+    for (const line of data.planning.shopping                                                   )
       if (line.buildId)
         line.buildAvailable = !!r.db
           .prepare('SELECT 1 FROM records WHERE key=?')
@@ -125,8 +135,8 @@ function helpers(db     , data     , r     ) {
       }
     }
   };
-  const slice = (items     , limit = 24, key = 'list') => {
-    const offset = data._view.request.offset || 0;
+  const slice =     (items     , limit = 24, key         = 'list')      => {
+    const offset = (data._view.request .offset          ) || 0;
     if (!Number.isSafeInteger(offset) || offset < 0) throw fault('INVALID_QUERY', 'Invalid page.');
     data._view[key] = {
       offset,
@@ -138,7 +148,7 @@ function helpers(db     , data     , r     ) {
   };
   return { add, chooseCars, stock, related, installations, shopping, slice };
 }
-function extraView(db     , data     , r     , request     ) {
+function extraView(db        , data                , r        , request             )          {
   const h = helpers(db, data, r),
     info = data._view;
   if (request.shoppingFinder) {
@@ -152,9 +162,9 @@ function extraView(db     , data     , r     , request     ) {
     info.shoppingFinder = {
       makers: found.makers,
       total: found.total,
-      items: found.rows.map((full     ) => {
+      items: found.rows.map(full => {
         const v = partChoice(full);
-        require('./lazy-assets.cjs').copyProperty(v, 'picture', full);
+        (require('./lazy-assets.cjs')                                             ).copyProperty(v, 'picture', full);
         return v;
       })
     };
@@ -182,31 +192,31 @@ function extraView(db     , data     , r     , request     ) {
         "SELECT min(json_extract(f.json,'$')) name FROM query_records q JOIN record_fields f ON f.record=q.key AND f.path='[\"maker\"]' WHERE q.bucket='[\"parts\"]' AND q.maker<>'' GROUP BY q.maker ORDER BY q.maker"
       )
       .all()
-      .map((x     ) => x.name);
+      .map(x => x.name          );
     return true;
   }
   if (['Settings', 'Library', 'Connections', 'Import & Export'].includes(request.page)) return true;
   if (request.page === 'Showroom') {
     const filters = request.showroom || {},
-      model = require('../renderer/showroom-domain.js'),
+      model                 = require('../renderer/showroom-domain.js'),
       all = pageQuery.cars(r),
       choices = model.cars({ cars: all }, filters),
-      shelf = db.planning.shelves.find((s     ) => s.id === filters.shelf);
-    const byId = new Map          (choices.map((c     ) => [c.id, c])),
-      list = shelf ? shelf.carIds.map((id     ) => byId.get(id)).filter(Boolean) : choices;
-    info.showroomChoices = list.map((c     ) => ({ id: c.id, name: c.name }));
+      shelf = db.planning.shelves.find(s => s.id === filters.shelf);
+    const byId = new Map(choices.map(c => [c.id, c])),
+      list = shelf ? (shelf.carIds.map(id => byId.get(id)).filter(Boolean)                ) : choices;
+    info.showroomChoices = list.map(c => ({ id: c.id, name: c.name }));
     info.usage = [
-      ...new Set     (
+      ...new Set(
         all
-          .filter(require('./car-membership.cjs').active)
-          .flatMap((c     ) => c.usage || [])
+          .filter((require('./car-membership.cjs')                                                ).active)
+          .flatMap(c => c.usage || [])
       )
     ].sort();
     info.activeCars = all.filter(
-      require('./car-membership.cjs').active
+      (require('./car-membership.cjs')                                                ).active
     ).length;
-    info.galleryIds = h.slice(list, 48).map((c     ) => c.id);
-    info.galleryIds.forEach((id     ) => h.add('cars', id));
+    info.galleryIds = h.slice(list, 48).map(c => c.id);
+    info.galleryIds.forEach(id => h.add('cars', id));
     info.allShowroomChoices = model.cars({ cars: all });
     const featured = model.cover(all, db.planning.shelves, filters.cover || { carId: db.settings.showroomFeaturedId }, {
       id: filters.coverId,
@@ -217,8 +227,8 @@ function extraView(db     , data     , r     , request     ) {
     h.add('cars', featured?.id);
     if (
       all.some(
-        (c     ) =>
-          require('./car-membership.cjs').active(c) &&
+        c =>
+          (require('./car-membership.cjs')                                                ).active(c) &&
           c.id === filters.viewerId
       )
     ) {
@@ -239,9 +249,9 @@ function extraView(db     , data     , r     , request     ) {
           offset: request.offset || 0,
           limit: 24
         });
-      data.documents = result.rows.map((d     ) => {
+      data.documents = (result.rows              ).map(d => {
         const out = pick(d, ['id', 'guide', 'carId', 'name', 'mime', 'size', 'title', 'category', 'added', 'updated']);
-        require('./lazy-assets.cjs').copyProperty(out, 'picture', d);
+        (require('./lazy-assets.cjs')                                             ).copyProperty(out, 'picture', d);
         return out;
       });
       info.list = { total: result.total, offset: request.offset || 0, limit: 24, nextOffset: result.nextOffset };
@@ -252,8 +262,8 @@ function extraView(db     , data     , r     , request     ) {
       const j = h.add('jobs', request.jobId);
       if (j) {
         h.add('cars', j.carId);
-        h.installations(j.carId);
-        h.shopping(db.planning.shopping.filter((s     ) => s.jobId === j.id));
+        h.installations(j.carId );
+        h.shopping(db.planning.shopping.filter(s => s.jobId === j.id));
       }
       return true;
     }
@@ -272,7 +282,10 @@ function extraView(db     , data     , r     , request     ) {
       info.list = { total: result.total, offset: request.offset || 0, limit: 24, nextOffset: result.nextOffset };
       return true;
     }
-    if (request.jobCategory && !require('../renderer/job-types.js').valid(request.jobCategory))
+    if (
+      request.jobCategory &&
+      !(require('../renderer/job-types.js')                                      ).valid(request.jobCategory)
+    )
       throw fault('INVALID_QUERY', 'Invalid job category.');
     const jobFilter = { jobCategory: request.jobCategory };
     info.jobCounts = {
@@ -287,14 +300,14 @@ function extraView(db     , data     , r     , request     ) {
     });
     data.jobs = result.rows;
     info.list = { total: result.total, offset: request.offset || 0, limit: 24, nextOffset: result.nextOffset };
-    data.jobs.forEach((j     ) => h.add('cars', j.carId));
+    data.jobs.forEach(j => h.add('cars', j.carId));
     const events = r.list('events', {
       types: ['maintenance', 'modification', 'installation', 'removal'],
       limit: Math.min(200, Math.max(3, request.recentWorkLimit || 3))
     });
     info.recentTotal = events.total;
     data.events = events.rows;
-    const reminders = r.reminders();
+    const reminders                                              = r.reminders();
     info.reminderTotal = reminders.length;
     const offset = request.detailOffsets?.reminders || 0;
     info.reminders = {
@@ -306,13 +319,13 @@ function extraView(db     , data     , r     , request     ) {
     };
     info.maintenance = reminders
       .slice(offset, offset + 24)
-      .map((e     ) =>
-        require('./lap-reminders.cjs').decorate(
-          r.record(e.key),
+      .map(e =>
+        (require('./lap-reminders.cjs')                                                 ).decorate(
+          r.record(e.key)            ,
           e
         )
       );
-    info.maintenance.forEach((e     ) => h.add('cars', e.carId));
+    info.maintenance.forEach(e => h.add('cars', e.carId));
     return true;
   }
   if (request.page === 'Parts' && request.partsTab === 'Assemblies') {
@@ -322,9 +335,9 @@ function extraView(db     , data     , r     , request     ) {
     info.list = { total: result.total, offset: request.offset || 0, limit: 24, nextOffset: result.nextOffset };
     for (const a of data.assemblies) {
       h.add('cars', a.carId);
-      for (const c of a.components) h.add('parts', c.partId);
+      for (const c of a.components ) h.add('parts', c.partId);
     }
-    info.available = pageQuery.availability(r, data.parts);
+    info.available = pageQuery.availability(r, data.parts          );
     return true;
   }
   if (
@@ -335,7 +348,7 @@ function extraView(db     , data     , r     , request     ) {
     if (request.build?.rebuildCarId) info.rebuild = pageQuery.rebuild(r, request.build.rebuildCarId);
     const f = request.build || {},
       types = f.types || [],
-      ids = new Set     (f.partIds || []);
+      ids = new Set        (f.partIds || []);
     for (const i of info.rebuild?.installations || []) ids.add(i.partId);
     const result = r.list('parts', {
       partTypes: f.all ? [] : types,
@@ -344,24 +357,24 @@ function extraView(db     , data     , r     , request     ) {
       offset: request.offset || 0,
       limit: 40
     });
-    info.buildIds = result.rows.map((p     ) => p.id);
+    info.buildIds = (result.rows          ).map(p => p.id);
     info.list = { total: result.total, offset: request.offset || 0, limit: 40, nextOffset: result.nextOffset };
     data.parts = result.rows;
-    info.buildIds.forEach((id     ) => ids.add(id));
+    info.buildIds.forEach(id => ids.add(id));
     data.assemblies = pageQuery.assemblies(r, [...ids], f.assemblyIds || [], f.rebuildCarId || '');
-    for (const a of data.assemblies.filter((a     ) => (f.assemblyIds || []).includes(a.id) || a.carId === f.rebuildCarId))
-      for (const c of a.components) ids.add(c.partId);
-    for (const id of ids) if (!data.parts.some((p     ) => p.id === id)) h.add('parts', id);
-    info.available = pageQuery.availability(r, data.parts);
+    for (const a of data.assemblies.filter(a => (f.assemblyIds || []).includes(a.id) || a.carId === f.rebuildCarId))
+      for (const c of a.components ) ids.add(c.partId);
+    for (const id of ids) if (!data.parts.some(p => p.id === id)) h.add('parts', id);
+    info.available = pageQuery.availability(r, data.parts          );
     data.buildDrafts = pageQuery
-      .descriptors(r, 'buildDrafts', [
+      .descriptors                      (r, 'buildDrafts', [
         'updated',
         ['data', 'name'],
         ['data', 'parts'],
         ['data', 'assemblies'],
         ['data', 'rebuild', 'jobId']
       ])
-      .map((d     ) => ({
+      .map(d => ({
         id: d.id,
         updated: d.updated,
         ...(d.data.rebuild ? { rebuildJobId: d.data.rebuild.jobId } : {}),
@@ -383,7 +396,7 @@ function extraView(db     , data     , r     , request     ) {
     )
       throw fault('INVALID_QUERY', 'Unknown shopping filter.');
     const result =
-      require('./shopping-query.cjs').project(db, f, r);
+      (require('./shopping-query.cjs')                                                   ).project(db, f, r);
     data.planning.shoppingLists = result.lists;
     data.planning.purchasingVersion = 1;
     info.shopping = {
@@ -392,12 +405,12 @@ function extraView(db     , data     , r     , request     ) {
       counts: result.counts,
       listCounts: result.listCounts,
       sources:
-        require('./shopping-demand-query.cjs').sources(
+        (require('./shopping-demand-query.cjs')                                                                ).sources(
           r
         ),
       totals: result.totals,
       conflicts:
-        require('./shopping-demand-query.cjs').conflicts(
+        (require('./shopping-demand-query.cjs')                                                                ).conflicts(
           r
         )
     };
@@ -411,7 +424,7 @@ function extraView(db     , data     , r     , request     ) {
   }
   return false;
 }
-function editor(db     , data     , r     , request     ) {
+function editor(db        , data                , r        , request             )       {
   const e = request.editor;
   if (!e) return;
   const { action, id } = e;
@@ -422,7 +435,9 @@ function editor(db     , data     , r     , request     ) {
   data._view.editor = true;
   if (a === 'shop-requirements') {
     const split = id.indexOf(':');
-    data._view.shoppingRequirements = require('./shopping-requirements.cjs').preview(
+    data._view.shoppingRequirements = (
+      require('./shopping-requirements.cjs')                                                                 
+    ).preview(
       db,
       id.slice(0, split),
       id.slice(split + 1)
@@ -432,7 +447,7 @@ function editor(db     , data     , r     , request     ) {
   if (a === 'job-shopping' || a === 'shop-reconcile') return;
   if (['shop-new-list', 'shop-rename-list'].includes(a)) {
     data.planning.shoppingLists =
-      require('./shopping-query.cjs').project(
+      (require('./shopping-query.cjs')                                                   ).project(
         db,
         {},
         r
@@ -441,11 +456,11 @@ function editor(db     , data     , r     , request     ) {
   }
   if (a.startsWith('shop-')) {
     const projected =
-      require('./shopping-query.cjs').project(db, {}, r);
+      (require('./shopping-query.cjs')                                                   ).project(db, {}, r);
     data.planning.shoppingLists = projected.lists;
     if (['shop-add', 'shop-link', 'shop-receive'].includes(a)) {
       h.chooseCars();
-      data.jobs = db.jobs.filter((j     ) => j.status === 'active').map((j     ) => pick(j, ['id', 'carId', 'name', 'status']));
+      data.jobs = db.jobs.filter(j => j.status === 'active').map(j => pick(j, ['id', 'carId', 'name', 'status']));
     }
     if (
       [
@@ -459,13 +474,13 @@ function editor(db     , data     , r     , request     ) {
         'shop-minus'
       ].includes(a)
     ) {
-      const line = projected.allLines.find((s     ) => s.id === id);
+      const line = projected.allLines.find(s => s.id === id);
       if (line) h.shopping([line]);
     }
     if (['shop-bulk-order', 'shop-bulk-cancel', 'shop-bulk-receive'].includes(a)) {
       if (!Array.isArray(e.selected) || e.selected.length > 200)
         throw fault('INVALID_QUERY', 'Select at most 200 purchases.');
-      h.shopping(projected.allLines.filter((s     ) => e.selected.includes(s.id)));
+      h.shopping(projected.allLines.filter(s => e.selected.includes(s.id)));
     }
     if (
       [
@@ -479,16 +494,16 @@ function editor(db     , data     , r     , request     ) {
         'shop-remove'
       ].includes(a)
     ) {
-      const line = projected.allLines.find((s     ) => s.id === id);
+      const line = projected.allLines.find(s => s.id === id);
       if (line) h.shopping([line]);
     }
     return;
   }
-  let carId = request.carId;
+  let carId                     = request.carId;
   if (a === 'reports' && !id && e.selected?.length === 1) carId = e.selected[0];
   // Resolve stable identities, never names or the currently displayed page.
-  const typed = require('./editor-query.cjs').bucket(a),
-    targetId = id || (typed === 'jobs' ? request.jobId : null);
+  const typed = (require('./editor-query.cjs')                                               ).bucket(a),
+    targetId                     = id || (typed === 'jobs' ? request.jobId : null);
   if (targetId)
     for (const bucket of typed
       ? [typed]
@@ -500,9 +515,9 @@ function editor(db     , data     , r     , request     ) {
       }
     }
   // Editors only need document metadata; never send full PDF/image bytes to rename or remove a guide.
-  data.documents = data.documents.map((d     ) => {
+  data.documents = data.documents.map(d => {
     const out = pick(d, ['id', 'guide', 'carId', 'name', 'mime', 'size', 'title', 'category', 'added', 'updated']);
-    require('./lazy-assets.cjs').copyProperty(out, 'picture', d);
+    (require('./lazy-assets.cjs')                                             ).copyProperty(out, 'picture', d);
     return out;
   });
   if (carId) h.add('cars', carId);
@@ -529,7 +544,7 @@ function editor(db     , data     , r     , request     ) {
     h.chooseCars();
   }
   if (['shop-add', 'new-job', 'maintenance-job'].includes(a)) {
-    data.jobs = db.jobs.filter((j     ) => j.status === 'active').map((j     ) => pick(j, ['id', 'carId', 'name', 'status']));
+    data.jobs = db.jobs.filter(j => j.status === 'active').map(j => pick(j, ['id', 'carId', 'name', 'status']));
     h.chooseCars();
   }
   if (a === 'select-filtered' || (a === 'reports' && !id && !e.selected?.length)) {
@@ -545,7 +560,7 @@ function editor(db     , data     , r     , request     ) {
       idsOnly: true
     });
     if (result.total > 1000) throw fault('QUERY_LIMIT', 'Narrow the filters to 1,000 cars or fewer.');
-    const ids = [...result.rows];
+    const ids           = [...result.rows];
     for (let offset = 200; offset < result.total; offset += 200)
       ids.push(
         ...r.list('cars', {
@@ -561,27 +576,27 @@ function editor(db     , data     , r     , request     ) {
           idsOnly: true
         }).rows
       );
-    const map = new Map          (pageQuery.cars(r).map((c     ) => [c.id, c]));
-    data.cars = ids.map(id => carChoice(map.get(id)));
+    const map = new Map(pageQuery.cars(r).map(c => [c.id, c]));
+    data.cars = ids.map(id => carChoice(map.get(id) ));
     data._view.list = { total: ids.length, limit: 1000, offset: 0, nextOffset: null };
   }
   if (['add-part', 'edit-part'].includes(a))
     data._view.partSuggestions =
-      require('./editor-query.cjs').suggestions(r, 'parts');
+      (require('./editor-query.cjs')                                               ).suggestions(r, 'parts');
   if (['add-supply', 'edit-supply'].includes(a))
     data._view.supplySuggestions =
-      require('./editor-query.cjs').suggestions(
+      (require('./editor-query.cjs')                                               ).suggestions(
         r,
         'supplies'
       );
   if (['add-car', 'edit-car'].includes(a))
     data._view.carCustomChoices =
-      require('./editor-query.cjs').customChoices(
+      (require('./editor-query.cjs')                                               ).customChoices(
         r,
         data.customFields
       );
   if (['new-job', 'maintenance-job'].includes(a))
-    data.setups = db.setups.map((s     ) => pick(s, ['id', 'carId', 'name', 'date']));
+    data.setups = db.setups.map(s => pick(s, ['id', 'carId', 'name', 'date']));
   if (a === 'compare-setup' && carId) h.related('setups', carId);
   if (['add-test', 'reports'].includes(a) && carId)
     data.setups = pageQuery.descriptors(
@@ -604,47 +619,55 @@ function editor(db     , data     , r     , request     ) {
     h.related('jobs', carId);
   }
   if (a === 'add-work' && carId)
-    data.events = db.events.filter((v     ) => v.carId === carId && v.task).map((v     ) => pick(v, ['id', 'carId', 'task']));
+    data.events = db.events.filter(v => v.carId === carId && v.task).map(v => pick(v, ['id', 'carId', 'task']));
 
-  if (a === 'receive-stock') data.planning.shopping = cloneJSON(db.planning.shopping.filter((s     ) => s.partId === id));
+  if (a === 'receive-stock') data.planning.shopping = cloneJSON(db.planning.shopping.filter(s => s.partId === id));
 
   if (a.startsWith('shelf-')) data.planning.shelves = cloneJSON(db.planning.shelves);
   if (a === 'rebuild-start') {
     h.chooseCars();
-    data.jobs = db.jobs.map((j     ) => pick(j, ['id', 'carId', 'status', 'category', 'kind']));
+    data.jobs = db.jobs.map(j => pick(j, ['id', 'carId', 'status', 'category', 'kind']));
   }
   if (a === 'build-load-draft') {
-    const d = db.buildDrafts.find((d     ) => d.id === id);
+    const d = db.buildDrafts.find(d => d.id === id);
     if (d) data.buildDrafts = [cloneJSON(d)];
   }
   if (a === 'build-assemblies' || a === 'build-use-assembly') {
     data.assemblies = pageQuery
-      .descriptors(r, 'assemblies', ['name', 'carId', 'location', 'dismantled', 'components'])
-      .filter((a     ) => !a.dismantled);
-    const full = new Map          (data.parts.map((p     ) => [p.id, p]));
+      .descriptors                    (r, 'assemblies', ['name', 'carId', 'location', 'dismantled', 'components'])
+      .filter(a => !a.dismantled);
+    const full = new Map(data.parts.map(p => [p.id, p]));
     for (const p of pageQuery.descriptors(
       r,
       'parts',
       ['name', 'quantity', 'tracking'],
-      data.assemblies.flatMap((a     ) => a.components.map((c     ) => c.partId))
+      data.assemblies.flatMap(a => a.components .map((c                    ) => c.partId))
     ))
       if (!full.has(p.id)) full.set(p.id, p);
     data.parts = [...full.values()];
-    data._view.available = pageQuery.availability(r, data.parts);
+    data._view.available = pageQuery.availability(r, data.parts          );
   }
   if (a === 'compare-pace') {
     data._view.paceRuns = [
       ...r.db
         .prepare("SELECT json_extract(json,'$._query.runs') runs FROM query_sessions")
         .all()
-        .flatMap((row     ) => JSON.parse(row.runs || '[]')),
-      ...require('../renderer/pace-model.js').runs({ ...db, timing: { sessions: [] } })
+        .flatMap(row => JSON.parse((row.runs                 ) || '[]')             ),
+      ...(require('../renderer/pace-model.js')                                                    ).runs({
+        ...db,
+        timing: { sessions: [] }
+      })
     ];
     h.chooseCars();
-    const ids = new Set     (data._view.paceRuns.map((run     ) => run.carId)),
-      originals = new Map          (db.cars.map((c     ) => [c.id, c]));
+    const ids = new Set(data._view.paceRuns.map((run         ) => run.carId)),
+      originals = new Map(db.cars.map(c => [c.id, c]));
     for (const c of data.cars)
-      if (ids.has(c.id)) require('./lazy-assets.cjs').copyProperty(c, 'picture', originals.get(c.id));
+      if (ids.has(c.id))
+        (require('./lazy-assets.cjs')                                             ).copyProperty(
+          c,
+          'picture',
+          originals.get(c.id)  // ids are the originals' keys
+        );
   }
   // Catalogue matches are requested explicitly by the selected incoming row.
   if (a === 'catalogue-product')
@@ -654,3 +677,53 @@ function editor(db     , data     , r     , request     ) {
 const api = { extraView, editor, helpers, carChoice, partChoice };
 module.exports = api;
                                         
+/** A record put into page data by id (helpers().add): a record from one of the record lists, as stored. */
+                             
+             
+                 
+                         
+ 
+/** The presentation's "On track" box (View.viewerTiming). */
+                               
+                               
+                
+                           
+                              
+                    
+                                                     
+                           
+               
+                                                                                            
+                         
+ 
+/** A measured pace run (Compare pace): a Timing run from the query index, or a manual test's. */
+                                                    
+/** A build draft read field by field for the Build from Scratch list. */
+                                
+             
+                  
+                                                                                               
+                           
+ 
+/** An assembly read field by field for the build pickers. */
+                              
+             
+                
+                 
+                    
+                      
+                                                               
+                           
+ 
+/** renderer/showroom-domain.js (an interface script without module types): the calls made here. */
+                          
+                                                            
+                                                                                      
+                          
+        
+                      
+                                             
+                   
+                                                             
+                       
+ 

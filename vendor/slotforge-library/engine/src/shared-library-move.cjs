@@ -2,28 +2,47 @@
 // Desktop side of "Move library…". The move itself (copy, verify, repoint
 // library.json) is in shared-library-location.cjs. Paddock never moves the
 // file it has open: it saves a request, restarts, and moves before opening.
-const fs = require('node:fs'),
-  path = require('node:path'),
-  crypto = require('node:crypto');
+                                                                        
+/** library-move-request.json: a move saved for the next start. */
+                       
+                  
+                 
+               
+                     
+                      
+ 
+const fs                           = require('node:fs'),
+  path                             = require('node:path'),
+  crypto                               = require('node:crypto');
 const REQUEST = 'library-move-request.json';
 // Folder names used by common sync clients. Sync tools copy files while SQLite
 // is writing them, which can corrupt the library, so we warn (not block).
 const CLOUD =
   /(^|[\\/])(OneDrive(\s*-\s*[^\\/]*)?|Dropbox|Google Drive|GoogleDrive|My Drive|iCloud\s?Drive|iCloudDrive|Mobile Documents|CloudStorage|Box|Box Sync|pCloud\s?Drive|MEGA|MEGAsync|Nextcloud|ownCloud|Sync|SynologyDrive|Tresorit)([\\/]|$)/i;
-const fault = (code     , message     ) => Object.assign(Error(message), { code });
-function same(a     , b     ) {
+const fault = (code        , message        ) => Object.assign(Error(message), { code });
+function same(a        , b        ) {
   a = path.resolve(a);
   b = path.resolve(b);
   return process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
-function inside(child     , parent     ) {
+function inside(child        , parent        ) {
   const rel = path.relative(path.resolve(parent), path.resolve(child));
   return rel === '' || (!!rel && !rel.startsWith('..') && !path.isAbsolute(rel));
 }
 // Check a folder the user picked. Returns what the confirmation needs to show.
 function inspect(
-  folder     ,
-  { file, appFolder, platform = process.platform, requireSpace = require('./storage-resources.cjs').requireSpace }     
+  folder                           ,
+  {
+    file,
+    appFolder,
+    platform = process.platform,
+    requireSpace = require('./storage-resources.cjs').requireSpace
+  }   
+                 
+                              
+                      
+                                                           
+   
 ) {
   if (typeof folder !== 'string' || !folder) throw fault('INVALID_LOCATION', 'Choose a complete folder path.');
   // Checked on the text itself, before anything that depends on the computer running this:
@@ -47,7 +66,7 @@ function inspect(
   if (platform === 'win32' && (target + '.' + crypto.randomUUID() + '.tmp-journal').length >= 260)
     throw fault('LOCATION_TOO_LONG', 'This folder path is too long. Choose a folder with a shorter path.');
   // Check the folder without leaving new folders behind if the user then cancels.
-  let created, result;
+  let created                    , result;
   try {
     created = fs.mkdirSync(folder, { recursive: true });
   } catch {
@@ -88,7 +107,7 @@ function inspect(
   return result;
 }
 // Remove folders that inspect() created (deepest first), only while still empty.
-function removeCreated(first     , folder     ) {
+function removeCreated(first        , folder        ) {
   for (let dir = path.resolve(folder); ; dir = path.dirname(dir)) {
     try {
       fs.rmdirSync(dir);
@@ -98,19 +117,19 @@ function removeCreated(first     , folder     ) {
     if (same(dir, first) || same(path.dirname(dir), dir)) return;
   }
 }
-function requestFile(profile     ) {
+function requestFile(profile        ) {
   return path.join(profile, REQUEST);
 }
-function request(profile     , { folder, file, databaseId }     ) {
-  const value = { version: 1, folder, file, databaseId, requestedAt: new Date().toISOString() },
+function request(profile        , { folder, file, databaseId }                                                      ) {
+  const value              = { version: 1, folder, file, databaseId, requestedAt: new Date().toISOString() },
     temp = requestFile(profile) + '.' + crypto.randomUUID() + '.tmp';
   fs.writeFileSync(temp, JSON.stringify(value), { flag: 'wx' });
   fs.renameSync(temp, requestFile(profile));
   return value;
 }
-function pending(profile     ) {
+function pending(profile        ) {
   try {
-    const v = JSON.parse(fs.readFileSync(requestFile(profile), 'utf8'));
+    const v                     = JSON.parse(fs.readFileSync(requestFile(profile), 'utf8'));
     return v &&
       v.version === 1 &&
       [v.folder, v.file].every(p => typeof p === 'string' && path.isAbsolute(p)) &&
@@ -121,7 +140,7 @@ function pending(profile     ) {
     return null;
   }
 }
-function clear(profile     ) {
+function clear(profile        ) {
   try {
     fs.unlinkSync(requestFile(profile));
   } catch {}
@@ -138,7 +157,13 @@ async function runPending({
   dialog,
   location = require('./shared-library-location.cjs'),
   now = Date.now()
-}     ) {
+}   
+                  
+               
+                                                            
+                                                                              
+               
+ ) {
   const req = pending(profile);
   if (!req) {
     clear(profile);
@@ -166,7 +191,7 @@ async function runPending({
       clear(profile);
       return { status: 'moved', file: result.file, from: result.from };
     } catch (e) {
-      if ((e       ).code === 'LIBRARY_IN_USE') {
+      if ((e                ).code === 'LIBRARY_IN_USE') {
         const r = await dialog.showMessageBox({
           type: 'warning',
           title: 'Close SlotForge Timing first',
@@ -183,7 +208,7 @@ async function runPending({
         return { status: 'cancelled' };
       }
       clear(profile);
-      return { status: 'error', error: (e       ).message };
+      return { status: 'error', error: (e                ).message };
     }
   }
 }

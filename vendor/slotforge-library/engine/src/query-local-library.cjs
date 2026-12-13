@@ -2,18 +2,18 @@
 /** A collection reader (src/sqlite-query.cjs): its database and record lookup. */
                   
                                          
-                                                                
+                                                                    
  
 // Use existing indexed scalar fields. Receipt polling must not hydrate every
 // submitted package or car, especially when those packages contain photos.
-function find(reader        , packageId        ) {
+function find(reader        , packageId        )                         {
   const row = reader.db
     .prepare(
       `SELECT f.record FROM record_fields f JOIN records r ON r.key=f.record
  WHERE f.path='["package","packageId"]' AND f.json=? AND length(f.json)<=512 AND r.bucket='["submissions"]' LIMIT 1`
     )
     .get(JSON.stringify(packageId));
-  return row ? reader.record(row.record          , { assetHandle: true }) : null;
+  return row ? (reader.record(row.record          , { assetHandle: true })                   ) : null;
 }
 function origin(reader        , sourceId        , timingCarId        ) {
   const row = reader.db
@@ -27,9 +27,28 @@ function origin(reader        , sourceId        , timingCarId        ) {
     )
     .get(JSON.stringify(sourceId), timingCarId);
   if (!row) return null;
-  const sub = reader.record(row.record          , { assetHandle: true });
-  return { sub, item: sub.localTransfer.items.find((i     ) => i.timingCarId === timingCarId) };
+  const sub = reader.record(row.record          , { assetHandle: true })                                                      ;
+  return { sub, item: sub.localTransfer.items.find(i => i.timingCarId === timingCarId) };
 }
 const api = { find, origin };
 module.exports = api;
                                            
+/** One car of a local transfer from Timing (a submission's localTransfer.items[]). */
+                                    
+                      
+                        
+                         
+ 
+                                
+                    
+                      
+                
+                             
+                         
+ 
+/** A stored submission (an incoming package), as far as these lookups read it. */
+                                  
+             
+                                
+                         
+ 

@@ -1,22 +1,24 @@
 'use strict';
-const T = require('./timing-integration.cjs');
-const fail = (code     , message     , status = 400) => {
+                                                 
+                                                                   
+const T                                                          = require('./timing-integration.cjs');
+const fail                                                            = (code, message, status = 400) => {
   throw T.fault(code, message, status);
 };
-async function handle(network     , req     , url     , guard     ) {
+async function handle(network                , req                 , url     , guard            ) {
   const match = url.pathname.match(
     /^\/v1\/shared-history\/uploads(?:\/([\w-]{1,100})(?:\/(commit|chunks\/([0-9]+)))?)?$/
   );
   if (!match) fail('NOT_FOUND', 'Unknown upload route.', 404);
   const [, uploadId, child, index] = match;
-  let action     ;
+  let action        ;
   if (!uploadId && req.method === 'POST') action = 'start';
-  else if (uploadId && !child && ['GET', 'DELETE'].includes(req.method))
+  else if (uploadId && !child && (['GET', 'DELETE']                          ).includes(req.method))
     action = req.method === 'GET' ? 'status' : 'cancel';
   else if (child === 'commit' && req.method === 'POST') action = 'commit';
   else if (index !== undefined && req.method === 'PUT') action = 'chunk';
   else fail('METHOD_NOT_ALLOWED', 'Unsupported upload method.', 405);
-  const task                      = {
+  const task                                                                                                       = {
     kind: 'history-upload',
     action,
     ...(uploadId ? { uploadId } : {}),

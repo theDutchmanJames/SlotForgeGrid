@@ -1,27 +1,38 @@
 'use strict';
 // One active page, no collection-sized renderer cache. Legacy multi-record
 // editors request their working context explicitly and release it on close.
+/** A page of a long list in db._view (list, history, reminders, partHistory; src/view-query.cts). */
+                      
+                 
+                
+                
+                            
+                                                                               
+                 
+ 
+/** A failed read: api() copies the main process's error code onto the Error. */
+                                                
 let viewOffset = 0,
   viewSequence = 0,
   viewPendingKey = '',
   viewFilterKey = '',
-  viewTimer      = null,
+  viewTimer                = null,
   reviewHistory = false,
   closedJobs = false;
-const detailOffsets                      = { reminders: 0, partHistory: 0 };
+const detailOffsets                         = { reminders: 0, partHistory: 0 };
 function desiredView() {
   if (db) {
     libraryContext();
     showroomContext();
   }
-  const request                      = {
+  const request                                         = {
     page,
     collectionStatus: page === 'Cars' ? carListStatus() : undefined,
     historyView: page === 'Cars' && section === 'Performance' && !!window.slotforge.historyView,
     partsTab: page === 'Parts' ? partsTab : null,
-    stockScope: page === 'Parts' ? stockScope : null,
+    stockScope: page === 'Parts' ? (stockTakeActive() ? 'catalogue' : stockScope) : null,
     partId: page === 'Parts' ? partId : null,
-    partCategory: page === 'Parts' ? partCategory : null,
+    partCategory: page === 'Parts' ? (stockTakeActive() ? stockTakeDrawer() : partCategory) : null,
     partType: page === 'Parts' ? partTypeFilter : null,
     partMaker: page === 'Parts' ? partMakerFilter : null,
     partQuery: page === 'Parts' ? partQuery : null,
@@ -72,11 +83,11 @@ function desiredView() {
       types: buildSlotInfo()?.types || [],
       all: buildAll,
       query: buildSearch,
-      partIds: buildState.parts.map((p     ) => p.partId),
-      assemblyIds: buildState.assemblies.map((a     ) => a.id)
+      partIds: buildState.parts.map(p => p.partId),
+      assemblyIds: buildState.assemblies.map(a => a.id)
     };
   }
-  const filter                      = { ...request, partId: null };
+  const filter                                         = { ...request, partId: null };
   if (filter.showroom)
     filter.showroom = {
       query: showroom.query,
@@ -99,23 +110,23 @@ async function readScreen() {
   try {
     return await api('read', { queryView: db?._view?.editor ? db._view.request : desiredView() });
   } catch (e) {
-    if ((e       ).code !== 'CAR_NOT_FOUND') throw e;
+    if ((e                  ).code !== 'CAR_NOT_FOUND') throw e;
     return api('read', { queryView: { page: 'Overview' } });
   }
 }
-function viewKey(value     ) {
+function viewKey(value         ) {
   return JSON.stringify(value);
 }
 function queryGate() {
-  if (!local() || !db || !db._view || $('#dialog').open) return false;
+  if (!local() || !db || !db._view || $                   ('#dialog').open) return false;
   const request = desiredView(),
     key = viewKey(request);
   if (!db._view.editor && viewKey(db._view?.request) === key) return false;
   if (viewPendingKey !== key) void loadView(request);
   return true;
 }
-async function loadView(request = desiredView(), token      ) {
-  if ($('#dialog').open) return;
+async function loadView(request = desiredView(), token                                       ) {
+  if ($                   ('#dialog').open) return;
   const serial = ++viewSequence,
     key = viewKey(request),
     origin = dataPath;
@@ -144,7 +155,7 @@ async function loadView(request = desiredView(), token      ) {
     viewPendingKey = '';
     const buildScroller = $('.build-diagram-scroll'),
       buildPosition = buildScroller && [buildScroller.scrollLeft, buildScroller.scrollTop];
-    const active = document.activeElement,
+    const active = document.activeElement                           ,
       hotspot = active?.matches('.build-hotspot') ? active.dataset.id : null,
       focus = [
         'car-search',
@@ -166,29 +177,29 @@ async function loadView(request = desiredView(), token      ) {
       el.scrollTop = buildPosition[1];
     }
     if (hotspot)
-      document.querySelector('.build-hotspot[data-id="' + CSS.escape(hotspot) + '"]')?.focus({ preventScroll: true });
+      document.querySelector             ('.build-hotspot[data-id="' + CSS.escape(hotspot) + '"]')?.focus({ preventScroll: true });
     if (focus) {
-      const input = document.getElementById(focus.id);
+      const input = document.getElementById(focus.id)                           ;
       input?.focus({ preventScroll: true });
       input?.setSelectionRange(focus.start, focus.end);
     }
     window.scrollTo(0, scroll);
   } catch (e) {
     if (serial === viewSequence) {
-      if ((e       ).code === 'QUERY_CHANGED') {
+      if ((e                  ).code === 'QUERY_CHANGED') {
         viewOffset = 0;
         detailOffsets.reminders = 0;
         detailOffsets.partHistory = 0;
         toast('The collection changed. Showing the first page.');
         return loadView();
       }
-      if ((e       ).code === 'CAR_NOT_FOUND') {
+      if ((e                  ).code === 'CAR_NOT_FOUND') {
         carId = null;
         viewOffset = 0;
-        toast((e       ).message, true);
+        toast((e                  ).message, true);
         return loadView();
       }
-      toast((e       ).message, true);
+      toast((e                  ).message, true);
     }
   } finally {
     if (serial === viewSequence) {
@@ -198,20 +209,20 @@ async function loadView(request = desiredView(), token      ) {
   }
 }
 function scheduleView() {
-  clearTimeout(viewTimer);
+  clearTimeout(viewTimer );
   viewTimer = setTimeout(() => loadView(), 120);
 }
-function viewPager(info     ) {
+function viewPager(info                        ) {
   if (!info || info.total <= info.limit) return '';
   return `<div class="actions mt query-pagination">${pagerBtn('prev', 'Previous page', 'query-prev', info.pager || '', !info.offset)}<span>${info.offset + 1}–${Math.min(info.total, info.offset + info.limit)} of ${info.total}</span>${pagerBtn('next', 'Next page', 'query-next', info.pager || '', info.nextOffset === null)}</div>`;
 }
-async function queryAction(action     , id     ) {
+async function queryAction(action        , id                    ) {
   if (action.startsWith('original-history-')) return false;
   // These buttons already have the identifier/current row they need. The
   // revision-checked save returns a fresh screen; no editor context is required.
   if (['shop-quick-add', 'shop-delete', 'shop-undo', 'shop-reopen', 'shop-plus', 'shop-minus'].includes(action)) {
-    clearTimeout(viewTimer);
-    clearTimeout(finderTimer);
+    clearTimeout(viewTimer );
+    clearTimeout(finderTimer );
     ++finderSerial;
     ++viewSequence;
     viewPendingKey = '';
@@ -237,17 +248,17 @@ async function queryAction(action     , id     ) {
     return true;
   }
   if (action === 'query-next' || action === 'query-prev') {
-    const info = id ? db._view?.[id] : db._view?.list || db._view?.history;
+    const info = (id ? db._view?.[id] : db._view?.list || db._view?.history)                          ;
     if (info) {
-      const offset = action === 'query-next' ? info.nextOffset : Math.max(0, info.offset - info.limit);
+      const offset = action === 'query-next' ? info.nextOffset  : Math.max(0, info.offset - info.limit);
       if (id) detailOffsets[id] = offset;
       else viewOffset = offset;
-      await loadView(desiredView(), db._view.token);
+      await loadView(desiredView(), db._view .token);
       if (page === 'Cars' && !carId && !id) $('.cars-results-bar')?.scrollIntoView({ block: 'start' });
     }
     return true;
   }
-  const browsing = new Set     ([
+  const browsing = new Set        ([
     'palette-open',
     'update-open',
     'update-skip',
@@ -318,7 +329,18 @@ async function queryAction(action     , id     ) {
     'stock-scope',
     'part-group',
     'part-groups',
+    'part-type-only',
+    'garage-lens',
+    'brand-logo',
+    'brand-logo-remove',
+    'brand-cars',
+    'stocktake-drawer',
+    'stocktake-plus',
+    'stocktake-minus',
+    'stocktake-leave',
+    'parts-layout',
     'select-part',
+    'select-supply',
     'open-car',
     'cars-tab',
     'back-cars',
@@ -368,13 +390,13 @@ async function queryAction(action     , id     ) {
     'build-performance-reference',
     'build-performance-clear'
   ]);
-  if (local() && browsing.has(action) && !db._view) db._view = { request: null };
+  if (local() && browsing.has(action) && !db._view) db._view = { request: null  }; // View.request does not allow null yet (types/view.d.ts)
   if (local() && db._view && !browsing.has(action)) {
-    clearTimeout(viewTimer);
+    clearTimeout(viewTimer );
     ++viewSequence;
     viewPendingKey = '';
     if (
-      !$('#dialog').open ||
+      !$                   ('#dialog').open ||
       !db._view.editor ||
       ['build-load-draft', 'catalogue-product', 'test-snapshot', 'edit-part', 'edit-supply', 'reports'].includes(action)
     ) {
@@ -383,7 +405,7 @@ async function queryAction(action     , id     ) {
         origin = dataPath,
         databaseId = db.id,
         serial = viewSequence;
-      const request                      = {
+      const request                                         = {
         ...desired,
         editor: {
           action,
@@ -391,7 +413,7 @@ async function queryAction(action     , id     ) {
           selected: [...selected],
           matchIds:
             action === 'catalogue-product'
-              ? (catalogueReview?.preview.rows[Number(id)]?.matches || []).map((m     ) => m.id)
+              ? (catalogueReview?.preview.rows[Number(id)]?.matches || []).map(m => m.id)
               : []
         }
       };
@@ -413,7 +435,7 @@ async function queryAction(action     , id     ) {
 
 document.getElementById('dialog') .addEventListener('close', () => {
   setTimeout(() => {
-    if (!$('#dialog').open) {
+    if (!$                   ('#dialog').open) {
       paceState = null;
       render();
       if (pendingDatabaseChange) scheduleDatabaseChange();

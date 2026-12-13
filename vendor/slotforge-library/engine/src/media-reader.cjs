@@ -1,12 +1,13 @@
 'use strict';
 require('./typescript-dev.cjs'); // Development: load converted .cts files (see that file).
-const { parentPort } = require('node:worker_threads'),
-  fs = require('node:fs'),
-  crypto = require('node:crypto');
-const cache = new Map          ();
+const { parentPort }                                                            = require('node:worker_threads'),
+  fs                           = require('node:fs'),
+  crypto                               = require('node:crypto');
+const cache = new Map                                         ();
 let size = 0;
 const LIMIT = 32 * 1024 * 1024;
-parentPort.on('message', (job     ) => {
+// A read sent through sqlite-writer.cjs by media-registry.cjs responseAsync().
+parentPort.on('message', (job                                                                         ) => {
   try {
     const { hash, staged } = job.packed,
       key = job.file + '|' + hash;
@@ -15,7 +16,7 @@ parentPort.on('message', (job     ) => {
       cache.delete(key);
       cache.set(key, value);
     } else {
-      const data = staged
+      const data         = staged
         ? fs.readFileSync(job.file, 'utf8')
         : require('./sqlite-storage.cjs').readAsset(job.file, hash);
       if (crypto.createHash('sha256').update(data).digest('hex') !== hash)
@@ -25,8 +26,8 @@ parentPort.on('message', (job     ) => {
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(value.mime)) throw Error('Invalid photograph type.');
       if (value.bytes.length <= LIMIT) {
         while (size + value.bytes.length > LIMIT && cache.size) {
-          const k = cache.keys().next().value;
-          size -= cache.get(k).bytes.length;
+          const k = cache.keys().next().value ;
+          size -= cache.get(k) .bytes.length;
           cache.delete(k);
         }
         cache.set(key, value);
@@ -35,6 +36,6 @@ parentPort.on('message', (job     ) => {
     }
     parentPort.postMessage({ id: job.id, value });
   } catch (error) {
-    parentPort.postMessage({ id: job.id, error: (error       ).message });
+    parentPort.postMessage({ id: job.id, error: (error         ).message });
   }
 });

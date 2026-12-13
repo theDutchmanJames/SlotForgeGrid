@@ -1,23 +1,37 @@
 'use strict';
 // Quarantined evidence and durable decisions. Owner Review may atomically
 // approve history behind a separate closed gate; intake never accepts results.
-const T = require('./timing-integration.cjs'),
-  S = require('./history-import-schema.cjs'),
-  Q = require('./sqlite-query.cjs');
+             
+                  
+                
+                    
+               
+                      
+                       
+                   
+                  
+                     
+               
+              
+                                      
+                                                 
+const T                                                          = require('./timing-integration.cjs'),
+  S                                                               = require('./history-import-schema.cjs'),
+  Q                                              = require('./sqlite-query.cjs');
 const MAX_ITEMS = 10000,
   MAX_PENDING = 1000,
   MAX_LAPS = 50000;
-const fail = (code     , message     , status = 400) => {
+const fail                                                            = (code, message, status = 400) => {
   throw T.fault(code, message, status);
 };
-const check = (condition     , message     ) => {
+const check                                                             = (condition, message) => {
   if (!condition) fail('INVALID_PAYLOAD', message);
 };
-const batchId = (b     ) => 'import-' + T.digest([b.recoveryId, b.editor.installationId, b.operationId]);
-const itemId = (batch     , id     ) => 'import-' + T.digest([batch, id]);
-const recordKey = (id     ) => JSON.stringify(['timing', 'imports', 'id:' + id]);
+const batchId = (b                                                                                 ) => 'import-' + T.digest([b.recoveryId, b.editor.installationId, b.operationId]);
+const itemId = (batch        , id        ) => 'import-' + T.digest([batch, id]);
+const recordKey = (id        ) => JSON.stringify(['timing', 'imports', 'id:' + id]);
 const bucket = '["timing","imports"]';
-function guard(r     , input     ) {
+function guard(r        , input                                            ) {
   if (input.databaseId !== r.id) fail('DATABASE_MISMATCH', 'This import belongs to another library.', 409);
   if (input.recoveryId !== r.epoch)
     fail(
@@ -26,17 +40,17 @@ function guard(r     , input     ) {
       409
     );
 }
-function unique(rows     , key     , label     ) {
-  const ids = rows.map((x     ) => x[key]);
-  check(new Set     (ids).size === ids.length, 'Duplicate ' + label + '.');
-  return new Set     (ids);
+function unique   (rows     , key         , label        ) {
+  const ids = rows.map(x => x[key]);
+  check(new Set         (ids).size === ids.length, 'Duplicate ' + label + '.');
+  return new Set         (ids);
 }
-function semantics(item     , { historical = true }                      = {}) {
+function semantics(item                           , { historical = true }      = {}) { // any: options, or the index when forEach calls this
   const { race, context, provenance } = item.bundle;
   check(race.name.trim() && race.participants.length, 'Include a session name and at least one participant.');
   check(provenance.evidence.trim(), 'Describe the historical evidence.');
   unique(
-    provenance.missing.map((id     ) => ({ id })),
+    provenance.missing.map(id => ({ id })),
     'id',
     'missing-evidence flag'
   );
@@ -45,7 +59,7 @@ function semantics(item     , { historical = true }                      = {}) {
     participants = unique(race.participants, 'id', 'participant'),
     teams = unique(context.teams, 'id', 'team'),
     classes = unique(context.classes, 'id', 'class');
-  const interval = (x     ) =>
+  const interval = (x                 ) =>
     check(
       x.startedAtMs === null || x.endedAtMs === null || x.endedAtMs >= x.startedAtMs,
       'An interval ends before it starts.'
@@ -53,8 +67,8 @@ function semantics(item     , { historical = true }                      = {}) {
   check(!race.startedAt || !race.endedAt || race.endedAt >= race.startedAt, 'Session ends before it starts.');
   race.heats.forEach(interval);
   let laps = 0;
-  const carIds = new Set     (),
-    lapIds = new Set     ();
+  const carIds = new Set        (),
+    lapIds = new Set        ();
   for (const p of race.participants) {
     check(p.teamId === null || teams.has(p.teamId), 'Unknown participant team.');
     check(
@@ -70,7 +84,7 @@ function semantics(item     , { historical = true }                      = {}) {
       check(p.configuration.carId === p.carId, 'Captured configuration belongs to another car.');
     const drivers = unique(p.drivers, 'id', 'driver'),
       stints = unique(p.stints, 'id', 'stint'),
-      stintMap = new Map          (p.stints.map((s     ) => [s.id, s]));
+      stintMap = new Map                             (p.stints.map(s => [s.id, s]));
     unique(p.laps, 'id', 'lap');
     for (const s of p.stints) {
       check(heats.has(s.heatId) && drivers.has(s.driverId) && lanes.has(s.lane), 'Unknown stint heat, driver or lane.');
@@ -108,18 +122,18 @@ function semantics(item     , { historical = true }                      = {}) {
     check(row.scope !== 'heat' || heats.has(row.scopeId), 'Unknown classification scope heat.');
     check((row.score === null) === (row.scoreUnit === null), 'A score needs its unit.');
     const counted = unique(
-      row.countedHeatIds.map((id     ) => ({ id })),
+      row.countedHeatIds.map(id => ({ id })),
       'id',
       'counted heat'
     );
     unique(
-      row.droppedHeatIds.map((id     ) => ({ id })),
+      row.droppedHeatIds.map(id => ({ id })),
       'id',
       'dropped heat'
     );
     check(
       [...row.countedHeatIds, ...row.droppedHeatIds].every(id => heats.has(id)) &&
-        !row.droppedHeatIds.some((id     ) => counted.has(id)),
+        !row.droppedHeatIds.some(id => counted.has(id)),
       'Unknown or contradictory classified heat.'
     );
   }
@@ -129,15 +143,15 @@ function semantics(item     , { historical = true }                      = {}) {
     startedAt: race.startedAt,
     participants: race.participants.length,
     laps,
-    carIds: [...new Set     (race.participants.map((p     ) => p.carId).filter(Boolean))],
-    cars: race.participants.filter((p     ) => p.kind === 'physical').map((p     ) => p.displayName),
+    carIds: [...new Set(race.participants.map(p => p.carId).filter(Boolean))]            ,
+    cars: race.participants.filter(p => p.kind === 'physical').map(p => p.displayName),
     missing: provenance.missing
   };
 }
-function validateRequest(input     ) {
+function validateRequest(input                      ) {
   if (Buffer.byteLength(JSON.stringify(input)) > T.MAX_BYTES)
     fail('PAYLOAD_TOO_LARGE', 'Historical batches are limited to 8 MiB.', 413);
-  if (input?.items?.some((i     ) => i?.bundle?.context?.scoringSnapshot != null))
+  if (input?.items?.some(i => i?.bundle?.context?.scoringSnapshot != null))
     fail(
       'UNSUPPORTED_COVERAGE',
       'Scoring snapshots need the agreed Timing mapper; send null in this review-only phase.',
@@ -146,7 +160,7 @@ function validateRequest(input     ) {
   S.validate(input, S.request);
   unique(input.items, 'itemId', 'item ID');
   check(
-    new Set     (input.items.map((i     ) => JSON.stringify([i.sourceId, i.sessionId]))).size === input.items.length,
+    new Set(input.items.map(i => JSON.stringify([i.sourceId, i.sessionId]))).size === input.items.length,
     'A batch contains the same session more than once.'
   );
   input.items.forEach(semantics);
@@ -170,13 +184,13 @@ const fields = [
   'ordinal',
   'batchSize'
 ];
-function projected(r     , where = '', params        = []) {
+function projected(r        , where = '', params           = [])                        {
   const rows = r.db
     .prepare(
       `SELECT r.key,f.path,f.json FROM records r JOIN record_fields f ON f.record=r.key WHERE r.bucket=? ${where} AND (f.path IN (${fields.map(() => '?').join(',')}) OR f.path LIKE '["summary",%' OR f.path LIKE '["batch",%' OR f.path LIKE '["accepted",%') ORDER BY r.key,f.path`
     )
-    .all(bucket, ...params, ...fields.map(k => JSON.stringify([k])));
-  const result = new Map          ();
+    .all(bucket, ...params, ...fields.map(k => JSON.stringify([k])))                                                 ;
+  const result = new Map             (); // any: stored JSON, put back together field by field
   for (const row of rows) {
     let obj = result.get(row.key);
     if (!obj) {
@@ -189,11 +203,11 @@ function projected(r     , where = '', params        = []) {
   }
   return [...result.values()];
 }
-const batchRows = (r     , id     ) =>
+const batchRows = (r        , id        ) =>
   projected(r, `AND EXISTS(SELECT 1 FROM record_fields b WHERE b.record=r.key AND b.path='["batchId"]' AND b.json=?)`, [
     JSON.stringify(id)
   ]);
-function receipt(rows     ) {
+function receipt(rows                       ) {
   const row = rows[0];
   return {
     version: 1,
@@ -202,8 +216,8 @@ function receipt(rows     ) {
     operationId: row.batch.operationId,
     requestHash: row.requestHash,
     items: rows
-      .toSorted((a     , b     ) => a.ordinal - b.ordinal)
-      .map((r     ) => ({
+      .toSorted((a, b) => a.ordinal - b.ordinal)
+      .map(r => ({
         itemId: r.itemId,
         sourceId: r.sourceId,
         sessionId: r.sessionId,
@@ -213,7 +227,7 @@ function receipt(rows     ) {
       }))
   };
 }
-function commit(store     , beforeRows     , afterRows     , result     ) {
+function commit(store              , beforeRows                    , afterRows                    , result         ) {
   const scoped = require('./scoped-write.cjs'),
     before = scoped.context(store, '@history-import').data;
   before.timing.imports = beforeRows;
@@ -224,17 +238,17 @@ function commit(store     , beforeRows     , afterRows     , result     ) {
       scoped: true
     });
   } catch (e) {
-    if ((e       ).code === 'COLLECTION_LIMIT')
+    if ((e                ).code === 'COLLECTION_LIMIT')
       fail('CAPACITY_EXCEEDED', 'Collection metadata capacity reached. No historical item was accepted.', 507);
     // A publication error may follow a durable commit. Refresh before allowing
     // another write, and let the original operation/decision be retried.
-    if (!(e       ).apiCode) (e       ).code = 'WRITE_UNCERTAIN';
+    if (!(e                ).apiCode) (e                ).code = 'WRITE_UNCERTAIN';
     throw e;
   }
 }
-function receive(store     , input     ) {
+function receive(store              , input                      ) {
   validateRequest(input);
-  const rows = Q.read(store, null, (r     ) => {
+  const rows = Q.read(store, null, (r        ) => {
     guard(r, input);
     const id = batchId(input),
       hash = T.digest(input),
@@ -248,19 +262,19 @@ function receive(store     , input     ) {
       .prepare(
         `SELECT count(*) total,sum(CASE WHEN f.json='"pending"' THEN 1 ELSE 0 END) pending FROM records r JOIN record_fields f ON f.record=r.key AND f.path='["status"]' WHERE r.bucket=?`
       )
-      .get(bucket);
+      .get(bucket)                                             ;
     if (counts.total + input.items.length > MAX_ITEMS || Number(counts.pending) + input.items.length > MAX_PENDING)
       fail('CAPACITY_EXCEEDED', 'Historical review capacity reached. Retained decisions are not discarded.', 507);
     const { items, ...batch } = input,
       receivedAt = new Date().toISOString();
     return {
-      created: items.map((item     , ordinal     ) => {
+      created: items.map((item, ordinal) => {
         const accepted =
-          r.db
+          (r.db
             .prepare(
               "SELECT json_extract(json,'$.payload.revision') revision,json_extract(json,'$.payload.state') state,json_extract(json,'$.contentHash') contentHash FROM query_sessions WHERE source=? AND session=?"
             )
-            .get(item.sourceId, item.sessionId) || null;
+            .get(item.sourceId, item.sessionId)                               ) || null;
         const prior = r.db
           .prepare(
             `SELECT 1 FROM records r JOIN record_fields s ON s.record=r.key AND s.path='["sourceId"]' JOIN record_fields t ON t.record=r.key AND t.path='["sessionId"]' JOIN record_fields st ON st.record=r.key AND st.path='["status"]' WHERE r.bucket=? AND s.json=? AND t.json=? AND st.json='"pending"' LIMIT 1`
@@ -298,28 +312,33 @@ function receive(store     , input     ) {
   if (rows.existing) return receipt(rows.existing);
   return commit(store, [], rows.created, receipt(rows.created));
 }
-function lookup(store     , installationId     , operationId     , input     ) {
-  return Q.read(store, null, (r     ) => {
+function lookup(store              , installationId        , operationId        , input                                            ) {
+  return Q.read(store, null, (r        ) => {
     guard(r, input);
     const rows = batchRows(r, batchId({ ...input, operationId, editor: { installationId } }));
     if (!rows.length) fail('OPERATION_NOT_FOUND', 'Historical batch not found in this recovery generation.', 404);
     return receipt(rows);
   }).value;
 }
-function cancel(store     , installationId     , operationId     , input     ) {
+function cancel(
+  store              ,
+  installationId        ,
+  operationId        ,
+  input                                                                                                     
+) {
   S.validate(input, S.cancel);
   check(operationId === input.operationId, 'Route and body operation IDs differ.');
   unique(
-    input.itemIds.map((id     ) => ({ id })),
+    input.itemIds.map(id => ({ id })),
     'id',
     'cancellation item'
   );
-  const work = Q.read(store, null, (r     ) => {
+  const work                                                              = Q.read(store, null, (r        ) => {
     guard(r, input);
     const rows = batchRows(r, batchId({ ...input, editor: { installationId } }));
     if (!rows.length) fail('OPERATION_NOT_FOUND', 'Historical batch not found.', 404);
     check(
-      input.itemIds.every((id     ) => rows.some(row => row.itemId === id)),
+      input.itemIds.every(id => rows.some(row => row.itemId === id)),
       'Unknown cancellation item.'
     );
     const before = rows
@@ -327,47 +346,63 @@ function cancel(store     , installationId     , operationId     , input     ) {
       .map(row => r.record(recordKey(row.id)));
     return { rows, before };
   }).value;
-  const after = work.before.map((row     ) => ({
+  const after = work.before.map(row => ({
     ...row,
     status: 'cancelled',
     message: 'Cancelled by the submitting application. No accepted history was removed.',
     decidedAt: new Date().toISOString()
   }));
   if (!after.length) return receipt(work.rows);
-  const decisions = new Map          (after.map((row     ) => [row.id, row]));
-  return commit(store, work.before, after, receipt(work.rows.map((row     ) => decisions.get(row.id) || row)));
+  const decisions = new Map                          (after.map(row => [row.id, row]));
+  return commit(store, work.before, after, receipt(work.rows.map(row => decisions.get(row.id) || row)));
 }
-function inbox(r     , offset      = null) {
-  const total = r.db
+/** One page of the historical-import review, with its counts. */
+                                     
+                           
+                
+                           
+                                   
+                
+                                                               
+                     
+                                 
+ 
+/** The review's count of pending items alone (no page asked). */
+                                                                                                                       
+                                                              
+                                                                                           
+function inbox(r        , offset                = null)                                          {
+  const total = (r.db
     .prepare(
       `SELECT count(*) n FROM records r WHERE r.bucket=? AND EXISTS(SELECT 1 FROM record_fields s WHERE s.record=r.key AND s.path='["status"]' AND s.json='"pending"')`
     )
-    .get(bucket).n;
+    .get(bucket)                 ).n;
   if (offset === null) return { total };
-  const keys = r.db
+  const keys = (r.db
     .prepare(
       `SELECT r.key FROM records r JOIN record_fields d ON d.record=r.key AND d.path='["receivedAt"]' WHERE r.bucket=? ORDER BY d.json DESC,r.key LIMIT 20 OFFSET ?`
     )
-    .all(bucket, offset)
-    .map((x     ) => x.key);
+    .all(bucket, offset)                     )
+    .map((x                 ) => x.key);
   const rows = keys.length ? projected(r, `AND r.key IN (${keys.map(() => '?').join(',')})`, keys) : [];
-  const byId = new Map          (rows.map(row => [recordKey(row.id), row]));
+  const byId = new Map                             (rows.map(row => [recordKey(row.id), row]));
   return {
     total,
     approvalEnabled: require('./historical-approval-gate.cjs').enabled(),
-    count: r.db.prepare('SELECT count(*) n FROM records WHERE bucket=?').get(bucket).n,
-    rows: keys.map((key     ) => ({ ...byId.get(key), recoveryChanged: byId.get(key).batch.recoveryId !== r.epoch })),
+    count: (r.db.prepare('SELECT count(*) n FROM records WHERE bucket=?').get(bucket)                 ).n,
+    // Every key's row was just projected.
+    rows: keys.map((key        ) => ({ ...byId.get(key) , recoveryChanged: byId.get(key) .batch.recoveryId !== r.epoch })),
     databaseId: r.id,
     recoveryId: r.epoch
   };
 }
-function review(store     , input     ) {
+function review(store              , input                    ) {
   check(
     input && typeof input === 'object' && ['inspect', 'reject', 'approve'].includes(input.action),
     'Unknown historical review action.'
   );
   check(typeof input.id === 'string' && /^import-[a-f0-9]{64}$/.test(input.id), 'Invalid historical item ID.');
-  const row = Q.read(store, null, (r     ) => {
+  const row                   = Q.read(store, null, (r        ) => {
     guard(r, input);
     const row = r.record(recordKey(input.id));
     if (!row) fail('OPERATION_NOT_FOUND', 'Historical import no longer exists.', 404);
@@ -376,7 +411,7 @@ function review(store     , input     ) {
     return row;
   }).value;
   if (input.action === 'inspect')
-    return Q.read(store, null, (r     ) => {
+    return Q.read(store, null, (r        ) => {
       guard(r, input);
       check(
         input.offset === undefined || (Number.isSafeInteger(input.offset) && input.offset >= 0),
@@ -387,10 +422,10 @@ function review(store     , input     ) {
         'Choose a participant before paging evidence.'
       );
       check(
-        input.participantId === undefined || row.item.bundle.race.participants.some((p     ) => p.id === input.participantId),
+        input.participantId === undefined || row.item.bundle.race.participants.some(p => p.id === input.participantId),
         'Unknown evidence participant.'
       );
-      const linked = (id     ) =>
+      const linked = (id               ) =>
         id
           ? r.db
               .prepare(
@@ -398,7 +433,7 @@ function review(store     , input     ) {
               )
               .get(JSON.stringify(['cars', 'id:' + id])) || null
           : null;
-      const participants = row.item.bundle.race.participants.map((p     ) => {
+      const participants = row.item.bundle.race.participants.map(p => {
         const chosen = input.participantId === p.id,
           offset = chosen ? input.offset || 0 : 0,
           limit = input.participantId ? (chosen ? 100 : 0) : 10;
@@ -461,13 +496,13 @@ function review(store     , input     ) {
   };
   return commit(store, [row], [after], { status: 'rejected', duplicate: false });
 }
-function validateStored(db     , previous     , { partial = false }                      = {}) {
+function validateStored(db                   , previous                          , { partial = false }                        = {}) {
   const rows = db.timing.imports;
   if (rows === undefined) return;
   check(Array.isArray(rows) && rows.length <= MAX_ITEMS, 'Invalid historical review storage.');
   unique(rows, 'id', 'historical item');
-  const reused = new Set     (previous?.id === db.id ? previous.timing.imports || [] : []),
-    batches = new Map          ();
+  const reused = new Set                  (previous?.id === db.id ? previous.timing.imports || [] : []),
+    batches = new Map                            ();
   for (const row of rows) {
     let group = batches.get(row.batchId);
     if (!group) {
@@ -525,11 +560,11 @@ function validateStored(db     , previous     , { partial = false }             
       if (!partial)
         check(
           db.timing.audit?.some(
-            (a     ) =>
+            a =>
               a.sourceId === row.sourceId &&
               a.sessionId === row.sessionId &&
-              a.revision === row.accepted.revision &&
-              a.contentHash === row.accepted.contentHash
+              a.revision === row.accepted .revision &&
+              a.contentHash === row.accepted .contentHash
           ),
           'Approved evidence lacks its immutable accepted revision.'
         );
@@ -562,12 +597,12 @@ function validateStored(db     , previous     , { partial = false }             
     S.validate(receipt([row]), S.receipt);
   }
   for (const group of batches.values()) {
-    if (group.every((r     ) => reused.has(r))) continue;
+    if (group.every(r => reused.has(r))) continue;
     const first = group[0];
     check(partial || group.length === first.batchSize, 'Incomplete stored historical batch.');
     check(
       group.every(
-        (r     ) =>
+        r =>
           r.requestHash === first.requestHash &&
           r.batchSize === first.batchSize &&
           T.canonical(r.batch) === T.canonical(first.batch)
@@ -577,7 +612,7 @@ function validateStored(db     , previous     , { partial = false }             
     unique(group, 'ordinal', 'historical batch position');
     if (group.length === first.batchSize)
       check(
-        T.digest({ ...first.batch, items: group.toSorted((a     , b     ) => a.ordinal - b.ordinal).map((r     ) => r.item) }) ===
+        T.digest({ ...first.batch, items: group.toSorted((a, b) => a.ordinal - b.ordinal).map(r => r.item) }) ===
           first.requestHash,
         'Historical batch request hash mismatch.'
       );

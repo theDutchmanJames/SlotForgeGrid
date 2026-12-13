@@ -1,20 +1,36 @@
 'use strict';
 // Main-photo requests keep opaque media URLs. Only host-issued car/file/hash
 // bindings can reach the shared cache; other images retain their private cache.
-class PaddockThumbnails {
+                                                                               
+/** The open shared library (packages/shared-library). */
+                                                                                                           
+/** What makes the library's thumbnails: the window that encodes them (src/shared-thumbnail-encoder.cjs). */
+                                                                                                                                                   
+/** A media URL's entry: the library files and cars whose main photo it is, and the photo's hash. */
                       
-                        
-                       
-                      
-                     
-                          
-                       
-                     
                                         
+                          
+ 
+                   
                               
+                               
+                           
+                   
+ 
+class PaddockThumbnails {
+                                
+                                  
+                                                 
+                          
+                        
+                             
+                           
+                             
+                                      
+                                       
                                    
-                       
-  constructor({ open, getStore, available, encoder }                     ) {
+                           
+  constructor({ open, getStore, available, encoder }         ) {
     Object.assign(this, { open, getStore, available, encoder });
     this.handle = null;
     this.identity = null;
@@ -25,7 +41,7 @@ class PaddockThumbnails {
     this.warming = false;
     this.queue = new Set();
   }
-  async library()               {
+  async library()                         {
     if (this.closed || !this.available()) return null;
     const store = this.getStore(),
       identity = store.data.id + '\n' + store.file;
@@ -66,14 +82,14 @@ class PaddockThumbnails {
       this.opening = null;
     }
   }
-  async get(entry     ) {
+  async get(entry            ) {
     if (!this.available() || this.closed) return undefined;
     const store = this.getStore(),
-      carIds = entry.mainPhotos?.get(store.file);
+      carIds = entry.mainPhotos?.get(store.file ); // the shared library's store is always file-backed
     if (!carIds?.size) return undefined;
     const epoch = this.epoch;
     this.foreground++;
-    let h;
+    let h                           ;
     try {
       h = await this.library();
       if (!h) return undefined;
@@ -82,7 +98,7 @@ class PaddockThumbnails {
         try {
           value = await h.thumbnail({ carId, expectedHash: entry.meta.hash });
         } catch (error) {
-          if ((error       ).code === 'CAR_NOT_FOUND') continue;
+          if ((error                ).code === 'CAR_NOT_FOUND') continue;
           throw error;
         }
         if (epoch !== this.epoch || !this.available()) return undefined;
@@ -98,14 +114,14 @@ class PaddockThumbnails {
       this.pump();
     }
   }
-  async discardFailed(handle     , error     ) {
-    if (handle && this.handle === handle && ['LIBRARY_CLOSED', 'WRITE_UNCERTAIN'].includes(error.code)) {
+  async discardFailed(handle                           , error         ) {
+    if (handle && this.handle === handle && ['LIBRARY_CLOSED', 'WRITE_UNCERTAIN'].includes((error                ).code)) {
       this.handle = null;
       this.identity = null;
       await handle.close().catch(() => {});
     }
   }
-  warm(ids     ) {
+  warm(ids                  ) {
     if (this.closed || !this.available() || !this.encoder.ready) return;
     for (const id of ids) {
       if (this.queue.size >= 32) break;
@@ -117,10 +133,10 @@ class PaddockThumbnails {
     if (this.warming || this.foreground || !this.queue.size || this.closed) return;
     this.warming = true;
     setImmediate(async () => {
-      let h;
+      let h                           ;
       try {
         if (!this.closed && !this.foreground && this.available() && this.encoder.ready) {
-          const id = this.queue.values().next().value;
+          const id = this.queue.values().next().value ;
           this.queue.delete(id);
           h = await this.library();
           if (h) await h.thumbnail({ carId: id });
@@ -150,12 +166,12 @@ class PaddockThumbnails {
   }
 }
 // Changed car IDs come from the committed write set, never a full-library scan.
-function photoWrites(packed     ) {
-  const ids = [];
+function photoWrites(packed                                       ) {
+  const ids           = [];
   for (const row of packed.records) {
     if (row.bucket !== '["cars"]' || !row.identity.startsWith('id:')) continue;
     const refs = JSON.parse(row.json).refs;
-    if (refs.some((r     ) => r.path.length === 1 && r.path[0] === 'picture')) ids.push(row.identity.slice(3));
+    if (refs.some((r                    ) => r.path.length === 1 && r.path[0] === 'picture')) ids.push(row.identity.slice(3));
     if (ids.length === 32) break;
   }
   return ids;
