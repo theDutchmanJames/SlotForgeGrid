@@ -352,6 +352,7 @@ module.exports = [
   ['oxigenlink.test.js', 'node-test'],
   ['pairing.test.js', 'node-test'],
   ['oxigenrace.test.js', 'node-test'],
+  ['oxigenrules.test.js', 'node-test'],
   ['carcontrol.test.js', 'node-test'],
   ['incidents.test.js', 'node-test'],
   ['sectortimes.test.js', 'node-test'],

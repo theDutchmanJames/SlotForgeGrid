@@ -465,6 +465,8 @@ const OxigenProtocolLib = (function (root: any) {
     declare raceState: SF.OxigenRaceState | null;
     declare resumed: boolean;
     declare glitches: number;
+    declare fwController: SF.OxigenFirmware | null;
+    declare fwCar: SF.OxigenFirmware | null;
     constructor(id: number, o: SF.OxigenTrackerOptions = {}) {
       this.id = id;
       this.opts = {
@@ -480,6 +482,9 @@ const OxigenProtocolLib = (function (root: any) {
       this.raceState = null;
       this.resumed = false;
       this.glitches = 0;
+      // (R1) each record carries the controller's or the car's version (b8 bit 7): the last one of each owner is kept
+      this.fwController = null;
+      this.fwCar = null;
     }
     /** Start after Stop: the dongle zeroed the laps and its race timer */
     restart() {
@@ -502,6 +507,9 @@ const OxigenProtocolLib = (function (root: any) {
         batteryLow: !!p && p.batteryLow,
         power: p ? p.power : 0,
         firmware: p ? p.firmware : null,
+        fwController: this.fwController,
+        fwCar: this.fwCar,
+        reset: !!p && p.reset,
         lastSeenAt: this.lastSeenAt,
         lastInstantCs: this.lastInstantCs,
         offline: this.offline,
@@ -538,6 +546,18 @@ const OxigenProtocolLib = (function (root: any) {
       if (p && !r.batteryLow && p.batteryLow) out.push(this.event('battery-ok', atMs));
       if (p && r.inPit !== p.inPit) out.push(this.event(r.inPit ? 'pit-in' : 'pit-out', atMs));
       if (p && r.onTrack !== p.onTrack) out.push(this.event(r.onTrack ? 'on-track' : 'off-track', atMs));
+      if (r.firmware) {
+        if (r.firmware.owner === 'car') this.fwCar = r.firmware;
+        else this.fwController = r.firmware;
+      }
+      // (SlotForge Grid, O14/O15/R9/R10) the buttons as actions: a rising edge of each arrow (the lane-change buttons), of the round button
+      // (b9.7: a short press; held 0.5 s it is also the track call b9.3) and of both arrows in one record (a call gesture, R9). Records come
+      // about every 300 ms per controller, so a shorter press can fall between two (hardware test T16)
+      const was = (k: 'arrowUp' | 'arrowDown' | 'roundButton') => !!p && !!p[k];
+      if (r.arrowUp && !was('arrowUp')) out.push(this.event('lane-up', atMs));
+      if (r.arrowDown && !was('arrowDown')) out.push(this.event('lane-down', atMs));
+      if (r.arrowUp && r.arrowDown && !(was('arrowUp') && was('arrowDown'))) out.push(this.event('lanes-both', atMs));
+      if (r.roundButton && !was('roundButton')) out.push(this.event('round', atMs));
       for (const s of steps) {
         if (s.kind === 'accept') out.push(this.lapEvent(r, s, atMs));
         else if (s.kind === 'baseline')

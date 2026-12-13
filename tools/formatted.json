@@ -426,6 +426,8 @@
     "tests/sectortimes.test.ts",
     "renderer/ghostlevel.ts",
     "renderer/ghostview.ts",
+    "renderer/oxigenrules.ts",
+    "tests/oxigenrules.test.ts",
     "renderer/devicefields.ts",
     "tests/devicefields.test.ts",
     "renderer/carfilter.ts",

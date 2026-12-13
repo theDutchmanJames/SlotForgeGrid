@@ -20,6 +20,29 @@ declare namespace SF {
     ago?: number | null;
     low?: boolean;
     fuel?: number | null;
+    /** (oXigen, R11) the car on the track (b7.7: 'on', 'off'; '' not known), how long it has been off (s), just reset (b0.0, ~2 s), in the pit lane */
+    track?: 'on' | 'off' | '';
+    off?: number | null;
+    reset?: boolean;
+    pit?: boolean;
+    /** (oXigen race rules) sent to the pit lane (R6), seconds of push left (O14), pushes left (O14 button), lane-change presses (O15) */
+    send?: boolean;
+    push?: number | null;
+    pushes?: number | null;
+    lanes?: number;
+  }
+  /** (SlotForge Grid, O7) a slow-down penalty on a car: slow to pct until it has driven `until` laps (engine.ts R.assign, effect 'slow') */
+  interface CarSlowPenalty {
+    pct: number;
+    until: number;
+    name: string;
+  }
+  /** (SlotForge Grid, oxigenrules.ts) the race rules' speed source of a car for car control: a slow-down penalty or the push-to-pass field cap */
+  interface CarRuleSlow {
+    src: string;
+    pct: number;
+    /** laps left (a penalty) */
+    left?: number;
   }
   /** (SlotForge Grid, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
    * and '0', oldest first (at most 20) */
@@ -36,6 +59,15 @@ declare namespace SF {
     splits?: CarSplits;
     /** (SlotForge Grid) what the timing device reports about the car (CarDevice) */
     dev?: CarDevice;
+    /** (SlotForge Grid, O7) a slow-down penalty that runs */
+    slowPen?: CarSlowPenalty | null;
+    /** (SlotForge Grid, oxigenrules.ts) the race rules' speed cap of the car (carcontrol.ts reads it) */
+    ruleSlow?: CarRuleSlow | null;
+    /** (SlotForge Grid, O17/R11) the laps (0-based) that hold a short lap, and the laps after a controller reset (oXigen) */
+    oxShort?: number[];
+    oxReset?: number[];
+    /** (SlotForge Grid, O15) the lane-change button presses: up, down, and per lap (0-based, the lap being driven) */
+    laneChanges?: { up: number; down: number; perLap: number[] };
     /** (SlotForge Grid, phase 7) the laps the car beat the ghost on */
     ghostBeat?: CarGhostBeat;
     /** per lap: it was slower than the deslot time */
@@ -584,7 +616,7 @@ declare namespace SF {
   }
   /** who made a call (engine.ts R.call) */
   interface RaceCallBy {
-    kind: 'controller' | 'director';
+    kind: 'controller' | 'director' | 'auto'; // (auto: the oXigen automatic call of a car off the track, O4)
     controller?: number;
   }
   /** the weather of a race, stage by stage (weather.ts plan) */

@@ -74,6 +74,11 @@ declare namespace SF {
     /** (Time Token Session) the token state of car i ('idle', 'running', 'warning', 'out'; tokens.ts stateOf): a device that can stop one
      * car (oXigen) holds a car that is idle or out at 0 % (carcontrol.ts 'token'); none in any other race */
     tokenState?(i: number): string;
+    /** (oXigen race rules O4) car i has been off the track too long: the automatic call raises the yellow flag naming it, or the red flag */
+    autoCall?(i: number, act: 'yellow' | 'red'): void;
+    /** (oXigen race rules R10) a controller pressed again under yellow: end the call of car i ('caller') or every open call ('any') and go
+     * green; false when there was nothing to end */
+    resumeCall?(i: number, mode: 'caller' | 'any'): boolean;
   }
   /** where a press of a call button goes (DeviceWords.callRoute) */
   interface CallRouteInput {
@@ -102,5 +107,9 @@ declare namespace SF {
     paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */
     ready?(): boolean;
+    /** (oXigen race rules) what the rules do now, for Race Control (OxigenRules.rcHtml) */
+    rules?(): OxigenRulesStatus;
+    /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop' */
+    act?(name: string, arg?: unknown): boolean;
   }
 }

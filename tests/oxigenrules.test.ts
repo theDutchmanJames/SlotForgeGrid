@@ -1,0 +1,420 @@
+'use strict';
+// The oXigen race rules (renderer/oxigenrules.ts, the race-rules functions of OxigenLink.bindRace) against a fake link and the virtual dongle:
+// O3 lanes locked under yellow (state 15), O4 the automatic call, O5 the pit-lane speed (command 1, global and per car), O7 the slow-down
+// penalty, O14 push-to-pass (B at the line, A the round button), O15 lane-change counts, O16 bring the cars in, O17 the short-lap mark,
+// R1 the firmware of controller and car apart, R2 the restart, R3 the radio power (command 4), R4 live power, R6 send to the pit lane, R7 the
+// lane-change buttons off, R9 a call with both lane buttons, R10 a yellow ended from the controller, R11 the device state, R12 start under yellow.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const OL = require('../renderer/oxigenlink.js');
+const OR = require('../renderer/oxigenrules.js');
+const P = require('../renderer/oxigenprotocol.js');
+const CC = require('../renderer/carcontrol.js');
+const { createSim } = require('../renderer/oxigensim.js');
+type Tx = { race: string; pit?: string; maxSpeed?: number };
+type Car = {
+  address?: number;
+  lane: number;
+  laps: number[];
+  started: boolean;
+  last: number;
+  dev?: Record<string, unknown>;
+  ruleSlow?: { src: string; pct: number; left?: number } | null;
+  slowPen?: { pct: number; until: number; name: string } | null;
+  oxShort?: number[];
+  oxReset?: number[];
+  laneChanges?: { up: number; down: number; perLap: number[] };
+  blockAt?: number | null;
+};
+type Ev = { type: string; id: number; atMs: number; laps: number; [k: string]: unknown };
+type Row = {
+  id: number;
+  online: boolean;
+  onTrack: boolean;
+  inPit: boolean;
+  lastSeenAt: number | null;
+  reset: boolean;
+  batteryLow: boolean;
+};
+
+function fakeLink() {
+  const events = new Set<(e: Ev) => void>(),
+    statuses = new Set<(on: boolean) => void>();
+  const link = {
+    connected: true,
+    synced: true,
+    tx: { race: 'stop' } as Tx,
+    sent: [] as Tx[],
+    cmds: [] as [number, string, number][],
+    globals: [] as [string, number][],
+    rows: [] as Row[],
+    version: { major: 4, minor: 15, text: '4.15' },
+    on(cb: (e: Ev) => void) {
+      events.add(cb);
+      return () => events.delete(cb);
+    },
+    onStatus(cb: (on: boolean) => void) {
+      statuses.add(cb);
+      return () => statuses.delete(cb);
+    },
+    setState(tx: Partial<Tx>) {
+      link.tx = { ...link.tx, ...tx };
+      link.sent.push({ ...link.tx });
+      return true;
+    },
+    carCommand(id: number, code: string, value: number) {
+      link.cmds.push([id, code, value]);
+      return true;
+    },
+    globalCommand(code: string, value: number) {
+      link.globals.push([code, value]);
+      return true;
+    },
+    cars: () => link.rows.map(r => ({ firmware: '', fwController: '', fwCar: '', laps: 0, lastLapMs: null, glitches: 0, resets: 0, ...r })),
+    emit(e: Partial<Ev> & { type: string; id: number }) {
+      events.forEach(f => f({ atMs: 0, laps: 0, ...e }));
+    }
+  };
+  return link;
+}
+function rig(setup: Record<string, unknown> = {}, options: Record<string, unknown> = {}) {
+  const link = fakeLink();
+  const cars: Car[] = [0, 1, 2].map(lane => ({ lane, laps: [], started: false, last: 0 }));
+  const r = {
+    phase: 'ready',
+    flag: '',
+    t: 0,
+    logs: [] as [string, number, Record<string, unknown>][],
+    calls: [] as number[],
+    autos: [] as [number, string][],
+    resumed: [] as [number, string][],
+    lapLimit: 0
+  };
+  const ctx = {
+    eng: () => ({ cars, lapLimit: r.lapLimit, setInvalid() {} }),
+    phase: () => r.phase,
+    flag: () => r.flag,
+    lights: () => 0,
+    setup: { carControl: 'off', ...setup },
+    slotIndex: (slot: number) => cars.findIndex(c => c.lane === slot),
+    addressIndex: (a: number) => cars.findIndex(c => c.address === a),
+    crossCar(i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) {
+      const c = cars[i],
+        t = at ?? 0;
+      if (!c.started) {
+        c.started = true;
+        c.last = t;
+        return;
+      }
+      c.laps.push(o && o.measuredMs ? o.measuredMs : t - c.last);
+      c.last = t;
+    },
+    pitEdge() {},
+    trackcall: (i: number) => r.calls.push(i),
+    autoCall: (i: number, act: string) => r.autos.push([i, act]),
+    resumeCall: (i: number, mode: string) => (r.resumed.push([i, mode]), true),
+    timingFault() {},
+    notice() {},
+    log: (kind: string, i: number, data: Record<string, unknown>) => r.logs.push([kind, i, data]),
+    actions: {},
+    now: () => r.t
+  };
+  const b = OL.bindRace(link, ctx, () => options, { resendMs: 0, rulesMs: 0, now: () => r.t });
+  const go = (phase: string, flag = '') => {
+    r.phase = phase;
+    r.flag = flag;
+    b.sync();
+    return link.tx;
+  };
+  const logs = (kind: string) => r.logs.filter(l => l[0] === kind);
+  return { link, r, b, go, cars, logs };
+}
+const lapEv = (id: number, laps: number, atMs: number, more: Record<string, unknown> = {}) => ({
+  type: 'lap',
+  id,
+  laps,
+  atMs,
+  step: 1,
+  missed: 0,
+  lapMs: 5000,
+  fieldMs: 5000,
+  resetLap: false,
+  shortLaps: false,
+  burst: false,
+  raceState: 'run',
+  ...more
+});
+
+// ---- the protocol and the virtual dongle ----
+test('protocol: the buttons as events (rising edges of each arrow, both arrows, the round button) and the firmware of each owner kept apart (R1)', () => {
+  const t = new P.CarTracker(1);
+  const rec = (f: Record<string, unknown>) => P.decodeRecord(P.encodeRecord({ id: 1, laps: 0, ...f }));
+  t.push(rec({ firmware: { major: 4, minor: 17, owner: 'controller' } }), 0);
+  const a = t.push(rec({ arrowUp: true, firmware: { major: 4, minor: 14, owner: 'car' } }), 300).map((e: Ev) => e.type);
+  assert.deepEqual(a, ['lane-up']);
+  const b = t.push(rec({ arrowUp: true, arrowDown: true }), 600).map((e: Ev) => e.type);
+  assert.deepEqual(b, ['lane-down', 'lanes-both']);
+  assert.deepEqual(
+    t.push(rec({ roundButton: true }), 900).map((e: Ev) => e.type),
+    ['round']
+  );
+  assert.deepEqual(t.push(rec({ roundButton: true }), 1200), [], 'a held button is one press');
+  const s = t.status();
+  assert.equal(s.fwController.text, '4.17');
+  assert.equal(s.fwCar.text, '4.14');
+});
+
+test('the virtual dongle models state 15, command 1, command 3 with a forced lane, command 4 and the buttons', () => {
+  const sim = createSim({ cars: 2, now: () => 0 });
+  const frame = (tx: Record<string, unknown>) => sim.write(P.encodeTx(tx));
+  frame({ race: 'free' });
+  frame({ race: 'stop' });
+  frame({ race: 'run', maxSpeed: 200 });
+  sim.press(1, 'up');
+  assert.equal(sim.car(1).laneChanges, 1);
+  frame({ race: 'flag-nolane', maxSpeed: 100 });
+  assert.equal(sim.lanesLocked, true);
+  sim.press(1, 'down');
+  assert.equal(sim.car(1).laneChanges, 1, 'state 15: the lane-change press changes no lane');
+  frame({ race: 'run', maxSpeed: 200, global: { code: 'pitSpeed', value: 80 }, individual: { id: 2, code: 'pitSpeed', value: 40 } });
+  assert.equal(sim.pitSpeedOf(1), 80);
+  assert.equal(sim.pitSpeedOf(2), 40, 'the lower of the global and the car value');
+  sim.pit(2, true);
+  assert.equal(sim.speedOf(2), 40);
+  assert.equal(sim.speedOf(1), 200);
+  frame({ race: 'run', maxSpeed: 200, global: { code: 'rfPower', value: 1 } });
+  assert.equal(sim.rfPower, 1);
+  frame({ race: 'run', maxSpeed: 200, individual: { id: 1, code: 'minSpeed', value: P.minSpeedValue(30, { down: true }) } });
+  assert.deepEqual(sim.minSpeedOf(1), { speed: 30, lane: 'down' });
+});
+
+// ---- the link: global commands and the restart (R2 A) ----
+test('the link sends a global command beside a car command (one v4 frame), keeps the radio power for the next connect (R3), and restarts with the documented start-up only (R2 A)', async () => {
+  const sim = createSim({ cars: 2, carFirmware: undefined }),
+    port = sim.asPort(5),
+    link = OL.createLink({ keepAliveMs: 0, minGapMs: 0 });
+  assert.equal(await link.open(port), true);
+  link.setState({ race: 'run', maxSpeed: 255 });
+  link.carCommand(1, 'maxSpeed', 128);
+  link.globalCommand('pitSpeed', 90);
+  await new Promise(res => setTimeout(res, 40));
+  const both = sim.txLog.find((d: { global: { name: string } | null; individual: { name: string } | null }) => d.global && d.individual);
+  assert.ok(both, 'a frame with both commands');
+  assert.equal(sim.pitSpeedOf(1), 90);
+  link.globalCommand('rfPower', 2);
+  await new Promise(res => setTimeout(res, 30));
+  assert.equal(sim.rfPower, 2);
+  assert.equal(link.rf, 2);
+  // the restart: no ASCII command is ever written; version query, sync and the state again; the radio power again
+  const before = sim.txLog.length;
+  assert.equal(await link.restart(), true);
+  const after = sim.txLog
+    .slice(before)
+    .map((d: { kind: string; race: string | null; sync: boolean }) => d.kind + ':' + (d.sync ? 'sync' : d.race));
+  assert.ok(after.includes('version-query:null'));
+  assert.ok(after.includes('state:sync'));
+  assert.ok(
+    after.some((x: string) => x === 'state:pause'),
+    'mid-race it halts with PAUSE, not STOP'
+  );
+  await new Promise(res => setTimeout(res, 40));
+  assert.equal(sim.rfPower, 2);
+  // R1: the rows carry the controller and car firmware apart
+  sim.tick(sim.car(1) ? performance.now() + 100 : 0);
+  await new Promise(res => setTimeout(res, 60));
+  const row = link.cars().find((x: { id: number }) => x.id === 1);
+  assert.equal(row.fwController, '4.16');
+  assert.equal(row.fwCar, '4.16');
+  await link.close();
+});
+
+// ---- the race state with the rules ----
+test('O3: lanes locked under yellow send state 15 at the pace speed, logged for the lanelock / laneunlock calls; R7: the buttons off while racing', () => {
+  const { link, b, go, logs } = rig({ oxLanes: 'locked' }, { paceSpeed: 100 });
+  go('countdown');
+  go('running');
+  assert.equal(link.tx.race, 'run');
+  go('running', 'yellow');
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag-nolane', 100]);
+  go('running');
+  assert.equal(link.tx.race, 'run');
+  assert.deepEqual(
+    logs('oxigen-lanelock').map(l => l[2].locked),
+    [true, false]
+  );
+  b.act('laneButtons', false);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag-nolane', 255], 'R7: state 15 at full speed');
+  assert.equal(b.rules().lanesLocked, true);
+});
+
+test('R12: a start under yellow is a plain Run at the pace speed (Start after Stop), then flagged until the first crossing', () => {
+  const { link, b, go, logs } = rig({ oxStart: 'yellow' }, { paceSpeed: 90 });
+  go('countdown');
+  go('running');
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 90]);
+  b.tick(10);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag', 90]);
+  assert.equal(b.rules().startYellow, true);
+  link.emit(lapEv(1, 1, 1000));
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 255]);
+  assert.deepEqual(
+    logs('oxigen-startyellow').map(l => l[2].on),
+    [true, false]
+  );
+});
+
+test('R4: the live track power changes byte 1 and is logged with the lap; back to the setting', () => {
+  const { link, b, go, logs } = rig({}, { maxSpeed: 200 });
+  go('running');
+  b.act('power', 80);
+  assert.equal(link.tx.maxSpeed, 160);
+  assert.equal(logs('oxigen-power')[0][2].pct, 80);
+  b.act('power', null);
+  assert.equal(link.tx.maxSpeed, 200);
+  assert.equal(b.rules().power, 100);
+});
+
+test('O4: a car off the track for 2000 ms (the default) brings the automatic call once; switched off live it does not', () => {
+  const { link, r, b, go, logs } = rig();
+  go('running');
+  assert.equal(logs('oxigen-autocall')[0][2].ms, 2000);
+  link.emit({ type: 'off-track', id: 2, atMs: 100 });
+  b.tick(1500);
+  assert.equal(r.autos.length, 0);
+  b.tick(2200);
+  b.tick(2600);
+  assert.deepEqual(r.autos, [[1, 'yellow']]);
+  link.emit({ type: 'on-track', id: 2, atMs: 3000 });
+  b.act('auto', false);
+  link.emit({ type: 'off-track', id: 2, atMs: 4000 });
+  b.tick(9000);
+  assert.equal(r.autos.length, 1);
+  assert.equal(b.rules().auto.on, false);
+});
+
+test('O5: the pit-lane speed goes to every car at the start (command 1, global) and in the re-send; a car can get its own (individual)', () => {
+  const { link, b, go, logs } = rig({ oxPitLimit: 'on', oxPitSpeed: 40 });
+  go('countdown');
+  go('running');
+  assert.deepEqual(link.globals.at(-1), ['pitSpeed', OR.value(40)]);
+  assert.equal(logs('oxigen-pitlimit')[0][2].pct, 40);
+  b.act('carPit', { i: 0, pct: 20 });
+  assert.deepEqual(link.cmds.at(-1), [1, 'pitSpeed', OR.value(20)]);
+  b.act('carPit', { i: 0, pct: null });
+  assert.deepEqual(link.cmds.at(-1), [1, 'pitSpeed', OR.value(40)], 'cleared: the race value again');
+});
+
+test('R6: send a car to the pit lane (minimum speed with the forced lane), handed back at its pit entry', () => {
+  const { link, b, go, logs, cars } = rig({ oxSendSpeed: 30, oxPitSide: 'down' });
+  go('running');
+  assert.equal(b.act('send', { i: 1 }), true);
+  assert.deepEqual(link.cmds.at(-1), [2, 'minSpeed', P.minSpeedValue(OR.minSpeed(30), { down: true })]);
+  assert.equal(cars[1].dev && cars[1].dev.send, true);
+  link.emit({ type: 'pit-in', id: 2, atMs: 100 });
+  assert.deepEqual(link.cmds.at(-1), [2, 'minSpeed', 0]);
+  assert.equal(logs('oxigen-sendpit').at(-1)![2].why, 'pit-in');
+  assert.deepEqual(b.rules().sent, []);
+});
+
+test('O16: bring the cars in only after the finish with every car on the track: Run at the pace speed with a global minimum speed and lane', () => {
+  const { link, b, go } = rig({ oxBringSpeed: 12 }, { paceSpeed: 70 });
+  link.rows = [1, 2, 3].map(id => ({ id, online: true, onTrack: true, inPit: false, lastSeenAt: 0, reset: false, batteryLow: false }));
+  go('running');
+  assert.equal(b.rules().bringIn.can, false, 'not while racing');
+  go('review');
+  assert.equal(b.rules().bringIn.can, true);
+  b.act('bring');
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 70]);
+  assert.deepEqual(link.globals.at(-1), ['minSpeed', P.minSpeedValue(OR.minSpeed(12), { down: true })]);
+  link.rows.forEach(x => (x.inPit = true));
+  b.tick(100);
+  assert.equal(link.tx.race, 'stop');
+  assert.deepEqual(link.globals.at(-1), ['minSpeed', 0]);
+});
+
+test('O14 B: a car within a second of the car ahead at the line gets a push: free of the field cap for its seconds', () => {
+  const { link, r, b, go, cars } = rig({ oxP2p: 'gap', oxP2pField: 95, oxP2pPush: 5 });
+  go('running');
+  link.emit(lapEv(1, 1, 1000));
+  link.emit(lapEv(2, 1, 1500));
+  link.emit(lapEv(1, 2, 6000));
+  r.t = 6000;
+  link.emit(lapEv(2, 2, 6600)); // 0.6 s behind car 1
+  assert.equal(cars[1].ruleSlow, null, 'pushing: no cap');
+  assert.deepEqual(cars[0].ruleSlow, { src: 'push', pct: 95 });
+  assert.equal(CC.limitOf(cars[0], CC.options({})).pct, 95, 'car control holds the field at the cap, also with car control off');
+  b.tick(12000);
+  assert.deepEqual(cars[1].ruleSlow, { src: 'push', pct: 95 });
+  assert.equal(OR.pushAtLine(cars, 1, 6600, OR.options({ oxP2p: 'gap' }), 2), false, 'not in the last laps');
+});
+
+test('O14 A: a short press of the round button pushes after 600 ms, a long press (the track call) does not; the pushes run out', () => {
+  const { link, r, b, go, cars } = rig({ oxP2p: 'button', oxP2pCount: 1 });
+  go('running');
+  link.emit({ type: 'round', id: 1, atMs: 0 });
+  link.emit({ type: 'trackcall', id: 1, atMs: 500 });
+  b.tick(700);
+  assert.deepEqual(cars[0].ruleSlow, { src: 'push', pct: 95 }, 'a call, not a push');
+  assert.equal(r.calls.length, 1);
+  r.t = 1000;
+  link.emit({ type: 'round', id: 1, atMs: 1000 });
+  b.tick(1700);
+  assert.equal(cars[0].ruleSlow, null);
+  assert.equal(cars[0].dev && cars[0].dev.pushes, 0);
+});
+
+test('O7: a slow-down penalty slows the car for its laps (car control source "penalty", also with car control off)', () => {
+  const o = OR.options({});
+  const car = { laps: [1, 2], slowPen: { pct: 80, until: 4, name: 'Contact' } };
+  assert.deepEqual(OR.slowOf(car, o, { pushing: false, racing: true, green: true }), { src: 'penalty', pct: 80, left: 2 });
+  car.laps.push(3, 4);
+  assert.equal(OR.slowOf(car, o, { pushing: false, racing: true, green: true }), null);
+  assert.equal(CC.limitOf({ ruleSlow: { src: 'penalty', pct: 80 } }, CC.options({})).pct, 80);
+  assert.match(CC.words(CC.limitOf({ ruleSlow: { src: 'penalty', pct: 80 } }, CC.options({}))), /slow-down penalty/);
+});
+
+test('O15, O17, R11: lane-change presses counted per lap, the short-lap and reset-lap marks, the device state on car.dev', () => {
+  const { link, go, cars, logs } = rig();
+  link.rows = [{ id: 1, online: true, onTrack: false, inPit: false, lastSeenAt: 0, reset: true, batteryLow: false }];
+  go('running');
+  link.emit(lapEv(1, 1, 1000));
+  link.emit(lapEv(1, 2, 6000, { shortLaps: true }));
+  link.emit(lapEv(1, 3, 11000, { resetLap: true, lapMs: null }));
+  assert.deepEqual(cars[0].oxShort, [0]);
+  assert.deepEqual(cars[0].oxReset, [1]);
+  link.emit({ type: 'lane-up', id: 1, atMs: 12000 });
+  link.emit({ type: 'lane-down', id: 1, atMs: 12500 });
+  assert.deepEqual(cars[0].laneChanges, { up: 1, down: 1, perLap: [, , 2] });
+  assert.equal(logs('oxigen-lane').length, 2);
+  link.emit({ type: 'off-track', id: 1, atMs: 13000 });
+  assert.equal(cars[0].dev!.track, 'off');
+  assert.equal(cars[0].dev!.reset, true);
+  assert.equal(OR.info(cars[0].dev).key, 'rst');
+  assert.deepEqual(OR.lapMarks(cars[0], 0)[0], ['flag', 'Holds a short lap (oXigen)']);
+});
+
+test('R9: a call with both lane-change buttons when set; R10: under yellow the caller ends the call', () => {
+  const a = rig({ oxCallWith: 'lanes' });
+  a.go('running');
+  a.link.emit({ type: 'trackcall', id: 1, atMs: 0 });
+  assert.equal(a.r.calls.length, 0, 'the round button is not the call now');
+  a.link.emit({ type: 'lanes-both', id: 1, atMs: 100 });
+  assert.deepEqual(a.r.calls, [0]);
+  const b = rig({ oxCallEnds: 'caller' });
+  b.go('running', 'yellow');
+  b.link.emit({ type: 'trackcall', id: 2, atMs: 0 });
+  assert.deepEqual(b.r.resumed, [[1, 'caller']]);
+  assert.equal(b.r.calls.length, 0);
+});
+
+test('R3: the radio power is sent at the start when it is not full; the Race Control row shows the rules and their hardware marks', () => {
+  const { link, b, go } = rig({ oxPitLimit: 'on' }, { rfPower: 1 });
+  go('countdown');
+  go('running');
+  assert.ok(link.globals.some(g => g[0] === 'rfPower' && g[1] === 1));
+  const html = OR.rcHtml(b.rules(), [{ i: 0, name: 'Ann', num: 1 }]);
+  assert.match(html, /data-oxr="power" data-v="90"/);
+  assert.match(html, /Pit limit 35 %/);
+  assert.match(html, /waits for a hardware test/);
+  assert.match(OR.rulesCardHtml({ events: [{ type: 'oxigen-lanelock', locked: true, why: 'yellow' }] }), /Locked/);
+});

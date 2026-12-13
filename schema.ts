@@ -632,6 +632,7 @@ module.exports = {
       },
       { id: 'service', title: 'Pits and service', note: 'When a car is in the pits, and an optional timed stop for working on it' },
       { id: 'rules', title: 'Race systems', note: 'A system for each part, and whether it is on at the start' },
+      { id: 'oxp2p', title: 'Push-to-pass (oXigen)', note: 'A short burst of full speed: the field runs at a cap, a car gets the rest' },
       { id: 'screens', title: 'Screen and sound', note: 'Race screen layouts and the Audio Set' },
       {
         id: 'trackmate',
@@ -681,7 +682,7 @@ module.exports = {
         title: 'Race systems',
         ask: 'Which systems does this race use, and are they on at the start?',
         icon: 'shield',
-        groups: ['rules']
+        groups: ['rules', 'oxp2p']
       },
       { id: 'screens', title: 'Screen and sound', ask: 'What do the race screens show and say?', icon: 'screen', groups: ['screens'] },
       {
@@ -1722,6 +1723,105 @@ module.exports = {
         transient: true,
         showIf: ON_DEVICE(['oxigen'], RACING)
       },
+      // (SlotForge Grid, docs/previews race-rules-devices.html and chrono-rms-comparison.html, option A) the race rules the oXigen controllers enforce
+      // (renderer/oxigenrules.ts; oxigenlink.ts sends them). A rule that depends on real-hardware behaviour says so in its hint.
+      {
+        key: 'oxStart',
+        group: 'call',
+        label: 'The race starts',
+        ui: 'seg',
+        type: 'select',
+        default: 'green',
+        options: [
+          ['green', 'Green'],
+          ['yellow', 'Under yellow']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green (R12)."
+      },
+      {
+        key: 'oxLanes',
+        group: 'call',
+        label: 'Lane changes under yellow',
+        ui: 'seg',
+        type: 'select',
+        default: 'free',
+        options: [
+          ['free', 'Allowed'],
+          ['locked', 'Locked']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3). Waits for a hardware test (O12 / oXigen T13).'
+      },
+      {
+        key: 'oxLaneButtons',
+        group: 'call',
+        label: 'Lane-change buttons while racing',
+        ui: 'seg',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'Off: no car can change lanes during the race (race state 15 at full speed, R7). Race Control can switch them live. Waits for a hardware test (O12, O18 / oXigen T13, T19).'
+      },
+      {
+        key: 'oxAutoCall',
+        group: 'call',
+        label: 'A car off the track calls after (ms)',
+        type: 'number',
+        default: 2000,
+        min: 0,
+        max: 60000,
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: "O4: a car whose controller says it left the slot for this long brings the flag by itself and names itself on Race Control. ChronO2's default is 2000 ms; 0 = never. Race Control can switch it live. Waits for a hardware test (O16 / oXigen T17)."
+      },
+      {
+        key: 'oxAutoAct',
+        group: 'call',
+        label: 'The automatic call brings',
+        ui: 'seg',
+        type: 'select',
+        default: 'yellow',
+        options: [
+          ['yellow', 'The yellow flag'],
+          ['red', 'The red flag (full stop)']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'The yellow flag names the car on Race Control; green when it is back and you press Green.'
+      },
+      {
+        key: 'oxCallWith',
+        group: 'call',
+        label: 'A driver calls with',
+        ui: 'seg',
+        type: 'select',
+        default: 'round',
+        options: [
+          ['round', 'Round button'],
+          ['lanes', 'Both lane buttons'],
+          ['either', 'Either']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'R9: both lane-change buttons pressed together are a call too, useful where the round button is the brake (SCP-3). Both lane buttons waits for a hardware test (O15 / oXigen T16).'
+      },
+      {
+        key: 'oxCallEnds',
+        group: 'call',
+        label: 'A yellow call ends when',
+        ui: 'seg',
+        type: 'select',
+        default: 'director',
+        options: [
+          ['director', 'The Race Director'],
+          ['caller', 'The caller, again'],
+          ['any', 'Any controller']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: "R10: a press under yellow ends the call and the race goes green. Red is always the Race Director's."
+      },
       // (SlotForge Grid) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
       {
         key: 'cuFlagsNote',
@@ -1746,6 +1846,94 @@ module.exports = {
         ],
         showIf: ON_DEVICE(CU, RACING),
         hint: "START puts the Control Unit's lights at all red and takes the power off. It also resets its clock and the pit flags and fills the tanks. Resume runs its start lights again."
+      },
+      // (SlotForge Grid, race rule O14) push-to-pass: the field runs a little under full speed and a car gets the rest for a short time
+      {
+        key: 'oxP2p',
+        group: 'oxp2p',
+        label: 'A push starts when',
+        ui: 'seg',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['gap', 'A car is within a second'],
+          ['button', 'The driver presses']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call); waits for a hardware test (O15 / oXigen T16).'
+      },
+      {
+        key: 'oxP2pField',
+        group: 'oxp2p',
+        label: 'The field runs at (%)',
+        type: 'number',
+        default: 95,
+        min: 50,
+        max: 100,
+        showIf: [
+          {
+            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
+            device: ['oxigen'],
+            oxP2p: ['gap', 'button']
+          }
+        ]
+      },
+      {
+        key: 'oxP2pGap',
+        group: 'oxp2p',
+        label: 'Within (seconds) of the car ahead',
+        type: 'number',
+        default: 1,
+        min: 0.1,
+        max: 10,
+        step: 0.1,
+        showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxP2p: ['gap'] }],
+        hint: 'At the finish line, from the lap times.'
+      },
+      {
+        key: 'oxP2pPush',
+        group: 'oxp2p',
+        label: 'A push gives (seconds)',
+        type: 'number',
+        default: 5,
+        min: 1,
+        max: 60,
+        showIf: [
+          {
+            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
+            device: ['oxigen'],
+            oxP2p: ['gap', 'button']
+          }
+        ]
+      },
+      {
+        key: 'oxP2pCount',
+        group: 'oxp2p',
+        label: 'Pushes per race',
+        type: 'number',
+        default: 6,
+        min: 1,
+        max: 99,
+        showIf: [
+          { sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxP2p: ['button'] }
+        ]
+      },
+      {
+        key: 'oxP2pNotLast',
+        group: 'oxp2p',
+        label: 'Not in the last (laps)',
+        type: 'number',
+        default: 2,
+        min: 0,
+        max: 99,
+        showIf: [
+          {
+            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
+            device: ['oxigen'],
+            oxP2p: ['gap', 'button']
+          }
+        ]
       },
       {
         key: 'fuelRules',
@@ -1939,6 +2127,71 @@ module.exports = {
         max: 86400,
         showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], serviceStop: ['on'] }],
         hint: 'Starts once pit entry is confirmed. Pausing the race pauses this timer. Timer mode ends at the deadline, even with the car still in the pit lane. The Race Director can release at any time. Recorded pit duration also includes pit-entry confirmation time.'
+      },
+      // (SlotForge Grid, race rules O5, R6, O16) the pit-lane speed limit (command 1) and the cars that drive themselves to the pit lane
+      {
+        key: 'oxPitLimit',
+        group: 'service',
+        label: 'Limit the speed in the pit lane (oXigen)',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'Every car, set by the dongle (command 1) between the pit magnets; a car can get its own lower value on Race Control. A drive-through is served at this speed. Waits for a hardware test (O13, O22 / oXigen T14, T23).'
+      },
+      {
+        key: 'oxPitSpeed',
+        group: 'service',
+        label: 'Speed in the pit lane (%)',
+        type: 'number',
+        default: 35,
+        min: 5,
+        max: 100,
+        showIf: [
+          { sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxPitLimit: ['on'] }
+        ],
+        hint: 'About walking pace on most tracks.'
+      },
+      {
+        key: 'oxPitSide',
+        group: 'service',
+        label: 'The pit lane leaves the track on the',
+        ui: 'seg',
+        type: 'select',
+        default: 'down',
+        options: [
+          ['down', 'Arrow down side'],
+          ['up', 'Arrow up side']
+        ],
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'For a car that drives itself to the pit lane (Send to the pit lane on Race Control, Bring the cars in): which lane-change button turns it into the pit lane.'
+      },
+      {
+        key: 'oxSendSpeed',
+        group: 'service',
+        label: 'A car sent to the pit lane drives at (%)',
+        type: 'number',
+        default: 30,
+        min: 5,
+        max: 100,
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: 'R6: its minimum speed with the lane forced towards the pit lane; its driver has it again at the pit entry. Waits for a hardware test (O23 / oXigen T24).'
+      },
+      {
+        key: 'oxBringSpeed',
+        group: 'service',
+        label: 'Bringing the cars in after the flag (%)',
+        type: 'number',
+        default: 12,
+        min: 5,
+        max: 100,
+        showIf: ON_DEVICE(['oxigen'], RACING),
+        hint: "O16: Race Control's Bring the cars in after the finish. Waits for a hardware test (O7, O21 / oXigen T5b, T22)."
       },
       { key: 'layout', group: 'screens', label: 'Race screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
       {

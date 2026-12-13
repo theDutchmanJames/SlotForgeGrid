@@ -43,7 +43,9 @@ const CarControlLib = (function (root: any) {
     const why: Source[] = [];
     if (token === 'idle' || token === 'out') why.push({ src: 'token', pct: 0 });
     if (car && car.pitHold && !car.done) why.push({ src: 'pithold', pct: 0 });
-    if (!car || !o.on) return { pct: why.length ? 0 : 100, why };
+    // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
+    if (car && car.ruleSlow && car.ruleSlow.pct < 100 && !car.done) why.push({ src: car.ruleSlow.src, pct: pctOf(car.ruleSlow.pct) });
+    if (!car || !o.on) return { pct: why.length ? Math.min(...why.map(w => w.pct)) : 100, why };
     if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
     if (Number.isInteger(car.dmgLvl) && (car.dmgLvl as number) >= 0 && o.damage > 0)
@@ -74,7 +76,9 @@ const CarControlLib = (function (root: any) {
     bop: 'Balance of Power',
     rule: 'race rules',
     pithold: 'Service Stop',
-    token: 'time is up'
+    token: 'time is up',
+    penalty: 'slow-down penalty',
+    push: 'push-to-pass'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>

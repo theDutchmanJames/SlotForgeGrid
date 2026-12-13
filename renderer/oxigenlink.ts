@@ -13,6 +13,7 @@ const OxigenLinkLib = (function (root: any) {
   const P: typeof OxigenProtocolLib = typeof module !== 'undefined' ? require!('./oxigenprotocol.js') : root.OxigenProtocol;
   const H: typeof HardwareLib = typeof module !== 'undefined' ? require!('./hardware.js') : root.Hardware;
   const CC: typeof CarControlLib = typeof module !== 'undefined' ? require!('./carcontrol.js') : root.CarControl;
+  const OR: typeof OxigenRulesLib = typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules;
   const KEEPALIVE_MS = 1000,
     MIN_GAP_MS = 50,
     VERSION_TIMEOUT_MS = 5000,
@@ -36,7 +37,11 @@ const OxigenLinkLib = (function (root: any) {
       paceSpeed: speed(o.paceSpeed, 128),
       pauseLaps: o.pauseLaps === 'count' ? 'count' : 'drop',
       idle: o.idle === 'free' ? 'free' : 'stop',
-      lapTime: o.lapTime === 'field' ? 'field' : 'timer'
+      lapTime: o.lapTime === 'field' ? 'field' : 'timer',
+      rfPower:
+        Number.isInteger(Number(o.rfPower)) && Number(o.rfPower) >= 0 && Number(o.rfPower) <= 3 && o.rfPower !== null
+          ? Number(o.rfPower)
+          : 3
     };
   }
 
@@ -87,7 +92,9 @@ const OxigenLinkLib = (function (root: any) {
       midRace = false,
       flushTimer: ReturnType<typeof setTimeout> | null = null,
       keepTimer: ReturnType<typeof setInterval> | null = null,
-      versionWait: ((v: { major: number; minor: number; text: string } | 'activenot' | null) => void) | null = null;
+      versionWait: ((v: { major: number; minor: number; text: string } | 'activenot' | null) => void) | null = null,
+      lastPort: any = null, // any: the port of the last open() (R2: a restart opens it again)
+      lastOpen: { name?: string; virtual?: boolean; idle?: 'stop' | 'free'; lapTime?: 'timer' | 'field' } = {};
     const info = new Map<number, { lastLapMs: number | null; resets: number }>();
     const link = {
       connected: false,
@@ -109,6 +116,8 @@ const OxigenLinkLib = (function (root: any) {
       framesOut: 0,
       records: 0,
       lapTime: 'timer' as 'timer' | 'field',
+      /** (R3) the radio power of the controllers (command 4, global, 0-3): sent again after every connect */
+      rf: 3,
       on(cb: (e: SF.OxigenEvent) => void) {
         events.add(cb);
         return () => {
@@ -128,6 +137,8 @@ const OxigenLinkLib = (function (root: any) {
       close,
       setState,
       carCommand,
+      globalCommand,
+      restart,
       emergencyStop,
       cars,
       captureText,
@@ -175,6 +186,9 @@ const OxigenLinkLib = (function (root: any) {
     const stopFrame = () => P.encodeTx({ race: 'stop', pit: link.tx.pit });
     // (SlotForge Grid, car control) the car commands waiting: a frame carries one, beside the race state (section 4)
     const cmds: { id: number; code: SF.OxigenCommandName; value: number; left: number }[] = [];
+    // (SlotForge Grid, race rules) the global commands waiting (pit-lane speed, radio power, a global minimum speed): a v4 frame carries one
+    // beside a car command (OPP §4, bytes 3-4)
+    const gcmds: { code: SF.OxigenCommandName; value: number; left: number }[] = [];
     // the current state, now (the pause between frames is kept by setState); with the next car command, if one waits
     function flush() {
       if (flushTimer !== null) clearTimeout(flushTimer);
@@ -182,15 +196,25 @@ const OxigenLinkLib = (function (root: any) {
       if (!link.synced) return;
       // (review, OPP §4) Start after Stop clears the dongle's command queues: the frame that starts carries no car command, which would be lost
       const startAfterStop = lastRace === 'stop' && link.tx.race === 'run',
-        one = startAfterStop ? null : cmds[0] || null;
+        one = startAfterStop ? null : cmds[0] || null,
+        glob = startAfterStop ? null : gcmds[0] || null;
       let bytes: Uint8Array;
       try {
-        bytes = P.encodeTx(one ? { ...link.tx, global: null, individual: { id: one.id, code: one.code, value: one.value } } : link.tx);
+        bytes = P.encodeTx(
+          one || glob
+            ? {
+                ...link.tx,
+                global: glob ? { code: glob.code, value: glob.value } : null,
+                individual: one ? { id: one.id, code: one.code, value: one.value } : null
+              }
+            : link.tx
+        );
       } catch (x) {
-        link.note((one ? 'a car command that cannot be sent: ' : 'a state that cannot be sent: ') + (x as Error).message);
-        if (!one) return;
-        cmds.shift();
-        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
+        link.note((one || glob ? 'a command that cannot be sent: ' : 'a state that cannot be sent: ') + (x as Error).message);
+        if (!one && !glob) return;
+        if (one) cmds.shift();
+        if (glob) gcmds.shift();
+        if (cmds.length || gcmds.length) flushTimer = setTimeout(flush, gapMs);
         return;
       }
       lastSent = bytes;
@@ -198,13 +222,35 @@ const OxigenLinkLib = (function (root: any) {
       trackers.setRaceState(link.tx.race); // (Start after Stop zeroes the dongle: the trackers restart with it)
       lastRace = link.tx.race;
       write(bytes);
-      if (!one && cmds.length) flushTimer = setTimeout(flush, gapMs); // (the commands that wait follow the start frame)
+      if (!one && !glob && (cmds.length || gcmds.length)) flushTimer = setTimeout(flush, gapMs); // (the commands that wait follow the start frame)
       if (one) {
         cmds.shift();
         if (--one.left > 0) cmds.push(one);
-        if (cmds.length) flushTimer = setTimeout(flush, gapMs);
+      }
+      if (glob) {
+        gcmds.shift();
+        if (--glob.left > 0) gcmds.push(glob);
+      }
+      if (one || glob) {
+        if (cmds.length || gcmds.length) flushTimer = setTimeout(flush, gapMs);
         else if (!same(lastSent, P.encodeTx(link.tx))) flushTimer = setTimeout(flush, gapMs); // (the plain state follows the last command)
       }
+    }
+    /** (SlotForge Grid, race rules) a command for every car: the pit-lane speed (1), a minimum speed with a forced lane (3), the radio power (4,
+     * 0-3) … A newer one of the same code replaces one that waits. False: not connected. */
+    function globalCommand(code: SF.OxigenCommandName, value: number) {
+      if (code === 'rfPower') link.rf = Math.max(0, Math.min(3, Math.round(Number(value)) || 0));
+      if (!link.synced) return false;
+      const c = { code, value, left: CAR_REPEAT },
+        i = gcmds.findIndex(x => x.code === code);
+      if (i >= 0) gcmds[i] = c;
+      else gcmds.push(c);
+      if (flushTimer === null) {
+        const wait = lastSentAt + gapMs - now();
+        if (wait <= 0) flush();
+        else flushTimer = setTimeout(flush, wait);
+      }
+      return true;
     }
     /** (SlotForge Grid) a command for one car (its controller ID 1–39): its top speed, brake, pit speed …; a newer one for the same car and
      * command replaces one that waits. Sent in the next frames, CAR_REPEAT times. False: not connected (nothing is kept). */
@@ -380,6 +426,8 @@ const OxigenLinkLib = (function (root: any) {
     async function open(p: any, o: { name?: string; virtual?: boolean; idle?: 'stop' | 'free'; lapTime?: 'timer' | 'field' } = {}) {
       // any: a Web Serial port or OxigenSim.asPort()
       if (!p || link.connected || link.opening || closing) return false;
+      lastPort = p;
+      lastOpen = o;
       link.opening = true;
       link.error = '';
       link.warning = '';
@@ -399,6 +447,7 @@ const OxigenLinkLib = (function (root: any) {
       lastSentAt = -Infinity;
       lastRace = null;
       cmds.length = 0; // (a new connection: what the binding wants is sent again)
+      gcmds.length = 0;
       link.bytesIn = 0;
       link.framesOut = 0;
       link.records = 0;
@@ -454,6 +503,7 @@ const OxigenLinkLib = (function (root: any) {
       link.tx = { race: resume ? 'pause' : o.idle === 'free' ? 'free' : 'stop', pit: link.tx.pit, maxSpeed: link.tx.maxSpeed };
       lastSentAt = -Infinity;
       flush();
+      if (link.rf !== 3) globalCommand('rfPower', link.rf); // (R3: the radio power chosen for a shared room)
       await writes; // (the dongle has its state when open() is done)
       if (g !== gen) {
         link.opening = false;
@@ -489,8 +539,9 @@ const OxigenLinkLib = (function (root: any) {
       port = null;
       link.synced = false;
     }
-    /** STOP to the dongle, then the port closed (the dongle has no timeout: without STOP the cars keep driving) */
-    async function close() {
+    /** STOP to the dongle, then the port closed (the dongle has no timeout: without STOP the cars keep driving). halt 'pause': PAUSE instead
+     * (a restart mid-race: the next Run must not be a Start after Stop, which zeroes the dongle's laps) */
+    async function close(how: { halt?: 'stop' | 'pause' } = {}) {
       reconnect = false; // (the person disconnects: the next open starts afresh)
       midRace = false;
       if (!port || closing) return;
@@ -501,8 +552,8 @@ const OxigenLinkLib = (function (root: any) {
         if (link.synced) {
           if (flushTimer !== null) clearTimeout(flushTimer);
           flushTimer = null;
-          await write(stopFrame());
-          sys('STOP sent before closing');
+          await write(how.halt === 'pause' ? P.encodeTx({ race: 'pause', pit: link.tx.pit }) : stopFrame());
+          sys(how.halt === 'pause' ? 'PAUSE sent before closing (a restart)' : 'STOP sent before closing');
         }
         link.connected = false;
         link.opening = false;
@@ -512,6 +563,20 @@ const OxigenLinkLib = (function (root: any) {
         closing = false;
       }
       if (was) notifyStatus();
+    }
+    /** (R2, option A) restart the dongle with the documented start-up only: PAUSE (mid-race) or STOP, the port closed and opened again, DTR,
+     * the version query, the sync, the race state; the binding sends every limit again (onStatus). The lap totals go on (a reconnect: the
+     * trackers are kept). Nothing undocumented is sent: the dongle's own reset (ChronO2's Reboot Dongle) waits for hardware tests T19 and T25. */
+    async function restart() {
+      const p = port || lastPort,
+        o = lastOpen;
+      if (!p || link.opening || closing) return false;
+      const mid = link.synced && MID_RACE.includes(lastRace);
+      sys('restart (the documented start-up again)');
+      if (port) await close({ halt: mid ? 'pause' : 'stop' });
+      reconnect = true; // (the trackers are kept: the totals are not taken as new laps)
+      midRace = mid;
+      return open(p, o);
     }
     /** the window closes: STOP at once, without waiting (beforeunload) */
     function emergencyStop() {
@@ -540,7 +605,10 @@ const OxigenLinkLib = (function (root: any) {
             inPit: s.inPit,
             onTrack: s.onTrack,
             batteryLow: s.batteryLow,
-            firmware: s.firmware ? s.firmware.text : '',
+            firmware: s.fwController ? s.fwController.text : s.firmware ? s.firmware.text : '',
+            fwController: s.fwController ? s.fwController.text : '',
+            fwCar: s.fwCar ? s.fwCar.text : '',
+            reset: !!s.reset,
             lastSeenAt: s.lastSeenAt,
             lastLapMs: c ? c.lastLapMs : null,
             glitches: s.glitches,
@@ -588,7 +656,7 @@ const OxigenLinkLib = (function (root: any) {
     link: SF.OxigenRaceLink,
     ctx: SF.DeviceRaceContext,
     getOptions: () => SF.OxigenOptions | null | undefined = () => null,
-    bo: { resendMs?: number } = {}
+    bo: { resendMs?: number; rulesMs?: number; now?: () => number } = {}
   ) {
     const opts = () => options(getOptions());
     let power = true,
@@ -731,10 +799,14 @@ const OxigenLinkLib = (function (root: any) {
       }
       if (n === 1) {
         if (e.resetLap) ctx.log('oxigen-reset-lap', i, { id: e.id, laps: e.laps });
+        const c = carOf(i),
+          before = c ? c.laps.length : 0;
         credit(i, e, 1, e.lapMs ?? null);
+        lapRules(i, e, before);
         return;
       }
       credit(i, e, n, e.fieldMs ?? null);
+      lapRules(i, e, -1);
     }
     const offEvent = link.on((e: SF.OxigenEvent) => {
       if (stopped) return;
@@ -744,9 +816,11 @@ const OxigenLinkLib = (function (root: any) {
       if (e.type === 'pit-in' || e.type === 'pit-out') {
         if (i >= 0) ctx.log('oxigen-pit', i, { id: e.id, inPit: e.type === 'pit-in' }); // (the pit-lane calls, audiocalls.ts)
         if (i >= 0) ctx.pitEdge(i, e.type === 'pit-in', e.atMs);
-      } else if (e.type === 'trackcall') {
-        ctx.log('oxigen-trackcall', i, { id: e.id });
-        ctx.trackcall(i); // (the car of that controller: the call can name it; a controller of no car in this race calls for the whole race)
+        if (i >= 0 && e.type === 'pit-in') pitIn(i); // (race rules R6/O16: a car driving itself is handed back at the pit entry)
+      } else if (e.type === 'trackcall' || e.type === 'lanes-both') {
+        callPress(e, i); // (race rules R9/R10: the round button or both lane-change buttons; the call can name the car of that controller)
+      } else if (e.type === 'lane-up' || e.type === 'lane-down' || e.type === 'round') {
+        buttonPress(e, i); // (race rules O14/O15: a lane-change press counted, the round button's short press a push)
       } else if (e.type === 'offline') {
         ctx.log('oxigen-offline', i, { id: e.id });
         if (i >= 0 && RACING.includes(phase)) say(`controller ${e.id} sent nothing for 15 seconds: it is switched off or out of range.`);
@@ -761,6 +835,7 @@ const OxigenLinkLib = (function (root: any) {
       } else if (e.type === 'off-track' || e.type === 'on-track') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
         if (i >= 0 && e.type === 'off-track' && phase === 'running' && ctx.deslot) ctx.deslot(i, e.atMs); // (the Damage System's deslot points)
+        if (i >= 0) offTrack(i, e.type === 'off-track', e.atMs); // (race rules O4: the automatic call's timer)
       } else if (e.type === 'battery-low') {
         ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
         if (!lowBattery.has(e.id)) say(`the battery of controller ${e.id} is low.`);
@@ -771,7 +846,8 @@ const OxigenLinkLib = (function (root: any) {
         lowBattery.delete(e.id);
       } else if (e.type === 'glitch' || e.type === 'rebaseline')
         ctx.log('oxigen-' + e.type, i, { id: e.id, value: e.value ?? null, reason: e.reason || '' });
-      if (e.type === 'online' || e.type === 'offline' || e.type === 'battery-low' || e.type === 'battery-ok') devices();
+      if (['online', 'offline', 'battery-low', 'battery-ok', 'off-track', 'on-track', 'reset', 'pit-in', 'pit-out'].includes(e.type))
+        devices();
     });
     // (SlotForge Grid) what the dongle knows of each car of the race (link.cars()) goes on the car as car.dev, which the second screens get
     // with the other car fields (liveshare.ts): the link (on, off after 15 s without a record, '' never seen), the whole seconds since its last
@@ -789,10 +865,11 @@ const OxigenLinkLib = (function (root: any) {
           kind: 'oxigen',
           link: !r || r.lastSeenAt === null ? '' : r.online ? 'on' : 'off',
           ago: r && r.lastSeenAt !== null ? Math.max(0, Math.floor((t - r.lastSeenAt) / 1000)) : null,
-          low: !!r && (r.batteryLow || lowBattery.has(r.id))
+          low: !!r && (r.batteryLow || lowBattery.has(r.id)),
+          ...devRules(i, r) // (race rules R11: on the track, reset, the pit lane; R6, O14, O15)
         };
         const was = c.dev;
-        if (!was || was.kind !== dev.kind || was.link !== dev.link || was.ago !== dev.ago || was.low !== dev.low) c.dev = dev;
+        if (!was || JSON.stringify(was) !== JSON.stringify(dev)) c.dev = dev;
       });
     }
     const offStatus = link.onStatus((on: boolean) => {
@@ -817,6 +894,7 @@ const OxigenLinkLib = (function (root: any) {
       minLapSent = null;
       minLapOn = false;
       ghostSent = null;
+      forgetRules();
     }
     function sync() {
       if (stopped) return;
@@ -825,16 +903,19 @@ const OxigenLinkLib = (function (root: any) {
         o = opts();
       if (phase === 'running') raced = true;
       else if (!RACING.includes(phase)) raced = false;
-      const race = stateFor(phase, flag, power, raced);
-      if (lastRace === 'stop' && (race === 'run' || race === 'flag')) forget();
+      const rs = raceState(stateFor(phase, flag, power, raced), phase),
+        race = rs.race;
+      if (lastRace === 'stop' && (race === 'run' || race === 'flag' || race === 'flag-nolane')) forget();
       lastRace = race;
-      link.setState({ race, pit: o.pit, maxSpeed: race === 'flag' ? o.paceSpeed : o.maxSpeed });
+      link.setState({ race, pit: o.pit, maxSpeed: rs.maxSpeed });
       // (SlotForge Grid) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
-      if ((race === 'flag') !== paceOn) {
-        paceOn = race === 'flag';
+      const paced = rs.why === 'yellow' || rs.why === 'start-yellow';
+      if (paced !== paceOn) {
+        paceOn = paced;
         ctx.log('oxigen-pace', -1, { on: paceOn, speed: o.paceSpeed });
       }
       devices();
+      ruleCommands(RACING.includes(phase));
       limitCars(RACING.includes(phase));
       minLapCars(RACING.includes(phase));
       ghostSpeed(RACING.includes(phase));
@@ -849,6 +930,7 @@ const OxigenLinkLib = (function (root: any) {
       if (!link.carCommand) return;
       const e = eng(),
         cc = racing && e ? CC.options(ctx.setup) : null;
+      slowCars(racing); // (race rules O7/O14: car.ruleSlow, which carcontrol.ts reads)
       // (a car paired with a controller is reached by that one only, not also by the controller of its slot)
       // (with car control off only a held Service Stop and a Time Token car without time limit a car: carcontrol.ts 'pithold', 'token')
       const paired = new Set<number>();
@@ -915,6 +997,7 @@ const OxigenLinkLib = (function (root: any) {
       if (stopped || !link.connected || !link.carCommand || !RACING.includes(ctx.phase())) return;
       const jobs: [number, SF.OxigenCommandName, number][] = [];
       for (const [id, v] of limited) jobs.push([id, 'maxSpeed', v]);
+      ruleJobs(jobs); // (race rules: the pit-lane speed, the radio power, the cars driving themselves; id 0 = a global command)
       if (minLapOn && minLapSent !== null)
         for (let id = 1; id <= P.MAX_ID; id++)
           if (!(ghost && id === ghost.address) && (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) jobs.push([id, 'minLap', minLapSent]);
@@ -924,7 +1007,9 @@ const OxigenLinkLib = (function (root: any) {
       }
       if (!jobs.length) return;
       const [id, code, value] = jobs[turn++ % jobs.length];
-      link.carCommand(id, code, value);
+      if (id === 0) {
+        if (link.globalCommand) link.globalCommand(code, value);
+      } else link.carCommand(id, code, value);
     }
     const resendMs = bo.resendMs ?? RESEND_MS;
     let resendTimer: ReturnType<typeof setInterval> | null = null;
@@ -933,9 +1018,370 @@ const OxigenLinkLib = (function (root: any) {
       const t = resendTimer as unknown as { unref?: () => void };
       if (typeof t.unref === 'function') t.unref(); // (Node: a test that forgets off() still ends)
     }
+    // ---- (SlotForge Grid) race rules (oxigenrules.ts): the race state the rules choose, and the rules' commands, apart from the speed effects ----
+    const tnow = bo.now || clock;
+    const rules = () => OR.options(ctx.setup);
+    let livePower: number | null = null, // (R4) the track power Race Control set (% of the setting), null: the setting
+      liveAuto: boolean | null = null, // (O4/R4) the automatic call switched on Race Control
+      liveButtons: boolean | null = null, // (R7) the lane-change buttons switched on Race Control (true: on)
+      startYellow = false, // (R12) the race started under yellow, until the leader's first crossing
+      startDone = false,
+      announced = false,
+      lanesLocked = false,
+      bringing = false, // (O16) the cars bring themselves in after the flag
+      bringSent: number | null = null,
+      pitSent: number | null = null,
+      rfSent: number | null = null;
+    const sent = new Map<number, number>(), // (R6) car index -> controller ID of a car sent to the pit lane
+      sentValue = new Map<number, number>(),
+      carPit = new Map<number, number>(), // (O5) controller ID -> its own pit-lane speed (0-255)
+      offAt = new Map<number, number>(), // (O4) car index -> when it left the slot
+      autoFired = new Set<number>(),
+      pushUntil = new Map<number, number>(), // (O14) car index -> host time its push ends
+      pushesLeft = new Map<number, number>(),
+      pushWait = new Map<number, number>(); // (O14 A) a round press waits: a long press is the track call, not a push
+    const lane = () => (rules().pitSide === 'up' ? { up: true } : { down: true });
+    const autoOn = () => (liveAuto !== null ? liveAuto : rules().autoMs > 0) && rules().autoMs > 0;
+    const buttonsOn = () => (liveButtons !== null ? liveButtons : rules().laneButtons === 'on');
+    const idOf = (i: number) => {
+      const c = carOf(i);
+      if (c && Number.isInteger(c.address) && c.address > 0) return c.address as number;
+      for (let id = 1; id <= P.MAX_ID; id++) if (indexOf(id) === i) return id;
+      return 0;
+    };
+    const leaderLaps = () => {
+      const e = eng();
+      return e && Array.isArray(e.cars) ? Math.max(0, ...e.cars.map((c: SF.Car) => (c && c.laps ? c.laps.length : 0))) : 0;
+    };
+    function forgetRules() {
+      pitSent = null;
+      rfSent = null;
+      bringSent = null;
+      sentValue.clear();
+      carPitSent.clear();
+    }
+    const carPitSent = new Map<number, number>();
+    /** the race state with the rules: O3 lanes locked under yellow, R7 buttons off, R12 start under yellow, R4 live power, O16 bring-in */
+    function raceState(base: SF.OxigenRaceState, phase: string) {
+      const r = rules(),
+        o = opts();
+      if (!RACING.includes(phase)) {
+        startYellow = false;
+        startDone = false;
+        announced = false;
+        if (phase !== 'review' && phase !== 'finished' && phase !== 'between') bringing = false;
+      } else bringing = false;
+      if (base === 'run' && !startDone) {
+        startDone = true;
+        startYellow = r.start === 'yellow';
+        if (startYellow) ctx.log('oxigen-startyellow', -1, { on: true });
+      }
+      if (phase === 'running' && !announced) {
+        announced = true; // (what the rules are, in the log: every screen and the results read them)
+        ctx.log('oxigen-autocall', -1, { on: autoOn(), ms: r.autoMs });
+        if (r.pitLimit) ctx.log('oxigen-pitlimit', -1, { pct: r.pitPct });
+        if (r.push !== 'off') ctx.log('oxigen-p2p', -1, { mode: r.push, field: r.pushField });
+        if (r.push === 'button') for (const c of (eng() || { cars: [] }).cars || []) if (c) pushesLeft.set(c.lane, r.pushCount);
+      }
+      const max = livePower === null ? o.maxSpeed : OR.value(livePower, o.maxSpeed);
+      const res = OR.raceState(base, r, {
+        max,
+        pace: o.paceSpeed,
+        startYellow,
+        bringIn: bringing,
+        laneButtons: buttonsOn(),
+        firstFrame: lastRace === 'stop' || lastRace === null
+      });
+      const locked = res.race === 'flag-nolane';
+      if (locked !== lanesLocked) {
+        lanesLocked = locked;
+        ctx.log('oxigen-lanelock', -1, { locked, why: res.why }); // (the lanelock / laneunlock calls, audiocalls.ts)
+      }
+      return res;
+    }
+    /** the rules' commands: the pit-lane speed (global and per car), the radio power, the cars sent to the pit lane, the bring-in */
+    function ruleCommands(racing: boolean) {
+      if (!link.connected && !link.synced) return;
+      const r = rules(),
+        o = opts();
+      if (link.globalCommand) {
+        const pit = racing && r.pitLimit ? OR.value(r.pitPct) : null;
+        if (pit !== null && pit !== pitSent && link.globalCommand('pitSpeed', pit)) pitSent = pit;
+        if (racing && o.rfPower !== 3 && rfSent !== o.rfPower && link.globalCommand('rfPower', o.rfPower)) rfSent = o.rfPower;
+        const bring = bringing ? P.minSpeedValue(OR.minSpeed(r.bringPct), lane()) : bringSent !== null ? 0 : null;
+        if (bring !== null && bring !== bringSent && link.globalCommand('minSpeed', bring)) bringSent = bring || null;
+      }
+      if (!link.carCommand) return;
+      for (const [id, v] of carPit) if (carPitSent.get(id) !== v && link.carCommand(id, 'pitSpeed', v)) carPitSent.set(id, v);
+      for (const [i, id] of sent) {
+        const v = P.minSpeedValue(OR.minSpeed(r.sendPct), lane());
+        if (sentValue.get(i) !== v && link.carCommand(id, 'minSpeed', v)) sentValue.set(i, v);
+      }
+    }
+    function ruleJobs(jobs: [number, SF.OxigenCommandName, number][]) {
+      if (pitSent !== null) jobs.push([0, 'pitSpeed', pitSent]);
+      if (rfSent !== null) jobs.push([0, 'rfPower', rfSent]);
+      if (bringSent) jobs.push([0, 'minSpeed', bringSent]);
+      for (const [id, v] of carPitSent) jobs.push([id, 'pitSpeed', v]);
+      for (const [i, id] of sent) if (sentValue.has(i)) jobs.push([id, 'minSpeed', sentValue.get(i)!]);
+    }
+    /** (O7, O14) each car's rules speed source for car control */
+    function slowCars(racing: boolean) {
+      const e = eng();
+      if (!e || !Array.isArray(e.cars)) return;
+      const r = rules(),
+        t = tnow(),
+        green = ctx.phase() === 'running' && !ctx.flag() && !startYellow;
+      e.cars.forEach((c: SF.Car, i: number) => {
+        if (!c) return;
+        const s = OR.slowOf(c, r, { pushing: (pushUntil.get(i) || 0) > t, racing, green });
+        if (JSON.stringify(s) !== JSON.stringify(c.ruleSlow ?? null)) c.ruleSlow = s;
+      });
+    }
+    /** (R11, R6, O14, O15) what car.dev says beyond the link */
+    function devRules(i: number, row: SF.OxigenCarRow | undefined) {
+      const c = carOf(i),
+        t = tnow(),
+        off = offAt.get(i),
+        until = pushUntil.get(i) || 0,
+        r = rules();
+      return {
+        track: (!row || row.lastSeenAt === null ? '' : row.onTrack ? 'on' : 'off') as 'on' | 'off' | '',
+        off: row && !row.onTrack && off !== undefined ? Math.max(0, Math.floor((t - off) / 1000)) : null,
+        reset: !!row && row.reset,
+        pit: !!row && row.inPit,
+        send: sent.has(i),
+        push: until > t ? Math.ceil((until - t) / 1000) : null,
+        pushes: r.push === 'button' ? (pushesLeft.get(c ? c.lane : i) ?? r.pushCount) : null,
+        lanes: c && c.laneChanges ? c.laneChanges.up + c.laneChanges.down : 0
+      };
+    }
+    /** a lap was credited to car i: the start yellow ends (R12), the marks (O17, R11), a push at the line (O14 B) */
+    function lapRules(i: number, e: SF.OxigenEvent, before: number) {
+      if (startYellow) {
+        startYellow = false;
+        ctx.log('oxigen-startyellow', -1, { on: false });
+        sync();
+      }
+      const c = carOf(i);
+      if (!c || before < 0 || c.laps.length <= before) return;
+      const n = c.laps.length - 1;
+      if (e.shortLaps) (c.oxShort = c.oxShort || []).push(n);
+      if (e.resetLap) (c.oxReset = c.oxReset || []).push(n);
+      const en = eng();
+      if (OR.pushAtLine(en ? en.cars : [], i, e.atMs, rules(), en && Number(en.lapLimit) > 0 ? Number(en.lapLimit) : 0)) push(i);
+    }
+    function push(i: number) {
+      const r = rules();
+      pushUntil.set(i, tnow() + r.pushMs);
+      ctx.log('oxigen-push', i, { s: r.pushMs / 1000, by: r.push });
+      limitCars(RACING.includes(ctx.phase()));
+      devices();
+    }
+    /** a call from a controller: the round button (track call b9.3) or both lane-change buttons (R9); under yellow it can end the call (R10) */
+    function callPress(e: SF.OxigenEvent, i: number) {
+      const r = rules(),
+        kind = e.type === 'trackcall' ? 'round' : 'lanes';
+      if (kind === 'round' && i >= 0) pushWait.delete(i); // (held 0.5 s: a call, not a push)
+      if (r.callWith !== 'either' && r.callWith !== kind) {
+        ctx.log(kind === 'round' ? 'oxigen-trackcall-off' : 'oxigen-lanes-both', i, { id: e.id });
+        return;
+      }
+      if (ctx.flag() === 'yellow' && r.callEnds !== 'director' && i >= 0 && ctx.resumeCall && ctx.resumeCall(i, r.callEnds)) {
+        ctx.log('oxigen-resume', i, { id: e.id, by: r.callEnds });
+        return;
+      }
+      ctx.log('oxigen-trackcall', i, { id: e.id, ...(kind === 'lanes' ? { by: 'lanes' } : {}) });
+      ctx.trackcall(i); // (the car of that controller: the call can name it; a controller of no car in this race calls for the whole race)
+    }
+    /** a lane-change press (O15, counted per lap) or the round button (O14 A: a push after PUSH_WAIT_MS unless it becomes a call) */
+    function buttonPress(e: SF.OxigenEvent, i: number) {
+      if (i < 0 || !RACING.includes(ctx.phase())) return;
+      const c = carOf(i);
+      if (e.type === 'round') {
+        const r = rules();
+        if (r.push === 'button' && ctx.phase() === 'running' && !ctx.flag() && (pushesLeft.get(c ? c.lane : i) ?? r.pushCount) > 0)
+          pushWait.set(i, tnow());
+        return;
+      }
+      if (!c) return;
+      const lc = (c.laneChanges = c.laneChanges || { up: 0, down: 0, perLap: [] }),
+        n = c.laps.length;
+      if (e.type === 'lane-up') lc.up++;
+      else lc.down++;
+      lc.perLap[n] = (lc.perLap[n] || 0) + 1;
+      ctx.log('oxigen-lane', i, { id: e.id, dir: e.type === 'lane-up' ? 'up' : 'down', lap: n + 1, locked: lanesLocked });
+      devices();
+    }
+    function offTrack(i: number, off: boolean, at: number) {
+      if (off) offAt.set(i, at);
+      else {
+        offAt.delete(i);
+        autoFired.delete(i);
+      }
+    }
+    /** (R6, O16) a car driving itself reached the pit lane: its controller drives it again */
+    function pitIn(i: number) {
+      const id = sent.get(i);
+      if (id === undefined) return;
+      sent.delete(i);
+      sentValue.delete(i);
+      if (link.carCommand) link.carCommand(id, 'minSpeed', 0);
+      ctx.log('oxigen-sendpit', i, { id, on: false, why: 'pit-in' });
+      devices();
+    }
+    /** every quarter second: the automatic call (O4), a push that ends (O14), a round press that stayed short (O14 A), the start frame (R12) */
+    function tick(at?: number) {
+      if (stopped) return;
+      const t = at ?? tnow(),
+        r = rules(),
+        phase = ctx.phase();
+      let change = false;
+      if (phase === 'running' && ctx.flag() !== 'red' && autoOn())
+        for (const [i, from] of offAt)
+          if (!autoFired.has(i) && t - from >= r.autoMs) {
+            autoFired.add(i);
+            ctx.log('oxigen-autocall-fired', i, { ms: Math.round(t - from), act: r.autoAct });
+            if (ctx.autoCall) ctx.autoCall(i, r.autoAct);
+            else ctx.trackcall(i);
+          }
+      for (const [i, from] of pushWait)
+        if (t - from >= PUSH_WAIT_MS) {
+          pushWait.delete(i);
+          const c = carOf(i),
+            k = c ? c.lane : i,
+            left = pushesLeft.get(k) ?? r.pushCount;
+          if (left > 0) {
+            pushesLeft.set(k, left - 1);
+            push(i);
+          }
+        }
+      for (const [i, until] of pushUntil)
+        if (until <= t) {
+          pushUntil.delete(i);
+          change = true;
+        }
+      if (startYellow && lastRace === 'run') change = true; // (the start frame went: now the flagged state)
+      if (bringing && allIn()) {
+        bringing = false;
+        ctx.log('oxigen-bringin', -1, { on: false, why: 'all in' });
+        change = true;
+      }
+      if (change) sync();
+      else if (offAt.size || sent.size || pushUntil.size) devices();
+    }
+    const PUSH_WAIT_MS = 600;
+    // the cars of the race on the dongle: { i, row }
+    const raceRows = () => {
+      const e = eng(),
+        rows = link.cars ? link.cars() : [];
+      const out: { i: number; row: SF.OxigenCarRow }[] = [];
+      if (!e || !Array.isArray(e.cars)) return out;
+      for (const row of rows) {
+        const i = indexOf(row.id);
+        if (i >= 0 && e.cars[i]) out.push({ i, row });
+      }
+      return out;
+    };
+    const allIn = () => {
+      const l = raceRows();
+      return l.length > 0 && l.every(x => x.row.inPit || !x.row.online);
+    };
+    /** what the rules do now, for Race Control */
+    function status(): SF.OxigenRulesStatus {
+      const r = rules(),
+        o = opts(),
+        phase = ctx.phase(),
+        l = raceRows(),
+        onTrack = l.filter(x => x.row.online && x.row.onTrack && !x.row.inPit).length,
+        t = tnow();
+      const pct = (v: number) => Math.round((v / 255) * 100);
+      return {
+        racing: RACING.includes(phase),
+        paced: paceOn,
+        pacePct: pct(o.paceSpeed),
+        lanesLocked,
+        laneButtons: buttonsOn(),
+        auto: { on: autoOn(), ms: r.autoMs },
+        startYellow,
+        power: livePower ?? 100,
+        setPower: 100,
+        pit: r.pitLimit ? Math.round(r.pitPct) : null,
+        push: r.push,
+        pushField: r.pushField,
+        bringPct: r.bringPct,
+        bringIn: {
+          can:
+            !RACING.includes(phase) &&
+            phase !== 'ready' &&
+            !!link.connected &&
+            onTrack > 0 &&
+            onTrack === l.filter(x => x.row.online).length,
+          on: bringing,
+          onTrack
+        },
+        sent: [...sent.keys()],
+        offTrack: [...offAt].map(([i, from]) => ({ i, num: i + 1, ms: t - from }))
+      };
+    }
+    /** a Race Control action (R4, O4, R7, R6, O5 per car, O16) -> done? */
+    function act(name: string, arg?: unknown): boolean {
+      const phase = ctx.phase(),
+        racing = RACING.includes(phase);
+      const a = (arg || {}) as { i?: number; pct?: number | null; on?: boolean };
+      if (name === 'power' && racing) {
+        const v = arg === null || arg === undefined || arg === '' ? null : Math.max(0, Math.min(100, Number(arg)));
+        livePower = v === null || v >= 100 ? null : v;
+        ctx.log('oxigen-power', -1, { pct: livePower ?? 100, lap: leaderLaps() + 1, live: true });
+      } else if (name === 'auto') {
+        liveAuto = !!arg;
+        ctx.log('oxigen-autocall', -1, { on: autoOn(), ms: rules().autoMs, live: true });
+      } else if (name === 'laneButtons') liveButtons = !!arg;
+      else if (name === 'send' && racing && Number.isInteger(a.i)) {
+        const id = idOf(a.i!);
+        if (!id) return false;
+        sent.set(a.i!, id);
+        ctx.log('oxigen-sendpit', a.i!, { id, on: true, pct: rules().sendPct });
+      } else if (name === 'sendback' && Number.isInteger(a.i)) {
+        const id = sent.get(a.i!);
+        if (id === undefined) return false;
+        sent.delete(a.i!);
+        sentValue.delete(a.i!);
+        if (link.carCommand) link.carCommand(id, 'minSpeed', 0);
+        ctx.log('oxigen-sendpit', a.i!, { id, on: false, why: 'director' });
+      } else if (name === 'carPit' && Number.isInteger(a.i)) {
+        const id = idOf(a.i!);
+        if (!id) return false;
+        const r = rules(),
+          v = a.pct === null || a.pct === undefined ? (r.pitLimit ? OR.value(r.pitPct) : 255) : OR.value(a.pct);
+        if (a.pct === null || a.pct === undefined) carPit.delete(id);
+        else carPit.set(id, v);
+        if (link.carCommand) link.carCommand(id, 'pitSpeed', v);
+        carPitSent.delete(id);
+        ctx.log('oxigen-carpit', a.i!, { id, pct: a.pct ?? null });
+      } else if (name === 'bring' && status().bringIn.can) {
+        bringing = true;
+        ctx.log('oxigen-bringin', -1, { on: true, speed: rules().bringPct });
+      } else if (name === 'bringstop' && bringing) {
+        bringing = false;
+        ctx.log('oxigen-bringin', -1, { on: false, why: 'director' });
+      } else return false;
+      sync();
+      return true;
+    }
+    const rulesMs = bo.rulesMs ?? 250;
+    let rulesTimer: ReturnType<typeof setInterval> | null = null;
+    if (rulesMs > 0 && typeof setInterval !== 'undefined') {
+      rulesTimer = setInterval(() => tick(), rulesMs);
+      const t = rulesTimer as unknown as { unref?: () => void };
+      if (typeof t.unref === 'function') t.unref();
+    }
     sync();
     return {
       sync,
+      rules: status,
+      act,
+      tick,
       power(on: boolean) {
         power = !!on;
         sync();
@@ -947,6 +1393,12 @@ const OxigenLinkLib = (function (root: any) {
         stopped = true;
         if (resendTimer !== null) clearInterval(resendTimer);
         resendTimer = null;
+        if (rulesTimer !== null) clearInterval(rulesTimer);
+        rulesTimer = null;
+        // (race rules) every car its own driver's again: no minimum speed, no global herding
+        if (link.carCommand) for (const id of sent.values()) link.carCommand(id, 'minSpeed', 0);
+        if (bringSent && link.globalCommand) link.globalCommand('minSpeed', 0);
+        sent.clear();
         offEvent();
         offStatus();
         held.length = 0;

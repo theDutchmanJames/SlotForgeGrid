@@ -6,11 +6,16 @@
 // Pure apart from asPort(): tick(now) moves the cars, write(bytes) takes the PC's frames, onData(cb) gets the bytes; asPort() makes it look
 // like a Web Serial port (VID 1FEE, PID 0002). (Phase 7) a car marked ghost has no driver: it drives at the minimum speed it is sent (command 3)
 // and stands at 0 or at a top speed of 0, as a real car on an untouched controller does.
+// (SlotForge Grid, race rules) it also models what the rules send: state 15 (flagged, lane change locked: a lane-change press changes no lane),
+// command 1 (the pit-lane speed, the lower of the global and the car's value), command 3's forced lane (a car driving itself at a minimum speed
+// with a forced lane turns into the pit lane after PIT_TURN_MS), command 4 (the radio power, global) and the buttons (press: the arrows and the
+// round button held for a while, as a driver does). Each record carries the controller's or the car's firmware in turn (b8 bit 7).
 const OxigenSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof OxigenProtocolLib = typeof module !== 'undefined' ? require!('./oxigenprotocol.js') : root.OxigenProtocol;
   const STEP_MS = 10,
-    HOLD_MS = 2000; // (reset, link and track call stay set about 2 s)
+    HOLD_MS = 2000, // (reset, link and track call stay set about 2 s)
+    PIT_TURN_MS = 1500; // (a car herded with a forced lane reaches the pit lane after this long)
   const BASE = [5200, 5450, 5050, 5700, 5350, 5900, 5600, 5150];
   const MOVING: SF.OxigenRaceState[] = ['run', 'flag', 'flag-nolane', 'free'];
   function createSim(o: SF.OxigenSimOptions = {}) {
@@ -51,7 +56,14 @@ const OxigenSimLib = (function (root: any) {
         shortLaps: false,
         missNext: 0,
         glitchNext: null,
-        firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' }
+        firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' },
+        carFirmware: c.carFirmware === null ? null : { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'car', ...(c.carFirmware || {}) },
+        fwTurn: 0,
+        upUntil: 0,
+        downUntil: 0,
+        roundUntil: 0,
+        laneChanges: 0,
+        herdAt: null
       })),
       state: 'stop',
       synced: false,
@@ -60,7 +72,9 @@ const OxigenSimLib = (function (root: any) {
       sent: 0,
       txLog: [],
       commands: {},
-      maxSpeed: 0
+      maxSpeed: 0,
+      lanesLocked: false,
+      rfPower: 3
     } as unknown as SF.OxigenSim;
     const now = () => lastT;
     const send = (bytes: Uint8Array) => {
@@ -81,6 +95,8 @@ const OxigenSimLib = (function (root: any) {
     function recordOf(c: SF.OxigenSimCar, t: number) {
       const laps = c.glitchNext ?? c.shownLaps;
       c.glitchNext = null;
+      // (R1) the controller's and the car's version in turn; a car that never reported (carFirmware null) leaves the controller's
+      const fw = c.carFirmware && c.fwTurn++ % 2 ? c.carFirmware : c.firmware;
       const r = P.encodeRecord(
         {
           id: c.id,
@@ -91,10 +107,13 @@ const OxigenSimLib = (function (root: any) {
           power: moving(S.state) && c.onTrack ? 0x50 : 0,
           lapTicks: c.lapTicks,
           laps,
-          firmware: c.firmware,
+          firmware: fw,
           batteryLow: c.batteryLow,
           trackCall: t < c.callUntil,
           shortLaps: c.shortLaps,
+          arrowUp: t < c.upUntil,
+          arrowDown: t < c.downUntil,
+          roundButton: t < c.roundUntil,
           timerCs: c.instantCs
         },
         S.layout
@@ -174,6 +193,8 @@ const OxigenSimLib = (function (root: any) {
       if (d.global) S.commands[String(d.global.code)] = d.global.value;
       if (d.individual) S.commands[`${d.individual.id}:${d.individual.code}`] = d.individual.value;
       setState(d.race);
+      S.lanesLocked = d.race === 'flag-nolane';
+      S.rfPower = S.commands['4'] ?? 3;
       // the yellow dongle answers each PC frame with up to 3 records behind a length byte
       if (o.yellow && S.synced && o.activated !== false) {
         const t = now(),
@@ -207,6 +228,15 @@ const OxigenSimLib = (function (root: any) {
             else if (c.next === null) c.next = s + lapMs(c);
           }
           if (c.next !== null && s >= c.next) cross(c, s);
+          // (race rules) a car driving itself at a minimum speed with a forced lane turns into the pit lane
+          const m = S.minSpeedOf(c.id);
+          if (moving(S.state) && m.speed > 0 && m.lane && !c.inPit) {
+            if (c.herdAt === null) c.herdAt = s;
+            else if (s - c.herdAt >= PIT_TURN_MS) {
+              c.inPit = true;
+              c.herdAt = null;
+            }
+          } else c.herdAt = null;
         });
         if (S.synced && !o.yellow && o.activated !== false) {
           const [c] = nextCars(1);
@@ -237,6 +267,40 @@ const OxigenSimLib = (function (root: any) {
     // one corrupt record with a wrong total (it repeats the previous lap field), as in the real race log
     S.glitch = (id, total) => each(id, c => (c.glitchNext = total));
     S.shortLap = id => each(id, c => (c.shortNext = true));
+    // (race rules) a driver presses a button for ms: an arrow changes lane at the next lane changer, unless the lanes are locked (state 15)
+    S.press = (id, button, ms = 400) =>
+      each(id, c => {
+        const until = now() + Math.max(10, ms);
+        if (button === 'up' || button === 'both') c.upUntil = until;
+        if (button === 'down' || button === 'both') c.downUntil = until;
+        if (button === 'round') c.roundUntil = until;
+        if (button !== 'round' && moving(S.state) && !S.lanesLocked) c.laneChanges++;
+      });
+    // (race rules) what the commands make of a car: the lower of the global and the car's value (OPP §4), as the controller applies it
+    const lower = (g: number | undefined, i: number | undefined) =>
+      g === undefined && i === undefined ? null : Math.min(g ?? 255, i ?? 255);
+    S.pitSpeedOf = (id: number) => lower(S.commands['1'], S.commands[`${id}:1`]);
+    S.minSpeedOf = (id: number) => {
+      const g = S.commands['3'],
+        i = S.commands[`${id}:3`],
+        v = Math.max(g ?? 0, i ?? 0),
+        bits = (g ?? 0) | (i ?? 0);
+      return { speed: (v & 0x3f) * 2, lane: bits & 0x80 ? 'up' : bits & 0x40 ? 'down' : null } as {
+        speed: number;
+        lane: 'up' | 'down' | null;
+      };
+    };
+    /** the top speed a car can reach now (0-255): the race state, byte 1, its own and the global top speed, and in the pit lane the pit speed */
+    S.speedOf = (id: number) => {
+      const c = S.car(id);
+      if (!c || !moving(S.state)) return 0;
+      let v = S.state === 'free' ? 255 : S.maxSpeed;
+      const top = lower(S.commands['2'], S.commands[`${id}:2`]);
+      if (top !== null) v = Math.min(v, top);
+      const pit = S.pitSpeedOf(id);
+      if (c.inPit && pit !== null) v = Math.min(v, pit);
+      return v;
+    };
     S.asPort = (tickMs = 10) => {
       let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null,
         timer: ReturnType<typeof setInterval> | null = null,
