@@ -18,6 +18,7 @@ type SimOptions = {
   checkLanes?: boolean;
   bleVersionLetter?: boolean;
   pitMs?: number;
+  fuelPerLap?: number;
 };
 
 // a fixed sequence of "random" numbers, so every run is the same
@@ -180,7 +181,7 @@ test('the status: 16 characters before 3.37, 18 from it; fuel only with fuel mod
   const r0 = rig({ version: '5339', mode: 0 });
   assert.deepEqual(ofType(r0.events, 'fuel')[0].fuel, [0, 0, 0, 0, 0, 0, 0, 0]);
   const r5 = rig({ version: '5339', mode: 5 });
-  assert.deepEqual(ofType(r5.events, 'fuel')[0].fuel, [15, 15, 15, 15, 15, 15, 0, 0]);
+  assert.deepEqual(ofType(r5.events, 'fuel')[0].fuel, [14, 14, 14, 14, 14, 14, 0, 0], 'a full tank is 14 [FW §4.5]');
 });
 
 test('firmware below 3.31 ignores the START key; the host reads it as read-only', () => {
@@ -198,7 +199,7 @@ test('a false start: 8 then 9 and no car; START twice restarts', () => {
   r.send({ cmd: 'press', key: 2 });
   r.run(2500);
   assert.ok(r.sim.falseStart());
-  r.run(1000);
+  r.run(1200); // (phase 8 lasts 0.98 s after the next 75 ms step)
   assert.equal(r.sim.state.start, 9);
   assert.deepEqual(ofType(r.events, 'false-start'), [{ type: 'false-start' }]);
   assert.equal(ofType(r.events, 'go').length, 0);
@@ -340,6 +341,7 @@ test('asPort(): a Web Serial port of the PC-Unit (FTDI 0403:6001), virtual', asy
   assert.equal(st.kind, 'status');
   assert.equal(st.extra, 0);
   assert.equal((await ask({ cmd: 'press', key: 2 })).kind, 'ack');
+  await new Promise(res => setTimeout(res, 150)); // (the pending key is read at the CU's next 75 ms step)
   assert.equal((await ask({ cmd: 'poll' })).start, 1);
   reader.releaseLock();
   writer.releaseLock();
@@ -376,7 +378,7 @@ test('phase 7: the fake records car programming (J words 0/1/2): per car, acknow
   assert.deepEqual(h8.sim.programmed, {});
 });
 
-test('phase 7: the fake shows the position tower: positions, the leader lap (the low nibble shows it), finished, cleared by 6/0/9 and START', () => {
+test('phase 7: the fake shows the position tower: positions, the leader lap (the low nibble shows it), finished, cleared by 6/0/9, not by START with a host', () => {
   const r = rig();
   r.send({ cmd: 'word', word: 6, address: 2, value: 1 });
   r.send({ cmd: 'word', word: 6, address: 0, value: 2 });
@@ -391,8 +393,9 @@ test('phase 7: the fake shows the position tower: positions, the leader lap (the
   r.send({ cmd: 'word', word: 6, address: 0, value: 9 });
   assert.deepEqual(r.sim.tower, { positions: {}, lap: null, finished: [] });
   r.send({ cmd: 'word', word: 6, address: 4, value: 3 });
-  r.send({ cmd: 'press', key: 2 }); // (START clears it: the CU's own 6/0/9)
-  assert.deepEqual(r.sim.tower.positions, {});
+  r.send({ cmd: 'press', key: 2 });
+  r.run(100);
+  assert.deepEqual(r.sim.tower.positions, { 5: 3 }, 'START keeps the tower once a host has spoken [FW §3.1 step 3]');
   assert.deepEqual(r.sim.violations, []);
 });
 
@@ -412,4 +415,154 @@ test('a long session: the log, the crossings and the words stay bounded, violati
     JSON.stringify(r.sim.totals)
   );
   assert.ok(r.sim.violations.length >= 1, 'the word off the allow-list is still in the violations');
+});
+
+// ---- what the firmware study [FW] (firmware/hw8/docs/v339-logic.md) says the CU does, modelled by the fake ----
+test('[FW] one pending key read every 75 ms: two START back to back only arm (C7); 250 ms apart they arm and count', () => {
+  const r = rig();
+  r.send({ cmd: 'press', key: 2 });
+  r.send({ cmd: 'press', key: 2 }); // (replaces the first before the CU's next step)
+  r.run(1000);
+  assert.equal(r.sim.state.start, 1, 'only armed: the start hangs at all red');
+  r.send({ cmd: 'press', key: 1 });
+  r.run(200);
+  assert.equal(r.sim.state.start, 0, 'ESC releases');
+  r.send({ cmd: 'press', key: 2 });
+  r.run(250);
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  assert.equal(r.sim.state.sm, 'count');
+});
+
+test('[FW] the start: lights 1.05 s apart, phase 7 (lights out) 1.05 s, the mask 0xFF while armed and 0 at lights out (C8, C26)', () => {
+  const r = rig();
+  r.send({ cmd: 'mask', mask: 0b100 });
+  r.run(50);
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  assert.equal(r.sim.state.mask, 0xff, 'arming ignores every crossing');
+  r.send({ cmd: 'press', key: 2 });
+  const t0 = r.now();
+  const at: Record<number, number> = {};
+  for (let k = 0; k < 800 && r.sim.state.start !== 0; k++) {
+    r.run(10);
+    at[r.sim.state.start] ??= r.now() - t0;
+  }
+  assert.ok(Math.abs(at[7] - at[6] - 1050) <= 100 && Math.abs(at[3] - at[2] - 1050) <= 100, JSON.stringify(at));
+  assert.equal(r.sim.state.mask, 0, 'lights out zeroed the mask');
+  const go = ofType(r.events, 'go');
+  assert.equal(go.length, 1);
+});
+
+test('[FW] a false start: the lowest address with throttle; its lamp blinks in phase 9 (C20); START arms again', () => {
+  const r = rig();
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  r.send({ cmd: 'press', key: 2 });
+  r.run(1500);
+  r.sim.throttle(5, 3);
+  r.sim.throttle(3, 9);
+  r.run(1200);
+  assert.equal(r.sim.state.start, 9);
+  assert.equal(r.sim.state.falseStarter, 3);
+  assert.equal(r.sim.state.lamp, 4, 'car 3 blinks L4');
+  r.send({ cmd: 'press', key: 2 });
+  r.run(200);
+  assert.equal(r.sim.state.start, 1, 'armed again');
+});
+
+test('[FW] with a host: arming keeps the clock; J6091 then START fills the tanks; the lane button sets the starting fuel (C14, C16)', () => {
+  const r = rig({ mode: 5, cars: [{ address: 1, lapMs: 1000, noise: 0 }] });
+  r.startRace();
+  r.run(5000);
+  const used = r.sim.state.fuel[0];
+  assert.ok(used < 14);
+  const clock = r.sim.state.clock;
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  assert.equal(r.sim.state.start, 1);
+  assert.ok(r.sim.state.clock >= clock, 'the clock ran on');
+  assert.equal(r.sim.state.fuel[0], used, 'no refill without J6091');
+  r.send({ cmd: 'press', key: 1 });
+  r.run(300);
+  r.send({ cmd: 'word', word: 6, address: 0, value: 9 });
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  assert.equal(r.sim.state.fuel[0], 14, 'J6091: filled at arming');
+  assert.ok(r.sim.lane(1));
+  assert.ok(r.sim.lane(1));
+  assert.equal(r.sim.state.fuel[0], 10, 'two presses: 14 → 12 → 10');
+});
+
+test('[FW] an empty tank: the car is slowed and its crossings are dropped until it refuels (C15)', () => {
+  const r = rig({ mode: 5, fuelPerLap: 7, cars: [{ address: 2, lapMs: 1000, noise: 0 }] });
+  r.startRace();
+  r.run(3000);
+  assert.equal(r.sim.state.fuel[1], 0);
+  const n = ofType(r.events, 'crossing').length;
+  r.run(5000);
+  assert.equal(ofType(r.events, 'crossing').length, n, 'no crossings while empty');
+  assert.ok(r.sim.crossings.some((c: Crossing & { empty?: boolean }) => c.empty));
+});
+
+test('[FW] the CU ranks the cars itself and sends its own tower words (C13); = 2x ranks by best lap (C12)', () => {
+  const r = rig({ cars: [{ address: 1, lapMs: 2000, noise: 0 }, { address: 2, lapMs: 1500, noise: 0 }] });
+  r.startRace();
+  r.run(9000);
+  const own = r.sim.words.filter((w: { own?: boolean }) => w.own);
+  assert.ok(own.length >= 2 && own.every((w: { word: number }) => w.word === 6));
+  assert.equal(r.sim.tower.positions[2], 1, 'the faster car leads on the tower');
+  r.send({ cmd: 'reset', clear: false, best: true });
+  assert.equal(r.sim.state.rankBest, true);
+});
+
+test('[FW] a saving word aborts a start and takes the pace car in; a T sent meanwhile acts afterwards; hardware 8 short circuit 10, 11', () => {
+  const r = rig();
+  r.send({ cmd: 'press', key: 2 });
+  r.run(300);
+  r.sim.write(P.frame({ cmd: 'program', setting: 'speed', address: 1, value: 9 }));
+  r.run(100);
+  assert.equal(r.sim.state.sm, 'save');
+  assert.equal(r.sim.state.start, 0, 'the start is aborted');
+  r.send({ cmd: 'press', key: 1 });
+  r.run(600);
+  assert.equal(r.sim.state.paceCar, false, 'not read during the save');
+  r.run(1200);
+  assert.equal(r.sim.state.paceCar, true, 'the pending key acts after the save');
+  const h8 = rig({ version: '8001' });
+  h8.sim.short();
+  h8.run(100);
+  assert.equal(h8.sim.state.start, 10);
+  h8.run(3200);
+  assert.equal(h8.sim.state.start, 11);
+  h8.run(1000);
+  assert.equal(h8.sim.state.start, 0);
+  assert.deepEqual(ofType(h8.events, 'short').map(e => e.on), [true, false]);
+  assert.equal(ofType(h8.events, 'link-error').length, 0, 'start light 10/11 is not a broken frame');
+});
+
+test('[FW] the CU keys: FUEL opens on car 1 tank level, steps, START writes all six (C17); CODE and a lane button code a car (C18)', () => {
+  const r = rig();
+  r.send({ cmd: 'program', setting: 'tank', address: 0, value: 2 }); // (car 1's tank to level 1)
+  r.run(1700);
+  r.send({ cmd: 'cukey', key: 7 });
+  r.run(250);
+  assert.deepEqual(r.sim.state.level, { kind: 'tank', k: 0 });
+  for (let k = 0; k < 4; k++) {
+    r.send({ cmd: 'cukey', key: 7 });
+    r.run(250);
+  }
+  r.send({ cmd: 'press', key: 2 });
+  r.run(250);
+  assert.deepEqual(r.sim.state.tankValue, [6, 6, 6, 6, 6, 6], 'level 5: k + 2 = 6 on every car, 5 and 6 too');
+  assert.equal(r.sim.state.sm, 'save');
+  r.run(1600);
+  r.send({ cmd: 'cukey', key: 8 });
+  r.run(250);
+  r.send({ cmd: 'cukey', key: 8 });
+  r.run(250);
+  assert.ok(r.sim.lane(4));
+  r.run(4000);
+  assert.deepEqual(r.sim.state.coded, [{ address: 4, reps: 2 }]);
+  assert.deepEqual(r.sim.violations, []);
 });
