@@ -2287,7 +2287,9 @@ async function renderRace() {
   };
   // (how long a screen update takes is measured for the Performance line, only while it is shown: 1.60.0)
   live.repaintNow = () => update(); // (audit 2026-11: app.js, when the Race tab is shown again)
+  let updateDue = false; // (an update asked for the next frame: updateSoon)
   const update = () => {
+    updateDue = false;
     // (2.5.2) no sleep while the race is on: from the start lights until it is saved or left (a break and the check of the results included)
     const awake = ['countdown', 'running', 'paused', 'between', 'review'].includes(live.phase) || !!live.saving || !!live.rescue; // (review: also while the results are saved, or wait for Retry)
     if (api.raceAwake && live.awake !== awake && live.alive !== false) {
@@ -2297,6 +2299,18 @@ async function renderRace() {
     const t0 = typeof PerfUI !== 'undefined' && PerfUI.active() ? performance.now() : -1;
     updateNow();
     if (t0 >= 0) PerfUI.noteUpdate(performance.now() - t0);
+  };
+  // (performance review) a device's crossing asks for an update in the next frame instead of at once: with 39 cars the crossings redrew the whole
+  // screen many times a frame, on top of the 10 Hz timer. Crossings in one frame make one update; an update in between (the timer) takes them along
+  const updateSoon = () => {
+    if (updateDue) return;
+    updateDue = true;
+    const go = () => {
+      if (updateDue && live.alive !== false) update();
+      updateDue = false;
+    };
+    if (typeof requestAnimationFrame === 'function' && !document.hidden) requestAnimationFrame(go);
+    else setTimeout(go, 16);
   };
   // the Adjust folder (1.13.0, a folder since 1.15.0): the pads of the Race Director page (penalty points, damage points, time, laps, championship points) on the Race tab; there while the race is waiting, running or paused
   const drawAdjust = () => {
@@ -2511,7 +2525,10 @@ async function renderRace() {
   // ---- crossings, simulated cars ----
   // measurement: the lap time the device measured. → (review) false when the race took no crossing: not running, a lane nobody paid for, or one
   // the engine rejected (a double count under the minimum lap, a held car ...); a car's first crossing, which starts its timing, is taken
-  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions): boolean => {
+  // (performance review) soon: a timing device's crossing, drawn in the next frame with the others of that frame (updateSoon); a key or a button
+  // is drawn at once
+  const crossCar = (i: number, at?: number, measurement?: SF.CrossOptions, soon = false): boolean => {
+    const redraw = soon ? updateSoon : update;
     if (live.phase !== 'running') return false;
     const c = eng.cars[i],
       tAt = at !== undefined ? at : now();
@@ -2522,7 +2539,7 @@ async function renderRace() {
       wasStarted = !!c.started;
     if (!eng.cross(i, tAt, measurement)) {
       if (eng.status === 'finished') engineFinished();
-      else update();
+      else redraw();
       return !wasStarted && !!c.started;
     } // a car out of fuel may retire or not count
     const time = c.laps[c.laps.length - 1],
@@ -2535,7 +2552,7 @@ async function renderRace() {
     }
     LapHighlights.record(c, before, live, base, now());
     if (eng.status === 'finished') engineFinished();
-    else update();
+    else redraw();
     return true;
   };
   // a car goes into the pit lane, and later leaves it. Without a device the Pit button is also the line (the crossing counts as a lap); a device
@@ -5001,7 +5018,7 @@ Undo puts it back while the race runs.`,
           if (i < 0 || tokens || live.phase !== 'running') return;
           if (eng.deslot(i, Math.min(at, now()))) update();
         },
-        crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o), // (held: a word of the analogue sensors, always false from a device)
+        crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;

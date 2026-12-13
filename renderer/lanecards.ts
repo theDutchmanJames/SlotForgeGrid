@@ -316,7 +316,8 @@ const LaneCards = (() => {
       strip: { lane: number; sb: HTMLElement; dot: HTMLElement; sw: HTMLElement }[] = [],
       ui: any = null, // any: the elements of the bar and the log by name, made in draw
       logKey: string | null = null,
-      lastView: ReturnType<typeof view> | null = null;
+      lastView: ReturnType<typeof view> | null = null,
+      stickyAt = -Infinity; // (performance review: when the strip's sticky top was last measured)
     const cardOf = (lane: number | null) => cards.find(x => x.lane === lane);
     const uid = ++built; // (the ids of the strip's fields, one set per table)
 
@@ -693,7 +694,15 @@ const LaneCards = (() => {
       c.box.classList.toggle('on', res.on);
       c.clear.hidden = !res.on;
       // (the strip sticks under the bars that stick at the top of the page: the race's control bar, Live Race's page bar)
-      if (typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.querySelectorAll) {
+      // (performance review) measured at most once a second: reading the bars' size after this update's changes laid the page out again on
+      // every update, 16 times a second with 39 cars
+      if (
+        typeof getComputedStyle === 'function' &&
+        typeof document !== 'undefined' &&
+        document.querySelectorAll &&
+        when() - stickyAt > 1000
+      ) {
+        stickyAt = when();
         let top = 0;
         document.querySelectorAll('.rc-bar, .lv-head').forEach((b: Element) => {
           const cs = getComputedStyle(b);
