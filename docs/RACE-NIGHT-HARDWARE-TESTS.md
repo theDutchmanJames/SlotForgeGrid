@@ -4,7 +4,7 @@
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
-**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, Carrera about 1½ h). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
+**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24; Carrera about 1½ h). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
 
 ## Collecting the logs
 
@@ -35,6 +35,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 - The laptop with **SlotForge Grid 1.0.0** and its charger; a USB extension cable (for O10).
 - oXigen: the **blue O204b dongle**, at least **2 controllers and 2 cars** paired as controller IDs 1 and 2 (more controllers for O9), a track with the finish-line magnet and a **pit lane with pit magnets**.
 - Carrera: the **Control Unit 30352**, the **PC-Unit 30349**, the **AppConnect 30369**, at least **2 cars** programmed to addresses 1 and 2, the **pit-lane adapter**, a **Check Lane** if you have one, a **Position Tower** if you have one, and the Control Unit manual (for programming the ghost and pace car).
+- For the race rules (O12 to O24): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
 - A pen, this sheet, and a phone to film the start lights and a ghost lap.
 
 ### S2 · Safety first
@@ -326,6 +327,347 @@ Notes: ______________________________________________
 - I work out the tick rate and the drift. Within ±0.3% nothing changes.
 
 **Write down:** Laps driven · log saved
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### The race rules (O12 to O24)
+
+Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, sending a car to the pit lane, bringing the cars in, the radio power, the restart) work on the virtual dongle; on Grid's screens they carry the mark **waits for a hardware test** until these tests pass. They follow the T0 set-up of the oXigen research checklist (`Oxigen\oXigen_Hardware_Test_Checklist.md`) and are numbered there T13 to T25. O18 is done with ChronO2 itself and a serial port monitor, not with Grid.
+
+### [ ] O12 · Lanes locked under yellow (race state 15)
+
+*Should · 15 min · from oXigen T13*
+
+**Do**
+
+1. Race Setup → **Start and flags**: *Lane changes under yellow*: **Locked**. Race with cars 1 and 2.
+2. Press **Yellow** (Y). Under yellow press the lane-change buttons of both controllers at a lane changer, three times each, with a note.
+3. Press Green. Press the lane-change buttons again.
+4. Then, in a second race, *Lane-change buttons while racing*: **Off** (or on Race Control, **Lock the lane-change buttons**) and drive a minute at full speed pressing the buttons.
+
+**Watch**
+
+- Under yellow: do the cars run at the pace speed, and does the lane-change button do nothing?
+- Does the controller show anything (a light, a flash) while the lanes are locked?
+- After Green: do the lane changes work again at once?
+- Buttons off while racing: full speed (byte 1 = 255) with no lane change? Or does state 15 always mean the pace speed?
+
+**What it means**
+
+- Locked under yellow and free after green: O3 is right. "Locked at full speed" works: R7 stays as it is; if the cars slow down, R7 needs the code ChronO2 uses (O18).
+
+**Write down:** Lanes locked under yellow? · free after green? · full speed with buttons off?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O13 · The pit-lane speed limit (command 1)
+
+*Should · 15 min · from oXigen T14*
+
+**Do**
+
+1. Race Setup → **Pits and service**: **Limit the speed in the pit lane** on, *Speed in the pit lane* **35 %**.
+2. Race. Drive car 1 through the pit lane three times at full throttle, with a note at each pass.
+3. Stop the race and start a new one (Start after Stop); drive through the pit lane again.
+
+**Watch**
+
+- The car slows only between the pit magnets, and speeds up after the exit?
+- How fast does the limit apply after the entry magnet (film it)?
+- After Start after Stop: is the limit there again (Grid sends it at every start)?
+
+**What it means**
+
+- A car that does not slow, or slows on the whole track: keep the log and the film.
+
+**Write down:** Slows in the pit lane only? · delay · after a new start
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O14 · The maximum brake (command 5)
+
+*Optional · 10 min · from oXigen T15*
+
+**Do**
+
+1. With the Slot.it software closed and Grid racing: give car 1 a brake of 40 % (the per-car panel of Race Control, if built; else skip).
+2. Release the trigger at the same place on the straight, with brake 100 % and with 40 %.
+
+**Watch**
+
+- How much further does the car roll with 40 %?
+- With a global and a car value: does the lower one win?
+
+**What it means**
+
+- Used by the brake effects (O13 of the overview). Nothing changes in the rules of this sheet.
+
+**Write down:** Roll-out with 100 % and 40 % · lower wins?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O15 · The buttons in the records (arrows, both arrows, round button)
+
+*Must · 15 min · from oXigen T16*
+
+**Do**
+
+1. Race. On controller 1 press **lane up**, then **lane down**, ten times each, first short (a tap), then held for half a second; a note before each series.
+2. Press **both lane buttons together** five times.
+3. Press the **round button** briefly five times, then hold it for a second five times.
+4. Repeat with an SCP-3 controller if you have one.
+
+**Watch**
+
+- The Monitor log: a "car 1 lane-up / lane-down / lanes-both / round" note for every press? How many taps are missing?
+- A held round button: first "round", then "trackcall"?
+- SCP-3: does the round button (the brake) show at all?
+
+**What it means**
+
+- The shortest press that shows decides push-to-pass by button (O14 A), the lane-change counts (O15) and the call with both lane buttons (R9). Records come about every 300 ms per controller: a tap can fall between two.
+
+**Write down:** Taps seen of 10 · held seen · both together · round short / held · SCP-3
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O16 · A car standing still on the track (the automatic call)
+
+*Must · 10 min · from oXigen T17*
+
+**Do**
+
+1. Race with cars 1, 2 and 3 and the default *A car off the track calls after* **2000 ms**.
+2. Stop car 1 on the track and let go of the trigger for 5 s. Drive car 2 into the pit lane and stop it there for 5 s. Lift car 3 off the track for 5 s.
+
+**Watch**
+
+- Only car 3 must read "off": the Info field (Leaderboard, switch "Device state") says *Off the track*, and after 2 s the yellow flag comes and names car 3.
+- Cars 1 and 2 must stay *On track* / *In the pit lane* and bring no call.
+
+**What it means**
+
+- A car standing still that reads "off" would bring a yellow at every stop: then set *A car off the track calls after* to 0 until it is fixed, and tell me.
+
+**Write down:** Car 1 still · car 2 in pit · car 3 lifted: call?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O17 · The firmware owner in byte 8
+
+*Optional · 5 min · from oXigen T18*
+
+**Do**
+
+1. Dongle page → **Controllers**: watch *Controller fw* and *Car fw* for 60 s with one controller and its car on the track.
+2. Lift the car off the track for 30 s.
+
+**Watch**
+
+- Both columns fill in? With the car lifted: does *Car fw* stay as it was?
+- With an SCP-3 power module: what does *Car fw* show?
+
+**What it means**
+
+- The two columns must never swap. If they do, keep the log.
+
+**Write down:** Controller fw · car fw · car lifted
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O18 · Capture ChronO2 with a serial port monitor
+
+*Must · 40 min · from oXigen T19*
+
+**Do**
+
+1. **Get a free serial port monitor** (once, at home, on the race laptop): Wireshark with USBPcap, free and open source. Download the Windows installer from **wireshark.org** (Download → Windows x64 Installer). Run it; on the page *Packet Capture* it offers **Npcap**, on the page *USB Capture* tick **Install USBPcap**. Finish and restart Windows (USBPcap needs it). (Alternative: HHD Software's *Free Serial Port Monitor*, which shows the COM port directly; the steps are the same: start monitoring the dongle's COM port before ChronO2 opens it.)
+2. **Install ChronO2** 1.0.6 from slot.it (Download → oXigen → software) if it is not on the laptop. Close Grid completely (only one program can use the dongle).
+3. **Find the dongle**: plug it in. Device Manager → *Ports (COM & LPT)* shows its COM number (USB 1FEE:0002).
+4. **Start the capture**: start **Wireshark as administrator** (right-click → Run as administrator). In the list of interfaces pick the **USBPcap** one the dongle hangs on (with several: start each, unplug and plug the dongle, keep the one where packets appear). In the display filter type `usb.capdata && usb.endpoint_address.direction == 0` and press Enter: only what the PC sends to the dongle stays (the dongle's 13-byte records every 10 ms are hidden).
+5. **Start ChronO2** and a session so the Marshal screen opens. Cars on the track, **track power off, nobody drives**. Wait 10 s between every action below, and write the clock time of each action on this sheet (Wireshark's Time column counts from the start).
+6. Do one at a time: (a) **Reboot Dongle**; (b) **TX/RX setting**: each value, highest to lowest, then back to the highest; (c) the **lane-change button switch** off, then on; (d) click the **lane LED up**, then **down**; (e) **Individual set up** for ID 1: maximum power 50 %, minimum power 20 %, brake 50 %, pit-lane speed 30 %, then each back to its default; (f) **Auto track call**: tick it, set 3000 ms, untick it.
+7. **Save**: File → Save As → `O18_chrono2.pcapng`. Also File → Export Packet Dissections → As Plain Text (displayed packets, with *Packet bytes* ticked) → `O18_chrono2.txt`. Close ChronO2 before you open Grid again.
+
+**Watch**
+
+- After each action: the 11-byte frames that appear (byte 0 the state, bytes 2-6 the commands). A Reboot Dongle that sends ASCII text (for example 44 4F 4E 47 4C 45 52 53 54, "DONGLERST") is the answer to R2 B.
+- Does the TX/RX setting send command 4 (bytes `04 0x`) only, or something else (the dongle's own power)?
+- The lane-change switch: state 15 with byte 1 = FF, or another code? The LED: command 3 with bit 6 or 7 for every car?
+
+**What it means**
+
+- Grid sends nothing undocumented until this capture shows it: the dongle's own reset (R2 B), the lane-change switch while racing (R7) and the code of the lane LED all wait for it.
+
+**Write down:** Each action: the time, the bytes, the file
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O19 · The radio power (command 4)
+
+*Should · 15 min · from oXigen T20*
+
+**Do**
+
+1. Dongle page → **Dongle** → *Radio power of the controllers*: **Lowest (0)**.
+2. Walk away from the dongle with controller 1 switched on until the Controllers table shows it *Offline*; measure the distance. Repeat at Low, Reduced, Full.
+3. Start a race at Low and check the level stays (Grid sends it again at every start). With a second dongle on another track: lower it and see whether the cross-talk stops.
+
+**Watch**
+
+- The distance at each level (SCP-2 and SCP-3).
+- Does the level survive Start after Stop?
+
+**What it means**
+
+- Leave it at Full unless two tracks share a room.
+
+| Level | SCP-2 distance | SCP-3 distance |
+| --- | --- | --- |
+| Lowest (0) |   |   |
+| Low (1) |   |   |
+| Reduced (2) |   |   |
+| Full (3) |   |   |
+
+**Write down:** Distance at 0 / 1 / 2 / 3 · survives a start?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O20 · The track power in steps (byte 1)
+
+*Optional · 10 min · from oXigen T21*
+
+**Do**
+
+1. Race. On Race Control press **Track power 60**, then 70, 80, 90, 100 one after the other, two seconds apart, with a note at each.
+
+**Watch**
+
+- The car speeds up in steps, and follows within a third of a second? Every step in the log?
+
+**What it means**
+
+- Used by the soft restart after a call (R8). Nothing to change if the car follows.
+
+**Write down:** Follows each step? · delay
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O21 · Five commands per car
+
+*Should · 15 min · from oXigen T22*
+
+**Do**
+
+1. Race Setup: **Limit the speed in the pit lane** on, the track minimum lap time set, car control on.
+2. In the race, give car 1 its own pit-lane speed on Race Control (*Car* car 1, *Pit-lane speed* 20 %, **Set**) and send it to the pit lane and back.
+3. After the finish press **Bring the cars in** (a global minimum speed: a sixth command for car 1).
+
+**Watch**
+
+- Does car 1 still obey every value? Which one, if any, is dropped (the log shows what was sent)?
+- After Stop and a new start: are all values cleared and sent again?
+
+**What it means**
+
+- The dongle keeps at most five command codes per car until Start after Stop (OPP §4). A dropped command tells me which one to send last.
+
+**Write down:** Which command dropped? · cleared at a new start?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O22 · The pit-lane speed of one car (command 1, individual)
+
+*Should · 10 min · from oXigen T23*
+
+**Do**
+
+1. Pit-lane limit on at **50 %**. On Race Control give car 1 its own **20 %**; car 2 keeps the race value.
+2. Drive both through the pit lane. Then set the race value lower than car 1's (a new race at 15 %) and give car 1 30 %.
+
+**Watch**
+
+- Car 1 at 20 %, car 2 at 50 % in the pit lane?
+- With race 15 % and car 1 at 30 %: car 1 at 15 % (the lower wins)?
+
+**What it means**
+
+- The lower of the global and the car value should win (spec p.11).
+
+**Write down:** Car 1 own value · car 2 race value · lower wins?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O23 · Send a car to the pit lane
+
+*Must · 15 min · from oXigen T24*
+
+**Do**
+
+1. Race Setup → **Pits and service**: *The pit lane leaves the track on the*: the side of your track; *A car sent to the pit lane drives at* **30 %**.
+2. Race. Leave controller 3 on the table (nobody drives car 3). On Race Control choose *Car* 3 and press **Send to the pit lane**.
+3. Watch until it is in the pit lane. Try the other side setting if it takes the wrong lane.
+
+**Watch**
+
+- Car 3 drives by itself and turns into the pit lane at the lane changer.
+- At the pit entry Grid hands it back (the log: "minSpeed 0"); how long from the entry until it stands?
+- With *Back to the driver* the car stops driving by itself at once?
+
+**What it means**
+
+- A car that does not turn in, or keeps driving in the pit lane: keep the log and the film.
+
+**Write down:** Drives itself? · turns in (which side)? · handed back at the entry?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O24 · Restart the dongle
+
+*Should · 10 min · from oXigen T25*
+
+**Do**
+
+1. Race with cars 1 and 2 for a few laps. Pause. Dongle page → **Dongle** → **Restart**.
+2. Resume and drive two more laps.
+3. After O18: if the capture shows ChronO2's Reboot Dongle bytes, tell me; Grid does not send them until then.
+
+**Watch**
+
+- After the restart: the lap counts go on (no lap lost, none counted twice); the race timer; the time until the first record.
+- The limits (pit limit, radio power) are back?
+
+**What it means**
+
+- Grid's restart uses only the documented start-up (option A). The dongle's own reset (option B) waits for this test and O18.
+
+**Write down:** Laps go on? · time to the first record · limits back?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -702,6 +1044,19 @@ Notes: ______________________________________________
 | O9 Many controllers | | |
 | O10 A weak radio link | | |
 | O11 A long run | | |
+| O12 Lanes locked under yellow (race state 15) | | |
+| O13 The pit-lane speed limit (command 1) | | |
+| O14 The maximum brake (command 5) | | |
+| O15 The buttons in the records (arrows, both arrows, round button) | | |
+| O16 A car standing still on the track (the automatic call) | | |
+| O17 The firmware owner in byte 8 | | |
+| O18 Capture ChronO2 with a serial port monitor | | |
+| O19 The radio power (command 4) | | |
+| O20 The track power in steps (byte 1) | | |
+| O21 Five commands per car | | |
+| O22 The pit-lane speed of one car (command 1, individual) | | |
+| O23 Send a car to the pit lane | | |
+| O24 Restart the dongle | | |
 
 | Test | Result | Log file |
 | --- | --- | --- |
