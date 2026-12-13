@@ -267,8 +267,9 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   say('record lap widget starts from the saved personal best', run("live.nodes.find(n=>n.w.type==='recordlap'&&n.w.lane===0).val.innerHTML") === '9.000');
   E('sim').checked = true; key(' '); await until(() => phase() === 'running');
   await until(() => run<number>('live.flash.size') > 0);
-  run("live.nodes.find(n=>n.w.type==='laptime'&&n.w.lane===0)");
-  const f = [...run<Map<SF.Car, { kind: string }>>('live.flash').values()][0];
+  say('the first lap, timed from the start, is no record (performance review: the first crossing counts as a lap)', [...run<Map<SF.Car, { kind: string }>>('live.flash').values()][0].kind !== 'record');
+  await until(() => run<boolean>("[...live.flash.values()].some(f => f.kind === 'record')"), 8000);
+  const f = [...run<Map<SF.Car, { kind: string }>>('live.flash').values()].find(x => x.kind === 'record')!;
   say('a lap faster than every saved lap is a track record (purple by default)', f.kind === 'record');
   say('lap time receives a shared record pulse without replacing its background', run("live.nodes.filter(n=>n.w.type==='laptime').some(n=>String(n.el.dataset.lapPulse||'').endsWith(':record'))"));
   await wait(300);
@@ -1451,7 +1452,8 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   { const row = saved[0][0].standings.find((x) => x.driverId === 'd1'), plainRow = saved[0][0].standings.find((x) => x.driverId === 'd2');
     say('Finalize saves what was adjusted with the result: the laps that count, and the adjustment next to them', row && row.adjMs === 5000 && row.adjLaps === -1 && row.laps === saved[0][1].filter((l) => l.driverId === 'd1').length - 1 && !!plainRow && plainRow.adjMs === undefined && plainRow.adjLaps === undefined); }
   say('saved laps: the one removed from the records is missing, the invalid one is flagged and kept out of records', !L.some((l) => l.driverId === 'd2' && l.lapNumber === 1) && L.some((l) => l.driverId === 'd2' && l.lapNumber === 2 && l.invalid && l.noTrackRecord && l.noPersonalBest));
-  say('and the other laps are saved as normal', L.some((l) => l.driverId === 'd1' && l.lapNumber === 1 && !l.invalid && !l.noTrackRecord));
+  say('and the other laps are saved as normal', L.some((l) => l.driverId === 'd1' && l.lapNumber === 2 && !l.invalid && !l.noTrackRecord));
+  say('...but the first lap, timed from the start (the first crossing counts as a lap), is kept out of the records', L.some((l) => l.driverId === 'd1' && l.lapNumber === 1 && l.noTrackRecord && l.noPersonalBest));
   run<LiveTestFn>('LiveView.unmount')();
   // "Delete all data": nothing is saved
   store.layouts = []; run('state.autoFinalize = false');

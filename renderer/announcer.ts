@@ -1464,7 +1464,13 @@ const AnnouncerLib = (function (root: typeof globalThis) {
       done.forEach(([i, n]) => {
         const c = cars[i],
           time = c.laps[n];
-        if ((c.bad && c.bad[n]) || (c.invalid || []).includes(n) || (c.removed || []).includes(n)) return;
+        if ((c.invalid || []).includes(n) || (c.removed || []).includes(n)) return;
+        // (performance review) a slow lap is no record, but a first lap timed from the start (marked as a slow lap) is still the first lap
+        if (c.bad && c.bad[n]) {
+          if (n === 0)
+            ev('firstlap', { ...who(c), time: speakTime(time, o.spokenDecimals), _time: time, lap: 1, laps: limitFor(eng, c) || 1 });
+          return;
+        }
         const id = c.driverId,
           prevAll = best.all,
           prevPers = id ? Math.min(best.personal.get(id) ?? Infinity, best.by.get(id) ?? Infinity) : Infinity,
