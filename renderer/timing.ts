@@ -272,6 +272,8 @@ const TimingLib = (function (root: any) {
   // car and the pace car get rows of their own. opt.devMode: 'fold' (Live Race, two tables side by side) or 'phone' (Live Race on a phone)
   const DF = (typeof module !== 'undefined' ? require!('./devicefields.js') : root.DeviceFields) as typeof DeviceFieldsLib;
   const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
+  // (oXigen speed effects) the Speed Limit widgets
+  const CCU = () => (root.CarControlUI || (typeof module !== 'undefined' ? require!('./carcontrolui.js') : null)) as typeof CarControlUILib;
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
     const kind = DF.kindOf(S.eng.cars),
       mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
@@ -1266,6 +1268,8 @@ const TimingLib = (function (root: any) {
         return { html: sectorTimesHtml(S, c!, opt) };
       case 'ghostdelta':
         return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
+      case 'speedlimit':
+        return { html: CCU().widgetCarHtml(S.eng as never, c) }; // (oXigen speed effects: the car's top speed and why)
       case 'textlane':
         return { html: Wd.fillText(opt.text ?? Wd.TEXT_LANE_DEFAULT, laneVars(S, c!, t)) };
       case 'imagelane':
@@ -1752,6 +1756,8 @@ const TimingLib = (function (root: any) {
       }
       case 'ghostcar':
         return { html: GV.ghostCardHtml(S.eng, t, opt) }; // (SlotForge Grid, phase 7: the ghost car, or the pace car; ghostview.ts)
+      case 'speedlimits':
+        return { html: CCU().widgetTowerHtml(S.eng as never, opt) }; // (oXigen speed effects: every car's top speed and why)
       case 'ghostfield':
         return { html: GV.towerHtml(S.eng, opt) }; // (SlotForge Grid, phase 7: Ghost vs the field)
       case 'rcbanner': {

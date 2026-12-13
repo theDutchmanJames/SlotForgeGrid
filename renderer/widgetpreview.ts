@@ -112,6 +112,16 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
+    // (oXigen speed effects) what car control sends each car, for the Speed Limit widgets: BoP through the top speed, a Rookie, a car set by hand
+    const CCm = dep('carcontrol', 'CarControl');
+    if (CCm) {
+      const o = CCm.options({ carControl: 'on', ccLevels: 'on' }, { via: 'both', room: 6, maxHinder: 15, who: 'both' });
+      eng.cars.forEach((car: SF.Car, lane: number) => {
+        if (lane === 3) car.ccLevel = { key: 'rookie', name: 'Rookie', pct: 75, min: 0 };
+        if (lane === 5) car.ccManual = { max: 60, brake: 70 };
+        car.ccLimit = CCm.settingsOf(car, o);
+      });
+    }
     // (SlotForge Grid, phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint), the pace car out under a yellow flag
     if (scenario === 'ghost' && eng.ghostLap) {
       for (let k = 0; k <= 7; k++) eng.ghostLap(k * 10490, k ? 10490 : undefined);

@@ -8806,3 +8806,86 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .gl-note{margin:6px 0 10px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,var(--panel));font-size:12.5px;color:var(--muted);line-height:1.5}
 .gl-note b{color:var(--ink);font-weight:600}
 .gl-card .btn,.gl-notice .btn,.gl-adv .btn{min-height:28px;height:28px;padding:0 10px;font-size:12.5px}
+
+/* ---- SlotForge Grid, oXigen speed effects (carcontrolui.ts, docs/previews/oxigen-speed-effects.html §3, chrono-rms-comparison.html §2 A) ---- */
+.hw-wait{display:inline-block;margin-left:.4em;padding:.05em .5em;border-radius:999px;border:1px dashed color-mix(in srgb,#6b9bd8 70%,var(--line));background:color-mix(in srgb,#6b9bd8 14%,var(--panel));color:var(--ink);font:600 11px 'Segoe UI',system-ui,sans-serif;white-space:nowrap;vertical-align:middle}
+.dvnote.hw{border-color:color-mix(in srgb,#6b9bd8 45%,var(--line))}
+.ccpanel{display:grid;gap:12px}
+.cc-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cc-head small{color:var(--muted)}
+.cc-count{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.cc-count i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.cc-count.on i{background:#f2b705}
+.cc-rows{display:grid;gap:6px}
+.cc-row{display:grid;grid-template-columns:28px minmax(150px,1.2fr) minmax(120px,1fr) 92px;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.cc-row:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.cc-row.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.cc-row.full{border-color:color-mix(in srgb,#e5484d 60%,var(--line))}
+.cc-who{display:grid;gap:2px;min-width:0}
+.cc-who small{color:var(--muted);font-size:12px}
+.cc-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.cc-chip{padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,var(--panel));white-space:nowrap}
+.cc-chip.hold{color:var(--ink);border-color:color-mix(in srgb,#f2b705 60%,var(--line));background:color-mix(in srgb,#f2b705 18%,var(--panel));font-weight:600}
+.cc-chip.help{color:var(--ink);border-color:color-mix(in srgb,#3ecf8e 55%,var(--line));background:color-mix(in srgb,#3ecf8e 14%,var(--panel))}
+.cc-chip.free{color:#2a9d6a;border-color:color-mix(in srgb,#3ecf8e 45%,var(--line))}
+.cc-bar{position:relative;height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,var(--panel));overflow:visible}
+.cc-bar>span{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,#3ecf8e,color-mix(in srgb,#3ecf8e 70%,#f2b705))}
+.cc-bar.stop>span{background:#e5484d;min-width:6px}
+.cc-bar i{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);opacity:.65;border-radius:2px}
+.cc-val{font:700 15px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right;display:grid}
+.cc-val small{font:500 11px 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
+.cc-hint{margin:0;font-size:12px}
+.cc-all{display:grid;grid-template-columns:minmax(170px,auto) minmax(140px,1fr) 56px auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,var(--panel))}
+.cc-all label,.cc-pr label{display:grid;font-weight:600}
+.cc-all small,.cc-pr label small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.cc-panel{display:grid;gap:10px;padding:14px;border:1px solid var(--accent);border-radius:12px;background:var(--panel)}
+.cc-ph{display:flex;align-items:center;gap:12px}
+.cc-ph h3{margin:0;font-size:17px}
+.cc-ph small{color:var(--muted)}
+.cc-ph .btn{margin-left:auto}
+.cc-pr{display:grid;grid-template-columns:200px minmax(0,1fr) 92px;gap:12px;align-items:start;padding-top:8px;border-top:1px solid var(--line)}
+.cc-pr input[type=range]{width:100%}
+.cc-pr .hint{margin-top:4px;font-size:12px;color:var(--muted)}
+.cc-pv{font:700 15px 'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right;display:grid}
+.cc-pv small{font:500 11px 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
+.cc-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cc-b{padding:5px 12px;border:0;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.cc-b+.cc-b{border-left:1px solid var(--line)}
+.cc-b.on{background:color-mix(in srgb,var(--accent) 22%,var(--panel));font-weight:600}
+.cc-b:disabled{opacity:.45;cursor:default}
+.cc-pf{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cc-slots{display:inline-flex;gap:3px;vertical-align:middle;margin:0 4px}
+.cc-slots i{width:9px;height:9px;border-radius:2px;background:var(--accent)}
+.cc-slots i.e{background:transparent;border:1px solid var(--line)}
+.cc-full{color:#e5484d;font-size:12.5px;font-weight:600}
+.cc-level{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cc-lvtag{padding:1px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));font-size:12px;font-weight:600}
+.cc-lvtag i{font-style:normal;color:var(--muted);font-weight:500}
+.cc-lvtag.none{color:var(--muted);border-color:var(--line)}
+.ox-free{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,var(--panel))}
+.ox-free>div:first-child{display:grid;gap:2px}
+.ox-free.on{border-color:color-mix(in srgb,#3ecf8e 60%,var(--line))}
+.ox-levels input{width:80px}
+.bop-capbar{position:relative;height:30px;border-radius:8px;background:var(--bg);border:1px solid var(--line);margin-top:22px}
+.bop-capbar span{position:absolute;top:0;bottom:0}
+.bop-capbar .lo{left:0;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 8%,var(--panel)) 0 6px,transparent 6px 12px)}
+.bop-capbar .fld{background:color-mix(in srgb,#f2b705 30%,var(--panel))}
+.bop-capbar .room{background:color-mix(in srgb,#3ecf8e 35%,var(--panel))}
+.bop-capbar em{position:absolute;top:-20px;transform:translateX(-50%);font:600 12px 'Segoe UI',system-ui,sans-serif;font-style:normal}
+@media (max-width:700px){.cc-row{grid-template-columns:28px minmax(0,1fr) 80px}.cc-row .cc-bar{grid-column:2/4}.cc-pr{grid-template-columns:1fr}.cc-all{grid-template-columns:1fr}}
+/* the Speed Limit widgets (Car Control folder of the Layout Editor) */
+.ccw-t{display:grid;gap:.35em;font-size:1.25em}
+.ccw-r{display:grid;grid-template-columns:1.6em minmax(0,1fr) 5em 3.6em minmax(0,1fr);align-items:center;gap:.5em}
+.ccw-r .car-roundel{width:1.5em;height:1.5em;font-size:.8em}
+.ccw-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ccw-bar{position:relative;display:block;height:.55em;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden}
+.ccw-bar>span{position:absolute;inset:0 auto 0 0;background:#3ecf8e;border-radius:999px}
+.ccw-r.stop .ccw-bar>span,.ccw-c.stop .ccw-bar>span{background:#e5484d;min-width:.4em}
+.ccw-p{font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right}
+.ccw-w{font-size:.82em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccw-c{display:grid;gap:.3em;font-size:1.3em}
+.ccw-big{font:700 2.2em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;line-height:1}
+.ccw-c.lim .ccw-big{color:#f2b705}.ccw-c.stop .ccw-big{color:#e5484d}
+.ccw-why{font-weight:600}
+.ccw-c small{opacity:.75}
+.ccw-empty{opacity:.7;font-size:1.2em}
