@@ -27,7 +27,7 @@ const CarreraSimLib = (function (root: any) {
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
   const DEFAULT_CARS: SF.CarreraSimCar[] = [1, 2, 3, 4, 5, 6].map(address => ({ address, lapMs: 5000 + address * 250, noise: 300 }));
   type Event = { address: number; time: number; sector: number };
-  type Crossing = Event & { at: number; masked: boolean; lost: boolean; debounced: boolean; empty?: boolean };
+  type Crossing = Event & { at: number; masked: boolean; lost: boolean; debounced: boolean; empty?: boolean; cleared?: boolean };
   type LogEntry = { at: number; text: string; allowed: boolean; checksumOk: boolean };
   type Car = SF.CarreraSimCar & { next: number | null; leg: number; pitUntil: number; refuelAt: number; last: number };
   // (phase 7) the lap of a car at a speed or throttle level (1-15): 7.5 s at 8, 4 s at 15 (an imagined track)
@@ -443,6 +443,11 @@ const CarreraSimLib = (function (root: any) {
       else if (letter === '=') {
         const b = v(0);
         if (b & 9) {
+          // (the unread crossings are emptied with the ring [FW §6.3]: marked, so a check can tell them from lost ones)
+          for (const e of st.ring) {
+            const c = st.crossings.find(x => x.address === e.address && x.time === e.time && x.sector === e.sector && !x.lost);
+            if (c) c.cleared = true;
+          }
           resetClock();
           st.ring = [];
           st.cu.clear();

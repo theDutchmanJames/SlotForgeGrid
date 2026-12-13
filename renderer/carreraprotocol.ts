@@ -452,7 +452,8 @@ const CarreraProtocolLib = (function (root: any) {
         ev.push({ type: 'ring-full', hostMs });
       }
       // the same (address, time, sensor) again: the V336 bug, or a repeat after a Bluetooth reconnect
-      const key = `${address}:${time}:${sector}`;
+      // (per clock epoch: after a clock reset, = while armed (C12), the same time can come again for a new crossing)
+      const key = `${this.epoch}:${address}:${time}:${sector}`;
       if (this.seen.includes(key)) {
         this.counts.duplicates++;
         ev.push({ type: 'duplicate', address, time, sector });
