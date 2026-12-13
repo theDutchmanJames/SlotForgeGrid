@@ -23,11 +23,14 @@ const SECS = Number(process.env.PERF_SECS || 30),
   ONLY = process.env.PERF_ONLY || 'ox20,ox39',
   PORT = 18000 + (process.pid % 1000);
 // the limits: the mean time of a race screen update (ms), and frames over 50 ms in a minute (rAF gaps)
-// (ox39: the classic leaderboard's 39-row table lays itself out on every redraw, about 18 ms on a busy machine; the limits guard against a
-// regression from there, they are not the 16 ms frame budget)
+// (ox39, performance review 2026-12: the classic leaderboard's tables are patched in place (WidgetView.patchTable) and no :has() rule of the
+// style sheets styles a bare tag inside its element (tests/hasinvalidation.test.js), so a redraw no longer restyles some 2,400 elements:
+// about 8 ms an update and 50 frames over 50 ms a minute on a quiet machine (from 17 ms and 380), 10-11 ms and 200-320 on a busy one (from
+// 25 ms and 450-480). Most of the slow frames left are the lap highlights' animations painted without a GPU (this check turns hardware
+// acceleration off). The limits keep a margin above the busy machine and fail the old figures.)
 const LIMIT = {
   ox20: { updateMs: 12, frames50PerMin: 60 },
-  ox39: { updateMs: 32, frames50PerMin: 540 },
+  ox39: { updateMs: 14, frames50PerMin: 360 },
   cu: { updateMs: 6, frames50PerMin: 90 }
 };
 for (const id of Object.keys(LIMIT)) {

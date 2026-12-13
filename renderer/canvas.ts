@@ -118,7 +118,8 @@ const LiveCanvas = (() => {
     }
     const t1 = tm ? tm.now() : 0;
     if (contentChanged) {
-      n.val.innerHTML = out.html;
+      // (performance review 2026-12) the classic leaderboard table is changed in place (WidgetView.patchTable), the rest is set anew
+      if (!view().patchTable?.(n.val, out.html)) n.val.innerHTML = out.html;
       if (out.chartTrack && typeof ChartWidgets !== 'undefined') {
         n.chartTrackFrame = null;
         ChartWidgets.updateTrack(n, out, S);

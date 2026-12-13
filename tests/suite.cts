@@ -103,6 +103,8 @@ module.exports = [
   ['widgetsurface.test.js', 'plain'],
   ['editorperformance.test.js', 'plain'],
   ['widgetview.test.js', 'plain'],
+  ['leaderboardpatch.test.js', 'plain'],
+  ['hasinvalidation.test.js', 'plain'],
   ['raceclassdelete.test.js', 'plain'],
   ['widgetfit.test.js', 'plain'],
   ['widget-layout-revisions.test.js', 'node-test'],

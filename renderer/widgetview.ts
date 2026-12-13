@@ -222,6 +222,66 @@ const WidgetViewLib = (function (root: any) {
     const cell = componentCells.get(el);
     if (cell) paintComponent(cell);
   }
+  // (performance review 2026-12) the classic leaderboard table is brought up to date in place: a new lap changes a few texts, and putting new
+  // rows in the page (innerHTML) made the browser work out the style of every new cell again (about 7 ms for two 20-row tables, and before the
+  // :has() rules of styles.css were narrowed, about 20 ms). The new HTML is parsed off the page (a template), then only what differs is changed:
+  // a text, an attribute; an element only where the structure differs, rows only at the end. A text that empties keeps its (empty) text node,
+  // since taking a node out is a change of structure. LapHighlights' layers in a cell are kept (and so is its mark, data-lap-pulse), unless the
+  // row now shows another lane: then they go, and LapHighlights puts them on the row of that lane. Returns false (nothing done) when the box
+  // does not hold a classic table yet, or the new HTML is not one: the caller then sets innerHTML.
+  const LAYER = 'lap-highlight',
+    PULSE = 'data-lap-pulse';
+  const isLayer = (x: Node) => x.nodeType === 1 && (x as Element).classList.contains(LAYER);
+  function dropLaps(el: Element) {
+    const L = get('LapHighlights');
+    for (const x of [el, ...Array.from(el.querySelectorAll('[' + PULSE + ']'))]) {
+      L?.cancel(x);
+      x.removeAttribute(PULSE);
+    }
+  }
+  function patchNode(a: Node, b: Node): boolean {
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType === 3 || a.nodeType === 8) {
+      if ((a as CharacterData).data !== (b as CharacterData).data) (a as CharacterData).data = (b as CharacterData).data;
+      return true;
+    }
+    if (a.nodeType !== 1 || (a as Element).tagName !== (b as Element).tagName) return false;
+    const x = a as Element,
+      y = b as Element;
+    if (x.getAttribute('data-lap-lane') !== y.getAttribute('data-lap-lane')) dropLaps(x);
+    for (const { name, value } of Array.from(y.attributes)) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+    for (const name of x.getAttributeNames()) if (name !== PULSE && !y.hasAttribute(name)) x.removeAttribute(name);
+    patchKids(x, y);
+    return true;
+  }
+  function patchKids(a: Element, b: Node) {
+    const have = Array.from(a.childNodes).filter(x => !isLayer(x)),
+      want = Array.from(b.childNodes),
+      before = Array.from(a.childNodes).find(isLayer) || null; // (new nodes go before the layers)
+    for (let i = 0; i < want.length; i++) {
+      if (i >= have.length) a.insertBefore(want[i], before);
+      else if (!patchNode(have[i], want[i])) a.replaceChild(want[i], have[i]);
+    }
+    for (let i = want.length; i < have.length; i++)
+      if (have[i].nodeType === 3) (have[i] as Text).data = '';
+      else a.removeChild(have[i]);
+  }
+  function patchTable(val: HTMLElement, html: string) {
+    const now = val.firstElementChild;
+    if (
+      !/^<table class="lb[ "]/.test(html) ||
+      !now ||
+      now.tagName !== 'TABLE' ||
+      !now.classList.contains('lb') ||
+      val.childNodes.length !== 1
+    )
+      return false;
+    const t = root.document.createElement('template');
+    t.innerHTML = html;
+    const next = t.content.firstElementChild;
+    if (!next || t.content.childNodes.length !== 1 || !patchNode(now, next)) return false;
+    return true;
+  }
   const api = {
     kind,
     classes,
@@ -233,6 +293,7 @@ const WidgetViewLib = (function (root: any) {
     fitCells,
     attributes,
     updateComponents,
+    patchTable,
     adapters
   };
   root.WidgetView = api;
