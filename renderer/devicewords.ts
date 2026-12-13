@@ -123,17 +123,13 @@ const DeviceWordsLib = (function (root: any) {
 
   // (SlotForge Grid, oXigen speed effects) what waits for a hardware test, as the race setup form says it (the test ids of docs/RACE-NIGHT-HARDWARE-TESTS.md)
   const HW_WAIT: Record<string, [string, string]> = {
-    oxbrake: [
-      'T15',
-      "Softer brakes: the car rolls further before it stops (command 5, the lower of every car's and its own value). How much it changes on a real car waits for a hardware test."
-    ]
+    oxbrake: ['T15', "Softer brakes: the car rolls further before it stops (command 5, the lower of every car's and its own value). "]
   };
-  /** the "waits for a hardware test" mark: a small tag with the test's id */
-  const hwTag = (test: string) =>
-    `<span class="hw-wait" title="Waits for hardware test ${esc(test)}">waits for a hardware test (${esc(test)})</span>`;
+  /** (the user: no "waits for a hardware test" marks in the app; the tests are in docs/RACE-NIGHT-HARDWARE-TESTS.md only) */
+  const hwTag = (_test: string) => '';
   function speedNote(k: string) {
     const w = HW_WAIT[k];
-    return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes ${hwTag(w[0])}</b><p>${esc(w[1])}</p></div>` : '';
+    return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
   }
   const api = { hwTag, HW_WAIT, chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
   root.DeviceWords = api;

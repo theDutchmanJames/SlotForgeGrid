@@ -12,13 +12,9 @@ const CarControlUILib = (function (root: any) {
   const node = typeof module !== 'undefined';
   const CC = (): typeof CarControlLib => root.CarControl || (node ? require!('./carcontrol.js') : null);
   const Cs = (): typeof CarsLib | null => root.Cars || (node ? require!('./cars.js') : null);
-  const DW = (): typeof DeviceWordsLib | null => root.DeviceWords || (node ? require!('./devicewords.js') : null);
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
-  const tag = (test: string) => {
-    const d = DW();
-    return d ? d.hwTag(test) : `<span class="hw-wait">waits for a hardware test (${esc(test)})</span>`;
-  };
+  const tag = (_test: string) => ''; // (no hardware-test marks in the app)
   type Eng = {
     cars?: SF.Car[];
     bop?: object | null;

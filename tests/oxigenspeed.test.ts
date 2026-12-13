@@ -261,7 +261,9 @@ test("R5 on the virtual dongle: the Race Director's top speed, traffic car, brak
     assert.ok(r.logs.some(([k, i]) => k === 'carcontrol-manual' && i === 1));
     // back to the driver: neutral values (they keep their slots until the next start)
     b.carControl.setManual(1, null);
-    await until(() => sim.commands['2:2'] === 255 && sim.commands['2:3'] === 0);
+    await until(
+      () => sim.commands['2:2'] === 255 && sim.commands['2:3'] === 0 && sim.commands['2:5'] === 255 && sim.commands['2:1'] === 255
+    );
     assert.equal(sim.commands['2:5'], 255);
     assert.equal(sim.commands['2:1'], 255);
     assert.equal(b.carControl.setBrakeAll(100), true);
@@ -399,7 +401,7 @@ test('Race Control: the why view, the car panel with its hardware-test marks, th
   assert.match(why, /1 car limited · 1 stopped/);
   assert.match(why, /left:94%/, 'the field cap mark');
   const panel = CCU.panelHtml(eng, 0, { setup });
-  for (const t of ['T15', 'T22', 'T23', 'T24']) assert.match(panel, new RegExp('waits for a hardware test \\(' + t + '\\)'));
+  assert.doesNotMatch(panel, /hardware test/, 'no hardware-test marks in the app (the user)');
   assert.match(panel, /Back to the driver/);
   assert.match(CCU.brakeAllHtml({ setup: { ccBrakeAll: 80 } }), /80 %/);
   // Home: the level select only when the setup uses the levels on oXigen

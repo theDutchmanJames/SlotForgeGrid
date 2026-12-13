@@ -1626,7 +1626,7 @@ module.exports = {
         step: 0.5,
         default: 0,
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'From the pace speed to full speed, one step every 50 ms. 0 = at once. Waits for a hardware test (T21: byte 1 in steps).'
+        hint: 'From the pace speed to full speed, one step every 50 ms. 0 = at once.'
       },
       {
         key: 'firstLap',
