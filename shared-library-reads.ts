@@ -181,7 +181,7 @@ async function historyPage(
   let token = expected?.shared;
   const sections: any = {}, // any: the record pages made here, and the token pool's pages of the local repository, changed in place
     refs = local.refs;
-  if (!token) token = (await read(client, { kind: 'resultSessions', limit: 1 })).token;
+  if (!token) token = (await read(client, { kind: 'resultSessions', sourceId: client.installationId, limit: 1 })).token;
   let pendingOnce = null;
   for (const section of ['tracks', 'personal']) {
     if (pool === 'tokens') continue;
@@ -189,6 +189,7 @@ async function historyPage(
       kind: 'records',
       grouping: 'timing',
       scope: section === 'tracks' ? 'track' : 'personal',
+      sourceId: client.installationId, // (SlotForge Grid) only the races of this app, not those other apps put in the shared library
       offset: o[section]?.offset || 0,
       limit: 40,
       token
@@ -281,12 +282,21 @@ async function historySession(
 }
 async function carStatistics(client: SF.SharedLibraryReadClient, id: string, car: SF.Slotcar & { sharedLibrary?: { carId?: string } }) {
   const carId = car.sharedLibrary?.carId || client.canonicalId(id),
-    page = await read(client, { kind: 'carStatistics', carId, limit: 100 }),
+    own = client.installationId, // (SlotForge Grid) a shared car, but only the races this app drove it in
+    page = await read(client, { kind: 'carStatistics', carId, sourceId: own, limit: 100 }),
     s = page.summary;
   const since =
     car.serviceDate && Number.isFinite(Date.parse(car.serviceDate))
-      ? (await read(client, { kind: 'carStatistics', carId, from: new Date(car.serviceDate).toISOString(), limit: 1, token: page.token }))
-          .summary
+      ? (
+          await read(client, {
+            kind: 'carStatistics',
+            carId,
+            sourceId: own,
+            from: new Date(car.serviceDate).toISOString(),
+            limit: 1,
+            token: page.token
+          })
+        ).summary
       : s;
   const distance = (x: { distanceComplete?: boolean; distanceM?: number }) => (x.distanceComplete ? x.distanceM : null);
   const tracks = page.tracks.rows.map(
@@ -325,13 +335,16 @@ async function homeStatistics(
     now = new Date(o.now),
     week = Home.weekStart(now).toISOString(),
     own = client.installationId;
-  const global = await read(client, { kind: 'home', weekStart: week }),
+  // (SlotForge Grid) Home counts only the races of this app (sourceId), not those other apps put in the shared library
+  const global = await read(client, { kind: 'home', sourceId: own, weekStart: week }),
     token = global.token,
     drivers = await base.list('drivers'),
     driverName = (id: unknown) => drivers.find((d: SF.Driver) => d.id === id)?.name || 'Unknown driver',
     cards: any = {}; // any: the cards by key, each of its own shape (as the Home statistics of the local repository give them)
   const needYear = o.boards.some((b: { period?: string; key: string }) => b.period === 'year' && ['top', 'mileage'].includes(b.key)),
-    year = needYear ? await read(client, { kind: 'home', from: Home.yearStart(now).toISOString(), weekStart: week, token }) : global;
+    year = needYear
+      ? await read(client, { kind: 'home', sourceId: own, from: Home.yearStart(now).toISOString(), weekStart: week, token })
+      : global;
   const recordRows = o.trackId
     ? (await read(client, { kind: 'records', scope: 'track', sort: 'time', sourceId: own, trackId: o.trackId, limit: 100, token })).rows
     : [];
@@ -472,7 +485,7 @@ async function homeStatistics(
         )
       };
     if (b.key === 'records') {
-      const p = await read(client, { kind: 'records', scope: 'track', limit: Math.min(100, b.count * 4), token });
+      const p = await read(client, { kind: 'records', scope: 'track', sourceId: own, limit: Math.min(100, b.count * 4), token });
       cards[b.key] = {
         records: p.rows.slice(0, b.count).map(
           (
@@ -496,7 +509,8 @@ async function homeStatistics(
         scope: 'personal',
         sort: 'time',
         from: week,
-        ...(b.scope !== 'all' && o.trackId ? { sourceId: own, trackId: o.trackId } : {}),
+        sourceId: own,
+        ...(b.scope !== 'all' && o.trackId ? { trackId: o.trackId } : {}),
         limit: 100,
         token
       });

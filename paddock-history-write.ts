@@ -88,11 +88,11 @@ function attach(db: Partial<SF.DatabaseFile>, d: any, old: any) {
       databaseId: p.databaseId,
       recoveryId: ctx.recoveryId,
       operationId: randomUUID(),
-      editor: { installationId: db.paddock.sourceId, application: 'SlotForge Timing', name: 'Timing Race Director' },
+      editor: { installationId: db.paddock.sourceId, application: 'SlotForge Timing', name: 'Grid Race Director' },
       sourceId: p.source.id,
       sessionId: p.sessionId,
       expected,
-      reason: expected ? 'Race Director review in Timing.' : 'Finalised in Timing.',
+      reason: expected ? 'Race Director review in Grid.' : 'Finalised in Grid.',
       action: p.state === 'withdrawn' ? 'withdraw' : expected ? 'replace' : 'create'
     };
     if (p.state === 'withdrawn') operation.withdrawalReason = p.reason;

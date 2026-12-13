@@ -76,6 +76,10 @@ class SharedLibraryClient {
     engine?: typeof import('./vendor/slotforge-library/index.cjs');
   }) {
     if (!storage?.sharedRead || !storage?.sharedChange) throw Error('A durable save journal is required.');
+    // (SlotForge Grid) The application field says 'SlotForge Timing' on purpose, here and in every history operation (editor.application,
+    // source.application): the shared library 1.1.0 accepts only 'SlotForge Timing' or 'SlotForge Paddock' and refuses anything else.
+    // Switch it to 'SlotForge Grid' once library 1.2.0 ships with Grid on its allow-list. The free-text names and reasons already say Grid.
+    // This app's own races are told apart by their sourceId (this installation), not by the application.
     let handle = await engine.open({ ...options, application: 'SlotForge Timing', installationId });
     try {
       const bootstrap = await handle.bootstrapInfo?.(),
@@ -257,7 +261,8 @@ class SharedLibraryClient {
   }
   async prepare(ids: unknown) {
     if (this.paused) throw Error('The shared library is preparing to restart.');
-    if (!Array.isArray(ids) || ids.length > 32 || ids.some(id => typeof id !== 'string')) throw Error('Choose the cars for this race.');
+    // (SlotForge Grid) up to 39 cars, every slot of a digital race (Timing's limit of 32 refused a full oXigen grid)
+    if (!Array.isArray(ids) || ids.length > 39 || ids.some(id => typeof id !== 'string')) throw Error('Choose the cars for this race.');
     const unique = ids.filter(Boolean);
     await this.merges?.refresh();
     const canonical = unique.map(id => (this.merges ? this.merges.resolve(this.canonicalId(id)) : this.canonicalId(id)));
@@ -316,7 +321,14 @@ class SharedLibraryClient {
     const s = await this.status();
     if (options.kind === 'hint')
       return { databaseId: s.databaseId, cursor: s.changeCursor, connected: true, history: { cursor: s.changeCursor }, error: '' };
-    const o: { kind: string; carId?: string; [field: string]: unknown } = { ...options, protocol: 'shared', recoveryId: s.recoveryId };
+    const o: { kind: string; carId?: string; [field: string]: unknown } = {
+      ...options,
+      // (SlotForge Grid) the race list and a car's statistics hold only the races of this app (its sourceId), not those other apps put in the
+      // shared library; a shared car stays shared
+      ...(['list', 'statistics'].includes(options.kind) ? { sourceId: this.installationId } : {}),
+      protocol: 'shared',
+      recoveryId: s.recoveryId
+    };
     require('./paddock-history-read-v1').route(o); // Reuse the qualified input rules.
     const raw = await this.handle.historyRead({
       ...o,
@@ -342,8 +354,11 @@ class SharedLibraryClient {
     return (await this.storage.sharedRead({ kind: 'list' })).filter((r: SF.SharedSaveRow) => r.transport === 'engine');
   }
   async originalHistory(options: unknown = {}) {
+    const o = (options && typeof options === 'object' ? options : {}) as { kind?: unknown },
+      // (SlotForge Grid) the list of original races holds only those of this app (its sourceId)
+      scoped = (o.kind ?? 'sessions') === 'sessions' ? { ...o, sourceId: this.installationId } : options;
     const before = await this.status(),
-      value = await this.handle.originalHistory(options);
+      value = await this.handle.originalHistory(scoped);
     if (value.databaseId !== before.databaseId || value.recoveryId !== before.recoveryId)
       throw fail('RECOVERY_CHANGED', 'The library changed. Refresh history.');
     return value;
@@ -581,5 +596,11 @@ class SharedLibraryClient {
     await this.handle.close();
   }
 }
-module.exports = { SharedLibraryClient };
+// (SlotForge Grid) how Grid opens the library (main.ts): never adopt an older Timing profile. Timing adopts its own data itself; an adoption
+// started from here would put Timing's races under Timing's source, where Grid does not show them (Grid reads only its own sourceId).
+// appData stays, when given: Paddock's collection is found there.
+function gridOpenOptions<T extends object>(options: T): T & { legacyProfiles: string[] } {
+  return { ...options, legacyProfiles: [] };
+}
+module.exports = { SharedLibraryClient, gridOpenOptions };
 export type { SharedLibraryClient }; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3; the class is exported as a type for the files that require it)

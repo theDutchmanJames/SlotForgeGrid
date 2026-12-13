@@ -56,11 +56,11 @@ function append(
     databaseId: c.databaseId,
     recoveryId: c.recoveryId,
     operationId: randomUUID(),
-    editor: { installationId: c.sourceId, application: 'SlotForge Timing', name: 'Timing Race Director' },
+    editor: { installationId: c.sourceId, application: 'SlotForge Timing', name: 'Grid Race Director' },
     sourceId: c.sourceId,
     sessionId: s.id,
     expected,
-    reason: expected ? 'Race Director review in Timing.' : 'Finalised in Timing.',
+    reason: expected ? 'Race Director review in Grid.' : 'Finalised in Grid.',
     action: p.state === 'withdrawn' ? 'withdraw' : expected ? 'replace' : 'create'
   };
   if (p.state === 'withdrawn') op.withdrawalReason = p.reason;
@@ -131,7 +131,7 @@ function prepare(s: any, rows: unknown, blocked: any, db: any) {
         rows,
         old,
         'save',
-        'Corrected original race evidence in Timing.',
+        'Corrected original race evidence in Grid.',
         c
       );
       return;

@@ -151,6 +151,7 @@ function preflight(snapshot: any) {
       !id(op.recoveryId) ||
       !exact(op.editor, ['installationId', 'application', 'name']) ||
       !id(op.editor.installationId) ||
+      // (the library 1.1.0 allow-list; Grid still writes as 'SlotForge Timing' until 1.2.0, see shared-library-client.ts)
       !['SlotForge Timing', 'SlotForge Paddock'].includes(op.editor.application) ||
       typeof op.editor.name !== 'string' ||
       op.editor.name.length > 200 ||
