@@ -415,7 +415,10 @@ test('Carrera host throttle: a C frame every beat with the throttle the race ask
   assert.equal(frames()[2], ',,,,,0', 'held still under red');
   o.phase = 'ready';
   b.heartbeat();
-  assert.equal(frames().length, 3, 'nothing between races: the Control Unit gives the address back by itself');
+  assert.equal(frames().length, 4, 'between races: one frame hands the address back at once');
+  assert.equal(frames()[3], ',,,,,');
+  b.heartbeat();
+  assert.equal(frames().length, 4, "then nothing: the Control Unit keeps it its controller's");
   o.phase = 'running';
   b.heartbeat();
   b.off();

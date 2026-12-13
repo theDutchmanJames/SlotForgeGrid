@@ -6484,8 +6484,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 122
-    ); // (2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box)
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 131
+    ); // (Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
     g('f-heatBy').value = 'laps';
@@ -6779,7 +6779,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 122 && // (ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
+        sch.fields.length === 131 && // (Carrera firmware study: + 9, the pit limiter's 3 wait behind CU_PIT_LIMITER; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
