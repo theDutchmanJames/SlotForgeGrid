@@ -176,9 +176,10 @@ function publish(
 function restore(source: string, destination: string, checkpoint: (stage: string) => void = () => {}) {
   const manifest = readJson(path.join(source, 'manifest.json'), 65536),
     file = path.join(source, 'snapshot.sqlite');
-  require('./backup').refuseTiming(manifest.format);
+  const B = require('./backup');
+  B.refuseTiming(manifest.format, source); // (one of Grid's own older backups is not Timing's: backup.ts ownLegacy)
   if (
-    manifest.format !== FORMAT ||
+    B.formatOf(manifest.format, source) !== FORMAT ||
     manifest.version !== 1 ||
     manifest.state !== 'verified' ||
     !/^[a-f0-9]{64}$/.test(manifest.sha256 || '')

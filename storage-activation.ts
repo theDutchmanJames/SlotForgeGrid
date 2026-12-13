@@ -123,9 +123,11 @@ async function requestNativeRestore(profile: string, source: string, { beforePub
     throw Error('Choose a sealed native SQLite backup folder.');
   const bytes = fs.readFileSync(manifestFile),
     manifest = JSON.parse(bytes);
-  require('./backup').refuseTiming(manifest.format);
+  const B = require('./backup'),
+    FORMAT = require('./sqlite-bulk').FORMAT;
+  B.refuseTiming(manifest.format, source); // (one of Grid's own older backups is not Timing's: backup.ts ownLegacy)
   if (
-    manifest.format !== require('./sqlite-bulk').FORMAT ||
+    B.formatOf(manifest.format, source) !== FORMAT ||
     manifest.version !== 1 ||
     manifest.state !== 'verified' ||
     !/^[a-f0-9]{64}$/.test(manifest.sha256 || '')
@@ -152,7 +154,7 @@ async function requestNativeRestore(profile: string, source: string, { beforePub
     } finally {
       fs.closeSync(fd);
     }
-    publish(path.join(target, 'manifest.json'), manifest);
+    publish(path.join(target, 'manifest.json'), { ...manifest, format: FORMAT }); // (staged under Grid's own format: the staging folder has no name to know an older one of Grid's by)
     await beforePublish();
   } catch (error) {
     fs.rmSync(target, { recursive: true, force: true }); // (2.4.0 review) nor a staged folder
