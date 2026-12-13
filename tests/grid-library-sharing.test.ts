@@ -240,6 +240,26 @@ test(
     const stats = await h.timingRead({ kind: 'carStatistics', carId: ids[CARS - 1], limit: 100 });
     assert.equal(stats.summary.recordedLaps, 2);
     assert.equal(stats.summary.acceptedSessions, 1);
+    // (library 1.2.1) the race is recorded by SlotForge Grid: Timing's own filter leaves it out, Grid's finds it
+    const sources = await h.sources();
+    assert.deepEqual(
+      sources.rows
+        .filter((r: { sourceId: string }) => r.sourceId === 'grid-installation')
+        .map((r: { application: string }) => r.application),
+      ['SlotForge Grid']
+    );
+    assert.equal(
+      (await h.timingRead({ kind: 'resultSessions', application: 'SlotForge Timing' })).rows.filter(
+        (r: { sourceId?: string }) => r.sourceId === 'grid-installation'
+      ).length,
+      0
+    );
+    assert(
+      (await h.historyRead({ kind: 'sessions', application: 'SlotForge Grid' })).entries.some(
+        (e: { sourceId?: string }) => e.sourceId === 'grid-installation'
+      ),
+      'Grid finds its race by its application'
+    );
     // Timing makes a backup, and restores it into a second library
     const backup = path.join(p.base, 'timing-backup.sfpbackup');
     const made = await h.backup({ databaseId: s.databaseId, recoveryId: s.recoveryId, revision: s.revision, destination: backup });

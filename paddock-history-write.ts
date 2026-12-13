@@ -88,7 +88,7 @@ function attach(db: Partial<SF.DatabaseFile>, d: any, old: any) {
       databaseId: p.databaseId,
       recoveryId: ctx.recoveryId,
       operationId: randomUUID(),
-      editor: { installationId: db.paddock.sourceId, application: 'SlotForge Timing', name: 'Grid Race Director' },
+      editor: { installationId: db.paddock.sourceId, application: 'SlotForge Grid', name: 'Grid Race Director' },
       sourceId: p.source.id,
       sessionId: p.sessionId,
       expected,

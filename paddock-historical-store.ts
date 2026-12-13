@@ -201,7 +201,7 @@ function change(
       databaseId: c.databaseId,
       recoveryId: o.recoveryId,
       operationId: randomUUID(),
-      editor: { installationId: a.source(), application: 'SlotForge Timing', name: 'Grid Race Director' },
+      editor: { installationId: a.source(), application: 'SlotForge Grid', name: 'Grid Race Director' },
       items: [{ itemId: randomUUID(), sourceId: a.source(), sessionId: o.sessionId, originHash: p.originHash, bundle: p.bundle }]
     };
     if (Buffer.byteLength(JSON.stringify(request)) > 8 * 1024 * 1024)

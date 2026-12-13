@@ -303,8 +303,8 @@ test('(phase 1, 7) the car library types sit beside index.cjs (index.d.cts, thum
     'Handle has a method index.cjs does not give'
   );
   assert.match(read('tsconfig.types.json'), /"vendor\/slotforge-library\/\*\.d\.cts"/, 'the file itself is checked strictly');
-  // (1.1.0 and 1.2.0 are built from Paddock's TypeScript with the types blanked, lines kept: `module .exports`)
-  assert.match(js, /const api=\{open,version:'1\.2\.0'\};\s*module\s*\.exports=api;/);
+  // (1.1.0 and 1.2.x are built from Paddock's TypeScript with the types blanked, lines kept: `module .exports`)
+  assert.match(js, /const api=\{open,version:'1\.2\.1'\};\s*module\s*\.exports=api;/);
   assert.match(dts, /export declare function open\(options: OpenOptions\): Promise<Handle>;/);
   assert.match(dts, /export declare const version: string;/);
   assert.ok(!/export default|export =/.test(dts), 'named exports, as the CommonJS object has them');

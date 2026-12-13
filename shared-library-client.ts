@@ -76,24 +76,24 @@ class SharedLibraryClient {
     engine?: typeof import('./vendor/slotforge-library/index.cjs');
   }) {
     if (!storage?.sharedRead || !storage?.sharedChange) throw Error('A durable save journal is required.');
-    // (SlotForge Grid) The application field says 'SlotForge Timing' on purpose, here and in every history operation (editor.application,
-    // source.application): the shared library 1.1.0 accepts only 'SlotForge Timing' or 'SlotForge Paddock' and refuses anything else.
-    // Switch it to 'SlotForge Grid' once library 1.2.0 ships with Grid on its allow-list. The free-text names and reasons already say Grid.
-    // This app's own races are told apart by their sourceId (this installation), not by the application.
-    let handle = await engine.open({ ...options, application: 'SlotForge Timing', installationId });
+    // (SlotForge Grid) Grid opens the shared library, and signs every history operation, as 'SlotForge Grid' (library 1.2.1: each race keeps
+    // the app that first recorded it; Timing and Paddock ship 1.2.1, so they read and restore Grid's races). The timing-v1 source.application
+    // (paddockrecords.ts) stays 'SlotForge Timing', as the library requires. Races Grid saved earlier as Timing stay Timing's in the library;
+    // this app's own races are still told apart by their sourceId (this installation), so those show in Grid too.
+    let handle = await engine.open({ ...options, application: 'SlotForge Grid', installationId });
     try {
       const bootstrap = await handle.bootstrapInfo?.(),
         original = bootstrap?.adoption?.find((r: { originKey?: string; sourceId: string }) => r.originKey === options.originKey);
       if (original && original.sourceId !== installationId) {
         installationId = original.sourceId;
         await handle.close();
-        handle = await engine.open({ ...options, application: 'SlotForge Timing', installationId });
+        handle = await engine.open({ ...options, application: 'SlotForge Grid', installationId });
       }
       // (2.3.1) a library that Paddock moves to another folder while Timing runs is followed: see shared-library-relocation.js
       const reopenAs = installationId;
       handle = require('./shared-library-relocation').relocatable(
         handle,
-        () => engine.open({ ...options, application: 'SlotForge Timing', installationId: reopenAs }),
+        () => engine.open({ ...options, application: 'SlotForge Grid', installationId: reopenAs }),
         {
           onMoved: ({ movedTo }: { movedTo?: string }) =>
             console.warn('The shared library was moved by Paddock; Timing follows it to ' + (movedTo || 'its new folder') + '.')

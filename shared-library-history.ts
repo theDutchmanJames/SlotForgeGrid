@@ -56,7 +56,7 @@ function append(
     databaseId: c.databaseId,
     recoveryId: c.recoveryId,
     operationId: randomUUID(),
-    editor: { installationId: c.sourceId, application: 'SlotForge Timing', name: 'Grid Race Director' },
+    editor: { installationId: c.sourceId, application: 'SlotForge Grid', name: 'Grid Race Director' },
     sourceId: c.sourceId,
     sessionId: s.id,
     expected,
