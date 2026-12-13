@@ -1364,6 +1364,22 @@ const Help = (() => {
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
           <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>
           <li>No dongle at hand? <b>Use the virtual dongle</b> on its page: simulated cars drive, to try everything out.</li>
+          <li><b>The dongle page</b> has a <b>Dongle</b> section: the firmware of the dongle, of each controller and of each car apart (marked when older than 4.16), <b>Restart</b> (the dongle is started again as on Connect; the race keeps its laps) and the <b>radio power</b> of the controllers, for two tracks in one room.</li>
+        </ul>`
+        },
+        {
+          id: 'oxigenrules',
+          title: 'oXigen race rules',
+          note: 'Lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, bringing the cars in',
+          body: `<ul>
+          <li>Rules the controllers enforce, set in the race setup with the oXigen dongle in use. A rule marked <b>waits for a hardware test</b> depends on how real hardware behaves; it works on the virtual dongle and is checked on a race night (docs/RACE-NIGHT-HARDWARE-TESTS.md, O12 to O24).</li>
+          <li><b>Start and flags:</b> the race starts green or <b>under yellow</b> (green at the leader's first crossing); <b>lane changes under yellow</b> allowed or locked; the <b>lane-change buttons</b> on or off while racing; <b>a car off the track</b> calls the yellow (or red) flag by itself after 2000 ms (0 = never); a driver calls with the round button, <b>both lane buttons</b> or either; a yellow call ends with the Race Director, the caller pressing again, or any controller.</li>
+          <li><b>Pits and service:</b> a <b>speed limit in the pit lane</b> for every car (a car can get its own on Race Control), which side the pit lane leaves the track, and the speeds of a car sent to the pit lane and of bringing the cars in.</li>
+          <li><b>Race systems › Push-to-pass:</b> the field runs a little under full speed (95 %); a car within a second of the car ahead at the line, or a driver who presses the round button briefly, gets full speed for a few seconds.</li>
+          <li><b>Penalties:</b> a named penalty can <b>slow down</b> a car to a share of its top speed for some laps, served on the track.</li>
+          <li><b>Race Control</b> has an oXigen row: the track power (100 to 60 %, logged with the lap), the automatic call and the lane-change buttons switched live, <b>Send to the pit lane</b> (the car drives itself in and its driver has it again at the pit entry), a car's own pit-lane speed, and after the flag <b>Bring the cars in</b>.</li>
+          <li><b>Live Race:</b> the Leaderboard's <b>Info</b> field says what the controller says (On track, Off the track, In the pit lane, Controller reset) with PUSH and SLOW; the lap review marks a lap that holds a short lap and the lap after a controller reset. Lane changes locked and free again can be said (Audio Sets).</li>
+          <li><b>Widgets</b> (Layout Editor, <b>oXigen Race Rules</b>): <b>Track Rules</b> (lanes, track power, the automatic call, the pit limit, push-to-pass), <b>Push-to-Pass</b> (a car pushing, its pushes left) and <b>Car Rules</b> (the controller's word, LIM in the pit lane, a slow-down).</li>
         </ul>`
         },
         {

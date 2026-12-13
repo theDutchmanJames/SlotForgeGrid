@@ -435,3 +435,32 @@ test('O7 in the engine: a named penalty with the effect "slow" puts the slow-dow
     left: 2
   });
 });
+
+test('the widgets (oXigen Race Rules): Track Rules from the race log, Push-to-Pass and Car Rules from the car, as every screen gets them', () => {
+  const eng = {
+    events: [
+      { type: 'oxigen-autocall', on: true, ms: 2000 },
+      { type: 'oxigen-p2p', mode: 'button', field: 95 },
+      { type: 'oxigen-pitlimit', pct: 35 },
+      { type: 'oxigen-power', pct: 90, lap: 12 }
+    ]
+  };
+  const card = OR.rulesCardHtml(eng);
+  assert.match(card, /Track power<\/span><b>90 %/);
+  assert.match(card, /Automatic call<\/span><b>2.0 s/);
+  assert.match(card, /Pit limit<\/span><b>35 %/);
+  assert.match(OR.pushHtml(eng, { dev: { kind: 'oxigen', push: 4, pushes: 3 } }), /PUSH 4 s.*3 left/);
+  assert.match(OR.pushHtml(eng, { dev: { kind: 'oxigen', pushes: 3 } }), /95 %/);
+  const car = OR.carHtml(eng, { dev: { kind: 'oxigen', link: 'on', pit: true }, ruleSlow: { src: 'penalty', pct: 80, left: 1 } });
+  assert.match(car, /In the pit lane/);
+  assert.match(car, /LIM 35 %/);
+  assert.match(car, /Slow 80 % · 1 lap</);
+  assert.match(OR.rulesCardHtml({ events: [] }), /No oXigen race rules/);
+  const W = require('../renderer/widgets.js');
+  assert.deepEqual(
+    W.REGISTRY.filter((d: { group: string }) => d.group === 'oXigen Race Rules').map(
+      (d: { type: string; layout: string }) => d.type + ':' + d.layout
+    ),
+    ['oxrules:oxrules', 'oxpush:oxrules', 'oxcar:oxrules']
+  );
+});
