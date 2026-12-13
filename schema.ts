@@ -9,14 +9,12 @@ const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'h
 const CU = ['carrera'];
 const NOT_CU = ['oxigen', 'none', ''];
 const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
-// (SlotForge Grid) "Power off: hold START" under red on a Carrera track waits for hardware test T6 / C3+ (docs/RACE-NIGHT-HARDWARE-TESTS.md): false
-// hides it. The code is ready (carrerarace.ts, C11): passing the test only needs this set to true
-const CU_POWER_OFF = false;
-// (SlotForge Grid) the Carrera pit-lane limiter (SlotForge drives a car through the pit lane under host throttle) waits for race-night test C10:
-// is the driver's controller ignored while SlotForge drives, and is the hand-back clean? false hides it; the code is ready (carrerarace.ts)
-const CU_PIT_LIMITER = false;
-// the words of a Carrera choice that is built but waits for a race-night hardware test
-const HW_WAIT = (test: string) => ` Waits for a hardware test (race-night test ${test}): try it on the bench first.`;
+// (SlotForge Grid) "Power off: hold START" under red on a Carrera track (carrerarace.ts, C11): offered (the user's decision, 13 Dec 2026: the
+// features are assumed to work; the race-night sheet still checks them, test C3+). false would hide it
+const CU_POWER_OFF = true;
+// (SlotForge Grid) the Carrera pit-lane limiter (SlotForge drives a car through the pit lane under host throttle): offered (race-night test C10
+// still checks it). false would hide it
+const CU_PIT_LIMITER = true;
 // a heat-based race: a Heat-based race, or an Endurance Race that is heat-based (extra: the other conditions that must match)
 const HEATED = (extra: object = {}) => [
   { sessionType: ['heats'], ...extra },
@@ -1633,9 +1631,7 @@ module.exports = {
         ui: 'seg',
         type: 'select',
         default: 'pace',
-        // (START held at all red waits for hardware test T6: until then the choice is not offered and the race uses the pace car; the race
-        // already knows 'start', so passing T6 only needs CU_POWER_OFF set to true)
-        // (C1) 'hold': host throttle holds all six (firmware 3.38/3.39); (C11) 'start': the START hold, offered once CU_POWER_OFF is true
+        // (C1) 'hold': host throttle holds all six (firmware 3.38/3.39); (C11) 'start': the START hold (all red), offered while CU_POWER_OFF is true
         options: CU_POWER_OFF
           ? [
               ['pace', 'Pace car out'],
@@ -1649,7 +1645,6 @@ module.exports = {
         showIf: ON_DEVICE(CU, RACING),
         hint:
           "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)." +
-          HW_WAIT('C10') +
           (CU_POWER_OFF
             ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; its clock, laps and tanks are kept while SlotForge is connected.'
             : '')
@@ -1667,7 +1662,7 @@ module.exports = {
           ['start', 'Through the start lights (START)']
         ],
         showIf: ON_DEVICE(CU, [{ cuRed: ['start'] }]),
-        hint: 'ESC gives the power back at once; START runs the five lights first.' + HW_WAIT('C3+')
+        hint: 'ESC gives the power back at once; START runs the five lights first.'
       },
       {
         key: 'pitHold',
@@ -1790,9 +1785,7 @@ module.exports = {
           ['points', 'A penalty point']
         ],
         showIf: ON_DEVICE(CU, RACING),
-        hint:
-          'The Control Unit stops the start and blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card: tap the car.' +
-          HW_WAIT('C21')
+        hint: 'The Control Unit stops the start and blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card: tap the car.'
       },
       {
         key: 'cuJumpSecs',
@@ -2040,9 +2033,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: ON_DEVICE(CU),
-        hint:
-          "Stop or go: a car is held at 0 or driven by its controller (host throttle, firmware 3.38/3.39). If SlotForge stops sending, the cars are their drivers' again within a second." +
-          HW_WAIT('C10')
+        hint: "Stop or go: a car is held at 0 or driven by its controller (host throttle, firmware 3.38/3.39). If SlotForge stops sending, the cars are their drivers' again within a second."
       },
       // (C21, docs/previews/carrera-apps-comparison.html "Slow-downs" A) the speed word J 0 during a race, opt-in
       {
@@ -2059,9 +2050,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: ON_DEVICE(CU),
-        hint:
-          "Never while the start lights are on; one word per car per change. The speed each car had before the race (its programmed speed in the Garage, else level 10) is written back when it ends or is left. Each word wears the Control Unit's memory a little." +
-          HW_WAIT('C22')
+        hint: "Never while the start lights are on; one word per car per change. The speed each car had before the race (its programmed speed in the Garage, else level 10) is written back when it ends or is left. Each word wears the Control Unit's memory a little."
       },
       ...(
         [
@@ -2084,7 +2073,7 @@ module.exports = {
         ],
         showIf: ON_DEVICE(CU, [{ cuSlow: ['on'] }])
       })),
-      // (Carrera pit-lane limiter, behind CU_PIT_LIMITER until race-night test C10)
+      // (Carrera pit-lane limiter, offered while CU_PIT_LIMITER is true)
       ...(CU_PIT_LIMITER
         ? [
             {
@@ -2101,7 +2090,7 @@ module.exports = {
                 ['on', 'On']
               ],
               showIf: ON_DEVICE(CU),
-              hint: 'Host throttle, firmware 3.38/3.39. The driver cannot stop to refuel while SlotForge drives.' + HW_WAIT('C10')
+              hint: 'Host throttle, firmware 3.38/3.39. The driver cannot stop to refuel while SlotForge drives.'
             },
             {
               key: 'cuPitSpeed',

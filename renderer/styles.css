@@ -8806,8 +8806,6 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .gl-note{margin:6px 0 10px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,var(--panel));font-size:12.5px;color:var(--muted);line-height:1.5}
 .gl-note b{color:var(--ink);font-weight:600}
 .gl-card .btn,.gl-notice .btn,.gl-adv .btn{min-height:28px;height:28px;padding:0 10px;font-size:12.5px}
-/* (SlotForge Grid, Carrera: the firmware-study features) a choice built but not yet checked on a real Control Unit */
-.hw-wait{display:inline-block;margin-left:.4em;padding:.05em .55em;border-radius:999px;font-size:.78em;font-weight:600;background:color-mix(in srgb,#f5c211 22%,transparent);color:color-mix(in srgb,#f5c211 70%,var(--ink));white-space:nowrap}
 /* the Control Unit's five lamps (the jump-start card, the Jump Start widget): the false starter's blinks */
 .cuface,.cuw-lamps{display:inline-flex;gap:.35em;align-items:center}
 .cuface i,.cuw-lamps i{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;font:600 .62em 'Segoe UI',system-ui,sans-serif;font-style:normal;color:var(--muted);background:color-mix(in srgb,var(--ink) 10%,var(--panel));border:1px solid var(--line)}

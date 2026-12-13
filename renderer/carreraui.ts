@@ -14,7 +14,6 @@
 // - (C24) the firmware: what it lacks against 3.39, and a CU stuck in its update mode (no updater: option A)
 // - (C3, C17, C18) Program the field: from the drivers' levels (J words, one car after the other), with the CU's own keys (T5/T6/T7 + T2: all
 //   six at once, hardware 8 and the tank of cars 5/6), and Code a car (CODE ×1 driver, ×2 ghost, ×3 pace car)
-// Features that wait for a race-night hardware test say so on the page (hwWait).
 const CarreraUiLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const L: typeof CarreraLinkLib = typeof module !== 'undefined' ? require!('./carreralink.js') : root.CarreraLink;
@@ -38,9 +37,6 @@ const CarreraUiLib = (function (root: any) {
     sim: null as ReturnType<typeof CarreraSimLib.createSim> | null
   };
   const presses = new Set<(address: number) => void>(); // (pairing.ts: a car over the line says its address)
-  // a feature that is built but waits for a race-night hardware test (docs/RACE-NIGHT-HARDWARE-TESTS.md)
-  const hwWait = (test: string) =>
-    `<span class="hw-wait" title="Built, but not yet checked on a real Control Unit: race-night test ${test}">waits for a hardware test · ${test}</span>`;
   const G = (): typeof GarageLib | null =>
     root.Garage || (typeof module !== 'undefined' ? (require!('./garage.js') as typeof GarageLib) : null);
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
@@ -338,9 +334,50 @@ const CarreraUiLib = (function (root: any) {
     return `Start light: ${st ? START[st.start] : '?'}${st ? ' · ' + modeText(st.mode) : ''}. Polls ${c.polls}, commands ${c.sent}, frames ${c.frames}, bad frames ${c.invalid}, no answer ${c.timeouts}, unchanged status replies left out of the log ${c.quiet}.`;
   }
   let painting: ReturnType<typeof setTimeout> | null = null;
+  // (C3) the rows of Program the field: drawn in place (the settings sheet keeps the page; a full redraw would lose the open section)
+  function fieldRowsHtml() {
+    const vi = link.versionInfo,
+      lv = (a: number) => fieldLevels.get(a) || '',
+      levelOptions = (a: number) =>
+        `<option value=""${lv(a) ? '' : ' selected'}>Not written</option>${['kid', 'rookie', 'club', 'pro'].map(k => `<option value="${k}"${lv(a) === k ? ' selected' : ''}>${esc((G() && G()!.FIELD_LEVEL_WORDS[k]) || k)}</option>`).join('')}`;
+    return [1, 2, 3, 4, 5, 6]
+      .map(a => {
+        const pre = G() && lv(a) ? G()!.FIELD_PRESETS[lv(a)] : null,
+          tank = pre && P.tankWorks(a - 1, vi) ? pre.tank : null;
+        return `<tr data-cu-field="${a}"><td>${a}</td><td>${esc((typeof Pairing !== 'undefined' && Pairing.pairedText(settings(), ID, a)) || 'Car ' + a)}</td><td><select data-cu-level="${a}" aria-label="Level of address ${a}">${levelOptions(a)}</select></td><td>${pre ? pre.speed : '–'}</td><td>${pre ? pre.brake : '–'}</td><td>${tank === null ? '–' : tank}</td><td>${esc(fieldState.get(a) || '')}</td></tr>`;
+      })
+      .join('');
+  }
+  function bindField() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll<HTMLSelectElement>('[data-cu-level]').forEach(sel => {
+      sel.onchange = () => {
+        fieldLevels.set(Number(sel.dataset.cuLevel), sel.value);
+        paintField();
+      };
+    });
+  }
+  function paintField() {
+    const t = $('cu-field-rows');
+    if (t) {
+      t.innerHTML = fieldRowsHtml();
+      bindField();
+    }
+    const w = $('cu-field-write');
+    if (w) w.textContent = `Write all · about ${Math.max(1, [...fieldLevels.values()].filter(Boolean).length * 2)} s`;
+  }
   function paint() {
     const t = $('cu-cars');
     if (t) t.innerHTML = carsRows();
+    paintField();
+    const km = $('cu-key-msg');
+    if (km) km.textContent = keyMsg;
+    const cm = $('cu-code-msg');
+    if (cm) cm.textContent = codeMsg;
+    const sr = $('cu-sensor-rows');
+    if (sr) sr.innerHTML = sensorRows();
+    const sb = $('cu-sensor');
+    if (sb) sb.textContent = sensor.on ? 'Stop the test' : 'Start the test';
     const s = $('cu-stats');
     if (s) s.textContent = statsText();
     const l = $('cu-log');
@@ -398,7 +435,7 @@ const CarreraUiLib = (function (root: any) {
     const kv = (k: string, v: string, tag: string, ok = true) =>
       `<span>${esc(k)}</span><span>${esc(v)}</span><span class="${ok ? 'ok-t' : 'wa-t'}">${esc(tag)}</span>`;
     const cuSection = `<div class="field" style="max-width:640px"><label><input type="checkbox" id="cu-awake"${opt.keepAwake !== false ? ' checked' : ''}> Keep the Control Unit awake</label>
-      <span class="muted hint">It switches itself off after 19.5 minutes without a key or a controller (polling does not count). SlotForge presses an empty key every 15 minutes when nothing moved (one click). ${hwWait('C20')}</span></div>
+      <span class="muted hint">It switches itself off after 19.5 minutes without a key or a controller (polling does not count). SlotForge presses an empty key every 15 minutes when nothing moved (one click).</span></div>
       <div class="kv cu-kv">${
         st
           ? kv(
@@ -443,7 +480,7 @@ const CarreraUiLib = (function (root: any) {
         .join('')}</tbody></table>`;
     // ---- (C22) the sensor test ----
     const racing = programBlocked() !== '' && /race is on/.test(programBlocked());
-    const sensorSection = `<div class="row"><button class="btn${sensor.on ? '' : ' primary'}" id="cu-sensor"${dis(!on || !vi || !vi.words || (racing && !sensor.on))}>${sensor.on ? 'Stop the test' : 'Start the test'}</button> ${hwWait('C24')}</div>
+    const sensorSection = `<div class="row"><button class="btn${sensor.on ? '' : ' primary'}" id="cu-sensor"${dis(!on || !vi || !vi.words || (racing && !sensor.on))}>${sensor.on ? 'Stop the test' : 'Start the test'}</button></div>
       <table class="tm-table"><thead><tr><th>Lane</th><th>Passes</th><th>Last gap</th><th>Car seen as</th></tr></thead><tbody id="cu-sensor-rows">${sensorRows()}</tbody></table>
       <p class="muted">The Control Unit reports every pass of its two lap sensors without reading the car (its lane timing mode, J word 21). SlotForge switches the mode off when the test ends; never during a race. ${esc(sensor.msg)}</p>`;
     // ---- (C24) the firmware ----
@@ -452,33 +489,24 @@ const CarreraUiLib = (function (root: any) {
       ? `<div class="kv cu-kv">${kv('Version', `${vi.version}: hardware ${vi.hardware}, firmware ${(vi.firmware / 100).toFixed(2)}`, lacks.length ? 'update recommended' : 'up to date', !lacks.length)}${
           lacks.length ? kv('Missing', lacks.join('; '), '') : ''
         }${kv('Works', vi.hardware === 8 ? 'timing, start lights, pace car, the CU keys (no J words)' : 'timing, start lights, pace car, tower, programming', 'ok')}</div>
-        <p class="muted">SlotForge reads the firmware and never updates it: carreralib, cuflash or OpenLap can. ${hwWait('C25')}</p>`
+        <p class="muted">SlotForge reads the firmware and never updates it: carreralib, cuflash or OpenLap can.</p>`
       : `<p class="muted">Read when the Control Unit is connected.</p>${
           link.openFailure
             ? `<div class="dvnote warn"><span class="dvt">CU</span><b>No answer to the version question</b><p>${esc(link.error)}</p></div>`
             : '<div class="dvnote"><span class="dvt">CU</span><b>No answer at all?</b><p>A Control Unit that stopped in the middle of a firmware update answers nothing (its lights run in a chase). SlotForge then says so instead of “not switched on”, and names the tools that can finish the update.</p></div>'
         }`;
     // ---- (C3, C17, C18) program the field ----
-    const lv = (a: number) => fieldLevels.get(a) || '';
-    const levelOptions = (a: number) =>
-      `<option value=""${lv(a) ? '' : ' selected'}>Not written</option>${['kid', 'rookie', 'club', 'pro'].map(k => `<option value="${k}"${lv(a) === k ? ' selected' : ''}>${esc((G() && G()!.FIELD_LEVEL_WORDS[k]) || k)}</option>`).join('')}`;
-    const fieldRows = [1, 2, 3, 4, 5, 6]
-      .map(a => {
-        const pre = G() && lv(a) ? G()!.FIELD_PRESETS[lv(a)] : null,
-          tank = pre && P.tankWorks(a - 1, vi) ? pre.tank : null;
-        return `<tr data-cu-field="${a}"><td>${a}</td><td>${esc((typeof Pairing !== 'undefined' && Pairing.pairedText(settings(), ID, a)) || 'Car ' + a)}</td><td><select data-cu-level="${a}">${levelOptions(a)}</select></td><td>${pre ? pre.speed : '–'}</td><td>${pre ? pre.brake : '–'}</td><td>${tank === null ? '–' : tank}</td><td>${esc(fieldState.get(a) || '')}</td></tr>`;
-      })
-      .join('');
+    const fieldRows = fieldRowsHtml();
     const keyLv = opt.keyLevels || {};
-    const programSection = `<p class="muted">Every car on the track with its own address, lights on (start light 0). This changes the chips for good; the pace car goes back to the pits. Never during a race. ${hwWait('C3+')}</p>
-      <table class="tm-table cu-field"><thead><tr><th>Addr</th><th>Drives</th><th>Level</th><th>Speed</th><th>Brake</th><th>Tank</th><th>Status</th></tr></thead><tbody>${fieldRows}</tbody></table>
+    const programSection = `<p class="muted">Every car on the track with its own address, lights on (start light 0). This changes the chips for good; the pace car goes back to the pits. Never during a race.</p>
+      <table class="tm-table cu-field"><thead><tr><th>Addr</th><th>Drives</th><th>Level</th><th>Speed</th><th>Brake</th><th>Tank</th><th>Status</th></tr></thead><tbody id="cu-field-rows">${fieldRows}</tbody></table>
       <div class="row"><button class="btn primary" id="cu-field-write"${dis(!on || !!programBlocked() || !vi || !vi.words)}>Write all · about ${Math.max(1, [...fieldLevels.values()].filter(Boolean).length * 2)} s</button></div>
-      <h4>With the Control Unit's keys <small class="muted">hardware 8 · or the tank of cars 5 and 6 · all six cars at once</small> ${hwWait('C18')}</h4>
+      <h4>With the Control Unit's keys <small class="muted">hardware 8 · or the tank of cars 5 and 6 · all six cars at once</small></h4>
       <div class="row"><label>Setting <select id="cu-key-set"><option value="speed">Speed</option><option value="brake">Brake</option><option value="tank" selected>Tank</option></select></label>
       <label>Level for all six cars <select id="cu-key-level">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option value="${n}"${n === 8 ? ' selected' : ''}>${n} of 10</option>`).join('')}</select></label>
       <button class="btn primary" id="cu-key-write"${dis(!on || !!programBlocked(true) || !vi || !vi.keys)}>Write · about 9 s</button></div>
       <p class="muted">SlotForge presses FUEL (or SPEED, BRAKE), steps the level 250 ms apart and presses START: the Control Unit writes it to all six cars, then saves. The tank opens on car 1's tank, which SlotForge sets to level 1 first; speed opens on level ${esc(keyLv.speed ?? 10)} and brake on ${esc(keyLv.brake ?? 10)} (the last ones written with the keys). Keys locked at power-up (CODE) stop this. <span id="cu-key-msg" role="status">${esc(keyMsg)}</span></p>
-      <h4>Code a car <small class="muted">CODE: ×1 a driver car, ×2 teach the ghost car, ×3 the pace car</small> ${hwWait('C19')}</h4>
+      <h4>Code a car <small class="muted">CODE: ×1 a driver car, ×2 teach the ghost car, ×3 the pace car</small></h4>
       <div class="row"><label>Kind <select id="cu-code-kind"><option value="1">Driver car</option><option value="2">Ghost car (teach it)</option><option value="3">Pace car (needs the pit lane 30356)</option></select></label>
       <button class="btn" id="cu-code"${dis(!on || !!programBlocked(true) || !vi || !vi.keys)}>Code this car…</button></div>
       <p class="muted">Put only this car on the track. SlotForge presses CODE; press the lane button of the controller whose address the car must take (throttle released); the car blinks; drive it over the line: its crossing confirms the address. <span id="cu-code-msg" role="status">${esc(codeMsg)}</span></p>`;
@@ -487,10 +515,10 @@ const CarreraUiLib = (function (root: any) {
       <span class="muted hint">Never both. Before a start SlotForge warns when the Control Unit's fuel mode does not match this choice${st ? ': now ' + esc(modeText(st.mode)) : ''}.</span></div>
       ${warn ? `<p class="warn" role="status">${esc(warn)}</p>` : ''}
       <div class="field" style="max-width:560px"><label for="cu-fill">Fill the tanks (the fuel of the Control Unit)</label><select id="cu-fill"><option value="new"${opt.fill === 'every' ? '' : ' selected'}>Only at a new race (not after red)</option><option value="every"${opt.fill === 'every' ? ' selected' : ''}>At every start</option></select>
-      <span class="muted hint">With SlotForge connected START does not refill the tanks by itself: SlotForge sends the Control Unit's "refill at the start" word before START. On the armed grid each driver can lower the starting fuel with the lane button: 14, 12, 10 … (shown on Race Control). ${hwWait('C16')}</span></div>
-      <div class="dvnote"><span class="dvt">CU</span><b>Why a car stops scoring</b><p>With an empty tank the Control Unit slows the car and does not count its laps until it has refuelled in the pit lane. SlotForge says so on the car (EMPTY · no laps). ${hwWait('C17')}</p></div>
+      <span class="muted hint">With SlotForge connected START does not refill the tanks by itself: SlotForge sends the Control Unit's "refill at the start" word before START. On the armed grid each driver can lower the starting fuel with the lane button: 14, 12, 10 … (shown on Race Control).</span></div>
+      <div class="dvnote"><span class="dvt">CU</span><b>Why a car stops scoring</b><p>With an empty tank the Control Unit slows the car and does not count its laps until it has refuelled in the pit lane. SlotForge says so on the car (EMPTY · no laps).</p></div>
       <div class="field" style="max-width:560px"><label><input type="checkbox" id="cu-tower"${opt.tower !== false ? ' checked' : ''}${dis(!!vi && !vi.words)}> Show the race on the Position Tower and the lap display</label>
-      <span class="muted hint">While a race runs, SlotForge sends its positions (P1-P8) and the leader's lap to the Position Tower 30357 and the lap display of the Control Unit: the same order as the race screen, with its penalties. Only what changed is sent, one word every 0.15 s. ${vi && !vi.words ? 'This Control Unit (hardware 8) ignores these words.' : '[?] Not yet checked on a real tower: whether the Control Unit’s own updates overwrite them. Switch it off if the tower flickers.'}</span></div>
+      <span class="muted hint">While a race runs, SlotForge sends its positions (P1-P8) and the leader's lap to the Position Tower 30357 and the lap display of the Control Unit: the same order as the race screen, with its penalties. Only what changed is sent, one word every 0.15 s. ${vi && !vi.words ? 'This Control Unit (hardware 8) ignores these words.' : 'The Control Unit also sends its own positions when its order changes: SlotForge sends the race’s again after every lap.'}</span></div>
       <ol class="muted"><li>The Control Unit runs the start lights: Start in SlotForge presses START on it, and the race starts when its lights go out. START pressed on the Control Unit starts the race's countdown too.</li>
       <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start: the Control Unit blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card to name it; press Start to run the lights again.</li>
       <li>Yellow, Red and Pause send the pace car out (PACE CAR), unless the race setup holds the cars (host throttle, firmware 3.38/3.39) or uses the speed word for a Virtual Safety Car. Otherwise the Control Unit keeps the power on: under Red and Pause, stop the cars at the track.</li>
@@ -596,25 +624,20 @@ const CarreraUiLib = (function (root: any) {
     const fill = $('cu-fill') as HTMLSelectElement | null;
     if (fill) fill.onchange = () => void opts({ fill: fill.value === 'every' ? 'every' : 'new' });
     b('cu-sensor', () => (sensor.on ? sensorStop() : sensorStart()));
-    box.querySelectorAll<HTMLSelectElement>('[data-cu-level]').forEach(sel => {
-      sel.onchange = () => {
-        fieldLevels.set(Number(sel.dataset.cuLevel), sel.value);
-        redraw();
-      };
-    });
+    bindField();
     b('cu-field-write', async () => {
       await programField([...fieldLevels.entries()].map(([address, level]) => ({ address, level })));
-      redraw();
+      paint();
     });
     b('cu-key-write', async () => {
       const set = ($('cu-key-set') as HTMLSelectElement).value as SF.CarreraSetting,
         level = Number(($('cu-key-level') as HTMLSelectElement).value);
       await keyProgram(set, level);
-      redraw();
+      paint();
     });
     b('cu-code', async () => {
       await codeCar(Number(($('cu-code-kind') as HTMLSelectElement).value) || 1);
-      redraw();
+      paint();
     });
     const fuel = $('cu-fuel') as HTMLSelectElement | null;
     if (fuel)
@@ -673,7 +696,7 @@ const CarreraUiLib = (function (root: any) {
     const why = programBlocked();
     if (why) {
       sensor.msg = why;
-      return redraw();
+      return paint();
     }
     sensor.passes = [0, 0];
     sensor.last = [null, null];
@@ -681,7 +704,7 @@ const CarreraUiLib = (function (root: any) {
     sensor.on = await link.send({ cmd: 'word', word: 21, address: 7, value: 1 }, 'J21');
     sensor.msg = sensor.on ? 'Drive a car over each lane.' : 'The Control Unit did not answer.';
     link.note(`-- sensor test ${sensor.on ? 'on' : 'not started'} (lane timing mode, J 21) --`);
-    redraw();
+    paint();
   }
   async function sensorStop() {
     if (!sensor.on) return;
@@ -689,7 +712,7 @@ const CarreraUiLib = (function (root: any) {
     await link.send({ cmd: 'word', word: 21, address: 7, value: 0 }, 'J21');
     sensor.msg = 'The test is over: normal timing again.';
     link.note('-- sensor test off --');
-    redraw();
+    paint();
   }
 
   // ---- (C3) program the field from the drivers' levels: J words, one car after the other ----
