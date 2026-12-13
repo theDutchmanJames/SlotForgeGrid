@@ -631,11 +631,11 @@ const CarreraRaceLib = (function (root: any) {
     }
     function falseStart() {
       log('false-start', -1, { start: link.status ? link.status.start : null });
+      jumpOpen = true; // (C20: the jump-start card; before red, whose update draws it)
       if (lightsRun) {
         lightsRun = null;
         ctx.actions.red(); // (calls the countdown off: the race waits for Start again)
       }
-      jumpOpen = true; // (C20: the jump-start card)
       say(
         'jump start! The blinking lamp of the Control Unit shows the car (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6): name it on Race Control. Press Start to run the lights again.'
       );

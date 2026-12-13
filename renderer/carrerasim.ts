@@ -742,6 +742,10 @@ const CarreraSimLib = (function (root: any) {
         st.sm = 'short10';
         st.until = clock() + 3000;
       },
+      // the fuel (0-14) of a driver address, as if driven to it (a check's shortcut)
+      setFuel(address: number, fuel: number) {
+        if (address >= 1 && address <= 6) st.fuel[address - 1] = Math.max(0, Math.min(FULL, Math.round(fuel)));
+      },
       // (C24) the CU stuck in its update mode (true) or back to its firmware
       setBootloader(on: boolean) {
         st.bootloader = on;
