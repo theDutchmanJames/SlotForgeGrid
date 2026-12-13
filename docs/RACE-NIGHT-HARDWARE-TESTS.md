@@ -578,8 +578,10 @@ Notes: ______________________________________________
 **What it means**
 
 - The help says this is untested: a car that does not stop within 1 s is a safety problem, tell me before using it on the track.
+- **Also answers: can Grid limit the speed in the Carrera pit lane?** The Control Unit has no pit-lane speed limit and no exit sensor (the pit bit clears when the driver opens the throttle past about half). If the plugged-in controller is ignored while Grid drives, Grid could take a car over at the pit-lane entry, drive it through at a fixed slow speed and hand it back. That would make a pit-lane limiter and properly policed drive-through penalties possible on Carrera.
+- **Extra step if time allows:** with the controller plugged in, while Grid drives address 2, let the driver pull the trigger hard. Then end Grid's control mid-lap. Does the driver get the car back at once, without a jump in speed?
 
-**Write down:** Stops within 1 s? · controller ignored? · lap times · START stops it?
+**Write down:** Stops within 1 s? · controller ignored? · lap times · START stops it? · hand-back clean (no jump)?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
