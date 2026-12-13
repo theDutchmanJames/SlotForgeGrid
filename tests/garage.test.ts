@@ -365,3 +365,63 @@ test('phase 7: Program car is offered for a Carrera car (its Paddock digital sys
   assert.ok(keys.includes('carreraProgrammed'));
   assert.ok(!keys.includes('digitalSystem') && !keys.includes('chip'), "the system and the chip stay Paddock's fields");
 });
+
+// (C3, C17, C4) program the field from the drivers' levels, the Control Unit's key path, and BoP between rounds as a speed level
+test('Carrera: Program the field, the keys of the Control Unit, and the BoP suggestion between rounds', () => {
+  const P = require('../renderer/carreraprotocol.js');
+  const plan = G.fieldPlan(
+    [
+      { address: 1, level: 'kid' },
+      { address: 5, level: 'pro' },
+      { address: 2, level: '' }
+    ],
+    P.versionInfo('5339')
+  );
+  assert.deepEqual(plan, [
+    { address: 1, level: 'kid', values: { speed: 6, brake: 8, tank: 7 }, skipped: [] },
+    { address: 5, level: 'pro', values: { speed: 13, brake: 11 }, skipped: ['tank'] }
+  ]);
+  // the key path: open the level (once), step it, START; a wrap from 10 to 1
+  assert.deepEqual(G.keyPlan('tank', 8, 1), { key: 7, steps: 7, presses: [7, 7, 7, 7, 7, 7, 7, 7, 2], value: 9 });
+  assert.equal(G.keyPlan('speed', 3, 10).steps, 3, '10 → 1 → 2 → 3');
+  assert.equal(G.keyPlan('brake', 10, 10).steps, 0);
+  assert.deepEqual(G.levelLamps(7), { steady: 3, blink: 4 });
+  assert.deepEqual(G.levelLamps(8), { steady: 4, blink: 0 });
+  // BoP: about 3.5 % a level from the best laps of the last rounds
+  const sess = (date: string, rows: [string, number][]) => ({
+    id: date,
+    date,
+    champ: { id: 'c1' },
+    standings: rows.map(([id, best]) => ({ driverId: id, driverName: id.toUpperCase(), best }))
+  });
+  const bop = G.bopSpeedPlan(
+    [
+      sess('2026-01', [
+        ['a', 9390],
+        ['b', 10000],
+        ['c', 10040],
+        ['d', 10380]
+      ]),
+      sess('2026-02', [
+        ['a', 9390],
+        ['b', 10000],
+        ['c', 10040],
+        ['d', 10380]
+      ]),
+      { ...sess('2026-03', [['x', 1]]), champ: { id: 'other' } }
+    ],
+    'c1',
+    { a: 10, d: 9 }
+  );
+  assert.deepEqual(
+    bop.map((r: { driverId: string; change: number; to: number | null }) => [r.driverId, r.change, r.to]),
+    [
+      ['a', -2, 8],
+      ['b', 0, null],
+      ['c', 0, null],
+      ['d', 1, 10]
+    ]
+  );
+  assert.match(G.bopCardHtml(bop, 'Winter Cup'), /10 → 8<\/td><td>▼ 2 levels/);
+  assert.equal(G.bopCardHtml([], 'x'), '');
+});

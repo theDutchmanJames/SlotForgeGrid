@@ -821,6 +821,91 @@ ${o.why ? `<p class="error" data-cu-why role="status">${esc(o.why)}</p>` : o.vir
     if (!raw.alone) return { error: 'Tick that only this car is on the track, at this address.' };
     return { address, values };
   }
+  // ---- (C3, docs/previews/carrera-extras.html section 3 option A) program the field from the drivers' levels ----
+  // the presets of a driver level as Carrera values (0-15): speed, brake and tank (preview A3; tank level 6 = value 7, kept for every level)
+  const FIELD_PRESETS: Record<string, Record<SF.CarreraSetting, number>> = {
+    kid: { speed: 6, brake: 8, tank: 7 },
+    rookie: { speed: 8, brake: 9, tank: 7 },
+    club: { speed: 10, brake: 10, tank: 7 },
+    pro: { speed: 13, brake: 11, tank: 7 }
+  };
+  const FIELD_LEVEL_WORDS: Record<string, string> = { kid: 'Kid', rookie: 'Rookie', club: 'Club', pro: 'Pro' };
+  // what Program the field writes: per address (1-6) with a level, its values; the tank of cars 5/6 is left out where the firmware does not take it
+  function fieldPlan(rows: { address: number; level: string }[], vi?: SF.CarreraVersionInfo | null) {
+    const P = CP();
+    return rows
+      .filter(r => FIELD_PRESETS[r.level] && Number.isInteger(r.address) && r.address >= 1 && r.address <= 6)
+      .map(r => {
+        const v = { ...FIELD_PRESETS[r.level]! } as Partial<Record<SF.CarreraSetting, number>>,
+          skipped: SF.CarreraSetting[] = [];
+        if (!P.tankWorks(r.address - 1, vi)) {
+          delete v.tank;
+          skipped.push('tank');
+        }
+        return { address: r.address, level: r.level, values: v, skipped };
+      });
+  }
+
+  // ---- (C17, carrera-apps-comparison.html "CU keys" option A) program all six cars with the Control Unit's own keys ----
+  // the keys to press: the level key once (it opens on the level k it last wrote, or for the tank on car 1's tank), then once per step
+  // (k + 1, wrapping 10 → 1), then START (writes the level to all six addresses, then the CU saves 1.5 s) [FW §5.2]. from: the level (1-10)
+  // it opens on
+  function keyPlan(setting: SF.CarreraSetting, target: number, from: number) {
+    const key = ({ speed: 5, brake: 6, tank: 7 } as const)[setting],
+      t = Math.min(10, Math.max(1, Math.round(target))),
+      f = Math.min(10, Math.max(1, Math.round(from))),
+      steps = (t - f + 10) % 10;
+    return { key, steps, presses: [key, ...Array.from({ length: steps }, () => key), 2] as number[], value: CP().valueOfLevel(t, setting) };
+  }
+  // the CU's lamps for a level as its display shows it [FW §5.2]: n of 10 → lamps 1..n/2 steady, and lamp (n+1)/2 blinking when n is odd
+  function levelLamps(level: number) {
+    const n = Math.min(10, Math.max(1, Math.round(level)));
+    return { steady: Math.floor(n / 2), blink: n % 2 ? (n + 1) / 2 : 0 };
+  }
+
+  // ---- (C4, carrera-extras.html section 4) Balance of Power between the rounds of a championship, as a speed level per car ----
+  // from the saved sessions of the championship: each driver's best lap against the session's median best, averaged over the last rounds
+  // (at most 3); about 3.5 % of lap time a speed level (as ghostlevel.ts assumes): a driver 6 % faster is suggested 2 levels slower
+  const BOP_PCT_PER_LEVEL = 3.5;
+  function bopSpeedPlan(sessions: SF.Session[] | null | undefined, champId: string, levels?: Record<string, number>) {
+    const mine = (sessions || [])
+      .filter(s => s && s.champ && (s.champ as { id?: string }).id === champId && Array.isArray(s.standings))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+      .slice(0, 3);
+    const per = new Map<string, { name: string; r: number[] }>();
+    for (const s of mine) {
+      const rows = (s.standings || []).filter(x => x && x.driverId && Number(x.best) > 0);
+      const bests = rows.map(x => Number(x.best)).sort((a, b) => a - b);
+      if (bests.length < 2) continue;
+      const mid = bests.length % 2 ? bests[(bests.length - 1) / 2]! : (bests[bests.length / 2 - 1]! + bests[bests.length / 2]!) / 2;
+      for (const x of rows) {
+        const e = per.get(x.driverId!) || { name: String(x.driverName || ''), r: [] };
+        e.r.push(Number(x.best) / mid);
+        per.set(x.driverId!, e);
+      }
+    }
+    return [...per.entries()]
+      .map(([id, e]) => {
+        const pct = Math.round((e.r.reduce((a, b) => a + b, 0) / e.r.length - 1) * 1000) / 10,
+          change = Math.round(pct / BOP_PCT_PER_LEVEL) || 0,
+          level = levels && Number.isInteger(levels[id]) ? levels[id]! : null;
+        return { driverId: id, name: e.name, pct, change, level, to: level === null ? null : Math.min(10, Math.max(1, level + change)) };
+      })
+      .sort((a, b) => a.pct - b.pct);
+  }
+  function bopCardHtml(plan: ReturnType<typeof bopSpeedPlan>, title: string) {
+    if (!plan.length) return '';
+    const pct = (p: number) => (p < 0 ? '−' : p > 0 ? '+' : '') + Math.abs(p).toFixed(1) + ' %';
+    return `<div class="stc cu-bop" data-cu-bop><div class="stc-h"><h3>Balance of Power for the next round</h3><small>${esc(title)} · from the best laps of the last rounds · about ${BOP_PCT_PER_LEVEL} % a speed level (Carrera)</small></div>
+<table class="mini"><thead><tr><th>Driver</th><th class="n">Pace vs field</th><th class="n">Speed level</th><th>Change</th></tr></thead><tbody>${plan
+      .map(
+        r =>
+          `<tr><td><b>${esc(r.name)}</b></td><td class="n">${pct(r.pct)}</td><td class="n">${r.level === null ? '–' : r.to === r.level ? r.level : `${r.level} → ${r.to}`}</td><td>${r.change < 0 ? `▼ ${-r.change} level${r.change < -1 ? 's' : ''}` : r.change > 0 ? `▲ ${r.change} level${r.change > 1 ? 's' : ''}` : 'none'}</td></tr>`
+      )
+      .join(
+        ''
+      )}</tbody></table><p class="hint">A suggestion: nothing is written until the field is programmed (App Settings › Timing Hardware › Carrera Control Unit › Program the field).</p></div>`;
+  }
   const api = {
     LANES,
     AVAILABLE,
@@ -862,6 +947,14 @@ ${o.why ? `<p class="error" data-cu-why role="status">${esc(o.why)}</p>` : o.vir
     programWarnings,
     programHtml,
     programValues,
+    FIELD_PRESETS,
+    FIELD_LEVEL_WORDS,
+    fieldPlan,
+    keyPlan,
+    levelLamps,
+    BOP_PCT_PER_LEVEL,
+    bopSpeedPlan,
+    bopCardHtml,
     ICON
   };
   root.Garage = api;
