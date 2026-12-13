@@ -3,12 +3,6 @@
 // and the Forgotten devices. The words and the cards are made by renderer/hwdesk.js.
 // Uses the page's globals (state, api, render, setTimingHw, timingConnectedNow, the connect and close functions of every interface page).
 
-// the lanes to show: the track of the next race (Home), else the lanes set on the interface, else 4
-function deskLanes() {
-  const r = (typeof state !== 'undefined' && state.raceCheckInput) || {};
-  if (Number(r.lanes) > 0) return { lanes: Math.min(8, Number(r.lanes)), from: r.trackName || 'the next race' };
-  return { lanes: 4, from: '' };
-}
 // (2.4.0 review) a Connect press connects: the port chosen on the page, else the remembered one, also when "connect when the app starts" is off
 // (SlotForge Grid) Connect and Disconnect of a device: devices.ts
 const DESK_CONNECT: Record<string, () => unknown> = new Proxy({} as Record<string, () => unknown>, {
@@ -45,7 +39,6 @@ function deskStanding() {
 // the big card of an interface page, or of the overview
 function deskHero(id: string) {
   const ctx = deskStanding(),
-    L = deskLanes(),
     d = HwDesk.deviceOf(id);
   if (id === 'overview' && ctx.chosen === 'none')
     return HwDesk.heroHtml({
@@ -64,7 +57,7 @@ function deskHero(id: string) {
     on = !!(ctx.connected as Record<string, boolean>)[shown.id];
   // (SlotForge Grid) the most cars the device can race; its own page lists the cars it sees
   const dev = typeof Devices !== 'undefined' ? Devices.get(shown.id) : null,
-    facts = dev && dev.cars ? [[dev.cars(), ' cars at most']] : [[L.lanes, L.from ? ` lanes, from ${L.from}` : ' lanes']];
+    facts = dev && dev.cars ? [[dev.cars(), ' cars at most']] : [];
   const actions: { id: string; label: string; primary?: boolean; icon?: string }[] = counting
     ? on
       ? [{ id: 'disconnect', label: 'Disconnect' }] // (SlotForge Grid: no sensor test; the device page shows every car live)

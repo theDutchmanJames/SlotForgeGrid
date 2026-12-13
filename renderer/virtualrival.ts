@@ -423,7 +423,6 @@ const VirtualRivalLib = (function (root: any) {
     const limit = (c: SF.VirtualRivalCar) => {
       if (cfg.type !== 'race') return 0;
       if (!cfg.distance) return Number(cfg.laps) || 0;
-      if (cfg.distance.mode === 'laps') return Number(cfg.distance.lanes?.[0]?.laps) || 0;
       const laps = Number(cfg.distance.distance) / length(c);
       return Number.isFinite(laps) && laps > 0
         ? Math.max(1, cfg.distance.round === 'nearest' ? Math.round(laps + 1e-6) : Math.ceil(laps - 1e-6))

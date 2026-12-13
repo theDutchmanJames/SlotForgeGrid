@@ -883,20 +883,9 @@ function openForm(e: string, item?: any, preset?: any) {
       }
     });
   if (e === 'racesetups' && typeof DbSheet !== 'undefined') {
-    const lanesNow = () => {
-      const t = (state.refs.tracks || []).find(x => x.id === getValue('track'));
-      return Math.max(1, Math.min(8, Number(t && t.lanes) || 4));
-    };
+    // (SlotForge Grid: no distances per lane, so only the swap moments of an Endurance Race by distance have boxes)
     const u = dUnit() === 'ft' ? 'ft' : 'm';
-    rsBoxes.push(
-      DbSheet.listBoxes(dlg, 'laneDistances', {
-        count: lanesNow,
-        label: (i: number) => `Lane ${i + 1}`,
-        color: (i: number) => (typeof Garage !== 'undefined' && Garage.LANES && Garage.LANES[i]) || '#888',
-        unit: u
-      }),
-      DbSheet.listBoxes(dlg, 'swapMomentsDist', { grow: true, label: (i: number) => `Swap ${i + 1}`, unit: u })
-    );
+    rsBoxes.push(DbSheet.listBoxes(dlg, 'swapMomentsDist', { grow: true, label: (i: number) => `Swap ${i + 1}`, unit: u }));
   }
   drawGallery();
   refreshShown();

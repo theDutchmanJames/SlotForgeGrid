@@ -10,11 +10,11 @@ const SettingsSheet = (() => {
       .replace(/\s+/g, ' ')
       .trim();
   const CONTROL = 'input:not([type=hidden]),select,textarea';
-  // (what is not a list of settings but a picture of something: a preview, the sensors of a track, a palette: it stays as it is drawn)
+  // (what is not a list of settings but a picture of something: a preview, a palette: it stays as it is drawn)
   const RAW =
-    '.lanes,.tm-setup,.calc-rail,.ss-block-raw,[data-ss-raw],.tm-sensors,.tm-sensor,#pad-preview,.settings-pad-preview,.pad,.pad-grid,[class*="preview"],[class*="palette"],.theme-grid,.themegrid,.qr,canvas,svg';
+    '.tm-setup,.calc-rail,.ss-block-raw,[data-ss-raw],#pad-preview,.settings-pad-preview,.pad,.pad-grid,[class*="preview"],[class*="palette"],.themegrid,.qr,canvas,svg';
   // (inside one of these nothing is turned into rows; the frame of a whole page is not one of them)
-  const RAW_IN = RAW.replace('.lanes,.tm-setup,', '.lanes,');
+  const RAW_IN = RAW.replace('.tm-setup,', '');
   // (what is already part of a sheet, or never becomes one)
   const DONE = '.ss-sheet,.ss-gh,.ss-block,.ss-note,.ss-nest,.ss-fold,.ss-row,.ss-skip,.sr-tabsource,script,template,dialog,style';
   // true when a box has children that are not yet a sheet (a page that draws itself again later)
@@ -298,7 +298,7 @@ const SettingsSheet = (() => {
     if (n.matches('.field') && !n.matches('.ss-row')) {
       const controls = [...n.querySelectorAll(CONTROL)];
       if (!controls.length) return null;
-      if (n.querySelector('table,canvas,svg:not(.ico),.lanes,[class*="grid"]') && controls.length > 3) return null;
+      if (n.querySelector('table,canvas,svg:not(.ico),[class*="grid"]') && controls.length > 3) return null;
       const label = n.querySelector(':scope > label');
       const subRows = [...n.querySelectorAll(':scope > .row')];
       // a field with one control: one row
