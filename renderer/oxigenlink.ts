@@ -390,9 +390,7 @@ const OxigenLinkLib = (function (root: any) {
       link.lapTime = o.lapTime === 'field' ? 'field' : 'timer';
       framer = new P.Framer();
       const again = reconnect && trackers.opts.lapTime === link.lapTime,
-        resume = again && midRace;
-      reconnect = false;
-      midRace = false;
+        resume = again && midRace; // (kept until a connection is made: a reopen that fails is tried again as a reconnect)
       if (!again) {
         trackers = new P.CarTrackers({ lapTime: link.lapTime });
         info.clear();
@@ -463,6 +461,8 @@ const OxigenLinkLib = (function (root: any) {
       }
       link.opening = false;
       link.connected = true;
+      reconnect = false;
+      midRace = false;
       if (keepMs > 0) keepTimer = setInterval(keepAlive, keepMs);
       notifyStatus();
       return true;
