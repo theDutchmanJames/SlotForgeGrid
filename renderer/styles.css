@@ -1387,8 +1387,9 @@ dialog:has(.vcard){width:min(640px,96vw)}
 /* the Endurance clock and flag: the white scoring band with the gold edge; the flag's colour fills the left of the band */
 .lw:has(>.lw-val>:is(.ck-sc,.fl3-band)){background:#f3f5f8!important;box-shadow:inset 0 -.3cqw 0 #d8a21a!important;color:#0c1a2e}
 .lw:has(>.lw-val>:is(.ck-sc,.fl3-band))>.lw-title{color:#5b6b82!important}
-.lw:has(>.lw-val>.ck-sc) .ck-sc small{color:#5b6b82}
-.lw:has(>.lw-val>.ck-sc) .ck-sc b{background:none;clip-path:none;box-shadow:none;padding:0;color:#0c1a2e}
+/* (performance review 2026-12) no :has() here: a :has() rule that styles a bare tag inside its element (span, b, td) made every change of the page restyle all such elements (tests/hasinvalidation.test.js); the doubled class keeps the old weight */
+.lw>.lw-val>.ck-sc.ck-sc small{color:#5b6b82}
+.lw>.lw-val>.ck-sc.ck-sc b{background:none;clip-path:none;box-shadow:none;padding:0;color:#0c1a2e}
 .lw:has(>.lw-val>.fl3-band){--flc:#4c9aff;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M5 3v19h2v-7c3-1 5 1 8 1s4-1 4-1V5s-1 1-4 1-5-2-8-1V3z'/%3E%3C/svg%3E") 6% 50%/11% auto no-repeat,linear-gradient(100deg,var(--flc) 0 19%,transparent 19.2%),#f3f5f8!important}
 .lw:has(>.lw-val>.fl3-band:is([data-st=running],[data-st=yellow],[data-st=sc])){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230c1a2e' d='M5 3v19h2v-7c3-1 5 1 8 1s4-1 4-1V5s-1 1-4 1-5-2-8-1V3z'/%3E%3C/svg%3E") 6% 50%/11% auto no-repeat,linear-gradient(100deg,var(--flc) 0 19%,transparent 19.2%),#f3f5f8!important}
 .lw:has(>.lw-val>.fl3-band[data-st=running]){--flc:#2bd94a}
@@ -1398,8 +1399,8 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .lw:has(>.lw-val>.fl3-band[data-st=fin]){background:linear-gradient(100deg,transparent 0 19%,#f3f5f8 19.2%),repeating-conic-gradient(#fff 0 25%,#0c1a2e 0 50%) 0 0/1.4cqw 1.4cqw!important}
 .lw:has(>.lw-val>.fl3-band)>.lw-val{padding-left:22%!important}
 .lw:has(>.lw-val>.fl3-band)>.lw-title{padding-left:20%}
-.lw:has(>.lw-val>.fl3-band) .fl3-band>i{display:none}
-.lw:has(>.lw-val>.fl3-band) .fl3-band>span{background:none;clip-path:none;margin-left:0;padding:0}
+.lw>.lw-val>.fl3-band.fl3-band>i{display:none}
+.lw>.lw-val>.fl3-band.fl3-band>span{background:none;clip-path:none;margin-left:0;padding:0}
 /* the Endurance scoring board of lights: the white board with the gold edge */
 .lw:has(>.lw-val>.slsvg-scoreboard){background:#f3f5f8!important;box-shadow:inset 0 -.3cqw 0 #d8a21a!important}
 .lw:has(>.lw-val>.slsvg-scoreboard)>.lw-title{color:#5b6b82!important}
@@ -1429,7 +1430,7 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .lw:has(.fl3-nr[data-st=fin])>.lw-title{visibility:hidden}
 .lw:has(.fl3-nr[data-st=running]){--nrf:#19e07a;background:linear-gradient(115deg,rgba(255,255,255,.18),transparent 40%),radial-gradient(80% 90% at 50% 50%,rgba(25,224,122,.6),rgba(25,224,122,.26))!important}
 .lw:has(.fl3-nr[data-st=running]) .fl3-nr{color:#eafff3;text-shadow:0 0 .2em #19e07a,0 0 .5em rgba(25,224,122,.6)}
-.lw:has(.fl3-nr[data-st=running]) .fl3-nr small{color:#9dffcf}
+.lw .fl3-nr.fl3-nr[data-st=running] small{color:#9dffcf}
 .lw:has(.fl3-nr[data-st=yellow]){--nrf:#ffc400}
 .lw:has(.fl3-nr[data-st=sc]){--nrf:#ffc400;background:repeating-linear-gradient(-60deg,rgba(255,196,0,.96) 0 .9cqw,rgba(255,196,0,.62) .9cqw 1.8cqw)!important}
 .lw:has(.fl3-nr:is([data-st=yellow],[data-st=sc])) .fl3-nr{color:#1a1200}
@@ -1438,7 +1439,7 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .lw:has(.fl3-nr[data-st=last]){--nrf:#e4e9ff;background:linear-gradient(115deg,rgba(255,255,255,.75),rgba(230,236,255,.45) 40%,rgba(255,255,255,.65) 55%,rgba(220,228,255,.5))!important}
 .lw:has(.fl3-nr[data-st=last]) .fl3-nr{color:#0c0c1e}
 .lw:has(.fl3-nr[data-st=fin]){--nrf:#fff;background:repeating-conic-gradient(rgba(255,255,255,.9) 0 25%,rgba(8,8,20,.6) 0 50%) 0 0/2.6cqw 2.6cqw!important}
-.lw:has(.fl3-nr[data-st=fin]) .fl3-nr b{padding:.12em .35em;background:rgba(8,8,22,.85);color:#fff;text-shadow:0 0 .2em rgba(255,255,255,.6)}
+.lw .fl3-nr.fl3-nr[data-st=fin] b{padding:.12em .35em;background:rgba(8,8,22,.85);color:#fff;text-shadow:0 0 .2em rgba(255,255,255,.6)}
 /* (2026-12) the Endurance Clock and the Stint Timeline */
 .enc{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:.2em .9em;align-items:end;width:100%;line-height:1}
 .enc-h b{font-weight:900;font-size:1.4em}.enc-h small{margin-left:.3em;font-size:.6em;opacity:.7;font-weight:800}
@@ -4770,7 +4771,7 @@ html .paddock-browser .dealership-inline #paddock-connection>.row>select{font-we
 html .paddock-browser .pb-cars>p{grid-column:1 / -1;margin:0;padding:28px 20px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 /* 2.4.0 Choice Rows (Settings Sheet): a row that holds only a radio button is one big button, the chosen one marked; the DS unit picks as a row of tiles */
 html .ss-sheet>.ss-row:has(>.ss-ctl>input[type=radio]:only-child){position:relative;cursor:pointer}
-html .ss-sheet>.ss-row:has(>.ss-ctl>input[type=radio]:only-child)>.ss-ctl>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+html .ss-sheet>.ss-row>.ss-ctl.ss-ctl>input[type=radio]:only-child{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 html .ss-sheet>.ss-row:has(>.ss-ctl>input[type=radio]:only-child):hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
 html .ss-sheet>.ss-row:has(>.ss-ctl>input[type=radio]:only-child)>.ss-ctl::after{content:'';width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--ink) 30%,transparent)}
 html .ss-sheet>.ss-row:has(>.ss-ctl>input[type=radio]:checked){background:color-mix(in srgb,var(--accent) 9%,transparent)}
@@ -5529,8 +5530,8 @@ html #raceactive>#overallnote{margin:0 0 8px;font-size:12.5px;color:var(--muted)
 html #raceactive>.wrap:has(#overall){border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow-x:auto}
 html #raceactive table:has(#overall){width:100%;border-collapse:collapse;font-size:12.5px;background:none}
 html #raceactive table:has(#overall) th{padding:7px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--muted);font:600 10px "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:left;white-space:nowrap}
-html #raceactive table:has(#overall) td{padding:7px 12px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);background:none}
-html #raceactive table:has(#overall) tr:last-child td{border-bottom:0}
+html #raceactive table #overall td{padding:7px 12px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);background:none}
+html #raceactive table #overall tr:last-child td{border-bottom:0}
 html #overall td.num{font-family:"Roboto Mono",Consolas,monospace}
 html #overall td:first-child{width:36px;font:700 14px "Barlow Condensed","Segoe UI",sans-serif}
 html #overall tr:nth-child(-n+3) td:first-child{color:var(--pc,#c4ccd8)}
@@ -5615,10 +5616,10 @@ html .chtable td.r{font-family:"Roboto Mono",Consolas,monospace}
 html .chtable :is(th,td):first-child{position:sticky;left:0;z-index:1;box-sizing:border-box;width:58px;min-width:58px}
 html .chtable :is(th,td):nth-child(2){position:sticky;left:58px;z-index:1;box-shadow:inset -1px 0 0 var(--line)}
 html .chtable td:first-child{font:700 15px "Barlow Condensed","Segoe UI",sans-serif}
-html .chtable:has(tr.lead) tbody tr:nth-child(1) td:first-child{color:#d4a400}
-html .chtable:has(tr.lead) tbody tr:nth-child(2) td:first-child{color:#c4ccd8}
-:root:is([data-theme="light"],[data-theme="ocean"]) .chtable:has(tr.lead) tbody tr:nth-child(2) td:first-child{color:#7d879a}
-html .chtable:has(tr.lead) tbody tr:nth-child(3) td:first-child{color:#c9824f}
+html table.chtable.chlead tbody tr:nth-child(1) td:first-child{color:#d4a400}
+html table.chtable.chlead tbody tr:nth-child(2) td:first-child{color:#c4ccd8}
+:root:is([data-theme="light"],[data-theme="ocean"]) table.chtable.chlead tbody tr:nth-child(2) td:first-child{color:#7d879a}
+html table.chtable.chlead tbody tr:nth-child(3) td:first-child{color:#c9824f}
 html .chtable td:nth-child(2)>b{font-size:13px}
 html .chtable td:nth-child(3){color:var(--muted)}
 html .chtable tr.lead td{background:color-mix(in srgb,var(--c-ch) 8%,var(--panel))}

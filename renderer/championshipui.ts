@@ -1080,7 +1080,7 @@ const champTableHtml = (t: SF.ChampTable, src: (SF.ChampDriverRow | SF.ChampTeam
       ? `<i class="chbar" style="--w:${Math.round((src[ri].total / most) * 100)}%"></i>`
       : '';
   return (
-    `<div class="wrap chwrap"><table class="fields chtable"><thead><tr>${t.columns.map(c => `<th${c.r ? ' class="r"' : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${t.rows
+    `<div class="wrap chwrap"><table class="fields chtable${t.rows.some((r: SF.ChampTableRow) => r.lead) ? ' chlead' : ''}"><thead><tr>${t.columns.map(c => `<th${c.r ? ' class="r"' : ''}${c.title ? ` title="${esc(c.title)}"` : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${t.rows
       .map(
         (r: SF.ChampTableRow, ri: number) =>
           `<tr${r.lead ? ' class="lead"' : ''}${r.hidden ? ' hidden' : ''}>${r.cells.map((c, i: number) => `<td class="${[(t.columns[i] || {}).r ? 'r' : '', c.cls, extra(ri, i)].filter(Boolean).join(' ')}"${c.title ? ` title="${esc(c.title)}"` : ''}>${c.b ? `<b${c.big ? ' class="big"' : ''}>${esc(c.t)}</b>` : esc(c.t)}${bar(ri, i)}</td>`).join('')}</tr>`
