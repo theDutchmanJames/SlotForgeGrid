@@ -674,8 +674,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           el('f-_wins').value === '1'
       );
       say(
-        'Deslots are the laps slower than the deslot time of their track (the 2.000 s lap on the 1.5 s track: 1)',
-        el('f-_deslots').value === '1'
+        'Deslots are the laps slower than the deslot time of their track (the 2.000 s lap on the 1.5 s track: 1), and the figure says it is an estimate (no device counted)',
+        el('f-_deslots').value === '1 (estimated from slow laps)'
       );
       say('Fastest Lap Ever is the best lap and its track', el('f-_fastest').value === '1.400 on Short');
       const tb = el('f-_byTrack').innerHTML;

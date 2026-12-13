@@ -363,7 +363,11 @@ const LiveShare = (() => {
       'resumed',
       'started',
       'ccLimit', // (oXigen speed effects: what car control sends the car, for the Limit column and the Speed Limit widgets)
-      'ccLevel'
+      'ccLevel',
+      // (O11) the trigger now and the mean trigger of the last lap, % (scalars: about three changes a second, in steps of 5; the lap's trace and
+      // the race's trigger figures stay on the race screen)
+      'thr',
+      'thrLap'
     ].forEach(k => {
       if (k in car) o[k] = number((car as unknown as Record<string, unknown>)[k]);
     });

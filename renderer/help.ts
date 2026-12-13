@@ -1312,11 +1312,27 @@ const Help = (() => {
         <ul>
           <li>On the <b>Leaderboard</b> page of Live Race, a classic table can show what the timing device reports about each car. Open <b>Customize</b>, pick the board, and switch them on under <b>Device</b>. A switch for a device that is not in use is hidden.</li>
           <li><b>Ctrl / Addr</b>: the controller ID (oXigen) or the car's address (Carrera), outlined when it was paired by hand.</li>
+          <li><b>Throttle</b> (oXigen): the trigger now as a live bar and its %, about three times a second. A car that stands reads <b>0</b> in red.</li>
           <li><b>Link</b> and <b>Batt</b> (oXigen): a green dot while the controller sends, <b>Off</b> after 15 s of silence, <b>LOW</b> when its battery says so. oXigen sends no signal strength and no battery level.</li>
           <li><b>Pit</b>: the car is in the pit lane. <b>Limit</b> (oXigen, car control on): the speed the car is held at, with the reason.</li>
           <li><b>Fuel</b> (Carrera): the Control Unit's fuel, 0 to 14 (EMPTY · no laps at 0), when the race uses it; else SlotForge's fuel.</li>
           <li><b>Ghost car and pace car rows</b>: the ghost car and the Carrera pace car as slim rows under the field, never classified.</li>
           <li>Above 20 cars (two tables) and on a phone the columns fold into the ID and one <b>Device</b> cell that shows only what is wrong.</li>
+        </ul>`
+        },
+        {
+          id: 'devicestats',
+          title: 'Driver data from the controllers',
+          note: 'Trigger, lane changes and real deslots (oXigen)',
+          body: `
+        <ul>
+          <li>The oXigen controllers report the <b>trigger</b> and the <b>lane-change buttons</b> about three times a second. Grid saves them with every result.</li>
+          <li><b>Live</b>: a <b>Throttle</b> column for the classic Leaderboard (Customize, Device), a <b>Trigger</b> column in the car table, and the <b>Throttle</b> widgets (Layout Editor, <b>Driver data</b>).</li>
+          <li><b>Race Control</b>, Car control: open a car for its last lap of trigger against its best lap.</li>
+          <li><b>Per race</b>: the mean trigger, the share at <b>full trigger</b>, the <b>lifts</b> and the lane changes, in Results and on the report's <b>From the controllers</b> page; with <b>Fuel use follows the trigger</b>, the fuel it drove.</li>
+          <li><b>Statistics</b>: Drivers has a <b>From the controllers</b> table, per 100 laps or as totals; a driver's and a car's page show the same.</li>
+          <li><b>Deslots</b>: the ones the controllers saw count. Without a device (Carrera, hand counting, older results) slow laps are the estimate; the source shows under the number.</li>
+          <li>Lane changes are a floor: a very short press can fall between two records. Carrera reports no trigger and no lane changes: its races have none of these columns.</li>
         </ul>`
         },
         {

@@ -969,8 +969,15 @@ const RaceEngineLib = (function (root: any) {
               : Math.round(fuelUse(F, dt) * use * 1e6) / 1e6;
       // (SlotForge Grid, O10) the fuel of a lap follows its mean trigger on oXigen (cfg.fuelThrottle; o.throttle 0–1 from the dongle): a lap at 75 %
       // trigger uses the fuel per lap, full trigger 120 %, a lap at idle 40 % (carcontrol.ts throttleFactor)
-      const thr = fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle) ? throttleFactor(o.throttle as number) : 1;
+      const thrOn = !!(fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle)),
+        thr = thrOn ? throttleFactor(o!.throttle as number) : 1;
       if (thr !== 1) c.lastThrottle = Math.round((o!.throttle as number) * 100);
+      if (thrOn) {
+        // (O10, devicestats.ts) the factors the trigger gave the laps, for "how the trigger drove the fuel" in the results
+        const f = (c.thrFuel = c.thrFuel || { sum: 0, n: 0 });
+        f.sum += thr;
+        f.n++;
+      }
       const need0 = rulePlugin ? Math.round(baseNeed * ruleFuel * 1e6) / 1e6 : baseNeed,
         need = thr === 1 ? need0 : Math.round(need0 * thr * 1e6) / 1e6;
       const fuelShort = fuelOn && c.fuel < need - 1e-9; // the tank did not hold enough for this lap

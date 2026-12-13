@@ -274,6 +274,8 @@ const TimingLib = (function (root: any) {
   const GV = (typeof module !== 'undefined' ? require!('./ghostview.js') : root.GhostView) as typeof GhostViewLib;
   // (oXigen speed effects) the Speed Limit widgets
   const CCU = () => (root.CarControlUI || (typeof module !== 'undefined' ? require!('./carcontrolui.js') : null)) as typeof CarControlUILib;
+  // (O11) the Throttle widgets
+  const DSt = () => (root.DeviceStats || (typeof module !== 'undefined' ? require!('./devicestats.js') : null)) as typeof DeviceStatsLib;
   const OXR = (typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules) as typeof OxigenRulesLib;
   const CV = (typeof module !== 'undefined' ? require!('./carreraview.js') : root.CarreraView) as typeof CarreraViewLib; // (SlotForge Grid: the Carrera Control Unit widgets)
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
@@ -1278,6 +1280,8 @@ const TimingLib = (function (root: any) {
         return { html: GV.deltaHtml(S.eng, c) }; // (SlotForge Grid, phase 7: You vs the ghost, ghostview.ts)
       case 'speedlimit':
         return { html: CCU().widgetCarHtml(S.eng as never, c) }; // (oXigen speed effects: the car's top speed and why)
+      case 'throttle':
+        return { html: DSt().widgetCarHtml(S.eng, c) }; // (O11: the car's trigger now, the last lap's mean and trace)
       case 'cubox':
         return { html: CV.boxHtml(c) }; // (SlotForge Grid, Carrera C2: the box call of one car, carreraview.ts)
       case 'textlane':
@@ -1766,6 +1770,8 @@ const TimingLib = (function (root: any) {
       }
       case 'oxrules':
         return { html: OXR.rulesCardHtml(S.eng) }; // (SlotForge Grid: the oXigen race rules of the race)
+      case 'throttles':
+        return { html: DSt().widgetTowerHtml(S.eng as never, opt) }; // (O11: every car's trigger now)
       case 'cufuel':
         return { html: CV.fuelHtml(S.eng as never, opt) }; // (SlotForge Grid, Carrera C2: the CU fuel strategy)
       case 'cujump':

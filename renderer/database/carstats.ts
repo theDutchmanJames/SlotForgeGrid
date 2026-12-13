@@ -44,6 +44,33 @@ const CAR_TRACKS = {
   custom: false,
   hint: 'The valid laps of this car on each track: how many, the best lap and the average.'
 };
+// (SlotForge Grid, device-statistics preview §1 A) one number for the deslots, the source under it: seen by the device, estimated from slow laps
+const deslotSplit = (d: { deslots: number | null; deslotsSeen?: number }) => {
+  const total = Number(d.deslots) || 0,
+    seen = Math.min(total, Number(d.deslotsSeen) || 0);
+  return { total, seen, guessed: total - seen };
+};
+const deslotSource = (d: { deslots: number | null; deslotsSeen?: number }) => {
+  const x = deslotSplit(d);
+  return !x.total
+    ? ''
+    : x.seen && x.guessed
+      ? ` (device ${x.seen} · estimated ${x.guessed})`
+      : x.seen
+        ? ' (seen by the device)'
+        : ' (estimated from slow laps)';
+};
+const deslotHtml = (d: { deslots: number | null; deslotsSeen?: number }) => {
+  const x = deslotSplit(d);
+  if (d.deslots === null) return 'Not available';
+  const src = [
+    x.seen ? `<span class="src dev">device</span> ${x.seen}` : '',
+    x.guessed ? `<span class="src est">estimated</span> ${x.guessed}` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return `${x.total}${src ? `<small class="ds-src"> ${src}</small>` : ''}`;
+};
 // what the statistics say, in words: [id of the field] = text; the table of the tracks; and the loader (the laps, the sessions and the tracks of the database)
 const carStatTexts = (d: ReturnType<typeof CarStats.details>) => ({
   _mileage: Stats.fmtDist(d.mileage.distance, dUnit()),
@@ -51,7 +78,7 @@ const carStatTexts = (d: ReturnType<typeof CarStats.details>) => ({
   _lastDriven: d.lastDriven ? plainDate(d.lastDriven) : 'Never',
   _sessions: String(d.sessions),
   _wins: String(d.wins),
-  _deslots: d.deslots === null ? 'Not available' : String(d.deslots),
+  _deslots: d.deslots === null ? 'Not available' : String(d.deslots) + deslotSource(d),
   _fastest: d.fastest ? `${Stats.fmtMs(d.fastest.time)}${d.fastest.trackName ? ' on ' + d.fastest.trackName : ''}` : '–'
 });
 const carTracksHtml = (d: ReturnType<typeof CarStats.details>) =>

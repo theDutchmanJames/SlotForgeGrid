@@ -82,7 +82,7 @@ async function oxRemembered(info?: SF.HwPortInfo | null) {
 }
 const oxUsePort = (port: any) => oxOpen(port, '', false); // any: a Web Serial port (Home found it, or the setup guide chose it)
 // imaginary cars on a virtual dongle, for this app session only: never remembered, so a race night never runs on it by mistake
-const oxUseVirtual = () => oxOpen(OxigenSim.createSim({ cars: 4 }).asPort(), 'Virtual oXigen dongle (4 imaginary cars)', true);
+const oxUseVirtual = () => oxOpen(OxigenSim.createSim({ cars: 4, drive: true }).asPort(), 'Virtual oXigen dongle (4 imaginary cars)', true);
 // at start: the remembered dongle, when the oXigen dongle is the timing hardware in use and it is plugged in. Never asks anything.
 async function oxAutoConnect() {
   if (oxLink().connected || Hardware.timingChosen(oxSettings()) !== 'oxigen') return false;

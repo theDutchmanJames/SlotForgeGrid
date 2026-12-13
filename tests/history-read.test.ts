@@ -206,6 +206,7 @@ test('(SlotForge Grid) stored car statistics count the deslots the device saved 
  const expected=CarStats.details(db.data.slotcars[0],db.data.laps,db.data.sessions,db.data.tracks);
  assert.equal(expected.deslots,7+1,'race s26: the 7 deslots the dongle saw, not its slow laps; race s1 saved none: its slow lap');
  assert.equal(store.carStatistics('c').deslots,8,'the SQLite store counts the same');assert.equal(repo.carStatistics('c').deslots,8);
+ assert.equal(expected.deslotsSeen,7);assert.equal(store.carStatistics('c').deslotsSeen,7,'the source line: 7 seen by the device');assert.equal(repo.carStatistics('c').deslotsSeen,7);
 });
 
 test('car projection upgrade, older-writer recovery and native restore preserve source and statistics',(t: import('node:test').TestContext)=>{

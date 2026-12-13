@@ -69,6 +69,8 @@ declare namespace SF {
     lastLapMs: number | null;
     glitches: number;
     resets: number;
+    /** (SlotForge Grid, O11) the power byte of its last record (the trigger, 0-127) */
+    power?: number;
   }
   /** what a race binding counts (the page and the tests read it) */
   interface OxigenRaceCounts {

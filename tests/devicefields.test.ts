@@ -46,8 +46,21 @@ test('the columns: each device its own, each behind its switch; off unless switc
   assert.deepEqual(DF.columns({ devFuel: true }, 'oxigen', 'cols'), [], 'the Carrera fuel switch draws nothing on oXigen');
   assert.deepEqual(
     DF.SWITCHES.map((s: string[]) => s[0]),
-    ['devId', 'devPit', 'devLimit', 'devLink', 'devInfo', 'devFuel', 'devSpecial']
+    ['devId', 'devThrottle', 'devPit', 'devLimit', 'devLink', 'devInfo', 'devFuel', 'devSpecial']
   );
+  // (O11) the live trigger: oXigen only, next to the controller ID; the Carrera Control Unit reports no trigger
+  assert.deepEqual(DF.columns({ devId: true, devThrottle: true }, 'oxigen', 'cols'), ['id', 'thr']);
+  assert.deepEqual(DF.columns({ devThrottle: true }, 'carrera', 'cols'), [], 'Carrera: no Throttle column');
+  assert.deepEqual(
+    DF.columns({ devId: true, devThrottle: true }, 'oxigen', 'fold'),
+    ['id', 'dev'],
+    'folded: the trigger is not something wrong'
+  );
+  assert.equal(DF.headOf('thr', 'oxigen'), 'Throttle');
+  const st = (thr: unknown) => DF.stateOf(car(0, { thr, dev: { kind: 'oxigen', link: 'on' } }), { kind: 'oxigen' });
+  assert.match(DF.cellHtml('thr', st(85), 'oxigen', 'cols'), /width:85%/);
+  assert.match(DF.cellHtml('thr', st(0), 'oxigen', 'cols'), /class="z">0/, 'a car that stands reads 0, in red');
+  assert.match(DF.cellHtml('thr', st(null), 'oxigen', 'cols'), /dv-dash/, 'no record: a dash');
   assert.deepEqual(
     Wd.def('leaderboard')
       .options.filter((o: Rec) => o.device !== undefined)

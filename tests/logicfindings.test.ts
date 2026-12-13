@@ -152,6 +152,7 @@ test('finding 8: car statistics count the deslots the device saw, and guess from
   ];
   const laps = [lap('ox', 2500), lap('ox', 4000), lap('ox2', 5000), lap('cu', 2500), lap('cu', 4500), lap('cu', 3500)];
   assert.equal(C.details({ id: 'c1' }, laps, S, T).deslots, 3 + 0 + 2, 'oXigen: 3 seen + 0 seen; Carrera: 2 slow laps');
+  assert.equal(C.details({ id: 'c1' }, laps, S, T).deslotsSeen, 3, 'the source line: 3 seen by the device (the other 2 estimated)');
   assert.equal(C.details({ id: 'c1' }, laps, [], T).deslots, 4, 'without the sessions: every slow lap is the guess, as before');
 });
 

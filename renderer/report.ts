@@ -11,6 +11,7 @@ const ReportLib = (function (root: any) {
   const SO = typeof module !== 'undefined' ? require!('./engine/solo.js') : root.Solo; // (2.5.2: Solo, by car)
   const SS = typeof module !== 'undefined' ? require!('./heats/swapseats.js') : root.SwapSeats; // (2.5.0: Swap Seats, the cars of the lanes)
   const RR = typeof module !== 'undefined' ? require!('./racereport.js') : root.RaceReport; // (2.4.0: the look of the race report on paper)
+  const DSr = (): typeof DeviceStatsLib | undefined => (typeof module !== 'undefined' ? require!('./devicestats.js') : root.DeviceStats); // (SlotForge Grid: the controllers' figures)
   const esc = (s: string | number | null | undefined) =>
     String(s ?? '').replace(
       /[&<>"']/g,
@@ -229,6 +230,7 @@ const ReportLib = (function (root: any) {
       <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every driver follows (${drivers.length})` : ''}</span></footer></main>
       ${drivers.map(({ x, i }: { x: SF.Standing; i: number }) => RR.driverPage({ session, x, i, rows, fig: figs[i], F, count: drivers.length, raceTitle: session.setupName || 'Race', mono })).join('')}
       ${RR && RR.incidentsPage ? RR.incidentsPage(session, rows) : ''}
+      ${DSr() ? DSr()!.reportHtml(rows, { title: session.setupName || 'Race' }) : ''}
       ${RR && RR.sectorsPage ? RR.sectorsPage(session, rows, { device: String((session as { device?: unknown }).device || (typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : '')) }) : ''}
       ${
         opt.laps

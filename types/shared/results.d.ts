@@ -28,9 +28,30 @@ declare namespace SF {
     best: (number | null)[];
     theoretical: number | null;
   }
+  /** (SlotForge Grid, O12, renderer/devicestats.ts) how the driver used the trigger in a race (oXigen): the mean trigger (%), the share of
+   * the records at full trigger (%), the lifts (a fall from high to low trigger), the laps and records they came from; fuel: the mean fuel
+   * factor the trigger gave the laps (%; only when the fuel followed the trigger, O10) */
+  interface TriggerUse {
+    mean: number;
+    full: number;
+    lifts: number;
+    laps: number;
+    n: number;
+    fuel?: number;
+  }
+  /** (SlotForge Grid, O15) the lane-change presses of a car in a race (oXigen): up, down, and the most in one lap */
+  interface LaneUse {
+    up: number;
+    down: number;
+    most: number;
+  }
   interface Standing {
     /** (SlotForge Grid) the device incidents of this car in this race */
     incidents?: CarIncidents;
+    /** (SlotForge Grid, O12) how the trigger was used (oXigen only) */
+    trigger?: TriggerUse;
+    /** (SlotForge Grid, O15) the lane changes (oXigen only) */
+    lanes?: LaneUse;
     /** (SlotForge Grid) the car's best sector times from the Check Lanes */
     sectors?: StandingSectors;
     /** the place (1 = first); a number, or the text of one in an older result */

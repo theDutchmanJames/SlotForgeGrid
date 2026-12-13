@@ -135,6 +135,7 @@ function openView(e: string, item: any) {
         CAR_STATS.forEach(f => {
           byId('vc' + f.key).textContent = (t as Record<string, unknown>)[f.key];
         });
+        byId('vc_deslots').innerHTML = deslotHtml(d); // (the source under the number: device, estimated)
         if (d.fastest && d.fastest.trackName)
           byId('vc_fastest').innerHTML = `${esc(Stats.fmtMs(d.fastest.time))}<small> on ${esc(d.fastest.trackName)}</small>`;
         target.innerHTML = carTracksHtml(d);

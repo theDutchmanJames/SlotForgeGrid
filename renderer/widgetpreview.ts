@@ -112,6 +112,31 @@ const WidgetPreviewLib = (function (root: any) {
       car.bop = [-20, 0, 15][lane % 3];
       if (lane % 4 && !playing) eng.addDamage(lane, [0, 3, 9, 10][lane % 4], history ? 949000 : 60000);
     });
+    // (SlotForge Grid, O11) what the oXigen controllers report about the drivers: the trigger now, the last lap's mean and its trace; one car
+    // flat out, one lifting, one standing (0)
+    if (scenario === 'driverdata') {
+      const DSm = dep('devicestats', 'DeviceStats');
+      eng.cars.forEach((car: SF.Car, lane: number) => {
+        car.dev = { kind: 'oxigen', link: 'on', ago: 0, low: false };
+        car.thr = [100, 85, 40, 0, 95, 70, 100, 55][lane % 8];
+        if (DSm)
+          for (let k = 0; k < 3; k++)
+            DSm.lap(
+              car,
+              Array.from({ length: 40 }, (_, i) => {
+                const f = i / 39;
+                return f > 0.18 && f < 0.25
+                  ? 20 + lane * 3
+                  : f > 0.42 && f < 0.5
+                    ? 35 + k * 10
+                    : f > 0.72 && f < 0.8
+                      ? 12 + lane
+                      : 127 - ((i + lane) % 5) * 2;
+              }),
+              { lap: k, ms: 7400 + lane * 60 - k * 40 }
+            );
+      });
+    }
     // (SlotForge Grid) the oXigen race rules: lanes locked under yellow, the track power at 90 %, the pit limit, push-to-pass; a car pushing,
     // one in the pit lane, one with a slow-down penalty, one off the track
     if (scenario === 'oxrules') {
@@ -258,7 +283,8 @@ const WidgetPreviewLib = (function (root: any) {
       'swap-soon',
       'swap-due',
       'ghost',
-      'oxrules'
+      'oxrules',
+      'driverdata'
     ].includes(requested)
       ? requested
       : ['racelaps', 'lap', 'lapstogo', 'distance', 'distleft', 'info'].includes(w.type)
@@ -275,7 +301,9 @@ const WidgetPreviewLib = (function (root: any) {
                   ? 'ghost'
                   : ['oxrules', 'oxpush', 'oxcar'].includes(w.type)
                     ? 'oxrules'
-                    : 'race';
+                    : ['throttles', 'throttle'].includes(w.type)
+                      ? 'driverdata'
+                      : 'race';
     // (2.4.0) a sample race that moves (play) comes in ready, through the options or the editor's preview context
     const played = options.play || (w.previewContext && w.previewContext.play);
     if (!played && !scenarios.has(scenario)) scenarios.set(scenario, context(scenario));

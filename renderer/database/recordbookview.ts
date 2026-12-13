@@ -514,6 +514,12 @@ function rbDriverPage(box: HTMLElement, id: string, o: SF.RecordBookDriverOption
 <div class="rb-tile"><small>Best lap</small><b class="fl">${esc(RecordBook.lap(p.best) || '—')}</b><em>${bestRow ? esc(trackName(bestRow.s.trackId, bestRow.s)) : '—'}</em></div>
 <div class="rb-tile"><small>Track records</small><b${p.held.length ? ' class="rec"' : ''}>${p.held.length}</b><em>of ${plural(p.trackCount, 'track', 'tracks')}</em></div></div>`;
 
+  // (SlotForge Grid, device-statistics preview §1 A, §2) the deslots (seen by the device, estimated from slow laps), the trigger and the lane
+  // changes of the oXigen races
+  const devHtml = () =>
+    typeof DeviceStats === 'undefined'
+      ? ''
+      : DeviceStats.sectionHtml(DeviceStats.driver(o.sessions, id, { laps: o.laps, trackOf: (t: string | undefined) => trackOf(t) }));
   const colour = (n: number) => (n === 1 ? '#f5c211' : n === 2 ? '#c8ced6' : n === 3 ? '#d08a4c' : 'var(--dc)');
   const formHtml = () => {
     const line = RecordBook.formLine(
@@ -644,7 +650,7 @@ ${c.tracks.map((t: { trackId: string; record?: boolean; best: number; races: num
                 : !p.races && p.tracks.length
                   ? `<div class="rr-empty"><h3>No races here yet</h3><p class="muted">${esc(name)} has personal bests recorded by another source.</p></div>${tracksHtml()}`
                   : p.races
-                    ? `${tiles()}<div class="dv-two">${formHtml()}${hlHtml()}</div>${carsHtml()}<div class="dv-two">${tracksHtml()}${rivalsHtml()}</div>${racesHtml(8)}`
+                    ? `${tiles()}${devHtml()}<div class="dv-two">${formHtml()}${hlHtml()}</div>${carsHtml()}<div class="dv-two">${tracksHtml()}${rivalsHtml()}</div>${racesHtml(8)}`
                     : `<div class="rr-empty"><h3>No races yet</h3><p class="muted">${esc(name)} has not raced yet. Every race they drive shows up here.</p></div>`;
     box.innerHTML = `<div class="rb-back"><button type="button" class="btn ghost" data-rb-back>${RB_ICON.back}${esc(o.backLabel || 'Record book')}</button></div><div class="dv" style="--dc:${esc(dc)}">
 <div class="dv-hero">${o.helmet(id)}<div class="who"><small class="k">Driver · results and records</small><h2>${esc(name)}</h2><p>${esc(

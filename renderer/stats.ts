@@ -12,7 +12,10 @@ const StatsLib = (function (root: any) {
   // any: the page's global object (window, or globalThis in Node): the other modules are read from it and Stats is set on it
   const E = typeof module !== 'undefined' ? require!('./engine.js') : root.RaceEngine;
   const Sp = typeof module !== 'undefined' ? require!('./speed.js') : root.Speed;
-  const Inc: typeof IncidentsLib | undefined = typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents; // (SlotForge Grid: the device incidents)
+  // (SlotForge Grid: the device incidents; read when needed: index.html loads incidents.js after this file)
+  const Inc = (): typeof IncidentsLib | undefined => (typeof module !== 'undefined' ? require!('./incidents.js') : root.Incidents);
+  // (SlotForge Grid, O12/O15: the trigger and the lane changes; read when needed, devicestats.js is loaded after this file)
+  const DSt = (): typeof DeviceStatsLib | undefined => (typeof module !== 'undefined' ? require!('./devicestats.js') : root.DeviceStats);
   const Wx = typeof module !== 'undefined' ? require!('./weather.js') : root.Wx; // the names and the colours of the tyres (the tyre stints)
 
   // ---- the columns ----
@@ -46,7 +49,15 @@ const StatsLib = (function (root: any) {
     },
     // (SlotForge Grid) the sector bests a result saved (Standing.sectors, renderer/sectortimes.ts: the Carrera Check Lanes)
     { key: 'sectors', label: 'Best sectors', on: true, note: 'only when the race had sector times: the best time in every sector' },
-    { key: 'theoretical', label: 'Theoretical best lap', on: true, note: 'only when the race had sector times: the best sectors added up' }
+    { key: 'theoretical', label: 'Theoretical best lap', on: true, note: 'only when the race had sector times: the best sectors added up' },
+    // (SlotForge Grid, O12, O15) what the oXigen controllers reported (Standing.trigger, Standing.lanes; devicestats.ts); Carrera reports neither
+    {
+      key: 'trigger',
+      label: 'Trigger use',
+      on: true,
+      note: 'only with oXigen controllers: the mean trigger, the share at full trigger and the lifts a lap'
+    },
+    { key: 'lanechanges', label: 'Lane changes', on: true, note: 'only with oXigen controllers: the presses, and per lap' }
   ];
   // A stint of a Time Token Session (one driver, one car, one paid time)
   const STINT_COLUMNS = [
@@ -92,7 +103,9 @@ const StatsLib = (function (root: any) {
     'tyres',
     'incidents',
     'sectors',
-    'theoretical'
+    'theoretical',
+    'trigger',
+    'lanechanges'
   ];
 
   // A session that was raced in heats: a heat-based race, or an Endurance Race that was raced heat by heat (1.9.0; its heats are saved the same way)
@@ -292,6 +305,8 @@ const StatsLib = (function (root: any) {
         tyres: x.tyres && x.tyres.last ? x.tyres.last : undefined,
         ...(x.incidents ? { incidents: x.incidents } : {}),
         ...(sectorsOf(x) ? { sectors: sectorsOf(x) } : {}),
+        ...(x.trigger ? { trigger: x.trigger } : {}),
+        ...(x.lanes ? { lanes: x.lanes, rowLaps: x.laps } : {}),
         ...(tyre?.custom ? { tyreName: tyre.name } : {})
       };
     });
@@ -349,11 +364,15 @@ const StatsLib = (function (root: any) {
       case 'tyres':
         return fig.tyres;
       case 'incidents':
-        return fig.incidents && Inc && Inc.words(fig.incidents) ? Inc.words(fig.incidents) : undefined;
+        return fig.incidents && Inc() && Inc()!.words(fig.incidents) ? Inc()!.words(fig.incidents) : undefined;
       case 'sectors':
         return fig.sectors ? sectorsWords(fig.sectors) : undefined;
       case 'theoretical':
         return fig.sectors && fig.sectors.theoretical !== null ? fig.sectors.theoretical : undefined;
+      case 'trigger':
+        return fig.trigger && DSt() ? DSt()!.triggerWords(fig.trigger) || undefined : undefined;
+      case 'lanechanges':
+        return fig.lanes && DSt() ? DSt()!.laneWords(fig.lanes, fig.rowLaps) : undefined;
       default:
         return undefined;
     }

@@ -4143,6 +4143,7 @@ function renderEditor() {
     'Lap Times and Records',
     'Ghost and Pace Car',
     'Car Control',
+    'Driver data',
     'oXigen Race Rules',
     'Carrera Control Unit',
     'Pit Stops',

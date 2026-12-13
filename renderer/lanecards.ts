@@ -34,6 +34,10 @@ const LaneCards = (() => {
   const CCm = () =>
     (typeof module !== 'undefined' ? require!('./carcontrol.js') : (globalThis as { CarControl?: typeof CarControlLib }).CarControl) as
       typeof CarControlLib | undefined;
+  // (SlotForge Grid, O11) the live trigger of each car (car.thr) as a bar in the table: oXigen only, Carrera reports none
+  const DSm = () =>
+    (typeof module !== 'undefined' ? require!('./devicestats.js') : (globalThis as { DeviceStats?: typeof DeviceStatsLib }).DeviceStats) as
+      typeof DeviceStatsLib | undefined;
 
   // the setting: the cards are the standard, 'folders' brings the old folders back
   const on = (settings: SF.Settings | null | undefined) => !(settings && settings.directorView === 'folders');
@@ -107,7 +111,8 @@ const LaneCards = (() => {
               laps: String(nLaps),
               last: lapText(c.laps && c.laps.length ? c.laps[c.laps.length - 1] : null),
               best: lapText(c.best),
-              gap: place ? (place.pos === 1 ? 'Leader' : place.gap || '–') : '–'
+              gap: place ? (place.pos === 1 ? 'Leader' : place.gap || '–') : '–',
+              thr: c.dev && c.dev.kind === 'oxigen' ? (c.thr ?? null) : undefined
             }
           : null;
       const drow = dv.on ? dv.rows.find(r => r.lane === lane) || null : null,
@@ -208,6 +213,8 @@ const LaneCards = (() => {
     return {
       racing,
       table,
+      // (O11) the race runs on oXigen: the table has the Trigger column
+      thr: table && eng.cars.some((c: SF.Car) => !!c && !!c.dev && c.dev.kind === 'oxigen'),
       limits: !!(cc && cc.on),
       groups,
       steps,
@@ -357,6 +364,7 @@ const LaneCards = (() => {
             h('span', 'lc-th lc-th-n lc-th-last', { text: 'Last' }),
             h('span', 'lc-th lc-th-n lc-th-best', { text: 'Best' }),
             h('span', 'lc-th lc-th-n lc-th-gap', { text: 'Gap' }),
+            h('span', 'lc-th lc-th-thr', { text: 'Trigger' }),
             h('span', 'lc-th lc-th-trk', { text: 'Lap · pit · call' }),
             h('span', 'lc-th lc-th-state', { text: 'State' }),
             h('span', 'lc-th lc-th-pads', { text: 'Pads' }),
@@ -491,7 +499,8 @@ const LaneCards = (() => {
           cd.sLast = h('span', 'lc-st lc-st-last');
           cd.sBest = h('span', 'lc-st lc-st-best');
           cd.sGap = h('span', 'lc-st lc-st-gap');
-          cd.stats = h('div', 'lc-stats', null, [cd.sLaps, cd.sLast, cd.sBest, cd.sGap]);
+          cd.sThr = h('span', 'lc-st lc-st-thr');
+          cd.stats = h('div', 'lc-stats', null, [cd.sLaps, cd.sLast, cd.sBest, cd.sGap, cd.sThr]);
         }
         cd.el = h('section', 'lc-card', { 'data-lc-lane': lane, 'data-kind': 'ok', 'data-sel': 'false', hidden: true }, [
           table ? cd.pos : null,
@@ -892,6 +901,12 @@ const LaneCards = (() => {
           set(cd.sLast, r.stats.last);
           set(cd.sBest, r.stats.best);
           set(cd.sGap, r.stats.gap);
+          // (O11) the live trigger: the bar only when it changed (it changes about three times a second)
+          const thr = r.stats.thr === undefined ? '' : DSm() ? DSm()!.barHtml(r.stats.thr) : '';
+          if (cd.thrHtml !== thr) {
+            cd.thrHtml = thr;
+            cd.sThr.innerHTML = thr;
+          }
           // the order of the race, but not while the mouse is over the table (the row under it does not move away). With the Filter Strip
           // (carfilter.ts) the strip sets the order
           const order = String(r.stats.pos || 99);
@@ -998,6 +1013,7 @@ const LaneCards = (() => {
         }
       });
       if (table) flag(ui.root, 'data-pads', padsWidth(v) ? '1' : '0'); // (no pads in this race: the column has no name either)
+      if (table) flag(ui.root, 'data-thr', v.thr ? '1' : '0'); // (O11: a Carrera race has no Trigger column)
       if (table) applyFilter(v);
       // the log
       if (v.log !== logKey) {

@@ -5,8 +5,9 @@ import type { WorkingStore } from './sqlite-working.ts';
 const H = require('./history-read'),
   C = require('./sqlite-catalogue'),
   S = require('./car-statistics');
-// (2: the deslots the device saw, saved with the results, count instead of the slow laps of that race)
-const VERSION = '2';
+// (2: the deslots the device saw, saved with the results, count instead of the slow laps of that race; 3: how many of them the device saw,
+// for the source line under the Deslots figure)
+const VERSION = '3';
 const TRACK = H.TRACK.filter((k: string) => !['name', 'scale'].includes(k));
 const LAP_SQL =
   "SELECT f.json,h.ordinal FROM car_stat_laps h JOIN fields f ON f.entity='laps' AND f.id=h.id AND f.path='[]' WHERE h.carId=? AND h.sessionId=? ORDER BY h.ordinal";

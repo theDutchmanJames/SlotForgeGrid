@@ -161,7 +161,9 @@ function carDetails(
       }
     }
   }
-  for (const id of sessions) deslots += deslotsOf(id)?.[car.id] || 0;
+  let deslotsSeen = 0;
+  for (const id of sessions) deslotsSeen += deslotsOf(id)?.[car.id] || 0;
+  deslots += deslotsSeen;
   const rows = [...tracks.values()]
     .map(({ total, count, ...r }) => ({ ...r, avg: count ? total / count : null }))
     .sort((a, b) => b.laps - a.laps || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -175,6 +177,7 @@ function carDetails(
     sessions: sessions.size,
     wins,
     deslots,
+    deslotsSeen,
     fastest: fast ? { time: fast.best, trackId: fast.trackId, trackName: fast.name } : null,
     tracks: rows
   };

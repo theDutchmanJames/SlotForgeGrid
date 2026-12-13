@@ -12,6 +12,7 @@ const CarControlUILib = (function (root: any) {
   const node = typeof module !== 'undefined';
   const CC = (): typeof CarControlLib => root.CarControl || (node ? require!('./carcontrol.js') : null);
   const Cs = (): typeof CarsLib | null => root.Cars || (node ? require!('./cars.js') : null);
+  const DS = (): typeof DeviceStatsLib | null => root.DeviceStats || (node ? require!('./devicestats.js') : null); // (O11: the lap's trigger trace)
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   const tag = (_test: string) => ''; // (no hardware-test marks in the app)
@@ -114,6 +115,7 @@ ${row('Minimum speed', 'command 3 · drives itself', range('min', min, 0, 60, 'M
 ${row('Brake', 'command 5', range('brake', brake, 0, 100, 'Brake'), `${brake} %${st.brake !== brake ? `<small>now ${st.brake} %</small>` : ''}`, `<div class="hint">${tag('T15')}</div>`)}
 ${row('Pit-lane speed', 'command 1 · between the pit magnets', range('pit', pit, 0, 100, 'Pit-lane speed'), pit < 100 ? `${pit} %` : 'none', `<div class="hint">The lower of every car's and this car's value. ${tag('T23')}</div>`)}
 ${row('Lane changes', 'command 3 · forced', seg, '', `<div class="hint">Forcing is offered only while the minimum speed drives the car (no driver on the trigger). ${tag('T24')}</div>`)}
+${DS() ? DS()!.traceHtml(c) : ''}
 <div class="cc-pf"><button type="button" class="btn primary" data-cc-clear${cc.manualOf(c).max === null && !min && brake >= 100 && pit >= 100 ? ' disabled' : ''}>Back to the driver</button><span class="hint">Dongle slots ${slotDots(slots.used)} ${slots.used} of 5 ${tag('T22')}</span>${st.full ? `<span class="cc-full">The ${esc(st.full)} found no free slot: clear a value of this car, or restart the race.</span>` : ''}${live ? '' : '<span class="cc-full">The dongle is not connected: the values are kept and sent when it is.</span>'}</div></div>`;
   }
   /** the brake of every car (command 5 global), set live */

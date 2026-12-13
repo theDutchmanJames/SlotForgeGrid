@@ -494,6 +494,8 @@ declare namespace SF {
     last: number | null;
     sessions: string[];
     deslots: number;
+    /** (SlotForge Grid) of the deslots, the ones the device saw (the rest: slow laps where no device counted) */
+    seen?: number;
     tracks: CarTrackPart[];
     /** the number of races (merge) */
     sessionCount?: number;
