@@ -3,6 +3,10 @@
 .lw.wf-fitted>.lw-val{overflow:hidden}
 .lw.wf-crowded::before{content:'Enlarge widget or show fewer fields';position:absolute;inset:24px 4px 4px;z-index:8;font:11px/1.3 sans-serif;background:var(--panel);color:var(--ink);padding:3px;border-radius:3px;pointer-events:none;align-content:center;text-align:center}
 .lw.wf-crowded>.lw-val{visibility:hidden}
+/* (a race display: the race screen, the Live Race page on a phone, the second screen) a widget that is crowded at this size still shows its value at
+   the smallest size, clipped: the "Enlarge widget" hint is for the Layout Editor, and an empty cell tells a viewer nothing */
+.canvas.live .lw.wf-crowded>.lw-val{visibility:visible}
+.canvas.live .lw.wf-crowded::before{display:none}
 .lw.wf-fitted .ll{line-height:1.12;column-gap:.55em}
 .lw.wf-fitted .lln{min-width:calc(var(--lap-number-ch,2)*1ch);margin-right:.35em}
 .lw.wf-fitted .wc-text{overflow-wrap:normal}

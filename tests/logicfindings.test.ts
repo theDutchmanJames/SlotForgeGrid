@@ -345,3 +345,14 @@ test('finding 11: without a release address the update check says so plainly, of
     fs.rmSync(profile, { recursive: true, force: true });
   }
 });
+
+test('finding 13a: on a race display (the Live Race page on a phone) a crowded widget keeps its value visible; only the Layout Editor hides it', () => {
+  const fs = require('node:fs'),
+    path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'widgetsettings.css'), 'utf8');
+  assert.match(css, /\.lw\.wf-crowded>\.lw-val\{visibility:hidden\}/, 'the editor still hides it, with its hint');
+  assert.match(css, /\.canvas\.live \.lw\.wf-crowded>\.lw-val\{visibility:visible\}/, 'a live canvas shows the value');
+  assert.match(css, /\.canvas\.live \.lw\.wf-crowded::before\{display:none\}/, 'without the editor hint');
+  // (the live canvases are "canvas live": the race screen, the Live Race page and the second screen; the editor's is "canvas")
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'liveview.ts'), 'utf8'), /class="canvas live" id="lv-canvas"/);
+});
