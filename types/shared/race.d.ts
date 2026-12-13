@@ -20,6 +20,23 @@ declare namespace SF {
     ago?: number | null;
     low?: boolean;
     fuel?: number | null;
+    /** (Carrera, C2) the fuel used per lap (of 14), measured since the car last refuelled */
+    drop?: number | null;
+    /** (Carrera, C2) the laps the fuel lasts */
+    lapsLeft?: number | null;
+    /** (Carrera, C2, C15) the box call: 'now', 'soon' (in boxIn laps), 'ok', 'end' (enough to the end), 'refuel', 'empty' (no laps count) */
+    box?: '' | 'now' | 'soon' | 'ok' | 'end' | 'refuel' | 'empty';
+    boxIn?: number | null;
+    /** (Carrera, C2) refuelling in the pit lane, from → to */
+    refuel?: { from: number; to: number } | null;
+    /** (Carrera, C16) the starting fuel chosen on the armed grid */
+    start?: number | null;
+    /** (Carrera, C1) why host throttle holds the car still ('Service Stop', 'retired', 'time is up', 'red flag') */
+    held?: string;
+    /** (Carrera) SlotForge drives the car through the pit lane (the pit limiter) */
+    limiter?: boolean;
+    /** (Carrera, C21) the speed level a slow-down holds it at */
+    slow?: number;
   }
   /** (SlotForge Grid, phase 7) the laps a car beat the ghost on (virtualrival.ts beat): beaten of driven, and the last ones as '1' (beaten)
    * and '0', oldest first (at most 20) */

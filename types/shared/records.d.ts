@@ -287,7 +287,9 @@ declare namespace SF {
     /** Red on a Carrera track */
     cuRedNote?: unknown;
     /** Under red the Control Unit */
-    cuRed?: "pace";
+    cuRed?: "pace" | "hold";
+    /** Resume from the START hold */
+    cuResume?: "esc" | "start";
     /** A car must be in the pit lane this long to start a pit stop (seconds) */
     pitHold?: Num;
     /** When a driver presses the call button */
@@ -306,6 +308,10 @@ declare namespace SF {
     cuFlagsNote?: unknown;
     /** START pressed on the Control Unit during a race */
     cuStartKey?: "say" | "pause" | "red";
+    /** A jump start on a Carrera track */
+    cuJumpRule?: "none" | "time" | "points";
+    /** Time added for a jump start (seconds) */
+    cuJumpSecs?: Num;
     /** Fuel System */
     fuelRules?: string;
     /** Penalty System */
@@ -348,6 +354,18 @@ declare namespace SF {
     audioSet?: string;
     /** The race systems slow the cars (oXigen) */
     carControl?: "off" | "on";
+    /** Hold cars that must stand (Carrera) */
+    cuHold?: "off" | "on";
+    /** Reprogram the speed during a race (Carrera) */
+    cuSlow?: "off" | "on";
+    /** Virtual Safety Car: all cars to level 4 (the yellow flag, instead of the pace car) */
+    cuSlowVsc?: "off" | "on";
+    /** A car that ran dry: level 3 until it refuels */
+    cuSlowDry?: "off" | "on";
+    /** A finished car: level 2 */
+    cuSlowDone?: "off" | "on";
+    /** Fuel weight: one level less on a full tank (the Control Unit's fuel) */
+    cuSlowWeight?: "off" | "on";
     /** Top speed with an empty tank (%) */
     ccEmpty?: Num;
     /** Top speed lost per damage level (%) */

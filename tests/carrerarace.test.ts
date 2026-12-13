@@ -360,7 +360,7 @@ test('a false start: said and logged without a car, the countdown called off', a
   assert.deepEqual(r.calls, ['red']);
   assert.equal(went, 0);
   assert.ok(kinds(r).includes('cu-false-start'));
-  assert.ok(r.notices.some((n: string) => /jump start! The Control Unit does not say which car/.test(n)));
+  assert.ok(r.notices.some((n: string) => /jump start! The blinking lamp of the Control Unit shows the car/.test(n)));
   // the next start walks again: START (back to all red), then the count (the CU wants it twice after a false start)
   link.sent.length = 0;
   link.status.start = 9;
@@ -703,7 +703,10 @@ test('C14: a red-flag restart with the CU fuel runs the CU lights and keeps the 
     assert.equal(sim.state.sm, 'count', 'the CU counts down');
     const filled = link.sent.some((x: Rec) => x.cmd.cmd === 'word' && x.cmd.word === 6 && x.cmd.value === 9);
     assert.equal(filled, fill === 'every', 'J6091 only when every start fills');
-    assert.ok(fill === 'every' ? sim.state.fuel[0] === 14 : sim.state.fuel[0] <= before, fill === 'every' ? 'refilled' : 'no tank was refilled');
+    assert.ok(
+      fill === 'every' ? sim.state.fuel[0] === 14 : sim.state.fuel[0] <= before,
+      fill === 'every' ? 'refilled' : 'no tank was refilled'
+    );
     b.off();
   }
 });
@@ -737,4 +740,218 @@ test('hostClock: never later than the arrival, one bucket gives the window minim
   assert.equal(h(0, 1050, 1000), 1050);
   assert.equal(h(0, 2030, 2000), 2030); // (offset 50 → 2050, but never later than its arrival 2030)
   assert.equal(h(0, 3100, 3000), 3030); // (offset 30 now)
+});
+
+// ---- the Carrera features of the firmware study (C1, C2, C11, C15, C20, C21, C27, the pit limiter) ----
+test('C20: the jump-start card names the car from the lamp and applies the rule (5 s added)', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuJumpRule: 'time', cuJumpSecs: 5 };
+  const added: number[][] = [];
+  r.eng.addTime = (i: number, ms: number) => (added.push([i, ms]), true);
+  r.cars.forEach((c: Rec, k: number) => (c.driverName = ['Ann', 'Bob', 'Cas'][k]));
+  const b = bind(link, r.ctx);
+  r.phase = 'countdown';
+  b.sync();
+  assert.equal(b.card(), '', 'no card before a jump start');
+  link.emit({ type: 'start-light', from: 4, to: 8 });
+  link.emit({ type: 'false-start' });
+  const html = b.card();
+  assert.match(html, /Jump start/);
+  assert.match(html, /data-cu-jump="1"[^>]*>L1 · Ann/);
+  assert.match(html, /data-cu-jump="5"[^>]*>L3 · Cas/, 'address 5 (paired) blinks L3');
+  assert.match(html, /5 s added/);
+  assert.equal(b.jumpPick(5), true);
+  assert.deepEqual(added, [[2, 5000]]);
+  assert.equal(b.card(), '', 'the card closes');
+  assert.ok(r.logs.some((l: Rec) => l.kind === 'cu-false-starter' && l.address === 5 && l.lamp === 3));
+  b.off();
+});
+
+test('C1: host throttle holds a held Service Stop, a retired car and a Time Token car without time; red "hold" holds all six', async () => {
+  const link = fakeLink('5339'),
+    r = fakeCtx();
+  r.ctx.setup = { cuHold: 'on' };
+  r.ctx.tokenState = (i: number) => (i === 1 ? 'out' : 'running');
+  r.cars[0].pitHold = true;
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  b.heartbeat();
+  const frames = () => link.sent.filter((x: Rec) => x.cmd.cmd === 'throttle').map((x: Rec) => x.cmd.slots);
+  assert.deepEqual(frames().at(-1), [0, 0, null, null, null, null], 'addresses 1 (Service Stop) and 2 (time is up) held');
+  assert.equal(r.cars[0].dev.held, 'Service Stop');
+  assert.equal(r.cars[1].dev.held, 'time is up');
+  r.cars[0].pitHold = false;
+  r.ctx.tokenState = () => 'running';
+  b.heartbeat();
+  assert.deepEqual(frames().at(-1), [null, null, null, null, null, null], 'nothing held any more: handed back at once');
+  const n = frames().length;
+  b.heartbeat();
+  assert.equal(frames().length, n, 'then quiet');
+  r.ctx.setup.cuRed = 'hold';
+  r.flag = 'red';
+  b.sync();
+  b.heartbeat();
+  assert.deepEqual(frames().at(-1), [0, 0, 0, 0, 0, 0], 'red: all six held');
+  assert.deepEqual(link.presses(), [], 'no pace car under a held red');
+  b.off();
+  assert.deepEqual(frames().at(-1), [null, null, null, null, null, null], 'leaving the race hands every car back');
+  // firmware below 3.38: said once, nothing sent
+  const old = fakeLink('5337'),
+    r2 = fakeCtx();
+  r2.ctx.setup = { cuHold: 'on' };
+  const b2 = bind(old, r2.ctx);
+  b2.heartbeat();
+  b2.heartbeat();
+  assert.equal(r2.notices.filter((t: string) => /holding cars needs host throttle/.test(t)).length, 1);
+  b2.off();
+});
+
+test('C11: the START hold under red (behind CU_POWER_OFF): START holds at all red; resume by ESC goes at once', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuRed: 'start', cuResume: 'esc' };
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  r.flag = 'red';
+  r.phase = 'paused';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2], 'START: every car held, no pace car');
+  light(link, 0, 1);
+  assert.deepEqual(r.calls, [], 'its own START is not START pressed on the CU');
+  let went = 0;
+  r.phase = 'countdown';
+  b.sync();
+  b.startLights(
+    () => true,
+    () => went++
+  );
+  await flush();
+  assert.deepEqual(link.presses(), [2, 1], 'resume: ESC');
+  assert.equal(went, 1, 'the race goes at once');
+  b.off();
+});
+
+test('C21: slow-downs by the speed word: VSC under yellow, a dry car, a finished car; never during the lights; restored at the end', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuSlow: 'on' };
+  r.cars[0].carreraSpeed = 13;
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  const words = () => link.sent.filter((x: Rec) => x.cmd.cmd === 'program').map((x: Rec) => [x.cmd.address + 1, x.cmd.value]);
+  assert.deepEqual(words(), [], 'green: nothing');
+  r.flag = 'yellow';
+  b.sync();
+  assert.deepEqual(link.presses(), [], 'VSC instead of the pace car');
+  assert.deepEqual(
+    words(),
+    [
+      [1, 5],
+      [2, 5],
+      [5, 5]
+    ],
+    'level 4 = 5 for every car'
+  );
+  b.sync();
+  assert.equal(words().length, 3, 'coalesced: written once');
+  r.flag = 'green';
+  r.cars[1].done = true;
+  b.sync();
+  assert.deepEqual(
+    words().slice(3),
+    [
+      [1, 13],
+      [2, 2],
+      [5, 15]
+    ],
+    'back to their own speed; the finished car to level 2'
+  );
+  // the lights are on: nothing is written
+  link.status.start = 1;
+  r.flag = 'yellow';
+  b.sync();
+  assert.equal(words().length, 6);
+  link.status.start = 0;
+  r.flag = 'green';
+  b.sync();
+  b.off();
+  assert.deepEqual(words().at(-1), [2, 15], 'restored when the race is left');
+  assert.ok(r.logs.some((l: Rec) => l.kind === 'cu-slow'));
+});
+
+test('C2, C15: the fuel strategy on the car: drop per lap, laps left, the box call, an empty tank said once', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  link.status.mode = 5;
+  r.eng.lapLimit = 40;
+  const b = bind(link, r.ctx, { fuelSource: () => 'cu' });
+  r.phase = 'running';
+  b.sync();
+  const fuel = (f: number) => {
+    link.status.fuel = [f, 14, 14, 14, 14, 14, 0, 0];
+    link.emit({ type: 'fuel', fuel: link.status.fuel.slice() });
+  };
+  const laps = r.cars[0];
+  laps.laps = [];
+  r.ctx.crossCar = (i: number) => {
+    r.cars[i].laps.push(5000);
+    return true;
+  };
+  for (let k = 0; k < 6; k++) {
+    fuel(12 - k);
+    link.emit(cross(1, 1000 + k * 5000, 50000 + k * 5000, k ? 5000 : null));
+  }
+  const s = b.fuelOf(1);
+  assert.equal(s.drop, 1);
+  assert.equal(s.lapsLeft, 7);
+  assert.equal(s.box, 'ok');
+  assert.equal(r.cars[0].dev.lapsLeft, 7);
+  fuel(3);
+  link.emit(cross(1, 40000, 89000, 5000));
+  assert.equal(b.fuelOf(1).box, 'now');
+  assert.ok(r.logs.some((l: Rec) => l.kind === 'cu-box' && l.box === 'now'));
+  fuel(0);
+  fuel(0);
+  assert.equal(r.notices.filter((t: string) => /car 1 ran dry/.test(t)).length, 1);
+  assert.equal(r.cars[0].dev.box, 'empty');
+  b.off();
+});
+
+test('C27: a fuel-switch flicker is not a warning; a mode that stays 250 ms is', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  const b = bind(link, r.ctx, { fuelSource: () => 'cu' });
+  link.status.mode = 0;
+  link.emit({ type: 'mode', mode: 0 });
+  link.status.mode = 5;
+  link.emit({ type: 'mode', mode: 5 });
+  await new Promise(res => setTimeout(res, 300));
+  assert.equal(r.notices.filter((t: string) => /fuel mode is off/.test(t)).length, 0, 'the flicker passed');
+  link.status.mode = 0;
+  link.emit({ type: 'mode', mode: 0 });
+  await new Promise(res => setTimeout(res, 300));
+  assert.equal(r.notices.filter((t: string) => /fuel mode is off/.test(t)).length, 1);
+  b.off();
+});
+
+test('the pit limiter (behind CU_PIT_LIMITER): SlotForge drives the car through the pit lane, then hands it back', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuPitLimit: 'on', cuPitSpeed: 4, cuPitMs: 1000 };
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  link.emit({ type: 'pit', address: 2, inPit: true });
+  const frames = () => link.sent.filter((x: Rec) => x.cmd.cmd === 'throttle').map((x: Rec) => x.cmd.slots);
+  assert.deepEqual(frames().at(-1), [null, 4, null, null, null, null]);
+  assert.equal(r.cars[1].dev.limiter, true);
+  r.t += 1500;
+  b.heartbeat();
+  assert.deepEqual(frames().at(-1), [null, null, null, null, null, null], 'handed back');
+  b.off();
 });

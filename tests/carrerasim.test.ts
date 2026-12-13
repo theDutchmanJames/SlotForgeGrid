@@ -506,7 +506,12 @@ test('[FW] an empty tank: the car is slowed and its crossings are dropped until 
 });
 
 test('[FW] the CU ranks the cars itself and sends its own tower words (C13); = 2x ranks by best lap (C12)', () => {
-  const r = rig({ cars: [{ address: 1, lapMs: 2000, noise: 0 }, { address: 2, lapMs: 1500, noise: 0 }] });
+  const r = rig({
+    cars: [
+      { address: 1, lapMs: 2000, noise: 0 },
+      { address: 2, lapMs: 1500, noise: 0 }
+    ]
+  });
   r.startRace();
   r.run(9000);
   const own = r.sim.words.filter((w: { own?: boolean }) => w.own);
@@ -537,7 +542,10 @@ test('[FW] a saving word aborts a start and takes the pace car in; a T sent mean
   assert.equal(h8.sim.state.start, 11);
   h8.run(1000);
   assert.equal(h8.sim.state.start, 0);
-  assert.deepEqual(ofType(h8.events, 'short').map(e => e.on), [true, false]);
+  assert.deepEqual(
+    ofType(h8.events, 'short').map(e => e.on),
+    [true, false]
+  );
   assert.equal(ofType(h8.events, 'link-error').length, 0, 'start light 10/11 is not a broken frame');
 });
 

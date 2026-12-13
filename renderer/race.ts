@@ -3081,6 +3081,12 @@ async function renderRace() {
     if (ui('rcghost'))
       ui('rcghost').onclick = (ev: MouseEvent & { target: Element }) => {
         if (ev.target.closest && ev.target.closest('[data-ghosthow]')) ghostHowTo();
+        // (SlotForge Grid, Carrera C20) the jump-start card: the car the Control Unit's lamp named
+        const j = ev.target.closest && ev.target.closest('[data-cu-jump]');
+        if (j && live.device && live.device.jumpPick && live.device.jumpPick(Number(j.getAttribute('data-cu-jump')) || 0)) {
+          rcGhostDraw();
+          update();
+        }
       };
     if (ui('finishreview'))
       ui('finishreview').addEventListener('click', (ev: MouseEvent & { target: Element }) => {
@@ -3130,7 +3136,8 @@ async function renderRace() {
     const box = ui('rcghost');
     if (!box) return;
     const html =
-      live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '';
+      (live.device && live.device.card ? live.device.card() : '') + // (Carrera C20: the jump-start card)
+      (live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '');
     if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = !html;
   }

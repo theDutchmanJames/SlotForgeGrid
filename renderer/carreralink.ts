@@ -588,7 +588,8 @@ const CarreraLinkLib = (function (root: any) {
     if (vi.words && !P.tankWorks(4, vi)) out.push('The tank of cars 5 and 6 cannot be programmed: a bug of firmware 3.36 and newer.');
     if (vi.longStatus) out.push('The 18-character status (firmware 3.37 and newer).');
     if (vi.throttle) out.push('Host throttle (firmware 3.38/3.39): holding cars that must stand, and the smart ghost.');
-    if (vi.hardware === 8) out.push('Hardware 8: program the cars with the keys of the Control Unit (SlotForge can press them for you in the Garage).');
+    if (vi.hardware === 8)
+      out.push('Hardware 8: program the cars with the keys of the Control Unit (SlotForge can press them for you in the Garage).');
     return out;
   }
   const api = { createLink, supports };

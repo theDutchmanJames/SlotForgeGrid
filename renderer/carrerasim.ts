@@ -344,7 +344,9 @@ const CarreraSimLib = (function (root: any) {
           return;
         }
         case 'count': {
-          const fs = st.throttle.findIndex((t, i) => t > 0 || (st.host[i]!.value !== null && now < st.host[i]!.until && st.host[i]!.value! > 0));
+          const fs = st.throttle.findIndex(
+            (t, i) => t > 0 || (st.host[i]!.value !== null && now < st.host[i]!.until && st.host[i]!.value! > 0)
+          );
           if (fs >= 0) {
             st.falseStarter = fs + 1;
             st.sm = 'fs8';
@@ -479,7 +481,8 @@ const CarreraSimLib = (function (root: any) {
       } else if (w === 6 && value >= 1 && value <= 8) st.tower.positions[car] = value;
       else if (w === 7 && value === 1 && !st.tower.finished.includes(car)) st.tower.finished.push(car);
       else if (w === 17 && address === 7) st.lapHigh = value;
-      else if (w === 18 && address === 7) st.tower.lap = st.lapHigh * 16 + value; // (the low nibble shows it)
+      else if (w === 18 && address === 7)
+        st.tower.lap = st.lapHigh * 16 + value; // (the low nibble shows it)
       else if (w === 21 && address === 7) st.laneTiming = value;
     }
     // serial: '"' + letter; the CU echoes the letter at once. ?, 0 and I are answered at once; J, T, :, =, C take their parameters up to
@@ -600,8 +603,7 @@ const CarreraSimLib = (function (root: any) {
         const sector = sectors[c.leg % sectors.length]!;
         c.leg++;
         event(c.address, sector);
-        if (sector === 1 && cuFuel() && c.address <= 6)
-          st.fuel[c.address - 1] = Math.max(0, st.fuel[c.address - 1]! - (o.fuelPerLap ?? 1));
+        if (sector === 1 && cuFuel() && c.address <= 6) st.fuel[c.address - 1] = Math.max(0, st.fuel[c.address - 1]! - (o.fuelPerLap ?? 1));
         c.next = now + legMs();
       }
       // (refuelling in the pit lane: a point every half second)

@@ -120,7 +120,20 @@ const DeviceWordsLib = (function (root: any) {
     return '';
   }
 
-  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc };
+  // (C20, docs/previews/carrera-apps-comparison.html "False starter" option A) the jump-start card of Race Control: the Control Unit's lamps
+  // (the false starter's blinks in phase 9: L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6) and a button per car of the race
+  const cuLamps = (blink: number[] = []) =>
+    `<span class="cuface" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${blink.includes(n) ? 'blink' : ''}">L${n}</i>`).join('')}</span>`;
+  function jumpCardHtml(cars: { address: number; lamp: number; name: string }[], rule: string, secs: number) {
+    const what = rule === 'time' ? `${secs} s added` : rule === 'points' ? 'a penalty point' : 'named in the log, no penalty';
+    return `<div class="rc-call cu-jump" role="group" aria-label="Jump start"><div class="rc-cl-lane">⚑</div><div><h3>Jump start</h3><p>The Control Unit stopped the start. The blinking lamp shows the car that moved: tap it. This race: ${esc(what)}. Start runs the lights again.</p></div>
+<div class="rc-cl-acts">${cuLamps()}<span class="chipline">${cars
+      .map(
+        c => `<button type="button" class="btn sm" data-cu-jump="${c.address}" title="${esc(c.name)}">L${c.lamp} · ${esc(c.name)}</button>`
+      )
+      .join('')}</span><button type="button" class="btn sm" data-cu-jump="0">Nobody · no penalty</button></div></div>`;
+  }
+  const api = { chosen, isCu, callRoute, CU, directorSub, paceSpeed, yellowEffect, note, GANTRY_SM, esc, jumpCardHtml, cuLamps };
   root.DeviceWords = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

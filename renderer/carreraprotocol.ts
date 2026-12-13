@@ -69,7 +69,8 @@ const CarreraProtocolLib = (function (root: any) {
     !(address >= 4 && address <= 5 && (!vi || vi.hardware !== 5 || vi.firmware >= 336));
   // (EEPROM saves) J words 0, 1 and 3 to addresses 0-5 and word 2 to addresses 0-3 send the CU into its save state from any state: 1.5 s of
   // chase light that aborts a start sequence, takes the pace car in and ignores the keys [FW §2 "Transitions", §5.4 item 3]
-  const forcesSave = (word: number, address: number) => address >= 0 && address <= 5 && (word === 0 || word === 1 || word === 3 || (word === 2 && address <= 3));
+  const forcesSave = (word: number, address: number) =>
+    address >= 0 && address <= 5 && (word === 0 || word === 1 || word === 3 || (word === 2 && address <= 3));
   const SAVE_MS = 1600; // (20 steps of 75 ms, and the wait for the keys to be released)
   // the keys of the CU's state machine [FW §2]: 1 PACE/ESC, 2 START, 3 none (it only keeps the CU awake, C19), 5 SPEED, 6 BRAKE, 7 FUEL, 8 CODE.
   // One pending key, read at the next 75 ms step of a state that reads keys: two presses must be at least KEY_GAP_MS apart (C7)

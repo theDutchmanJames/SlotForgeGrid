@@ -167,7 +167,11 @@ test('phase 7: the levels of the Control Unit, the tank bug of cars 5/6, and the
   assert.deepEqual(lv('speed'), [1, 2, 3, 5, 6, 7, 9, 11, 13, 15]);
   assert.deepEqual(lv('brake'), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   assert.deepEqual(lv('tank'), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  assert.deepEqual([1, 7, 10].map(l => P.valueOfLevel(l)), [1, 9, 15], 'speed by default');
+  assert.deepEqual(
+    [1, 7, 10].map(l => P.valueOfLevel(l)),
+    [1, 9, 15],
+    'speed by default'
+  );
   for (const setting of ['speed', 'brake', 'tank'])
     for (let l = 1; l <= 10; l++) assert.deepEqual(P.levelInfo(P.valueOfLevel(l, setting), setting), { level: l, exact: true });
   // values the keys never write: the nearest level, not exact; a tank of 0 or 1 is the CU's 8 (level 7); factory speed 15, brake 15, tank 8
@@ -177,7 +181,16 @@ test('phase 7: the levels of the Control Unit, the tank bug of cars 5/6, and the
   assert.deepEqual([P.levelOfValue(15, 'speed'), P.levelOfValue(15, 'brake'), P.levelOfValue(8, 'tank')], [10, 10, 7]);
   // the words that make the CU save (1.5 s, aborts a start) [FW §5.4]: 0/1/3 to cars 1-6, 2 to cars 1-4
   assert.deepEqual(
-    [[0, 5], [1, 0], [3, 2], [2, 3], [2, 4], [2, 5], [6, 0], [0, 6]].map(([w, a]) => P.forcesSave(w, a)),
+    [
+      [0, 5],
+      [1, 0],
+      [3, 2],
+      [2, 3],
+      [2, 4],
+      [2, 5],
+      [6, 0],
+      [0, 6]
+    ].map(([w, a]) => P.forcesSave(w, a)),
     [true, true, true, true, false, false, false, false]
   );
   assert.deepEqual(P.FALSE_START_LAMP, [1, 2, 4, 5, 3, 3]);
@@ -522,7 +535,10 @@ test('the Bluetooth UUIDs and the serial settings', () => {
 // ---- the firmware study [FW] (firmware/hw8/docs/v339-logic.md): C8, C9, C12, C17-C19, C22, C24 ----
 test('[FW] the new commands: keys 3 and 5-8, = with its bits, word 21, the probe I and its answer', () => {
   assert.equal(P.encode({ cmd: 'press', key: 3 }), 'T33');
-  assert.deepEqual([5, 6, 7, 8].map(key => P.encode({ cmd: 'cukey', key })), ['T55', 'T66', 'T77', 'T88']);
+  assert.deepEqual(
+    [5, 6, 7, 8].map(key => P.encode({ cmd: 'cukey', key })),
+    ['T55', 'T66', 'T77', 'T88']
+  );
   // = v: bit 0 resets, bit 1 ranks by best lap; the second character is read and unused [FW §6.2]
   assert.equal(P.encode({ cmd: 'reset' }), '=101');
   assert.equal(P.encode({ cmd: 'reset', clear: true, best: false }), '=101');
@@ -543,7 +559,11 @@ test('[FW] GO at phase 7 (not 7 → 0), the short circuit of hardware 8 (10/11),
   const evs = [0, 1, 2, 3, 4, 5, 6].flatMap(x => tr.push(P.decode(st(x)), 0));
   assert.equal(evs.filter((e: { type: string }) => e.type === 'go').length, 0, 'no GO while the lights are on');
   const at7 = tr.push(P.decode(st(7)), 0);
-  assert.deepEqual(at7.map((e: { type: string }) => e.type), ['start-light', 'go'], 'GO on entering 7');
+  assert.deepEqual(
+    at7.map((e: { type: string }) => e.type),
+    ['start-light', 'go'],
+    'GO on entering 7'
+  );
   assert.equal(tr.push(P.decode(st(0)), 0).filter((e: { type: string }) => e.type === 'go').length, 0, '7 → 0 is no second GO');
   const sc = [10, 11, 0].map(x => tr.push(P.decode(st(x)), 0).filter((e: { type: string }) => e.type === 'short'));
   assert.deepEqual(sc, [[{ type: 'short', on: true, phase: 10 }], [], [{ type: 'short', on: false, phase: 0 }]]);
