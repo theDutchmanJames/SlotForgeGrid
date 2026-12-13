@@ -171,6 +171,13 @@ const BopLib = (function (root: typeof globalThis) {
   function engineConfig(settings: Record<string, unknown> | null | undefined) {
     return settingsOf(settings);
   }
+  // (race systems rework, BC1) on oXigen with car control BoP acts through the top speed by default: a profile (or the app's settings) that
+  // never chose how it works gets 'speed' there; one that chose keeps its choice. speedFx: the race runs on oXigen with car control on
+  function deviceVia(cfg: BopConfig, source: Record<string, unknown> | null | undefined, speedFx: boolean) {
+    const v = source ? source[KEYS.via] : undefined,
+      chose = v !== undefined && v !== null && v !== '';
+    return speedFx && !chose ? { ...cfg, via: 'speed' } : cfg;
+  }
 
   // how much of the fuel rules a car gets: multipliers for the fuel used per lap, the refuelling speed and the size of the tank
   function factors(pct: number, cfg: Partial<SF.BopSettings> | null | undefined) {
@@ -384,6 +391,7 @@ const BopLib = (function (root: typeof globalThis) {
     settingsOf,
     standardSettings,
     engineConfig,
+    deviceVia,
     factors,
     mix,
     paceOf,

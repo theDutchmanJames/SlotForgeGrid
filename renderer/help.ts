@@ -22,6 +22,11 @@ const Help = (() => {
     tyretemperature: 'tyrewear',
     safetycar: 'safetycar',
     pushsave: 'pushsave',
+    rookie: 'bop',
+    bopclean: 'bop',
+    classcaps: 'resources',
+    enduranceswaps: 'endurance',
+    safetycarfield: 'safetycar',
     tokens: 'tokens'
   };
 
@@ -65,7 +70,7 @@ const Help = (() => {
           id: 'resources',
           title: 'Resource Systems',
           note: 'Tyre sets, repair credits and spare components',
-          body: `<ul><li>Create a profile in <b>Race Setup › Resource Systems</b>, then select it under <b>Race systems</b>. Choose a driver, slotcar or team as owner. Every entry needs that database assignment.</li><li>Choose one race (each heat), the whole event (including finals), or a whole championship. For championship supplies, load the session from its championship on Home. Accounts follow their owner through lane changes; team accounts stay shared through driver swaps.</li><li>The starting tyre set counts. Completed tyre changes use a new set. Resource tyre limits replace Tyre Wear’s set limits when enabled; wear, weather, service time and mandatory stops still apply.</li><li>A completed damage repair uses one repair credit. A completed failure repair uses one repair credit and one component, when those limits are enabled. Components are a generic allowance. Insufficient stock leaves the affected work undone.</li><li>Enable the optional Resource shortage call in Audio sets. During a race, open <b>Resources</b> for balances, history and signed director adjustments with a reason. After an exhausted tyre stop, grant stock and make another stop. Repair work can continue in the current stop after a grant.</li></ul>`
+          body: `<ul><li>Create a profile in <b>Race Setup › Resource Systems</b>, then select it under <b>Race systems</b>. Choose a driver, slotcar or team as owner. Every entry needs that database assignment.</li><li>Choose one race (each heat), the whole event (including finals), or a whole championship. For championship supplies, load the session from its championship on Home. Accounts follow their owner through lane changes; team accounts stay shared through driver swaps.</li><li>The starting tyre set counts. Completed tyre changes use a new set. Resource tyre limits replace Tyre Wear’s set limits when enabled; wear, weather, service time and mandatory stops still apply.</li><li>A completed damage repair uses one repair credit. A completed failure repair uses one repair credit and one component, when those limits are enabled. Components are a generic allowance. Insufficient stock leaves the affected work undone.</li><li>Enable the optional Resource shortage call in Audio sets. During a race, open <b>Resources</b> for balances, history and signed director adjustments with a reason. After an exhausted tyre stop, grant stock and make another stop. Repair work can continue in the current stop after a grant.</li><li><b>From the device</b>: engine life in minutes at full throttle (a used-up engine runs at 90 % until the next stop fits the spare, +15 s), a repair credit per deslot over the limit, and push-to-pass charges.</li></ul>`
         },
         {
           id: 'resourcerecovery',
@@ -79,6 +84,17 @@ const Help = (() => {
           note: 'Entry classes and separate competitions',
           body: `<ul>
           <li>The class of every entry is picked <b>on its car's line on Home</b> and kept with the race setup; the system's driver list is the default.</li><li>Create a system in <b>Race Setup › Multi-Class Systems</b>. Add named, coloured classes. Select the system under <b>Race Setup › Race systems</b>.</li><li>In <b>Database → Slotcars → Basics → Race Class</b>, choose or create a label such as GT3 or Prototype, then save the car. Multi-Class setups list all Race Class labels; only classes with labelled slotcars can enter a new driver-assigned system. Select the competing classes and assign each participating driver to one class. Home offers only assigned drivers and matching slotcars; changing the driver clears an incompatible car. Every driver sharing a team/endurance car must be assigned to the same class. Missing assignments or mismatched cars block starting. Existing systems keep their legacy rules until you choose <b>Use driver assignments and matching cars</b> and save.</li><li>Assignments lock at event start, survive driver swaps, and are saved with results. Later database changes do not rewrite history.</li><li>Mixed heats share the track. Separate heats split the existing plan by class, keeping every car slot; this can add heats and empty car slots. Separate class heats cannot use overall A/B finals.</li><li>One shared race clock and finish rule remain in force. Virtual rivals are comparisons, without official class positions or points.</li></ul>`
+        },
+        {
+          id: 'classcaps',
+          title: 'Classes on the track',
+          note: 'A top speed, brake and pit speed per class',
+          body: `
+        <ul>
+          <li>In a Multi-Class System, <b>On the track</b> gives each class a top speed, a brake and a pit-lane speed, for example GT3 90/90/35, LMP 100/100/35, Classic 80/75/30. Empty is no cap.</li>
+          <li>On oXigen with Car control they act live as one more source: the lowest of class, damage, weather and BoP wins, and BoP balances the cars within a class.</li>
+          <li>On Carrera each class has a speed value and a brake: Race Control shows <b>Program the classes</b> before the start.</li>
+        </ul>`
         },
         {
           id: 'classlabels',
@@ -340,7 +356,8 @@ const Help = (() => {
           body: `
         <ul>
           <li><b>Race Setup &gt; Service Stop</b> holds the stop while you service the real car, even without race systems. Off restores pit stops that end when the car leaves the pit lane, and keeps your settings.</li>
-          <li>Drive into the pit lane; the service timer starts once pit entry is confirmed. With oXigen the dongle holds the car at standstill until the stop ends. Laps are ignored meanwhile; device monitoring continues.</li>
+          <li>Drive into the pit lane and stop: with a timing device the stop starts <b>when the car stands still</b>; without one, once pit entry is confirmed. The device holds the car until the stop ends. Laps are ignored meanwhile.</li>
+          <li>Every kind of pit work uses <b>the same hold</b> (repair, stop-and-go, tyres, fuel, a swap, the spare engine); a release ends them all.</li>
           <li>Fuel, tyres and repairs keep their actual durations: together, sequentially, or per system. In a 30-second stop, 15 seconds of fuel then 2 of tyres leaves 13 seconds waiting. <b>Penalty time always adds afterward</b>. Driver swaps keep their own rules.</li>
           <li><b>Timer ends pit stop</b>: releases at the deadline. <b>Race Director ends pit stop</b>: waits for Release car.</li>
           <li>Pause freezes the timer. The director can release in any mode. Early release keeps fuel added and completed jobs; unfinished tyres/repairs stay unchanged and unserved penalties remain. Random Flag pit-exit holds must clear first. The car's next pit stop counts once it has left the pit lane. Recorded pit duration includes entry confirmation; service time is equal for all cars.</li>
@@ -531,8 +548,8 @@ const Help = (() => {
           body: `
         <ul>
           <li>The form of a <b>Safety Car</b>, <b>Push and Save</b> or <b>Fuel System</b> has the same frame as the other systems (see the folder before this one), in the colour of its tab: orange, lime and green. They stay separate systems, and what is stored does not change, so every system opens as it was.</li>
-          <li>Safety car: <b>Target pace</b> (a reference Track and the target lap time), <b>Penalty points</b>, <b>Pit work</b> and, under <b>Only if you need it</b>, <b>Random flags</b>. The rules apply whenever yellow is raised, including Track Call. A bar shows where in the race a flag can come, and the words say how many flags and how long each lasts.</li>
-          <li>Push and save: <b>What it changes</b> (three ready-made systems as cards), <b>Push and save</b> (a bar from flat out to the most saving pace), <b>How much</b>, and under <b>Only if you need it</b> <b>Which laps count</b>. A most saving pace that is not above the normal pace is told at once and cannot be saved.</li>
+          <li>Safety car: <b>Under the Safety Car</b> (the pace, the lanes, overtaking), <b>Target pace</b> (a reference Track and the target lap time), <b>Penalty points</b>, <b>Pit work</b> and, under <b>Only if you need it</b>, <b>Random flags</b>. The rules apply whenever yellow is raised, including Track Call. A bar shows where in the race a flag can come, and the words say how many flags and how long each lasts.</li>
+          <li>Push and save: <b>What it changes</b> (three ready-made systems as cards), <b>Push and save</b> (a bar from flat out to the most saving pace), <b>How much</b>, <b>Effort and push-to-pass</b>, and under <b>Only if you need it</b> <b>Which laps count</b>. A most saving pace that is not above the normal pace is told at once and cannot be saved.</li>
           <li>Fuel: <b>Tank and pit</b> has tank capacity, fuel per lap and refuel speed, with live estimates for a full tank and an empty-to-full stop. <b>Empty tank</b> says what happens when there is no fuel left. Under <b>Only if you need it</b>, <b>Pace reference</b> takes a Track target time or a Manual time for a legacy Push &amp; Save system.</li>
         </ul>`
         },
@@ -589,6 +606,17 @@ const Help = (() => {
           <li><b>After a red flag</b> is either Start immediately or Countdown Timer. A red-flag interruption marks the affected lap invalid, so it cannot make a fastest lap or record.</li>
           <li><b>The first lap</b> either starts timing on the first crossing (Formation Lap) or lets the first crossing count as a lap.</li>
           <li>The Track Call button follows the behaviour chosen in Start and flags.</li>
+        </ul>`
+        },
+        {
+          id: 'enduranceswaps',
+          title: 'Swaps in the pit lane',
+          note: 'A held standstill, the level follows the driver, the stint card',
+          body: `
+        <ul>
+          <li>A swap is made when the car <b>stops in the pit lane</b> while a swap is due: it is held for the swap seconds (oXigen 0 %, Carrera host throttle 0) and released by itself. <b>Swap done</b> stays for a track without a pit lane.</li>
+          <li><b>The level follows the driver</b>: after a swap the car takes the incoming driver's level, with rookie protection for a Kid or a Rookie. On Carrera it is written at the next programming.</li>
+          <li>The <b>stint card</b> in the Endurance folder shows the stint so far: full throttle, deslots, lane changes and fuel a lap, the clean pace and the tyre.</li>
         </ul>`
         },
         {
@@ -699,6 +727,29 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'bopclean',
+          title: 'BoP on clean laps',
+          note: 'The device decides which laps count; Carrera between heats',
+          body: `
+        <ul>
+          <li>The pace only reads laps the device calls <b>clean</b>: no deslot, no pit-lane pass, no flag. A contact lap never earns a car help.</li>
+          <li>On oXigen with Car control BoP works through the <b>top speed</b> by default; a profile that chose Fuel or Both keeps its choice.</li>
+          <li><b>Carrera, between heats</b>: the break shows <b>Program the field</b>, a speed level for every car from the last heat's clean pace (about 3.5 % of lap time a level). One button programs the field, one car after the other. A rookie with a clean heat goes up one level.</li>
+        </ul>`
+        },
+        {
+          id: 'rookie',
+          title: 'Rookie protection',
+          note: 'A Kid or Rookie earns speed with clean laps',
+          body: `
+        <ul>
+          <li>Turn on <b>Rookie protection</b> in <b>Race Setup › Race systems</b>. It works for every driver whose level is <b>Kid</b> or <b>Rookie</b> (the driver record, or the level chosen on the Home grid row).</li>
+          <li><b>Earned with clean laps</b>: a rookie starts at 75 %, earns +2 % for every clean lap up to 88 %, and loses 5 % for every deslot. Race Control shows the speed now beside the car. <b>Fixed at the level</b> keeps the level's own top speed.</li>
+          <li><b>Mistakes forgiven</b>: a rookie's deslots count half the damage points, 2 more deslots are free, and the car has a minimum speed of 6 % so it never stalls in a corner.</li>
+          <li>On oXigen the speed needs <b>Car control</b>. On Carrera there is no live speed per car: between heats a rookie whose heat had no more than 1 deslot goes up one speed level, up to the Club level (the break's Program the field).</li>
+        </ul>`
+        },
+        {
           id: 'weather',
           title: 'Weather',
           note: 'Rain, tyres and pit stops',
@@ -763,10 +814,22 @@ const Help = (() => {
         <ul>
           <li>A <b>safety car system</b> (Race Setup, Safety Car Systems) bundles the Yellow-flag race rules. Choose one in the <b>Race systems</b> section of a race setup.</li>
           <li>The Safety Car is out <b>while the yellow flag is up</b>: the yellow button, a Track Call configured as Yellow in <b>Race Setup → Start and flags</b>, and a call from a lane all bring it out. There is no button of its own. Yellow again, or the red flag, ends it.</li>
-          <li><b>Lap times</b>: a full lap behind the Safety Car must be slower than the limit. A lap that is too fast is called out and gets penalty points (they need a penalty system). A lap that began before the Safety Car came out does not count.</li>
+          <li><b>Lap times</b> (Carrera with the PACE CAR key, or no timing device): a full lap behind the Safety Car must be slower than the limit. A lap that is too fast is called out and gets penalty points.</li>
           <li><b>Pit stops</b>: refuelling, a repair and changing tyres take a number of percent less time for a car that comes in while the Safety Car is out. Driver swaps and penalties served in the pits are not shorter.</li>
-          <li>The flag widget and the yellow button say <b>Safety Car</b>, and the race log says when it came out and went in. The cars do not close up behind it (not yet).</li>
+          <li>The flag widget and the yellow button say <b>Safety Car</b>, and the race log says when it came out and went in. See <b>Safety Car on the track</b>.</li>
           <li><b>Random Flags</b>: the system can also put the yellow flag up at random moments, as if other cars caused it, whatever the drivers do. You set the chance that a race has any, how many, how long, the earliest and latest moment, and a warning. It can hold cars at pit exit until the flag ends when Service Stop is on, and show a short Race Director instruction. The Race Director can lift one early.</li>
+        </ul>`
+        },
+        {
+          id: 'safetycarfield',
+          title: 'Safety Car on the track',
+          note: 'Lanes locked, the pace, no overtaking, the restart',
+          body: `
+        <ul>
+          <li><b>The field is held</b>: on oXigen the lanes are locked and every car runs at the <b>pace</b> (45 %). On Carrera the <b>virtual Safety Car</b> slows every car one speed level (or the <b>PACE CAR</b> key). Race Control shows it as pills.</li>
+          <li><b>No overtaking</b>: a place gained at the line costs 2 penalty points, unless the car passed was in the pit lane or off the slot. Or <b>Give it back</b>, or <b>Nothing</b>. On Carrera the order is the one on the position tower.</li>
+          <li><b>It comes by itself</b> (Start and flags): two cars off within 3 s, or one off over 10 s. One car off briefly stays a yellow. On Carrera two slow Check Lanes sectors in one lap count as two cars off. Its card has <b>Only a yellow</b>; or choose <b>A call card only</b>.</li>
+          <li><b>Restart</b>: press <b>In this lap</b>. Green comes when the leader crosses the line: the pace lifts, the lanes unlock, push-to-pass returns.</li>
         </ul>`
         },
         {
@@ -778,6 +841,7 @@ const Help = (() => {
           <li>A <b>Push &amp; Save System</b> compares a lap with the chosen pace benchmark. In Basics, turn on its effect on <b>Tyres</b>, <b>Fuel</b> or both; either can be switched off quickly.</li>
           <li>The pace bar puts the benchmark in the middle. Drag the left marker for <b>Full push</b> (faster) and the right marker for <b>Full save</b> (slower), or enter exact percentages. A Track target can be shown as the reference.</li>
           <li>Between the two markers, the change is smooth. Push increases the enabled tyre wear and fuel use; Save reduces them. The Wear section gives the multipliers and the actual numerical effect.</li>
+          <li><b>Effort and push-to-pass</b>: on oXigen the effort is read from <b>the trigger</b>: a lap whose mean trigger is 8 % above the driver's own median pushes, 10 % below saves, so traffic or a deslot no longer looks like saving. Carrera has no trigger: the lap time decides, as before. Each oXigen <b>push-to-pass</b> costs 0.5 fuel and 1 % tyre life (0 makes it free).</li>
           <li>Which Laps Count lets you exclude stops, restarts or flag laps. The system never changes lap times, grip, Personal Bests or Track Records.</li>
           <li>The <b>Push &amp; Save</b> widget (in the <b>Push &amp; Save</b> folder), Driver stats and lap review show PUSH, NORMAL or SAVE.</li>
         </ul>`

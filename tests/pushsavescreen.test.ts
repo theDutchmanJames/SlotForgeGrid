@@ -107,7 +107,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     await E('frm').onsubmit({ preventDefault() {} }); await wait(20);
     const r: Record<string, unknown> = (added[0] || [])[1] || {};
     say('...with a larger number it is saved: the name and the numbers as numbers', added.length === 1 && added[0][0] === 'pushsavesystems' && r.name === 'Club pace 2' && r.normal === 5 && r.saveAt === 9 && r.tyreExtra === 80 && r.tyreSave === 50 && r.fuelExtra === 50 && r.fuelSave === 35 && r.from === 3 && r.slow === 150 && r.tyres === 'on' && r.yellowSave === 'on' && !('presets' in r));
-    say('...and the race reads them back as the same rules', same_(PS().clean(r), { mode: 'legacy', benchmark: 'median', trackTarget: 0, normal: 5, pushAt: 3, saveAt: 9, from: 3, slow: 150, yellowSave: true, tyres: { on: true, extra: 80, save: 50 }, fuel: { on: true, extra: 50, save: 35 } })); }
+    say('...and the race reads them back as the same rules', same_(PS().clean(r), { mode: 'legacy', benchmark: 'median', trackTarget: 0, normal: 5, pushAt: 3, saveAt: 9, from: 3, slow: 150, yellowSave: true, tyres: { on: true, extra: 80, save: 50 }, fuel: { on: true, extra: 50, save: 35 }, effort: 'trigger', trigPush: 8, trigSave: 10, pushFuel: 0.5, pushTyre: 1 })); }
 
   // A median system may save below the hidden legacy normal value.
   await run("openForm('pushsavesystems', null)"); await wait(20);

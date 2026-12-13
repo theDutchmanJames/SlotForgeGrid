@@ -104,6 +104,8 @@ function raceEntrants({
               const m = find(drivers, id);
               return {
                 id,
+                // (BC6) the level of each driver of the team: the car takes the incoming driver's level at a swap
+                ccLevel: typeof CarControl !== 'undefined' ? CarControl.levelEntry(m.level, state.settings) : null,
                 name: titleOf('drivers', m),
                 nickname: m.nickname || '',
                 callsign: m.callsign || '',
@@ -138,7 +140,10 @@ function raceEntrants({
   const speedFx =
       typeof CarControl !== 'undefined' &&
       CarControl.speedFx(setup, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''),
-    bopRaw = setup.bop === 'on' && (engineType === 'race' || engineType === 'timed') ? Bop.engineConfig(bopSource || state.settings) : null,
+    bopRaw =
+      setup.bop === 'on' && (engineType === 'race' || engineType === 'timed')
+        ? Bop.deviceVia(Bop.engineConfig(bopSource || state.settings), bopSource || state.settings, speedFx) // (BC1: through the top speed by default on oXigen)
+        : null,
     bopCfg = bopRaw && (fuelCfg.on || (speedFx && bopRaw.via !== 'fuel')) ? bopRaw : null;
   const penCfg = RaceEngine.penaltyConfig(find(penSystems, setup.penaltySystem)); // penalty points and how they turn into time
   const damCfg = tokenSession ? null : Damage.clean(find(damageSystems, setup.damageSystem), r.track.deslotTime); // damage points, the levels and the repair in the pits (a race or a timed race; the deslot time is that of the track)
@@ -919,6 +924,10 @@ async function renderRace() {
       weather: wxFor(),
       tyrewear: twCfg,
       safetycar: scCfg,
+      // (FS3) the Safety Car that comes by itself (Start and flags); (BC3) rookie protection; (Service Stop) the device reports a standstill
+      scAuto: typeof SafetyCar.autoConfig === 'function' ? SafetyCar.autoConfig(setup, scCfg) : null,
+      rookie: typeof Rookie !== 'undefined' && !tokenSession ? Rookie.config(setup) : null,
+      deviceStand: deviceLaps,
       pushsave: psCfg,
       skipFirst: tokenSession || setup.firstLap === 'skip',
       firstLapPartial: true, // (the first lap of "the first crossing counts as a lap" is no best lap or record)
@@ -2364,35 +2373,55 @@ async function renderRace() {
       if (fd && pb) fd.hidden = !!pb.hidden;
     });
   // the calls that wait for the Race Director. The strip is only rebuilt when the calls change, so a button never changes under a finger.
+  // (FS3) the call card of an automatic Safety Car, or of one the race suggests (safetycarui.ts)
+  const scView = () => (typeof eng.scState === 'function' ? (eng.scState() as SF.SafetyCarView) : null);
+  const scCard = () => {
+    const v = scView();
+    if (!rcOn || !v || typeof SafetyCarUi === 'undefined') return '';
+    const ev = eng.events.filter((e: SF.RaceEvent) => e.type === 'scauto' || e.type === 'scsuggest').pop();
+    return SafetyCarUi.cardHtml(v, {
+      lanes: eng.cars.map((c: SF.Car) => c.lane),
+      names: eng.cars.map((c: SF.Car) => c.driverName || ''),
+      colors: eng.cars.map((c: SF.Car) => roColor(c.lane)),
+      at: ev ? rcClock(eng.elapsed(ev.t)).replace(/\.\d$/, '') : '',
+      C: Cars
+    });
+  };
   const drawCalls = () => {
     const open = eng.calls.filter((c: SF.RaceCall) => c.open),
-      key = open.map((c: SF.RaceCall) => `${c.id}:${c.car}${eng.cars[c.car].dq ? 'd' : ''}`).join(); // (a new heat starts counting again, so the car is part of the key too)
+      sc = scCard(),
+      key = open.map((c: SF.RaceCall) => `${c.id}:${c.car}${eng.cars[c.car].dq ? 'd' : ''}`).join() + '|' + sc; // (a new heat starts counting again, so the car is part of the key too)
     if (key === live.callsKey) return;
     live.callsKey = key;
-    ui('calls').hidden = !open.length;
+    ui('calls').hidden = !open.length && !sc;
     if (rcOn) {
       // (2.4.0, Race Control) a call as a decision: the lane in its colour, who called and when, and what the Race Director can do
       ui('calls').classList.add('rc-calls');
-      ui('calls').innerHTML = RaceControl.callsHtml(
-        open.map((c: SF.RaceCall) => {
-          const car = eng.cars[c.car];
-          return {
-            id: c.id,
-            lane: car.lane,
-            name: car.driverName,
-            color: roColor(car.lane),
-            at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
-            lap: eng.lapsOf(car) + 1,
-            dq: !!car.dq,
-            // (SlotForge Grid) who called, the car, and what the cars do under its yellow
-            by: c.by ? c.by.kind : '',
-            ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
-            car: car.carName || '',
-            effect: DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
-          };
-        }),
-        { penalty: penCfg.on }
-      );
+      ui('calls').innerHTML =
+        RaceControl.callsHtml(
+          open.map((c: SF.RaceCall) => {
+            const car = eng.cars[c.car];
+            return {
+              id: c.id,
+              lane: car.lane,
+              name: car.driverName,
+              color: roColor(car.lane),
+              at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
+              lap: eng.lapsOf(car) + 1,
+              dq: !!car.dq,
+              // (SlotForge Grid) who called, the car, and what the cars do under its yellow
+              by: c.by ? c.by.kind : '',
+              ...(c.by && c.by.controller ? { controller: c.by.controller } : {}),
+              car: car.carName || '',
+              // (FS1) under the Safety Car the call says what holds the field (its pace, its lanes), not the plain yellow's
+              effect:
+                typeof SafetyCarUi !== 'undefined' && scView()?.out
+                  ? 'the Safety Car holds the field: ' + SafetyCarUi.lineOf(scView())
+                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
+            };
+          }),
+          { penalty: penCfg.on }
+        ) + sc;
       return;
     }
     ui('calls').innerHTML = open.length
@@ -2405,7 +2434,28 @@ async function renderRace() {
           .join('')
       : '';
   };
+  // (FS3, FS4) the Safety Car's buttons: In this lap, Only a yellow, the Safety Car, Not now (a suggestion), the red flag of its card
+  const scAct = (what: string | undefined) => {
+    const t = now();
+    const ok =
+      what === 'in'
+        ? !!eng.scInThisLap && eng.scInThisLap(t)
+        : what === 'down'
+          ? !!eng.scDown && eng.scDown(t)
+          : what === 'up'
+            ? !!eng.scUp && eng.scUp(t)
+            : what === 'dismiss'
+              ? !!eng.scDismiss && eng.scDismiss(t)
+              : false;
+    if (what === 'red') return void actions.red();
+    if (ok) {
+      syncPhase();
+      update();
+    }
+  };
   ui('calls').onclick = (ev: MouseEvent & { target: Element }) => {
+    const sc = ev.target.closest && ev.target.closest('[data-sc]');
+    if (sc && sc.dataset && sc.dataset.sc) return void scAct(sc.dataset.sc);
     const b = ev.target.closest && ev.target.closest('[data-call]');
     if (!b) return;
     // (2.4.0) from Race Control: what happened, in words, goes with the decision, and racing resumes when it was the last call
@@ -3002,6 +3052,8 @@ async function renderRace() {
       if (heat.hasNext() && !live.stopping) {
         assignDrivers();
         live.phase = 'between';
+        live.prevEng = eng; // (BC2: the heat that is done, for the Carrera BoP card of the break)
+        live.cuBop = null;
         eng = mk(seated(heat.entries()));
         startBreak(); // (a final: the grid shows the lanes in the order of the heat result until the drivers have chosen)
         live.ann = mkAnn();
@@ -3101,6 +3153,8 @@ async function renderRace() {
     if (ui('rcghost'))
       ui('rcghost').onclick = (ev: MouseEvent & { target: Element }) => {
         if (ev.target.closest && ev.target.closest('[data-ghosthow]')) ghostHowTo();
+        const cc = ev.target.closest && (ev.target.closest('[data-cuclass]') as HTMLButtonElement | null);
+        if (cc && !cc.disabled) void cuClassGo(cc.dataset.cuclass === 'keep');
         // (SlotForge Grid, Carrera C20) the jump-start card: the car the Control Unit's lamp named
         const j = ev.target.closest && ev.target.closest('[data-cu-jump]');
         if (j && live.device && live.device.jumpPick && live.device.jumpPick(Number(j.getAttribute('data-cu-jump')) || 0)) {
@@ -3129,6 +3183,7 @@ async function renderRace() {
       if (act === 'stop') return actions.stop();
       if (act === 'finish') return actions.finishPractice();
       if (act === 'recovery') return recoveryInfo();
+      if (act === 'scin' || act === 'scdown' || act === 'scup') return scAct(act.slice(2));
       if (['start', 'pause', 'yellow', 'red'].includes(act)) return (actions as any)[act](); // any: dynamic key
     };
     // (a click in the Tools menu closes it again; Escape too)
@@ -3168,11 +3223,48 @@ async function renderRace() {
         }
       };
   }
+  // (BC4 on Carrera) before the start: each class its speed and brake, programmed in one step (bopcarrera.ts)
+  const cuClassCard = () => {
+    if (typeof BopCarrera === 'undefined' || raceDevice !== 'carrera' || live.phase !== 'ready') return '';
+    const st = (live.cuClass = live.cuClass || { status: '', busy: false, kept: false });
+    return st.kept ? '' : BopCarrera.classCardHtml(BopCarrera.classPlan(eng.cars), { status: st.status, busy: st.busy, C: Cars });
+  };
+  async function cuClassGo(keep: boolean) {
+    const S = live.cuClass;
+    if (!S || S.busy) return;
+    if (keep) {
+      S.kept = true;
+      return rcGhostDraw();
+    }
+    const cu = typeof CarreraUi !== 'undefined' ? CarreraUi : null;
+    if (!cu) return;
+    S.busy = true;
+    let done = 0;
+    const rows = BopCarrera.classPlan(eng.cars).filter(x => x.address >= 1 && x.address <= 6);
+    for (const x of rows) {
+      S.status = `Programming car ${x.address} (${x.cls}): put only that car on the track…`;
+      rcGhostDraw();
+      const res = await cu.program(x.address, { speed: x.speed, brake: CarreraProtocol.valueOfLevel(x.brake, 'brake') });
+      if (res.why) {
+        S.status = res.why;
+        break;
+      }
+      if (res.ok) {
+        done++;
+        const c = eng.cars.find((y: SF.Car) => (Number(y.address) || y.lane + 1) === x.address);
+        if (c) (c as { carreraSpeed?: number }).carreraSpeed = x.speed;
+      }
+    }
+    S.busy = false;
+    if (done === rows.length) S.status = `${done} car${done === 1 ? '' : 's'} programmed with their class.`;
+    rcGhostDraw();
+  }
   function rcGhostDraw() {
     const box = ui('rcghost');
     if (!box) return;
     const html =
       (live.device && live.device.card ? live.device.card() : '') + // (Carrera C20: the jump-start card)
+      cuClassCard() +
       (live.ghostNotice && !live.ghostNoticeOff && ['running', 'paused', 'countdown'].includes(live.phase) ? live.ghostNotice : '');
     if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = !html;
@@ -3366,7 +3458,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const bar = ui('rcbar');
     if (!bar || !live.rc) return;
     // (at most about seven times a second, unless the phase, the flag or the calls change: the clock does not need more, the race needs the time)
-    const quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open).length}`,
+    const scv = scView(),
+      quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open).length}|${scv ? [scv.out, scv.ending, scv.plain, !!scv.suggest].join() : ''}`,
       wall = typeof performance !== 'undefined' ? performance.now() : Date.now();
     rcGhostDraw();
     rcOxDraw();
@@ -3412,7 +3505,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(eng.flag === 'red' || live.phase === 'paused' ? [{ text: 'Track power on', tone: 'warn' }] : [])
       ];
     };
-    const S = RaceControl.stateOf({
+    const S0 = RaceControl.stateOf({
       phase: live.phase,
       flag: eng.flag,
       restarting: !!live.restarting,
@@ -3423,19 +3516,36 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       // (Carrera C1, C11) with the cars held under red (host throttle, or START held) the generic words are right: the cars are stopped
       device: raceDevice === 'carrera' && (setup.cuRed === 'hold' || setup.cuRed === 'start') ? 'carrera-held' : raceDevice
     });
+    // (FS1, FS3, FS4) while the Safety Car is out (and no call waits) the bar says what holds the field, and why it came
+    const scWords =
+      typeof SafetyCarUi !== 'undefined' && S0.key === 'yellow' && !calls.length
+        ? SafetyCarUi.stateOf(scv, {
+            lanes: eng.cars.map((c: SF.Car) => c.lane),
+            names: eng.cars.map((c: SF.Car) => c.driverName || ''),
+            leader: lead ? lead.driverName : ''
+          })
+        : null;
+    const S = scWords ? { ...S0, ...scWords } : S0;
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
     const P = RaceControl.parts({
       state: S,
       clock: rcClock(eng.elapsed(t)),
       clockNote: limitLaps ? `${left} ${left === 1 ? 'lap' : 'laps'} to go` : String(limitFull || ''),
-      controls: RaceControl.controlsOf(S, {
-        flag: eng.flag,
-        finish: !tokens && !heats && setup.sessionType === 'practice' // (2.7.1: a free practice has no limit; Finish practice ends it with the results)
-      }),
+      controls: (ctl => {
+        // (FS4, FS3) In this lap and Only a yellow beside the flags while the Safety Car is out; the Safety Car on a plain yellow
+        const more = typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.controls(scv, ['running', 'paused'].includes(live.phase)) : [];
+        const at = ctl.findIndex(x => x.act === 'red');
+        return more.length && at >= 0 ? [...ctl.slice(0, at + 1), ...more, ...ctl.slice(at + 1)] : ctl;
+      })(
+        RaceControl.controlsOf(S, {
+          flag: eng.flag,
+          finish: !tokens && !heats && setup.sessionType === 'practice' // (2.7.1: a free practice has no limit; Finish practice ends it with the results)
+        })
+      ),
       sim: !!(ui('sim') && ui('sim').checked),
       fix: null,
       cp: cpPill(),
-      device: devicePills(cuStart)
+      device: [...(typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.pills(scv) : []), ...(devicePills(cuStart) || [])]
     });
     const gp = rcGhostPill();
     if (gp) P.pills = gp + P.pills; // (ghost speed level: the ghost car 7, its level and the level to program)
@@ -3464,6 +3574,15 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
             kind: 'pit'
           });
         if (c.dev && Number(c.dev.push) > 0) chips.push({ text: `Push ${c.dev.push} s`, kind: 'call' });
+        // (FS1) a place gained under the Safety Car; (BC3) a rookie's earned speed; (BC5, Service Stop) what holds the car in the pit lane
+        if (typeof SafetyCarUi !== 'undefined') chips.push(...SafetyCarUi.chipsOf(eng, i, scv));
+        if (c.rook) chips.push({ text: `${c.ccLevel ? c.ccLevel.name : 'Rookie'} ${Math.round(c.rook.pct)} %`, kind: 'slow' });
+        if (c.holds && typeof PitHold !== 'undefined')
+          for (const k of PitHold.heldBy(c)) {
+            const l = PitHold.left(c, k, t);
+            chips.push({ text: `${PitHold.holdText(k)}${l !== null ? ` · ${Math.ceil(l / 1000)} s` : ''}`, kind: 'pit' });
+          }
+        if (c.engWorn) chips.push({ text: 'Engine used up · 90 %', kind: 'slow' });
         if (c.dev && c.dev.send) chips.push({ text: 'To the pit lane', kind: 'pit' });
         if (c.dq) chips.push({ text: 'DQ', kind: 'dq' });
         else if (c.retired) chips.push({ text: c.retiredBy === 'director' ? 'DNF' : 'Out', kind: 'out' });
@@ -3609,6 +3728,69 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     };
   }
   // the break between two heats (drawn again when the next heat or its drivers change)
+  // (BC2, BC3 on Carrera) the break: the speed levels Grid suggests for the next heat from the last heat's clean pace (and a rookie's clean heat),
+  // programmed in one step (bopcarrera.ts; the Control Unit's Program car, one car after the other)
+  function cuBopDraw() {
+    const box = ui('racebreak');
+    if (!box || typeof BopCarrera === 'undefined' || raceDevice !== 'carrera' || !live.prevEng) return;
+    const rk = typeof Rookie !== 'undefined' ? Rookie.config(setup) : null;
+    if (setup.bop !== 'on' && !rk) return;
+    const st = (live.cuBop = live.cuBop || { known: {}, status: '', busy: false, kept: false });
+    if (st.kept) return;
+    const nx = heatListOf().find(x => x.state === 'next');
+    const rows = BopCarrera.plan(live.prevEng.cars, { bop: setup.bop === 'on', rookie: rk, known: st.known });
+    const old = box.querySelector('[data-cubop-card]');
+    if (old) old.remove();
+    box.insertAdjacentHTML(
+      'beforeend',
+      BopCarrera.cardHtml(rows, { heat: nx ? nx.name.toLowerCase() : '', status: st.status, busy: st.busy, C: Cars })
+    );
+    if (!box.dataset.cubop) {
+      box.dataset.cubop = '1';
+      box.addEventListener('click', async (ev: MouseEvent) => {
+        const b = (ev.target as Element).closest('[data-cubop]') as HTMLButtonElement | null;
+        if (!b || b.disabled || !live.cuBop) return;
+        const S = live.cuBop;
+        if (b.dataset.cubop === 'keep') {
+          S.kept = true;
+          const card = box.querySelector('[data-cubop-card]');
+          if (card) card.remove();
+          return;
+        }
+        const cu = typeof CarreraUi !== 'undefined' ? CarreraUi : null;
+        if (!cu || !live.prevEng) return;
+        const plan = BopCarrera.plan(live.prevEng.cars, {
+          bop: setup.bop === 'on',
+          rookie: typeof Rookie !== 'undefined' ? Rookie.config(setup) : null,
+          known: S.known
+        }).filter(x => x.to !== x.now && x.address >= 1 && x.address <= 6);
+        S.busy = true;
+        let done = 0;
+        for (const x of plan) {
+          S.status = `Programming car ${x.address}: put only that car on the track…`;
+          cuBopDraw();
+          const res = await cu.program(x.address, { speed: CarreraProtocol.valueOfLevel(x.to, 'speed') });
+          if (res.why) {
+            S.status = res.why;
+            break;
+          }
+          if (res.ok) {
+            S.known[x.address] = x.to;
+            done++;
+          }
+        }
+        S.busy = false;
+        if (done === plan.length) S.status = `${done} car${done === 1 ? '' : 's'} programmed.`;
+        if (eng && Array.isArray(eng.cars))
+          eng.cars.forEach((c: SF.Car) => {
+            const a = Number(c.address) || c.lane + 1;
+            if (Number.isInteger(S.known[a]))
+              (c as { carreraSpeed?: number }).carreraSpeed = CarreraProtocol.valueOfLevel(S.known[a], 'speed');
+          });
+        cuBopDraw();
+      });
+    }
+  }
   function roBreak(force?: boolean) {
     if (!heats || !ui('racebreak')) return;
     const list = heatListOf(),
@@ -3672,6 +3854,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     }
     bo.look = RaceOver.lookOf(state.settings.resultsLook, layout?.widgetTheme); // (2026-12: Customization › Race Results Screen)
     ui('racebreak').innerHTML = RaceOver.breakHtml(bo);
+    cuBopDraw();
     // (the second screen) the break without the buttons, the time left of the break (filled in there), the heats along the bottom
     roTv(
       'break',
@@ -5139,8 +5322,10 @@ Undo puts it back while the race runs.`,
         // (race systems) a standstill in the pit lane, for the incident ledger
         pitStand: (i: number, on: boolean, at: number) => {
           if (i < 0 || tokens) return;
-          eng.ledgerStand(i, on, Math.min(at, now()));
+          if (eng.ledgerStand(i, on, Math.min(at, now()))) update();
         },
+        // (BC9, BC10) a push-to-pass: its fuel and tyre costs, and a push charge of the event
+        pushCharge: (i: number) => (tokens || !eng.cars[i] || typeof eng.pushCharge !== 'function' ? true : eng.pushCharge(i, now())),
         crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {

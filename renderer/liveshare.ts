@@ -92,7 +92,9 @@ const LiveShare = (() => {
     'wxStage',
     'twTeams',
     'rndSoon',
-    'yellowAt'
+    'yellowAt',
+    'scPlain', // (FS3: the yellow is a plain yellow, not the Safety Car)
+    'scEnding' // (FS4: "Safety Car in this lap")
   ];
   const fin = (v?: unknown) => (Number.isFinite(v) ? v : null); // Infinity does not survive being sent as text
 

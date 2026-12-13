@@ -470,6 +470,14 @@
     "tests/hasinvalidation.test.ts",
     "tools/qa/device-stats-shots-electron.cts",
     "tests/results-device-fields.test.ts",
-    "tools/qa/results-device-electron.cts"
+    "tools/qa/results-device-electron.cts",
+    "renderer/rookie.ts",
+    "renderer/safetycarui.ts",
+    "renderer/bopcarrera.ts",
+    "types/shared/racesystems-fair.d.ts",
+    "tests/flags-safetycar.test.ts",
+    "tests/fair-racing.test.ts",
+    "tests/support/racesystems-rig.ts",
+    "tools/qa/race-systems-shots-electron.cts"
   ]
 }

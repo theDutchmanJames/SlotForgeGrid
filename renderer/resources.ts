@@ -1,4 +1,8 @@
 // Resource accounting is independent of timing hardware, points and result approval.
+// Race systems rework, BC10 (docs/previews/race-systems-bop-classes-endurance.html, section 5): resources from the device. Engine life in
+// minutes at full throttle (40 a component, from the trigger: the incident ledger's share of each lap at full trigger); a used-up engine runs
+// on at 90 % top speed (car control 'engine') until the next stop fits the spare (a component, +15 s standing: PitHold 'engine'). A repair
+// credit for every deslot over the free deslots (a rookie has his 2 more, rookie.ts). Push-to-pass charges for the whole event (oXigen).
 const ResourcesLib = (function (root: any) {
   // any: Node's globalThis or the page's, which the module hangs its global on
   const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -19,9 +23,21 @@ const ResourcesLib = (function (root: any) {
       repairsOn: !!x.repairsOn,
       repairs: count(x.repairs ?? 5),
       componentsOn: !!x.componentsOn,
-      components: count(x.components ?? 2)
+      components: count(x.components ?? 2),
+      engineOn: !!x.engineOn,
+      engineMinutes: Math.max(1, Math.min(6000, Number(x.engineMinutes) > 0 ? Number(x.engineMinutes) : ENGINE_MINUTES)),
+      deslotOn: !!x.deslotOn,
+      deslotFree: count(x.deslotFree ?? DESLOT_FREE),
+      pushOn: !!x.pushOn,
+      pushes: count(x.pushes ?? PUSHES)
     };
   }
+  /** (BC10) the defaults: 40 minutes at full throttle an engine, 5 free deslots, 18 push charges, a spare engine fitted in 15 s, 90 % without one */
+  const ENGINE_MINUTES = 40,
+    DESLOT_FREE = 5,
+    PUSHES = 18,
+    ENGINE_FIT_MS = 15000,
+    ENGINE_WORN_PCT = 90;
   function prepare(
     profile: SF.ResourceSystem,
     context: { runId?: string; champId?: string; eventName?: string; champName?: string },
@@ -75,6 +91,7 @@ const ResourcesLib = (function (root: any) {
     if (p.tyresOn) for (const [code, n] of Object.entries(p.tyres)) r['tyre:' + code] = n;
     if (p.repairsOn) r.repair = p.repairs;
     if (p.componentsOn) r.component = p.components;
+    if (p.pushOn) r.push = p.pushes ?? PUSHES;
     return r;
   }
   function account(s: SF.ResourceState, c: SF.RaceEntry, heat: number) {
@@ -139,7 +156,7 @@ const ResourcesLib = (function (root: any) {
     s.revision++;
     return true;
   }
-  function attach(R: SF.Race, cfg: { resources?: SF.ResourceState; resourceHeat?: number }) {
+  function attach(R: SF.Race, cfg: { resources?: SF.ResourceState; resourceHeat?: number; rookie?: unknown }) {
     if (!cfg.resources) return;
     const s: SF.ResourceState = (R.resources = cfg.resources),
       heat = cfg.resourceHeat ?? 0,
@@ -231,8 +248,92 @@ const ResourcesLib = (function (root: any) {
       R.resourceError = '';
       return true;
     };
+    // ---- (BC10) resources from the device ----
+    const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+    const PH = (): typeof PitHoldLib => (typeof module !== 'undefined' ? require!('./pithold.js') : root.PitHold);
+    const RK = () => (typeof module !== 'undefined' ? require!('./rookie.js') : root.Rookie) as typeof RookieLib | undefined;
+    const profile = clean(p);
+    /** a push-to-pass (R.pushCharge, pushsave.ts): one push charge; false when none is left */
+    R.resourcePush = (c: SF.Car, t: number) => {
+      if (!profile.pushOn || !owner(p, c)) return true;
+      if (spend(s, c, heat, { push: 1 }, 'Push-to-pass', t)) return true;
+      R.logEvent('resourceblocked', R.cars.indexOf(c), t, { job: 'push', owner: account(s, c, heat).name, missing: ['push'] });
+      return false;
+    };
+    R.hook('deslot', (i: number, t: number) => {
+      const c: SF.Car = R.cars[i];
+      if (!profile.deslotOn || !profile.repairsOn || !c || !owner(p, c)) return;
+      const free = profile.deslotFree + (RK() ? RK()!.factors(c, cfg.rookie).freeDeslots : 0),
+        n = IL().deslotsSince(c).length;
+      if (n <= free) return;
+      const ok = spend(s, c, heat, { repair: 1 }, 'Deslot over the limit', t);
+      R.logEvent('deslotcredit', i, t, { n, free, ok, left: available(s, c, heat, 'repair') });
+    });
+    R.hook('lap', (i: number, t: number, x: { k: number; dt: number }) => {
+      const c: SF.Car = R.cars[i];
+      if (!profile.engineOn || !c) return;
+      const tr = IL().triggerOfLap(c, x.k);
+      if (!tr) return;
+      c.engMs = Math.round((c.engMs || 0) + (x.dt * tr.full) / 100);
+      if (!c.engWorn && c.engMs >= profile.engineMinutes * 60000) {
+        c.engWorn = true;
+        R.logEvent('engineworn', i, t, { minutes: profile.engineMinutes });
+      }
+    });
+    R.hook('stop', (i: number, start: number) => {
+      const c: SF.Car = R.cars[i];
+      if (!profile.engineOn || !c || !c.engWorn) return;
+      const ok = !profile.componentsOn || (owner(p, c) && spend(s, c, heat, { component: 1 }, 'Spare engine', start));
+      if (!ok) return void R.logEvent('enginenone', i, start, { owner: owner(p, c) ? account(s, c, heat).name : '' });
+      c.engWorn = false;
+      c.engMs = 0;
+      PH().hold(c, 'engine', start, { until: start + ENGINE_FIT_MS, why: 'fitting the spare engine' });
+      R.logEvent('enginefit', i, start, { ms: ENGINE_FIT_MS });
+    });
+    /** the engine of car c for the screens: minutes at full throttle used and the life, worn out */
+    R.resourceEngine = (c: SF.Car) =>
+      profile.engineOn ? { used: Math.round(((c.engMs || 0) / 60000) * 10) / 10, life: profile.engineMinutes, worn: !!c.engWorn } : null;
   }
-  const api = { clean, prepare, validate, limits, owner, key, account, available, spend, adjust, attach };
+  // (the race setup's summary "What an incident costs", incidentledger.ts) the lines of the Resource System
+  const IL0 =
+    typeof module !== 'undefined'
+      ? require!('./incidentledger.js')
+      : (root as { IncidentLedger?: typeof IncidentLedgerLib }).IncidentLedger;
+  if (IL0 && IL0.costs)
+    IL0.costs.add('resources', 'Resources', (o: SF.IncidentCostInput) => {
+      const rec = o.setup && o.setup.resourceSystem ? o.find('resourcesystems', o.setup.resourceSystem) : null;
+      if (!rec) return null;
+      const c = clean(rec),
+        out: SF.IncidentCostLine[] = [];
+      if (c.deslotOn && c.repairsOn)
+        out.push({ system: 'Resources', incident: `A deslot over ${c.deslotFree} in the race`, cost: '1 repair credit' });
+      if (c.pushOn) out.push({ system: 'Resources', incident: 'A push-to-pass (oXigen)', cost: `1 of ${c.pushes} push charges` });
+      if (c.engineOn)
+        out.push({
+          system: 'Resources',
+          incident: `${c.engineMinutes} minutes at full throttle`,
+          cost: `an engine: the spare is fitted at the next stop (+${ENGINE_FIT_MS / 1000} s), else ${ENGINE_WORN_PCT} % top speed`
+        });
+      return out;
+    });
+  const api = {
+    clean,
+    prepare,
+    validate,
+    limits,
+    owner,
+    key,
+    account,
+    available,
+    spend,
+    adjust,
+    attach,
+    ENGINE_MINUTES,
+    DESLOT_FREE,
+    PUSHES,
+    ENGINE_FIT_MS,
+    ENGINE_WORN_PCT
+  };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Resources = api;
   return api;

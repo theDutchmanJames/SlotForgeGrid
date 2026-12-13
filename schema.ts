@@ -31,6 +31,7 @@ const Wx = require('./renderer/weather.js'); // the tyres, the standard settings
 const Tw = require('./renderer/tyrewear.js'); // the standard numbers of a tyre wear system (one place for them)
 const Sc = require('./renderer/safetycar.js'); // the standard numbers of a safety car system (one place for them)
 const Ps = require('./renderer/pushsave.js'); // the standard numbers and the ready-made systems of a push and save system (one place for them)
+const Rk = require('./renderer/rookie.js'); // (race systems rework, BC3) the standard numbers of rookie protection
 // the 12 numbers of the hindrance table of a weather system: the weather state by the kind of tyre
 const WX_TABLE: object[] = [];
 Wx.STATES.forEach(([state, stateName]: string[]) =>
@@ -1845,6 +1846,66 @@ module.exports = {
         showIf: ON_DEVICE(['oxigen'], RACING),
         hint: 'The yellow flag names the car on Race Control; green when it is back and you press Green.'
       },
+      // (race systems rework, FS3) the Safety Car comes by itself after a big incident
+      {
+        key: 'scAuto',
+        group: 'call',
+        label: 'The Safety Car comes by itself',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: RACING,
+        hint: 'With a Safety Car System (Race systems): two cars off the slot together, or one off for long, bring the Safety Car instead of a yellow. On Carrera two slow Check Lanes sectors in one lap count as two cars off.'
+      },
+      {
+        key: 'scAutoOff',
+        group: 'call',
+        label: 'A car off for (s): Safety Car',
+        type: 'number',
+        suffix: 'seconds',
+        default: Sc.AUTO_DEFAULTS.offS,
+        min: 1,
+        max: 600,
+        showIf: [{ ...RACING[0], scAuto: ['on', ''] }]
+      },
+      {
+        key: 'scAutoCars',
+        group: 'call',
+        label: 'Cars off together: Safety Car',
+        type: 'number',
+        default: Sc.AUTO_DEFAULTS.cars,
+        min: 2,
+        max: 20,
+        showIf: [{ ...RACING[0], scAuto: ['on', ''] }]
+      },
+      {
+        key: 'scAutoWithin',
+        group: 'call',
+        label: 'Within (s)',
+        type: 'number',
+        suffix: 'seconds',
+        default: Sc.AUTO_DEFAULTS.withinS,
+        min: 0.2,
+        max: 60,
+        step: 0.1,
+        showIf: [{ ...RACING[0], scAuto: ['on', ''] }]
+      },
+      {
+        key: 'scAutoThen',
+        group: 'call',
+        label: 'Then',
+        ui: 'seg',
+        type: 'select',
+        default: Sc.AUTO_DEFAULTS.then,
+        options: Sc.AUTO_THEN,
+        showIf: [{ ...RACING[0], scAuto: ['on', ''] }],
+        hint: 'A call card only: Race Control suggests the Safety Car and waits for you. One car off for a short time stays a yellow (the automatic call, oXigen).'
+      },
       {
         key: 'oxCallWith',
         group: 'call',
@@ -2136,6 +2197,114 @@ module.exports = {
         tone: 'bop',
         showIf: [{ sessionType: ['race', 'heats', 'endurance'], bop: ['on'] }],
         hint: 'Who decides, how much and what changes. Make profiles under Race Setup > Balance of Power; the Club default is used when none is chosen.'
+      },
+      // (race systems rework, BC3) rookie protection: a Kid or Rookie earns speed with clean laps
+      {
+        key: 'rookie',
+        group: 'rules',
+        label: 'Rookie protection',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'off',
+        tone: 'bop',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: RACING,
+        hint: "For every Kid and Rookie driver (the driver's level, or the one chosen on the Home grid row). Speed needs Car control on oXigen; on Carrera a clean heat earns a speed level for the next heat."
+      },
+      {
+        key: 'rookieMode',
+        group: 'rules',
+        label: "A rookie's speed",
+        ui: 'seg',
+        type: 'select',
+        default: Rk.DEFAULTS.mode,
+        options: Rk.MODES,
+        showIf: [{ ...RACING[0], rookie: ['on'] }]
+      },
+      {
+        key: 'rookieStart',
+        group: 'rules',
+        label: 'Starts at (%)',
+        type: 'number',
+        suffix: '%',
+        default: Rk.DEFAULTS.start,
+        min: 10,
+        max: 100,
+        showIf: [{ ...RACING[0], rookie: ['on'], rookieMode: ['earn', ''] }],
+        hint: 'The Rookie level.'
+      },
+      {
+        key: 'rookieMax',
+        group: 'rules',
+        label: 'Up to (%)',
+        type: 'number',
+        suffix: '%',
+        default: Rk.DEFAULTS.max,
+        min: 10,
+        max: 100,
+        showIf: [{ ...RACING[0], rookie: ['on'], rookieMode: ['earn', ''] }]
+      },
+      {
+        key: 'rookieUp',
+        group: 'rules',
+        label: 'Per clean lap (+%)',
+        type: 'number',
+        suffix: '%',
+        default: Rk.DEFAULTS.up,
+        min: 0,
+        max: 20,
+        step: 0.5,
+        showIf: [{ ...RACING[0], rookie: ['on'], rookieMode: ['earn', ''] }]
+      },
+      {
+        key: 'rookieDown',
+        group: 'rules',
+        label: 'Per deslot (−%)',
+        type: 'number',
+        suffix: '%',
+        default: Rk.DEFAULTS.down,
+        min: 0,
+        max: 50,
+        step: 0.5,
+        showIf: [{ ...RACING[0], rookie: ['on'], rookieMode: ['earn', ''] }]
+      },
+      {
+        key: 'rookieDeslot',
+        group: 'rules',
+        label: 'Deslot damage points ×',
+        type: 'number',
+        default: Rk.DEFAULTS.deslotPoints,
+        min: 0,
+        max: 1,
+        step: 0.1,
+        showIf: [{ ...RACING[0], rookie: ['on'] }],
+        hint: 'The Damage System counts a rookie’s deslot at this share.'
+      },
+      {
+        key: 'rookieFree',
+        group: 'rules',
+        label: 'More free deslots',
+        type: 'number',
+        default: Rk.DEFAULTS.free,
+        min: 0,
+        max: 20,
+        showIf: [{ ...RACING[0], rookie: ['on'] }]
+      },
+      {
+        key: 'rookieMin',
+        group: 'rules',
+        label: 'Minimum speed (%)',
+        type: 'number',
+        suffix: '%',
+        default: Rk.DEFAULTS.min,
+        min: 0,
+        max: 30,
+        showIf: [{ ...RACING[0], rookie: ['on'] }],
+        hint: 'The car never stalls in a corner (oXigen).'
       },
       {
         key: 'disabledSystems',
@@ -3581,6 +3750,12 @@ module.exports = {
     // 1.76.0: Basics, Lap times and Pit stops are one group, Behind the Safety Car (the board has them in one card); the random flags are three groups in one section (bare: the group has no heading of its own)
     groups: [
       {
+        id: 'held',
+        title: 'Under the Safety Car',
+        note: 'What holds the field while the Safety Car is out: the pace, the lanes and no overtaking',
+        open: true
+      },
+      {
         id: 'behind',
         title: 'Target pace',
         note: 'How slowly the cars must drive while the Safety Car is out (it follows the yellow flag and Track Call)',
@@ -3601,6 +3776,15 @@ module.exports = {
     // The form of a safety car system has a rail (1.76.0), as the forms of the other systems do; see penaltysystems.rail. cols: 3 puts three settings on a row.
     // 2.4.0 (System Sheet): the old Behind the Safety Car is three sections: the target pace, its penalty points and the pit work.
     rail: [
+      {
+        id: 'held',
+        title: 'Under the Safety Car',
+        ask: 'The field held behind a pace',
+        icon: 'safetycar',
+        open: true,
+        cols: 3,
+        groups: ['held']
+      },
       {
         id: 'behind',
         title: 'Target pace',
@@ -3644,6 +3828,68 @@ module.exports = {
         tone: 'safetycar',
         hint: 'For setup only: its saved Fuel reference lap is shown beside your Safety Car target. It never changes a race by itself.'
       },
+      // (race systems rework, FS1, FS5: docs/previews/race-systems-flags-safetycar.html, option A) the package the cars obey
+      {
+        key: 'pace',
+        group: 'held',
+        label: 'Pace (%)',
+        formLabel: 'Pace · Every car is held at this share of its top speed',
+        type: 'number',
+        suffix: '%',
+        min: 5,
+        max: 100,
+        default: Sc.DEFAULTS.pace,
+        tone: 'safetycar',
+        hint: "The dongle's pace speed for every car (oXigen). On Carrera the virtual Safety Car or the PACE CAR key holds the field."
+      },
+      {
+        key: 'lanes',
+        group: 'held',
+        label: 'Lane changes',
+        ui: 'seg',
+        type: 'select',
+        default: Sc.DEFAULTS.lanes,
+        options: [
+          ['free', 'Allowed'],
+          ['locked', 'Locked']
+        ],
+        hint: 'Locked: the lane-change buttons do nothing until green (oXigen race state 15). Carrera cannot lock the lanes.'
+      },
+      {
+        key: 'overtake',
+        group: 'held',
+        label: 'A car that overtakes gets',
+        ui: 'seg',
+        type: 'select',
+        default: Sc.DEFAULTS.overtake,
+        options: Sc.OVERTAKE,
+        hint: 'Checked at the line from the order of the race (on Carrera the order the position tower shows). A place gained from a car in the pit lane or off the slot is free.'
+      },
+      {
+        key: 'passPoints',
+        group: 'held',
+        label: 'Points for a place gained',
+        type: 'number',
+        suffix: 'points',
+        min: 0,
+        max: 100,
+        default: Sc.DEFAULTS.passPoints,
+        showIf: [{ overtake: ['points', 'giveback'] }],
+        hint: 'Needs a Penalty System. Give it back: the points only when the place is not given back by the green.'
+      },
+      {
+        key: 'cuMode',
+        group: 'held',
+        label: 'On Carrera the field is held by',
+        ui: 'seg',
+        type: 'select',
+        default: Sc.DEFAULTS.cuMode,
+        options: [
+          ['vsc', 'Virtual Safety Car'],
+          ['pace', 'The PACE CAR key']
+        ],
+        hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines. The PACE CAR key: the target lap below still applies.'
+      },
       {
         key: 'targetOn',
         group: 'behind',
@@ -3657,7 +3903,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        hint: 'Applies whenever the yellow flag is up: from the Yellow button, Track Call, a marshal call or a Random Flag.'
+        hint: 'Only where the device does not hold the pace: on Carrera with the PACE CAR key, or a track without a timing device. On oXigen the dongle holds every car at the pace, so there is no target.'
       },
       {
         key: 'target',
@@ -3968,6 +4214,7 @@ module.exports = {
         open: true
       },
       { id: 'wear', title: 'Wear', note: 'How much more or less the tyres and fuel are used up at full push and full save', open: true },
+      { id: 'effort', title: 'Effort and push-to-pass', note: 'Where the effort is read from, and what a push-to-pass costs', open: true },
       { id: 'laps', title: 'Which laps count', note: 'The start of the race, very slow laps and the yellow flag' }
     ],
     // The form of a push and save system has a rail (1.76.0), as the forms of the other systems do; see penaltysystems.rail. cols: 3 puts three settings on a row (a switch and its two numbers in Wear).
@@ -3998,6 +4245,14 @@ module.exports = {
         open: true,
         cols: 3,
         groups: ['wear']
+      },
+      {
+        id: 'effort',
+        title: 'Effort and push-to-pass',
+        ask: 'Read from the trigger or the lap time, and what a push costs',
+        icon: 'pushsave',
+        open: true,
+        groups: ['effort']
       },
       {
         id: 'laps',
@@ -4155,6 +4410,63 @@ module.exports = {
         max: 90,
         default: Ps.DEFAULTS.fuelSave,
         hint: 'A lap at the most saving pace (or slower) uses this many percent less.'
+      },
+      // (race systems rework, BC8, BC9: docs/previews/race-systems-bop-classes-endurance.html, section 5)
+      {
+        key: 'effort',
+        group: 'effort',
+        label: 'Effort is read from',
+        ui: 'seg',
+        type: 'select',
+        default: Ps.DEFAULTS.effort,
+        options: Ps.EFFORT,
+        hint: 'The trigger (oXigen): traffic and a deslot no longer look like saving. Carrera has no trigger: the lap time, as before.'
+      },
+      {
+        key: 'trigPush',
+        group: 'effort',
+        label: 'Pushing: trigger above own median by (%)',
+        type: 'number',
+        suffix: '%',
+        default: Ps.DEFAULTS.trigPush,
+        min: 0.5,
+        max: 100,
+        step: 0.5,
+        showIf: [{ effort: ['trigger', ''] }]
+      },
+      {
+        key: 'trigSave',
+        group: 'effort',
+        label: 'Saving: below by (%)',
+        type: 'number',
+        suffix: '%',
+        default: Ps.DEFAULTS.trigSave,
+        min: 0.5,
+        max: 100,
+        step: 0.5,
+        showIf: [{ effort: ['trigger', ''] }]
+      },
+      {
+        key: 'pushFuel',
+        group: 'effort',
+        label: 'A push-to-pass costs: fuel',
+        type: 'number',
+        default: Ps.DEFAULTS.pushFuel,
+        min: 0,
+        max: 100,
+        step: 0.1,
+        hint: 'oXigen push-to-pass (Race setup › Race systems): each push. 0 = free.'
+      },
+      {
+        key: 'pushTyre',
+        group: 'effort',
+        label: 'A push-to-pass costs: tyre (%)',
+        type: 'number',
+        suffix: '%',
+        default: Ps.DEFAULTS.pushTyre,
+        min: 0,
+        max: 100,
+        step: 0.5
       },
       {
         key: 'from',

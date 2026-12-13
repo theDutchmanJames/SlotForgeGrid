@@ -537,7 +537,83 @@ const EnduranceLib = (function (root: any) {
   };
   const whyText = (why: string) => (WHY as Record<string, string>)[why] || '';
 
+  // ---- (race systems rework, BC5-BC7: docs/previews/race-systems-bop-classes-endurance.html, section 4) ----
+  // BC5 a swap is a held standstill in the pit lane (engine.ts enSensor: the car stops while a swap is due and is held for the swap seconds,
+  // PitHold 'swap'); BC6 the car takes the incoming driver's level (engine.ts enWheel). BC7 the stint profile: what a driver did with the car in
+  // one stint, from the incident ledger: the share at full throttle, the deslots, the lane changes a lap, the fuel a lap, the clean pace, the
+  // tyre at the end. Null figures: the device does not report them (Carrera: no trigger, no lane changes)
+  const IL = (): typeof IncidentLedgerLib | null =>
+    (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
+  function stintProfile(c: SF.Car | null | undefined, st: { l0: number; l1: number; now?: boolean } | null | undefined) {
+    if (!c || !st || !Array.isArray(c.laps)) return null;
+    const L = IL(),
+      from = Math.max(0, st.l0),
+      to = Math.min(c.laps.length, st.l1),
+      laps = Math.max(0, to - from);
+    const full = (a: number, b: number) => {
+      let w = 0,
+        sum = 0;
+      for (let k = a; k < b; k++) {
+        const tr = L ? L.triggerOfLap(c, k) : null;
+        if (tr && c.laps[k] > 0) {
+          w += c.laps[k];
+          sum += c.laps[k] * tr.full;
+        }
+      }
+      return w > 0 ? Math.round(sum / w) : null;
+    };
+    let lanes: number | null = 0;
+    for (let k = from; k < to; k++) {
+      const n = L ? L.lanesOfLap(c, k) : null;
+      if (n === null) {
+        lanes = null;
+        break;
+      }
+      lanes += n;
+    }
+    const deslots = L ? L.deslotsSince(c, from).filter(x => x.lap < to || (st.now && x.lap >= to)).length : 0;
+    const fuel = (c.fuelSamples || []).filter(x => x.lap >= from && x.lap < to);
+    const clean: number[] = [];
+    for (let k = from; k < to; k++)
+      if (c.laps[k] > 0 && !(c.bad && c.bad[k]) && !(c.pitLaps || []).includes(k) && !(L && L.notClean(c, k))) clean.push(c.laps[k]);
+    clean.sort((a, b) => a - b);
+    const mid = clean.length
+      ? clean.length % 2
+        ? clean[(clean.length - 1) / 2]
+        : (clean[clean.length / 2 - 1] + clean[clean.length / 2]) / 2
+      : null;
+    return {
+      laps,
+      full: full(from, to),
+      fullTeam: full(0, c.laps.length),
+      deslots,
+      perDeslot: deslots > 0 ? Math.round(laps / deslots) : null,
+      lanes: lanes === null || !laps ? null : Math.round((lanes / laps) * 10) / 10,
+      fuel: fuel.length ? Math.round((fuel.reduce((a, x) => a + x.used, 0) / fuel.length) * 100) / 100 : null,
+      pace: mid,
+      tyre: st.now && Number.isFinite(c.twLife) ? Math.round(c.twLife) : null
+    };
+  }
+  /** the stint card's tiles (BC7): Full throttle, Deslots, Lane changes, Fuel a lap, Clean pace, Tyre at the end */
+  function stintTilesHtml(p: ReturnType<typeof stintProfile>, o: { title?: string } = {}) {
+    if (!p) return '';
+    const esc = (x: unknown) =>
+      String(x ?? '').replace(/[&<>"]/g, ch => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[ch]);
+    const tile = (label: string, v: string, small: string) =>
+      `<div class="stt"><span>${esc(label)}</span><b>${esc(v)}</b><small>${esc(small)}</small></div>`;
+    return `<div class="stc en-stint">${o.title ? `<div class="stc-h"><h3>${esc(o.title)}</h3><small>${p.laps} lap${p.laps === 1 ? '' : 's'}</small></div>` : ''}<div class="stc-tiles">${[
+      p.full !== null ? tile('Full throttle', `${p.full} %`, `of the time${p.fullTeam !== null ? ` · car ${p.fullTeam} %` : ''}`) : '',
+      tile('Deslots', String(p.deslots), p.perDeslot ? `1 per ${p.perDeslot} laps` : p.deslots ? '' : 'none'),
+      p.lanes !== null ? tile('Lane changes', String(p.lanes), 'a lap') : '',
+      p.fuel !== null ? tile('Fuel a lap', String(p.fuel), p.full !== null ? 'from the trigger' : '') : '',
+      p.pace !== null ? tile('Clean pace', (p.pace / 1000).toFixed(2), 'median') : '',
+      p.tyre !== null ? tile('Tyre now', `${p.tyre} %`, 'from 100 %') : ''
+    ].join('')}</div></div>`;
+  }
+
   const api = {
+    stintProfile,
+    stintTilesHtml,
     clean,
     effective,
     parseMoments,

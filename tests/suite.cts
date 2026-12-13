@@ -364,6 +364,8 @@ module.exports = [
   ['oxigenmerged.test.js', 'node-test'],
   ['incidents.test.js', 'node-test'],
   ['incidentledger.test.js', 'node-test'],
+  ['flags-safetycar.test.js', 'node-test'],
+  ['fair-racing.test.js', 'node-test'],
   ['devicestats.test.js', 'node-test'],
   ['sectortimes.test.js', 'node-test'],
   ['devicefields.test.js', 'node-test'],

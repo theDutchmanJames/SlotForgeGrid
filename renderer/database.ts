@@ -58,6 +58,27 @@ function openForm(e: string, item?: any, preset?: any) {
           } as Record<string, string[]>
         )[item.trackcall || 'yellowred'] || ['yellowred', 'on', 'on']
       : null;
+  // (race systems rework) the settings added to records that exist: the race reads a missing one as its default (safetycar.ts packageOf,
+  // pushsave.ts effortOf, the race setup's automatic Safety Car), so the form shows that default for a record saved before
+  const RS_REWORK: Record<string, string[]> = {
+    safetycarsystems: ['pace', 'lanes', 'overtake', 'passPoints', 'cuMode'],
+    pushsavesystems: ['effort', 'trigPush', 'trigSave', 'pushFuel', 'pushTyre'],
+    racesetups: [
+      'scAuto',
+      'scAutoOff',
+      'scAutoCars',
+      'scAutoWithin',
+      'scAutoThen',
+      'rookieMode',
+      'rookieStart',
+      'rookieMax',
+      'rookieUp',
+      'rookieDown',
+      'rookieDeslot',
+      'rookieFree',
+      'rookieMin'
+    ]
+  };
   // (2.4.0 review) a copy (Duplicate) brings its own extra fields: preset.custom when there is no item
   const customStart = (item ? item.custom : preset && preset.custom) || {};
   const val = (f: SF.DbFormField) =>
@@ -66,22 +87,24 @@ function openForm(e: string, item?: any, preset?: any) {
       : item
         ? e === 'pushsavesystems' && f.key === 'mode' && item.mode === undefined
           ? 'legacy'
-          : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallAction'
-            ? legacyTrackCall[0]
-            : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallYellowPower'
-              ? legacyTrackCall[1]
-              : e === 'slotcars' && f.key === 'lapsSinceService'
-                ? CarStats.sinceOf(item)
-                : e === 'slotcars' && f.key === 'lapsDriven'
-                  ? CarStats.lapsDriven(item)
-                  : e === 'slotcars' && f.key === 'servicesDone'
-                    ? CarStats.servicesOf(item)
-                    : e === 'damagesystems' &&
-                        f.type === 'number' &&
-                        (item[f.key] === undefined || item[f.key] === '') &&
-                        typeof Damage !== 'undefined'
-                      ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
-                      : item[f.key]
+          : item[f.key] === undefined && (RS_REWORK[e] || []).includes(f.key)
+            ? f.default // (race systems rework: a setting saved before it existed shows what the race uses for it, its default)
+            : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallAction'
+              ? legacyTrackCall[0]
+              : e === 'racesetups' && legacyTrackCall && f.key === 'trackCallYellowPower'
+                ? legacyTrackCall[1]
+                : e === 'slotcars' && f.key === 'lapsSinceService'
+                  ? CarStats.sinceOf(item)
+                  : e === 'slotcars' && f.key === 'lapsDriven'
+                    ? CarStats.lapsDriven(item)
+                    : e === 'slotcars' && f.key === 'servicesDone'
+                      ? CarStats.servicesOf(item)
+                      : e === 'damagesystems' &&
+                          f.type === 'number' &&
+                          (item[f.key] === undefined || item[f.key] === '') &&
+                          typeof Damage !== 'undefined'
+                        ? (((Damage.clean({}) || {}) as Record<string, unknown>)[f.key] ?? item[f.key]) // (2.4.0: a value never saved shows what the race uses, as the rail says)
+                        : item[f.key]
         : preset && !f.custom && preset[f.key] !== undefined
           ? preset[f.key]
           : f.default;
@@ -403,7 +426,19 @@ function openForm(e: string, item?: any, preset?: any) {
       'pushSave',
       'bop',
       'bopSystem',
-      'sessionType'
+      'sessionType',
+      // (race systems rework) the automatic Safety Car, rookie protection and the Resource System add their lines too
+      'scAuto',
+      'scAutoOff',
+      'scAutoCars',
+      'scAutoWithin',
+      'scAutoThen',
+      'rookie',
+      'rookieMode',
+      'rookieDown',
+      'rookieDeslot',
+      'rookieFree',
+      'resourceSystem'
     ])
       setup[k] = getValue(k);
     const refs = state.refs as Record<string, { id?: unknown }[] | undefined>,

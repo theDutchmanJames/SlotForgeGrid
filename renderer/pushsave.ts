@@ -6,6 +6,10 @@
 // exception; yellow laps never teach either model its normal driving pace.
 // The wear of a lap is the usual wear of the Tyre Wear System (and the usual litres of the Fuel System) times a number between 1 + extra and 1 - saving. Lap times and grip are never touched.
 // This file holds the rules and the words and nothing else (no screen, no clock), so they can be tested on their own; engine.js uses it.
+// Race systems rework (docs/previews/race-systems-bop-classes-endurance.html, section 5): BC8 on oXigen the effort is read from the trigger,
+// not the lap time, so traffic and a deslot no longer look like saving: a lap whose mean trigger is 8 % above the driver's own median pushes,
+// 10 % below saves (Carrera has no trigger: the lap time, as before). BC9 a push-to-pass costs 0.5 fuel and 1 % tyre life (attach: R.pushCharge,
+// which the oXigen binding calls for every push; Resources' push charges are spent there too, BC10).
 const PushSaveLib = (function (root: any) {
   // any: the page's window or Node's globalThis, given its global by name
   const num = (v: string | number | undefined, d: number, lo: number, hi: number) => {
@@ -31,8 +35,25 @@ const PushSaveLib = (function (root: any) {
     tyreSave: 30,
     fuel: 'on',
     fuelExtra: 25,
-    fuelSave: 20
+    fuelSave: 20,
+    effort: 'trigger',
+    trigPush: 8,
+    trigSave: 10,
+    pushFuel: 0.5,
+    pushTyre: 1
   };
+  const EFFORT = [
+    ['lap', 'The lap time'],
+    ['trigger', 'The trigger']
+  ];
+  /** (BC8, BC9) the trigger effort and the push costs of a record or a config (an older record gets the defaults) */
+  const effortOf = (r: Record<string, unknown>) => ({
+    effort: (r.effort === 'lap' ? 'lap' : 'trigger') as 'lap' | 'trigger',
+    trigPush: r2(num(r.trigPush as number, DEFAULTS.trigPush, 0.5, 100)),
+    trigSave: r2(num(r.trigSave as number, DEFAULTS.trigSave, 0.5, 100)),
+    pushFuel: r2(num(r.pushFuel as number, DEFAULTS.pushFuel, 0, 100)),
+    pushTyre: r2(num(r.pushTyre as number, DEFAULTS.pushTyre, 0, 100))
+  });
   // the ready-made systems of the form: only the four wear numbers change
   const PRESETS = {
     standard: {
@@ -145,7 +166,8 @@ const PushSaveLib = (function (root: any) {
       slow: r2(num(rec.slow, DEFAULTS.slow, 101, 1000)),
       yellowSave: rec.yellowSave !== 'off',
       tyres: side('tyres', 'tyreExtra', 'tyreSave', [DEFAULTS.tyreExtra, DEFAULTS.tyreSave]),
-      fuel: side('fuel', 'fuelExtra', 'fuelSave', [DEFAULTS.fuelExtra, DEFAULTS.fuelSave])
+      fuel: side('fuel', 'fuelExtra', 'fuelSave', [DEFAULTS.fuelExtra, DEFAULTS.fuelSave]),
+      ...effortOf(rec)
     };
   }
   // The settings of an engine from a config that was cleaned before (clean(), possibly sent to another window): the same numbers, made safe again. null: no system.
@@ -176,7 +198,8 @@ const PushSaveLib = (function (root: any) {
       slow: r2(num(x.slow, DEFAULTS.slow, 101, 1000)),
       yellowSave: x.yellowSave !== false,
       tyres: side(x.tyres, [DEFAULTS.tyreExtra, DEFAULTS.tyreSave]),
-      fuel: side(x.fuel, [DEFAULTS.fuelExtra, DEFAULTS.fuelSave])
+      fuel: side(x.fuel, [DEFAULTS.fuelExtra, DEFAULTS.fuelSave]),
+      ...effortOf(x)
     };
   }
 
@@ -247,6 +270,20 @@ const PushSaveLib = (function (root: any) {
         cfg.mode === 'median' && ['median', 'average', 'weighted', 'trimmed'].includes(benchmarkOf(cfg.benchmark)) ? 'median' : 'noref'
       );
     if (!(o.lapNo >= cfg.from)) return usual('early');
+    // (BC8) the trigger against the driver's own median: 8 % above pushes, 10 % below saves (p as the lap time's: negative is a push)
+    if (cfg.effort === 'trigger' && typeof o.trig === 'number' && Number.isFinite(o.trig) && Number(o.trigRef) > 0) {
+      const e = Math.round((o.trig / Number(o.trigRef) - 1) * 100 * 1000) / 1000,
+        k = e >= Number(cfg.trigPush ?? DEFAULTS.trigPush) ? 'push' : e <= -Number(cfg.trigSave ?? DEFAULTS.trigSave) ? 'save' : 'normal',
+        m = (s: { on: boolean; extra: number; save: number }) =>
+          !s.on
+            ? 1
+            : k === 'push'
+              ? Math.round((1 + s.extra / 100) * 10000) / 10000
+              : k === 'save'
+                ? Math.round((1 - s.save / 100) * 10000) / 10000
+                : 1;
+      return { p: -e, kind: k, tyres: m(cfg.tyres), fuel: m(cfg.fuel), why: '', src: 'trigger' };
+    }
     if (cfg.mode === 'median') {
       const p = Math.round((o.lapMs / o.ref - 1) * 100 * 1000) / 1000;
       if (!(o.yellow && cfg.yellowSave) && o.lapMs > (o.ref * cfg.slow) / 100) return { ...usual('slow'), p };
@@ -316,7 +353,66 @@ const PushSaveLib = (function (root: any) {
                         ? 'best race lap'
                         : '';
 
+  /** the median of a list (null for none): the driver's own trigger median (BC8) */
+  function medianOf(list: number[] | null | undefined) {
+    const v = (list || []).filter(x => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const m = Math.floor(v.length / 2);
+    return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  }
+  /** (BC8, BC9) the effort and the push costs in one line */
+  function effortText(cfg: SF.PushSaveSettings | null | undefined, device?: string) {
+    if (!cfg) return '';
+    const e = effortOf(cfg as unknown as Record<string, unknown>);
+    const read =
+      e.effort === 'trigger' && device !== 'carrera'
+        ? `effort from the trigger: ${e.trigPush} % above the driver's own median pushes, ${e.trigSave} % below saves`
+        : 'effort from the lap time';
+    const cost =
+      e.pushFuel > 0 || e.pushTyre > 0
+        ? `; a push-to-pass costs ${[e.pushFuel > 0 ? e.pushFuel + ' fuel' : '', e.pushTyre > 0 ? e.pushTyre + ' % tyre' : ''].filter(Boolean).join(' and ')}`
+        : '';
+    return read + cost;
+  }
+  // ---- the engine: what a push-to-pass costs (BC9), and Resources' push charges (BC10) ----
+  function attach(R: any, cfg: any) {
+    // any: the engine's race, given pushCharge here; any: the race config, read by name
+    const PS = fromConfig(cfg.pushsave);
+    R.pushCharge = (i: number, t: number) => {
+      const c: SF.Car = R.cars[i];
+      if (!c || R.status !== 'running' || c.done) return false;
+      if (R.resourcePush && !R.resourcePush(c, t)) return false; // (BC10: no push charge left)
+      if (!PS || !R.systemEnabled('pushsave')) return true;
+      const e = effortOf(PS as unknown as Record<string, unknown>);
+      const fuel = e.pushFuel > 0 && R.fuel && R.fuel.on ? Math.min(c.fuel, e.pushFuel) : 0,
+        tyre = e.pushTyre > 0 && R.tyrewear ? Math.min(c.twLife, e.pushTyre) : 0;
+      if (fuel > 0) c.fuel = Math.round((c.fuel - fuel) * 1e6) / 1e6;
+      if (tyre > 0) c.twLife = Math.round((c.twLife - tyre) * 1e6) / 1e6;
+      if (fuel > 0 || tyre > 0) R.logEvent('pushcost', i, t, { fuel, tyre });
+      return true;
+    };
+  }
+  // (the race setup's summary "What an incident costs", incidentledger.ts) the line of Push & Save: a push-to-pass
+  const IL0 = typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger;
+  if (IL0 && IL0.costs)
+    IL0.costs.add('pushsave', 'Push & Save', (o: SF.IncidentCostInput) => {
+      const rec = o.setup && o.setup.pushSave ? o.find('pushsavesystems', o.setup.pushSave) : null;
+      if (!rec) return null;
+      const e = effortOf(rec);
+      if (!(e.pushFuel > 0 || e.pushTyre > 0)) return null;
+      return {
+        system: 'Push & Save',
+        incident: 'A push-to-pass (oXigen)',
+        cost: [e.pushFuel > 0 ? `${e.pushFuel} fuel` : '', e.pushTyre > 0 ? `${e.pushTyre} % tyre` : ''].filter(Boolean).join(' and ')
+      };
+    });
+
   const api = {
+    EFFORT,
+    effortOf,
+    medianOf,
+    effortText,
+    attach,
     responsePolicy,
     estimatePolicy,
     calculationSettings,

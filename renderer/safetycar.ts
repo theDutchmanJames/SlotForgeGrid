@@ -6,6 +6,16 @@
 // Random flags (1.59.0): a system can also put the yellow flag (the Safety Car) up at random moments, as if other cars on the track caused it, whatever the drivers do. A plan is rolled when the race
 // starts (how many flags, when, how long), kept in the snapshot, and engine.js raises and lifts the flags by it. The red flag is not part of it (parked).
 // This file holds the rules and the words and nothing else (no screen, no clock), so they can be tested on their own; engine.js uses it.
+// Race systems rework (docs/previews/race-systems-flags-safetycar.html, option A of each): the Safety Car is a package the cars obey.
+//   FS1 under the Safety Car the lanes are locked (oXigen race state 15), every car runs at the pace (45 %, the dongle's pace speed), and a car
+//       that gains a place at the line gets 2 penalty points, unless the car it passed was in the pit lane or off the slot. Pit work 50 %, as
+//       before. The target lap only stays where the device does not hold the pace: Carrera's PACE CAR key, or no device at all
+//   FS3 the Safety Car comes by itself: two cars off the slot within 3 s, or one off for over 10 s (Carrera: two slow Check Lanes sectors in
+//       one lap, or a sector that lost over 10 s). An automatic call of one car off (O4) is a plain yellow, which the Safety Car replaces
+//   FS4 "Safety Car in this lap" (Race Control), then green when the leader crosses the line: the pace lifts, the lanes unlock, push-to-pass
+//       returns. FS5 Carrera: the virtual Safety Car by the speed word (J0) by default, the order checked from the tower (the race's standings,
+//       which the position tower shows). FS2 (bunching) is option B: not built.
+// attach() gives the engine these rules (engine.ts calls it with its race; the hooks below are the engine's R.hook).
 const SafetyCarLib = (function (root: any) {
   // any: the page's window or Node's globalThis, given its global by name
   const num = (v: string | number | null | undefined, d: number, lo: number, hi: number) => {
@@ -14,7 +24,37 @@ const SafetyCarLib = (function (root: any) {
   };
   const MAX_PIT = 90; // a stop is never made shorter than a tenth of its time: 100% would be no stop at all
   // what a new system starts with: laps under 15 seconds are too fast (about twice a normal lap on a small track), 1 penalty point for it, the work in the pits takes half the time
-  const DEFAULTS = { target: 15, points: 1, pitPercent: 50 };
+  // (FS1, FS5) the package: the pace (45 %), the lanes locked, 2 points for a place gained at the line, Carrera's virtual Safety Car
+  const DEFAULTS = {
+    target: 15,
+    points: 1,
+    pitPercent: 50,
+    pace: 45,
+    lanes: 'locked',
+    overtake: 'points',
+    passPoints: 2,
+    cuMode: 'vsc'
+  };
+  const OVERTAKE = [
+    ['nothing', 'Nothing'],
+    ['points', 'Points'],
+    ['giveback', 'Give it back']
+  ];
+  const CU_MODES = [
+    ['vsc', 'Virtual Safety Car (every car one speed level down)'],
+    ['pace', 'The PACE CAR key']
+  ];
+  /** (FS1) the package of a record or a config, with the defaults for what it does not say (an older record gets the package too) */
+  function packageOf(rec: Record<string, unknown> | null | undefined) {
+    const r = rec || {};
+    return {
+      pace: Math.round(num(r.pace as number, DEFAULTS.pace, 5, 100)),
+      lanes: (r.lanes === 'free' ? 'free' : 'locked') as 'free' | 'locked',
+      overtake: pick(r.overtake as string, OVERTAKE, DEFAULTS.overtake) as 'nothing' | 'points' | 'giveback',
+      passPoints: Math.floor(num(r.passPoints as number, DEFAULTS.passPoints, 0, 100)),
+      cuMode: (r.cuMode === 'pace' ? 'pace' : 'vsc') as 'vsc' | 'pace'
+    };
+  }
   const defaults = () => ({ ...DEFAULTS });
   // ---- Random flags (1.59.0) ----
   const MAX_FLAGS = 20; // the most random flags in one race
@@ -191,6 +231,7 @@ const SafetyCarLib = (function (root: any) {
       target,
       points: target > 0 && rec.pointsOn !== 'off' ? Math.floor(num(rec.points, DEFAULTS.points, 0, 100)) : 0,
       pit: rec.pitOn === 'off' ? 0 : Math.round(num(rec.pitPercent, DEFAULTS.pitPercent, 0, MAX_PIT)),
+      ...packageOf(rec),
       ...(rnd ? { rnd } : {})
     };
   }
@@ -204,6 +245,7 @@ const SafetyCarLib = (function (root: any) {
       target,
       points: target > 0 ? Math.max(0, Math.floor(Number(x.points) || 0)) : 0,
       pit: Math.min(MAX_PIT, Math.max(0, Math.round(Number(x.pit) || 0))),
+      ...packageOf(x),
       ...(rnd ? { rnd } : {})
     };
   }
@@ -229,8 +271,357 @@ const SafetyCarLib = (function (root: any) {
     return (e.out ? 'Safety Car out' : 'Safety Car in') + at;
   }
 
+  // ---- (FS1) the target lap only where the device does not hold the pace ----
+  /** does the lap target apply on this device? oXigen holds the pace (no target); Carrera only with the PACE CAR key (the VSC holds it); no device: yes */
+  const targetApplies = (sc: SF.SafetyCarSettings | null | undefined, device: string | null | undefined) =>
+    !!sc && sc.target > 0 && (device === 'oxigen' ? false : device === 'carrera' ? sc.cuMode === 'pace' : true);
+
+  // ---- (FS3) the Safety Car comes by itself ----
+  const AUTO_DEFAULTS = { offS: 10, cars: 2, withinS: 3, then: 'flag' };
+  const AUTO_THEN = [
+    ['flag', 'The Safety Car comes by itself'],
+    ['card', 'A call card only']
+  ];
+  /** the automatic Safety Car of a race setup (Start and flags): null when the race has no Safety Car system or it is switched off */
+  function autoConfig(setup: Record<string, unknown> | null | undefined, sc: SF.SafetyCarSettings | null | undefined) {
+    const s = setup || {};
+    if (!sc || s.scAuto === 'off') return null;
+    return {
+      offMs: Math.round(num(s.scAutoOff as number, AUTO_DEFAULTS.offS, 1, 600) * 1000),
+      cars: Math.round(num(s.scAutoCars as number, AUTO_DEFAULTS.cars, 2, 20)),
+      withinMs: Math.round(num(s.scAutoWithin as number, AUTO_DEFAULTS.withinS, 0.2, 60) * 1000),
+      then: pick(s.scAutoThen as string, AUTO_THEN, AUTO_DEFAULTS.then) as 'flag' | 'card'
+    };
+  }
+  type Auto = NonNullable<ReturnType<typeof autoConfig>>;
+  /** the same from a config cleaned before (the race config, a snapshot): the numbers made safe again; null: none */
+  function autoFromConfig(x: any): Auto | null {
+    // any: parsed JSON, checked below
+    if (!x || typeof x !== 'object') return null;
+    return {
+      offMs: Math.round(num(x.offMs, AUTO_DEFAULTS.offS * 1000, 1000, 600000)),
+      cars: Math.round(num(x.cars, AUTO_DEFAULTS.cars, 2, 20)),
+      withinMs: Math.round(num(x.withinMs, AUTO_DEFAULTS.withinS * 1000, 200, 60000)),
+      then: x.then === 'card' ? 'card' : 'flag'
+    };
+  }
+  type LedgerCar = { ledger?: SF.CarLedger; done?: boolean; retired?: boolean; scAutoAt?: number; best?: number | null } | null | undefined;
+  const deslotsOf = (c: LedgerCar) => (c && c.ledger && Array.isArray(c.ledger.e) ? c.ledger.e.filter(x => x.k === 'deslot') : []);
+  /**
+   * A deslot of car i began at t: does it bring the Safety Car? The cars off the slot within the window before it (device deslots: withinMs;
+   * Carrera's slow sectors: within win, one lap of the field) are counted with it. Gives { cars, why: 'cars' } or null
+   */
+  function autoAfterDeslot(cars: LedgerCar[], i: number, t: number, a: Auto | null, o: { estimate?: boolean; win?: number } = {}) {
+    if (!a || !cars[i]) return null;
+    const span = o.estimate ? Math.max(a.withinMs, Number(o.win) || 0) : a.withinMs;
+    const with_: number[] = [i];
+    cars.forEach((c, j) => {
+      if (j === i || !c || c.done || c.retired) return;
+      if (
+        deslotsOf(c).some(
+          x => (o.estimate ? x.src === 'estimate' && x.how === 'sector' : x.src === 'device') && x.at <= t && x.at >= t - span
+        )
+      )
+        with_.push(j);
+    });
+    return with_.length >= a.cars ? { cars: with_.sort((p, q) => p - q), why: 'cars' } : null;
+  }
+  /** one car off the slot for longer than offMs (an open device deslot; a slow sector that lost that much): { car, at, why: 'long' } or null */
+  function autoLong(cars: LedgerCar[], t: number, a: Auto | null) {
+    if (!a) return null;
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i];
+      if (!c || c.done || c.retired) continue;
+      const x = deslotsOf(c).pop();
+      if (!x || c.scAutoAt === x.at) continue;
+      const long = x.open ? t - x.at >= a.offMs : x.src === 'estimate' && x.how === 'sector' && Number(x.ms) >= a.offMs && t - x.at < 2000;
+      if (long) return { car: i, at: x.at, why: 'long' };
+    }
+    return null;
+  }
+
+  // ---- (FS1) no overtaking under the Safety Car, checked at the line ----
+  /**
+   * The places car `me` gained at its crossing: before (each car's place at the last look, by index; 0 or absent: not known) and now (each
+   * car's place now). The cars it passed are those that were ahead of it and are behind it now; excused(j) says a car that does not count (in
+   * the pit lane, off the slot, out). Gives the indexes of the cars it passed that count
+   */
+  function passed(before: (number | undefined)[], now: number[], me: number, excused: (j: number) => boolean) {
+    const was = before[me],
+      is = now[me];
+    if (!(was && was > 0) || !(is > 0) || is >= was) return [];
+    const out: number[] = [];
+    before.forEach((p, j) => {
+      if (j === me || !(p && p > 0) || p >= was) return;
+      if (now[j] > is && !excused(j)) out.push(j);
+    });
+    return out;
+  }
+
+  // ---- the engine: the rules above on a race (engine.ts createRace calls it) ----
+  function attach(R: any, cfg: any) {
+    // any: the engine's race, given its Safety Car methods here; any: the race config, read by name
+    const SC = fromConfig(cfg.safetycar);
+    if (!SC) return;
+    const AUTO = autoFromConfig(cfg.scAuto);
+    const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+    const on = () => R.systemEnabled('safetycar');
+    const placeOf = () => {
+      const now: number[] = new Array(R.cars.length).fill(0);
+      R.standings().forEach((x: { index: number; pos: number; car: SF.Car }) => {
+        if (!x.car.done && !x.car.retired && !x.car.dq) now[x.index] = x.pos;
+      });
+      return now;
+    };
+    const remember = (now: number[]) => R.cars.forEach((c: SF.Car, j: number) => (c.scPos = now[j] || 0));
+    // (FS1) a car that was passed is excused in the pit lane, off the slot, or with a deslot or a pit-lane pass since the passer's lap began;
+    // and a car takes back for free a place a car took from it under this Safety Car (me.scBy: the cars that passed it)
+    const excusedFrom = (from: number, me: number) => (j: number) => {
+      const o = R.cars[j];
+      if (!o || o.done || o.retired || o.dq || o.blockAt !== null) return true;
+      if ((R.cars[me].scBy || []).includes(j)) return true;
+      const L = IL();
+      if (L.offSince(o) !== null || L.inPitSince(o) !== null) return true;
+      return L.entriesOf(o).some(x => (x.k === 'deslot' || x.k === 'pit') && (x.at >= from || x.open));
+    };
+    const owe = (i: number, j: number, t: number) => {
+      const c = R.cars[i];
+      R.cars[j].scBy = [...new Set([...(R.cars[j].scBy || []), i])];
+      if (SC.overtake === 'points') {
+        const added = SC.passPoints > 0 && R.addPoints(i, SC.passPoints, t, 'scpass');
+        R.logEvent('scpass', i, t, { passed: j, passedName: R.cars[j].driverName || '', points: added ? SC.passPoints : 0 });
+      } else if (SC.overtake === 'giveback') {
+        c.scOwe = [...new Set([...(c.scOwe || []), j])];
+        R.logEvent('scpass', i, t, { passed: j, passedName: R.cars[j].driverName || '', giveback: true, points: 0 });
+      }
+    };
+    // ---- the hooks ----
+    R.hook('sc', (out: boolean, t: number) => {
+      if (out) {
+        remember(placeOf());
+        R.scSuggest = null;
+        return;
+      }
+      R.scEnding = false;
+      R.scWhy = null;
+      // (give it back) a place not given back by the green costs the points
+      R.cars.forEach((c: SF.Car, i: number) => {
+        for (const j of c.scOwe || []) {
+          const added = SC.passPoints > 0 && R.addPoints(i, SC.passPoints, t, 'scpass');
+          R.logEvent('scpass', i, t, { passed: j, passedName: R.cars[j].driverName || '', kept: true, points: added ? SC.passPoints : 0 });
+        }
+        delete c.scOwe;
+        delete c.scPos;
+        delete c.scBy;
+      });
+    });
+    R.hook('lap', (i: number, t: number, x: { lapStart: number }) => {
+      if (!on() || !R.scOut()) return;
+      const now = placeOf(),
+        before = R.cars.map((c: SF.Car) => c.scPos);
+      if (SC.overtake !== 'nothing') for (const j of passed(before, now, i, excusedFrom(x.lapStart, i))) owe(i, j, t);
+      // a place given back: the car it passed is ahead of it again
+      R.cars.forEach((c: SF.Car) => {
+        if (c.scOwe && c.scOwe.length) c.scOwe = c.scOwe.filter((j: number) => !(now[j] > 0 && now[j] < now[R.cars.indexOf(c)]));
+      });
+      remember(now);
+      // (FS4) green when the leader crosses the line after "in this lap"
+      const lead = R.standings()[0];
+      if (R.scEnding && lead && lead.index === i) R.scFlag(false, t, 'sc-restart');
+    });
+    const fire = (cars: number[], why: string, t: number) => {
+      if (!AUTO || !on() || R.status !== 'running' || R.flag === 'red' || R.scOut()) return false;
+      if (AUTO.then === 'card') {
+        if (R.scSuggest) return false;
+        R.scSuggest = { cars, why, t };
+        R.logEvent('scsuggest', cars[0] ?? -1, t, { cars, why });
+        return true;
+      }
+      R.logEvent('scauto', cars[0] ?? -1, t, { cars, why });
+      R.scWhy = { cars, why };
+      if (R.flag === 'yellow') {
+        R.scPlain = false; // (the plain yellow of an automatic call becomes the Safety Car)
+        R.scEdgeNow(t);
+      } else R.scFlag(true, t, 'auto-sc');
+      return true;
+    };
+    R.hook('deslot', (i: number, t: number, entry: SF.LedgerEntry) => {
+      if (!AUTO || !entry) return;
+      const est = entry.src === 'estimate';
+      if (est && entry.how !== 'sector') return;
+      const bests = R.cars.map((c: SF.Car) => Number(c.best)).filter((v: number) => v > 0);
+      const win = bests.length ? bests.sort((a: number, b: number) => a - b)[Math.floor(bests.length / 2)] : 0;
+      const got = autoAfterDeslot(R.cars, i, entry.at, AUTO, { estimate: est, win });
+      if (got) fire(got.cars, 'cars', t);
+      else if (est) {
+        const long = autoLong(R.cars, t, AUTO);
+        if (long && long.car === i) {
+          R.cars[i].scAutoAt = long.at;
+          fire([i], 'long', t);
+        }
+      }
+    });
+    R.hook('tick', (t: number) => {
+      if (!AUTO || R.status !== 'running') return;
+      const long = autoLong(
+        R.cars.map((c: SF.Car) => (c && IL().offSince(c) !== null ? c : null)),
+        t,
+        AUTO
+      );
+      if (long) {
+        R.cars[long.car].scAutoAt = long.at;
+        fire([long.car], 'long', t);
+      }
+    });
+    // ---- what Race Control presses ----
+    /** "Only a yellow": the Safety Car goes, the yellow stays (the cars are no longer held at the pace, the lanes follow the race rules) */
+    R.scDown = (t: number) => {
+      if (!R.scOut()) return false;
+      R.scPlain = true;
+      R.scEnding = false;
+      R.logEvent('scdown', -1, t, {});
+      R.scEdgeNow(t);
+      return true;
+    };
+    /** the Safety Car (from a plain yellow, or a suggestion of the call card) */
+    R.scUp = (t: number) => {
+      if (!on() || R.scOut() || R.flag === 'red' || !['running', 'paused'].includes(R.status)) return false;
+      R.scSuggest = null;
+      R.scWhy = null;
+      if (R.flag === 'yellow') {
+        R.scPlain = false;
+        R.scEdgeNow(t);
+      } else R.scFlag(true, t, 'director');
+      return true;
+    };
+    /** a suggestion of the call card that is not taken */
+    R.scDismiss = (t: number) => {
+      if (!R.scSuggest) return false;
+      R.scSuggest = null;
+      R.logEvent('scsuggestend', -1, t, {});
+      return true;
+    };
+    /** (FS4) "Safety Car in this lap": green when the leader next crosses the line */
+    R.scInThisLap = (t: number) => {
+      if (!R.scOut() || R.scEnding) return false;
+      R.scEnding = true;
+      R.logEvent('scinlap', -1, t, {});
+      return true;
+    };
+    /** what the screens show of the Safety Car: out, why, the package, ending */
+    R.scState = () => {
+      const out = R.scOut();
+      return {
+        out,
+        plain: R.flag === 'yellow' && !!R.scPlain,
+        ending: !!R.scEnding,
+        auto: out && R.scWhy ? { cars: R.scWhy.cars || [], why: R.scWhy.why || '' } : null,
+        suggest: R.scSuggest || null,
+        pace: SC.pace,
+        lanes: SC.lanes,
+        overtake: SC.overtake,
+        passPoints: SC.passPoints,
+        pit: SC.pit,
+        device: String(cfg.device || ''),
+        cuMode: SC.cuMode,
+        target: targetApplies(SC, cfg.device) ? SC.target : 0
+      };
+    };
+  }
+
+  // ---- words ----
+  /** the package in one line: "pace 45 %, lanes locked, a place gained at the line costs 2 points" */
+  function packageText(sc: SF.SafetyCarSettings | null | undefined, device?: string) {
+    if (!sc) return '';
+    const p = packageOf(sc as unknown as Record<string, unknown>);
+    const parts = [
+      device === 'carrera'
+        ? p.cuMode === 'pace'
+          ? 'the PACE CAR key holds the field'
+          : 'the virtual Safety Car: every car one speed level down'
+        : `every car at ${p.pace} %`,
+      device === 'carrera' ? '' : p.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed',
+      p.overtake === 'points'
+        ? `a place gained at the line costs ${p.passPoints} penalty point${p.passPoints === 1 ? '' : 's'}`
+        : p.overtake === 'giveback'
+          ? `a place gained at the line must be given back (${p.passPoints} point${p.passPoints === 1 ? '' : 's'} if not)`
+          : 'overtaking is not checked'
+    ];
+    return parts.filter(Boolean).join(', ');
+  }
+  /** the new events of the race log, in words */
+  function moreEventText(e: (SF.RaceEvent & Record<string, any>) | null | undefined) {
+    // any: a race event of this file (its fields are read by name)
+    if (!e) return '';
+    const who = (j: number) => (Number.isInteger(j) && j >= 0 ? `car ${j + 1}` : '');
+    switch (e.type) {
+      case 'scauto':
+        return e.why === 'long'
+          ? `Safety Car: ${who(e.car)} off the slot too long`
+          : `Safety Car: ${(e.cars || []).map(who).join(' and ')} off together`;
+      case 'scsuggest':
+        return `Safety Car suggested: ${e.why === 'long' ? who(e.car) + ' off the slot too long' : (e.cars || []).map(who).join(' and ') + ' off together'}`;
+      case 'scsuggestend':
+        return 'Safety Car suggestion dismissed';
+      case 'scdown':
+        return 'Only a yellow: the Safety Car goes in, the yellow stays';
+      case 'scinlap':
+        return 'Safety Car in this lap: green when the leader crosses the line';
+      case 'scpass':
+        return e.giveback
+          ? `${e.driverName || who(e.car)} passed ${e.passedName || who(e.passed)} under the Safety Car: give the place back`
+          : e.kept
+            ? `${e.driverName || who(e.car)} kept the place taken from ${e.passedName || who(e.passed)} under the Safety Car${e.points ? ` (${e.points} penalty points)` : ''}`
+            : `${e.driverName || who(e.car)} passed ${e.passedName || who(e.passed)} under the Safety Car${e.points ? ` (${e.points} penalty points)` : ''}`;
+      default:
+        return '';
+    }
+  }
+
+  // (the race setup's summary "What an incident costs", incidentledger.ts) the lines of the Safety Car: a place gained under it, and the
+  // incident that brings it by itself
+  const IL0 = typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger;
+  if (IL0 && IL0.costs)
+    IL0.costs.add('safetycar', 'Safety Car', (o: SF.IncidentCostInput) => {
+      const rec = o.setup && o.setup.safetyCar ? o.find('safetycarsystems', o.setup.safetyCar) : null,
+        sc = rec ? clean(rec) : null;
+      if (!sc) return null;
+      const out: SF.IncidentCostLine[] = [];
+      if (sc.overtake !== 'nothing')
+        out.push({
+          system: 'Safety Car',
+          incident: 'A place gained at the line under the Safety Car',
+          cost:
+            sc.overtake === 'points'
+              ? `${sc.passPoints} penalty point${sc.passPoints === 1 ? '' : 's'}`
+              : `give it back, or ${sc.passPoints} penalty point${sc.passPoints === 1 ? '' : 's'}`
+        });
+      const a = autoConfig(o.setup as Record<string, unknown>, sc);
+      if (a)
+        out.push({
+          system: 'Safety Car',
+          incident: `${a.cars} cars off within ${a.withinMs / 1000} s, or one off over ${a.offMs / 1000} s`,
+          cost: a.then === 'flag' ? 'the Safety Car comes out' : 'a call card suggests the Safety Car'
+        });
+      return out;
+    });
+
   const api = {
     DEFAULTS,
+    OVERTAKE,
+    CU_MODES,
+    AUTO_DEFAULTS,
+    AUTO_THEN,
+    packageOf,
+    targetApplies,
+    autoConfig,
+    autoFromConfig,
+    autoAfterDeslot,
+    autoLong,
+    passed,
+    attach,
+    packageText,
+    moreEventText,
     MAX_PIT,
     defaults,
     clean,

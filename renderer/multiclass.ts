@@ -1,5 +1,9 @@
 // Classification is a view of the physical field. It never changes sensor events,
 // lane indices, race clocks, pit work or the overall finish condition.
+// (race systems rework, BC4, docs/previews/race-systems-bop-classes-endurance.html section 3, option A "The class sets a cap") the one thing a
+// class does on the track: each class may have a top speed, a brake and a pit-lane speed (%), live on oXigen through car control (carcontrol.ts
+// 'class': one more source, the lowest wins), and a Carrera speed level programmed at the start. Empty: no cap (100 %). Suggested for new
+// classes by their name: GT3 90/90/35, LMP 100/100/35, Classic 80/75/30 (CLASS_CAPS).
 // (TypeScript, phase 2) the race engine, the heats and the profiles are typed when engine.js and race.js are converted: until then these functions take them untyped
 const MultiClassLib = (function (root: any) {
   // any: the page's window or Node's globalThis: its modules are read by name
@@ -69,6 +73,44 @@ const MultiClassLib = (function (root: any) {
         : [];
     });
   }
+  // (BC4) the caps a class may have: top speed, brake, pit-lane speed (% of full), and the Carrera speed value (0-15, the Control Unit's scale); a missing one is no cap
+  const CLASS_CAPS: Record<string, { speed: number; brake: number; pit: number; cu: number }> = {
+    gt3: { speed: 90, brake: 90, pit: 35, cu: 11 },
+    lmp: { speed: 100, brake: 100, pit: 35, cu: 14 },
+    classic: { speed: 80, brake: 75, pit: 30, cu: 9 }
+  };
+  /** the suggested caps for a new class by its name (GT3, LMP, Classic), or null */
+  const suggestCaps = (name: unknown) => {
+    const n = String(name || '').toLowerCase();
+    const k = /gt3/.test(n) ? 'gt3' : /lmp|proto/.test(n) ? 'lmp' : /classic|histor|vintage/.test(n) ? 'classic' : '';
+    return k ? { ...CLASS_CAPS[k] } : null;
+  };
+  const pctOrNull = (v: unknown, lo: number) => {
+    const n = Number(v);
+    return v === '' || v === null || v === undefined || !Number.isFinite(n) ? null : Math.max(lo, Math.min(100, Math.round(n)));
+  };
+  function capsOf(x: any) {
+    // any: a class of the stored system, checked here
+    const speed = pctOrNull(x && x.speed, 10),
+      brake = pctOrNull(x && x.brake, 0),
+      pit = pctOrNull(x && x.pit, 5),
+      cu = Number(x && x.cu);
+    return {
+      ...(speed !== null && speed < 100 ? { speed } : {}),
+      ...(brake !== null && brake < 100 ? { brake } : {}),
+      ...(pit !== null && pit < 100 ? { pit } : {}),
+      ...(Number.isInteger(cu) && cu >= 0 && cu <= 15 && String(x && x.cu).trim() !== '' ? { cu } : {})
+    };
+  }
+  /** the caps of class id in a profile, on a car (car.classCap); null when the class has none */
+  function capOf(p: { classes?: any[] } | null | undefined, id: string | undefined): SF.ClassCap | null {
+    // any: a class of the cleaned profile (its caps are read by name)
+    const k = p && Array.isArray(p.classes) ? p.classes.find((c: { id: string }) => c.id === id) : null;
+    if (!k) return null;
+    const c = capsOf(k);
+    if (!Object.keys(c).length) return null;
+    return { name: String(k.name || ''), speed: c.speed ?? 100, brake: c.brake ?? 100, pit: c.pit ?? 100, ...(c.cu ? { cu: c.cu } : {}) };
+  }
   function clean(raw: any = {}) {
     // any: a stored Multi-Class System (or a race's copy of one), checked here
     const seen = new Set();
@@ -83,7 +125,8 @@ const MultiClassLib = (function (root: any) {
           name: text(x.name),
           color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#63b9db',
           icon: ['car', 'driver', 'layers', 'racesetups', 'none'].includes(x.icon) ? x.icon : 'car',
-          points: table(x.points)
+          points: table(x.points),
+          ...capsOf(x)
         })),
       assignment: ['car', 'driver', 'team', 'roster'].includes(raw.assignment) ? raw.assignment : 'car',
       driverClasses: cleanAssignments(raw.driverClasses),
@@ -189,6 +232,9 @@ const MultiClassLib = (function (root: any) {
     R.cars.forEach((c: SF.Car) => {
       const cls = R.multiclass.classes.find((x: SF.MultiClassProfileClass) => x.id === c.raceClass);
       if (cls) Object.assign(c, { className: cls.name, classColor: cls.color });
+      const cap = capOf(R.multiclass, c.raceClass); // (BC4: what the class does on the track, car control reads it)
+      if (cap) c.classCap = cap;
+      else delete c.classCap;
     });
     // (audit 2026-11, speed) the race screen asks several times per update: the answer is kept while nothing in the result changed, for at most 100 ms
     // (gaps by distance move with the clock). Each caller gets its own copies.
@@ -463,6 +509,10 @@ const MultiClassLib = (function (root: any) {
       .join('')}</div></section>`;
   }
   const api = {
+    CLASS_CAPS,
+    suggestCaps,
+    capsOf,
+    capOf,
     clean,
     catalogue,
     driverClass,

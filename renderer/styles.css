@@ -9048,3 +9048,21 @@ table.ds-table{width:100%;border-collapse:collapse;font-size:13px}
 .thw-c small{opacity:.75}
 .thw-c .ds-trace{height:3.2em}
 .thw-empty{opacity:.7;font-size:1.2em}
+/* (race systems rework) the cards of the stint profile, Carrera's Program the field and Program the classes, and the Safety Car's call card */
+html .stc{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;margin:12px 0}
+html .stc-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+html .stc-h h3{margin:0;font-size:15px;color:var(--ink)}
+html .stc-h small{color:var(--muted)}
+html .stc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+html .stt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+html .stt span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+html .stt b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+html .stt small{color:var(--muted);font-size:12px}
+html .stc table.mini{width:100%;border-collapse:collapse}
+html .stc table.mini th,html .stc table.mini td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+html .stc table.mini th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+html .stc table.mini .n{text-align:right;font-variant-numeric:tabular-nums}
+html .cu-bop-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+html .rc-sc-cars{display:flex;flex-direction:column;gap:6px}
+html .mc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+html .mc-caps input{width:70px}

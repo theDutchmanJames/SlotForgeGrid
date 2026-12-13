@@ -1935,7 +1935,7 @@ const TimingLib = (function (root: any) {
             html: Wd.themeFlagHtml(
               style,
               st === 'running' && S.eng.rndSoon ? 'yellow' : st,
-              !!S.eng.safetyCar,
+              !!S.eng.safetyCar && !S.eng.scPlain, // (FS3: a plain yellow is no Safety Car)
               !!rl.total && rl.most + 1 >= rl.total
             )
           };
@@ -1964,7 +1964,12 @@ const TimingLib = (function (root: any) {
         const img = style === 'images' ? opt['img_' + st] : '';
         if (img) return { html: Wd.flagImgHtml(img, (flagText as Record<string, string>)[st] || st, !!opt.imageMirror) };
         if (st === 'red') return { html: 'RED FLAG', bg: '#d62828', color: '#fff' }; // text, also for a state a picture set has no picture for
-        if (st === 'yellow') return { html: S.eng.safetyCar ? 'SAFETY CAR' : 'YELLOW FLAG', bg: '#ffd400', color: '#000' }; // (a race with a safety car system: the yellow flag is the Safety Car, 1.53.0)
+        if (st === 'yellow')
+          return {
+            html: S.eng.safetyCar && !S.eng.scPlain ? (S.eng.scEnding ? 'SAFETY CAR IN THIS LAP' : 'SAFETY CAR') : 'YELLOW FLAG',
+            bg: '#ffd400',
+            color: '#000'
+          }; // (a race with a safety car system: the yellow flag is the Safety Car, 1.53.0; FS3 a plain yellow, FS4 in this lap)
         return { html: (flagText as Record<string, string>)[st] || '' };
       }
       case 'start':
