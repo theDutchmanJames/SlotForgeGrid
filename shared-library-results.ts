@@ -296,6 +296,8 @@ async function detail(
     row.carId = mapCar(row.carId);
     row.driverId = mapId(row.driverId);
   }
+  // (SlotForge Grid) what the timing device saw of each car: the library keeps none of it, this app's own copy of the race does
+  if (own && local?.session) withDevice(session.standings, local.session.standings);
   session = { ...session, id, trackId: mapId(session.trackId), readOnly: true };
   laps = laps
     .map((l: SF.Lap) => ({
@@ -333,6 +335,27 @@ async function detail(
     refs
   };
 }
+// (SlotForge Grid) the parts of a car's result that only the timing device gives (renderer/incidents.ts, sectortimes.ts, devicestats.ts)
+const DEVICE = ['incidents', 'sectors', 'trigger', 'lanes'] as const;
+/** adds to a race rebuilt from the shared library the device parts its results had in this app's own copy of the race (rows: changed in
+ * place). A row is matched by its car and driver, else by its car or its driver alone when only one result has it; a part the row already
+ * has is kept. A race without them (another installation's, an older one) gets nothing. */
+function withDevice(rows: SF.Standing[], saved: SF.Standing[] | undefined) {
+  const left = (Array.isArray(saved) ? saved : []).filter(r => r && !r.virtual && DEVICE.some(k => r[k] && typeof r[k] === 'object'));
+  if (!left.length) return;
+  const one = (list: SF.Standing[]) => (list.length === 1 ? list[0] : null),
+    find = (row: SF.Standing) =>
+      one(left.filter(r => r.carId === row.carId && r.driverId === row.driverId)) ||
+      (row.carId ? one(left.filter(r => r.carId === row.carId)) : null) ||
+      (row.driverId ? one(left.filter(r => r.driverId === row.driverId)) : null);
+  for (const row of rows || []) {
+    const from = row && find(row);
+    if (!from) continue;
+    left.splice(left.indexOf(from), 1);
+    for (const k of DEVICE)
+      if (row[k] === undefined && from[k] && typeof from[k] === 'object') (row as Record<string, unknown>)[k] = structuredClone(from[k]);
+  }
+}
 async function allLocalLaps(base: any, pool: string, id: string, revision: string) {
   // any: the Timing store (a required repository)
   const d = await base.historySession(pool, id, { revision, exportAll: true });
@@ -362,5 +385,5 @@ async function currentOriginal(
     return false;
   }
 }
-module.exports = { sessions, detail, identity };
+module.exports = { sessions, detail, identity, withDevice };
 export type {}; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3)
