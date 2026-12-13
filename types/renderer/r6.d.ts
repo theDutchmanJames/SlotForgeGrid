@@ -188,6 +188,8 @@ declare namespace SF {
     title?: string;
     match?: { id: string; title?: string } | null;
     how?: string;
+    /** (transfer.ts matches) the choice it starts with when none is made: 'skip' for a slotcar from SlotForge Timing that is here by name */
+    suggest?: string;
   }
   /** a file opened to import (import:open): its items and what it holds per kind */
   interface TransferPending {

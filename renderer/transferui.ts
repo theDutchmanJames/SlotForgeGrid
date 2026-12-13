@@ -412,6 +412,7 @@ async function renderTransferSettings(box: any) {
     );
   const choiceOf = (m: SF.TransferImportItem) =>
     trState.choices[m.e + ':' + m.id] ||
+    m.suggest || // (transfer.ts matches: a slotcar from SlotForge Timing that is here by name is skipped unless chosen)
     (m.match ? (unseen.has(m) || (m.e === 'sessions' && m.how === 'id') ? 'skip' : m.how === 'id' ? 'replace' : 'copy') : 'copy'); // (audit 2026-11: a race that is already here is skipped, or importing the same file twice doubles every race and lap)
   const segOf = (m: SF.TransferImportItem, now: string) => {
     const opts = m.match

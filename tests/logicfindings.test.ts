@@ -224,3 +224,55 @@ test('finding 9: the token words say what each device does when the time is up',
   assert.doesNotMatch(Tk.endText('carrera'), /stop(s|ped)? (the|until)/);
   assert.doesNotMatch(Tk.endText(''), /switch/);
 });
+
+test('finding 10a: "Replace mine" with a track from a Timing file brings it in as a digital track, and keeps the Grid-only fields', () => {
+  const T = require('../transfer.js');
+  const bundle = {
+    format: 'slotforge-timing-export',
+    fileVersion: 1,
+    items: { tracks: [{ id: 'tt', name: 'Club', lanes: 4, laneLengths: [30, 32, 34, 36], laneModifier: 'measured', outsideLane: 2 }] }
+  };
+  const list = T.matches(bundle, { tracks: [{ id: 'mine', name: 'Club' }] });
+  const p = T.plan(bundle, list, { 'tracks:tt': 'replace' });
+  const row = p.replace[0].row;
+  assert.equal(p.replace[0].id, 'mine');
+  assert.equal(row.length, 33, 'the mean of the lane lengths, as a copy gets');
+  for (const k of ['laneLengths', 'laneModifier', 'outsideLane']) assert.ok(!Object.hasOwn(row, k), k + ' stays out');
+  assert.ok(!Object.hasOwn(row, 'cars'), 'Cars that race at once (Grid only) is not emptied');
+  const grid = { format: T.FORMAT, fileVersion: 1, items: { tracks: [{ id: 'gt', name: 'Club', lanes: 4, length: 30 }] } };
+  const g = T.plan(grid, T.matches(grid, { tracks: [{ id: 'mine', name: 'Club' }] }), { 'tracks:gt': 'replace' }).replace[0].row;
+  assert.equal(g.cars, '', 'a Grid file without the field still empties it (it is empty there)');
+});
+
+test('finding 10b: a slotcar of a Timing file that is already here by name is skipped unless chosen, and a copy never takes a library car name', () => {
+  const T = require('../transfer.js');
+  const car = { id: 'c1', brand: 'Slot.it', model: 'Porsche 962' };
+  const bundle = { format: 'slotforge-timing-export', fileVersion: 1, items: { slotcars: [car] } };
+  const list = T.matches(bundle, { slotcars: [{ id: 'lib1', brand: 'Slot.it', model: 'Porsche 962' }] });
+  assert.equal(list[0].suggest, 'skip');
+  const p = T.plan(bundle, list, {});
+  assert.equal(p.skipped, 1, 'skipped without a choice');
+  assert.equal(p.bundle.items.slotcars.length, 0);
+  const grid = { ...bundle, format: T.FORMAT };
+  assert.equal(
+    T.matches(grid, { slotcars: [{ id: 'lib1', brand: 'Slot.it', model: 'Porsche 962' }] })[0].suggest,
+    undefined,
+    'a Grid file: as before'
+  );
+  // the shared library imports against an empty table: the library's cars are given for the clash check
+  const data: Record<string, any> = { customFields: {} }; // any: the tables of an import by entity
+  for (const e of T.ORDER) ((data[e] = []), (data.customFields[e] = []));
+  T.apply({ data, saveNow() {} }, bundle, { others: { slotcars: [{ id: 'lib1', brand: 'Slot.it', model: 'Porsche 962' }] } });
+  assert.equal(data.slotcars[0].model, 'Porsche 962 (imported)');
+});
+
+test('finding 10c: the note on a Timing file names the lane rotations it leaves out', () => {
+  const T = require('../transfer.js');
+  const c = T.check({
+    format: 'slotforge-timing-export',
+    fileVersion: 1,
+    items: { tracks: [{ id: 't', name: 'Club' }], rotationsetups: [{ id: 'r', name: 'Rot' }] }
+  });
+  assert.ok(c.ok);
+  assert.match(c.note, /lane rotations/);
+});

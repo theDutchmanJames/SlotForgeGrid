@@ -392,6 +392,27 @@ const titleOf = (entity: string, row: any) => {
     : '';
 };
 
+// (SlotForge Grid) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths (a track with
+// lane lengths only: their mean, the rule of shared-library-results.ts meanLength), and a race setup without distances per lane (every car drives
+// the same distance). For a copy (apply) and for Replace mine (plan) alike.
+function digital(e: string, row: Record<string, any>) {
+  // any: a row of an imported file, its lane fields read and removed by name
+  if (e === 'tracks') {
+    if (!(Number(row.length) > 0)) {
+      const mean = meanOfLanes(row.laneLengths);
+      if (mean) row.length = mean;
+    }
+    for (const k of ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths']) delete row[k];
+  }
+  if (e === 'racesetups') for (const k of ['distanceMode', 'laneDistances']) delete row[k];
+  return row;
+}
+// (SlotForge Grid) the fields SlotForge Timing does not have: a file from Timing never has them, so Replace mine keeps mine
+const GRID_ONLY: Record<string, string[]> = {
+  tracks: ['cars'],
+  slotcars: ['carreraSpeed', 'carreraBrake', 'carreraTank', 'carreraProgrammed']
+};
+
 // is this a file of ours? -> { ok, error, summary: { entity: { count, names } } }
 type TransferCheck = {
   ok: boolean;
@@ -411,7 +432,8 @@ function check(bundle: any): TransferCheck {
   const summary: Record<string, { count: number; names: string[] }> = {};
   const timing = fromTiming(bundle),
     left: string[] = [];
-  for (const e of ORDER) {
+  // (a Timing file can hold kinds Grid has no more, as lane rotations: they are named in the note too)
+  for (const e of timing ? [...ORDER, ...TIMING_SKIPS.filter(k => !ORDER.includes(k))] : ORDER) {
     const list = bundle.items[e];
     if (list === undefined) continue;
     if (timing && TIMING_SKIPS.includes(e)) {
@@ -427,7 +449,10 @@ function check(bundle: any): TransferCheck {
     if (list.length) summary[e] = { count: list.length, names: list.slice(0, 12).map(r => titleOf(e, r)) };
   }
   const note = left.length
-    ? `From SlotForge Timing: ${left.map(e => SKIP_WORDS[e] || e).join(', ')} are not imported (they belong to lane racing).`
+    ? `From SlotForge Timing: ${left
+        .sort((a, b) => TIMING_SKIPS.indexOf(a) - TIMING_SKIPS.indexOf(b))
+        .map(e => SKIP_WORDS[e] || e)
+        .join(', ')} are not imported (they belong to lane racing).`
     : '';
   return Object.keys(summary).length
     ? { ok: true, summary, ...(timing ? { fromTiming: true, note } : {}) }
@@ -438,7 +463,10 @@ function check(bundle: any): TransferCheck {
 // All or nothing: a damaged file that fails halfway leaves the database as it was.
 function apply(
   db: { data: SF.DatabaseFile; touch?: (row: unknown) => void; saveNow?: () => void; save?: () => void }, // (db.ts's Database, or sqlite-bulk.ts's stand-in: its data and saveNow)
-  bundle: any // any: imported file, checked by check()
+  bundle: any, // any: imported file, checked by check()
+  // others: rows that are already there besides db.data, for the clash of names (the shared library's cars, when the import goes into the
+  // library through an empty table: shared-library-import.ts prepare)
+  o: { others?: Record<string, unknown[] | undefined> } = {}
 ) {
   const c = check(bundle);
   if (!c.ok) throw new Error(c.error);
@@ -506,17 +534,7 @@ function apply(
           delete row.saveKey;
         }
         if (e === 'tracks' && Object.hasOwn(row, 'trackDesign')) row.trackDesign = TrackDesign.validateSaved(row.trackDesign);
-        // (SlotForge Grid) a digital car changes lanes: a track from SlotForge Timing comes in with its one length, without lane lengths
-        // (a track with lane lengths only: their mean, the rule of shared-library-results.ts meanLength)
-        if (e === 'tracks') {
-          if (!(Number(row.length) > 0)) {
-            const mean = meanOfLanes(row.laneLengths);
-            if (mean) row.length = mean;
-          }
-          for (const k of ['laneModifier', 'outsideLane', 'laneSpacing', 'netTurns', 'laneLengths']) delete row[k];
-        }
-        // ...and a race setup without distances per lane (every car drives the same distance)
-        if (e === 'racesetups') for (const k of ['distanceMode', 'laneDistances']) delete row[k];
+        digital(e, row);
         const oldId = row.id;
         row.id = map[e][oldId] && !d[e].some((x: { id: string }) => x.id === map[e][oldId]) ? map[e][oldId] : crypto.randomUUID();
         map[e][oldId] = row.id;
@@ -545,7 +563,8 @@ function apply(
               ? []
               : (schema[e].title || []).filter((k: string) => typeof row[k] === 'string' && row[k] !== ''),
           title = parts.length ? titleOf(e, row) : '';
-        if (title && d[e].some((x: unknown) => titleOf(e, x) === title)) row[parts[parts.length - 1]] += ' (imported)';
+        if (title && [...d[e], ...((o.others && o.others[e]) || [])].some((x: unknown) => titleOf(e, x) === title))
+          row[parts[parts.length - 1]] += ' (imported)';
         d[e].push(row);
         counts[e] = (counts[e] || 0) + 1;
       }
@@ -592,6 +611,7 @@ function apply(
 const MATCHED = (e: string) => e !== 'laps';
 function matches(bundle: any, existing: Record<string, SF.RecordBase[] | undefined> | null | undefined) {
   // any: imported file, checked by check()
+  const timing = !!bundle && fromTiming(bundle);
   bundle = forDigital(bundle);
   const out = [];
   for (const e of ORDER) {
@@ -607,7 +627,9 @@ function matches(bundle: any, existing: Record<string, SF.RecordBase[] | undefin
         id: row.id,
         title,
         match: m ? { id: m.id, title: e === 'sessions' ? [m.setupName, m.date].filter(Boolean).join(' · ') : titleOf(e, m) } : null,
-        how: byId ? 'id' : byName ? 'name' : ''
+        how: byId ? 'id' : byName ? 'name' : '',
+        // (a slotcar from SlotForge Timing with the name of one that is here is that car: skipped unless chosen, so it is not doubled)
+        ...(timing && e === 'slotcars' && byName ? { suggest: 'skip' } : {})
       });
     }
   }
@@ -628,7 +650,7 @@ function plan(
     replace = [];
   let skipped = 0;
   for (const m of list) {
-    const how = (choices && choices[m.e + ':' + m.id]) || 'copy';
+    const how = (choices && choices[m.e + ':' + m.id]) || ('suggest' in m && m.suggest) || 'copy';
     ((keep[m.e] = keep[m.e] || {}), (drop[m.e] = drop[m.e] || new Set<unknown>()));
     if (how === 'skip') {
       drop[m.e].add(m.id);
@@ -653,8 +675,9 @@ function plan(
           if (typeof v === 'string' && !(keep[e] && keep[e][k])) (keep[e] = keep[e] || {})[k] = v;
   b.keep = keep;
   b.replaced = replace.map(r => r.e + ':' + r.id); // (follow-up audit: a replaced car brings its own lap counts)
+  const timing = fromTiming(bundle);
   const rows = replace.map(r => {
-    const row = clone((bundle.items[r.e] || []).find((x: { id: string }) => x.id === r.from));
+    const row = digital(r.e, clone((bundle.items[r.e] || []).find((x: { id: string }) => x.id === r.from)));
     delete row.id;
     delete row.paddock;
     delete row.paddockJournal;
@@ -669,8 +692,9 @@ function plan(
       RaceLimit.upgradeScoring(row);
     }
     // (a setting the file does not have is empty there: mine is emptied too, so it ends up the same as the file's)
+    // (a file from SlotForge Timing does not know the fields of Grid alone: those stay mine)
     ((schema[r.e] && schema[r.e].fields) || []).forEach((f: { key: string; type?: string }) => {
-      if (!Object.hasOwn(row, f.key)) row[f.key] = f.type === 'members' ? [] : '';
+      if (!Object.hasOwn(row, f.key) && !(timing && (GRID_ONLY[r.e] || []).includes(f.key))) row[f.key] = f.type === 'members' ? [] : '';
     });
     return { e: r.e, id: r.id, row };
   });

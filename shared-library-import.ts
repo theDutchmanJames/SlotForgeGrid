@@ -30,7 +30,10 @@ function read(profile: string) {
 async function prepare(
   client: SF.SharedLibraryReadClient & { loadAliases(): Promise<unknown> },
   profile: string,
-  bundle: any // any: imported file (an export package, checked by transfer.ts apply)
+  bundle: any, // any: imported file (an export package, checked by transfer.ts apply)
+  // the rows already here that the import goes beside (the library's cars): a copy with one of their names gets "(imported)", as transfer.ts
+  // apply does for a private table (the journal itself is built against empty tables)
+  others: Record<string, unknown[] | undefined> = {}
 ) {
   const prior = read(profile),
     inputHash = hash(bundle);
@@ -44,7 +47,7 @@ async function prepare(
     data[e] = [];
     data.customFields[e] = [];
   }
-  const counts = T.apply({ data, saveNow() {} }, bundle),
+  const counts = T.apply({ data, saveNow() {} }, bundle, { others }),
     s = await client.status(),
     id = randomUUID();
   const j: SF.SharedImportJournal = {
