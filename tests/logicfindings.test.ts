@@ -76,3 +76,25 @@ test('finding 4: the Recent Events widget keeps the events of car 9 and up, with
   assert.equal(P.recent({ eng }, { lanes: '10' }).total, 1, 'a widget for car 11 shows its event');
   assert.match(P.html('recentevents', m, {}), /<span class="pcw-lane">12<\/span>/);
 });
+
+test('finding 5: Try it in the Layout Editor runs the cars it says, and offers 2/4/8/12/20 up to the cars of the layout', () => {
+  const W = require('../renderer/widgets.js');
+  (globalThis as Rec).Widgets = W;
+  const P = require('../renderer/widgetpreview.js');
+  const LT = require('../renderer/layouttry.js');
+  assert.equal(P.play({ lanes: 20, t: 30000, moment: 'racing' }).shared.eng.cars.length, 20, 'a sample race of 20 cars has 20 cars');
+  assert.equal(P.play({ lanes: 12 }).shared.track.lanes, 12);
+  const names = P.play({ lanes: 20 }).shared.eng.cars.map((c: Rec) => c.driverName);
+  assert.equal(new Set(names).size, 20, 'every car has a name of its own');
+  const layout = (n: number) => ({ widgets: Array.from({ length: n }, (_, lane) => ({ type: 'aiolane', lane })) });
+  assert.equal(LT.lanesOf(layout(20)), 20);
+  assert.deepEqual(LT.carChoices(20), [2, 4, 8, 12, 20]);
+  assert.deepEqual(LT.carChoices(10), [2, 4, 8, 10], "up to the layout's own count");
+  assert.deepEqual(LT.carChoices(4), [2, 4]);
+  const ed: Rec = { draft: layout(12) };
+  LT.start(ed);
+  assert.equal(ed.play.lanes, 12);
+  assert.match(LT.barHtml(ed), /Sample race · 12 cars/);
+  assert.match(LT.barHtml(ed), /data-lt-lanes="12"/);
+  assert.doesNotMatch(LT.barHtml(ed), /data-lt-lanes="20"/);
+});
