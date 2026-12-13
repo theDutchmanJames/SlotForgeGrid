@@ -17,7 +17,8 @@ function register({
   waitStorage,
   getMain,
   isRacing,
-  appVersion
+  appVersion,
+  compatVersion
 }: {
   ipcMain: import('electron').IpcMain;
   dialog: import('electron').Dialog;
@@ -39,12 +40,15 @@ function register({
   getMain: () => import('electron').BrowserWindow | null;
   isRacing: () => boolean;
   appVersion: string;
+  /** the SlotForge version packs are checked against (minAppVersion); Grid 1.x reads the packs of SlotForge Timing 2.7. Without it, appVersion */
+  compatVersion?: string;
 }) {
+  const level = compatVersion || appVersion;
   bulk ||= new (require('./bulk-storage').JsonBulkStorage)(db);
   records ||= new (require('./data-repository'))(db);
   packFile ||= db.file.replace(/\.json$/, '') + '.packs.json';
   waitStorage ||= () => db.fileIdle();
-  const store = new Packs.Store(packFile, appVersion);
+  const store = new Packs.Store(packFile, level);
   let pending: ReturnType<typeof validatePack> | null = null, // (the pack under review)
     busy = false;
   const owner = (e: import('electron').IpcMainInvokeEvent) => {
@@ -81,7 +85,7 @@ function register({
   handle('list', async () => {
     const choices = [];
     for (const entity of Packs.ENTITIES) choices.push([entity, { label: schema[entity].plural, items: await records!.choices(entity) }]);
-    return { ...store.list(), raceLocked: isRacing(), choices: Object.fromEntries(choices) };
+    return { ...store.list(), appVersion, compatVersion: level, raceLocked: isRacing(), choices: Object.fromEntries(choices) };
   });
   handle(
     'open',
@@ -101,7 +105,7 @@ function register({
       } catch {
         throw Error('This is not a readable JSON content pack.');
       }
-      pending = Packs.validate(raw, appVersion);
+      pending = Packs.validate(raw, level);
       const existing = store.state.packs.find((p: { pack: { manifest: { id: string } } }) => p.pack.manifest.id === pending!.manifest.id); // (just set)
       return {
         ...Packs.summary(pending),
@@ -165,13 +169,13 @@ function register({
   }
   handle(
     'export',
-    async (e: import('electron').IpcMainInvokeEvent, id: unknown) => save(e, Packs.validate(store.get(id).pack, appVersion)),
+    async (e: import('electron').IpcMainInvokeEvent, id: unknown) => save(e, Packs.validate(store.get(id).pack, level)),
     true
   );
   handle(
     'create',
     async (e: import('electron').IpcMainInvokeEvent, picks: unknown, manifest: unknown, themes: unknown) => {
-      const pack = await bulk!.createPack(picks, manifest, themes, appVersion);
+      const pack = await bulk!.createPack(picks, manifest, themes, level);
       idle();
       return save(e, pack);
     },

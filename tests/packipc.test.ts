@@ -19,5 +19,11 @@ type PackIpcTestHandler=(event: unknown,...args: unknown[])=>Promise<{ raceLocke
  // A failed read cannot leave an older pending file installable.
  choose=async()=>({filePaths:[input]});await call('open');fs.writeFileSync(input,'invalid');await assert.rejects(()=>call('open'),/readable/);await assert.rejects(()=>call('install'),/review/);
  await call('remove','example.test');assert.equal(db.list('chartdesigns').length,1);
- console.log('PACK IPC PASSED: owner/frame validation, staged review, race locks, dialog race, stale pending files and independent imported copies.');
+ // Grid 1.0.0: packs are checked against the SlotForge version it was forked from (compatVersion), not against its own version, which the list still shows
+ {const h2: Record<string, PackIpcTestHandler>={},t2=fs.mkdtempSync(path.join(os.tmpdir(),'sf-packipc-compat-')),db2=new D(path.join(t2,'db.json'));
+  const timingPack={...pack,manifest:{...pack.manifest,id:'timing.pack',minAppVersion:'2.7.0'}},file2=path.join(t2,'timing.slotforge-pack');fs.writeFileSync(file2,JSON.stringify(timingPack));
+  const s2=require('../packipc').register({ipcMain:{handle:(k: string,v: PackIpcTestHandler)=>h2[k]=v},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:[file2]}),showSaveDialog:async()=>({canceled:true})},BrowserWindow:{fromWebContents:()=>win},db:db2,getMain:()=>win,isRacing:()=>false,appVersion:'1.0.0',compatVersion:'2.7.0'});
+  await h2['packs:open'](event);await h2['packs:install'](event);assert.equal(s2.list().packs.length,1);assert.equal(s2.list().packs[0].compatibility,'');
+  const shown=await h2['packs:list'](event) as unknown as { appVersion: string; compatVersion: string };assert.equal(shown.appVersion,'1.0.0');assert.equal(shown.compatVersion,'2.7.0');}
+ console.log('PACK IPC PASSED: owner/frame validation, staged review, race locks, dialog race, stale pending files, independent imported copies and packs of SlotForge Timing 2.7 in Grid 1.0.0.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

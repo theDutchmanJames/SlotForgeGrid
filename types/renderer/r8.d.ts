@@ -896,6 +896,8 @@ declare namespace SF {
     choices: Record<string, ContentPackChoice>;
     apiVersion: number | string;
     appVersion: string;
+    /** the SlotForge version packs are checked against (Grid 1.x: SlotForge Timing 2.7.0) */
+    compatVersion?: string;
     canRecover?: boolean;
   }
 }

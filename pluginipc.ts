@@ -13,6 +13,7 @@ function register({
   getMain,
   isRacing,
   appVersion,
+  compatVersion,
   root,
   launch
 }: {
@@ -24,10 +25,13 @@ function register({
   getMain: () => import('electron').BrowserWindow | null | undefined;
   isRacing: () => boolean;
   appVersion: string;
+  /** the SlotForge version plugins are checked against (minAppVersion); Grid 1.x runs the plugins of SlotForge Timing 2.7. Without it, appVersion */
+  compatVersion?: string;
   root: string;
   launch?: (init: { dataDir: string; manifest: SF.PluginStoredManifest }) => unknown;
 }) {
-  const store = new Store(root, appVersion);
+  const level = compatVersion || appVersion;
+  const store = new Store(root, level);
   const runtime = new Runtime(
     store,
     launch ||
@@ -65,7 +69,7 @@ function register({
         if (mutation) busy = false;
       }
     });
-  handle('list', () => ({ ...runtime.list(), raceLocked: isRacing(), appVersion }));
+  handle('list', () => ({ ...runtime.list(), raceLocked: isRacing(), appVersion, compatVersion: level }));
   handle('displayCatalog', () => display.catalog());
   handle('ruleCatalog', () => rules.catalog());
   handle('rulePrepare', (_e: unknown, id: unknown, saved: unknown) => rules.prepare(id, saved), true);
@@ -83,7 +87,7 @@ function register({
       if (r.canceled || !r.filePaths.length) return { canceled: true };
       const file = r.filePaths[0];
       P.ok(fs.statSync(file).size <= P.MAX_BYTES, 'Plugin exceeds 32 MB.');
-      const candidate = P.validate(JSON.parse(fs.readFileSync(file, 'utf8')), appVersion),
+      const candidate = P.validate(JSON.parse(fs.readFileSync(file, 'utf8')), level),
         previousVersion =
           store.state.plugins.find((r: SF.PluginStoreRecord) => r.current.manifest.id === candidate.manifest.id)?.current.manifest
             .version || '';

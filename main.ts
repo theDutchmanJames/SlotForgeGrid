@@ -71,6 +71,9 @@ for (const level of ['error', 'warn'] as const) {
 // One place for the data, whether the app is started from the folder, installed or run as the portable .exe
 // (the old id on purpose: the app was called SlotForge Digital before, and its data stays where it is)
 const normalProfile = path.join(app.getPath('appData'), 'slotforge-digital');
+// Grid counts its own versions from 1.0.0, but its content packs and plugins are those of SlotForge Timing, from which it was forked at 2.7.0:
+// their minAppVersion and maxAppVersion are checked against this SlotForge version, not against Grid's own (packipc, pluginipc)
+const SLOTFORGE_COMPAT = '2.7.0';
 const testProfileArgs = process.argv.filter(a => a.startsWith('--sqlite-test-profile='));
 let sqliteTestProfile: string | null = null,
   profileError = null;
@@ -904,7 +907,8 @@ function registerPluginHandlers() {
     waitStorage: () => lifecycle.idle(),
     getMain: () => mainWin,
     isRacing: () => !!live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase),
-    appVersion: require('./package.json').version
+    appVersion: require('./package.json').version,
+    compatVersion: SLOTFORGE_COMPAT
   });
   pluginHost = require('./pluginipc').register({
     ipcMain,
@@ -915,6 +919,7 @@ function registerPluginHandlers() {
     getMain: () => mainWin,
     isRacing: () => !!live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase),
     appVersion: require('./package.json').version,
+    compatVersion: SLOTFORGE_COMPAT,
     root: path.join(app.getPath('userData'), 'plugins')
   });
 }
