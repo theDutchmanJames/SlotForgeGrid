@@ -4165,6 +4165,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(penCfg.on && live.extraBy.has(o.participant) ? { penaltyPoints: live.extraBy.get(o.participant).pen } : {}),
         ...(live.tyreBy.has(o.participant) ? { tyres: live.tyreBy.get(o.participant) } : {}),
         ...(o.incidents ? { incidents: o.incidents } : {}), // (review: what the device saw in all the heats, added up)
+        ...(o.trigger ? { trigger: o.trigger } : {}), // (O12, O15: the trigger and the lane changes of all the heats, added up)
+        ...(o.lanes ? { lanes: o.lanes } : {}),
         ...(o.sectors ? { sectors: o.sectors } : {}), // (review: the best of each sector over the heats)
         ...(scoreCol
           ? {
@@ -4254,6 +4256,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(eng.tyreNoteOf(eng.cars.indexOf(x.car)) ? { tyreNote: eng.tyreNoteOf(eng.cars.indexOf(x.car)) } : {}), // (what Balance of Power and the tyres did to the car, in words)
         ...(hasPits(x.car) ? pitFigures(x.car) : {}),
         ...(Incidents.of(eng.events, eng.cars.indexOf(x.car)) ? { incidents: Incidents.of(eng.events, eng.cars.indexOf(x.car))! } : {}), // (SlotForge Grid: what the device saw)
+        ...(DeviceStats.use(x.car) ? { trigger: DeviceStats.use(x.car)! } : {}), // (O12: how the trigger was used, oXigen)
+        ...(DeviceStats.lanes(x.car) ? { lanes: DeviceStats.lanes(x.car)! } : {}), // (O15: the lane changes, oXigen)
         ...(typeof SectorTimes !== 'undefined' && SectorTimes.saved(x.car.splits) ? { sectors: SectorTimes.saved(x.car.splits)! } : {}), // (phase 7: the best sector times from the Check Lanes)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }

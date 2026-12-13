@@ -11,6 +11,9 @@ const RaceEngineHeatsLib = (function (root: any) {
   const { stampOf } = Basics;
   // (review) what the device saw (incidents.ts) and the sector bests (sectortimes.ts), read when a heat is kept (the page loads them later)
   const Inc = (): typeof IncidentsLib | null => (typeof module !== 'undefined' ? require!('../incidents.js') : root.Incidents) || null;
+  // (O12, O15) the trigger and the lane changes the oXigen controllers reported (devicestats.ts)
+  const DSt = (): typeof DeviceStatsLib | null =>
+    (typeof module !== 'undefined' ? require!('../devicestats.js') : root.DeviceStats) || null;
   const Sec = (): typeof SectorTimesLib | null =>
     (typeof module !== 'undefined' ? require!('../sectortimes.js') : root.SectorTimes) || null;
   // the best of each sector over several heats ({ best, theoretical } as SectorTimes.saved keeps it), null when none has one
@@ -300,7 +303,9 @@ const RaceEngineHeatsLib = (function (root: any) {
         const fnote = race.failureNoteOf && race.cars ? race.failureNoteOf(race.cars.indexOf(r.car)) : ''; // what the failures did to the car (Car Failures), in words
         // (review) what the timing device saw happen to the car in this heat, and its best sector times
         const incidents = Inc() && Array.isArray(race.events) && race.cars ? Inc()!.of(race.events, race.cars.indexOf(r.car)) : null,
-          sectors = Sec() && r.car.splits ? Sec()!.saved(r.car.splits) : null;
+          sectors = Sec() && r.car.splits ? Sec()!.saved(r.car.splits) : null,
+          trigger = DSt() ? DSt()!.use(r.car) : null,
+          lanes = DSt() ? DSt()!.lanes(r.car) : null;
         // result by total race time: did the car finish its laps, and the time of the heat (the finish time, or an estimate for a car that did not finish when the setup asks for one)
         const fin = byTime && race.finishedLaps ? race.finishedLaps(r.car) : false,
           est = byTime && !fin && sc.unfinished === 'estimate' && race.estimateOf ? race.estimateOf(r.car) : null;
@@ -358,7 +363,9 @@ const RaceEngineHeatsLib = (function (root: any) {
               }
             : {}),
           ...(incidents ? { incidents } : {}),
-          ...(sectors ? { sectors } : {})
+          ...(sectors ? { sectors } : {}),
+          ...(trigger ? { trigger } : {}),
+          ...(lanes ? { lanes } : {})
         };
       });
       if (byPoints && sc.fastestBonus > 0) {
@@ -526,7 +533,9 @@ const RaceEngineHeatsLib = (function (root: any) {
           const dmNote = Dm.totalNote(hs, f); // what the damage did to the driver in all its heats and the final, in words
           // (review) the incidents of all its heats and the final added up, and the best of each sector over them
           const incidents = Inc() ? Inc()!.sum(attempts.map((h: { incidents?: SF.CarIncidents }) => h.incidents)) : null,
-            sectors = sectorsOf(attempts.map((h: { sectors?: SF.StandingSectors }) => h.sectors));
+            sectors = sectorsOf(attempts.map((h: { sectors?: SF.StandingSectors }) => h.sectors)),
+            trigger = DSt() ? DSt()!.sumUse(attempts.map((h: { trigger?: SF.TriggerUse }) => h.trigger)) : null,
+            lanes = DSt() ? DSt()!.sumLanes(attempts.map((h: { lanes?: SF.LaneUse }) => h.lanes)) : null;
           const flNote = Fl.totalNote(hs, f); // what the failures did to the driver in all its heats and the final, in words
           return {
             participant: i,
@@ -566,6 +575,8 @@ const RaceEngineHeatsLib = (function (root: any) {
               : {}),
             ...(incidents ? { incidents } : {}),
             ...(sectors ? { sectors } : {}),
+            ...(trigger ? { trigger } : {}),
+            ...(lanes ? { lanes } : {}),
             counted: counted.length,
             dropped: hs
               .filter((h: unknown) => !counted.includes(h))

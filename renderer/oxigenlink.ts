@@ -14,6 +14,7 @@ const OxigenLinkLib = (function (root: any) {
   const H: typeof HardwareLib = typeof module !== 'undefined' ? require!('./hardware.js') : root.Hardware;
   const CC: typeof CarControlLib = typeof module !== 'undefined' ? require!('./carcontrol.js') : root.CarControl;
   const OR: typeof OxigenRulesLib = typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules;
+  const DS: typeof DeviceStatsLib = typeof module !== 'undefined' ? require!('./devicestats.js') : root.DeviceStats; // (O11/O12: the trigger)
   const KEEPALIVE_MS = 1000,
     MIN_GAP_MS = 50,
     VERSION_TIMEOUT_MS = 5000,
@@ -688,7 +689,8 @@ const OxigenLinkLib = (function (root: any) {
             lastSeenAt: s.lastSeenAt,
             lastLapMs: c ? c.lastLapMs : null,
             glitches: s.glitches,
-            resets: c ? c.resets : 0
+            resets: c ? c.resets : 0,
+            power: s.power // (O11: the trigger of its last record)
           };
         })
         .sort((a, b) => a.id - b.id);
@@ -873,7 +875,10 @@ const OxigenLinkLib = (function (root: any) {
         say(
           `controller ${e.id}: ${extra} lap${extra === 1 ? '' : 's'} driven during the pause ${extra === 1 ? 'was' : 'were'} not counted; ${counts.dropped} in this race.`
         );
+        const c0 = carOf(i),
+          b0 = c0 ? c0.laps.length : 0;
         credit(i, e, 1, null);
+        trigger(i, e, b0, false);
         return;
       }
       if (n === 1) {
@@ -882,10 +887,36 @@ const OxigenLinkLib = (function (root: any) {
           before = c ? c.laps.length : 0;
         credit(i, e, 1, e.lapMs ?? null);
         lapRules(i, e, before);
+        trigger(i, e, before, true);
         return;
       }
+      const cn = carOf(i),
+        bn = cn ? cn.laps.length : 0;
       credit(i, e, n, e.fieldMs ?? null);
       lapRules(i, e, -1);
+      trigger(i, e, bn, false);
+    }
+    /** (O11/O12) the trigger records of a lap that was credited: the car's figures, its last-lap mean and, for a lap with records of its own,
+     * the trace (devicestats.ts) */
+    function trigger(i: number, e: SF.OxigenEvent, before: number, own: boolean) {
+      const c = carOf(i);
+      if (!c || !Array.isArray(e.powers) || !e.powers.length || c.laps.length <= before) return;
+      const k = c.laps.length - 1,
+        bad = (c.invalid || []).includes(k) || !!(c.bad && c.bad[k]);
+      DS.lap(c, e.powers, { lap: k, ms: c.laps[k], clean: !bad, trace: own });
+    }
+    /** (O11) the trigger now (the last record of each car's controller), on the car as a scalar: the live column, the widgets and Live Race */
+    function throttle() {
+      const e = eng();
+      if (!e || !Array.isArray(e.cars)) return;
+      const now = new Map<number, number | null>();
+      for (const { i, row } of raceRows())
+        now.set(i, row.online && row.lastSeenAt !== null && typeof row.power === 'number' ? DS.liveOf(row.power) : null);
+      e.cars.forEach((c: SF.Car, i: number) => {
+        if (!c) return;
+        const v = now.has(i) ? now.get(i)! : null;
+        if (v !== (c.thr ?? null)) c.thr = v;
+      });
     }
     const offEvent = link.on((e: SF.OxigenEvent) => {
       if (stopped) return;
@@ -1512,6 +1543,7 @@ const OxigenLinkLib = (function (root: any) {
       }
       if (change) sync();
       else if (offAt.size || sent.size || pushUntil.size) devices();
+      throttle();
     }
     const PUSH_WAIT_MS = 600;
     // the cars of the race on the dongle: { i, row }

@@ -10,6 +10,7 @@ const OxigenProtocolLib = (function (root: any) {
     MAX_ID = 0x27,
     TICKS_PER_SECOND = 99.25,
     OFFLINE_MS = 15000,
+    POWER_KEEP = 240, // (O11) the records of a lap kept for its trigger trace: a lap of 80 s at three a second
     WRAP_V4 = 0x1000000, // the 24-bit race timer (cs): about 46.6 hours
     WRAP_V3 = 0x100000000;
   const STATE_BYTE: Record<SF.OxigenRaceState, number> = {
@@ -467,6 +468,7 @@ const OxigenProtocolLib = (function (root: any) {
     declare glitches: number;
     declare powerSum: number;
     declare powerN: number;
+    declare powers: number[];
     declare fwController: SF.OxigenFirmware | null;
     declare fwCar: SF.OxigenFirmware | null;
     constructor(id: number, o: SF.OxigenTrackerOptions = {}) {
@@ -487,6 +489,8 @@ const OxigenProtocolLib = (function (root: any) {
       // (SlotForge Grid, O10) the power byte (b7: the trigger, unless the PC asked for PWM) of the records since the last lap, for its mean
       this.powerSum = 0;
       this.powerN = 0;
+      // (O11/O12) and each of them, in order: the lap's trigger trace (at most POWER_KEEP, the first ones of a lap held long in a pause)
+      this.powers = [];
       // (R1) each record carries the controller's or the car's version (b8 bit 7): the last one of each owner is kept
       this.fwController = null;
       this.fwCar = null;
@@ -544,6 +548,7 @@ const OxigenProtocolLib = (function (root: any) {
       if (RUNNING.includes(this.raceState) || this.raceState === 'free') {
         this.powerSum += r.power;
         this.powerN++;
+        if (this.powers.length < POWER_KEEP) this.powers.push(r.power);
       }
       this.offline = false;
       this.lastSeenAt = atMs;
@@ -599,8 +604,10 @@ const OxigenProtocolLib = (function (root: any) {
       const burst = this.resumed && step > 1;
       this.resumed = false;
       const meanPower = this.powerN ? Math.round((this.powerSum / this.powerN) * 10) / 10 : null;
+      const powers = this.powers;
       this.powerSum = 0;
       this.powerN = 0;
+      this.powers = [];
       this.lastInstantCs = r.instantCs;
       return this.event('lap', atMs, {
         step,
@@ -615,7 +622,8 @@ const OxigenProtocolLib = (function (root: any) {
         confirmed: !!s.confirmed,
         raceState: this.raceState,
         burst,
-        meanPower
+        meanPower,
+        powers
       });
     }
   }

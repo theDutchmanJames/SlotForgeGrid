@@ -187,6 +187,8 @@ declare namespace SF {
     burst?: boolean;
     /** lap: (SlotForge Grid, O10) the mean of the power byte (b7, trigger or PWM, 0–127) over the records since the last lap; null when none came */
     meanPower?: number | null;
+    /** lap: (SlotForge Grid, O11/O12) the power byte of each of those records, in their order (the lap's trigger trace) */
+    powers?: number[];
     /** glitch and rebaseline: the doubtful total and why */
     value?: number;
     reason?: string;
@@ -245,6 +247,9 @@ declare namespace SF {
     crc?: boolean;
     /** laps made in a pause: held and sent at once on resume (burst, the default), or sent at once (live) */
     pauseLaps?: 'burst' | 'live';
+    /** (SlotForge Grid, O11/O15) drivers on the controllers: a trigger that follows the lap (full on the straights, lifts for the corners,
+     * each driver a little different) and now and then a lane-change press; without it the trigger is the car's power (0x50) */
+    drive?: boolean;
   }
   interface OxigenSimCar extends OxigenSimCarSpec {
     laps: number;

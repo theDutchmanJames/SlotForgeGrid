@@ -103,6 +103,26 @@ const OxigenSimLib = (function (root: any) {
     const lapMs = (c: SF.OxigenSimCar) =>
       Math.max(1500, Math.round((c.ghost ? (c.lapMs * 64) / Math.max(1, ghostSpeed(c)) : c.lapMs) + (rnd() * 2 - 1) * c.noise));
     const moving = (s: SF.OxigenRaceState) => MOVING.includes(s);
+    // (O11/O15, o.drive) a driver on the controller: full trigger on the straights, a lift before each corner and a partial trigger out of it.
+    // Each driver is a little different (by controller ID): how deep the lifts go, a saver who never goes flat out, one with an extra lift
+    const CORNERS: [number, number][] = [
+      [0.18, 0.07],
+      [0.42, 0.09],
+      [0.72, 0.08]
+    ];
+    function drivePower(c: SF.OxigenSimCar) {
+      const len = Math.max(1500, Number(c.lapMs) || 6000),
+        frac = (((((S.timerCs - c.lastCrossCs) * 10) / len) % 1) + 1) % 1,
+        depth = 8 + ((c.id * 37) % 40),
+        cap = c.id % 5 === 3 ? 108 : 127,
+        corners = c.id % 4 === 1 ? [...CORNERS, [0.58, 0.04] as [number, number]] : CORNERS;
+      let v = cap;
+      for (const [a, l] of corners) {
+        if (frac >= a - 0.02 && frac < a + l) v = Math.min(v, depth + (frac - a + 0.02) * 120);
+        else if (frac >= a + l && frac < a + l + 0.06) v = Math.min(v, 70 + ((frac - a - l) / 0.06) * (cap - 70));
+      }
+      return Math.max(0, Math.min(127, Math.round(v + (rnd() * 2 - 1) * 4)));
+    }
     // one record of a car as the dongle sends it (with the XOR byte of dongles 4.01/4.10a in crc mode)
     function recordOf(c: SF.OxigenSimCar, t: number) {
       const laps = c.glitchNext ?? c.shownLaps;
@@ -116,7 +136,7 @@ const OxigenSimLib = (function (root: any) {
           link: t < c.linkUntil,
           inPit: c.inPit,
           onTrack: c.onTrack,
-          power: moving(S.state) && c.onTrack ? (c.power ?? 0x50) : 0,
+          power: moving(S.state) && c.onTrack ? (c.power ?? (o.drive && !c.ghost ? drivePower(c) : 0x50)) : 0,
           lapTicks: c.lapTicks,
           laps,
           firmware: fw,
@@ -270,6 +290,12 @@ const OxigenSimLib = (function (root: any) {
             else if (c.next === null) c.next = s + lapMs(c);
           }
           if (c.next !== null && s >= c.next) cross(c, s);
+          // (o.drive) now and then a lane-change press: about one in three laps
+          if (o.drive && !c.ghost && moving(S.state) && c.onTrack && rnd() < (STEP_MS / Math.max(1500, Number(c.lapMs) || 6000)) * 0.35) {
+            if (rnd() < 0.5) c.upUntil = s + 400;
+            else c.downUntil = s + 400;
+            if (!S.lanesLocked) c.laneChanges++;
+          }
           // (race rules) a car driving itself at a minimum speed with a forced lane turns into the pit lane
           const m = S.minSpeedOf(c.id);
           if (moving(S.state) && m.speed > 0 && m.lane && !c.inPit) {

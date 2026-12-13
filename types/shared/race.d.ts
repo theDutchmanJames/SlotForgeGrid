@@ -48,6 +48,22 @@ declare namespace SF {
     pushes?: number | null;
     lanes?: number;
   }
+  /** (SlotForge Grid, O12, devicestats.ts) the trigger records of a race added up: how many, their sum (0-127 each), how many at full trigger,
+   * the lifts (a fall from high to low trigger), the laps they came with, and whether the trigger is high now (the next fall is a lift) */
+  interface TriggerAcc {
+    n: number;
+    sum: number;
+    full: number;
+    lifts: number;
+    laps: number;
+    armed: boolean;
+  }
+  /** (O11) one lap of trigger: the lap (0-based), its time (ms; 0 not known) and the trigger of each record (0-127) */
+  interface TriggerTrace {
+    lap: number;
+    ms: number;
+    p: number[];
+  }
   /** (SlotForge Grid, O7) a slow-down penalty on a car: slow to pct until it has driven `until` laps (engine.ts R.assign, effect 'slow') */
   interface CarSlowPenalty {
     pct: number;
@@ -257,6 +273,15 @@ declare namespace SF {
     ccLevel?: CarLevel | null;
     ccManual?: CarManual;
     ccLimit?: CarControlState | null;
+    /** (SlotForge Grid, O11) the controller's trigger now (%, 0-100 in steps of 5; oXigen b7, about three times a second) and the mean
+     * trigger of the car's last lap (%); null or missing: not reported (Carrera, no record yet). Scalars: Live Race gets them with the car */
+    thr?: number | null;
+    thrLap?: number | null;
+    /** (O12) the trigger records of the race added up (devicestats.ts), and the trace of its last and of its best lap (not sent to Live Race) */
+    thrUse?: TriggerAcc;
+    thrTrace?: { last: TriggerTrace | null; best: TriggerTrace | null };
+    /** (O10) the fuel factors the trigger gave the laps (engine.ts, cfg.fuelThrottle): their sum and how many */
+    thrFuel?: { sum: number; n: number };
     /** (a car also keeps what its entry brought: engine.ts copies the entry's fields onto it) */
     [extra: string]: unknown;
   }

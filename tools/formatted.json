@@ -432,6 +432,8 @@
     "renderer/carcontrol.ts",
     "tests/devicecalls.test.ts",
     "renderer/incidents.ts",
+    "renderer/devicestats.ts",
+    "tests/devicestats.test.ts",
     "tests/incidents.test.ts",
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
