@@ -105,6 +105,14 @@ const TyreWidgetsLib = (function (root: any) {
     },
     { key: 'showGrip', label: 'Show the grip effect now (+2%)', type: 'checkbox', default: true },
     { key: 'showTemperature', label: 'Show simulated temperature and wear effect', type: 'checkbox', default: false },
+    // (race systems rework WT4, WT5) the brake of a worn set, and where the wear of the last lap came from
+    { key: 'showBrake', label: 'Show the brake of a worn set (brake 60%)', type: 'checkbox', default: false },
+    {
+      key: 'showWhy',
+      label: 'Show where the wear of the last lap came from (trigger, lane changes, deslots)',
+      type: 'checkbox',
+      default: false
+    },
     { key: 'showName', label: 'Show the name of the tyre (Soft)', type: 'checkbox', default: false },
     { key: 'showBox', label: 'Say BOX NOW when the tyres are worn out', type: 'checkbox', default: true },
     { key: 'okColor', label: 'Colour of the life', type: 'color', default: '#3ecf8e' },
@@ -183,6 +191,9 @@ const TyreWidgetsLib = (function (root: any) {
       out.push(`<span class="twlf">${esc(r.leftText)}${r.leftText === 'no wear' ? '' : ' left'}</span>`);
     if (optOf(opt, 'showGrip') !== false && r.effect !== null && r.effect !== undefined)
       out.push(`<span class="twgr ${r.effect > 0 ? 'up' : r.effect < 0 ? 'down' : ''}">grip ${esc(r.effectText)}</span>`);
+    if (optOf(opt, 'showBrake') === true && Number(r.brake) < 100)
+      out.push(`<span class="twgr down">brake ${esc(String(r.brake))}%</span>`);
+    if (optOf(opt, 'showWhy') === true && r.whyText) out.push(`<span class="twlf">${esc(r.whyText)}</span>`);
     return out.length ? `<span class="twl">${out.join('')}</span>` : '';
   }
 

@@ -260,6 +260,8 @@ const WxWLib = (function (root: any) {
       ]
     },
     { key: 'tyreWarn', label: 'When the car has to change tyres, say so and turn amber', type: 'checkbox', default: true },
+    // (race systems rework WT1) what the weather leaves the car on this tyre: its top speed and brake (oXigen car control)
+    { key: 'tyreGrip', label: 'Show the grip the car gets on this tyre (78% · brake 55)', type: 'checkbox', default: false },
     // (2026-12) the drawn tyre: the widget theme's own, or any theme's, in any theme
     {
       key: 'tyreLook',
@@ -293,6 +295,13 @@ const WxWLib = (function (root: any) {
       label: 'Show what comes next and when ("Rain in 3 laps"; nothing when the Race Director decides)',
       type: 'checkbox',
       default: true
+    },
+    // (race systems rework WT2, WT3) the drying track during Clearing ("Drying 50%") and the wet tolerance while Wet ("Deslots × 0.5")
+    {
+      key: 'showGrip',
+      label: 'Show the drying track and the wet tolerance ("Drying 50%", "Deslots × 0.5")',
+      type: 'checkbox',
+      default: false
     },
     {
       key: 'wxLook',
@@ -411,8 +420,9 @@ const WxWLib = (function (root: any) {
       t = Wx.tyreOf(code),
       show = (['icon', 'name', 'both', 'ring'] as (string | undefined)[]).includes(opt.tyreShow) ? opt.tyreShow : 'icon';
     const todo = eng.weather && opt.tyreWarn !== false ? Wx.need(eng.wxState || 'dry', c.tyre, c.tyreOwn) : '';
+    const g = opt.tyreGrip === true ? gripWords(c) : '';
     const warn = todo ? { bg: '#ffb300', color: '#000' } : null,
-      word = todo ? `<small>Change tyres</small>` : '';
+      word = todo ? `<small>Change tyres</small>` : g ? `<small>${esc(g)}</small>` : '';
     if (show === 'ring') {
       // (2026-12) a ring in the tyre's colour with its letter, as on a Grand Prix timing tower (INT: I; a tyre of your own: its first letter)
       const letter = (code === 'INT' ? 'I' : /^C_/.test(code) ? String(t.name || '?').slice(0, 1) : code).toUpperCase();
@@ -421,7 +431,7 @@ const WxWLib = (function (root: any) {
     }
     if (show === 'name')
       return {
-        html: todo ? `<span class="wxt ctr">${esc(t.name)}${word}</span>` : esc(t.name),
+        html: todo || g ? `<span class="wxt ctr">${esc(t.name)}${word}</span>` : esc(t.name),
         ...(warn || { bg: t.color, color: onColor(t.color) })
       };
     if (show === 'both')
@@ -432,9 +442,25 @@ const WxWLib = (function (root: any) {
     return {
       html: todo
         ? `<span class="wxw">${tyreInner(t.icon || code, opt, false, theme)}<span class="wxt">Change<small>tyres</small></span></span>`
-        : tyreInner(t.icon || code, opt, true, theme),
+        : g
+          ? `<span class="wxw">${tyreInner(t.icon || code, opt, false, theme)}<span class="wxt">${esc(t.name)}<small>${esc(g)}</small></span></span>`
+          : tyreInner(t.icon || code, opt, true, theme),
       ...(warn || {})
     };
+  }
+  // (race systems rework WT1) the grip a car gets now, in words: "78% · brake 55" ('' at full grip)
+  function gripWords(c: SF.Car | null | undefined) {
+    if (!c) return '';
+    const sp = 100 + (Number(c.wxs) || 0),
+      br = Number.isFinite(Number(c.wxBrake)) ? Number(c.wxBrake) : 100;
+    return sp < 100 || br < 100 ? `${sp}% · brake ${br}` : '';
+  }
+  // (WT2, WT3) the weather's grip in words for the forecast: "Drying 50%" during Clearing, "Deslots × 0.5" while Wet ('' otherwise)
+  function gripNote(eng: SF.Race | null | undefined) {
+    if (!eng || !eng.weather) return '';
+    if (eng.wxState === 'clearing' && typeof eng.wxDry === 'number') return `Drying ${Math.round(eng.wxDry * 100)}%`;
+    const f = Wx.wetFactors(eng.weather, eng.wxState || 'dry');
+    return f.on ? `Deslots × ${f.points}` : '';
   }
   // the Weather Forecast widget: the weather now, and (when the forecast decides) the next change and when it comes
   function forecastContent(opt: SF.WidgetOptions | null | undefined, S: { eng: SF.Race }, t: number, theme = '') {
@@ -442,7 +468,9 @@ const WxWLib = (function (root: any) {
     theme = lookOf(opt.wxLook, theme, THEME_WX);
     const o = Wx.outlook(S.eng, t) || { state: 'dry', name: Wx.stateName('dry'), next: null },
       show = (['icon', 'text', 'both'] as (string | undefined)[]).includes(opt.show) ? opt.show : 'both';
-    const next = opt.showNext !== false && o.next ? o.next.text : '';
+    const next = [opt.showNext !== false && o.next ? o.next.text : '', opt.showGrip === true ? gripNote(S.eng) : '']
+      .filter(Boolean)
+      .join(' · ');
     if (show === 'icon') return { html: icon('state', o.state, opt.stateImages, 0, true, theme) };
     const text = `<span class="wxt">${esc(o.name)}${next ? `<small>${esc(next)}</small>` : ''}</span>`;
     return { html: show === 'text' ? text : `<span class="wxw">${icon('state', o.state, opt.stateImages, 0, false, theme)}${text}</span>` };
@@ -480,7 +508,7 @@ const WxWLib = (function (root: any) {
   // the {variables} of the custom text widgets and the rules of the custom image widgets (a dash when there is nothing)
   // (the values are HTML, like every other {variable} of the text widgets: a custom tyre name is the user's own text, so it is escaped here)
   function laneVars(c: SF.Car | null | undefined, eng: SF.Race | null | undefined) {
-    return { tyre: c ? esc(Wx.withTyres(eng?.cfg?.tyrewear?.tyres).tyreName(c.tyre)) : '–' };
+    return { tyre: c ? esc(Wx.withTyres(eng?.cfg?.tyrewear?.tyres).tyreName(c.tyre)) : '–', grip: c ? esc(gripWords(c) || '100%') : '–' };
   }
   function raceVars(eng: SF.Race, t: number) {
     const o = eng.weather ? Wx.outlook(eng, t) : null,
@@ -491,7 +519,8 @@ const WxWLib = (function (root: any) {
       tracktemp: esc(tx.track),
       airtemp: esc(tx.air),
       windspeed: esc(tx.wind),
-      winddir: esc(tx.dir)
+      winddir: esc(tx.dir),
+      drying: esc(gripNote(eng)) // (race systems rework WT2, WT3)
     };
   }
   // what the layout editor shows (the made-up values of a lane or of a race)

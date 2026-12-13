@@ -20,7 +20,7 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
   // drawGhostAdvice); its level field is a control of formui.ts (ghostlevel)
   if (f.type === 'ghostadvice')
     return `<div class="field full gl-advfield" data-key="${f.id}"><div id="${id}" class="gl-advbox" aria-live="polite"></div></div>`;
-  if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxcond') {
+  if (BAR_TYPES.includes(f.type) || f.type === 'wxhinder' || f.type === 'wxgrip' || f.type === 'wxcond') {
     // visual/transient fields
     const body =
       f.type === 'pstimeline'
@@ -29,7 +29,9 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
           ? '<div id="rs-strip"></div>'
           : f.type === 'wxhinder'
             ? `<div id="wx-hinder-map">${wxHinderMap((extra && extra.value) || (() => ''), extra && extra.wxhFocus)}</div>`
-            : wxCondTable((extra && extra.value) || (() => ''), (extra && extra.words) || { temp: '°C', speed: 'km/h' });
+            : f.type === 'wxgrip'
+              ? `<div id="wx-grip-map">${wxGripMap((extra && extra.value) || (() => ''))}</div>`
+              : wxCondTable((extra && extra.value) || (() => ''), (extra && extra.words) || { temp: '°C', speed: 'km/h' });
     return `<div class="field full fu wxfield" data-key="${f.id}"><span class="fu-q">${esc(ffl(f))}${BAR_TYPES.includes(f.type) && fh(f) ? `<small class="muted">${esc(fh(f))}</small>` : ''}</span>${body}</div>`;
   }
   const lab = `<label for="${id}">${f.icon ? `<span class="field-label-icon" aria-hidden="true">${Icons.svg(f.icon, { size: 16, stroke: 1.8 })}</span>` : ''}${esc(ffl(f))}${f.optional && f.optionalMark !== false ? ' <span class="muted">(optional)</span>' : ''}</label>`;

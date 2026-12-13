@@ -406,6 +406,12 @@ declare namespace SF {
     cuSlowDone?: "off" | "on";
     /** Fuel weight: one level less on a full tank (the Control Unit's fuel) */
     cuSlowWeight?: "off" | "on";
+    /** Rain: every car one level less while it is wet (back halfway through Clearing) */
+    cuSlowRain?: "off" | "on";
+    /** Worn tyres: one level less under 10 % tyre life */
+    cuSlowTyres?: "off" | "on";
+    /** A failure: one level less (two for an engine failure) */
+    cuSlowFail?: "off" | "on";
     /** Pit-lane limiter (Carrera) */
     cuPitLimit?: "off" | "on";
     /** Pit-lane throttle (1-15) */
@@ -434,6 +440,10 @@ declare namespace SF {
     ccBrakeAll?: Num;
     /** Fuel use follows the trigger (oXigen) */
     fuelThrottle?: "off" | "on";
+    /** The trigger is counted */
+    fuelCount?: "drive" | "lap";
+    /** Hold a car while it refuels (oXigen) */
+    refuelHold?: "off" | "on";
     /** Ghost car */
     ghost?: "off" | "beat" | "pacer" | "smart";
     /** Ghost lap time (seconds) */
@@ -526,6 +536,16 @@ declare namespace SF {
     failTo?: Num;
     /** Failures for a car in a race, at most */
     failMax?: Num;
+    /** The chance */
+    failChance?: "fixed" | "abuse";
+    /** Engine: × per 10 % of the race at full throttle */
+    failEngineX?: Num;
+    /** Puncture: + per deslot (%) */
+    failPunctureAdd?: Num;
+    /** Warn one lap before */
+    failWarn?: "on" | "off";
+    /** A car that must retire */
+    failRetire?: "limp" | "stop";
     /** Penalty points for every lap after the deadline of a level */
     latePoints?: Num;
     /** Penalty points for leaving before the repair is done */
@@ -542,6 +562,16 @@ declare namespace SF {
     practice?: "off" | "on";
     /** Tyres also wear in qualifying */
     qualifying?: "off" | "on";
+    /** Wear comes from */
+    wearFrom?: "laps" | "car";
+    /** Wear at no throttle (×) */
+    wearLow?: Num;
+    /** Wear at full throttle all lap (×) */
+    wearHigh?: Num;
+    /** Per lane change (%) */
+    wearLane?: Num;
+    /** Per deslot (%) */
+    wearDeslot?: Num;
     /** Tyres */
     tyres?: unknown;
     /** Simulate tyre temperature */
@@ -556,6 +586,8 @@ declare namespace SF {
     eRate?: "on" | "off";
     /** The size of the tank */
     eTank?: "off" | "on";
+    /** The brake of a worn set */
+    wornBrake?: "curve" | "stays";
     /** When the tyres reach 0% */
     zero?: "none" | "points" | "lap" | "retire";
     /** Penalty points every lap */
@@ -736,6 +768,66 @@ declare namespace SF {
     hRate?: "on" | "off";
     /** Make the tank smaller */
     hTank?: "off" | "on";
+    /** Grip: top speed and brake per weather and tyre */
+    wxGrip?: unknown;
+    /** Dry weather, dry tyres (top speed %) */
+    dryOnDrySpeed?: Num;
+    /** Dry weather, dry tyres (brake %) */
+    dryOnDryBrake?: Num;
+    /** Dry weather, Intermediate tyres (top speed %) */
+    dryOnInterSpeed?: Num;
+    /** Dry weather, Intermediate tyres (brake %) */
+    dryOnInterBrake?: Num;
+    /** Dry weather, Wet tyres (top speed %) */
+    dryOnWetSpeed?: Num;
+    /** Dry weather, Wet tyres (brake %) */
+    dryOnWetBrake?: Num;
+    /** Cloudy weather, dry tyres (top speed %) */
+    cloudyOnDrySpeed?: Num;
+    /** Cloudy weather, dry tyres (brake %) */
+    cloudyOnDryBrake?: Num;
+    /** Cloudy weather, Intermediate tyres (top speed %) */
+    cloudyOnInterSpeed?: Num;
+    /** Cloudy weather, Intermediate tyres (brake %) */
+    cloudyOnInterBrake?: Num;
+    /** Cloudy weather, Wet tyres (top speed %) */
+    cloudyOnWetSpeed?: Num;
+    /** Cloudy weather, Wet tyres (brake %) */
+    cloudyOnWetBrake?: Num;
+    /** Wet weather, dry tyres (top speed %) */
+    wetOnDrySpeed?: Num;
+    /** Wet weather, dry tyres (brake %) */
+    wetOnDryBrake?: Num;
+    /** Wet weather, Intermediate tyres (top speed %) */
+    wetOnInterSpeed?: Num;
+    /** Wet weather, Intermediate tyres (brake %) */
+    wetOnInterBrake?: Num;
+    /** Wet weather, Wet tyres (top speed %) */
+    wetOnWetSpeed?: Num;
+    /** Wet weather, Wet tyres (brake %) */
+    wetOnWetBrake?: Num;
+    /** Clearing weather, dry tyres (top speed %) */
+    clearingOnDrySpeed?: Num;
+    /** Clearing weather, dry tyres (brake %) */
+    clearingOnDryBrake?: Num;
+    /** Clearing weather, Intermediate tyres (top speed %) */
+    clearingOnInterSpeed?: Num;
+    /** Clearing weather, Intermediate tyres (brake %) */
+    clearingOnInterBrake?: Num;
+    /** Clearing weather, Wet tyres (top speed %) */
+    clearingOnWetSpeed?: Num;
+    /** Clearing weather, Wet tyres (brake %) */
+    clearingOnWetBrake?: Num;
+    /** Hinder through */
+    hVia?: "auto" | "speed" | "fuel" | "both";
+    /** Deslots cost less in the wet */
+    wetTol?: "on" | "off";
+    /** Damage points of a wet deslot × */
+    wetDeslotX?: Num;
+    /** Free deslots in the wet × */
+    wetFreeX?: Num;
+    /** When the rain stops, grip comes back */
+    dryMode?: "steps" | "once";
     /** Wrong-tyre fuel handicap map */
     wxHinder?: unknown;
     /** Dry weather, dry tyres (% hindered) */

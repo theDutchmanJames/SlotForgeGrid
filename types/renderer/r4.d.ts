@@ -713,7 +713,7 @@ declare namespace SF {
     last?: number | null;
     best?: number | null;
     gap?: string;
-    chips?: { text: string; kind?: string }[];
+    chips?: { text: string; kind?: string; act?: string }[];
   }
 }
 // A driver's progress (driverprogress.ts), from the main process (driver-progress.js)
