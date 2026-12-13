@@ -138,3 +138,138 @@ test("a rule plugin's speed cap reaches the other screens, and car control shows
   assert.ok(b.ok);
   assert.equal(CC.limitOf(b.state.cars[0], o).pct, 100);
 });
+
+// (long-run check, 2026-12) the other lists that grow with the race: the pit stops, the pit laps, the stints of an Endurance Race and the fuel
+// samples (a window of the last 20) were still sent whole in every message: 145 KB a message after 8 hours with 16 cars. Now a message is as big
+// at the end of a long race as near its start, and the receiver, fed every message, has every list exactly as the race has it.
+test('a long Endurance race with fuel, pit stops and swaps: the message stays the same size, and the receiver rebuilds every list', () => {
+  const En = require('../renderer/endurance.js');
+  const N = 4,
+    HOURS = 3,
+    roster = (i: number) => [
+      { id: 'a' + i, name: 'A' + i },
+      { id: 'b' + i, name: 'B' + i }
+    ];
+  const r = RE.createRace({
+    type: 'timed',
+    duration: HOURS * 60 + 10,
+    minLap: 800,
+    fuel: { on: true, tank: 100, perLap: 2, rate: 20, pitHold: 2000, empty: 'stop' },
+    endurance: En.clean({ sessionType: 'endurance', swapEvery: 20, swapConfirm: 'button' }),
+    entries: Array.from({ length: N }, (_, i) => ({
+      lane: i,
+      driverId: 'a' + i,
+      driverName: 'A' + i,
+      carId: 'c' + i,
+      teamId: 'T' + i,
+      roster: roster(i)
+    }))
+  });
+  r.start(0);
+  const S = LS.sender(),
+    lap = (i: number) => 6000 + i * 37,
+    next = Array.from({ length: N }, (_, i) => lap(i)),
+    pitUntil = new Array(N).fill(0),
+    sizes: [number, number][] = [];
+  let st: { cars: Record<string, unknown>[] } | null = null,
+    t = 0,
+    msgs = 0;
+  const feed = (at: number) => {
+    const m = S.pack(cx(r, at), at);
+    if (!m) return null;
+    const a = LS.applyDynamic(st, wire(m));
+    assert.ok(a.ok, 'every message fits on the one before');
+    st = a.state;
+    msgs++;
+    return m;
+  };
+  while (t < HOURS * 3600e3) {
+    t += 200;
+    for (let i = 0; i < N; i++) {
+      if (pitUntil[i]) {
+        if (t >= pitUntil[i]) {
+          r.unblock(i, t);
+          pitUntil[i] = 0;
+          next[i] = t + lap(i);
+        }
+        continue;
+      }
+      if (t < next[i]) continue;
+      r.cross(i, t);
+      next[i] = t + lap(i);
+      if (r.cars[i].fuel < 30) {
+        r.block(i, t, true);
+        pitUntil[i] = t + 6000;
+        const look = r.enLook(i, t);
+        if (look && look.due) r.swap(i, t);
+      }
+    }
+    if (t % 1000 === 0) {
+      r.tick(t);
+      const m = feed(t);
+      if (m && t % 60e3 === 0) sizes.push([t / 3600e3, JSON.stringify(m).length]); // (the size of a message, every minute)
+    }
+  }
+  // a lap taken out of the middle (a removed lap): the lists shift, the next message says so
+  r.removeLap(0, 10, true);
+  feed(t + 500);
+  const car = r.cars[0];
+  assert.ok(
+    car.pits.length > 30 && car.en!.stints.length > 5 && car.pitLaps.length > 30,
+    `a long race: ${car.pits.length} stops, ${car.en!.stints.length} stints`
+  );
+  // the usual message (the median of an hour: a swap or a stop makes one a little bigger) in the first hour and in the last
+  const median = (from: number, to: number) => {
+      const x = sizes.filter(s => s[0] > from && s[0] <= to).map(s => s[1]);
+      return x.sort((a, b) => a - b)[x.length >> 1];
+    },
+    early = median(0, 1),
+    late = median(HOURS - 1, HOURS),
+    biggest = Math.max(...sizes.map(s => s[1]));
+  assert.ok(late - early < 300, `the message does not grow: ${early} bytes in the first hour, ${late} in the last`);
+  assert.ok(biggest < 2 * early, `no message is far bigger: ${biggest} bytes`);
+  // the receiver has every list as the race has it
+  r.cars.forEach((c: SF.Car, i: number) => {
+    const there = st!.cars[i] as Record<string, unknown>;
+    for (const k of ['laps', 'bad', 'pits', 'pitLaps', 'fuelSamples', 'swapLaps'])
+      assert.deepEqual(there[k], wire((c as unknown as Record<string, unknown>)[k]), `car ${i}: ${k}`);
+    assert.deepEqual((there.en as { stints: unknown }).stints, wire(c.en!.stints), `car ${i}: the stints`);
+    assert.deepEqual(wire(there.en), wire(c.en), `car ${i}: the whole Endurance state`);
+  });
+  assert.ok(msgs > 1000);
+  // and the whole state in one go has the same lists
+  const whole = LS.applyDynamic(null, wire(LS.packDynamic(cx(r, t + 600)))).state;
+  assert.deepEqual(whole.cars[0].pits, wire(car.pits));
+  assert.deepEqual(whole.cars[0].en.stints, wire(car.en!.stints));
+});
+
+test('a stint closed in place, or a stop filled in after it was sent, reaches the receiver', () => {
+  const En = require('../renderer/endurance.js');
+  const roster = [
+    { id: 'a', name: 'A' },
+    { id: 'b', name: 'B' }
+  ];
+  const r = RE.createRace({
+    type: 'timed',
+    duration: 60,
+    minLap: 800,
+    endurance: En.clean({ sessionType: 'endurance', swapEvery: 5, swapConfirm: 'button' }),
+    entries: [{ lane: 0, driverId: 'a', driverName: 'A', carId: 'c0', teamId: 'T0', roster }]
+  });
+  r.start(0);
+  for (let k = 1; k <= 60; k++) r.cross(0, k * 6000);
+  r.tick(360000);
+  const S = LS.sender();
+  let st = LS.applyDynamic(null, wire(S.pack(cx(r, 360000), 360000))).state;
+  r.swap(0, 361000);
+  let a = LS.applyDynamic(st, wire(S.pack(cx(r, 361100), 361100)));
+  assert.ok(a.ok);
+  st = a.state;
+  assert.deepEqual(st.cars[0].en.stints, wire(r.cars[0].en!.stints));
+  assert.equal(st.cars[0].en.stints[0].ms1, 361000, 'the first stint was closed in place');
+  // the race is over: the open stint is closed in place, the same object
+  r.cars[0].en!.stints[1].ms1 = 400000;
+  a = LS.applyDynamic(st, wire(S.pack(cx(r, 361200), 361200)));
+  assert.ok(a.ok);
+  assert.equal(a.state.cars[0].en.stints[1].ms1, 400000);
+});
