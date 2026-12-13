@@ -924,7 +924,9 @@ const RaceEngineLib = (function (root: any) {
       // Keep crossing timestamps on Timing's clock for flags, deadlines and pit services.
       const measured = o && o.measuredMs;
       // (review) after a dropped crossing the device's next lap starts at that crossing: the dropped part (c.dropMs) is added to it
-      const dt = Number.isFinite(measured) && measured! > 0 ? measured! + (c.dropMs || 0) : t - c.last,
+      // (performance review) a lap of the host clock is rounded to the microsecond: no float noise (1785.4000000059605) in the lap, the best lap
+      // and the library, and the saved rows (lapRowMs) are the same numbers as the race's
+      const dt = Number.isFinite(measured) && measured! > 0 ? measured! + (c.dropMs || 0) : Math.round((t - c.last) * 1000) / 1000,
         lapStart = c.last;
       if (dt < minLap) {
         if (cfg.deviceLaps) log('lap-dropped', i, t, { ms: Math.round(dt), min: Math.round(minLap) }); // (a device counted it: a double count or a glitch, kept in the race log)

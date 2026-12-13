@@ -22,8 +22,8 @@ const lap = (R: SF.Race, i: number, times: number[]) => times.forEach((t: number
 // ...and a lap time of the host clock (performance.now) is rounded before it is saved to the library: no float noise as 1785.4000000059605
 { const E2 = require('../renderer/engine.js'), H = createRace({ type: 'race', laps: 10, entries: E(1), skipFirst: true }); H.start(0);
   const a = 123456.70000000298, b = a + 1785.4000000059605; lap(H, 0, [a, b]);
-  ok('host-clock lap time: the engine keeps the noisy float', H.cars[0].laps[0] !== 1785.4);
-  ok('...the saved row gets it rounded to the microsecond', typeof E2.lapRowMs === 'function' && E2.lapRowMs(H.cars[0].laps[0]) === 1785.4 && E2.lapRowMs(5100) === 5100);
+  ok('host-clock lap time: rounded to the microsecond in the race, so the best lap and the saved row are the same number', H.cars[0].laps[0] === 1785.4 && H.cars[0].best === 1785.4);
+  ok('...and the saved row gets it rounded too', typeof E2.lapRowMs === 'function' && E2.lapRowMs(1785.4000000059605) === 1785.4 && E2.lapRowMs(5100) === 5100);
   const src = require('fs').readFileSync(__dirname + '/../renderer/race.js', 'utf8');
   ok('...race.ts saves race laps and token laps through it', /time:\s*RaceEngine\.lapRowMs\(x\.time\)/.test(src) && /time:\s*RaceEngine\.lapRowMs\(l\.t\)/.test(src)); }
 

@@ -489,7 +489,7 @@ const pressSwap = (lane: number, over: Record<string, unknown> = {}) => E('enpan
     await until(() => phase() === 'finished', 5000); await wait(150);
     const s2 = saved[0] && saved[0][0], l2 = saved[0] && saved[0][1];
     say('the finished race is saved once, with the laps from before and after the interruption', saved.length === 1 && s2.sessionType === 'endurance' && l2.filter((l: EnLap) => l.teamId === 'T1').length === 6 && l2.filter((l: EnLap) => l.teamId === 'T2').length === 6);
-    say('...it says that it was continued once, and the lap after the restart is not a record lap', s2.resumed === 1 && l2.filter((l: EnLap) => l.tooSlow && l.noTrackRecord).length === 2);
+    say('...it says that it was continued once, and the lap after the restart is not a record lap (nor the first lap of each car, timed from the start)', s2.resumed === 1 && l2.filter((l: EnLap) => l.tooSlow && l.noTrackRecord && l.lapNumber !== 1).length === 2 && l2.filter((l: EnLap) => l.lapNumber === 1).every((l: EnLap) => l.tooSlow && l.noTrackRecord));
     say('...the stints of the team go on over the interruption (Alex, Sam, ...), Sam drove the laps from before and after it', s2.standings.find((x: EnStanding) => x.teamId === 'T1')!.stints.slice(0, 2).map((q: EnStint) => q.driverId).join() === 'd1,d2' && l2.filter((l: EnLap) => l.teamId === 'T1' && l.lapNumber > 2 && l.lapNumber <= 4).every((l: EnLap) => l.driverId === 'd2'));
     say('...and the snapshot is deleted once the result is saved (and not written again)', kept.snap === null && kept.clears >= 1);
     const saves = kept.saves; await wait(200); say('...nothing is written after that', kept.saves === saves && kept.snap === null);
