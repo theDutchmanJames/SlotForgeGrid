@@ -480,8 +480,8 @@ test('a reconnect mid-race: laps driven in the gap are held and said, and the do
     last = s;
   };
   ctx.timingFault = (name: string, message: string) => {
-    r.faults.push([name, message]);
     r.flag = 'red'; // (race.ts: a red flag while racing)
+    return r.faults.push([name, message]);
   };
   try {
     assert.equal(await link.open(port), true, link.error);
