@@ -304,6 +304,8 @@ declare namespace SF {
     lanesLocked: boolean;
     /** (R3) command 4, global: 0-3 (3 = full, the default) */
     rfPower: number;
+    /** (R2 B) how often the dongle's own reset (DONGLERST) came */
+    reboots: number;
     onData: (f: (bytes: Uint8Array) => void) => () => boolean;
     write: (bytes: ArrayLike<number>) => void;
     tick: (t?: number) => void;

@@ -181,14 +181,14 @@ function oxDongleHtml() {
     `<div class="ox-tile${warn ? ' warn' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b><small>${esc(sub)}</small></div>`;
   const tiles = `<div class="ox-tiles">${tile('Dongle', L.version ? L.version.text : '–', L.version ? (oxOlder(L.version.text, 414) ? 'older than 4.14: update it' : 'races (4.13+)') : 'not connected', !!L.version && oxOlder(L.version.text, 414))}${tile('Controllers', span(ctl), rows.length ? (oldCtl ? `${oldCtl} older than 4.16` : 'all 4.16 or later') : 'none reported', oldCtl > 0)}${tile('Cars', span(car), rows.length ? `${seenCar} of ${rows.length} seen` : 'none reported')}</div>`;
   const restart = `<div class="ox-restart"><div><strong>Restart the dongle</strong><small>Use it when laps stop arriving or values look wrong. Grid closes the port, opens it again and starts the dongle as on Connect (STOP, or PAUSE during a race; DTR, the version, the sync, the race state and every limit again). The race keeps its laps.</small></div><button class="btn" id="ox-restart"${on && !oxu.busy ? '' : ' disabled'}>Restart</button></div>
-    <div class="ox-restart off"><div><strong>Restart the dongle's radio</strong> ${typeof OxigenRules !== 'undefined' ? OxigenRules.hwTag('reboot') : ''}<small>ChronO2's Reboot Dongle sends the dongle its own reset. Capture first: Grid sends nothing undocumented until a serial capture (hardware test O18 / oXigen T19) shows what ChronO2 sends and O24 (T25) shows that the laps and the race timer survive it.</small></div><button class="btn" disabled>Restart radio</button></div>`;
+    <div class="ox-restart"><div><strong>Restart the dongle's radio</strong><small>The dongle's own reset, as ChronO2's Reboot Dongle does: for a radio that hangs. During a race the cars are paused first; the dongle is then started again as on Connect and the race keeps its laps.</small></div><button class="btn" id="ox-reboot"${on && !oxu.busy ? '' : ' disabled'}>Restart radio</button></div>`;
   const levels: [number, string, string][] = [
     [3, 'Full', 'SCP-2 0 dBm · SCP-3 +4 dBm'],
     [2, 'Reduced', '−6 dBm · 0 dBm'],
     [1, 'Low', '−12 dBm · −4 dBm'],
     [0, 'Lowest', '−18 dBm · −8 dBm']
   ];
-  const radio = `<div class="field"><span class="fu-q">Radio power of the controllers (command 4, all cars) ${typeof OxigenRules !== 'undefined' ? OxigenRules.hwTag('radio') : ''}</span><div class="seg ox-radio" role="group" aria-label="Radio power">${levels
+  const radio = `<div class="field"><span class="fu-q">Radio power of the controllers (command 4, all cars)</span><div class="seg ox-radio" role="group" aria-label="Radio power">${levels
     .map(
       ([v, t, d]) =>
         `<button type="button" class="btn${o.rfPower === v ? ' on' : ''}" data-ox-rf="${v}" aria-pressed="${o.rfPower === v}"><b>${t} (${v})</b><small>${d}</small></button>`
@@ -355,12 +355,13 @@ function oxRender(box: HTMLElement) {
     dongle.addEventListener('click', async (ev: MouseEvent) => {
       const b = (ev.target as Element).closest('button') as HTMLButtonElement | null;
       if (!b || b.disabled) return;
-      if (b.id === 'ox-restart') {
+      if (b.id === 'ox-restart' || b.id === 'ox-reboot') {
+        const radio = b.id === 'ox-reboot';
         oxu.busy = true;
-        oxu.message = 'Restarting the dongle…';
+        oxu.message = radio ? "Restarting the dongle's radio…" : 'Restarting the dongle…';
         oxRedraw();
         try {
-          const ok = await oxLink().restart();
+          const ok = radio ? await oxLink().reboot() : await oxLink().restart();
           oxu.message = ok
             ? 'The dongle was restarted. The laps go on from before.'
             : oxLink().error || 'The dongle could not be restarted.';

@@ -1723,7 +1723,7 @@ module.exports = {
         showIf: ON_DEVICE(['oxigen'], RACING)
       },
       // (SlotForge Grid, docs/previews race-rules-devices.html and chrono-rms-comparison.html, option A) the race rules the oXigen controllers enforce
-      // (renderer/oxigenrules.ts; oxigenlink.ts sends them). A rule that depends on real-hardware behaviour says so in its hint.
+      // (renderer/oxigenrules.ts; oxigenlink.ts sends them).
       {
         key: 'oxStart',
         group: 'call',
@@ -1750,7 +1750,7 @@ module.exports = {
           ['locked', 'Locked']
         ],
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3). Waits for a hardware test (O12 / oXigen T13).'
+        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3).'
       },
       {
         key: 'oxLaneButtons',
@@ -1764,7 +1764,7 @@ module.exports = {
           ['off', 'Off']
         ],
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'Off: no car can change lanes during the race (race state 15 at full speed, R7). Race Control can switch them live. Waits for a hardware test (O12, O18 / oXigen T13, T19).'
+        hint: 'Off: no car can change lanes during the race (race state 15 at full speed, R7). Race Control can switch them live.'
       },
       {
         key: 'oxAutoCall',
@@ -1775,7 +1775,7 @@ module.exports = {
         min: 0,
         max: 60000,
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: "O4: a car whose controller says it left the slot for this long brings the flag by itself and names itself on Race Control. ChronO2's default is 2000 ms; 0 = never. Race Control can switch it live. Waits for a hardware test (O16 / oXigen T17)."
+        hint: "O4: a car whose controller says it left the slot for this long brings the flag by itself and names itself on Race Control. ChronO2's default is 2000 ms; 0 = never. Race Control can switch it live."
       },
       {
         key: 'oxAutoAct',
@@ -1804,7 +1804,7 @@ module.exports = {
           ['either', 'Either']
         ],
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'R9: both lane-change buttons pressed together are a call too, useful where the round button is the brake (SCP-3). Both lane buttons waits for a hardware test (O15 / oXigen T16).'
+        hint: 'R9: both lane-change buttons pressed together are a call too, useful where the round button is the brake (SCP-3).'
       },
       {
         key: 'oxCallEnds',
@@ -1860,7 +1860,7 @@ module.exports = {
           ['button', 'The driver presses']
         ],
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call); waits for a hardware test (O15 / oXigen T16).'
+        hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call).'
       },
       {
         key: 'oxP2pField',
@@ -2141,7 +2141,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'Every car, set by the dongle (command 1) between the pit magnets; a car can get its own lower value on Race Control. A drive-through is served at this speed. Waits for a hardware test (O13, O22 / oXigen T14, T23).'
+        hint: 'Every car, set by the dongle (command 1) between the pit magnets; a car can get its own lower value on Race Control. A drive-through is served at this speed.'
       },
       {
         key: 'oxPitSpeed',
@@ -2179,7 +2179,7 @@ module.exports = {
         min: 5,
         max: 100,
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: 'R6: its minimum speed with the lane forced towards the pit lane; its driver has it again at the pit entry. Waits for a hardware test (O23 / oXigen T24).'
+        hint: 'R6: its minimum speed with the lane forced towards the pit lane; its driver has it again at the pit entry.'
       },
       {
         key: 'oxBringSpeed',
@@ -2190,7 +2190,7 @@ module.exports = {
         min: 5,
         max: 100,
         showIf: ON_DEVICE(['oxigen'], RACING),
-        hint: "O16: Race Control's Bring the cars in after the finish. Waits for a hardware test (O7, O21 / oXigen T5b, T22)."
+        hint: "O16: Race Control's Bring the cars in after the finish."
       },
       { key: 'layout', group: 'screens', label: 'Race screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
       {

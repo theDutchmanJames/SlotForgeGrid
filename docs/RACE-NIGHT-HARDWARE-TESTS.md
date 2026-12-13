@@ -334,7 +334,7 @@ Notes: ______________________________________________
 
 ### The race rules (O12 to O24)
 
-Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, sending a car to the pit lane, bringing the cars in, the radio power, the restart) work on the virtual dongle; on Grid's screens they carry the mark **waits for a hardware test** until these tests pass. They follow the T0 set-up of the oXigen research checklist (`Oxigen\oXigen_Hardware_Test_Checklist.md`) and are numbered there T13 to T25. O18 is done with ChronO2 itself and a serial port monitor, not with Grid.
+Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, sending a car to the pit lane, bringing the cars in, the radio power, the restart) work on the virtual dongle and are offered plainly in Grid; these tests check them on real hardware. They follow the T0 set-up of the oXigen research checklist (`Oxigen\oXigen_Hardware_Test_Checklist.md`) and are numbered there T13 to T25. O18 is done with ChronO2 itself and a serial port monitor, not with Grid.
 
 ### [ ] O12 · Lanes locked under yellow (race state 15)
 
@@ -505,13 +505,13 @@ Notes: ______________________________________________
 
 **Watch**
 
-- After each action: the 11-byte frames that appear (byte 0 the state, bytes 2-6 the commands). A Reboot Dongle that sends ASCII text (for example 44 4F 4E 47 4C 45 52 53 54, "DONGLERST") is the answer to R2 B.
+- After each action: the 11-byte frames that appear (byte 0 the state, bytes 2-6 the commands). A Reboot Dongle that sends ASCII text (for example 44 4F 4E 47 4C 45 52 53 54, "DONGLERST") confirms what Grid's *Restart radio* sends (R2 B); anything else, tell me.
 - Does the TX/RX setting send command 4 (bytes `04 0x`) only, or something else (the dongle's own power)?
 - The lane-change switch: state 15 with byte 1 = FF, or another code? The LED: command 3 with bit 6 or 7 for every car?
 
 **What it means**
 
-- Grid sends nothing undocumented until this capture shows it: the dongle's own reset (R2 B), the lane-change switch while racing (R7) and the code of the lane LED all wait for it.
+- The capture checks what Grid already does: the dongle's own reset (Restart radio, R2 B, DONGLERST), the lane-change switch while racing (R7, state 15 at full speed) and the code of the lane LED.
 
 **Write down:** Each action: the time, the bytes, the file
 
@@ -656,7 +656,7 @@ Notes: ______________________________________________
 
 1. Race with cars 1 and 2 for a few laps. Pause. Dongle page → **Dongle** → **Restart**.
 2. Resume and drive two more laps.
-3. After O18: if the capture shows ChronO2's Reboot Dongle bytes, tell me; Grid does not send them until then.
+3. Then the same with **Restart radio** (the dongle's own reset) and two more laps.
 
 **Watch**
 
@@ -665,7 +665,7 @@ Notes: ______________________________________________
 
 **What it means**
 
-- Grid's restart uses only the documented start-up (option A). The dongle's own reset (option B) waits for this test and O18.
+- Restart uses the documented start-up (option A); Restart radio sends the dongle's own reset first (option B). Laps lost or doubled after either: keep the log.
 
 **Write down:** Laps go on? · time to the first record · limits back?
 

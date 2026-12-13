@@ -74,7 +74,8 @@ const OxigenSimLib = (function (root: any) {
       commands: {},
       maxSpeed: 0,
       lanesLocked: false,
-      rfPower: 3
+      rfPower: 3,
+      reboots: 0
     } as unknown as SF.OxigenSim;
     const now = () => lastT;
     const send = (bytes: Uint8Array) => {
@@ -211,8 +212,18 @@ const OxigenSimLib = (function (root: any) {
         send(out);
       }
     }
+    const RST = Array.from('DONGLERST', ch => ch.charCodeAt(0));
     S.write = (bytes: ArrayLike<number>) => {
       for (let i = 0; i < bytes.length; i++) rx.push(Number(bytes[i]) & 255);
+      // (R2 B) the dongle's own reset: the radio starts again (the laps stay, as with SPISTART), the commands and the sync are gone
+      const at = rx.findIndex((_, k) => RST.every((c, n) => rx[k + n] === c));
+      if (at >= 0) {
+        rx = [];
+        S.reboots++;
+        S.synced = false;
+        for (const k of Object.keys(S.commands)) delete S.commands[k];
+        return;
+      }
       while (rx.length >= P.TX_SIZE) frame(rx.splice(0, P.TX_SIZE));
     };
     S.tick = (t = clock()) => {

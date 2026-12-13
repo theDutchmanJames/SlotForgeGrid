@@ -225,6 +225,12 @@ test('the link sends a global command beside a car command (one v4 frame), keeps
   const row = link.cars().find((x: { id: number }) => x.id === 1);
   assert.equal(row.fwController, '4.16');
   assert.equal(row.fwCar, '4.16');
+  // R2 B: the dongle's own reset, then the documented start-up again; the laps go on
+  assert.equal(await link.reboot(20), true);
+  assert.equal(sim.reboots, 1);
+  assert.equal(link.connected, true);
+  await new Promise(res => setTimeout(res, 40));
+  assert.equal(sim.rfPower, 2, 'the radio power is sent again after the reset');
   await link.close();
 });
 
@@ -415,7 +421,7 @@ test('R3: the radio power is sent at the start when it is not full; the Race Con
   const html = OR.rcHtml(b.rules(), [{ i: 0, name: 'Ann', num: 1 }]);
   assert.match(html, /data-oxr="power" data-v="90"/);
   assert.match(html, /Pit limit 35 %/);
-  assert.match(html, /waits for a hardware test/);
+  assert.doesNotMatch(html, /hardware test/, 'no hardware-test mark in the app');
   assert.match(OR.rulesCardHtml({ events: [{ type: 'oxigen-lanelock', locked: true, why: 'yellow' }] }), /Locked/);
 });
 

@@ -8808,7 +8808,6 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .gl-card .btn,.gl-notice .btn,.gl-adv .btn{min-height:28px;height:28px;padding:0 10px;font-size:12.5px}
 
 /* (SlotForge Grid) the oXigen race rules (oxigenrules.ts): the hardware-test mark, the Race Control row, the dongle section, the widgets */
-.oxr-hw{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px dashed #f0b04a;color:#c98a1c;font:600 10.5px 'Segoe UI',system-ui,sans-serif;white-space:nowrap;vertical-align:middle}
 .oxr-host{margin:6px 0 8px}
 .oxr-rc{display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .oxr-pills{display:flex;flex-wrap:wrap;gap:6px}

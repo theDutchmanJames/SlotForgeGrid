@@ -9,7 +9,7 @@
 //   O14 push-to-pass (B: within N s at the line; A: the round button) R10 a yellow call ended from the controller
 //   O15 lane-change button counts (data for the statistics)         R11 the device state (INFO) in Live Race, short-lap and reset-lap marks
 //   O16 bring the cars in after the flag (global min speed + lane)    R12 start under yellow
-// What depends on real-hardware behaviour carries a "waits for a hardware test" mark (HW, docs/RACE-NIGHT-HARDWARE-TESTS.md O12-O24).
+// The race-night hardware tests of these rules are docs/RACE-NIGHT-HARDWARE-TESTS.md O12-O24 (the app offers every rule plainly).
 // Pure: options, decisions and HTML; tested in Node (tests/oxigenrules.test.ts).
 const OxigenRulesLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -19,28 +19,6 @@ const OxigenRulesLib = (function (root: any) {
   type Ev = SF.RaceEvent & Record<string, unknown>;
   // any: the race engine (its events, cars and cfg are read as they are), on the race window or a second screen
   type Eng = any;
-
-  /** the hardware tests a rule waits for (docs/RACE-NIGHT-HARDWARE-TESTS.md: the sheet's number, then the research checklist's) */
-  const HW: Record<string, { test: string; what: string }> = {
-    lanes: { test: 'O12 (oXigen T13)', what: 'lane changes locked under yellow (race state 15)' },
-    laneButtons: { test: 'O12, O18 (oXigen T13, T19)', what: 'the lane-change buttons off while racing' },
-    autoCall: { test: 'O16 (oXigen T17)', what: 'the "car on track" bit of a car standing still' },
-    pitLimit: { test: 'O13, O22 (oXigen T14, T23)', what: 'the pit-lane speed (command 1)' },
-    buttons: { test: 'O15 (oXigen T16)', what: 'a button press in the records' },
-    push: { test: 'O15 (oXigen T16)', what: 'the round button for push-to-pass' },
-    bringIn: { test: 'O7, O21 (oXigen T5b, T22)', what: 'a global minimum speed with a forced lane' },
-    sendPit: { test: 'O23 (oXigen T24)', what: 'a car driving itself into the pit lane' },
-    radio: { test: 'O19 (oXigen T20)', what: 'the radio power (command 4)' },
-    reboot: { test: 'O18, O24 (oXigen T19, T25)', what: "the dongle's own reset" },
-    callLanes: { test: 'O15 (oXigen T16)', what: 'both lane-change buttons in one record' }
-  };
-  /** the mark of a rule that waits for a hardware test (HTML) */
-  const hwTag = (key: string) => {
-    const h = HW[key];
-    return h ? `<span class="oxr-hw" title="Depends on ${esc(h.what)}: hardware test ${esc(h.test)}">waits for a hardware test</span>` : '';
-  };
-  /** the same, in words (a hint of the race setup form) */
-  const hwWords = (key: string) => (HW[key] ? ` Waits for a hardware test (${HW[key].test}).` : '');
 
   // ---- the setup ----
   const num = (v: unknown, d: number, lo: number, hi: number) =>
@@ -195,8 +173,8 @@ const OxigenRulesLib = (function (root: any) {
           `<button type="button" class="btn sm${st.power === v ? ' on' : ''}" data-oxr="power" data-v="${v}" aria-pressed="${st.power === v}"${st.racing ? '' : ' disabled'}>${v}</button>`
       )
       .join('');
-    const sw = (key: string, on: boolean, label: string, hw: string, dis = false) =>
-      `<label class="oxr-sw"><input type="checkbox" data-oxr="${key}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(label)}</span>${hw ? hwTag(hw) : ''}</label>`;
+    const sw = (key: string, on: boolean, label: string, dis = false) =>
+      `<label class="oxr-sw"><input type="checkbox" data-oxr="${key}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(label)}</span></label>`;
     const opts = cars.map(c => `<option value="${c.i}">Car ${c.num} · ${esc(c.name)}</option>`).join('');
     const sent = st.sent.length
       ? `<span class="muted">Driving to the pit lane: ${st.sent.map(i => esc(`car ${i + 1}`)).join(', ')}</span>`
@@ -204,13 +182,13 @@ const OxigenRulesLib = (function (root: any) {
     const bring = st.bringIn.on
       ? `<button type="button" class="btn danger" data-oxr="bringstop">Stop the cars</button><span class="muted">The cars drive themselves in at ${st.bringPct} % and turn into the pit lane.</span>`
       : st.bringIn.can
-        ? `<button type="button" class="btn primary" data-oxr="bring">Bring the cars in</button><span class="muted">${st.bringIn.onTrack} on track · each drives itself at ${st.bringPct} % and turns into the pit lane.</span>${hwTag('bringIn')}`
+        ? `<button type="button" class="btn primary" data-oxr="bring">Bring the cars in</button><span class="muted">${st.bringIn.onTrack} on track · each drives itself at ${st.bringPct} % and turns into the pit lane.</span>`
         : '';
     return `<div class="oxr-rc" role="group" aria-label="oXigen race rules"><div class="oxr-pills">${pills}</div>
 <div class="oxr-line"><span class="oxr-lbl">Track power</span>${powers}<button type="button" class="btn sm" data-oxr="power" data-v=""${st.power === st.setPower || !st.racing ? ' disabled' : ''}>Back to ${st.setPower} %</button>
-${sw('auto', st.auto.on, `Automatic call (${(st.auto.ms / 1000).toFixed(1)} s)`, 'autoCall', !st.auto.ms)}${sw('lanebuttons', !st.laneButtons, 'Lock the lane-change buttons', 'laneButtons')}</div>
-<div class="oxr-line"><span class="oxr-lbl">Car</span><select data-oxr="car" aria-label="Car">${opts}</select><button type="button" class="btn sm" data-oxr="send"${st.racing ? '' : ' disabled'}>Send to the pit lane</button>${hwTag('sendPit')}<button type="button" class="btn sm" data-oxr="sendback">Back to the driver</button>
-<label class="oxr-num">Pit-lane speed <input type="number" min="5" max="100" step="5" data-oxr="carpit" placeholder="${st.pit ?? 'race'}" aria-label="Pit-lane speed of this car (%)"> %</label><button type="button" class="btn sm" data-oxr="carpitset">Set</button>${hwTag('pitLimit')}${sent}</div>
+${sw('auto', st.auto.on, `Automatic call (${(st.auto.ms / 1000).toFixed(1)} s)`, !st.auto.ms)}${sw('lanebuttons', !st.laneButtons, 'Lock the lane-change buttons')}</div>
+<div class="oxr-line"><span class="oxr-lbl">Car</span><select data-oxr="car" aria-label="Car">${opts}</select><button type="button" class="btn sm" data-oxr="send"${st.racing ? '' : ' disabled'}>Send to the pit lane</button><button type="button" class="btn sm" data-oxr="sendback">Back to the driver</button>
+<label class="oxr-num">Pit-lane speed <input type="number" min="5" max="100" step="5" data-oxr="carpit" placeholder="${st.pit ?? 'race'}" aria-label="Pit-lane speed of this car (%)"> %</label><button type="button" class="btn sm" data-oxr="carpitset">Set</button>${sent}</div>
 ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
   }
 
@@ -288,9 +266,6 @@ ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
   }
 
   const api = {
-    HW,
-    hwTag,
-    hwWords,
     options,
     value,
     minSpeed,

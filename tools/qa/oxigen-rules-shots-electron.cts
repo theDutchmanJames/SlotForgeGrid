@@ -112,7 +112,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         'A push starts when'
       ])
         assert(formText.includes(want), 'the race setup shows: ' + want);
-      assert(/Waits for a hardware test/.test(formText), 'the race setup marks the rules that wait for a hardware test');
+      assert(!/hardware test/i.test(formText), 'no hardware-test mark in the race setup');
       await run(`const d = document.querySelector('dialog[open]'); if (d) d.close();`);
       await wait(500);
 

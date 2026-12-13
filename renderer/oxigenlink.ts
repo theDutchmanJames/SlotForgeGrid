@@ -139,6 +139,7 @@ const OxigenLinkLib = (function (root: any) {
       carCommand,
       globalCommand,
       restart,
+      reboot,
       emergencyStop,
       cars,
       captureText,
@@ -564,9 +565,9 @@ const OxigenLinkLib = (function (root: any) {
       }
       if (was) notifyStatus();
     }
-    /** (R2, option A) restart the dongle with the documented start-up only: PAUSE (mid-race) or STOP, the port closed and opened again, DTR,
+    /** (R2, option A) restart the dongle with the documented start-up: PAUSE (mid-race) or STOP, the port closed and opened again, DTR,
      * the version query, the sync, the race state; the binding sends every limit again (onStatus). The lap totals go on (a reconnect: the
-     * trackers are kept). Nothing undocumented is sent: the dongle's own reset (ChronO2's Reboot Dongle) waits for hardware tests T19 and T25. */
+     * trackers are kept). reboot() (option B) adds the dongle's own reset first. */
     async function restart() {
       const p = port || lastPort,
         o = lastOpen;
@@ -575,6 +576,28 @@ const OxigenLinkLib = (function (root: any) {
       sys('restart (the documented start-up again)');
       if (port) await close({ halt: mid ? 'pause' : 'stop' });
       reconnect = true; // (the trackers are kept: the totals are not taken as new laps)
+      midRace = mid;
+      return open(p, o);
+    }
+    /** (R2, option B) the dongle's own reset, as ChronO2's Reboot Dongle: PAUSE (mid-race) or STOP, then DONGLERST (the reset token of the
+     * O204b firmware, OPP §4; the update and licence tokens are never sent), the port closed, a pause while the dongle starts again, then
+     * the documented start-up (restart). Race-night test O18 captures what ChronO2 sends, O24 what survives the reset. */
+    async function reboot(waitMs = 1500) {
+      const p = port || lastPort,
+        o = lastOpen;
+      if (!p || !link.synced || link.opening || closing) return false;
+      const mid = MID_RACE.includes(lastRace);
+      if (flushTimer !== null) clearTimeout(flushTimer);
+      flushTimer = null;
+      await write(mid ? P.encodeTx({ race: 'pause', pit: link.tx.pit }) : stopFrame());
+      const rst = Uint8Array.from(Array.from('DONGLERST', c => c.charCodeAt(0)));
+      await write(rst);
+      sys('dongle reset sent (Restart radio)');
+      await shut(p);
+      link.connected = false;
+      notifyStatus();
+      await new Promise(r => setTimeout(r, waitMs));
+      reconnect = true;
       midRace = mid;
       return open(p, o);
     }
@@ -1171,7 +1194,8 @@ const OxigenLinkLib = (function (root: any) {
       if (e.shortLaps) (c.oxShort = c.oxShort || []).push(n);
       if (e.resetLap) (c.oxReset = c.oxReset || []).push(n);
       const en = eng();
-      if (OR.pushAtLine(en ? en.cars : [], i, e.atMs, rules(), en && Number(en.lapLimit) > 0 ? Number(en.lapLimit) : 0)) push(i);
+      const green = ctx.phase() === 'running' && !ctx.flag() && !startYellow; // (no push under a flag: the field's cap is off then too)
+      if (green && OR.pushAtLine(en ? en.cars : [], i, e.atMs, rules(), en && Number(en.lapLimit) > 0 ? Number(en.lapLimit) : 0)) push(i);
     }
     function push(i: number) {
       const r = rules();
