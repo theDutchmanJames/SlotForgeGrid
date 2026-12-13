@@ -117,12 +117,15 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         if (id === 'carrera') {
           // (phase 7) the position tower of the virtual Control Unit shows the race: the leader's lap and a position for every car
           let tower: { lap: number | null; positions: Record<string, number> } = { lap: null, positions: {} };
-          for (let t = 0; t < 40 && !(tower.lap && Object.keys(tower.positions).length === 4); t++) {
+          // (C13) the Control Unit also sends its own rank words, also for the cars 5/6 it saw before the mask went out after GO: the race's
+          // four addresses carry P1-P4
+          const mine = (x: typeof tower) => [1, 2, 3, 4].map(a => x.positions[a]).sort();
+          for (let t = 0; t < 40 && !(tower.lap && mine(tower).join() === '1,2,3,4'); t++) {
             await wait(250);
             tower = await run(`return CarreraUi.sim.tower;`);
           }
           assert(tower.lap && tower.lap > 0, id + ': the lap display shows the leader lap (' + JSON.stringify(tower) + ')');
-          assert.deepEqual(Object.values(tower.positions).sort(), [1, 2, 3, 4], id + ': the tower shows P1-P4');
+          assert.deepEqual(mine(tower), [1, 2, 3, 4], id + ': the tower shows P1-P4 for the race\'s cars');
           assert.match(await run(`return CarreraUi.programBlocked();`), /A race is on/, id + ': no car programming during a race');
         }
         // the race ends as a race does: stopped, reviewed and saved (so it is not open any more)
