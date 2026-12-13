@@ -12332,7 +12332,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...the button says Open the session, and a line explains how time is added',
       hh.includes('Open the session') &&
         !hh.includes('>Start race<') &&
-        hh.includes('A Time Token Session starts with every car switched off')
+        hh.includes('A Time Token Session starts with no time on any car')
     );
     store.racesetups = [{ id: 'k2', name: 'Friday', sessionType: 'race', track: 't1', laps: 5 }];
     run("state.settings.lastSetupId = 'k2'");

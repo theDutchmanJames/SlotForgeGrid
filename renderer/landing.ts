@@ -1106,7 +1106,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ${track && lanes ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Cars'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
       ${(heats || shoot) && track ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
       ${mcHtml}${heatPlanHtml}${shootPlanHtml}
-      ${tokens ? '<p class="hint2">A Time Token Session starts with every car switched off. You add paid time to a car on the race screen, and can change the driver there too. Here you can already choose the driver and the car of each car slot.</p>' : ''}
+      ${tokens ? '<p class="hint2">A Time Token Session starts with no time on any car; you add time to a car on the race screen, and can change the driver there too. Here you can already choose the driver and the car of each car slot.</p>' : ''}
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
       ${homeMsg ? `<p class="hint2 hm-msg" role="status">${esc(homeMsg)}</p>` : ''}
       ${otherIssues.length ? `<ul class="issues">${otherIssues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}

@@ -1440,7 +1440,7 @@ const Help = (() => {
           note: 'Extend displays with separately installed code',
           body: `<ul>
         <li>Install and start a trusted <b>.slotforge-plugin</b> under <b>App Settings → Plugins</b>. Plugins are separate from the app and from data-only Content Packs.</li>
-        <li>In the Layout Editor, open <b>Plugins</b> and add a <b>Plugin lane widget</b> or <b>Plugin race widget</b>. Choose the contribution under Content. Its own inputs appear below; ordinary fonts, backgrounds, borders, accents and scaling still apply.</li>
+        <li>In the Layout Editor, open <b>Plugins</b> and add a <b>Plugin car widget</b> or <b>Plugin race widget</b>. Choose the contribution under Content. Its own inputs appear below; ordinary fonts, backgrounds, borders, accents and scaling still apply.</li>
         <li>A plugin lane widget shows one car: set it to the car's slot. Newer plugins (Display API 2) can show any of up to 39 cars, with the car's number, colour, controller and what the timing device saw: deslots, the pit lane and its speed limit. Older plugins (API 1) still show cars 1–8 only.</li>
         <li>Previews use sample data. Main and second race screens use live data, refreshed at most twice a second. Network viewers receive display data only. A missing, disabled or failed plugin shows an explanation; saved layouts and inputs remain.</li>
         <li><b>Customization → Plugin Pages &amp; Tools</b> lists contributed pages and tools. Apply inputs to refresh a page. Run tool is explicit and unavailable during a race or results review. With no race open, pages label their sample data.</li>
