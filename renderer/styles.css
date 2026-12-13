@@ -20,7 +20,7 @@ h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.02em}
 .app-identity-copy.is-brand{display:grid;grid-template-columns:max-content;align-content:center;gap:5px;height:42px}
 .app-identity-copy.is-brand h1{line-height:0;letter-spacing:0}
 .app-identity-copy.is-brand .app-slogan{margin:0}
-.header-wordmark{display:block;position:relative;width:100%;aspect-ratio:456.49/90.34}
+.header-wordmark{display:block;position:relative;height:24px;width:auto;aspect-ratio:327.23/90.34} /* (the height TIMING gets beside its slogan; GRID is shorter than its slogan) */
 .header-wordmark img{position:absolute;inset:0;display:block;width:100%;height:auto}
 .header-wordmark .header-dark-ink{display:none}
 [data-header-brand-ink="dark"] .header-wordmark .header-light-ink{display:none}

@@ -92,9 +92,13 @@ function applyName() {
   const n = (state.settings.appName || '').trim() || DEFAULT_NAME,
     h = document.querySelector('.app-identity h1');
   if (h) {
-    // (Grid has no wordmark picture yet: the name is shown as text, also the default one)
-    h.parentElement.classList.toggle('is-brand', false);
-    h.innerHTML = esc(n);
+    // As in Timing and Telemetry: the default name is the family wordmark (the SlotForge bolt-T and GRID) beside the 42px icon.
+    // A user-defined app name remains readable text, rather than being replaced.
+    const branded = n.toLowerCase() === DEFAULT_NAME.toLowerCase();
+    h.parentElement.classList.toggle('is-brand', branded);
+    h.innerHTML = branded
+      ? `<span class="header-wordmark" role="img" aria-label="SlotForge Grid"><img class="header-light-ink" src="assets/brand/grid-wordmark-dark.svg" alt="" width="327.23" height="90.34" draggable="false"><img class="header-dark-ink" src="assets/brand/grid-wordmark-light.svg" alt="" width="327.23" height="90.34" draggable="false"></span>`
+      : esc(n);
   }
   document.title = n;
 }
