@@ -901,7 +901,15 @@ const RaceEngineLib = (function (root: any) {
       if (!R.cars[i] || !R.cars[j] || i === j || !['running', 'paused'].includes(R.status)) return null;
       if (R.calls.some(x => x.open && x.contact && ((x.car === i && x.contact.with === j) || (x.car === j && x.contact.with === i))))
         return null;
-      const c: SF.RaceCall = { id: ++callId, car: j, t, open: true, how: '', contact: { with: i, lap: R.cars[j].laps.length + 1 } };
+      const jAt = IL().offSince(R.cars[j]) ?? t;
+      const c: SF.RaceCall = {
+        id: ++callId,
+        car: j,
+        t: jAt,
+        open: true,
+        how: '',
+        contact: { with: i, lap: R.cars[j].laps.length + 1, apart: Math.round(Math.abs(t - jAt)) }
+      };
       R.calls.push(c);
       log('contactcard', j, t, { id: c.id, with: i });
       return c;
@@ -2325,6 +2333,10 @@ const RaceEngineLib = (function (root: any) {
       const end = R.status === 'paused' ? Math.min(t, R.pausedAt) : R.status === 'finished' ? Math.min(t, R.endAt) : t;
       const x = IL().deslotOn(c, end);
       if (!x) return false;
+      // (race systems DP3) a contact card keeps the time off of its cars, for the screens that have no ledger (the Race Director page)
+      for (const k of R.calls)
+        if (k.open && k.contact && (k.car === i || k.contact.with === i) && Math.abs(x.at - k.t) <= IL().CONTACT_MS + 50)
+          k.contact.off = { ...(k.contact.off || {}), [i]: x.ms as number };
       // (race systems DP2) graded by the time off the slot: the cost is known now that the car is back
       if (DM && Dm.graded(DM) && systemOn('damage') && !c.done && !c.dmgOut && !c.failOut && c.blockAt === null) {
         const n = Dm.deslotCost(DM, x);

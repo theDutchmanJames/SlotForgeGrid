@@ -296,6 +296,7 @@ test('oXigen: a repair holds the car in the pit lane for exactly its time from t
   x.sim.car(1).power = undefined; // (the driver pulls the trigger: the car cannot move)
   x.run(8000);
   assert.ok(a.workHold, 'still held after 8 s');
+  // (the hold never ends before the engine's repair: a car that stood at once is held until the stop's own time is up too)
   x.run(2000);
   assert.equal(a.workHold, null, 'released after the 10 s');
   const held = ev(x.R, 'workheld', 0)[0];
@@ -305,6 +306,27 @@ test('oXigen: a repair holds the car in the pit lane for exactly its time from t
   x.sim.pit(1, false);
   x.run(2000);
   assert.equal(ev(x.R, 'repairearly').length, 0, '"left early" cannot happen');
+  x.b.off();
+});
+
+test('oXigen: a car that stands at once is held until the repair is done, then leaves at once: never "left early"', () => {
+  const x = oxRig({ penalty: null });
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  x.R.addDamage(0, 3, x.t);
+  x.sim.pit(1);
+  x.sim.throttle(1, 0); // (it stops the moment it enters)
+  x.run(600);
+  assert.ok(a.workHold);
+  x.sim.car(1).power = undefined;
+  // the driver leaves the moment the hold ends
+  for (let k = 0; k < 200 && a.workHold; k++) x.run(100);
+  x.sim.pit(1, false);
+  x.run(1000);
+  assert.equal(ev(x.R, 'repairearly').length, 0);
+  assert.equal(a.dmg, 0, 'repaired');
+  assert.equal(ev(x.R, 'repaired', 0).length, 1);
   x.b.off();
 });
 
@@ -347,6 +369,14 @@ test('oXigen: two cars off together raise a contact card (DP3): no flag; the car
   assert.ok(card, 'a contact card');
   assert.equal(x.R.flag, '', 'it raises no flag');
   assert.deepEqual([card.car, card.contact.with].sort(), [0, 1]);
+  assert.ok(Math.abs(card.contact.apart - 300) <= 30, 'how far apart they left: ' + card.contact.apart);
+  assert.equal(Object.keys(card.contact.off).length, 2, 'the card keeps both times off, for the Race Director page');
+  const info = PR.contactInfo(x.R, card);
+  assert.ok(info.a.off !== null && info.b.off !== null && Math.abs(info.apart - 300) <= 30);
+  // a screen without the ledger (Live Race): the same words from the card itself
+  const bare = { ...x.R, cars: x.R.cars.map((c: Rec) => ({ ...c, ledger: undefined })) };
+  const info2 = PR.contactInfo(bare, card);
+  assert.deepEqual([info2.a.off, info2.b.off, info2.apart], [info.a.off, info.b.off, card.contact.apart]);
   assert.equal(x.R.resolveCall(card.id, 'penalty', x.t), false, 'a contact card takes the contact decisions only');
   assert.equal(x.R.resolveCall(card.id, 'contact-b', x.t, { note: 'dive-bomb' }), true);
   const who = card.contact.with;

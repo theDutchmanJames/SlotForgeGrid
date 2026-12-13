@@ -847,7 +847,7 @@ declare namespace SF {
     by?: RaceCallBy;
     /** (race systems DP3) a contact card: two cars off the slot within 0.6 s; car is the first, with the other. Decided by how 'contact-a'
      * (car caused it), 'contact-b' (with caused it) or 'incident' (a racing incident); it raises no flag */
-    contact?: { with: number; lap: number };
+    contact?: { with: number; lap: number; apart?: number; off?: Record<number, number> };
   }
   /** who made a call (engine.ts R.call) */
   interface RaceCallBy {

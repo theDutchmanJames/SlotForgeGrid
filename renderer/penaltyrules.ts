@@ -294,6 +294,9 @@ const PenaltyRulesLib = (function (root: any) {
       }
     }
     let until = from + ms;
+    // (never before the engine's own repair is done: it counts from the pit entry plus the pit hold time, and a car let go before that
+    // would leave with its damage)
+    if (d && d.standLeft !== null && d.standLeft > 0) until = Math.max(until, el + d.standLeft);
     const tw = R.twOf ? R.twOf(i, t) : null;
     if (tw && tw.fitting && Number(tw.fitLeft) > 0) {
       until = Math.max(until, el + Number(tw.fitLeft));
@@ -390,21 +393,25 @@ const PenaltyRulesLib = (function (root: any) {
       if (!c) return null;
       let best: SF.LedgerEntry | null = null;
       for (const x of IL().deslotsSince(c)) if (Math.abs(x.at - call.t) <= IL().CONTACT_MS + 50 && (!best || x.at > best.at)) best = x;
-      const ms = best ? IL().offTimeOf(best) : null;
+      // (a screen without the ledger, the Race Director page: the time off the card kept)
+      const kept = call.contact!.off && Number.isFinite(call.contact!.off[i]) ? call.contact!.off[i] : null;
+      const ms = best ? IL().offTimeOf(best) : kept;
+      const entry: SF.LedgerEntry | null = best || (ms !== null ? { k: 'deslot', at: call.t, lap: 0, src: 'device', ms } : null);
       return {
         i,
         lane: c.lane as number,
         name: String(c.driverName || ''),
-        at: best ? best.at : call.t,
+        at: best ? best.at : null,
         off: ms,
-        points: best && R.damage ? Dm().deslotCost(R.damage, best) : 0,
-        word: best && R.damage ? Dm().deslotWord(R.damage, ms) : ''
+        points: entry && R.damage ? Dm().deslotCost(R.damage, entry) : 0,
+        word: entry && R.damage ? Dm().deslotWord(R.damage, ms) : ''
       };
     };
     const a = one(call.car),
       b = one(call.contact.with);
     if (!a || !b) return null;
-    return { a, b, apart: Math.abs(a.at - b.at), lap: call.contact.lap, points: R.damage ? R.damage.contactPoints : 0 };
+    const apart = a.at !== null && b.at !== null ? Math.abs(a.at - b.at) : Number(call.contact.apart) || 0;
+    return { a, b, apart, lap: call.contact.lap, points: R.damage ? R.damage.contactPoints : 0 };
   }
 
   // ---- the race setup's summary "What an incident costs" (IncidentLedger.costs) ----

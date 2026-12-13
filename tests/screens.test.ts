@@ -4150,7 +4150,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
       (html().match(/class="audcall"/g) || []).length === run('Announcer.CALLS.length') &&
-        run('Announcer.CALLS.length') === 157 && // (SlotForge Grid: 89 calls and 68 more, of which 26 are the calls of the digital devices; the lane-change lock has its source since the oXigen race rules; one waits for a source)
+        run('Announcer.CALLS.length') === 162 && // (race systems: + 5 damage and penalty calls; SlotForge Grid: 89 calls and 68 more, of which 26 are the calls of the digital devices; the lane-change lock has its source since the oXigen race rules; one waits for a source)
         html().indexOf('<details class="audgroup"') < html().indexOf('class="audcall"')
     );
     await E('setupbox').onclick({ target: { closest: () => ({ dataset: { openall: '1' } }) } });
@@ -4708,7 +4708,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         [...fold().matchAll(/<details class="ambsection" data-section="([^"]*)"/g)].map(m => m[1]).join('|') ===
           'On the track|Pit lane|The start|Flags|Race moments|The crowd|Trouble|Driver swaps and time tokens|Background sounds|Weather' &&
         run('Announcer.AMBIENT.every(d => document.getElementById("setupbox").innerHTML.includes(\'data-on="\' + d.id + \'" checked\'))') &&
-        (h().match(/class="audcall"/g) || []).length === 157
+        (h().match(/class="audcall"/g) || []).length === 162
     );
     say('...the header counts the sounds that have a file (none in a new set)', fold().includes('0 of 41 sounds have a file'));
     say(
@@ -5042,7 +5042,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     (() => {
       const m = /Commentator<\/div>[\s\S]*?Calls on<\/span> (\d+) of (\d+)</.exec(E('setupbox').innerHTML),
         on = run<{ id: string }[]>('Announcer.CALLS').filter(c => addA![2].calls[c.id] && addA![2].calls[c.id].on !== false).length;
-      return !!m && Number(m[2]) === 157 && Number(m[1]) === on && on < 157 && Object.keys(addA![2].calls).length > 92;
+      return !!m && Number(m[2]) === 162 && Number(m[1]) === on && on < 162 && Object.keys(addA![2].calls).length > 92;
     })()
   );
   store.drivers = [
