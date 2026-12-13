@@ -70,7 +70,7 @@ ok('a public web address is refused (DNS rebinding)', !['evil.com', 'a.b.evil.co
 ok("a driver's date of birth is left out of the list other devices read", JSON.stringify(publicList('drivers', [{ id: 'd', name: 'Ann', dateOfBirth: '2001-02-03', flag: 'nl' }])) === '[{"id":"d","name":"Ann","flag":"nl"}]');
 ok('...other lists are unchanged', JSON.stringify(publicList('tracks', [{ id: 't', dateOfBirth: 'x' }])) === '[{"id":"t","dateOfBirth":"x"}]' && publicList('drivers', null) === null);
 
-const srv = createServer({ maxLagMs: 300, root: path.join(R, 'renderer'), appRoot: R, schema: {}, getSettings: () => ({}), list: (_e: string) => [{ id: 'd1', name: 'Ann', dateOfBirth: '2001-02-03' }], customFields: () => [], getLive: () => ({}), command: () => true });
+const srv = createServer({ maxLagMs: 300, root: path.join(R, 'renderer'), appRoot: R, schema: {}, getSettings: () => ({}), list: (_e: string) => [{ id: 'd1', name: 'Ann', dateOfBirth: '2001-02-03' }], customFields: () => [], getLive: () => ({ stat: { cfg: { entries: [{ driverId: 'd1' }] } } }), command: () => true });
 const raw = (port: number, text: string) => new Promise<string>(resolve => { const s = net.connect(port, '127.0.0.1', () => s.write(text)); const parts: Buffer[] = []; s.on('data', (d: Buffer) => parts.push(d)); s.on('end', () => resolve(Buffer.concat(parts).toString())); s.on('error', () => resolve(Buffer.concat(parts).toString())); });
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 (async () => {

@@ -261,6 +261,63 @@ const PRIVATE_KEYS = [
   'controllerPairings'
 ];
 const PRIVATE_SETTING = /^(net[A-Z]\w*|autoBackup\w*)$|(password|token|secret|folder|path)$/i;
+// (long-run check, 2026-12) what a phone may read of the settings is an allowlist: a setting that is not named here stays on this computer (a new
+// one too, until it is added). These are what the Live Race pages and the second screen's Home draw with: the theme, the scale and depth, the
+// club's name, welcome and logo, the Home grid and header, the setup and lane cars Home shows, the units, the racing rules, the looks of the
+// leaderboards and results. tests/netfuzz.test.ts checks that every setting the pages read is either named here or kept private on purpose.
+const PUBLIC_SETTINGS = new Set([
+  'theme',
+  'customColors',
+  'depth',
+  'uiScale',
+  'widgetLayers',
+  'pictureQuality',
+  'appName',
+  'welcome',
+  'clubLogo',
+  'homeGrid',
+  'homeHeader',
+  'homeHeaderHeight',
+  'homeHeaderPos',
+  'homeLogoPos',
+  'homeLogoShare',
+  'homeLogoSide',
+  'liveGrid',
+  'driverGrid',
+  'directorView',
+  'raceMonitor',
+  'resultsLook',
+  'resultsView',
+  'viewSettings',
+  'padLayout',
+  'units',
+  'distanceUnit',
+  'speedUnit',
+  'rules',
+  'champId',
+  'champTag',
+  'lastSetupId',
+  'laneCars',
+  'qualGrid',
+  'qualCleared',
+  'heatSeeds',
+  'ghostLevels',
+  'tyreStints',
+  'tyreWornRed',
+  'raceEstimates',
+  'perfLine',
+  'pdfMode',
+  'pdfPages',
+  'setupGuide',
+  'setupHidden'
+]);
+// the settings as a phone sees them: the allowlist, and never a name that looks private (the denylist stays as a second guard)
+function publicSettings(s: Record<string, unknown> | null | undefined) {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(s || {}))
+    if (PUBLIC_SETTINGS.has(k) && !PRIVATE_SETTING.test(k) && !PRIVATE_KEYS.includes(k)) out[k] = v;
+  return out;
+}
 // a clean copy of a command that may go to the race, or null
 function cleanCommand(c: any) {
   // any: wire data (a Race Director command, checked here)
@@ -324,7 +381,7 @@ const sameOrigin = (req: import('node:http').IncomingMessage) => {
   }
 };
 const loopback = (a: string | undefined) => /^(127\.|::1$|::ffff:127\.)/.test(String(a || ''));
-// what other devices see of a record: a driver's date of birth stays on this computer
+// what other devices see of a record: a driver's date of birth stays on this computer (also for the Race Director)
 function publicList(entity: string, rows: unknown) {
   if (entity !== 'drivers' || !Array.isArray(rows)) return rows;
   return rows.map(r => {
@@ -332,6 +389,47 @@ function publicList(entity: string, rows: unknown) {
     const { dateOfBirth, ...rest } = r;
     return rest;
   });
+}
+// (long-run check, 2026-12) what a phone that has not logged in to the Race Director sees of the database: everything was served to anyone on the
+// wifi (every driver's name, custom fields like phone numbers and emails, the whole race and lap history: 11.7 MB and seconds of work a request).
+// Now: of the people (drivers, teams) only those in the race that is on, by the fields the screens show (name, nickname, callsign, colour, flag,
+// avatar, class; a team's name, picture and drivers); of every other record no custom or extra fields; and no history (sessions, laps): that,
+// the custom field definitions and the full lists need the Race Director's login.
+const PEOPLE_FIELDS: Record<string, string[]> = {
+  drivers: ['id', 'name', 'nickname', 'callsign', 'color', 'flag', 'avatar', 'driverType', 'raceClass'],
+  teams: ['id', 'name', 'picture', 'drivers', 'raceClass']
+};
+const HISTORY = new Set(['sessions', 'laps']);
+const PRIVATE_FIELDS = new Set(['custom', 'extra', 'extras', 'notes', 'email', 'phone', 'dateOfBirth']);
+// the ids of the drivers and teams in the race that is on (its entries, their rosters, and who is at the wheel now)
+function racePeople(live: unknown) {
+  const ids = new Set<string>(),
+    add = (v: unknown) => {
+      if (typeof v === 'string' && v) ids.add(v);
+    };
+  const L = (live || {}) as { stat?: { cfg?: { entries?: unknown[] }; roster?: unknown }; dyn?: { cars?: unknown[] } };
+  const entry = (e: unknown) => {
+    if (!e || typeof e !== 'object') return;
+    const x = e as { driverId?: unknown; teamId?: unknown; roster?: unknown; drivers?: unknown };
+    add(x.driverId);
+    add(x.teamId);
+    for (const r of Array.isArray(x.roster) ? x.roster : []) add(r && typeof r === 'object' ? (r as { id?: unknown }).id : r);
+    for (const d of Array.isArray(x.drivers) ? x.drivers : []) add(d);
+  };
+  (L.stat?.cfg?.entries || []).forEach(entry);
+  (Array.isArray(L.stat?.roster) ? (L.stat!.roster as unknown[]) : []).forEach(entry);
+  (L.dyn?.cars || []).forEach(entry);
+  return ids;
+}
+function guestList(entity: string, rows: unknown, live: unknown) {
+  if (HISTORY.has(entity) || !Array.isArray(rows)) return [];
+  const keep = PEOPLE_FIELDS[entity],
+    people = keep ? racePeople(live) : null;
+  return rows
+    .filter(r => r && typeof r === 'object' && (!people || people.has(String((r as { id?: unknown }).id))))
+    .map(r =>
+      Object.fromEntries(Object.entries(r as Record<string, unknown>).filter(([k]) => (keep ? keep.includes(k) : !PRIVATE_FIELDS.has(k))))
+    );
 }
 function createServer(o: SF.NetServerOptions) {
   const work = new (require('./work-gate').WorkGate)(),
@@ -405,6 +503,24 @@ function createServer(o: SF.NetServerOptions) {
     res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
   const password = () => String((o.getSettings() || {}).netPassword || '');
+  // (long-run check, 2026-12) a request of the Race Director: its login goes along (webapi.ts sends it with every read)
+  const director = (req: import('node:http').IncomingMessage) => {
+    const pw = password(),
+      t = req.headers['x-director-token'];
+    return !!pw && typeof t === 'string' && tokenOk(t, pw);
+  };
+  // a big list asked for by several devices at once is read once (each read of the laps of a large history is seconds of work)
+  const reading = new Map<string, Promise<unknown>>();
+  const shared = (key: string, read: () => unknown) => {
+    let p = reading.get(key);
+    if (!p) {
+      p = Promise.resolve()
+        .then(read)
+        .finally(() => reading.delete(key));
+      reading.set(key, p);
+    }
+    return p;
+  };
   const body = (req: import('node:http').IncomingMessage) =>
     new Promise((resolve, reject) => {
       let n = 0;
@@ -500,15 +616,17 @@ function createServer(o: SF.NetServerOptions) {
       if (req.method === 'GET' && p.startsWith('/api/')) {
         const [, , what, arg] = p.split('/');
         if (what === 'schema') return send(res, 200, o.schema);
-        if (what === 'settings') {
-          const s = { ...o.getSettings() };
-          // (audit 2026-11) what a phone never needs: the password, the backup and network set-up of this computer, and anything that names a folder or a secret
-          for (const k of Object.keys(s)) if (PRIVATE_SETTING.test(k) || PRIVATE_KEYS.includes(k)) delete s[k];
-          return send(res, 200, s);
-        }
+        // (audit 2026-11; long-run check, 2026-12: an allowlist) what a phone needs of the settings, never the password, the backup and network set-up
+        if (what === 'settings') return send(res, 200, publicSettings(o.getSettings()));
         if (what === 'live') return send(res, 200, o.getLive());
-        if (what === 'list' && READABLE.includes(arg)) return send(res, 200, publicList(arg, await o.list(arg)));
-        if (what === 'custom' && READABLE.includes(arg)) return send(res, 200, await o.customFields(arg));
+        if ((what === 'list' || what === 'custom') && READABLE.includes(arg)) {
+          // (long-run check, 2026-12) the full lists and the custom fields for the Race Director only (its login, sent by webapi.ts); a phone that
+          // follows the race gets the people in it and no history (guestList). A history list is never read for a guest.
+          if (!director(req))
+            return send(res, 200, what === 'custom' || HISTORY.has(arg) ? [] : guestList(arg, await o.list(arg), o.getLive()));
+          if (what === 'custom') return send(res, 200, await o.customFields(arg));
+          return send(res, 200, publicList(arg, await shared(arg, () => o.list(arg))));
+        }
         if (what === 'director') return send(res, 200, { passwordSet: !!password() });
         return send(res, 404, { error: 'not found' });
       }
@@ -696,6 +814,9 @@ module.exports = {
   createServer,
   localHost,
   publicList,
+  publicSettings,
+  guestList,
+  PUBLIC_SETTINGS,
   cleanCommand,
   tokenCommand,
   bopCommand,
