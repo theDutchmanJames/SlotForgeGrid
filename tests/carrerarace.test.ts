@@ -643,3 +643,34 @@ test('a red-flag restart with the CU fuel: no START (the tanks of the virtual CU
   );
   b.off();
 });
+
+// (performance review, finding 4) a CU clock that runs slow or fast: the host time of a crossing follows the drift (the offset's rate is
+// fitted), it does not fall seconds behind over an hour as the least offset of the whole epoch did
+test('a drifting CU clock: the host time of each crossing stays within 50 ms of the true time over an hour', () => {
+  for (const rate of [-0.0024, -0.0005, 0, 0.0024]) {
+    const link = fakeLink(),
+      r = fakeCtx(),
+      b = bind(link, r.ctx);
+    r.phase = 'running';
+    b.sync();
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    let worst = 0;
+    for (let t = 1000; t < 3600000; t += 5000 + Math.floor(rnd() * 400)) {
+      const cuMs = Math.round(t * (1 + rate)),
+        hostMs = t + 5 + Math.floor(rnd() * 40); // (the poll: 5-45 ms after the true crossing)
+      link.emit(cross(1, cuMs, hostMs, null));
+      const at = r.crossed[r.crossed.length - 1].at;
+      if (t > 60000) worst = Math.max(worst, Math.abs(at - t));
+    }
+    assert.ok(worst <= 50, `CU at ${rate * 1e6} ppm: the host time was up to ${worst.toFixed(0)} ms off`);
+  }
+});
+
+test('hostClock: never later than the arrival, one bucket gives the window minimum', () => {
+  const { hostClock } = require('../renderer/carrerarace.js');
+  const h = hostClock();
+  assert.equal(h(0, 1050, 1000), 1050);
+  assert.equal(h(0, 2030, 2000), 2030); // (offset 50 → 2050, but never later than its arrival 2030)
+  assert.equal(h(0, 3100, 3000), 3030); // (offset 30 now)
+});
