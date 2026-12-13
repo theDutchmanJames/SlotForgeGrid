@@ -101,7 +101,13 @@ const strip = (v: unknown): unknown =>
       : v;
 type Row = { id: string };
 function compare(
-  a: { entities: Record<string, Row[]>; settings: Record<string, unknown>; history: unknown },
+  a: {
+    entities: Record<string, Row[]>;
+    settings: Record<string, unknown>;
+    history: unknown;
+    device?: [string, unknown[][] | null][];
+    deslots?: [string, number | null][];
+  },
   b: typeof a,
   label: string,
   fails: string[]
@@ -121,6 +127,21 @@ function compare(
     fails.push(`${label}: the settings did not come back`);
   if (JSON.stringify(a.history) !== JSON.stringify(b.history))
     fails.push(`${label}: the race history differs (${JSON.stringify(a.history)} -> ${JSON.stringify(b.history)})`);
+  // (SlotForge Grid) each race as Results opens it keeps the device data of its results, and each car its deslots
+  const device = (d: unknown) => JSON.stringify(d);
+  if (
+    !Array.isArray(a.device) ||
+    !a.device.length ||
+    !a.device.every(([, rows]) => Array.isArray(rows) && rows.every(r => r[1] && r[2] && r[3] && r[4]))
+  )
+    fails.push(
+      `${label}: the races opened from Results did not have their device data before the backup: ${device(a.device).slice(0, 300)}`
+    );
+  else if (device(a.device) !== device(b.device))
+    fails.push(`${label}: the device data of the races opened from Results did not come back (${device(b.device).slice(0, 300)})`);
+  if (!Array.isArray(a.deslots) || !a.deslots.some(([, n]) => n === 12) || device(a.deslots) !== device(b.deslots))
+    fails.push(`${label}: the deslots of the car did not come back (${device(a.deslots)} -> ${device(b.deslots)})`);
+  say(`${label}: device data of ${Array.isArray(b.device) ? b.device.length : 0} races, deslots ${device(b.deslots)}`);
 }
 (async () => {
   const fails: string[] = [];

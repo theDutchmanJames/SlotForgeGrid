@@ -42,6 +42,17 @@ const DUMP = `
   const out = { settings: await api.getSettings(), entities: {} };
   for (const e of Object.keys(state.schema)) { try { out.entities[e] = await api.list(e); } catch (x) { out.entities[e] = { error: x.message }; } }
   try { const h = await api.historyPage('racing', { limit: 500 }); out.history = Array.isArray(h && h.rows) ? h.rows.length : (h && h.total) ?? null; } catch (x) { out.history = { error: x.message }; }
+  // (SlotForge Grid) each race as Results opens it (the device data of its results), and each car's deslots in the Garage
+  try {
+    const h = await api.historyPage('racing', {}), sessions = Array.isArray(out.entities.sessions) ? out.entities.sessions : [];
+    out.device = [];
+    for (const s of [...sessions].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+      const d = await api.historySession('racing', s.id, { revision: h.revision, exportAll: true });
+      out.device.push([s.id, d ? d.session.standings.map(r => [r.driverId, r.incidents || null, r.sectors || null, r.trigger || null, r.lanes || null]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))) : null]);
+    }
+    out.deslots = [];
+    for (const c of Array.isArray(out.entities.slotcars) ? out.entities.slotcars : []) out.deslots.push([c.id, (await api.carStatistics(c.id))?.deslots ?? null]);
+  } catch (x) { out.device = { error: x.message }; }
   return out;`;
 function sizeOf(p: string): number {
   try {
@@ -90,7 +101,9 @@ app.on('browser-window-created', (_e: Electron.Event, win: Electron.BrowserWindo
             const standings = drivers.map((d, i) => {
               const times = Array.from({ length: 10 + s * 5 }, (_, k) => 6000 + i * 150 + ((k * 37 + s * 11 + i * 7) % 400));
               times.forEach((t, k) => laps.push({ carId: car.id, driverId: d.id, driverName: d.name, lane: i + 1, lapNumber: k + 1, time: t, valid: true }));
-              return { carId: car.id, driverId: d.id, driverName: d.name, lane: i + 1, laps: times.length, total: times.reduce((a, b) => a + b, 0), best: Math.min(...times) };
+              // (SlotForge Grid) what the timing device saw: the shared library keeps none of it, Grid's own copy of the race does
+              const device = { incidents: { deslots: i + 1 }, sectors: { best: [2000 + i, 2100 + i, 2200 + i], theoretical: 6300 + 3 * i }, trigger: { mean: 70 + i, full: 40, lifts: 12, laps: times.length, n: 100 }, lanes: { up: i, down: 1, most: 1 } };
+              return { carId: car.id, driverId: d.id, driverName: d.name, lane: i + 1, laps: times.length, total: times.reduce((a, b) => a + b, 0), best: Math.min(...times), ...device };
             }).sort((a, b) => b.laps - a.laps || a.total - b.total).map((r, i) => ({ ...r, pos: i + 1 }));
             sessions.push(await api.saveSession({ setupName: 'Backup QA race ' + (s + 1), sessionType: 'race', trackId: track.id, trackName: track.name, date: new Date(Date.UTC(2026, 11, 10 + s, 19)).toISOString(), standings }, laps));
           }

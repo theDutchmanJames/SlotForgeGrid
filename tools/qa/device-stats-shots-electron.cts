@@ -200,9 +200,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(500);
       const res = await run(`return document.getElementById('subview').innerText;`);
       console.log('  results:', res.replace(/\s+/g, ' ').slice(0, 400));
-      // (a race read back from the shared library is rebuilt from its classification, without the device fields: then the columns are left out)
-      if (!/Trigger use/i.test(res))
-        console.log('  NOTE: the shared library gave the race back without its device fields: no Trigger use column');
+      // (a race read back from the shared library is rebuilt from its classification; Grid adds the device fields from its own copy of the race)
+      assert.match(res, /Trigger use/i, 'the opened race has its Trigger use column');
+      assert.match(res, /Lane changes/i, 'the opened race has its Lane changes column');
       await into('#subview table', 120);
       await shot('results');
       await noTestWords('the results');
@@ -256,12 +256,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         `const v = document.getElementById('vc_deslots') || document.getElementById('f-_deslots'); return v ? (v.innerHTML || v.value) : '';`
       );
       console.log('  garage deslots:', des);
-      // (a car of the shared library: the library keeps no deslots, the figure says Not available; a local car names the source)
-      if (des !== 'Not available') {
-        assert.match(des, /device|estimated/, 'the Deslots figure names its source');
-        await into('#vc_deslots, #f-_deslots', 260);
-        await shot('garage-car');
-      } else console.log('  NOTE: a shared-library car has no deslot figure: no Garage shot');
+      // (a car of the shared library: the library keeps no deslots, they come from Grid's own races; the figure names its source)
+      assert.match(des, /device|estimated/, 'the Deslots figure names its source');
+      await into('#vc_deslots, #f-_deslots', 260);
+      await shot('garage-car');
       // the light theme: the drivers' table
       await run(
         `document.documentElement.dataset.theme = 'light'; state.tab = 'database'; state.sub = 'statistics'; stView.kind = 'drivers'; stView.id = null; await render();`

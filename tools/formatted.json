@@ -466,6 +466,8 @@
     "tools/qa/oxigen-speed-shots-electron.cts",
     "tests/leaderboardpatch.test.ts",
     "tests/hasinvalidation.test.ts",
-    "tools/qa/device-stats-shots-electron.cts"
+    "tools/qa/device-stats-shots-electron.cts",
+    "tests/results-device-fields.test.ts",
+    "tools/qa/results-device-electron.cts"
   ]
 }
