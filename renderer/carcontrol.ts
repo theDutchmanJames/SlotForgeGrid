@@ -308,6 +308,8 @@ const CarControlLib = (function (root: any) {
         return w.name ? `${String(w.name).replace(/ damage$/i, '')} damage ${w.pct} %` : `Damage ${w.pct} %`;
       case 'pitwork':
         return w.name ? `Held · ${w.name}` : 'Held · pit work';
+      case 'penalty':
+        return `Slow-down ${w.pct} %`; // (O7, and the repeat offender DP7)
       case 'failure':
         return `Failure ${w.pct} %`;
       case 'fuel':

@@ -2187,7 +2187,18 @@ const RaceEngineLib = (function (root: any) {
         return false;
       if (legacy) {
         if (ty.cost) R.addPoints(i, -ty.cost, t);
-        c.pending.push({ name: ty.name, kind: ty.kind, seconds: ty.seconds, extra: ty.extra, unserved: ty.unserved, at: t });
+        c.pending.push({
+          name: ty.name,
+          kind: ty.kind,
+          seconds: ty.seconds,
+          extra: ty.extra,
+          unserved: ty.unserved,
+          at: t,
+          // (race systems DP8) on a device a drive-through is served by a pass of the pit lane within the rules' laps, else a stop-go
+          ...(ty.kind === 'drivethrough' && cfg.pr && cfg.pr.device && (type === 'race' || type === 'timed')
+            ? { dueLap: c.laps.length + cfg.pr.dt.laps }
+            : {})
+        });
       } else {
         if (ty.points) R.addPoints(i, ty.points, t, 'special');
         if (ty.effect === 'time' && ty.amount) c.extraMs = (c.extraMs || 0) + ty.amount * 1000;

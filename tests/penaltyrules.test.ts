@@ -472,6 +472,17 @@ test('oXigen: a drive-through not served within 3 laps becomes a 5 s stop-go, he
   x.b.off();
 });
 
+test("the Race Director's named drive-through gets the same 3 laps on a device (DP8)", () => {
+  const pen = { ...PEN, types: [{ name: 'Drive-through', kind: 'drivethrough', seconds: 0, cost: 0, extra: 1, unserved: 10 }] };
+  const x = oxRig({ damage: null, penalty: pen });
+  x.start();
+  x.run(8000);
+  const a = x.R.cars[0];
+  assert.equal(x.R.assign(0, 0, x.t), true);
+  assert.equal(a.pending[0].dueLap, a.laps.length + 3);
+  x.b.off();
+});
+
 test('crash recovery: the contact card, the hold and the penalty state come back exactly', () => {
   const x = oxRig({ penalty: null, damage: { deslotMode: 'flat', deslotPoints: 0 } });
   x.start();
