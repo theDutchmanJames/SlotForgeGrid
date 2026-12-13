@@ -41,7 +41,8 @@ const HelpViewLib = (function (root: any) {
         'endurance',
         'heatresults',
         'heatfinals',
-        'totaltime'
+        'totaltime',
+        'enduranceswaps'
       ]
     ],
     [
@@ -55,14 +56,18 @@ const HelpViewLib = (function (root: any) {
         'weather',
         'pushsave',
         'safetycar',
+        'safetycarfield',
         'damage',
         'carfailures',
         'penaltytiers',
         'bop',
+        'bopclean',
+        'rookie',
         'servicestop',
         'resources',
         'resourcerecovery',
         'multiclass',
+        'classcaps',
         'classlabels',
         'classpoints',
         'virtualrivals',

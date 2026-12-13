@@ -149,6 +149,14 @@ async function renderMultiClass(box: HTMLElement) {
         ]) +
         `<p class="muted">Separate heats split the existing heat plan by class and preserve each entry’s car. They can use more heats with empty places. Overall A/B finals require mixed heats; separate-class finals are not generated. Every race still uses one shared clock and its existing finish rule.</p>`
     },
+    // (race systems rework, BC4, option A) the class sets a cap: top speed, brake and pit-lane speed on oXigen, a speed value on Carrera
+    {
+      id: 'track',
+      title: 'On the track',
+      ask: 'How fast each class may go',
+      icon: 'speed',
+      body: `<div id="mc-caps"></div><div class="mc-info">The class cap is one more source of car control (oXigen): the lowest of class, damage, weather and BoP wins, and BoP balances the cars within a class. On Carrera the speed value and the brake are programmed at the start (Race Control before the start: Program the classes). Empty: no cap.</div>`
+    },
     {
       id: 'points',
       title: 'Points',
@@ -209,12 +217,30 @@ async function renderMultiClass(box: HTMLElement) {
         .join('') ||
       '<p>No slotcars have a Race Class yet. Open Database → Slotcars, edit a car and choose or create its Race Class in Basics. Save the car, then return here.</p>';
     driverRows();
+    capRows();
     q('#mc-points').innerHTML = d.classes
       .map(
         c =>
           `<label class="field">${esc(ed.defs.find(x => x.id === c.id)?.name || 'Missing class')} · points from 1st place<input data-points="${esc(c.id)}" value="${c.points.join(', ')}" placeholder="Use existing points table"><small>Comma-separated points, e.g. 25, 18, 15, 12</small></label>`
       )
       .join('');
+  }
+  // (BC4) the caps of each class: top speed, brake, pit lane (%) and the Carrera speed value (0-15); the placeholders suggest by the name
+  function capRows() {
+    const box2 = q('#mc-caps');
+    if (!box2) return;
+    const cell = (c: Record<string, unknown>, k: string, ph: unknown, max: number) =>
+      `<td class="n"><input type="number" min="0" max="${max}" step="1" data-cap="${esc(String(c.id))}:${k}" value="${c[k] === undefined || c[k] === null ? '' : esc(String(c[k]))}" placeholder="${ph === undefined || ph === null ? '–' : esc(String(ph))}" aria-label="${esc(k)}"></td>`;
+    box2.innerHTML = d.classes.length
+      ? `<table class="rt mc-caps"><thead><tr><th>Class</th><th class="n">Top speed %</th><th class="n">Brake %</th><th class="n">Pit lane %</th><th class="n">Carrera speed</th></tr></thead><tbody>${d.classes
+          .map(c0 => {
+            const c = c0 as unknown as Record<string, unknown>,
+              def = ed.defs.find(x => x.id === c.id),
+              sug = M.suggestCaps(def?.name) || { speed: 100, brake: 100, pit: 100, cu: '' };
+            return `<tr><td><span class="mc-dot" style="background:${esc(def?.color || '#63b9db')}"></span><b>${esc(def?.name || 'Missing class')}</b></td>${cell(c, 'speed', sug.speed, 100)}${cell(c, 'brake', sug.brake, 100)}${cell(c, 'pit', sug.pit, 100)}${cell(c, 'cu', sug.cu, 15)}</tr>`;
+          })
+          .join('')}</tbody></table>`
+      : '<p class="muted">Include a class first.</p>';
   }
   function driverRows() {
     q('#mc-drivers').innerHTML =
@@ -269,6 +295,10 @@ async function renderMultiClass(box: HTMLElement) {
           state: d.assignment !== 'roster' || d.driverClasses.length ? 'ok' : 'todo'
         },
         heats: { rail: d.heats === 'mixed' ? 'Mixed classes' : 'Separate classes', state: 'ok' },
+        track: {
+          rail: d.classes.some(c => Object.keys(M.capsOf(c)).length) ? 'Class caps' : 'No caps',
+          state: 'ok'
+        },
         points: { rail: d.pointsMode === 'both' ? 'Overall + class' : d.pointsMode, state: 'ok' },
         display: { rail: d.display, state: 'ok' }
       },
@@ -293,6 +323,17 @@ async function renderMultiClass(box: HTMLElement) {
       if (t.dataset.field === 'color') t.closest('.mc-class-edit').style.setProperty('--mc', t.value);
       refresh();
     }
+    if (t.dataset.cap) {
+      const [id, k] = t.dataset.cap.split(':'),
+        c = d.classes.find(x => x.id === id) as unknown as Record<string, unknown> | undefined;
+      if (c) {
+        if (t.value === '') delete c[k];
+        else c[k] = Number(t.value);
+        ed.dirty = true;
+        refresh();
+      }
+      return;
+    }
     if (t.dataset.points) {
       const parts = t.value.split(',').filter((x: string) => x.trim());
       t.dataset.invalid = parts.some((x: string) => !Number.isFinite(Number(x)) || Number(x) < 0 || Number(x) > 1000) ? 'yes' : '';
@@ -314,7 +355,8 @@ async function renderMultiClass(box: HTMLElement) {
     if ((e.target as HTMLInputElement).dataset.include) {
       const id = (e.target as HTMLInputElement).dataset.include!;
       d.classes = d.classes.filter(c => c.id !== id);
-      if ((e.target as HTMLInputElement).checked) d.classes.push({ id, points: [] });
+      if ((e.target as HTMLInputElement).checked)
+        d.classes.push({ id, points: [], ...(M.suggestCaps(ed.defs.find(x => x.id === id)?.name) || {}) });
       d.driverClasses = d.driverClasses.filter(a => d.classes.some(c => c.id === a.classId));
       ed.dirty = true;
       rows();

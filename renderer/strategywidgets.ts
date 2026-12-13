@@ -170,7 +170,16 @@ const StrategyWidgetsLib = (function (root: any) {
       if (!e.safetyCar) return unavailable('Safety Car system off');
       if (!e.scOut() || e.status === 'finished') return unavailable('Safety Car not deployed');
       const target = e.yellow && e.yellow.target;
-      if (!(target > 0)) return unavailable('No target lap time');
+      // (FS1) where the device holds the pace there is no target lap: the widget says what holds the field
+      if (!(target > 0)) {
+        const sc = e.safetyCar as SF.SafetyCarSettings,
+          cu = e.cfg && e.cfg.device === 'carrera';
+        return model(
+          cu ? (sc.cuMode === 'pace' ? 'PACE CAR' : 'VSC') : `Pace ${sc.pace ?? 45} %`,
+          `${cu ? 'Held by the Control Unit' : sc.lanes === 'free' ? 'Held by the dongle' : 'Held by the dongle · lanes locked'}${sc.overtake === 'nothing' ? '' : ' · no overtaking'}`,
+          'good'
+        );
+      }
       // Only a whole lap driven under the current yellow flag is judged by the engine.
       const n = c.laps.length,
         dt = n ? c.laps[n - 1] : null,

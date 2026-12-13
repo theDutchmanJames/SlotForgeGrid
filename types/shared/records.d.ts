@@ -318,6 +318,16 @@ declare namespace SF {
     oxAutoCall?: Num;
     /** The automatic call brings */
     oxAutoAct?: "yellow" | "red";
+    /** The Safety Car comes by itself */
+    scAuto?: "off" | "on";
+    /** A car off for (s): Safety Car */
+    scAutoOff?: Num;
+    /** Cars off together: Safety Car */
+    scAutoCars?: Num;
+    /** Within (s) */
+    scAutoWithin?: Num;
+    /** Then */
+    scAutoThen?: "flag" | "card";
     /** A driver calls with */
     oxCallWith?: "round" | "lanes" | "either";
     /** A yellow call ends when */
@@ -364,6 +374,24 @@ declare namespace SF {
     bop?: "off" | "on";
     /** Balance of Power profile */
     bopSystem?: string;
+    /** Rookie protection */
+    rookie?: "off" | "on";
+    /** A rookie's speed */
+    rookieMode?: "fixed" | "earn";
+    /** Starts at (%) */
+    rookieStart?: Num;
+    /** Up to (%) */
+    rookieMax?: Num;
+    /** Per clean lap (+%) */
+    rookieUp?: Num;
+    /** Per deslot (−%) */
+    rookieDown?: Num;
+    /** Deslot damage points × */
+    rookieDeslot?: Num;
+    /** More free deslots */
+    rookieFree?: Num;
+    /** Minimum speed (%) */
+    rookieMin?: Num;
     /** Turn selected systems on or off */
     disabledSystems?: string;
     /** Plugin race rules */
@@ -598,6 +626,16 @@ declare namespace SF {
     name?: string;
     /** Reference Track */
     safetyTrack?: string;
+    /** Pace (%) */
+    pace?: Num;
+    /** Lane changes */
+    lanes?: "free" | "locked";
+    /** A car that overtakes gets */
+    overtake?: "nothing" | "points" | "giveback";
+    /** Points for a place gained */
+    passPoints?: Num;
+    /** On Carrera the field is held by */
+    cuMode?: "vsc" | "pace";
     /** Enforce Safety Car target pace */
     targetOn?: "off" | "on";
     /** Target lap time */
@@ -678,6 +716,16 @@ declare namespace SF {
     fuelExtra?: Num;
     /** Fuel: use at the most saving pace is less by */
     fuelSave?: Num;
+    /** Effort is read from */
+    effort?: "lap" | "trigger";
+    /** Pushing: trigger above own median by (%) */
+    trigPush?: Num;
+    /** Saving: below by (%) */
+    trigSave?: Num;
+    /** A push-to-pass costs: fuel */
+    pushFuel?: Num;
+    /** A push-to-pass costs: tyre (%) */
+    pushTyre?: Num;
     /** The effect starts at lap */
     from?: Num;
     /** A lap slower than this is not pace */

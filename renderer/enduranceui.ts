@@ -23,7 +23,8 @@ const EndurancePanel = (() => {
         <td><span class="enchip en-ok" data-en="chip"></span> <span class="muted" data-en="why"></span></td>
         <td><select data-en="next" aria-label="Next driver for car ${l + 1}" hidden></select><span data-en="nextname"></span></td>
         <td><button class="btn" type="button" data-en="swap" aria-label="Swap done on car ${l + 1}">Swap done</button></td></tr>
-        <tr data-lane2="${l}"><td></td><td colspan="5" class="muted" data-en="totals"></td></tr>`
+        <tr data-lane2="${l}"><td></td><td colspan="5" class="muted" data-en="totals"></td></tr>
+        <tr data-lane3="${l}"><td></td><td colspan="5" data-en-profile="${l}"></td></tr>`
         )
         .join('')}</tbody></table></div>`;
     const row = (l: number) => box.querySelector(`tr[data-lane="${l}"]`),
@@ -58,6 +59,8 @@ const EndurancePanel = (() => {
           t2 = row2(l);
         if (tr) tr.hidden = !shown.has(l);
         if (t2) t2.hidden = !shown.has(l);
+        const t3 = box.querySelector(`[data-en-profile="${l}"]`);
+        if (t3 && !shown.has(l)) t3.hidden = true;
       });
       v.rows.forEach(r => {
         const tr = row(r.lane),
@@ -98,6 +101,19 @@ const EndurancePanel = (() => {
         b.hidden = !r.button.show;
         b.disabled = r.button.disabled;
         set(b, r.button.text);
+        // (BC7) the stint card: what the driver at the wheel did with the car in this stint (endurance.ts stintProfile)
+        const t3 = box.querySelector(`[data-en-profile="${r.lane}"]`);
+        if (t3) {
+          const e = getE(),
+            c = e && e.cars ? e.cars.find((x: SF.Car) => x.lane === r.lane) : null,
+            look =
+              c && c.en ? (e.enLook(e.cars.indexOf(c), o.now()) as { stints?: { l0: number; l1: number; now: boolean }[] } | null) : null,
+            sts = look && look.stints ? look.stints : [],
+            cur = sts[sts.length - 1],
+            html = cur ? Endurance.stintTilesHtml(Endurance.stintProfile(c, cur), { title: `Stint ${sts.length} · ${r.driver}` }) : '';
+          if (t3.innerHTML !== html) t3.innerHTML = html;
+          t3.hidden = !shown.has(r.lane) || !html;
+        }
         if (t2)
           set(
             t2.querySelector('[data-en="totals"]'),

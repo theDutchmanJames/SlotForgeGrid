@@ -1088,15 +1088,38 @@ const SystemWordsLib = (function (root: any) {
       C: SF.SafetyCarSettings = SC.clean(v),
       rn = C.rnd,
       track = ctx && ctx.track;
+    const pk = SC.packageOf(v as Record<string, unknown>);
     const pills = [
-      { text: C.target > 0 ? `Laps slower than ${SC.secText(C.target)}` : 'No limit on lap times', tone: 'hi' },
+      { text: `Pace ${pk.pace} %`, tone: 'hi' },
+      { text: pk.lanes === 'locked' ? 'Lanes locked' : 'Lane changes allowed', tone: '' },
+      { text: pk.overtake === 'nothing' ? 'Overtaking not checked' : 'No overtaking', tone: '' },
+      { text: C.target > 0 ? `Laps slower than ${SC.secText(C.target)}` : 'No limit on lap times', tone: '' },
       { text: C.pit > 0 ? `Pit work ${C.pit}% shorter` : 'Pit work as usual', tone: '' }
     ];
     if (rn) pills.push({ text: 'Random flags on', tone: '' });
-    const say = [T('The Safety Car is out while the yellow flag is up, including a yellow Track Call.')];
+    // (FS1, FS5) the package the cars obey, said first
+    const say = [
+      T('The Safety Car is out while the yellow flag is up, including a yellow Track Call. On oXigen every car is held at '),
+      B(`${pk.pace} %`),
+      T(pk.lanes === 'locked' ? ' with the ' : ' and the '),
+      B(pk.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed'),
+      T('; on Carrera '),
+      B(pk.cuMode === 'pace' ? 'the PACE CAR key' : 'the virtual Safety Car (every car one speed level down)'),
+      T(' holds the field.'),
+      ...(pk.overtake === 'nothing'
+        ? [T(' Overtaking is '), B('not checked'), T('.')]
+        : [
+            T(' A car that gains a place at the line '),
+            B(pk.overtake === 'points' ? `gets ${ppts(pk.passPoints)}` : `must give it back (or gets ${ppts(pk.passPoints)})`),
+            T(', unless the car it passed was in the pit lane or off the slot.')
+          ]),
+      T(' Race Control’s '),
+      B('In this lap'),
+      T(' brings it in: green when the leader crosses the line.')
+    ];
     if (C.target > 0)
       say.push(
-        T(' Cars must drive laps '),
+        T(' Where the device does not hold the pace (Carrera with the PACE CAR key, or no timing device), cars must drive laps '),
         B(`slower than ${secs(C.target / 1000)}`),
         T(C.points > 0 ? ', and a lap that is too fast gives ' : ', and a lap that is too fast is '),
         B(C.points > 0 ? ppts(C.points) : 'only called out'),
@@ -1173,6 +1196,12 @@ const SystemWordsLib = (function (root: any) {
           b = text(d[k] !== undefined ? d[k] : d0[k]).trim();
         return a !== '' && num(a, a) !== num(b, b);
       });
+    const pk = SC.packageOf(v as Record<string, unknown>);
+    out.held = entry(
+      `${pk.pace} % · ${pk.lanes === 'locked' ? 'lanes locked' : 'lanes free'}${pk.overtake === 'nothing' ? '' : ' · no overtaking'}`,
+      SC.packageText(C, ''),
+      !named ? 'todo' : changed(['pace', 'lanes', 'overtake', 'passPoints', 'cuMode']) ? 'ok' : 'plain'
+    );
     out.behind = entry(
       C.target > 0 ? `Slower than ${SC.secText(C.target)}${C.points > 0 ? ` · ${pts(C.points)}` : ''}` : 'No lap limit',
       `${C.target > 0 ? `laps slower than ${SC.secText(C.target)}${C.points > 0 ? ` (${ppts(C.points)} for a faster lap)` : ''}` : 'no limit on the lap time'}, ${C.pit > 0 ? `pit work ${C.pit}% shorter` : 'pit work as usual'}${track && text(track.name).trim() ? `; reference ${text(track.name).trim()}` : ''}`,
@@ -1252,6 +1281,36 @@ const SystemWordsLib = (function (root: any) {
       text: `Flat out is the best lap, normal pace is the best lap plus ${sign(C.normal)} and the most saving pace is the best lap plus ${sign(C.saveAt)}`
     };
   }
+  // (BC8, BC9) the effort and the push costs of the form's values (pushsave.ts effortOf: an empty box is the standard)
+  const PS_EFFORT = (v: SF.SystemFormValues) =>
+    (typeof module !== 'undefined' ? require!('./pushsave.js') : root.PushSave).effortOf(v as Record<string, unknown>) as {
+      effort: string;
+      trigPush: number;
+      trigSave: number;
+      pushFuel: number;
+      pushTyre: number;
+    };
+  const effortSay = (v: SF.SystemFormValues) => {
+    const e = PS_EFFORT(v),
+      out: ReturnType<typeof T>[] = [];
+    if (e.effort === 'trigger')
+      out.push(
+        T(' On oXigen the effort is read from '),
+        B('the trigger'),
+        T(': a lap '),
+        B(`${sign(e.trigPush)} above`),
+        T(" the driver's own median trigger pushes, "),
+        B(`${sign(e.trigSave)} below`),
+        T(' saves (Carrera: the lap time).')
+      );
+    if (e.pushFuel > 0 || e.pushTyre > 0)
+      out.push(
+        T(' A push-to-pass costs '),
+        B([e.pushFuel > 0 ? `${e.pushFuel} fuel` : '', e.pushTyre > 0 ? `${sign(e.pushTyre)} tyre` : ''].filter(Boolean).join(' and ')),
+        T('.')
+      );
+    return out;
+  };
   function describePushSave(v: SF.SystemFormValues) {
     const { PS: _PS, C, bad } = pushSaveOf(v),
       t = C.tyres,
@@ -1302,6 +1361,7 @@ const SystemWordsLib = (function (root: any) {
         ],
         text: `The selected pace benchmark is normal. Full push is ${sign(C.pushAt)} faster and full save is ${sign(C.saveAt)} slower.`
       };
+      say.push(...effortSay(v)); // (BC8, BC9)
       return { pills, say, ready: !text(v.name).trim() ? READY.name : READY.ok, notes: {}, strip };
     }
     const pills = [
@@ -1362,6 +1422,7 @@ const SystemWordsLib = (function (root: any) {
       B(sign(C.slow)),
       T(' of the best lap is no pace and wears as usual.')
     );
+    say.push(...effortSay(v)); // (BC8, BC9) where the effort is read from, and what a push-to-pass costs
     const notes: Record<string, SF.SystemWordsNote> = {};
     if (bad)
       notes.pace = {
@@ -1414,6 +1475,14 @@ const SystemWordsLib = (function (root: any) {
       `${t.on ? `flat out wears the tyres ${sign(t.extra)} more, the most saving pace ${sign(t.save)} less` : 'the tyres wear as usual'}; ${f.on ? `the fuel use is ${sign(f.extra)} more and ${sign(f.save)} less` : 'the fuel is used as usual'}`,
       changed(['tyres', 'tyreExtra', 'tyreSave', 'fuel', 'fuelExtra', 'fuelSave']) ? 'ok' : 'plain'
     );
+    {
+      const e = PS_EFFORT(v);
+      out.effort = entry(
+        `${e.effort === 'trigger' ? `Trigger +${sign(e.trigPush)} / −${sign(e.trigSave)}` : 'Lap time'} · push ${e.pushFuel} fuel, ${sign(e.pushTyre)} tyre`,
+        PS.effortText(C, ''),
+        changed(['effort', 'trigPush', 'trigSave', 'pushFuel', 'pushTyre']) ? 'ok' : 'plain'
+      );
+    }
     out.laps = entry(
       `From lap ${C.from} · yellow is ${C.yellowSave ? 'saving' : 'a normal lap'}`,
       `the effect starts at lap ${C.from}; a lap slower than ${sign(C.slow)} of ${C.mode === 'median' ? 'the selected benchmark' : 'the best lap'} is no pace; a lap under the yellow flag or the Safety Car ${C.yellowSave ? 'counts as saving' : C.mode === 'median' ? 'uses normal amounts' : 'counts like any other lap'}`,

@@ -8,9 +8,17 @@ const resourceLabel = (k: string) =>
         ? 'Repair credits'
         : k === 'component'
           ? 'Replacement components'
-          : k.startsWith('tyre:')
-            ? k.slice(5) + ' tyre sets'
-            : k;
+          : k === 'push'
+            ? 'Push charges'
+            : k.startsWith('tyre:')
+              ? k.slice(5) + ' tyre sets'
+              : k;
+// (BC10) the engine of a car on the live Resources panel: minutes at full throttle used of its life, and used up
+const engineCell = (eng: SF.RaceScreenEngine, c: SF.Car) => {
+  const e =
+    typeof eng.resourceEngine === 'function' ? (eng.resourceEngine(c) as { used: number; life: number; worn: boolean } | null) : null;
+  return e ? `<span>Engine<strong>${e.used} / ${e.life} min${e.worn ? ' · used up' : ''}</strong></span>` : '';
+};
 async function renderResources(box: HTMLElement) {
   manager = null;
   const [profiles, setups, tyreSystems, ledger] = await Promise.all([
@@ -123,6 +131,14 @@ async function renderResources(box: HTMLElement) {
       icon: 'damage',
       body: `<div class="resource-grid"><div class="resource-tile resource-repair">${toggle('repairsOn', 'Limit repair credits')}<div data-resource-limit="repairsOn">${amount('repairs', 'Credits per owner')}</div><small>One credit per completed damage repair; one per completed failure repair. Repairing both uses two.</small></div><div class="resource-tile resource-component">${toggle('componentsOn', 'Limit replacement components')}<div data-resource-limit="componentsOn">${amount('components', 'Components per owner')}</div><small>One component per completed failure repair, in addition to its repair credit when enabled. This is a generic allowance, not individual part inventory.</small></div></div><p class="muted">The Damage System decides repair duration and failure behaviour. Out of supplies? The affected work stays undone. The director can grant supplies with a reason. Retirement and disqualification do not spend repair credits.</p>`
     },
+    // (race systems rework, BC10) resources from the device: engine life at full throttle, a repair credit per deslot over the limit, push charges
+    {
+      id: 'device',
+      title: 'From the device',
+      ask: 'What the cars use up on the track',
+      icon: 'speed',
+      body: `<div class="resource-grid"><div class="resource-tile resource-engine">${toggle('engineOn', 'Engine life')}<div data-resource-limit="engineOn">${amount('engineMinutes', 'Minutes at full throttle a component')}</div><small>From the trigger (oXigen): the time each lap spends at full throttle. A used-up engine runs on at ${Resources.ENGINE_WORN_PCT} % top speed until the next stop fits the spare (+${Resources.ENGINE_FIT_MS / 1000} s, a component when they are limited).</small></div><div class="resource-tile resource-deslot">${toggle('deslotOn', 'A repair credit per deslot over the limit')}<div data-resource-limit="deslotOn">${amount('deslotFree', 'Free deslots in a race')}</div><small>Every deslot after these costs one repair credit (needs Limit repair credits). A rookie has the 2 more free deslots of rookie protection.</small></div><div class="resource-tile resource-push">${toggle('pushOn', 'Push charges')}<div data-resource-limit="pushOn">${amount('pushes', 'Push-to-pass presses for the event')}</div><small>oXigen push-to-pass: each push takes one. None left, no push.</small></div></div>`
+    },
     {
       id: 'balances',
       title: 'Balances & history',
@@ -180,7 +196,7 @@ async function renderResources(box: HTMLElement) {
     q('#rsready').classList.toggle('ok', !!ed.id && !ed.dirty);
     q('#rspills').innerHTML = `<span class="rspill">Per ${esc(d.owner)}</span><span class="rspill">${esc(d.scope)}</span>`;
     q('#resource-plain').textContent =
-      `Each ${d.owner === 'car' ? 'slotcar' : d.owner} shares its supplies for ${d.scope === 'race' ? 'one race or heat' : d.scope === 'event' ? 'the whole event' : 'the whole championship'}. ${d.tyresOn ? 'Fresh tyre sets are limited.' : 'Existing tyre-set rules apply.'} ${d.repairsOn ? d.repairs + ' repair credits.' : ''} ${d.componentsOn ? d.components + ' replacement components.' : ''} Supplies are spent when work is completed.`;
+      `Each ${d.owner === 'car' ? 'slotcar' : d.owner} shares its supplies for ${d.scope === 'race' ? 'one race or heat' : d.scope === 'event' ? 'the whole event' : 'the whole championship'}. ${d.tyresOn ? 'Fresh tyre sets are limited.' : 'Existing tyre-set rules apply.'} ${d.repairsOn ? d.repairs + ' repair credits.' : ''} ${d.componentsOn ? d.components + ' replacement components.' : ''} ${d.engineOn ? `An engine lasts ${d.engineMinutes} minutes at full throttle.` : ''} ${d.deslotOn ? `Every deslot over ${d.deslotFree} costs a repair credit.` : ''} ${d.pushOn ? `${d.pushes} push charges.` : ''} Supplies are spent when work is completed.`;
     box.querySelectorAll('[data-resource-limit]').forEach((el: HTMLElement) => {
       el.classList.toggle('resource-disabled', !d[el.dataset.resourceLimit!]);
       el.querySelectorAll('input').forEach((x: HTMLInputElement) => (x.disabled = !d[el.dataset.resourceLimit!]));
@@ -191,6 +207,7 @@ async function renderResources(box: HTMLElement) {
         allocation: { rail: 'Per ' + d.owner, state: 'ok' },
         tyres: { rail: d.tyresOn ? 'Limited sets' : 'Existing rules', state: 'ok' },
         repairs: { rail: d.repairsOn || d.componentsOn ? 'Limited supplies' : 'Unlimited', state: 'ok' },
+        device: { rail: d.engineOn || d.deslotOn || d.pushOn ? 'From the device' : 'Off', state: 'ok' },
         balances: { rail: accounts.length + ' allocations', state: 'ok' }
       },
       null,
@@ -270,7 +287,7 @@ function resourceRacePanel(
       eng.resourceHeat,
       phase,
       fault,
-      eng.cars.map((c: SF.Car) => [c.driverId, c.resourceBlocked]),
+      eng.cars.map((c: SF.Car) => [c.driverId, c.resourceBlocked, Math.round((c.engMs || 0) / 6000), !!c.engWorn]),
       balances
     ]);
   if (box.dataset.signature === sig) return;
@@ -280,7 +297,7 @@ function resourceRacePanel(
     box.dataset.signature = '';
     return;
   }
-  box.innerHTML = `<p class="muted">${esc(s.profile.name)} · per ${esc(s.profile.owner)} · ${esc(s.profile.scope)}. Balances follow the owner, not the car.</p><div class="resource-grid">${eng.cars.map((c: SF.Car, i: number) => `<div class="resource-tile"><b>${esc(Resources.owner(s.profile, c) ? Resources.account(s, c, eng.resourceHeat as number).name : 'Missing ' + s.profile.owner)}</b><small>Lane ${c.lane + 1}${c.resourceBlocked ? ' · Waiting for ' + esc(resourceLabel(c.resourceBlocked)) : ''}</small><div class="resource-balances">${kinds.map(k => `<span>${esc(resourceLabel(k))}<strong>${balances[i][k] || 0}</strong></span>`).join('') || '<span>No resource limits enabled</span>'}</div><details><summary>Director adjustment</summary><label class="field">Resource<select data-stock-kind="${i}">${kinds.map(k => `<option value="${esc(k)}">${esc(resourceLabel(k))}</option>`).join('')}</select></label><label class="field">Change (+ grant / − remove)<input data-stock-amount="${i}" type="number" min="-100000" max="100000" step="1" value="1"></label><label class="field">Reason<input data-stock-reason="${i}" maxlength="180" placeholder="e.g. replacement supplied"></label><button class="btn" data-stock-apply="${i}"${phase === 'finished' ? ' disabled' : ''}>Apply adjustment</button></details></div>`).join('')}</div><p role="alert" class="error" data-stock-error>${fault ? 'Resources could not be saved. Retry before resuming.' : ''}</p><button type="button" class="btn" data-stock-retry${fault ? '' : ' hidden'}>Retry saving resources</button><details><summary>This event’s transactions (${s.events.length})</summary>${
+  box.innerHTML = `<p class="muted">${esc(s.profile.name)} · per ${esc(s.profile.owner)} · ${esc(s.profile.scope)}. Balances follow the owner, not the car.</p><div class="resource-grid">${eng.cars.map((c: SF.Car, i: number) => `<div class="resource-tile"><b>${esc(Resources.owner(s.profile, c) ? Resources.account(s, c, eng.resourceHeat as number).name : 'Missing ' + s.profile.owner)}</b><small>Lane ${c.lane + 1}${c.resourceBlocked ? ' · Waiting for ' + esc(resourceLabel(c.resourceBlocked)) : ''}</small><div class="resource-balances">${kinds.map(k => `<span>${esc(resourceLabel(k))}<strong>${balances[i][k] || 0}</strong></span>`).join('') || '<span>No resource limits enabled</span>'}${engineCell(eng, c)}</div><details><summary>Director adjustment</summary><label class="field">Resource<select data-stock-kind="${i}">${kinds.map(k => `<option value="${esc(k)}">${esc(resourceLabel(k))}</option>`).join('')}</select></label><label class="field">Change (+ grant / − remove)<input data-stock-amount="${i}" type="number" min="-100000" max="100000" step="1" value="1"></label><label class="field">Reason<input data-stock-reason="${i}" maxlength="180" placeholder="e.g. replacement supplied"></label><button class="btn" data-stock-apply="${i}"${phase === 'finished' ? ' disabled' : ''}>Apply adjustment</button></details></div>`).join('')}</div><p role="alert" class="error" data-stock-error>${fault ? 'Resources could not be saved. Retry before resuming.' : ''}</p><button type="button" class="btn" data-stock-retry${fault ? '' : ' hidden'}>Retry saving resources</button><details><summary>This event’s transactions (${s.events.length})</summary>${
     s.events
       .slice(-30)
       .reverse()

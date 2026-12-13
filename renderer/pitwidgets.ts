@@ -317,6 +317,41 @@ const PitWidgetsLib = (function (root: any) {
         return ['flags', 'Lap invalidated · red flag', 'Excluded from best laps and records'];
       case 'safetycar':
         return ['flags', x.out ? 'Safety Car deployed' : 'Safety Car withdrawn', ''];
+      // (race systems rework) the Safety Car package (FS1-FS4), rookie protection (BC3), push costs (BC9), resources from the device (BC10)
+      case 'scauto':
+        return [
+          'flags',
+          'Safety Car · automatic',
+          x.why === 'long' ? 'A car off the slot too long' : (x.cars || []).length + ' cars off together'
+        ];
+      case 'scsuggest':
+        return [
+          'flags',
+          'Safety Car suggested',
+          x.why === 'long' ? 'A car off the slot too long' : (x.cars || []).length + ' cars off together'
+        ];
+      case 'scinlap':
+        return ['flags', 'Safety Car in this lap', 'Green when the leader crosses the line'];
+      case 'scdown':
+        return ['flags', 'Only a yellow', 'The Safety Car went in, the yellow stays'];
+      case 'scpass':
+        return [
+          'flags',
+          x.giveback ? 'Overtook under the Safety Car · give it back' : 'Overtook under the Safety Car',
+          (x.passedName ? 'Passed ' + x.passedName : '') + (x.points ? ' · ' + x.points + ' penalty points' : '')
+        ];
+      case 'rookie':
+        return ['systems', 'Rookie protection · ' + x.pct + ' %', x.why === 'deslot' ? 'A deslot: speed down' : 'A clean lap: speed up'];
+      case 'pushcost':
+        return ['systems', 'Push-to-pass', [x.fuel ? x.fuel + ' fuel' : '', x.tyre ? x.tyre + ' % tyre' : ''].filter(Boolean).join(' · ')];
+      case 'engineworn':
+        return ['resources', 'Engine used up', '90 % until the spare is fitted'];
+      case 'enginefit':
+        return ['resources', 'Spare engine fitted', '+' + Math.round((x.ms || 0) / 1000) + ' s'];
+      case 'enginenone':
+        return ['resources', 'No spare engine left', 'Runs on at 90 %'];
+      case 'deslotcredit':
+        return ['resources', 'Deslot over the limit', x.ok ? '1 repair credit' : 'No repair credit left'];
       case 'randomsoon':
         return ['flags', 'Random Flag approaching', ''];
       case 'call':

@@ -69,6 +69,10 @@ const AudioCallsLib = (function (root: any) {
     ],
     ['safetyout', 'Flags & Safety Car', 'Safety Car deployed', [], 'Safety Car deployed.'],
     ['safetyin', 'Flags & Safety Car', 'Safety Car in', [], 'Safety Car in.'],
+    // (race systems rework, FS3, FS4, FS1) the automatic Safety Car, "Safety Car in this lap", a place gained under it
+    ['scauto', 'Flags & Safety Car', 'Safety Car after an incident (cars off the slot)', [], 'Safety Car. Cars off the track.'],
+    ['scinlap', 'Flags & Safety Car', 'Safety Car in this lap', [], 'Safety Car in this lap.'],
+    ['scpass', 'Flags & Safety Car', 'A car overtook under the Safety Car', ['driver'], '{driver}, no overtaking under the Safety Car.'],
     [
       'redlap',
       'Flags & Safety Car',
@@ -858,6 +862,14 @@ const AudioCallsLib = (function (root: any) {
           emit(x.out ? 'safetyout' : 'safetyin', {});
           continue;
         }
+        if (x.type === 'scauto') {
+          emit('scauto', {});
+          continue;
+        }
+        if (x.type === 'scinlap') {
+          emit('scinlap', {});
+          continue;
+        }
         if (!c) continue;
         const v = () => who(c);
         if (x.type === 'resourceblocked')
@@ -872,6 +884,7 @@ const AudioCallsLib = (function (root: any) {
             resourceowner: x.owner || c.driverName
           });
         if (x.type === 'redlap') emit('redlap', { ...v(), lap: x.lap, reason: 'red flag' });
+        if (x.type === 'scpass' && !x.kept) emit('scpass', v());
         if (x.type === 'reinstated') emit('reinstated', v());
         if (x.type === 'pitstart' && e.pitControl?.mode !== 'follow' && e.pitControl) emit('servicestart', v());
         if (x.type === 'pitrelease' && x.early) emit('serviceearly', v());
