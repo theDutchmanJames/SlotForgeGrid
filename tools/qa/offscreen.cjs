@@ -4,6 +4,15 @@
 // - an uncaught main-process error ends the check (exit 1) instead of opening Electron's modal error box.
 // The windows still paint, so capturePage and the page's own checks work as before.
 'use strict';
+// - the shared library (normally under %LOCALAPPDATA%\SlotForge) is opened in a fresh temporary folder, never the person's real one;
+//   set SF_QA_REAL_LOCALAPPDATA=1 only for a check that must use the real library (none should).
+if (process.env.SF_QA_REAL_LOCALAPPDATA !== '1' && !process.env.SF_QA_LOCALAPPDATA) {
+  const fs = require('node:fs'),
+    os = require('node:os'),
+    path = require('node:path');
+  process.env.SF_QA_LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-qa-localappdata-'));
+}
+if (process.env.SF_QA_LOCALAPPDATA) process.env.LOCALAPPDATA = process.env.SF_QA_LOCALAPPDATA;
 if (process.versions.electron && process.type === 'browser') {
   const AWAY = -32000;
   process.on('uncaughtException', e => {
