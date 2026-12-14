@@ -1858,41 +1858,39 @@ const WidgetsLib = (function (root: any) {
     return blend(red, yellow, (pct - critical) / (warning - critical));
   }
 
-  // (2026-12) the fuel bars of the widget themes: one picture that scales to the widget (FUEL, the percentage, the bar, how many laps it
-  // lasts; low below the widget's warning level). Classic keeps its own bars.
-  const FUEL_DRAW: Record<string, (pct: number, low: boolean, laps: string) => string> = {
-    // Grand Prix TV: twenty slim segments on dark glass, white; red when low, with BOX · LOW FUEL
-    grandprix: (pct, low, laps) => {
-      const on = Math.round(pct / 5);
-      return `<rect width="460" height="130" rx="4" fill="#14161e" fill-opacity=".88"/><rect width="7" height="130" fill="#e10600"/><text x="26" y="44" font-family="SF Titillium,Segoe UI,sans-serif" font-weight="700" font-size="20" letter-spacing="2.4" fill="#a8a8b3">FUEL</text><text x="440" y="52" text-anchor="end" font-family="SF Titillium,Segoe UI,sans-serif" font-weight="900" font-size="52" fill="${low ? '#ff3b30' : '#fff'}">${Math.round(pct)}%</text>${Array.from({ length: 20 }, (_, i) => `<rect x="${26 + i * 20.7}" y="66" width="17" height="22" fill="${i < on ? (low ? '#e10600' : '#fff') : 'rgba(255,255,255,.12)'}"/>`).join('')}${low ? `<rect x="26" y="98" width="176" height="24" fill="#e10600"/><text x="34" y="116" font-family="SF Titillium,Segoe UI,sans-serif" font-weight="700" font-size="17" letter-spacing="1.6" fill="#fff">BOX · LOW FUEL</text>` : laps ? `<text x="26" y="118" font-family="SF Titillium,Segoe UI,sans-serif" font-weight="700" font-size="18" letter-spacing="1.6" fill="#d0d0d8">≈ ${laps} LAPS</text>` : ''}`;
-    },
-    // Endurance: the white scoring band, ten cells, the gold edge; amber when low, with PIT THIS LAP
-    endurance: (pct, low, laps) => {
-      const on = Math.round(pct / 10);
-      return `<rect width="460" height="130" fill="#f3f5f8"/><rect y="124" width="460" height="6" fill="#d8a21a"/><text x="18" y="50" font-family="SF Inter,Segoe UI,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#5b6b82">FUEL</text><text x="80" y="54" font-family="SF Inter,Segoe UI,sans-serif" font-style="italic" font-weight="900" font-size="46" fill="#0c1a2e">${Math.round(pct)}<tspan font-size="22">%</tspan></text>${laps ? `<text x="442" y="50" text-anchor="end" font-family="SF Inter,Segoe UI,sans-serif" font-style="italic" font-weight="900" font-size="16" letter-spacing="2" fill="#0c1a2e">${laps} LAPS</text>` : ''}${Array.from({ length: 10 }, (_, i) => `<rect x="${18 + i * 42.6}" y="66" width="38" height="24" fill="${i < on ? (low ? '#f0a500' : '#16304f') : '#d5dbe3'}"/>`).join('')}${low ? `<rect x="18" y="96" width="150" height="22" fill="#c0262d"/><text x="26" y="112" font-family="SF Inter,Segoe UI,sans-serif" font-style="italic" font-weight="900" font-size="15" letter-spacing="1.4" fill="#fff">PIT THIS LAP</text>` : ''}`;
-    },
-    // Heritage: a petrol sight glass with brass ends and E, half, F marks; red when low
-    heritage: (pct, low, laps) => {
-      const w = Math.round((pct / 100) * 380);
-      return `<rect x="2" y="2" width="456" height="126" fill="#1d2a44"/><rect x="8" y="8" width="444" height="114" fill="none" stroke="#f3e9d2" stroke-width="2"/><text x="24" y="36" font-family="SF Barlow Condensed,Bahnschrift,sans-serif" font-weight="900" font-size="20" letter-spacing="3" fill="#f3e9d2">PETROL</text><rect x="40" y="48" width="380" height="28" fill="#f7eedb" fill-opacity=".12"/><rect x="40" y="48" width="${w}" height="28" fill="${low ? '#c0392b' : '#e0a636'}"/>${[0.25, 0.5, 0.75].map(f => `<rect x="${40 + 380 * f - 1}" y="48" width="2" height="28" fill="#f7eedb" fill-opacity=".7"/>`).join('')}<rect x="22" y="42" width="18" height="40" rx="3" fill="#b08d4a"/><rect x="420" y="42" width="18" height="40" rx="3" fill="#b08d4a"/><text x="48" y="98" font-family="SF Barlow Condensed,Bahnschrift,sans-serif" font-weight="900" font-size="18" fill="#f3e9d2">E</text><text x="230" y="98" text-anchor="middle" font-family="SF Barlow Condensed,Bahnschrift,sans-serif" font-weight="900" font-size="18" fill="#f3e9d2">½</text><text x="412" y="98" text-anchor="end" font-family="SF Barlow Condensed,Bahnschrift,sans-serif" font-weight="900" font-size="18" fill="#f3e9d2">F</text><text x="436" y="38" text-anchor="end" font-family="SF Courier Prime,Courier New,monospace" font-weight="700" font-size="30" fill="${low ? '#ff8a7a' : '#f3e9d2'}">${Math.round(pct)}%</text>${low ? `<text x="24" y="120" font-family="SF Barlow Condensed,Bahnschrift,sans-serif" font-weight="900" font-size="20" letter-spacing="2" fill="#ff8a7a">LOW · REFUEL NOW</text>` : laps ? `<text x="24" y="120" font-family="SF Courier Prime,Courier New,monospace" font-weight="700" font-size="18" fill="#f3e9d2">${laps} laps</text>` : ''}`;
-    },
-    // Night Race: sixteen neon segments on glass with cut corners, cyan; magenta when low, with LOW FUEL · PIT NOW
-    nightrace: (pct, low, laps) => {
-      const c = low ? '#ff2bd6' : '#00f0ff',
-        on = Math.round((pct / 100) * 16);
-      return `<path d="M14 0H460V116L446 130H0V14Z" fill="#141830" fill-opacity=".55" stroke="${c}" stroke-width="2"/><text x="22" y="40" font-family="SF Chakra Petch,Segoe UI,sans-serif" font-weight="600" font-size="15" letter-spacing="4" fill="${c}">FUEL</text><text x="440" y="50" text-anchor="end" font-family="SF Chakra Petch,Segoe UI,sans-serif" font-weight="700" font-size="48" fill="#fff" style="filter:drop-shadow(0 0 6px ${c})">${Math.round(pct)}%</text><g transform="skewX(-20) translate(26 0)">${Array.from({ length: 16 }, (_, i) => `<rect x="${22 + i * 25.4}" y="64" width="20" height="20" fill="${i < on ? c : 'rgba(255,255,255,.08)'}"${i < on ? ` style="filter:drop-shadow(0 0 4px ${c})"` : ''}/>`).join('')}</g>${low ? `<text x="22" y="114" font-family="SF Chakra Petch,Segoe UI,sans-serif" font-weight="600" font-size="15" letter-spacing="3" fill="${c}">LOW FUEL · PIT NOW</text>` : laps ? `<text x="22" y="114" font-family="SF Chakra Petch,Segoe UI,sans-serif" font-weight="600" font-size="15" letter-spacing="3" fill="${c}">≈ ${laps} LAPS LEFT</text>` : ''}`;
-    }
+  // (2026-12) the fuel bars of the widget themes, drawn on the widget's own surface (no picture with a frame of its own inside the widget):
+  // the percentage large, the laps it lasts beside it, the bar across the bottom in the theme's manner. It grows with the widget
+  // (styles.css .fz). Low (below the widget's warning level): the theme's low colour and a short call (BOX, PIT, REFUEL) for the laps.
+  // Classic keeps its own bars.
+  const FUEL_DRAW: Record<string, { segments: number; low: string; laps: string }> = {
+    grandprix: { segments: 20, low: 'BOX', laps: 'LAPS' }, // Grand Prix TV: twenty slim white segments; red when low
+    endurance: { segments: 10, low: 'PIT', laps: 'LAPS' }, // Endurance: the scoring band's ten slanted navy cells; amber when low
+    heritage: { segments: 0, low: 'REFUEL', laps: 'laps' }, // Heritage: a petrol sight glass with brass E and F ends; red when low
+    nightrace: { segments: 16, low: 'PIT', laps: 'LAPS' } // Night Race: sixteen neon segments, cyan; magenta when low
   };
+  function fuelThemed(theme: string, pct: number, low: boolean, laps: string) {
+    const d = FUEL_DRAW[theme],
+      p = Math.round(pct);
+    const bar = d.segments
+      ? `<span class="fz-bar">${Array.from({ length: d.segments }, (_, i) => `<i${i < Math.round((pct / 100) * d.segments) ? ' class="on"' : ''}></i>`).join('')}</span>`
+      : `<span class="fz-bar"><span class="fz-fill" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></span>${[25, 50, 75].map(t => `<span class="fz-tick" style="left:${t}%"></span>`).join('')}<span class="fz-cap fz-e">E</span><span class="fz-cap fz-f">F</span></span>`;
+    const side = low
+      ? `<span class="fz-laps fz-call">${d.low}</span>`
+      : laps
+        ? `<span class="fz-laps"><b>${esc(laps)}</b><small>${d.laps}</small></span>`
+        : '';
+    return `<span class="fz fz-${theme}${low ? ' fz-low' : ''}" style="--fz-d:${String(p).length};--fz-l:${low ? 3 : Math.max(1, laps.length)}" role="img" aria-label="Fuel ${p}%${low ? ', low' : ''}"><span class="fz-top"><b class="fz-pct">${p}<small>%</small></b>${side}</span>${bar}</span>`;
+  }
   function fuelHtml(litres: number, tank: number, opt: SF.WidgetOptions | null | undefined, more: { theme?: string; laps?: number } = {}) {
     if (!Number.isFinite(litres) || !Number.isFinite(tank) || !(tank > 0)) return '–';
     const frac = Math.max(0, Math.min(1, litres / tank)),
       pct = frac * 100;
     // (2026-12) a bar with no style of its own (or "The widget theme's own") in a theme with a bar of its own: the theme's picture
-    const themed = FUEL_DRAW[more.theme || ''];
-    if (themed && fuelIsBar(opt) && fuelOpt(opt, 'barStyle') === 'theme') {
+    const theme = more.theme || '';
+    if (FUEL_DRAW[theme] && fuelIsBar(opt) && fuelOpt(opt, 'barStyle') === 'theme') {
       const low = pct <= 0 || pct < Number(fuelOpt(opt, 'lowAt')), // (an empty tank is always low)
         laps = Number.isFinite(more.laps) ? String(more.laps) : '';
-      return `<svg class="fuelsvg fuelsvg-${more.theme}" viewBox="0 0 460 130" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Fuel ${Math.round(pct)}%${low ? ', low' : ''}">${themed(pct, low, laps)}</svg>`;
+      return fuelThemed(theme, pct, low, laps);
     }
     const col = cssVal(
       pct < fuelOpt(opt, 'critAt') ? fuelOpt(opt, 'critColor') : pct < fuelOpt(opt, 'lowAt') ? fuelOpt(opt, 'lowColor') : ''

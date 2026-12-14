@@ -55,10 +55,13 @@ test('live and shared displays use adjusted tank size, preserve options, and nev
  eng.setSystem('fuel',false,0);assert.equal(T.content(w,S).html,'–');
 });
 console.log(`FUEL STYLES PASSED: ${groups} groups`);
-test("2026-12: a bar with no style of its own takes its widget theme's picture; Classic and a style of its own keep theirs",()=>{
+test("2026-12: a bar with no style of its own takes its widget theme's bar, drawn on the widget itself; Classic and a style of its own keep theirs",()=>{
  const th=(theme: string,o: Record<string,unknown>={})=>W.fuelHtml(12,100,{mode:'bar',...o},{theme,laps:2});
- for(const t of ['grandprix','endurance','heritage','nightrace'])assert.match(th(t),new RegExp('fuelsvg-'+t));
- assert.match(th('grandprix'),/BOX · LOW FUEL/);assert.match(th('endurance'),/PIT THIS LAP/);assert.match(th('nightrace'),/PIT NOW/);assert.match(th('heritage'),/>12%</);assert.match(th('heritage'),/LOW · REFUEL NOW/);
- assert.doesNotMatch(th(''),/fuelsvg/);assert.doesNotMatch(th('endurance',{barStyle:'digital'}),/fuelsvg/);assert.doesNotMatch(th('endurance',{mode:'number'}),/fuelsvg/);
- assert.match(W.fuelHtml(72,100,{mode:'bar'},{theme:'grandprix',laps:14}),/≈ 14 LAPS/);
+ for(const t of ['grandprix','endurance','heritage','nightrace']){const h=th(t);assert.match(h,new RegExp('class="fz fz-'+t+' fz-low"'));assert.doesNotMatch(h,/<svg/);assert.match(h,/<b class="fz-pct">12<small>%<\/small><\/b>/);}
+ assert.match(th('grandprix'),/fz-call">BOX</);assert.match(th('endurance'),/fz-call">PIT</);assert.match(th('nightrace'),/fz-call">PIT</);assert.match(th('heritage'),/fz-call">REFUEL</);
+ assert.doesNotMatch(th(''),/class="fz/);assert.doesNotMatch(th('endurance',{barStyle:'digital'}),/class="fz/);assert.doesNotMatch(th('endurance',{mode:'number'}),/class="fz/);
+ const full=W.fuelHtml(72,100,{mode:'bar'},{theme:'grandprix',laps:14});
+ assert.match(full,/<b>14<\/b><small>LAPS<\/small>/);assert.doesNotMatch(full,/fz-low|fz-call/);assert.equal((full.match(/<i class="on">/g)||[]).length,14);assert.equal((full.match(/<i/g)||[]).length,20);
+ assert.match(W.fuelHtml(50,100,{mode:'bar'},{theme:'heritage',laps:9}),/fz-fill" style="width:50.0%".*fz-cap fz-e">E<.*fz-cap fz-f">F</);
+ assert.doesNotMatch(W.fuelHtml(50,100,{mode:'bar'},{theme:'endurance'}),/fz-laps/);
 });

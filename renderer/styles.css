@@ -1407,7 +1407,49 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .lw:has(>.lw-val>.slsvg-scoreboard){background:#f3f5f8!important;box-shadow:inset 0 -.3cqw 0 #d8a21a!important}
 .lw:has(>.lw-val>.slsvg-scoreboard)>.lw-title{color:#5b6b82!important}
 /* (2026-12) a widget theme's own fuel bar: one picture that scales to the widget */
-.fuelsvg{flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%;display:block}
+/* (2026-12) the widget themes' fuel bars, drawn on the widget's own surface: the percentage large, the laps beside it, the bar across the
+   bottom; everything a share of the widget (cqh/cqw), so it reads from across the room and grows with the widget (widgets.ts fuelThemed) */
+.lw-val:has(>.fz){container-type:size;min-height:0;padding:0}
+.fz{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:5cqh;padding:7cqh 7cqw;box-sizing:border-box;line-height:.85;white-space:nowrap}
+.fz-top{display:flex;align-items:center;justify-content:space-between;gap:3cqw;min-width:0}
+.fz-pct{font-size:min(42cqh,calc(56cqw / (.66 * var(--fz-d,2) + .4)));font-variant-numeric:tabular-nums} /* (--fz-d: its digits, so 100% still fits beside the laps) */
+.fz-pct small{font-size:.5em;margin-left:.04em}
+.fz-laps{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.fz-laps b{font-size:min(26cqh,calc(22cqw / (.66 * var(--fz-l,2))));line-height:.9;font-variant-numeric:tabular-nums}
+.fz-laps small{font-size:min(11cqh,7cqw);letter-spacing:.12em;margin-top:.25em}
+.fz-call{padding:.15em .45em;font-size:min(16cqh,11cqw)}
+.fz-bar{position:relative;display:flex;flex:none;gap:2.2cqw;height:26cqh}
+.fz-bar i{flex:1;display:block}
+.fz-endurance .fz-pct,.fz-endurance .fz-laps{font-family:'SF Inter','Segoe UI',sans-serif;font-style:italic;font-weight:900;color:var(--ink,#0c1a2e)}
+.fz-endurance .fz-bar i{background:#d5dbe3;transform:skewX(-14deg)}
+.fz-endurance .fz-bar i.on{background:#16304f}
+.fz-endurance.fz-low .fz-bar i.on{background:#f0a500}
+.fz-endurance .fz-call{background:#c0262d;color:#fff;transform:skewX(-10deg)}
+.fz-nightrace{--fz:#00f0ff}
+.fz-nightrace.fz-low{--fz:#ff2bd6}
+.fz-nightrace .fz-pct{font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;color:#fff;text-shadow:0 0 .12em #fff,0 0 .35em var(--fz)}
+.fz-nightrace .fz-laps{font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;color:var(--fz);text-shadow:0 0 .5em var(--fz)}
+.fz-nightrace .fz-call{border:max(1px,.6cqh) solid var(--fz);color:#fff}
+.fz-nightrace .fz-bar{gap:1.4cqw;margin:0 2cqw;transform:skewX(-20deg)}
+.fz-nightrace .fz-bar i{background:rgba(255,255,255,.08)}
+.fz-nightrace .fz-bar i.on{background:var(--fz);box-shadow:0 0 .6em var(--fz)}
+.fz-heritage .fz-pct,.fz-heritage .fz-laps{font-family:'SF Courier Prime','Courier New',monospace;font-weight:700;color:var(--ink,#1d2a44)}
+.fz-heritage .fz-call{background:#c0392b;color:#fbf7ee;font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.08em}
+.fz-heritage .fz-bar{gap:0;margin:0 9cqw;border:max(2px,1.6cqh) solid #1d2a44;background:#f3e9d2}
+.fz-heritage .fz-fill{position:absolute;left:0;top:0;bottom:0;background:#e0a636}
+.fz-heritage.fz-low .fz-fill{background:#c0392b}
+.fz-heritage .fz-tick{position:absolute;top:0;bottom:0;width:max(1px,.8cqw);background:#1d2a44;opacity:.55}
+.fz-heritage .fz-cap{position:absolute;top:-3cqh;bottom:-3cqh;width:9cqw;display:grid;place-items:center;background:#b08d4a;color:#1d2a44;font:900 min(14cqh,8cqw) 'SF Barlow Condensed','Bahnschrift',sans-serif}
+.fz-heritage .fz-e{left:-9cqw}
+.fz-heritage .fz-f{right:-9cqw}
+.fz-grandprix .fz-pct,.fz-grandprix .fz-laps{font-family:'SF Titillium','Segoe UI',sans-serif;font-weight:900;color:var(--ink,#fff)}
+.fz-grandprix .fz-laps{color:color-mix(in srgb,var(--ink,#fff) 80%,transparent)}
+.fz-grandprix.fz-low .fz-pct{color:#ff3b30}
+.fz-grandprix .fz-call{background:#e10600;color:#fff}
+.fz-grandprix .fz-bar{gap:1cqw}
+.fz-grandprix .fz-bar i{background:rgba(255,255,255,.12)}
+.fz-grandprix .fz-bar i.on{background:#fff}
+.fz-grandprix.fz-low .fz-bar i.on{background:#e10600}
 /* (2026-12) Night Race: the Light trail clock (big neon figures, the race a light trail filling to the finish; magenta at the very end) */
 .ck-nr small{color:#7fe9ff;opacity:1;font-family:'SF Chakra Petch','Segoe UI',sans-serif;letter-spacing:.3em}
 .ck-nr b{font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;color:#fff;text-shadow:0 0 .03em #fff,0 0 .1em #00f0ff,0 0 .28em rgba(0,240,255,.45)}

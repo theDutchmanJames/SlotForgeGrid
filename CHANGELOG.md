@@ -2,6 +2,7 @@
 
 ## 1.1.3 — unreleased
 
+- **Themed fuel bars drawn on the widget:** in Endurance, Night Race, Heritage and Grand Prix TV the fuel widget no longer shrinks a fixed picture with its own frame into the cell. The percentage, the laps left and the bar are drawn on the widget itself, sized to the cell (100 % and two-digit laps fit a narrow one), readable from across the room; low fuel shows the theme's warning colour and PIT, BOX or REFUEL. (From SlotForge Timing.)
 - **Coloured times in Endurance and Heritage:** Heritage's typewriter ink no longer turns a coloured lap or sector time navy, and both light themes print the purple, green and yellow in darker shades on their white and paper cells, so they stay readable. Your own Timing Colours still win. (From SlotForge Timing.)
 
 ## 1.1.2 — 2026-12-14

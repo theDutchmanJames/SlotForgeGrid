@@ -130,5 +130,5 @@ const Tyw = require('../renderer/tyrewidgets.js');
 const tyRow = { code: 'S', icon: 'S', shown: 60, level: 'ok', life: 60 };
 ok('...the tyre cells of the leaderboard and Tyre Life use the theme tyre too', /twe-t/.test(Tyw.cellHtml(tyRow, 'endurance')) && !/twe-t/.test(Tyw.cellHtml(tyRow)));
 const W2 = require('../renderer/widgets.js');
-ok('...an empty tank is low in a theme fuel bar, even with the warning level at 0', /BOX · LOW FUEL/.test(W2.fuelHtml(0, 100, { mode: 'bar', lowAt: 0 }, { theme: 'grandprix' })));
+ok('...an empty tank is low in a theme fuel bar, even with the warning level at 0', /fz-low[^>]*>.*fz-call">BOX</.test(W2.fuelHtml(0, 100, { mode: 'bar', lowAt: 0 }, { theme: 'grandprix' })));
 console.log(`THEME WIDGETS PASSED: ${checks} checks`);
