@@ -100,7 +100,7 @@ test('Home, the race and the results are wired', () => {
   assert(has(home, 'issues.push(...SwapSeats.problems(laneCarIds,')); // (audit 2026-11: with the lanes the heat plan uses)
   assert(has(home, 'laneCars: { ...(state.settings.laneCars || {}), [setupId]: next }'), 'the cars of the lanes are kept by race setup');
   assert(has(home, '...(seats ? { laneCars: laneCarIds } : {}),'), 'the race gets them');
-  assert(has(home, 'const allowRival = !tokens && !withTeam && !endu && !seats && !solo && !shoot;'), 'no virtual rivals');
+  assert(has(home, 'const allowRival = !cuGrid && !tokens && !withTeam && !endu && !seats && !solo && !shoot;'), 'no virtual rivals');
   const race = code('renderer/race.js');
   assert(has(race, 'eng = mk(seated(heat.entries()));'));
   assert(has(race, 'if (laneCars) session.laneCars = SwapSeats.keep(laneCars);'));
