@@ -66,20 +66,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await run(`await api.setSettings({ setupGuide: { v: SetupWizard.VERSION, step: 3, trackId: qaTrack.id } }); state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
         await wait(800);
         await shot(id + '-guide-controllers');
+        // (oXigen and Carrera "On the track") no pairing in the guide: the controllers that are on, or the cars that crossed the line, show
         if (id === 'oxigen')
-          assert(await run(`return document.querySelectorAll('#wz-pairs [data-pair-addr]').length === 4;`), id + ': the guide pairs the four cars');
+          assert(await run(`return /The controllers on the track/.test(document.body.textContent) && !document.querySelector('#wz-pairs') && document.querySelectorAll('#wz-oxseen .cu-chip').length === 4;`), id + ': the guide shows the four controllers that are on (no pairing)');
         else
           assert(await run(`return /The cars on the track/.test(document.body.textContent) && !document.querySelector('#wz-pairs');`), id + ': the guide says to drive each car over the line (no pairing)');
-        if (id === 'oxigen') {
-          // a press pairs: Pair on Car 1, then the button of (virtual) controller 3
-          await run(`document.querySelector('[data-pair-press="0"]').click();`);
-          await wait(300);
-          await shot(id + '-guide-listening');
-          assert(await run(`return !!Pairing.listeningFor() && !!document.querySelector('[data-pair-sim="3"]');`), id + ': listening, with the virtual controllers to press');
-          await run(`document.querySelector('[data-pair-sim="3"]').click();`);
-          for (let t = 0; t < 40 && !(await run(`return (state.settings.controllerPairings || {}).oxigen?.['0'] === 3;`)); t++) await wait(100);
-          assert.equal(await run(`return state.settings.controllerPairings.oxigen['0'];`), 3, id + ': controller 3 is paired with Car 1');
-        }
         // Home with a race setup: every row has its controller; the two cards of the device
         await run(`
           await api.setSettings({ setupGuide: 'skipped' });
@@ -89,10 +80,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
         await wait(1200);
         await shot(id + '-home');
+        assert(await run(`return document.querySelectorAll('#cu-ontrack .cu-card').length >= 1 && !document.querySelector('#hmc-start [data-pair-addr]');`), id + ': Home shows the cars on the track (no pairing rows)');
         if (id === 'oxigen') {
-          assert.equal(await run(`return document.querySelectorAll('#hmc-start [data-pair-addr]').length;`), 4, id + ': a controller on every row of Home');
-          assert(await run(`return /Controllers &amp; batteries|Controllers & batteries/.test(document.getElementById('homegrid').innerHTML) && /Car 1 · Alex/.test(document.getElementById('homegrid').innerHTML);`), id + ': the Controllers & batteries card');
-        } else assert(await run(`return document.querySelectorAll('#cu-ontrack .cu-card').length >= 1 && !document.querySelector('#hmc-start [data-pair-addr]');`), id + ': Home shows the cars on the track (no pairing rows)');
+          assert.equal(await run(`return document.querySelectorAll('#cu-ontrack .cu-card').length;`), 4, id + ': a card for each controller that is on');
+          assert(await run(`return /Controllers &amp; batteries|Controllers & batteries/.test(document.getElementById('homegrid').innerHTML) && /Car 1/.test(document.getElementById('homegrid').innerHTML);`), id + ': the Controllers & batteries card');
+        }
         // a race of four cars with the device: the laps come from the virtual device, with the time it measured
         await run(`
           if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
@@ -101,9 +93,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           state.tab = 'race';
           await render();
           live.actions.start();`);
-        // (pairing.ts) every car got the address of its slot; on the oXigen Car 1 was paired with controller 3 by a press (above)
+        // (pairing.ts) every car got the address of its slot (Car N is controller or address N)
         const addrs = await run(`return live.engine().cars.map(c => c.address ?? null);`);
-        assert.deepEqual(addrs, id === 'oxigen' ? [3, 2, null, 4] : [1, 2, 3, 4], id + ': the addresses of the cars');
+        assert.deepEqual(addrs, [1, 2, 3, 4], id + ': the addresses of the cars');
         let laps = 0;
         for (let t = 0; t < 60 && laps < 4; t++) {
           await wait(500);
@@ -149,7 +141,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           }
           await shot('oxigen-ghost');
           assert(ghostLaps >= 1, 'oxigen: the ghost controller laps for the ghost');
-          assert.equal(await run(`return live.engine().cars.length;`), 2, 'oxigen: the ghost is not a car of the race');
+          assert(await run(`return live.engine().cars.every(c => c.address !== 4);`), 'oxigen: the ghost is not a car of the race (controller 3 may join it)');
           assert(await run(`return /Ghost car/.test((document.getElementById('vr-live') || {}).innerHTML || '');`), 'oxigen: the race screen shows the ghost');
           await run(`live.actions.stop(true);`);
           for (let i = 0; i < 100 && !(await run(`return live.phase === 'review';`)); i++) await wait(50);
