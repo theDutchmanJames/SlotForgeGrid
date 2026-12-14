@@ -431,10 +431,11 @@
 .aio-tc-slow{--c:var(--tc-slow,#ffd600);--on:var(--tc-slow-ink,#1a1500)}
 .aio-tc-none{--c:color-mix(in srgb,var(--tc-none,#5b6470) 35%,transparent);--on:currentColor}
 .aio-tc-run{--c:transparent;--on:currentColor}
-/* the tiles: one per sector; 5 to 7 a little smaller, from 8 narrow (smaller still, less padding) */
-.aio-sec-row{display:grid;grid-template-columns:repeat(var(--aio-sec-n,3),minmax(0,1fr));gap:.35em}
-.aio-sec-row.aio-sec-mid{font-size:.78em}
-.aio-sec-row.aio-sec-many{font-size:.56em;gap:.25em}
+/* the tiles: one per sector; 5 to 7 a little smaller, from 8 narrow (smaller still, less padding). A time never gets wider than its tile:
+   the font is at most a share of the card's width for each tile (a tall card would make it too large for 12 narrow tiles) */
+.aio-sec-row{display:grid;grid-template-columns:repeat(var(--aio-sec-n,3),minmax(0,1fr));gap:.35em;font-size:min(1em,calc(24cqw / var(--aio-sec-n,3)))}
+.aio-sec-row.aio-sec-mid{font-size:min(.78em,calc(24cqw / var(--aio-sec-n,3)))}
+.aio-sec-row.aio-sec-many{font-size:min(.56em,calc(24cqw / var(--aio-sec-n,3)));gap:.25em}
 .aio-sec-t{position:relative;min-width:0;border-radius:.35em;padding:.3em .42em .34em;background:var(--c);color:var(--on)}
 .aio-sec-many .aio-sec-t{padding:.3em .22em .34em;text-align:center}
 .aio-sec-t small{display:block;font-size:max(var(--aio-sfl,9px),.4em);font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -458,14 +459,15 @@
 .aio-sec-tower{justify-content:flex-start;gap:.2em;font-size:max(var(--aio-sfl,10px),min(calc(var(--u) * 4.4 * var(--aio-k)),calc(92cqw / var(--aio-sec-w,22))))}
 .aio-sec-tower .aio-sec-none{font-size:max(var(--aio-sfl,10px),.7em)}
 .aio-sec-tr{display:grid;grid-template-columns:var(--aio-sec-cols,1.1em 1.6em minmax(2.4em,1fr) repeat(3,2.95em) 3.3em);gap:.25em;align-items:center;min-width:0}
-.aio-sec-th{font-size:max(var(--aio-sfl,9px),.6em);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--aio-muted)}
-.aio-sec-th>span{text-align:center}.aio-sec-th>.aio-sec-n{text-align:left}
+/* (the header's own text is small, its columns are the rows' own: the size is on its cells, the em of the grid stays the rows') */
+.aio-sec-th{font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--aio-muted)}
+.aio-sec-th>span{text-align:center;font-size:max(var(--aio-sfl,9px),.6em);min-width:0;overflow:hidden}.aio-sec-th>.aio-sec-n{text-align:left}
 .aio-sec-p{font-weight:900;text-align:center}
 .aio-sec-tr .aio-sec-ro{font-size:.9em;justify-content:center}
 .aio-sec-n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .aio-sec-c{font-size:.88em;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;border-radius:.25em;padding:.08em 0;background:var(--c);color:var(--on);white-space:nowrap}
 .aio-sec-dense .aio-sec-c{font-size:.74em;letter-spacing:-.02em}
-.aio-sec-dense.aio-sec-th,.aio-sec-dense .aio-sec-th{letter-spacing:.04em}
+.aio-sec-dense .aio-sec-th{letter-spacing:.04em}
 .aio-sec-c.aio-tc-run{outline:1px dashed color-mix(in srgb,currentColor 38%,transparent);outline-offset:-1px}
 .aio-sec-lap{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .aio-sec-tr:not(.aio-sec-th)>.aio-sec-lap{font-size:.92em}

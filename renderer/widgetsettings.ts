@@ -167,6 +167,9 @@ const WidgetSettings = (() => {
         false,
         x => Frame.appearance(x, layout).lapEnabled
       );
+    // (1.1.2) Timing Colours of your own
+    if (name === 'status' && Frame.appearance(w, layout).tcSource === 'custom')
+      add('My timing colours', Object.hasOwn(w.appearance || {}, 'tcSource'), x => Frame.appearance(x, layout).tcSource);
     if (!chips.length) return '';
     const dot = chips.some(c => c[1]) ? '<span class="sg-dot" title="This widget has settings of its own here"></span>' : '';
     return `${dot}<span class="sg-sum">${chips.map(([t, own]) => `<span class="sg-chip${own ? ' sg-own' : ''}">${esc(t)}</span>`).join('')}</span>`;
