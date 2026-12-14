@@ -82,10 +82,18 @@ const CarreraRaceLib = (function (root: any) {
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
   const WGr = (): typeof WeatherGripLib | null => root.WeatherGrip || (typeof module !== 'undefined' ? require!('./weathergrip.js') : null);
-  const HOLD_SRC = ['pithold', 'token', 'retired']; // (C1: the reasons a car must stand; every kind of pit work holds by the shared hold API: pithold)
-  const HOLD_WORDS: Record<string, string> = { pithold: 'Service Stop', token: 'time is up', retired: 'retired', red: 'red flag' };
-  // (C21) the speed level (1-10) of each slow-down
-  const SLOW_LEVEL = { vsc: 4, dry: 3, done: 2 };
+  // (C1: the reasons a car must stand; every kind of pit work holds by the shared hold API: pithold. Review WT3: a failure that stops the car,
+  // an engine failure is held where it is, and retired)
+  const HOLD_SRC = ['pithold', 'token', 'retired', 'failure'];
+  const HOLD_WORDS: Record<string, string> = {
+    pithold: 'Service Stop',
+    token: 'time is up',
+    retired: 'retired',
+    failure: 'failure',
+    red: 'red flag'
+  };
+  // (C21) the speed level (1-10) of each slow-down (the virtual Safety Car is one level below each car's own: review FS12)
+  const SLOW_LEVEL = { dry: 3, done: 2 };
   const secs = (ms: number) => (ms / 1000).toFixed(3) + ' s';
   // the CU's start light (0-11) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 lights out (C8: GO)
   const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : 0);

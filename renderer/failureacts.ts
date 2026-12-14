@@ -4,7 +4,8 @@
 //       95 % by 5 % a lap to 80 %, the brakes drop to 40 %, an engine failure gives 70 % for a lap and then the car limps to the pit lane at
 //       15 % (a minimum speed with the pit-side lane forced, so it drives itself in) and is held there; or, as the system chooses, it stops
 //       where it is (retired at once). A failure saved before the rework does what its name says, else the setup's one top speed. On Carrera:
-//       one J0 step (two for an engine failure, then the car is held at the pit stop when it retires)
+//       one J0 step (two for an engine failure; the lap after it struck the car is held where it is by host throttle and retired: it cannot
+//       limp to the pit lane by itself, review WT3)
 //   FF6 the dice stay, but the chance grows with abuse: re-rolled each lap, an engine failure × 1.2 per 10 % of the race above 60 % at full
 //       throttle, a puncture +1.5 % per deslot (Carrera: the guessed deslots only). The chance of a failure over a race driven normally is the
 //       chance in the list, spread over the laps (or the time) between its earliest and latest moment

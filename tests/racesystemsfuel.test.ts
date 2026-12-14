@@ -52,8 +52,9 @@ test('FF1 on the virtual oXigen dongle: flat out uses 2.4 a lap, half trigger 1.
   x.run(40000);
   const [a, b] = x.R.cars;
   assert.ok(a.fuelSamples.length >= 3, 'laps with fuel: ' + a.fuelSamples.length);
-  for (const s of a.fuelSamples.slice(1)) near(s.used, 2.4, 0.05, 'flat out, lap ' + (s.lap + 1));
-  for (const s of b.fuelSamples.slice(1)) near(s.used, 1.6, 0.05, 'half trigger, lap ' + (s.lap + 1));
+  // (review WT1: the burn counts against the car's usual lap, so a lap a little slower than usual at the same trigger uses a little more)
+  for (const s of a.fuelSamples.slice(1)) near(s.used, 2.4, 0.15, 'flat out, lap ' + (s.lap + 1));
+  for (const s of b.fuelSamples.slice(1)) near(s.used, 1.6, 0.1, 'half trigger, lap ' + (s.lap + 1));
   assert.equal(a.thrFuel.n > 0, true, 'the factors the trigger gave the laps, for the results');
   // the gauge: between two crossings the tank falls
   const n = a.laps.length;
@@ -434,4 +435,76 @@ test('the forms: the setup fields of the rework, with their defaults (fuel from 
     Dm.clean({ name: 'Old', failuresOn: 'on', failures: [{ name: 'Slow Puncture', chance: 5 }] }, 0).failures.list[0].does,
     'fade'
   );
+});
+
+// ---- the review of the combined race systems: each finding reproduced, then fixed ----
+test("review WT1: a lap burns the trigger against the car's usual lap: standing still costs fuel, the gauge and the line agree", () => {
+  const fuel = RE.fuelConfig({}, { tank: 120, perLap: 2, rate: 10, empty: 'warn' }, null);
+  const r = RE.createRace({
+    type: 'race',
+    laps: 50,
+    minLap: 500,
+    device: 'oxigen',
+    fuel,
+    fuelThrottle: true,
+    grip: { fuelDrive: true },
+    entries: [{ lane: 0 }]
+  });
+  r.start(0);
+  const c = r.cars[0];
+  let t = 0;
+  const drive = (ms: number, thr: number) => {
+    c.thr = thr;
+    for (const e = t + ms; t < e;) {
+      t += 100;
+      r.tick(t);
+    }
+  };
+  drive(5000, 100);
+  r.cross(0, t);
+  drive(5000, 100);
+  r.cross(0, t);
+  near(c.fuel, 115.2, 1e-6, 'two flat laps of 5 s: 2.4 each');
+  // a lap of 35 s: 5 s flat out, 30 s standing still at no trigger (idle, 40 %)
+  drive(4000, 100);
+  drive(30000, 0);
+  drive(1000, 100);
+  const gauge = r.fuelOf(0, t);
+  r.cross(0, t);
+  near(115.2 - c.fuel, (2 * (1.2 * 5 + 0.4 * 30)) / 5, 1e-6, 'the lap costs its flat-out time and its idle time against the usual 5 s lap');
+  assert.ok(115.2 - c.fuel > 2.4, 'standing still is not cheaper than driving');
+  near(gauge, c.fuel, 1e-6, 'the gauge just before the line is what the line takes');
+  assert.equal(
+    FD.refLap({ laps: [5000, 9000, 5200, 4800], bad: [false, true, false, false], pitLaps: [] }),
+    5000,
+    'the median of the clean laps'
+  );
+  assert.equal(FD.refLap({ laps: [9000], bad: [true], pitLaps: [] }), 9000, 'none clean: the last lap');
+});
+
+test('review WT6: a warned failure strikes after the laps that count, and only once (a refused swap in between)', () => {
+  const dm = Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failChance: 'fixed', failWarn: 'on', failures: Fl.DEFAULT_FAILURES }, 25);
+  const r = RE.createRace({ type: 'race', laps: 30, damage: dm, rnd: () => 0.99, entries: [{ lane: 0, driverName: 'A' }] });
+  r.start(0);
+  const c = r.cars[0];
+  c.flPlan = [{ k: 1, at: 5 }];
+  for (let k = 1; k <= 4; k++) r.cross(0, k * 5000);
+  assert.ok(c.failWarn, 'warned the lap before');
+  c.swapLost = 1; // (the next lap is one of a refused swap: driven, but it does not count)
+  r.cross(0, 25000);
+  assert.equal(c.fail, null, 'a lap that does not count: not yet');
+  r.cross(0, 30000);
+  assert.equal(c.fail && c.fail.k, 1, 'it strikes');
+  assert.deepEqual(c.flPlan, [], 'its entry of the plan is used up');
+  assert.equal(r.events.filter((e: Rec) => e.type === 'failure').length, 1);
+});
+
+test('review WT7: a new Time Token stint starts without the warning, the failures, the worn brake, the trigger and the share of a point', () => {
+  const r = RE.createRace({ type: 'race', laps: 30, entries: [{ lane: 0, driverName: 'A' }] });
+  r.start(0);
+  const c = r.cars[0];
+  Object.assign(c, { failWarn: { k: 1, lap: 3 }, flHad: [1], twBrake: 60, twOut: true, fd: { at: 1, s: 2, ms: 3 }, wxRest: 0.5 });
+  r.restartCar(0, 9000);
+  for (const k of ['failWarn', 'flHad', 'twBrake', 'twOut', 'fd', 'wxRest'])
+    assert.ok(c[k] === undefined || c[k] === null, k + ': ' + JSON.stringify(c[k]));
 });

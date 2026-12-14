@@ -481,3 +481,82 @@ test('the widgets: Current Tyres can show the grip, the Weather Forecast the dry
   assert.match(TWW.rowHtml(row, { look: 'wear', showBrake: true, showWhy: true }).html, /brake 58%[\s\S]*4\.5 % base/);
   assert.doesNotMatch(TWW.rowHtml(row, { look: 'wear' }).html, /brake 58%/, 'off by default');
 });
+
+// ---- the review of the combined race systems: each finding reproduced, then fixed ----
+test('review WT2: the most BoP may hinder floors BoP only; the weather and the tyres take grip below it', () => {
+  const o = CC.options({ carControl: 'on' }, { via: 'speed', who: 'both', room: 6, maxHinder: 15 });
+  assert.equal(CC.limitOf({ wxs: -22 }, o).pct, 72, 'slicks in the wet: 94 − 22');
+  assert.equal(CC.limitOf({ wxs: -22, tw: -20 }, o).pct, 52, 'and a worn set');
+  assert.equal(CC.limitOf({ bop: -30 }, o).pct, 85, 'BoP itself still stops at 85');
+  assert.equal(CC.limitOf({ bop: -30, wxs: -10 }, o).pct, 75, 'BoP at its floor, then the weather');
+});
+
+test('review WT4: Clearing set during a pause dries from where the race clock stood, also after a restore', () => {
+  const cfg = () => ({
+    type: 'timed',
+    duration: 3600,
+    laps: 0,
+    speedFx: true,
+    weather: W.clean({ startMode: 'director', unit: 'time', clearingFor: 4 }, 1),
+    entries: [{ lane: 0, tyre: 'wet' }]
+  });
+  const r = RE.createRace(cfg());
+  r.start(0);
+  r.cross(0, 5000);
+  r.wxSet('wet', 10000);
+  r.pause(60000);
+  r.wxSet('clearing', 180000); // (set during a pause of 2 minutes)
+  r.resume(200000);
+  for (let t = 200000; t <= 260000; t += 1000) r.tick(t);
+  const live = r.wxDry;
+  assert.ok(live > 0, 'it dries');
+  assert.equal(r.events.filter((e: Rec) => e.type === 'weather').pop().at, 60000, 'logged at the race clock of the pause');
+  const r2 = RE.createRace(cfg());
+  assert.equal(r2.restore(JSON.parse(JSON.stringify(r.snapshot(260000)))), true);
+  r2.resume(260000);
+  r2.tick(260100);
+  assert.equal(r2.wxDry, live, 'the restored race dries as far as the live one');
+});
+
+test('review WT5: a tyre brake is shown only where it is sent (oXigen with car control)', () => {
+  for (const [device, speedFx, sent] of [
+    ['carrera', false, false],
+    ['oxigen', false, false],
+    ['oxigen', true, true]
+  ] as const) {
+    const r = RE.createRace({
+      type: 'race',
+      laps: 30,
+      device,
+      speedFx,
+      weather: W.clean({ startMode: 'director' }, 1),
+      entries: [
+        { lane: 0, tyre: 'soft' },
+        { lane: 1, tyre: 'soft' }
+      ]
+    });
+    r.start(0);
+    r.cross(0, 1000);
+    r.wxSet('wet', 2000);
+    const chips = WG.chips(r, 0, 3000).map((c: Rec) => c.text);
+    assert.equal(Number.isFinite(r.cars[0].wxBrake), sent, `${device} ${speedFx ? 'with' : 'without'} car control: the brake set`);
+    assert.equal(
+      chips.some((t: string) => /brake/.test(t)),
+      sent,
+      `${device} ${speedFx ? 'with' : 'without'} car control: ${chips.join(', ')}`
+    );
+  }
+});
+
+test('review WT8: on Carrera a failure is a source of its own, as on oXigen: the most steps of rain + tyres and the failure, not their sum', () => {
+  const eng = { weather: { hinder: true }, wxState: 'wet', failures: { list: [] } };
+  const engine = { laps: [], fail: { k: 3, name: 'Engine', lap: 0, does: 'limp' } };
+  assert.equal(WG.cuSteps({ laps: [] }, eng, {}).steps, 1, 'the rain: one step');
+  assert.equal(WG.cuSteps(engine, eng, {}).steps, 2, 'rain and an engine failure: the engine failure (2), not 3');
+  assert.equal(
+    WG.cuSteps({ laps: [], fail: { k: 0, name: 'Lift', lap: 0, does: 'cap' } }, eng, {}).steps,
+    1,
+    'rain and a failure of one step: 1'
+  );
+  assert.deepEqual(WG.cuSteps(engine, eng, {}).why, ['rain', 'failure']);
+});

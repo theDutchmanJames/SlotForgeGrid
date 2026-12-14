@@ -38,7 +38,7 @@ test('O1: through the top speed the field runs at 94 %, a helped car rises above
   const t = CC.limitOf({ tw: -3 }, on);
   assert.equal(t.pct, 91, 'worn tyres: −3 % from the field');
   assert.equal(CC.chipText(t.why[0]), 'Tyres −3 %');
-  assert.equal(CC.limitOf({ wx: -12, bop: -2 }, on).pct, 85, 'weather and BoP add up, floored');
+  assert.equal(CC.limitOf({ wx: -12, bop: -2 }, on).pct, 80, "weather and BoP add up; the floor is BoP's own (review WT2)");
   // only hinder: no room; through fuel only: BoP leaves the top speed alone (the weather still caps)
   assert.equal(CC.options({ carControl: 'on' }, { ...BOP, who: 'hinder' }).room, 0);
   const fuelOnly = CC.options({ carControl: 'on' }, { ...BOP, via: 'fuel' });

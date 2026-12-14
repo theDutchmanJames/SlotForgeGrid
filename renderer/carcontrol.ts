@@ -198,8 +198,10 @@ const CarControlLib = (function (root: any) {
           ['tyres', Number(car.tw) || 0]
         ].filter(([, v]) => v !== 0) as [string, number][],
         sum = comps.reduce((a, [, v]) => a + v, 0);
-      const floor = o.speedBop ? 100 - o.maxHinder : 0,
-        pct = Math.max(floor, pctOf(base + sum));
+      // (review WT2) the most BoP may hinder (maxHinder) floors its own share only: the weather and the tyres take grip below it
+      const bopV = o.via === 'fuel' ? 0 : Number(car.bop) || 0,
+        withBop = o.speedBop ? Math.max(100 - o.maxHinder, base + bopV) : base + bopV,
+        pct = Math.max(0, pctOf(withBop + sum - bopV));
       if (o.speedBop) {
         if (o.room > 0 && !more.pushing && !((Number(car.bop) || 0) > 0)) why.push({ src: 'headroom', pct: base });
         for (const [src, v] of comps) why.push({ src, pct: Math.min(100, pct), delta: v });

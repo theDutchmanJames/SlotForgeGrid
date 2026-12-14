@@ -35,8 +35,9 @@ const WeatherGripLib = (function (root: any) {
   const on = (su: Record<string, unknown> | null | undefined, key: string) => !su || su[key] !== 'off';
   /**
    * (Carrera) the J0 steps the race systems take from car c now: the rain (every car, while Wet and in the first half of Clearing), a worn set
-   * (under 10 %) and a failure (one, two for an engine failure). eng: the race (wxState, wxDry, tyrewear); su: the setup (cuSlowRain,
-   * cuSlowTyres, cuSlowFail; each on unless 'off')
+   * (under 10 %) add up (at most CU_MAX); a failure (one, two for an engine failure) is a source of its own, as on oXigen, and the lowest
+   * wins: the steps are the most of the two (review WT8; the damage level is one more such source, carrerarace.ts). eng: the race (wxState,
+   * wxDry, tyrewear); su: the setup (cuSlowRain, cuSlowTyres, cuSlowFail; each on unless 'off')
    */
   function cuSteps(c: Partial<SF.Car> | null | undefined, eng: Partial<SF.Race> | null | undefined, su?: Record<string, unknown> | null) {
     if (!c || !eng || c.done || c.retired) return { steps: 0, why: [] as string[] };
@@ -57,11 +58,8 @@ const WeatherGripLib = (function (root: any) {
     }
     const fa = FA();
     const f = fa && on(su, 'cuSlowFail') && eng.failures ? fa.cuSteps(c) : 0;
-    if (f) {
-      steps += f;
-      why.push('failure');
-    }
-    return { steps: Math.min(CU_MAX, steps), why };
+    if (f) why.push('failure');
+    return { steps: Math.max(Math.min(CU_MAX, steps), Math.min(CU_MAX, f)), why };
   }
   /** (Race Control) the weather in short for the bar: "Grip: wet table", "Deslots × 0.5", the cars on the wrong tyres */
   function pills(eng: Partial<SF.Race> | null | undefined) {

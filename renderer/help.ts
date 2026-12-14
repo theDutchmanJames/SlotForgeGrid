@@ -720,7 +720,7 @@ const Help = (() => {
           <li><b>oXigen</b>: the fuel follows the <b>trigger</b>, added up as the car drives: coasting 40 % of the fuel per lap, 75 % trigger 100 %, flat out 120 %. The tank falls while the car runs; off the slot it burns nothing. <b>Once a lap</b> uses the lap's mean trigger.</li>
           <li><b>Hold a car while it refuels</b>: the stop starts when the car stands still in the pit lane; it is held until the tank is full, and longer while a repair, the tyres or a swap still run. The <b>round button</b> (or Release on Race Control) ends the refuelling early.</li>
           <li><b>Fuel weight</b>: a full tank costs 4 % top speed. <b>Carrera</b>: the Control Unit's tank is the fuel by default; its weight is one speed level on a full tank.</li>
-          <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera: one speed level, two for an engine.</li>
+          <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera: one speed level, two for an engine; an engine that retires the car holds it where it is the lap after (it cannot limp in by itself).</li>
           <li><b>The chance grows with abuse</b>: rolled each lap; an engine × 1.2 per 10 % of the race above 60 % at full throttle, a puncture +1.5 % per deslot. <b>Warn one lap before</b>: "sounds rough" and −3 %.</li>
         </ul>`
         },

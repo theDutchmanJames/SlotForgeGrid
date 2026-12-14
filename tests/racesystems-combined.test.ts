@@ -519,6 +519,12 @@ test('Carrera, every system on: one host-throttle hold for the whole stop, a wet
   x.run(1000);
   const words = x.sent.filter((c: Rec) => c.cmd === 'program' && c.setting === 'speed' && c.address === 2).map((c: Rec) => c.value);
   assert.equal(words.slice(-1)[0], CP.valueOfLevel(CP.levelOfValue(15, 'speed') - 2, 'speed'), 'two steps down: the lowest source');
+  // (review WT8) a failure is a source of its own, as on oXigen: the rain (one step) and a failure (one) on the rookie are one step, not two
+  R.giveFailure(1, 0, x.t);
+  x.run(1000);
+  const rw = x.sent.filter((c: Rec) => c.cmd === 'program' && c.setting === 'speed' && c.address === 1).map((c: Rec) => c.value);
+  assert.equal(rw.slice(-1)[0], CP.valueOfLevel(CP.levelOfValue(15, 'speed') - 1, 'speed'), 'the rain and a failure: the lowest, one step');
+  R.clearFailure(1, x.t);
   const dm0 = rk.dmg,
     rest0 = rk.wxRest || 0,
     est = IL.deslotsSince(rk).length;

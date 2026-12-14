@@ -1,7 +1,8 @@
 // SlotForge Grid, race systems rework FF1–FF4 (docs/previews/race-systems-fuel-failures.html, option A): the fuel a car really used.
 //   FF1 on oXigen the fuel is the trigger, added up as the car drives: every trigger sample of the binding (about four a second, car.thr)
-//       burns at its own rate (40 % of the fuel per lap at no trigger, 100 % at 75 %, 120 % at full trigger), and a lap uses the fuel per lap
-//       times the mean of those rates over the lap's time. While the car is off the slot it burns nothing (no current reaches it); a car
+//       burns at its own rate (40 % of the fuel per lap at no trigger, 100 % at 75 %, 120 % at full trigger) for its time, against the car's
+//       usual lap (the median of its clean laps, refLap): a lap uses the fuel per lap × Σ(rate × time) / that lap, so time standing still
+//       costs fuel too (review WT1: not the mean rate, which made a stop cheaper). While the car is off the slot it burns nothing (no current reaches it); a car
 //       that stands in the pit lane with the trigger at 0 burns at idle, as a real engine would. The tank falls while the car runs (the
 //       gauge moves smoothly, not once a lap). Where the samples do not cover the lap (a lost link), the lap's mean trigger is used (O10)
 //   FF2 on Carrera the Control Unit's own tank (0–14) is the fuel by default (carreraui.ts options)
@@ -51,23 +52,39 @@ const FuelDriveLib = (function (root: any) {
     fd.s = r3(fd.s + (off ? 0 : rateOf(tr as number)) * dt);
     fd.ms = Math.round(fd.ms + dt);
   }
-  /** (FF1) the rate of a lap of lapMs from what was added up: the mean over the time the samples cover (time off the slot is covered, at 0),
-   * or null when they cover less than half of the lap */
-  function lapRate(fd: SF.FuelDrive | null | undefined, lapMs: number) {
+  /** (review WT1) the car's usual lap, the reference its burn is counted against: the median of its last clean laps (ok(k): lap k is clean),
+   * else its last lap, else fallback (0: none) */
+  function refLap(c: Partial<SF.Car> | null | undefined, ok?: (k: number) => boolean, fallback = 0) {
+    const laps = (c && Array.isArray(c.laps) ? c.laps : []) as number[],
+      bad = (c && Array.isArray(c.bad) ? c.bad : []) as boolean[],
+      pits = (c && Array.isArray(c.pitLaps) ? c.pitLaps : []) as number[],
+      clean: number[] = [];
+    for (let k = laps.length - 1; k >= 0 && clean.length < 10; k--)
+      if (laps[k] > 0 && !bad[k] && !pits.includes(k) && (!ok || ok(k))) clean.push(laps[k]);
+    if (clean.length) {
+      clean.sort((a, b) => a - b);
+      const m = clean.length >> 1;
+      return clean.length % 2 ? clean[m] : (clean[m - 1] + clean[m]) / 2;
+    }
+    return laps.length && laps[laps.length - 1] > 0 ? laps[laps.length - 1] : fallback;
+  }
+  /** (FF1) the factor of the fuel per lap of a lap of lapMs from what was added up: Σ(rate × time) over the car's usual lap refMs (review
+   * WT1; time off the slot is covered, at 0), or null when the samples cover less than half of the lap (the lap's mean trigger is used) */
+  function lapRate(fd: SF.FuelDrive | null | undefined, lapMs: number, refMs?: number) {
     if (!fd || !(lapMs > 0) || !(fd.ms >= lapMs * COVER)) return null;
-    return r3(fd.s / fd.ms);
+    return r3(fd.s / (refMs && refMs > 0 ? refMs : lapMs));
   }
   /** a new lap: nothing added up yet (from t) */
   function reset(c: Partial<SF.Car> | null | undefined, t: number) {
     if (c) c.fd = { at: Number.isFinite(t) ? t : 0, s: 0, ms: 0 };
   }
-  /** (FF1) what the car burnt of this lap so far, for the gauge: perLap × the rates so far over the time of its last lap (0 before a lap) */
-  function burnt(c: Partial<SF.Car> | null | undefined, perLap: number) {
+  /** (FF1) what the car burnt of this lap so far, for the gauge: perLap × the rates so far over the car's usual lap refMs (refLap; 0 before
+   * a lap), the same reference the line charges against, so the gauge and the line agree (review WT1) */
+  function burnt(c: Partial<SF.Car> | null | undefined, perLap: number, refMs?: number) {
     const fd = c && c.fd,
-      laps = (c && Array.isArray(c.laps) ? c.laps : []) as number[],
-      ref = laps.length ? laps[laps.length - 1] : 0;
+      ref = refMs !== undefined ? refMs : refLap(c);
     if (!fd || !(ref > 0) || !(perLap > 0)) return 0;
-    return Math.min(perLap * FULL, (perLap * fd.s) / ref);
+    return (perLap * fd.s) / ref;
   }
 
   // ---- FF3 the held refuelling ----
@@ -95,7 +112,7 @@ const FuelDriveLib = (function (root: any) {
       return out;
     });
 
-  const api = { IDLE, FULL, GAP_MS, COVER, rateOf, raceConfig, triggerOf, step, lapRate, reset, burnt, holdDone, holdText };
+  const api = { IDLE, FULL, GAP_MS, COVER, rateOf, raceConfig, triggerOf, step, refLap, lapRate, reset, burnt, holdDone, holdText };
   root.FuelDrive = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
