@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 — unreleased
+## 1.1.1 — 2026-12-14
 
 ### Slot.it oXigen: the controllers on the track
 
