@@ -89,6 +89,8 @@ declare namespace SF {
   type FrameElement = HTMLElement & {
     _sfBox?: { width: number; cw: number; ch: number };
     _sfDigitsFit?: number | null;
+    /** (speed) the classic leaderboard table's last fit: the font epoch, the table's class and shape it was fitted for (Frame.tableHolds) */
+    _sfTableFit?: { epoch: number; cls: string; shape: string } | null;
   };
   /** a filter of the Garage's Control Strip with how many it shows (garage.ts filters) */
   interface GarageFilter {
@@ -446,7 +448,8 @@ declare namespace SF {
     note?: string;
   }
   /** a layout as backdrop.ts reads it, or nothing: its background picture and the filters on it, as saved (an imported layout's too: checked as they are read) */
-  type BackdropOwner = { bgImage?: unknown; bgFit?: unknown; bgBlur?: unknown; bgBrightness?: unknown; bgSaturation?: unknown } | null | undefined;
+  type BackdropOwner =
+    { bgImage?: unknown; bgFit?: unknown; bgBlur?: unknown; bgBrightness?: unknown; bgSaturation?: unknown } | null | undefined;
   /** what the weather panel is told (weatherui.ts build; race.ts, liveview.ts): the engine (or how to get it now), the lanes, the phase and the clock,
    * where a weather button goes, and whether it has its own row of buttons */
   interface WeatherPanelOptions {

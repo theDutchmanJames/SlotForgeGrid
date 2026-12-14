@@ -164,8 +164,10 @@ const LiveCanvas = (() => {
       !/[<&]/.test(L[0]) &&
       out.html.length === L[0].length &&
       out.html.replace(/\d/g, '0') === L[0].replace(/\d/g, '0');
-    if ((contentChanged || appearanceChanged || wasError) && !digitsOnly) fitValue(n, out, tm);
-    else if (digitsOnly) view().updateComponents?.(n, out);
+    // (speed, 39 cars) the classic leaderboard table: only its texts changed and its last fit still holds (Frame.tableHolds)
+    const tableOnly = !digitsOnly && contentChanged && !appearanceChanged && !wasError && !!L && !!Frame.tableHolds?.(n.val);
+    if ((contentChanged || appearanceChanged || wasError) && !digitsOnly && !tableOnly) fitValue(n, out, tm);
+    else if (digitsOnly || tableOnly) view().updateComponents?.(n, out);
     // Only a fully successful update becomes the unchanged-output baseline.
     lap().update(n, S);
     n.last = [out.html, out.color, out.bg, out.disabled, JSON.stringify(out.designRule)];

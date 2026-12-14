@@ -756,6 +756,16 @@ const FrameLib = (function (root: any) {
       for (let c = 0; c < row.cells.length; c++) longest[c] = Math.max(longest[c] || 0, (row.cells[c].textContent || '').length);
     return table.rows.length + ':' + longest.join(',');
   };
+  // (speed, 39 cars) the last fit of a classic table still holds: the same table class, the same rows and longest text in each column, the
+  // same fonts. LiveCanvas then skips the fit after a lap only changed texts (the box, the title and the size stay; a resize or a font that
+  // loaded fits again): the fit's reads made the browser lay out the page again on every update, about 1.8 ms a table at 39 cars
+  function tableHolds(
+    v: { _sfTableFit?: { epoch: number; cls: string; shape: string } | null; firstElementChild?: Element | null } | null
+  ) {
+    const f = v?._sfTableFit,
+      t = v?.firstElementChild as HTMLTableElement | null | undefined;
+    return !!(f && t && t.tagName === 'TABLE' && f.epoch === fontEpoch && t.className === f.cls && tableShape(t) === f.shape);
+  }
   let fontEpoch = 0;
   root.document?.fonts?.addEventListener('loadingdone', () => {
     fontEpoch++;
@@ -763,7 +773,10 @@ const FrameLib = (function (root: any) {
   function fit(el: SF.FrameElement, w: SF.FrameWidget = {}) {
     if (!el?.querySelector || !root.getComputedStyle || !el.getBoundingClientRect) return false;
     const v = el.querySelector(':scope > .lw-val');
-    if (v) v._sfDigitsFit = null; // (set again below when this fit holds while only digits change)
+    if (v) {
+      v._sfDigitsFit = null; // (set again below when this fit holds while only digits change)
+      v._sfTableFit = null; // (and when it holds while only a classic table's texts change)
+    }
     // (2.4.0) the editor measures all its widgets before it fits any (el._sfBox): reading a size after the last widget's fit made the browser lay out again
     const box = el._sfBox || { width: el.getBoundingClientRect().width, cw: el.clientWidth, ch: el.clientHeight };
     if (!v || !box.cw || !box.ch) return false;
@@ -843,7 +856,8 @@ const FrameLib = (function (root: any) {
         // table together so column spacing and flag proportions stay intact.
         const max = parseFloat(root.getComputedStyle(v).fontSize) || t.valueSize;
         const fits = () => textFits(table, v) && table.scrollWidth <= v.clientWidth + 1 && table.scrollHeight <= v.clientHeight + 1;
-        const tkey = [box.cw, box.ch, max, t.minSize, t.mode, t.shrink, fontEpoch, table.className, tableShape(table)].join('|'),
+        const shape = tableShape(table),
+          tkey = [box.cw, box.ch, max, t.minSize, t.mode, t.shrink, fontEpoch, table.className, shape].join('|'),
           was = tableFits.get(v);
         if (was && was.key === tkey) {
           v.style.fontSize = was.size;
@@ -861,6 +875,7 @@ const FrameLib = (function (root: any) {
             ).fits;
           tableFits.set(v, { key: tkey, size: v.style.fontSize, ok });
         }
+        v._sfTableFit = { epoch: fontEpoch, cls: table.className, shape };
       } else root.Rows?.fitText(v);
     } else if (composition) {
       root.WidgetCompose?.fit(el, w);
@@ -1108,6 +1123,7 @@ const FrameLib = (function (root: any) {
     present,
     fit,
     fontEpoch: () => fontEpoch,
+    tableHolds,
     fitSize,
     fitText,
     textFits,
