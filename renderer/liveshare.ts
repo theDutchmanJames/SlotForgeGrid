@@ -156,12 +156,42 @@ const LiveShare = (() => {
   // What goes to another window travels through Electron's structured clone, which refuses a function ("An object could not be cloned"): the engine's settings hold one (the random generator for a random next driver), and it stays here.
   const sendable = (cfg: Record<string, unknown> | undefined) =>
     Object.fromEntries(Object.entries(cfg || {}).filter(([, v]) => typeof v !== 'function'));
+  // (SlotForge Grid, Carrera 3A) a car that hopped in (R.join) is not in the race's entries: it goes with them, so a viewer's engine has it too
+  const ENTRY_KEYS = [
+    'lane',
+    'address',
+    'driverId',
+    'driverName',
+    'nickname',
+    'callsign',
+    'flag',
+    'avatar',
+    'carId',
+    'carName',
+    'carPicture',
+    'carScale',
+    'carMake',
+    'makeLogo',
+    'tyre',
+    'added',
+    'joined'
+  ];
+  const entriesOf = (eng: SF.LiveStaticInput['eng']) => {
+    const base: object[] = Array.isArray(eng.cfg && eng.cfg.entries) ? eng.cfg.entries : [],
+      cars: SF.Car[] = Array.isArray(eng.cars) ? eng.cars : [];
+    return base.concat(
+      cars
+        .slice(base.length)
+        .filter(x => x && x.added)
+        .map(x => Object.fromEntries(ENTRY_KEYS.filter(k => k in x).map(k => [k, (x as Record<string, unknown>)[k]])))
+    );
+  };
   // sent once per engine (a new heat has new cars): c = { raceId, title, eng, setup, layout, track, lanes, base }
   function packStatic(c: SF.LiveStaticInput) {
     return {
       raceId: c.raceId,
       title: c.title,
-      cfg: sendable(c.eng.cfg),
+      cfg: { ...sendable(c.eng.cfg), entries: entriesOf(c.eng) },
       setup: c.setup,
       layout: c.layout,
       track: c.track,
@@ -631,7 +661,10 @@ const LiveShare = (() => {
         eng.events = dyn.events || [];
         eng.calls = dyn.calls || [];
         eng.sharedPitExitHeld = !!dyn.pitExitHeld;
-        dyn.cars.forEach((c: object, i: number) => Object.assign(eng.cars[i], c));
+        dyn.cars.forEach((c: object, i: number) => {
+          if (eng.cars[i]) Object.assign(eng.cars[i], c);
+          else need = true; // (a car that hopped in, before its entry came: the whole state is fetched)
+        });
         if (eng.syncRivals) eng.syncRivals(eng.elapsed(dyn.sentNow), false);
         return true;
       },

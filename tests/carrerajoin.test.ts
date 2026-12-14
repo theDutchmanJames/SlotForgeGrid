@@ -273,3 +273,44 @@ test('On the track: picks are remembered per address; a race keeps who drove and
   assert.deepEqual(after, { '1': { driverId: 'anna' }, '4': { driverId: 'cleo', carId: 'c9' } }, 'who drove, without "prepared"');
   assert.equal(G.on(null, { sessionType: 'race' }), false, 'not without the Carrera Control Unit');
 });
+
+test('the second screens: a car that joined goes with the entries, and a viewer that has no car for it yet asks for the whole state', () => {
+  const Share = require('../renderer/liveshare.js');
+  const r = race();
+  r.start(0);
+  drive(r, 0, 0, 5000, 3);
+  const j = r.join({ lane: 4, address: 5, driverName: 'Address 5' }, 15500);
+  r.cross(j, 15500);
+  r.cross(j, 21500);
+  const ctx = {
+    raceId: 'join',
+    eng: r,
+    now: 22000,
+    phase: 'running',
+    setup: { name: 'Club night', sessionType: 'race', laps: 20 },
+    track: { name: 'Club track' },
+    layout: { widgets: [], laneColors: [] },
+    base: { personal: new Map(), track: Infinity },
+    flash: new Map(),
+    bestBy: new Map(),
+    bestAll: Infinity,
+    lanes: 6
+  };
+  const stat = JSON.parse(JSON.stringify(Share.packStatic(ctx)));
+  assert.equal(stat.cfg.entries.length, 3);
+  const { lane, address, driverName, added, joined } = stat.cfg.entries[2];
+  assert.deepEqual(
+    { lane, address, driverName, added, joined },
+    { lane: 4, address: 5, driverName: 'Address 5', added: true, joined: { lap: 4, at: 15500 } }
+  );
+  const v = Share.viewer();
+  v.feedStatic(stat);
+  assert.equal(v.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))), 22000), true);
+  assert.deepEqual(v.engine().cars[2].laps, [6000]);
+  assert.deepEqual(v.engine().cars[2].joined, { lap: 4, at: 15500 });
+  // a static part from before the car joined: the dynamic part does not fit; the viewer asks for everything again, without an error
+  const old = Share.viewer();
+  old.feedStatic({ ...stat, cfg: { ...stat.cfg, entries: stat.cfg.entries.slice(0, 2) } });
+  old.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))), 22000);
+  assert.equal(old.needsSync(), true);
+});
