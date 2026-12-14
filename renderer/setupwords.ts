@@ -456,7 +456,8 @@ const SetupWordsLib = (function (root: any) {
     ['safetyCar', 'Safety car', 'safety car system', 'safetycar'],
     ['tyreWear', 'Tyre wear', 'tyre wear system', 'tyrewear'],
     ['weather', 'Weather', 'weather system', 'weather'],
-    ['pushSave', 'Push & Save', 'push and save system', 'pushsave']
+    ['pushSave', 'Push & Save', 'push and save system', 'pushsave'],
+    ['multiClass', 'Multi-Class', 'multi-class system', 'multiclass'] // (review QA5)
   ];
   const ADVANCED: [string, string, string, string[]][] = [['trackmate', 'Car control', 'car control', ['carControl', 'ghost']]];
   const text = (v?: string | number | null) => (v === undefined || v === null ? '' : String(v));
@@ -669,6 +670,7 @@ const SetupWordsLib = (function (root: any) {
           off.has('bop') ? 'Balance of Power off' : 'Balance of Power',
           off.has('bop') ? 'Balance of Power off by default' : 'Balance of Power'
         ]);
+      if (shown('rookie') && s.rookie === 'on') on.push(['Rookie protection', 'rookie protection']); // (review QA5)
       out.rules = on.length
         ? make(
             on.map(x => x[0]),

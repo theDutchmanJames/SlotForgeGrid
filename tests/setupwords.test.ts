@@ -189,4 +189,8 @@ ok('plain() joins the parts into the sentence', W.plain([{ t: 'A ', b: false }, 
   ok('the rail only reads the values: what it is given is not changed, and the same values give the same notes', (() => { const s = { name: 'a', sessionType: 'race', laps: 5, layout: 'big' }, before = JSON.stringify(s), c = { track: living, defaults: { lightsMin: '2' } }; const a = JSON.stringify(W.rail(s, c)); return JSON.stringify(s) === before && JSON.stringify(W.rail(s, c)) === a; })());
   ok('the notes have no raw numbers from other places: no "undefined", "null" or "NaN" in any note, for any kind of setup', ['practice', 'qualifying', 'race', 'heats', 'endurance', 'tokens'].every(k => Object.values<SF.RailNoteTest>(R({ sessionType: k })).every(i => !/undefined|null|NaN|\[object/.test(i.rail + i.row)))); }
 
+{ const R = (s: Record<string, unknown>) => W.rail(s, { track: living });
+  const r = R({ penaltySystem: 'p1', multiClass: 'mc1', rookie: 'on' });
+  ok('review QA5: the setup summary lists Multi-Class and Rookie protection with the other systems', r.rules.rail === 'Penalty · Multi-Class · Rookie protection' && r.rules.row === 'Penalty system, multi-class system, rookie protection' && R({ rookie: 'off' }).rules.rail === 'No systems'); }
+
 if (fails) { console.log(fails + ' FAILED'); process.exit(1); } else console.log('ALL SETUP WORDS TESTS PASSED');
