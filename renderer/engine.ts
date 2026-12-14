@@ -777,6 +777,7 @@ const RaceEngineLib = (function (root: any) {
       R.t0 += d;
       if (R.yellowAt !== null) R.yellowAt += d;
       if (R.flagSeen !== undefined && Number.isFinite(R.flagSeen)) R.flagSeen += d;
+      if (typeof R.scAt === 'number' && Number.isFinite(R.scAt)) R.scAt += d; // (review FS4: when the Safety Car came out, on the race's clock)
       R.cars.forEach((c: any) => {
         // any: a running car whose optional fields (resourceBlocks ...) are read as set
         // (what is tied to the moment the car stopped moves with it: the swap and the repair of this stop)
@@ -858,6 +859,12 @@ const RaceEngineLib = (function (root: any) {
       fire('sc', now, t);
     };
     R.scEdgeNow = (t: number) => scEdge(t);
+    // (review FS6) a new flag: what Race Control chose for the last one ("Only a yellow", "in this lap") and why it came are done with
+    const scReset = () => {
+      R.scPlain = false;
+      R.scEnding = false;
+      R.scWhy = null;
+    };
     // (FS3, FS4) the Safety Car system raises or lifts the yellow itself: by 'auto-sc' (cars off), 'sc-restart' (the leader crossed after
     // "in this lap") or 'director' (Race Control's Safety Car button on a suggestion)
     R.scFlag = (up: boolean, t: number, by: string) => {
@@ -1783,6 +1790,10 @@ const RaceEngineLib = (function (root: any) {
           : { ms: race, src: 'race' };
     };
     // The current lap is compared before it joins the rolling pace history.
+    const psEstimate = (c: SF.Car, lapMs: number) => {
+      const slowMs = Number.isFinite(cfg.deslotMs) ? Math.max(0, cfg.deslotMs) : DM ? DM.deslotMs : 0;
+      return !cfg.deviceDeslots && slowMs > 0 && lapMs > slowMs && !c.outlap && !c.resumed && !(c.splits && c.splits.n > 0);
+    };
     function psLap(c: SF.Car, lapMs: number, lapStart: number, trig: number | null = null) {
       const slowLap = maxLap > 0 && lapMs > maxLap;
       const ref = psRef(c, slowLap ? 0 : lapMs);
@@ -1795,7 +1806,10 @@ const RaceEngineLib = (function (root: any) {
         pit: !!c.outlap,
         resumed: !!c.resumed,
         red: !!c.redInterrupted,
-        yellow: R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt
+        yellow: R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt,
+        // (review FS9) a lap with a deslot, or one the ledger does not call clean, wears as usual: from the device, a slow sector, or (no device
+        // that sees deslots, no sectors) a lap slower than the track's deslot time, which the ledger estimates as a deslot just after this
+        deslot: IL().incidentIn(c, c.laps.length, lapStart) || psEstimate(c, lapMs)
       });
       if (tyreCombination === 'tyres') effect.tyres = 1;
       return effect;
@@ -2300,7 +2314,11 @@ const RaceEngineLib = (function (root: any) {
       if (!(l.due || (EN.mode === 'free' && l.allowed))) return void (Ph && Ph.free(c, 'swap'));
       if (cfg.deviceStand && Ph) {
         const st = IL().standingSince(c),
-          at = enFrom(c) ?? (st !== null && st >= c.blockAt ? st : t);
+          stood = st !== null && st >= c.blockAt;
+        // (review FS11) a swap that is due holds the car at once; in free mode a swap that is only allowed holds it once it stands still of
+        // its own accord (a pass of the pit lane is no swap)
+        if (!l.due && !stood && !enFrom(c)) return;
+        const at = enFrom(c) ?? (stood ? (st as number) : t);
         Ph.hold(c, 'swap', at, { until: at + EN.seconds * 1000, why: `${enName(c, c.en.nextId) || 'the next driver'} takes over` });
       }
       const from = enFrom(c);
@@ -2823,6 +2841,7 @@ const RaceEngineLib = (function (root: any) {
         else if (RN.up.liftAt !== null && el >= RN.up.liftAt) {
           R.flag = '';
           R.yellowAt = null;
+          scReset(); // (review FS6: "Only a yellow" was for this flag)
           log('raceflag', -1, t, { flag: '', by: 'random' });
           scEdge(t);
           rnEnd(t, 'time');
@@ -2848,6 +2867,7 @@ const RaceEngineLib = (function (root: any) {
         if (R.flag === '' && el - RN.lastEnd >= RNC.gap) {
           R.flag = 'yellow';
           R.yellowAt = t;
+          scReset(); // (review FS6: a new random flag is the Safety Car, whatever the last one became)
           log('raceflag', -1, t, { flag: 'yellow', by: 'random' });
           scEdge(t);
           RN.up = { yEl: el, liftAt: RNC.end === 'timer' ? el + nx.len : null, n: RN.i + 1, ...(RNC.note ? { note: RNC.note } : {}) };
@@ -3434,7 +3454,8 @@ const RaceEngineLib = (function (root: any) {
       'scPlain',
       'scEnding',
       'scSuggest',
-      'scWhy'
+      'scWhy',
+      'scAt'
     ];
     R.resumes = 0; // how many times this race was continued after an interruption
     // (a car is kept as what differs from its entry: the names, the pictures and the roster of the entry are made again from the entry, so a snapshot stays small)

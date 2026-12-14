@@ -13,9 +13,17 @@ const BopCarreraLib = (function (root: any) {
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   /** about this much lap time a speed level (garage.ts BOP_PCT_PER_LEVEL) */
   const PCT_PER_LEVEL = 3.5;
-  /** the Club level's speed (garage.ts FIELD_PRESETS: kid 6, rookie 8, club 10, pro 13), the most a rookie climbs to */
-  const PRESET: Record<string, number> = { kid: 6, rookie: 8, club: 10, pro: 13 };
-  const CLUB = PRESET.club;
+  /** (review FS3) the speed level (1-10) of each driver level's preset: garage.ts FIELD_PRESETS gives speed values (kid 6, rookie 8, club 10,
+   * pro 13), the Control Unit's level table makes them levels (5, 6, 7, 9). The card works in levels and writes values by the level table */
+  const PRESET_SPEED: Record<string, number> = { kid: 6, rookie: 8, club: 10, pro: 13 };
+  const CPl = (): typeof CarreraProtocolLib | null =>
+    (typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol) || null;
+  // (made when first asked: in the page carreraprotocol.js is loaded after this file)
+  let presetMemo: Record<string, number> | null = null;
+  const presets = (): Record<string, number> =>
+    presetMemo || (presetMemo = Object.fromEntries(Object.entries(PRESET_SPEED).map(([k, v]) => [k, CPl()!.levelOfValue(v, 'speed')])));
+  /** the Club level, the most a rookie climbs to */
+  const club = () => presets().club;
   const IL = (): typeof IncidentLedgerLib | null =>
     (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger) || null;
   const RK = (): typeof RookieLib | null => (typeof module !== 'undefined' ? require!('./rookie.js') : root.Rookie) || null;
@@ -40,27 +48,36 @@ const BopCarreraLib = (function (root: any) {
   const levelNow = (c: SF.Car, known?: Record<string, number>) => {
     const a = Number(c.address) || c.lane + 1;
     if (known && Number.isInteger(known[a])) return known[a];
-    return c.ccLevel && PRESET[c.ccLevel.key] ? PRESET[c.ccLevel.key] : CLUB;
+    const P = presets();
+    return c.ccLevel && P[c.ccLevel.key] ? P[c.ccLevel.key] : club();
   };
   /**
    * The plan for the next heat from the cars of the last one: per car its clean pace, its level now and the suggested one, and why ('bop',
    * 'rookie' or ''). o.bop: Balance of Power is on; o.rookie: the rookie protection config (rookie.ts) or null; o.known: the levels written in
-   * this event, by address
+   * this event, by address; o.seat (review FS10): the address of a driver in the next heat (its seat there: Swap Seats moves the address with
+   * the lane), null when it does not drive in it. Planned per driver: its level now, at its address of the last heat; written to its address
+   * of the next one, whose level now is `at`
    */
-  function plan(cars: SF.Car[] | null | undefined, o: { bop?: boolean; rookie?: unknown; known?: Record<string, number> } = {}) {
+  function plan(
+    cars: SF.Car[] | null | undefined,
+    o: { bop?: boolean; rookie?: unknown; known?: Record<string, number>; seat?: (c: SF.Car) => number | null | undefined } = {}
+  ) {
     const list = (cars || []).filter(c => c && !c.virtualRival);
     const paces = list.map(cleanPace),
       mid = median(paces.filter((p): p is number => p !== null));
     return list.map((c, k) => {
       const now = levelNow(c, o.known),
         pace = paces[k],
-        address = Number(c.address) || c.lane + 1,
+        was = Number(c.address) || c.lane + 1,
+        seat = o.seat ? o.seat(c) : was,
+        address = Number.isInteger(seat) ? (seat as number) : 0,
+        at = o.known && Number.isInteger(o.known[address]) ? o.known[address] : now,
         rk = RK();
       let to = now,
         why = '';
       if (rk && o.rookie && rk.isProtected(c)) {
         const n = IL() ? IL()!.deslotsSince(c).length : 0;
-        to = rk.cuStep(now, n, CLUB);
+        to = rk.cuStep(now, n, club());
         why = to !== now ? 'rookie' : '';
       } else if (o.bop && pace !== null && mid) {
         const pct = (pace / mid - 1) * 100,
@@ -68,14 +85,14 @@ const BopCarreraLib = (function (root: any) {
         to = Math.min(10, Math.max(1, now + change));
         why = to !== now ? 'bop' : '';
       }
-      return { i: k, lane: c.lane, address, name: c.driverName || '', pace, now, to, why };
+      return { i: k, lane: c.lane, address, name: c.driverName || '', pace, now, at, to, why };
     });
   }
   type Row = ReturnType<typeof plan>[number];
   /** the card of the break: the table and the buttons (data-cubop="go" programs the field, "keep" leaves the levels) */
   function cardHtml(rows: Row[], o: { heat?: string; status?: string; busy?: boolean; C?: typeof CarsLib | null } = {}) {
     if (!rows.length) return '';
-    const n = rows.filter(r => r.to !== r.now && r.address >= 1 && r.address <= 6).length;
+    const n = rows.filter(r => r.to !== r.at && r.address >= 1 && r.address <= 6).length;
     const s3 = (ms: number | null) => (ms !== null ? (ms / 1000).toFixed(2) : '–');
     return `<section class="stc cu-bop cu-field" data-cubop-card aria-label="Program the field"><div class="stc-h"><h3>Program the field</h3><small>${esc(o.heat ? 'before ' + o.heat : 'for the next heat')} · Carrera · from the clean pace of the last heat</small></div>
 <table class="mini"><thead><tr><th>Car</th><th>Driver</th><th class="n">Clean pace</th><th class="n">Level now</th><th class="n">Suggested</th></tr></thead><tbody>${rows
@@ -115,7 +132,23 @@ const BopCarreraLib = (function (root: any) {
         ''
       )}</tbody></table><div class="cu-bop-acts"><button type="button" class="btn primary" data-cuclass="go"${!n || o.busy ? ' disabled' : ''}>Program ${n} car${n === 1 ? '' : 's'}</button><button type="button" class="btn ghost" data-cuclass="keep">Keep the levels</button><span class="hint" role="status">${esc(o.status || 'One car at a time on the track.')}</span></div></section>`;
   }
-  const api = { PCT_PER_LEVEL, PRESET, CLUB, cleanPace, levelNow, plan, cardHtml, classPlan, classCardHtml };
+  const api = {
+    PCT_PER_LEVEL,
+    PRESET_SPEED,
+    /** the speed level of each driver level's preset (5, 6, 7, 9) */
+    get PRESET() {
+      return presets();
+    },
+    get CLUB() {
+      return club();
+    },
+    cleanPace,
+    levelNow,
+    plan,
+    cardHtml,
+    classPlan,
+    classCardHtml
+  };
   root.BopCarrera = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

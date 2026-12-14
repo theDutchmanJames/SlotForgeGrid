@@ -574,7 +574,10 @@ test('FS5 on Carrera: the virtual Safety Car by the speed word by default (no PA
   x.b.sync();
   const speed = x.sent.filter(c => c.cmd === 'program' && c.setting === 'speed');
   assert.equal(speed.length, 3, 'every car one speed level down (J0)');
-  assert.ok(speed.every(c => c.value === CP.valueOfLevel(CR.SLOW_LEVEL.vsc, 'speed')));
+  assert.ok(
+    speed.every(c => c.value === CP.valueOfLevel(9, 'speed')),
+    'each car one level below its own (10: 9, review FS12)'
+  );
   assert.equal(x.sent.filter(c => c.cmd === 'press').length, 0, 'no PACE CAR key');
   assert.equal(x.R.yellow.target, 0);
   assert.deepEqual(
@@ -615,4 +618,309 @@ test('FS3 on Carrera: two slow Check Lanes sectors in one lap bring the Safety C
   const e = evs(x.R, 'scauto')[0];
   assert.deepEqual([e.cars, e.why], [[0, 1], 'cars']);
   x.b.off();
+});
+
+// ---- the review of the combined race systems: each finding reproduced, then fixed ----
+const CC = require('../renderer/carcontrol.js');
+const Rk = require('../renderer/rookie.js');
+const Ps = require('../renderer/pushsave.js');
+const BC = require('../renderer/bopcarrera.js');
+const En = require('../renderer/endurance.js');
+const { oxRig: fairRig } = require('./support/racesystems-rig');
+
+test('review FS1: a time penalty is no place lost on the track: the overtaking check judges the track order', () => {
+  const R = duel();
+  assert.equal(R.addPoints(0, 5, 17000), true, 'A gets 5 points (5 s) from the Race Director under the Safety Car');
+  R.cross(0, 20000); // (A crosses first, still ahead on the track)
+  R.cross(1, 21000); // (B follows a second behind)
+  assert.equal(R.cars[1].points, 0, 'B passed nobody');
+  assert.equal(evs(R, 'scpass').length, 0);
+});
+
+test("review FS2: a pit-lane pass or a deslot that began before the passer's lap and ended in it excuses the car passed", () => {
+  let R = duel();
+  R.ledgerPit(0, true, 15800);
+  R.ledgerPit(0, false, 19000); // (A in the pit lane from before B's lap began, 16000, until 19000)
+  R.cross(1, 20000);
+  R.cross(0, 21000);
+  assert.equal(R.cars[1].points, 0, 'the pit lane');
+  R = duel();
+  R.deslot(0, 15900);
+  R.deslotEnd(0, 18000);
+  R.cross(1, 20000);
+  R.cross(0, 21000);
+  assert.equal(R.cars[1].points, 0, 'off the slot');
+});
+
+test('review FS3: the Carrera break card works in speed levels: the presets as levels, the Club level 7', () => {
+  assert.deepEqual(BC.PRESET, { kid: 5, rookie: 6, club: 7, pro: 9 });
+  assert.equal(BC.CLUB, 7);
+  const mk = (lane: number, key: string, ms: number) => ({
+    lane,
+    address: lane + 1,
+    driverName: 'D' + lane,
+    ccLevel: { key, name: key, pct: 90, min: 0 },
+    laps: [ms, ms, ms],
+    bad: [],
+    pitLaps: [],
+    invalid: []
+  });
+  const rows = BC.plan([mk(0, 'club', 5000), mk(1, 'club', 5300), mk(2, 'pro', 5200), mk(3, 'rookie', 6000)], {
+    bop: true,
+    rookie: { mode: 'earn' },
+    known: {}
+  });
+  assert.deepEqual(
+    rows.map((r: Rec) => r.now),
+    [7, 7, 9, 6],
+    'the level of each preset'
+  );
+  assert.equal(rows[3].to, 7, 'a clean rookie heat: one level up, to the Club level');
+  assert.ok(rows.every((r: Rec) => r.to >= 1 && r.to <= 10));
+});
+
+test('review FS4: a pass under green in the lap the Safety Car came out is not judged', () => {
+  const R = duel();
+  // (duel's yellow came at 16000; this race gets it later) lap 4 under green: B passes A at about 18000, the Safety Car at 19500
+  const S = RE.createRace({ ...R.cfg });
+  S.start(0);
+  S.cars.forEach((c: Rec) => (c.started = true));
+  for (let k = 1; k <= 3; k++) {
+    S.cross(0, k * 5000);
+    S.cross(1, k * 5000 + 1000);
+  }
+  S.setFlag('yellow', 19500);
+  S.cross(1, 20000);
+  S.cross(0, 20400);
+  assert.equal(S.cars[1].points, 0, 'B passed before the Safety Car came out');
+  assert.equal(evs(S, 'scpass').length, 0);
+  // the crossing is the new reference: a pass in the next lap counts
+  S.cross(0, 25000);
+  S.cross(1, 25500);
+  assert.equal(S.cars[0].points, 2, 'A passes B under the Safety Car');
+});
+
+test('review FS5: practice and qualifying run no overtaking check (a better lap is no pass)', () => {
+  for (const type of ['qualifying', 'practice']) {
+    const R = RE.createRace({
+      type,
+      laps: 0,
+      timeMs: 600000,
+      device: 'oxigen',
+      entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'ABC'[i] })),
+      safetycar: Sc.clean({}),
+      penalty: PEN
+    });
+    R.start(0);
+    R.cars.forEach((c: Rec) => (c.started = true));
+    R.cross(0, 5000);
+    R.cross(1, 5500);
+    R.cross(2, 6000);
+    R.cross(0, 10000);
+    R.cross(1, 10600);
+    R.cross(2, 11200);
+    R.setFlag('yellow', 12000);
+    R.cross(2, 16100);
+    R.cross(0, 21000);
+    R.cross(1, 21600);
+    assert.deepEqual(
+      R.cars.map((c: Rec) => c.points),
+      [0, 0, 0],
+      type
+    );
+    assert.equal(evs(R, 'scpass').length, 0, type);
+  }
+});
+
+test('review FS6: after "Only a yellow" the next random flag is the Safety Car again', () => {
+  let s = 1;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const sc = Sc.clean({ rndOn: 'on', rndMode: 'exact', rndMin: 2, rndLen: 30, rndFrom: 10, rndTo: 90, rndGap: 10 });
+  const R = RE.createRace({
+    type: 'timed',
+    duration: 15,
+    device: 'oxigen',
+    entries: [0, 1].map(i => ({ lane: i, driverName: 'AB'[i] })),
+    safetycar: sc,
+    penalty: PEN,
+    rnd
+  });
+  R.start(0);
+  R.cars.forEach((c: Rec) => (c.started = true));
+  let did = 0,
+    second: boolean | null = null;
+  for (let t = 0; t < 900000 && R.status === 'running' && second === null; t += 100) {
+    R.tick(t);
+    if (t % 5000 === 0 && t > 0) R.cross(0, t);
+    if (t % 5000 === 1000 && t > 1000) R.cross(1, t);
+    if (did === 0 && R.rndInfo().up && R.scOut()) {
+      did = 1;
+      R.scDown(t); // ("Only a yellow")
+    } else if (did === 1 && !R.rndInfo().up && R.flag === '') did = 2;
+    else if (did === 2 && R.flag === 'yellow') second = R.scOut();
+  }
+  assert.equal(did, 2, 'the first random flag went');
+  assert.equal(second, true, 'the second random flag is the Safety Car');
+});
+
+test('review FS7: "Safety Car in this lap" ends at the crossing of the leader of the cars still racing', () => {
+  const R = RE.createRace({
+    type: 'race',
+    laps: 4,
+    device: 'oxigen',
+    entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'ABC'[i] })),
+    safetycar: Sc.clean({})
+  });
+  R.start(0);
+  R.cars.forEach((c: Rec) => (c.started = true));
+  for (let k = 1; k <= 4; k++) R.cross(0, k * 5000);
+  R.cross(1, 6000);
+  R.cross(2, 6500);
+  assert.equal(R.cars[0].done, true, 'A has finished');
+  R.setFlag('yellow', 21000);
+  R.scInThisLap(21500);
+  R.cross(1, 24000);
+  assert.equal(R.scOut(), false, 'green when B, the leader of the cars still racing, crosses');
+});
+
+test('review FS8: rookie protection never makes a car faster than its driver level (a Kid stays at or under 50 %)', () => {
+  const o = CC.options({ carControl: 'on', ccLevels: 'on' }, {});
+  const kid: Rec = { ccLevel: CC.levelEntry('kid', {}), laps: [], bad: [], driverId: 'k' };
+  const cfg = Rk.config({ rookie: 'on' });
+  Rk.reset(kid, cfg);
+  assert.ok(CC.limitOf(kid, o).pct <= 50, 'at the start: ' + CC.limitOf(kid, o).pct);
+  for (let k = 0; k < 30; k++) {
+    kid.laps.push(7000);
+    Rk.lap(kid, k, cfg, { clean: true, deslots: 0 });
+  }
+  assert.equal(kid.rook.pct, 50, 'earned up to the Kid level, no further');
+  assert.equal(Rk.view(kid, cfg).to, 50);
+  const rookie: Rec = { ccLevel: CC.levelEntry('rookie', {}), laps: [], bad: [], driverId: 'r' };
+  Rk.reset(rookie, cfg);
+  assert.ok(rookie.rook.pct < 75 && Rk.view(rookie, cfg).to === 75, 'a Rookie earns up to its level, 75 %');
+});
+
+test('review FS9: Push & Save gives a lap with a deslot the usual wear, not "saving"', () => {
+  assert.equal(Ps.lapEffect(Ps.clean({ mode: 'median' }), { lapMs: 5500, ref: 5000, lapNo: 5, deslot: true }).why, 'deslot');
+  const R = RE.createRace({
+    type: 'race',
+    laps: 30,
+    device: 'oxigen',
+    deviceLaps: true,
+    deviceDeslots: true,
+    entries: [{ lane: 0, driverName: 'A' }],
+    pushsave: Ps.clean({ mode: 'median', effort: 'time' })
+  });
+  R.start(0);
+  for (let k = 1; k <= 5; k++) R.cross(0, k * 5000);
+  R.deslot(0, 27000);
+  R.deslotEnd(0, 27500);
+  R.cross(0, 30500); // (a lap 10 % slower: the deslot)
+  assert.deepEqual([R.cars[0].psNow.k, R.cars[0].psNow.w], ['normal', 'deslot']);
+});
+
+test('review FS10: the Carrera break card plans per driver, each at the address of the next heat', () => {
+  const mk = (lane: number, id: string, ms: number) => ({
+    lane,
+    driverId: id,
+    driverName: id,
+    ccLevel: { key: 'club', name: 'Club', pct: 90, min: 0 },
+    laps: [ms, ms, ms],
+    bad: [],
+    pitLaps: [],
+    invalid: []
+  });
+  // (Swap Seats: the address goes with the lane) the next heat seats the drivers the other way round
+  const next: Record<string, number> = { a: 2, b: 1 };
+  const rows = BC.plan([mk(0, 'a', 5000), mk(1, 'b', 5400)], { bop: true, known: { 1: 7, 2: 8 }, seat: (c: Rec) => next[c.driverId] });
+  const a = rows.find((r: Rec) => r.name === 'a'),
+    b = rows.find((r: Rec) => r.name === 'b');
+  assert.deepEqual([a.address, a.now, a.at], [2, 7, 8], 'a: its own level (7, at address 1), written to address 2, which holds 8');
+  assert.deepEqual([b.address, b.now, b.at], [1, 8, 7]);
+});
+
+test('review FS11: in free mode a pass of the pit lane is no swap: held only once the car stands still', () => {
+  const x = fairRig({
+    entries: [
+      {
+        lane: 0,
+        driverId: 'a',
+        driverName: 'Sanne',
+        teamId: 'T',
+        teamName: 'Polder',
+        roster: [
+          { id: 'a', name: 'Sanne' },
+          { id: 'b', name: 'Thijs' }
+        ]
+      },
+      { lane: 1, driverId: 'z', driverName: 'Solo' }
+    ],
+    cfg: {
+      endurance: En.clean({
+        sessionType: 'endurance',
+        swapMode: 'free',
+        swapUnit: 'laps',
+        swapEvery: 20,
+        stintMin: 1,
+        swapSeconds: 3,
+        swapConfirm: 'sensor'
+      })
+    },
+    setup: { carControl: 'on' }
+  });
+  const a = x.R.cars[0];
+  x.start();
+  for (let n = 0; n < 400 && a.laps.length < 3; n++) x.run(100);
+  const l = x.R.enLook(0, x.t) as Rec;
+  assert.equal(l.due, false, 'not due');
+  x.sim.pit(1);
+  x.run(600);
+  assert.ok(!(a.holds && a.holds.swap), 'rolling through the pit lane: not held');
+  x.sim.throttle(1, 0); // (it stops of its own accord)
+  x.run(600);
+  assert.ok(a.holds && a.holds.swap, 'standing still: the swap holds it');
+  x.b.off();
+});
+
+test('review FS12: the virtual Safety Car drops each car one level below its own', () => {
+  const x = cuRig({});
+  x.run(20000);
+  x.R.cars[0].carreraSpeed = CP.valueOfLevel(7, 'speed');
+  x.sent.length = 0;
+  x.R.setFlag('yellow', x.t);
+  x.b.sync();
+  const speed = x.sent.filter(c => c.cmd === 'program' && c.setting === 'speed');
+  assert.equal(speed.find(c => c.address === 0)!.value, CP.valueOfLevel(6, 'speed'), 'level 7: 6');
+  assert.equal(speed.find(c => c.address === 1)!.value, CP.valueOfLevel(9, 'speed'), 'level 10: 9');
+  x.b.off();
+});
+
+test('review FS13: the race log names the cars by their lane', () => {
+  const sc = Sc.clean({});
+  const R = RE.createRace({
+    type: 'race',
+    laps: 30,
+    device: 'oxigen',
+    deviceDeslots: true,
+    entries: [
+      { lane: 3, driverName: '' },
+      { lane: 5, driverName: '' }
+    ],
+    safetycar: sc,
+    scAuto: Sc.autoConfig({}, sc),
+    penalty: PEN
+  });
+  R.start(0);
+  R.cars.forEach((c: Rec) => (c.started = true));
+  R.cross(0, 5000);
+  R.cross(1, 5500);
+  R.deslot(0, 6000);
+  R.deslot(1, 6500);
+  const e = evs(R, 'scauto')[0] || evs(R, 'scsuggest')[0];
+  assert.ok(e, 'the Safety Car came');
+  assert.match(Sc.moreEventText(e), /car 4 and car 6/);
+  assert.match(
+    Sc.moreEventText({ type: 'scpass', car: 0, lane: 3, passed: 1, passedLane: 5, points: 1 }),
+    /^car 4 passed car 6 under the Safety Car \(1 penalty point\)$/
+  );
 });

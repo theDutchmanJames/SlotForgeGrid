@@ -254,6 +254,7 @@ const PushSaveLib = (function (root: any) {
     if (!cfg) return usual('off');
     if (o.pit) return usual('pit');
     if (o.resumed) return usual('resumed');
+    if (o.deslot) return usual('deslot'); // (review FS9: a deslot is no saving)
     if (cfg.mode === 'median' && o.red) return usual('red');
     if (cfg.mode === 'median' && o.yellow) {
       if (!cfg.yellowSave || o.lapNo < cfg.from) return usual('yellow');

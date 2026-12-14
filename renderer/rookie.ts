@@ -1,7 +1,8 @@
 // Race systems rework, BC3 (docs/previews/race-systems-bop-classes-endurance.html, section 1, option A "Earn your speed"): rookie protection.
 // It works for every driver whose level is Kid or Rookie (the driver record, or the level chosen on the Home grid row: car.ccLevel).
 //   - the speed is earned during the race: a rookie starts at 75 %, earns +2 % per clean lap up to 88 %, and loses 5 % per deslot (never below
-//     the start). "Fixed at the level" (option B) keeps the level's own top speed; the mistakes are forgiven either way
+//     the start). Both are scaled to the driver level's own top speed, so protection never makes a car faster than its level (review FS8: a
+//     Rookie at 75 % earns 64 to 75 %, a Kid at 50 % 43 to 50 %). "Fixed at the level" (option B) keeps the level's own top speed; the mistakes are forgiven either way
 //   - the mistakes: the Damage System's deslot points are halved and 2 more deslots are free (the damage builder reads factors()), and the car
 //     has a minimum speed of 6 % so it never stalls in a corner
 //   - Carrera: no live speed per car. Between heats a rookie whose heat had no more than 1 (guessed) deslot goes up one speed level, up to the
@@ -54,9 +55,16 @@ const RookieLib = (function (root: any) {
   const fromConfig = (x: unknown) => (x && typeof x === 'object' ? clean(x as Record<string, unknown>) : null);
   /** is the driver of car c protected (a Kid or a Rookie)? */
   const isProtected = (c: { ccLevel?: SF.CarLevel | null } | null | undefined) => !!(c && c.ccLevel && PROTECTED.includes(c.ccLevel.key));
-  /** the speed a protected driver starts at: earned, the start; fixed, the level's own top speed */
+  /** (review FS8) what protection may give a driver: the start and the most it earns, scaled to the driver level's own cap, so it never makes a
+   * car faster than its level (a Kid at 50 %: about 43 to 50 %; a level whose cap is over the setup's most keeps the setup's numbers) */
+  const rangeOf = (c: { ccLevel?: SF.CarLevel | null }, cfg: Cfg) => {
+    const cap = c.ccLevel && Number.isFinite(c.ccLevel.pct) ? Number(c.ccLevel.pct) : null,
+      f = cap !== null && cap < cfg.max ? cap / cfg.max : 1;
+    return { start: Math.round(cfg.start * f), max: Math.round(cfg.max * f) };
+  };
+  /** the speed a protected driver starts at: earned, the start (scaled to its level); fixed, the level's own top speed */
   const startOf = (c: { ccLevel?: SF.CarLevel | null }, cfg: Cfg) =>
-    cfg.mode === 'fixed' && c.ccLevel && Number.isFinite(c.ccLevel.pct) ? Math.round(c.ccLevel.pct) : cfg.start;
+    cfg.mode === 'fixed' && c.ccLevel && Number.isFinite(c.ccLevel.pct) ? Math.round(c.ccLevel.pct) : rangeOf(c, cfg).start;
   /** a new driver at the wheel (the start, a swap): a protected one starts at the start, another has no state */
   function reset(c: SF.Car | null | undefined, x: unknown) {
     const cfg = fromConfig(x);
@@ -79,14 +87,15 @@ const RookieLib = (function (root: any) {
     const cfg = fromConfig(x);
     if (!cfg || !isProtected(c)) return null;
     if (!c.rook || c.rook.d !== String(c.driverId || '')) reset(c, cfg);
-    const r = c.rook!;
+    const r = c.rook!,
+      rg = rangeOf(c, cfg);
     r.lap = k + 1;
     if (o.deslots > 0) {
       r.deslots += o.deslots;
-      if (cfg.mode === 'earn') r.pct = Math.max(cfg.start, Math.round((r.pct - cfg.down * o.deslots) * 10) / 10);
+      if (cfg.mode === 'earn') r.pct = Math.max(rg.start, Math.round((r.pct - cfg.down * o.deslots) * 10) / 10);
     } else if (o.clean) {
       r.clean++;
-      if (cfg.mode === 'earn') r.pct = Math.min(cfg.max, Math.round((r.pct + cfg.up) * 10) / 10);
+      if (cfg.mode === 'earn') r.pct = Math.min(rg.max, Math.round((r.pct + cfg.up) * 10) / 10);
     }
     return r;
   }
@@ -104,7 +113,7 @@ const RookieLib = (function (root: any) {
       protected: true,
       pct: c.rook ? c.rook.pct : startOf(c, cfg),
       from: startOf(c, cfg),
-      to: cfg.mode === 'earn' ? cfg.max : startOf(c, cfg),
+      to: cfg.mode === 'earn' ? rangeOf(c, cfg).max : startOf(c, cfg),
       min: cfg.min,
       deslotPoints: f.deslotPoints,
       freeDeslots: f.freeDeslots
@@ -142,7 +151,7 @@ const RookieLib = (function (root: any) {
     if (!cfg) return '';
     return `Rookie protection: ${
       cfg.mode === 'earn'
-        ? `a Kid or Rookie starts at ${cfg.start} %, earns +${cfg.up} % a clean lap up to ${cfg.max} % and loses ${cfg.down} % a deslot`
+        ? `a Kid or Rookie starts at ${cfg.start} %, earns +${cfg.up} % a clean lap up to ${cfg.max} % and loses ${cfg.down} % a deslot, scaled to the level's own top speed`
         : 'a Kid or Rookie keeps the level’s own top speed'
     }; deslot points × ${cfg.deslotPoints}, ${cfg.free} more free deslot${cfg.free === 1 ? '' : 's'}, a minimum speed of ${cfg.min} %`;
   }

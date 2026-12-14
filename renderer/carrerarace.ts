@@ -1031,7 +1031,8 @@ const CarreraRaceLib = (function (root: any) {
         const base = baseOf(c),
           levels: number[] = [];
         if (active && phase !== 'finished' && phase !== 'review') {
-          if (flag === 'yellow' && vscNow()) levels.push(SLOW_LEVEL.vsc);
+          // (review FS12) the virtual Safety Car: every car one speed level below its own, as the words say (not one level for all)
+          if (flag === 'yellow' && vscNow()) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - 1));
           const f = fuelSeen.get(a);
           if (slowOn('dry') && ((fuelSource() === 'cu' && f === 0) || c.outOfFuel)) levels.push(SLOW_LEVEL.dry);
           if (slowOn('done') && c.done && !c.retired) levels.push(SLOW_LEVEL.done);

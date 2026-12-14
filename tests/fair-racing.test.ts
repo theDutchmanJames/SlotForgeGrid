@@ -113,8 +113,9 @@ test('BC3: the settings, the factors the Damage System reads, and the Carrera st
     Rk.lap(c, k, cfg, { clean: k !== 8 && k !== 20, deslots: k === 8 || k === 20 ? 1 : 0 });
     seen.push(c.rook.pct);
   }
-  assert.deepEqual(seen.slice(0, 9), [77, 79, 81, 83, 85, 87, 88, 88, 83]);
-  assert.equal(seen[29], 88);
+  // (review FS8: scaled to the Rookie level's own 75 %: from 64 up to 75)
+  assert.deepEqual(seen.slice(0, 9), [66, 68, 70, 72, 74, 75, 75, 75, 70]);
+  assert.equal(seen[29], 75);
   // fixed at the level: the level's own top speed
   const f: Rec = { driverId: 'k', ccLevel: KID, laps: [] };
   Rk.reset(f, { ...cfg, mode: 'fixed' });
@@ -133,13 +134,13 @@ test('BC3 on oXigen: a rookie earns speed with clean laps and loses it with a de
     setup: { carControl: 'on', ccLevels: 'on' }
   });
   const a = x.R.cars[0];
-  assert.equal(a.rook.pct, 75, 'starts at 75 %');
+  assert.equal(a.rook.pct, 64, 'starts at 64 % (75 % scaled to the Rookie level, review FS8)');
   assert.equal(x.R.cars[1].rook, undefined, 'a Pro is not protected');
   x.start();
   x.run(30000);
   const laps = a.laps.length;
   assert.ok(laps >= 3, 'laps: ' + laps);
-  assert.equal(a.rook.pct, Math.min(88, 75 + 2 * laps), 'earned with every clean lap');
+  assert.equal(a.rook.pct, Math.min(75, 64 + 2 * laps), 'earned with every clean lap, up to the level');
   assert.ok(evs(x.R, 'rookie').length >= 1);
   // car control: the earned speed instead of the level's 75 %, and the minimum
   const st = a.ccLimit;
@@ -154,7 +155,7 @@ test('BC3 on oXigen: a rookie earns speed with clean laps and loses it with a de
   x.sim.deslot(1, false);
   const k0 = a.laps.length;
   for (let n = 0; n < 200 && a.laps.length <= k0; n++) x.run(100);
-  assert.equal(a.rook.pct, Math.max(75, before - 5));
+  assert.equal(a.rook.pct, Math.max(64, before - 5));
   assert.equal(x.R.rookieOf(0).deslotPoints, 0.5);
   assert.equal(x.R.rookieOf(1), null);
   x.b.off();
@@ -289,11 +290,15 @@ test('BC2 on Carrera: levels suggested from the last heat’s clean pace; a rook
   const rows = BC.plan(R.cars, { bop: true, rookie: Rk.config({ rookie: 'on' }) });
   const by = (name: string) => rows.find((r: Rec) => r.name === name);
   assert.ok(by('Fast').pace < by('Mid').pace, 'the clean pace');
-  assert.equal(by('Fast').now, 10, 'the Club preset');
-  assert.equal(by('Fast').to, 8, 'about 6.7 % faster than the middle: two levels down (3.5 % a level)');
+  assert.equal(by('Fast').now, 7, 'the Club preset: speed value 10 is level 7 (review FS3)');
+  assert.equal(by('Fast').to, 5, 'about 6.7 % faster than the middle: two levels down (3.5 % a level)');
   assert.equal(by('Fast').why, 'bop');
-  assert.equal(by('Mid').to, 10, 'the middle of the field');
-  assert.deepEqual([by('Rookie').now, by('Rookie').to, by('Rookie').why], [8, 9, 'rookie'], 'a clean heat: one level up');
+  assert.equal(by('Mid').to, 7, 'the middle of the field');
+  assert.deepEqual(
+    [by('Rookie').now, by('Rookie').to, by('Rookie').why],
+    [6, 7, 'rookie'],
+    'a clean heat: one level up, to the Club level'
+  );
   const html = BC.cardHtml(rows, { heat: 'heat 3' });
   assert.match(html, /Program the field.*before heat 3.*Program 2 cars/s);
   // the levels programmed in this event are the levels now
@@ -337,7 +342,7 @@ test('BC5, BC6 on oXigen: a swap is a held standstill in the pit lane; the car t
   assert.equal(evs(x.R, 'swapdone')[0].by, 'sensor');
   assert.equal(a.holds, undefined, 'released by itself');
   assert.equal(a.ccLevel.key, 'rookie', 'the level of the incoming driver');
-  assert.equal(a.rook.pct, 75, 'with rookie protection');
+  assert.equal(a.rook.pct, 64, 'with rookie protection');
   x.run(400);
   assert.equal(a.ccLimit.why[0].src, 'rookie');
   x.b.off();

@@ -160,22 +160,24 @@ const IncidentLedgerLib = (function (root: any) {
    */
   function lapClosed(c: Car, k: number, o: { flag?: boolean; from?: number } = {}) {
     if (!c || !(k >= 0)) return true;
-    const L = c.ledger,
-      from = Number.isFinite(o.from) ? (o.from as number) : Infinity;
-    let dirty = !!o.flag;
-    if (!dirty && L && Array.isArray(L.e))
-      for (let n = L.e.length - 1; n >= 0; n--) {
-        const x = L.e[n];
-        if (x.lap < k - LOOK_BACK && !x.open) break; // (in the order they began: far older ones ended long ago)
-        if (x.k === 'stand') continue;
-        const spans = x.src === 'device' && x.k !== 'contact' && x.at + (x.ms || 0) >= from; // (it went on into this lap)
-        if (x.lap === k || x.open || spans) {
-          dirty = true;
-          break;
-        }
-      }
+    const dirty = !!o.flag || incidentIn(c, k, o.from);
     if (dirty) mark(c, k);
     return !dirty;
+  }
+  /** lap k of car c (begun at `from`) has an incident so far: a deslot, a contact, or a deslot or a pit-lane pass open in it (lapClosed's test
+   * without the flag and without marking: what Push & Save asks of the lap that closes now, review FS9) */
+  function incidentIn(c: Car | null | undefined, k: number, from0?: number) {
+    const L = c && c.ledger,
+      from = Number.isFinite(from0) ? (from0 as number) : Infinity;
+    if (!L || !Array.isArray(L.e)) return false;
+    for (let n = L.e.length - 1; n >= 0; n--) {
+      const x = L.e[n];
+      if (x.lap < k - LOOK_BACK && !x.open) break; // (in the order they began: far older ones ended long ago)
+      if (x.k === 'stand') continue;
+      const spans = x.src === 'device' && x.k !== 'contact' && x.at + (x.ms || 0) >= from; // (it went on into this lap)
+      if (x.lap === k || x.open || spans) return true;
+    }
+    return false;
   }
   /** the race resumed after a pause of d ms: what is still open moves with the clock (a pause is not time off the slot, nor in the pit lane) */
   function shift(c: Car | null | undefined, d: number) {
@@ -412,6 +414,7 @@ const IncidentLedgerLib = (function (root: any) {
     stand,
     trigger,
     lapClosed,
+    incidentIn,
     shift,
     removeLap,
     sectorCheck,

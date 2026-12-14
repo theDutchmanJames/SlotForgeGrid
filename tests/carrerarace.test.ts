@@ -851,11 +851,11 @@ test('C21: slow-downs by the speed word: VSC under yellow, a dry car, a finished
   assert.deepEqual(
     words(),
     [
-      [1, 5],
-      [2, 5],
-      [5, 5]
+      [1, 11],
+      [2, 13],
+      [5, 13]
     ],
-    'level 4 = 5 for every car'
+    'every car one level below its own (review FS12): 13 (level 9) → 11, 15 (level 10) → 13'
   );
   b.sync();
   assert.equal(words().length, 3, 'coalesced: written once');

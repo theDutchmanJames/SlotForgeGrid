@@ -62,6 +62,8 @@ declare namespace SF {
     scSuggest?: { cars: number[]; why: string; t: number } | null;
     /** (FS3) why the Safety Car that is out came by itself (null: the Race Director sent it) */
     scWhy?: { cars: number[]; why: string } | null;
+    /** (review FS4) when the Safety Car that is out came out (race clock): a lap that began before it is not judged */
+    scAt?: number | null;
     /** (race systems) an attached system acts on a moment of the race (engine.ts hooks) */
     hook(kind: string, fn: (...a: any[]) => void): void; // any: each kind of moment passes its own values
     /** (FS3, FS4) the Safety Car system raises or lifts the yellow itself; the Safety Car's line in the log now */
@@ -138,6 +140,8 @@ declare namespace SF {
     /** (BC8) the lap's mean trigger (%), and the driver's own median of it (null: none yet) */
     trig?: number | null;
     trigRef?: number | null;
+    /** (review FS9) the lap had a deslot, or the incident ledger does not call it clean: it wears as usual */
+    deslot?: boolean;
   }
   interface ResourceSettings {
     /** (BC10) engine life at full throttle (minutes a component) */

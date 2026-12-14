@@ -3783,6 +3783,14 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
   // the break between two heats (drawn again when the next heat or its drivers change)
   // (BC2, BC3 on Carrera) the break: the speed levels Grid suggests for the next heat from the last heat's clean pace (and a rookie's clean heat),
   // programmed in one step (bopcarrera.ts; the Control Unit's Program car, one car after the other)
+  // (review FS10) the address a driver of the last heat has in the next one (eng: the next heat, seated): the plan is per driver
+  const cuNextSeat = (c: SF.Car) => {
+    const same = (n: SF.Car) =>
+      (Number.isInteger(c.participant) && n.participant === c.participant) ||
+      (!Number.isInteger(c.participant) && !!c.driverId && n.driverId === c.driverId);
+    const n = eng && Array.isArray(eng.cars) ? eng.cars.find((x: SF.Car) => x && same(x)) : null;
+    return n ? Number(n.address) || n.lane + 1 : null;
+  };
   function cuBopDraw() {
     const box = ui('racebreak');
     if (!box || typeof BopCarrera === 'undefined' || raceDevice !== 'carrera' || !live.prevEng) return;
@@ -3791,7 +3799,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const st = (live.cuBop = live.cuBop || { known: {}, status: '', busy: false, kept: false });
     if (st.kept) return;
     const nx = heatListOf().find(x => x.state === 'next');
-    const rows = BopCarrera.plan(live.prevEng.cars, { bop: setup.bop === 'on', rookie: rk, known: st.known });
+    const rows = BopCarrera.plan(live.prevEng.cars, { bop: setup.bop === 'on', rookie: rk, known: st.known, seat: cuNextSeat });
     const old = box.querySelector('[data-cubop-card]');
     if (old) old.remove();
     box.insertAdjacentHTML(
@@ -3815,8 +3823,9 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         const plan = BopCarrera.plan(live.prevEng.cars, {
           bop: setup.bop === 'on',
           rookie: typeof Rookie !== 'undefined' ? Rookie.config(setup) : null,
-          known: S.known
-        }).filter(x => x.to !== x.now && x.address >= 1 && x.address <= 6);
+          known: S.known,
+          seat: cuNextSeat
+        }).filter(x => x.to !== x.at && x.address >= 1 && x.address <= 6);
         S.busy = true;
         let done = 0;
         for (const x of plan) {
