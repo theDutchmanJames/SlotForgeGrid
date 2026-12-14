@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 — unreleased
+
+### Carrera Digital: anyone can hop in
+
+- **Connect without a COM port:** the setup guide and App Settings › Timing Hardware › Carrera Control Unit ask once how the Control Unit is connected, **USB cable** (PC-Unit 30349) or **Bluetooth** (AppConnect 30369), and **Connect** finds it by itself: the one port of the PC-Unit's chip is picked without a list, AppConnect by its scan, and the Control Unit is proven by its firmware version. Nothing found: a checklist, **Try again**, or **Choose it myself** (the list of ports). The cable reconnects by itself next time.
+- **On the track (Home):** a card for every address the Control Unit has seen crossing the line, live (seen when, laps), with a driver and a car to pick; a new car is marked **New**; a card prepared for an address waits greyed until that car shows; the other addresses, the ghost car (7) and the pace car (8) are chips. A car without a driver races as **Address N**. Who drove which address is offered again. Start race takes every car on the track; Car N is address N.
+- **Cars that hop in:** a car that crosses the line during a session joins it at once, timed from that crossing, with a **Joined lap** tag. Race Control names its driver and car on its card. Race Setup › The race › **A car that joins during a race**: races with its laps (the default; practice always), classified after the others, or timed and not classified. The results, the review, the race report, the second screens and the championship points know the lap it joined.
+- **No ignore mask:** Grid no longer tells the Control Unit to ignore the addresses that were not on Home, so no car is ever left untimed without a word.
+- **The number of cars comes from the Control Unit:** its six driver addresses, whatever the track's lanes (they only draw the track); "Cars that race at once" stays an optional limit. The built-in Carrera race screen has a row for each car in the race only, and a car slot without a car draws nothing on any race screen, Live Race or second screen.
+
 ## 1.0.0 — 2026-12-14
 
 The first release of **SlotForge Grid**, the race manager for digital slot racing. Compared with SlotForge Timing 2.7.0, from which it was forked:
