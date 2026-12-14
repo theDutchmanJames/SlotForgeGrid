@@ -323,3 +323,25 @@ test('the statistics: a race saved with sector times has Best sectors and Theore
   assert.ok(!plainKeys.includes('sectors') && !plainKeys.includes('theoretical'), 'no sector columns without sector data');
   assert.ok(Sts.SESSION_COLUMNS.some((c: { key: string }) => c.key === 'sectors') && Sts.FIGURE_KEYS.includes('theoretical'));
 });
+
+// A Carrera Control Unit reports the finish line (group 1) and at most two Check Lanes (groups 2 and 3): 3 sectors at most. A track may
+// keep more sectors (the Race Director's "last seen in sector N" for a car that did not finish, on any device), but the Check Lane times
+// never make more than 3; while the timing hardware is Carrera, the track form offers at most 3.
+test('Carrera: at most 3 sectors, whatever the track says; the track form offers 3 on Carrera, 12 otherwise', () => {
+  assert.equal(St.CARRERA_MAX, 3);
+  const tr = St.createTracker({ count: 12 });
+  assert.equal(tr.count(), 0, 'nothing seen yet');
+  tr.cross(0, 1, 0);
+  tr.cross(0, 2, 4000);
+  tr.cross(0, 3, 7000);
+  tr.cross(0, 1, 10000);
+  assert.equal(tr.count(), 3, 'a track set to 12 sectors still has the 3 the Check Lanes give');
+  assert.equal(tr.car(0).best.length, 3);
+  const fs = require('node:fs'),
+    path = require('node:path'),
+    db = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'database.ts'), 'utf8');
+  assert.ok(db.includes("if (e === 'tracks' && Hardware.timingChosen(state.settings) === 'carrera')"), 'the form knows the device');
+  assert.ok(db.includes('f.max = SectorTimes.CARRERA_MAX;'), 'and offers 3 on Carrera');
+  const schema = require('../schema.js');
+  assert.equal(schema.tracks.fields.find((f: { key: string }) => f.key === 'sectors').max, 12, 'other devices keep 12');
+});

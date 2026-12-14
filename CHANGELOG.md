@@ -4,6 +4,8 @@
 
 ### Sector widgets and Timing Colours (from SlotForge Timing 2.10.0)
 
+- **Carrera: at most 3 sectors.** The Control Unit times the finish line and up to two Check Lanes, so a track has at most 3 sector times on Carrera, whatever its Number of sectors says (a track set to 12 showed 12 columns that could never fill). While the timing hardware is the Control Unit, the track form offers 3; other devices keep up to 12 for the Race Director's "last seen in sector N".
+
 - **Sector Bar** (All-in-One): a car's lap sector by sector from the Carrera Check Lanes, the sector being driven dashed with a bar against the car's best of it, and the last lap with its gap to the best lap. It replaces the **Sector Times** widget, and the built-in **Carrera 6+2** layout has it below the ghost and pace car rows.
 - **Best Sectors** (a car's best of each sector, the ideal lap they add up to and the time still to find) and **Sector Tower** (every car in race order with the sectors of its lap), in every widget theme. A tile or column for each sector of the track (1 to 12).
 - **Sectors** folder, after Lap Times and Records: **Sector** and **Best Sector** (pick the sector in the widget's settings) and **Ideal Lap**.

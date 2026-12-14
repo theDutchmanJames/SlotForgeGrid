@@ -11,6 +11,15 @@ function openForm(e: string, item?: any, preset?: any) {
     ...(e === 'slotcars' ? [...CAR_STATS, CAR_TRACKS] : []),
     ...(state.custom[e] || []).map((f: SF.DbCustomField) => ({ ...f, custom: true }))
   ];
+  // (Carrera) the Check Lanes time at most 3 sectors: while the timing hardware is the Control Unit, a track offers 3 (other devices keep
+  // the schema's 12, for the Race Director's "last seen in sector N")
+  if (e === 'tracks' && Hardware.timingChosen(state.settings) === 'carrera') {
+    const f = fields.find(f => f.key === 'sectors');
+    if (f) {
+      f.max = SectorTimes.CARRERA_MAX;
+      f.hint = `Carrera: sector times come from the Check Lanes, so a track has at most ${SectorTimes.CARRERA_MAX} sectors (the finish line and up to two Check Lanes). ${f.hint || ''}`;
+    }
+  }
   if (e === 'racesetups') {
     const f = fields.find(f => f.key === 'rulePlugin');
     if (f) {

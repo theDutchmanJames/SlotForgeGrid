@@ -16,6 +16,9 @@ const SectorTimesLib = (function (root: any) {
   type Lap = { start: number; end: number; marks: Point[] };
   type CarState = { start: number | null; marks: Point[]; laps: Lap[]; best: (number | null)[]; seed?: (number | null)[] };
   const MAX = 12; // (the most sectors a track can have: distance.ts MAX_SECTORS)
+  // the most sectors a Carrera Control Unit can time: it reports the finish line (sensor group 1) and at most two Check Lanes (groups 2 and 3)
+  // [Carrera_PC_Protocol.md, the timer reply's G]. A track may keep more (the Race Director's "last seen in sector N", any device)
+  const CARRERA_MAX = 3;
   const byTime = (a: Point, b: Point) => a.at - b.at;
 
   // the sector times of a stretch from the finish at start to the finish at end (null: the lap still runs): [sector (1-based), ms] for every two
@@ -70,7 +73,7 @@ const SectorTimesLib = (function (root: any) {
   /** o.count: the track's sectors; o.bests: (review, a crash recovery) per car index the bests it had before (the restored c.splits.best),
    * which its laps from now on can only beat */
   function createTracker(o: { count?: number | null; bests?: ((number | null)[] | null | undefined)[] | null } = {}) {
-    const given = Math.max(0, Math.min(MAX, Math.floor(Number(o.count)) || 0));
+    const given = Math.max(0, Math.min(CARRERA_MAX, Math.floor(Number(o.count)) || 0)); // (the Check Lanes give 3 at most, whatever the track says)
     let seen = 0; // the highest Check Lane seen
     const cars = new Map<number, CarState>();
     const count = () => (seen >= 2 ? Math.max(given, seen) : 0);
@@ -219,7 +222,7 @@ const SectorTimesLib = (function (root: any) {
     };
   }
 
-  const api = { createTracker, splitsOf, theoretical, sessionBest, colourOf, saved, MAX, kindOf, bestOfCars, any, view };
+  const api = { createTracker, splitsOf, theoretical, sessionBest, colourOf, saved, MAX, CARRERA_MAX, kindOf, bestOfCars, any, view };
   root.SectorTimes = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
