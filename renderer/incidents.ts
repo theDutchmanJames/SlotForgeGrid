@@ -18,6 +18,9 @@ const IncidentsLib = (function (root: any) {
     ['filtered', 'Filtered', 'filtered record', 'filtered records']
   ];
   const FILTERED = new Set(['oxigen-glitch', 'oxigen-lap-ignored', 'cu-suspect', 'cu-duplicate', 'cu-out-of-order']);
+  /** the car-control sources (carcontrol.ts) that are something that happened in the race: an empty tank, damage, a failure, a race rule, a
+   * slow-down penalty, the Race Director's own limit, an engine used up */
+  const INCIDENT_LIMITS = new Set(['fuel', 'damage', 'failure', 'rule', 'penalty', 'manual', 'engine']);
   /** the incidents of car i (its index in the race) from the race log; null when the device saw nothing worth saving */
   function of(events: Partial<SF.RaceEvent>[] | null | undefined, i: number): SF.CarIncidents | null {
     const n: SF.CarIncidents = {};
@@ -51,7 +54,12 @@ const IncidentsLib = (function (root: any) {
           if (x.inPit) add('pitLane');
           break;
         case 'carcontrol-limit': {
-          const pct = Number(x.pct);
+          // (oxigenlink.ts) src: the sources below full speed, [source, %]. Only what happened in the race is an incident; what the race was
+          // set up with (a driver's level, rookie protection, a class, Balance of Power, weather, tyres, fuel weight...) is not
+          const src = Array.isArray(x.src) ? (x.src as [string, number][]) : null,
+            hit = src ? src.filter(([s]) => INCIDENT_LIMITS.has(s)) : null;
+          if (hit && !hit.length) break;
+          const pct = hit ? Math.min(...hit.map(([, p]) => Number(p))) : Number(x.pct);
           if (pct >= 0 && pct < 100) {
             add('limited');
             if (n.lowest === undefined || pct < n.lowest) n.lowest = pct;

@@ -1126,7 +1126,13 @@ const OxigenLinkLib = (function (root: any) {
           if (value === 255) limited.delete(id);
           else limited.set(id, value);
           if (i >= 0 && st)
-            ctx.log('carcontrol-limit', i, { id, pct: st.pct, why: st.why.map(w => w.src), was: Math.round((was / 255) * 100) });
+            ctx.log('carcontrol-limit', i, {
+              id,
+              pct: st.pct,
+              why: st.why.map(w => w.src),
+              src: st.why.filter(w => w.pct < 100).map(w => [w.src, w.pct]), // (incidents.ts: only what happened in the race is an incident)
+              was: Math.round((was / 255) * 100)
+            });
         } else if (value !== was) full(id, i, 'maxSpeed');
         // the other three: minimum speed (with its forced lane), brake, pit-lane speed
         const ccMin =

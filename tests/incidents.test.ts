@@ -45,6 +45,47 @@ test('each kind is counted for its own car; the end of a limit and plain race ev
   assert.equal(I.of(null, 0), null);
 });
 
+test('a speed limit is an incident only when something happened in the race: damage, a failure, an empty tank, a penalty, the Race Director', () => {
+  const limits = [
+    // a Club driver's level (90 %), a Rookie's protection, a class cap, Balance of Power, weather: what the race was set up with, no incident
+    ev('carcontrol-limit', 0, { pct: 90, src: [['driver', 90]] }),
+    ev('carcontrol-limit', 1, {
+      pct: 80,
+      src: [
+        ['rookie', 80],
+        ['class', 95],
+        ['bop', 92],
+        ['weather', 85],
+        ['tyres', 97],
+        ['fuelweight', 98]
+      ]
+    }),
+    // damage on top of the level: an incident, at the damage's own speed (not the level's lower one)
+    ev('carcontrol-limit', 2, {
+      pct: 90,
+      src: [
+        ['driver', 90],
+        ['damage', 95]
+      ]
+    }),
+    ev('carcontrol-limit', 2, {
+      pct: 70,
+      src: [
+        ['failure', 70],
+        ['driver', 90]
+      ]
+    }),
+    ev('carcontrol-limit', 3, { pct: 0, src: [['fuel', 0]] }),
+    ev('carcontrol-limit', 3, { pct: 60, src: [['penalty', 60]] }),
+    ev('carcontrol-limit', 3, { pct: 50, src: [['manual', 50]] }),
+    ev('carcontrol-limit', 3, { pct: 40, src: [['engine', 40]] })
+  ];
+  assert.equal(I.of(limits, 0), null, 'a driver level is no incident');
+  assert.equal(I.of(limits, 1), null, 'nor protection, a class, BoP, weather, tyres or fuel weight');
+  assert.deepEqual(I.of(limits, 2), { limited: 2, lowest: 70 });
+  assert.deepEqual(I.of(limits, 3), { limited: 4, lowest: 0 });
+});
+
 test('in words, the columns a table needs, and added up over races', () => {
   assert.equal(I.words(I.of(log, 0)), '2 deslots, 1 reset, 1 pit-lane visit, 1 track call, slowed to 30 %');
   assert.equal(I.words({ linkLost: 1, missed: 2 }), '1 link drop, 2 missed laps');
