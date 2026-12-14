@@ -187,9 +187,7 @@ const PenaltyRulesLib = (function (root: any) {
   /** car j was in the pit lane or off the slot at some time from `from` to t (its ledger), or stands in the pits */
   function excused(c: SF.Car, from: number, t: number) {
     if (c.blockAt !== null && c.blockAt !== undefined) return true;
-    return IL()
-      .entriesOf(c)
-      .some(x => (x.k === 'deslot' || x.k === 'pit') && x.at <= t && (x.open || x.at + (x.ms || 0) >= from));
+    return IL().awayBetween(c, from, t);
   }
   const nextSeq = (R: Eng) => {
     if (!Number.isFinite(R.prSeq)) R.prSeq = Math.max(0, ...R.cars.map((c: SF.Car) => (c.dpen && c.dpen.seq) || 0));
@@ -201,6 +199,7 @@ const PenaltyRulesLib = (function (root: any) {
       c = R.cars[i];
     if (!P || !c) return;
     dtCheck(R, i, t);
+    yellowSettle(R, i, t, true); // (Carrera: a pass of this car that waited for this crossing, review DP2)
     const st = stateOf(c),
       prev = st.seq,
       n = c.laps.length;
@@ -224,23 +223,58 @@ const PenaltyRulesLib = (function (root: any) {
     if (!yellow || prev === undefined || (typeof R.scOut === 'function' && R.scOut())) return;
     R.cars.forEach((o: SF.Car, j: number) => {
       if (j === i || !o || o.done || o.retired || o.laps.length !== n - 1) return;
-      const s2 = o.dpen && o.dpen.seq;
-      if (s2 === undefined || s2 > prev) return; // (it crossed its last time after this car: it was behind)
+      if (!o.dpen || o.dpen.seq === undefined) return; // (it has not crossed the line yet)
+      // (review DP9) it was ahead when its last crossing came before this car's: the times of the crossings, not the order a batch of the
+      // device brought them in
+      if (!(Number(o.last) < lapStart)) return;
       if (excused(o, lapStart, t)) return;
-      if (P.yellow.rule === 'back') {
-        (st.back || (st.back = [])).push({ car: j, lap: n });
-        R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: 0, back: true });
-      } else if (P.yellow.points > 0) {
-        const added = R.addPoints(i, P.yellow.points, t, 'yellowpass');
-        R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: added ? P.yellow.points : 0 });
+      // (review DP2) Carrera knows a deslot only from a slow sector or lap, which ends after the car passed was passed: the verdict waits
+      // for its next sector or crossing, and a deslot estimated in this lap drops it
+      if (P.device === 'carrera') {
+        (stateOf(o).yw || (stateOf(o).yw = [])).push({ by: i, lap: o.laps.length, n, t });
+        return;
       }
+      yellowVerdict(R, i, j, n, t);
     });
+  }
+  /** car i gained a place on car j under a plain yellow in its lap n: give it back, or the points */
+  function yellowVerdict(R: Eng, i: number, j: number, n: number, t: number) {
+    const P = of(R),
+      c = R.cars[i];
+    if (!P || !c || c.done || P.yellow.rule === 'none' || !penOn(R)) return;
+    const st = stateOf(c);
+    if (P.yellow.rule === 'back') {
+      (st.back || (st.back = [])).push({ car: j, lap: n });
+      R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: 0, back: true });
+    } else if (P.yellow.points > 0) {
+      const added = R.addPoints(i, P.yellow.points, t, 'yellowpass');
+      R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: added ? P.yellow.points : 0 });
+    }
+  }
+  /** (review DP2, Carrera) car j closed a sector or crossed the line (crossed) at t: the passes of it that waited are judged now; a deslot
+   * estimated in the lap it was passed in drops one. A sector that closed before the pass judges nothing */
+  function yellowSettle(R: Eng, j: number, t: number, crossed: boolean) {
+    const o = R.cars[j],
+      st = o && o.dpen;
+    if (!st || !st.yw || !st.yw.length) return;
+    const keep: NonNullable<SF.CarPenaltyState['yw']> = [],
+      judge: NonNullable<SF.CarPenaltyState['yw']> = [];
+    for (const w of st.yw) (crossed || t >= w.t ? judge : keep).push(w);
+    if (keep.length) st.yw = keep;
+    else delete st.yw;
+    for (const w of judge)
+      if (
+        !IL()
+          .entriesOf(o)
+          .some(x => x.k === 'deslot' && x.lap === w.lap)
+      )
+        yellowVerdict(R, w.by, j, w.n, t);
   }
   /** a plain yellow's lap-time target is left out: a device times the laps and the yellow overtakes are judged instead (DP11; the Safety
    * Car's own target follows its package, safetycar.ts targetApplies) */
   const yellowByPlaces = (R: Eng) => {
     const P = of(R);
-    return !!P && P.yellow.rule !== 'none';
+    return !!P && P.yellow.rule !== 'none' && penOn(R); // (review DP8: without a penalty system the yellow keeps its lap-time target)
   };
 
   // ---- the jump start (DP10) ----
@@ -266,6 +300,16 @@ const PenaltyRulesLib = (function (root: any) {
     else if (P.jump.rule === 'drive') driveThrough(R, i, t, 'Drive-through · jump start', 'jump');
     else if (P.jump.rule === 'points' && penOn(R)) R.addPoints(i, 1, t, 'jump');
   }
+  /** (review DP6) the start lights were aborted: the jump starts seen in them are forgotten, the next lights catch them again */
+  function cancelStart(R: Eng) {
+    if (!R || !Array.isArray(R.cars)) return;
+    R.cars.forEach((c: SF.Car) => {
+      if (c && c.dpen) {
+        delete c.dpen.jump;
+        delete c.dpen.jumpDone;
+      }
+    });
+  }
   /** the race starts: the jump starts seen during the lights get their rule */
   function start(R: Eng, t: number) {
     if (!of(R)) return;
@@ -283,7 +327,7 @@ const PenaltyRulesLib = (function (root: any) {
   /** what holds car i in the pit lane, from `from` (the moment it stood, race clock): the keys and until when, or [] */
   function holdNeed(R: Eng, i: number, t: number, from: number) {
     const c = R.cars[i],
-      out: { key: string; until: number; label: string }[] = [];
+      out: { key: string; until: number; label: string; out?: boolean }[] = [];
     const stopGo = (c.pending as SF.PendingPenalty[])
       .filter(p => p.kind === 'stopgo' && !p.afterFinish)
       .reduce((a, p) => a + p.seconds * 1000, 0);
@@ -292,7 +336,19 @@ const PenaltyRulesLib = (function (root: any) {
     let rms = 0,
       rlabel = '';
     const d = R.damageOf ? R.damageOf(i, t) : null;
-    if (d && d.standLeft !== null && d.standLeft > 0 && d.action === 'repair') {
+    // (review DP5) a level (or a failure) that puts the car out: it is held from the pit entry until it is put out, also when it does not stop
+    const fo = c.fail && R.failures ? R.failures.list[c.fail.k] : null,
+      outBy =
+        d && (d.action === 'retire' || d.action === 'dq')
+          ? d.name
+          : fo && (fo.action === 'retire' || fo.action === 'dq')
+            ? fo.name || c.fail!.name
+            : '';
+    if (outBy && d && d.standLeft !== null && d.standLeft > 0 && !d.out) {
+      out.push({ key: 'repair', until: t + d.standLeft, label: String(outBy || 'Out'), out: true });
+    } else if (outBy) {
+      /* (put out already, or no time known yet) */
+    } else if (d && d.standLeft !== null && d.standLeft > 0 && d.action === 'repair') {
       const lv = R.damage.levels[d.level];
       rms = lv ? lv.ms : d.standLeft;
       rlabel = `Repair ${d.name.replace(/ damage$/i, '')}`;
@@ -316,6 +372,16 @@ const PenaltyRulesLib = (function (root: any) {
   /** the device holds the pit work: oXigen (and Carrera with host throttle holds) by the rules, or a held refuelling (FF3) on its own */
   const holdsWork = (R: Eng, P: Opts | null) => !!((P && P.hold) || (typeof R.refuelHeld === 'function' && R.refuelHeld()));
   /** every car: the device's holds in the pit lane (car.holds), the damage cap (car.dmgCap) and a drive-through's pit-lane speed (car.dtPit) */
+  /** (review DP3) where the device holds the pit work: the moment a stop-go of car c counts from (oXigen the standstill in the pit lane, Carrera
+   * the pit entry), null while it does not stand; undefined where the device does not hold the work (a stop-go counts from the pit entry) */
+  function stopGoFrom(R: Eng, c: SF.Car): number | null | undefined {
+    const P = of(R);
+    if ((R.pitControl && R.pitControl.mode && R.pitControl.mode !== 'follow') || !holdsWork(R, P)) return undefined;
+    if (!c || c.blockAt === null || c.blockAt === undefined) return null;
+    if ((P ? P.device : 'oxigen') !== 'oxigen') return c.blockAt;
+    const s = IL().standingSince(c);
+    return s === null || s === undefined ? null : Math.max(c.blockAt, s);
+  }
   function tick(R: Eng, t: number) {
     const P = of(R);
     const held = !!(R.pitControl && R.pitControl.mode && R.pitControl.mode !== 'follow'); // (a Service Stop holds the car itself)
@@ -331,21 +397,29 @@ const PenaltyRulesLib = (function (root: any) {
       if (!work || R.status !== 'running') return; // (a pause keeps the holds: they move with the race's clock)
       if (c.blockAt === null || c.done) return; // (the stop's end frees every hold: engine.ts closePit)
       const st = stateOf(c);
-      if (st.held === c.blockAt) return; // (the work of a stop is held once, from the moment the car stood)
+      // (review DP4) the work of a stop is looked at every tick: work that starts later in the stop (the tyre change after the pit hold
+      // time) is held too. Each kind once a stop (st.hk): a hold that ended is not made again
+      if (st.held !== c.blockAt) {
+        st.held = c.blockAt;
+        st.hk = [];
+      }
       // oXigen: from the moment the car stands (the trigger at 0 in the pit lane); Carrera: from the pit entry
       const device = P ? P.device : 'oxigen';
       const standAt = device === 'oxigen' ? IL().standingSince(c) : c.blockAt;
-      if (standAt === null || standAt === undefined) return;
-      const from = Math.min(t, standAt);
-      const need = holdNeed(R, i, t, from);
+      const from = standAt === null || standAt === undefined ? null : Math.min(t, standAt);
+      const had = st.hk || (st.hk = []);
+      const need = holdNeed(R, i, t, from ?? c.blockAt).filter(x => (x.out || from !== null) && !had.includes(x.key));
       if (!need.length) return;
-      st.held = c.blockAt;
-      for (const x of need) PH().hold(c, x.key, from, { until: x.until, why: x.label });
-      const until = Math.max(...need.map(x => x.until));
+      for (const x of need) {
+        had.push(x.key);
+        PH().hold(c, x.key, x.out ? c.blockAt : (from as number), { until: x.until, why: x.label });
+      }
+      const at = need[0].out ? c.blockAt : (from as number),
+        until = Math.max(...need.map(x => x.until));
       R.logEvent('workhold', i, t, {
         why: need[0].key,
         label: need.map(x => x.label).join(', then '),
-        ms: Math.round(until - from)
+        ms: Math.round(until - at)
       });
     });
   }
@@ -360,7 +434,13 @@ const PenaltyRulesLib = (function (root: any) {
     const lefts = keys.map(k => PH().left(c, k, t)),
       known = lefts.filter((x): x is number => x !== null),
       left = known.length === lefts.length ? Math.max(...known) : null;
-    const label = keys.map(k => PH().holdText(k)).join(', ');
+    // (review DP10) a repair says its level as the hold stored it ("Repair Light")
+    const label = keys
+      .map(k => {
+        const why = c.holds && c.holds[k] && c.holds[k].why;
+        return k === 'repair' && why ? why : PH().holdText(k);
+      })
+      .join(', ');
     return { why: keys[0], keys, label, left, text: left === null ? `${label} · held` : `${label} · held ${Math.ceil(left / 1000)} s` };
   }
 
@@ -488,7 +568,10 @@ const PenaltyRulesLib = (function (root: any) {
     lap,
     yellowByPlaces,
     jump,
+    cancelStart,
     start,
+    stopGoFrom,
+    yellowSettle,
     tick,
     holdView,
     chipsOf,

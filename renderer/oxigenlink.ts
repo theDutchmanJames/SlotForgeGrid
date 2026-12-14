@@ -1584,7 +1584,9 @@ const OxigenLinkLib = (function (root: any) {
      * the race applies its rule when it starts (ctx.jumpStart → engine R.jumpStart, penaltyrules.ts) */
     const jumped = new Set<number>();
     function jumpCheck(t: number) {
-      if (ctx.phase() !== 'countdown') {
+      const e = eng();
+      // (review DP6) only the lights before the first green: the restart lights after a red flag start nothing a jump start is given at
+      if (ctx.phase() !== 'countdown' || (e && e.status && e.status !== 'ready')) {
         if (jumped.size) jumped.clear();
         return;
       }

@@ -212,6 +212,10 @@ const IncidentLedgerLib = (function (root: any) {
 
   // ---- reading (the race systems) ----
   const entriesOf = (c: Car | null | undefined): Entry[] => (c && c.ledger && Array.isArray(c.ledger.e) ? c.ledger.e : []);
+  /** (the yellow overtakes, the Safety Car's) car c was off the slot or in the pit lane at some time from `from` to t: a deslot or a pit-lane
+   * pass that began by t and was still open, or ended after `from` (one that began before the passer's lap and ended in it counts) */
+  const awayBetween = (c: Car | null | undefined, from: number, t: number) =>
+    entriesOf(c).some(x => (x.k === 'deslot' || x.k === 'pit') && x.at <= t && (!!x.open || x.at + (x.ms || 0) >= from));
   /** the deslots of car c from lap `lap` on (0-based; none given: all), device and estimated */
   const deslotsSince = (c: Car | null | undefined, lap = 0) => entriesOf(c).filter(x => x.k === 'deslot' && x.lap >= lap);
   /** the deslots of lap k */
@@ -412,6 +416,7 @@ const IncidentLedgerLib = (function (root: any) {
     removeLap,
     sectorCheck,
     entriesOf,
+    awayBetween,
     deslotsSince,
     deslotsOfLap,
     offTimeOf,

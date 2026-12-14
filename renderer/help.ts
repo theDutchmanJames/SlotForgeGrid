@@ -813,7 +813,7 @@ const Help = (() => {
           body: `<ul>
           <li><b>A deslot costs</b> <b>By the time off</b>: oXigen says when the car left the slot and when it was back. Under 2 s is 1 point (an off), 2 to 8 s 2 points (a crash), over 8 s 3 points (a heavy crash); set the steps and points in the damage system. On Carrera a Check Lanes sector over 3 × its best counts as a deslot of the short step; without Check Lanes a lap over the track's <b>Deslot time</b>.</li>
           <li><b>Contact</b> (oXigen): two cars off the slot within 0.6 s raise a contact card on Race Control and the Race Director page. Tap the car that caused it (it gets 2 damage points) or <b>Racing incident</b>. The card waits in the call list and raises no flag.</li>
-          <li>Each level has its own <b>Top speed %</b> and <b>Brake %</b>. With car control on, oXigen sends them live and Carrera slows the car by speed steps (Light and Medium one, Heavy two). Critical sends the car to the pit lane at 60 %, where it is held.</li>
+          <li>Each level has its own <b>Top speed %</b> and <b>Brake %</b>. With car control on, oXigen sends them live and Carrera slows the car by speed steps (Light and Medium one, Heavy two). Critical sends the car to the pit lane at 60 %: there it is held from the pit entry, also when it does not stop, until it is out of the race.</li>
           <li>On oXigen, and on Carrera with host-throttle holds, the repair holds the car in the pit lane for exactly its seconds, so nobody leaves early.</li>
           </ul>`
         },

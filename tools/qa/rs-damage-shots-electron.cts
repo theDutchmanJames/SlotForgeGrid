@@ -147,7 +147,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(/Contact\? · Sanne de Vries and Lotte Visser|Contact\? · Lotte Visser and Sanne de Vries/.test(rc.card), 'the card names both drivers');
       assert(/caused it · \+2/.test(rc.card) && /Racing incident/.test(rc.card), 'the card has the decisions');
       assert(rc.held, 'DP5: car 3 is held for its repair');
-      assert(rc.chips.some((x: string) => /Repair · held \d+ s/.test(x)), 'the running order shows the hold');
+      assert(rc.chips.some((x: string) => /Repair Light · held \d+ s/.test(x)), 'the running order shows the hold');
       assert(rc.chips.some((x: string) => /Drive-through due/.test(x)), 'the running order shows the drive-through');
       assert.equal(rc.dmg[3], 2, 'DP2: car 4 off about 4 s: 2 damage points');
       assert.equal(rc.dmg[1], 1, 'DP2: car 2 off about 1.4 s: 1 point');

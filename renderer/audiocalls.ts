@@ -17,6 +17,11 @@ const AudioCallsLib = (function (root: any) {
   };
   const cleanSettings = (s: Record<string, unknown> | null | undefined) =>
     Object.fromEntries(Object.entries(SETTINGS).map(([k, [d, lo, hi]]) => [k, numeric(s && s[k], d, lo, hi)]));
+  // (review DP10) the words of the race systems' calls: one point, one lap
+  const raceSystemWords = {
+    points: (n: number) => `${n} penalty point${n === 1 ? '' : 's'}`,
+    laps: (n: number) => `${n} lap${n === 1 ? '' : 's'}`
+  };
   const CTRL = 'Controllers & Control Unit'; // (SlotForge Grid) the subject of the calls about the controllers and the cars on the digital devices
   // [id, subject, label, values, default sentence or sentences, on in a new audio set (left out: off)]
   const definitions: [string, string, string, string[], string | string[], boolean?][] = [
@@ -86,8 +91,8 @@ const AudioCallsLib = (function (root: any) {
       'drivethrough',
       'Penalty Systems',
       'A drive-through to serve by a pass of the pit lane',
-      ['driver', 'lapsremaining'],
-      '{driver}, drive-through penalty. Serve it within {lapsremaining} laps.'
+      ['driver', 'servelaps'],
+      '{driver}, drive-through penalty. Serve it within {servelaps}.'
     ],
     [
       'jumpstart',
@@ -475,6 +480,7 @@ const AudioCallsLib = (function (root: any) {
     remaining: ['Time remaining in a timed session', '2 minutes'],
     lapscompleted: ['Classified laps completed', 12],
     lapsremaining: ['Laps remaining to this car’s limit', 8],
+    servelaps: ['The laps left to serve a drive-through', '3 laps'],
     validlaps: ['Valid non-pit laps available for statistics', 10],
     lastlap: ['Last completed lap time', '7.512'],
     averagelap: ['Average of valid non-pit laps', '7.610'],
@@ -934,7 +940,7 @@ const AudioCallsLib = (function (root: any) {
             consequence: x.ms
               ? span(x.ms) + ' added'
               : x.points
-                ? x.points + ' penalty points'
+                ? raceSystemWords.points(x.points)
                 : x.how === 'dq'
                   ? 'Disqualified'
                   : 'No additional penalty'
@@ -945,11 +951,15 @@ const AudioCallsLib = (function (root: any) {
           emit('repeatoffender', {
             ...v(),
             consequence:
-              x.act === 'slow' ? `slowed to ${x.pct} % for ${x.for} laps` : x.act === 'drive' ? 'a drive-through' : 'penalty points'
+              x.act === 'slow'
+                ? `slowed to ${x.pct} % for ${raceSystemWords.laps(x.for)}`
+                : x.act === 'drive'
+                  ? 'a drive-through'
+                  : 'penalty points'
           });
         if (x.type === 'assigned' && x.automatic && x.kind === 'drivethrough') {
           const p = (c.pending || []).find((q: SF.PendingPenalty) => q.kind === 'drivethrough' && Number.isInteger(q.dueLap));
-          emit('drivethrough', { ...v(), lapsremaining: p ? Math.max(0, (p.dueLap as number) - c.laps.length) : 3 });
+          emit('drivethrough', { ...v(), servelaps: raceSystemWords.laps(p ? Math.max(0, (p.dueLap as number) - c.laps.length) : 3) });
         }
         if (x.type === 'jumpstart')
           emit('jumpstart', {
@@ -964,8 +974,9 @@ const AudioCallsLib = (function (root: any) {
                     : 'noted'
           });
         if (x.type === 'yellowpass' && !x.kept)
-          emit('yellowpass', { ...v(), consequence: x.back ? 'give it back' : x.points ? `${x.points} penalty points` : 'noted' });
-        if (x.type === 'yellowpass' && x.kept) emit('yellowpass', { ...v(), consequence: `not given back, ${x.points} penalty points` });
+          emit('yellowpass', { ...v(), consequence: x.back ? 'give it back' : x.points ? raceSystemWords.points(x.points) : 'noted' });
+        if (x.type === 'yellowpass' && x.kept)
+          emit('yellowpass', { ...v(), consequence: `not given back, ${raceSystemWords.points(x.points)}` });
         if (x.type === 'penalty' && x.delta > 0) {
           const pending = c.pending?.filter((p: SF.PendingPenalty) => p.ladderTier) || [],
             stop = pending.reduce((n: number, p: SF.PendingPenalty) => n + (p.seconds || 0), 0);
@@ -1247,7 +1258,8 @@ const AudioCallsLib = (function (root: any) {
     monitor,
     span,
     resultCalls,
-    champCalls
+    champCalls,
+    raceSystemWords
   };
   root.AudioCalls = api;
   if (typeof module !== 'undefined') module.exports = api;

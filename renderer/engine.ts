@@ -500,7 +500,7 @@ const RaceEngineLib = (function (root: any) {
             heldPits && c.pitHold && PH.mode === 'auto' && !(c.rndPitExit && randomPitExit())
               ? Math.min(t, R.t0 + Math.max(Ph.due(c.pitHold, PH), c.pitHold.releaseNotBefore || 0))
               : t;
-          serveCheck(i, pitEnd);
+          serveCheck(i, pitEnd, true);
           repairCheck(i, pitEnd);
           twCheck(i, pitEnd);
           closePit(i, pitEnd);
@@ -787,7 +787,9 @@ const RaceEngineLib = (function (root: any) {
         if (c.started && !c.done) c.pausedLap = true; // (the lap in progress spans this pause: the lap list says so; its time leaves the pause out)
         c.last += d;
         IL().shift(c, d); // (race systems: a deslot, a pit-lane pass or a standstill that is still open: the pause is not part of it)
+        const dh = c.blockAt !== null && !!c.dpen && c.dpen.held === c.blockAt; // (review DP7: the stop whose work is held moves with it)
         if (c.blockAt !== null) c.blockAt += d;
+        if (dh) c.dpen.held = c.blockAt;
         if (rep) c.repairedAt = c.blockAt;
         if (tyd) c.twDoneAt = c.blockAt;
         if (sw) {
@@ -2118,7 +2120,7 @@ const RaceEngineLib = (function (root: any) {
       }
       if (R.status === 'running') {
         pitCheck(i, t);
-        serveCheck(i, t);
+        serveCheck(i, t, true);
         enSensor(i, t);
         repairCheck(i, t);
         twCheck(i, t);
@@ -2385,7 +2387,8 @@ const RaceEngineLib = (function (root: any) {
 
     // ---- special penalties (Drivethrough, Stop-and-Go) ----
     // A penalty is served by stopping on the sensor: a Drivethrough once the pit stop starts (the pit hold time), a Stop-and-Go once the car has stood still for its seconds.
-    function serveCheck(i: number, t: number) {
+    // out: the car leaves the pit lane now (a drive-through on a device is served by the whole pass, review DP1)
+    function serveCheck(i: number, t: number, out = false) {
       const c = R.cars[i];
       if (c.blockAt === null || !c.pending.length) return;
       if (heldPits) {
@@ -2404,10 +2407,22 @@ const RaceEngineLib = (function (root: any) {
         }
         return;
       }
-      // (race systems DP8) on a device a drive-through is served by the pass of the pit lane itself
-      const p = c.pending[0],
-        need = p.kind === 'drivethrough' ? (cfg.deviceLaps && cfg.pr ? 0 : F.pitHold) : p.seconds * 1000;
-      if (t - c.blockAt < need) return;
+      // (race systems DP8) on a device a drive-through is served by the pass of the pit lane itself: at the pit exit, so oXigen keeps its
+      // pit-lane speed limited for the whole pass (review DP1)
+      const p = c.pending[0];
+      if (p.kind === 'drivethrough' && cfg.deviceLaps && cfg.pr) {
+        if (!out) return;
+      } else {
+        const need = p.kind === 'drivethrough' ? F.pitHold : p.seconds * 1000,
+          // (review DP3) where the device holds the pit work a stop-go is served by standing still: from the standstill, or when its hold ends
+          from = p.kind === 'stopgo' ? Pr()?.stopGoFrom(R, c) : undefined;
+        if (from === undefined || from === null) {
+          if (from === null || t - c.blockAt < need) return;
+        } else {
+          const h = c.holds && c.holds.stopgo;
+          if (t < (h && Number.isFinite(h.until) ? (h.until as number) : from + need)) return;
+        }
+      }
       c.pending.shift();
       c.served.push({ ...p, servedAt: t });
       c.servedNow = true;
@@ -2642,6 +2657,11 @@ const RaceEngineLib = (function (root: any) {
     // unless the car was in the pit lane in it. A sector that closed the car's lap belongs to that lap: it is no longer clean, and its best lap
     // and pace are made again without it. Gives whether the ledger changed
     R.ledgerSector = (i: number, t: number, chk: SF.LedgerSectorCheck | null) => {
+      const got = ledgerSector(i, t, chk);
+      if (chk && R.status === 'running') Pr()?.yellowSettle(R, i, t, false); // (review DP2: a pass of this car under yellow waited for this sector)
+      return got;
+    };
+    function ledgerSector(i: number, t: number, chk: SF.LedgerSectorCheck | null) {
       const c = R.cars[i];
       if (!chk || !c || R.status !== 'running' || c.done || chk.best === null) return false;
       IL().ensure(c, 'sector');
@@ -2668,7 +2688,7 @@ const RaceEngineLib = (function (root: any) {
       const sn = DM && systemOn('damage') && !c.dmgOut && !c.failOut ? deslotPoints(c, entry) : 0;
       if (sn > 0) R.addDamage(i, sn, t, 'deslot');
       return true;
-    };
+    }
     // (race systems) the incident ledger of car i, with the questions a race system asks (IncidentLedger.view)
     R.ledgerOf = (i: number) => IL().view(R.cars[i]);
     // Adds (or with a negative n takes back) damage points to car i. A hit is made more or less by the damage factor of the car (a fragile car); points that are taken back are not. A level that is reached for

@@ -174,8 +174,12 @@ declare namespace SF {
     /** a jump start was seen (before the race started), and whether its rule was applied */
     jump?: boolean;
     jumpDone?: boolean;
-    /** the stop (blockAt) whose work hold has ended */
+    /** the stop (blockAt) whose work the device holds, and the kinds of work held in it so far (each once a stop) */
     held?: number;
+    hk?: string[];
+    /** (Carrera) places gained on this car under a plain yellow that wait for its next sector or crossing: by whom, the lap of this car
+     * it was passed in, the passer's lap, and when */
+    yw?: { by: number; lap: number; n: number; t: number }[];
   }
   interface CarSlowPenalty {
     pct: number;

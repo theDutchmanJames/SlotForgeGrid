@@ -116,7 +116,7 @@ test('the setup summary "What an incident costs": the damage and the penalty lin
 });
 
 // ---- the real engine and the oXigen dongle (OxigenSim with drivers, through the real binding) ----
-function oxRig(o: { cars?: number; setup?: Rec; damage?: Rec | null; penalty?: Rec | null; type?: string } = {}) {
+function oxRig(o: { cars?: number; setup?: Rec; damage?: Rec | null; penalty?: Rec | null; type?: string; extra?: Rec } = {}) {
   let t = 0,
     seed = 11,
     phase = '';
@@ -178,7 +178,8 @@ function oxRig(o: { cars?: number; setup?: Rec; damage?: Rec | null; penalty?: R
     ...(o.damage === null ? {} : { damage: Dm.clean({ ...Dm.defaults(), ...(o.damage || {}) }, 25) }),
     ...(o.penalty === null ? {} : { penalty: RE.penaltyConfig(o.penalty || PEN) }),
     pr: PR.options({ penalty: o.penalty === null ? null : o.penalty || PEN, setup, device: 'oxigen' }),
-    entries: Array.from({ length: n }, (_, i) => ({ lane: i, driverId: 'd' + i, carId: 'c' + i, driverName: 'D' + i }))
+    entries: Array.from({ length: n }, (_, i) => ({ lane: i, driverId: 'd' + i, carId: 'c' + i, driverName: 'D' + i })),
+    ...(o.extra || {})
   };
   const R = RE.createRace(cfg);
   const ctx = {
@@ -609,7 +610,7 @@ test('under the Safety Car a place gained is judged once: by its own package (FS
 });
 
 // ---- the real engine and the Carrera Control Unit (CarreraSim with Check Lanes, through the real binding) ----
-function cuRig(o: { setup?: Rec; checkLanes?: number; penalty?: Rec | null }) {
+function cuRig(o: { setup?: Rec; checkLanes?: number; penalty?: Rec | null; damage?: Rec }) {
   let t = 1000;
   const sim = CS.createSim({
     now: () => t,
@@ -646,7 +647,7 @@ function cuRig(o: { setup?: Rec; checkLanes?: number; penalty?: Rec | null }) {
     deviceLaps: true,
     deslotMs: 25000,
     device: 'carrera',
-    damage: Dm.clean(Dm.defaults(), 25),
+    damage: o.damage || Dm.clean(Dm.defaults(), 25),
     ...(pen ? { penalty: RE.penaltyConfig(pen) } : {}),
     pr: PR.options({ penalty: pen, setup, device: 'carrera' }),
     entries: [
@@ -804,5 +805,265 @@ test('Carrera: a jump start picked on the card with the rule "Drive-through" (DP
   x.start();
   const b = x.R.cars[1];
   assert.deepEqual([b.pending.length, b.pending[0] && b.pending[0].kind], [1, 'drivethrough']);
+  x.b.off();
+});
+
+// ---- the review of the combined race systems: each finding reproduced, then fixed ----
+const Tw = require('../renderer/tyrewear.js');
+const TYRES = () => ({ tyrewear: Tw.clean({ ...Tw.defaults(), changeSeconds: 6 }, { laneLen: [], disp: 'm' }) });
+
+test('review DP1: a drive-through keeps the pit-lane limiter for the whole pass, and is served at the pit exit', () => {
+  const x = oxRig({ damage: null });
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  PR.driveThrough(x.R, 0, x.t, 'Drive-through', 'test');
+  x.run(1000);
+  assert.equal(x.lastCmd(1, 'pitSpeed'), CC.speedValue(35));
+  x.sim.pit(1);
+  x.run(1300);
+  assert.equal(a.pending.length, 1, 'not served at the pit entry');
+  assert.equal(a.dtPit, 35);
+  assert.equal(x.lastCmd(1, 'pitSpeed'), CC.speedValue(35), 'the pit-lane speed stays limited in the pit lane');
+  assert.deepEqual(
+    PR.chipsOf(a, x.t).map((c: Rec) => c.text),
+    ['Drive-through · in the pit lane']
+  );
+  assert.equal(ev(x.R, 'served', 0).length, 0);
+  x.sim.pit(1, false);
+  x.run(500);
+  assert.equal(a.pending.length, 0, 'served at the pit exit');
+  assert.equal(ev(x.R, 'served', 0).length, 1);
+  assert.equal(ev(x.R, 'leftearly', 0).length, 0);
+  x.run(500);
+  assert.equal(x.lastCmd(1, 'pitSpeed'), 255);
+  x.b.off();
+});
+
+/** a Carrera race on the engine (laps from the CU, deslots estimated from a slow lap over 9 s), a plain yellow judged by places */
+function cuYellow(o: { penalty?: Rec | null } = {}) {
+  const pen = o.penalty === undefined ? { ...PEN, repeatCount: 0 } : o.penalty;
+  const R = RE.createRace({
+    type: 'race',
+    laps: 30,
+    duration: 0,
+    minLap: 800,
+    deviceLaps: true,
+    deviceDeslots: false,
+    deslotMs: 9000,
+    device: 'carrera',
+    ...(pen ? { penalty: RE.penaltyConfig(pen) } : {}),
+    pr: PR.options({ penalty: pen, setup: {}, device: 'carrera' }),
+    yellow: { target: 9000, points: 3 }, // (a plain yellow's lap target of 9 s)
+    entries: [0, 1].map(i => ({ lane: i, driverId: 'd' + i, driverName: 'D' + i }))
+  });
+  R.start(0);
+  for (let L = 1; L <= 3; L++) {
+    R.cross(1, L * 5000);
+    R.cross(0, L * 5000 + 500);
+  }
+  R.setFlag('yellow', 16000);
+  R.cross(1, 20000);
+  R.cross(0, 20500); // (both cross under yellow, B ahead)
+  return R;
+}
+test('review DP2: Carrera, a yellow pass of a car that deslotted is judged when its estimate can have come', () => {
+  // B deslots, A passes it and crosses; B crosses later with a slow lap: the estimated deslot of that lap
+  let R = cuYellow();
+  R.cross(0, 25500);
+  assert.equal(R.cars[0].points, 0, 'not judged before the car passed crosses');
+  R.cross(1, 31000);
+  assert.equal(ev(R, 'yellowpass').length, 0, 'the car passed was off the slot in that lap: no points');
+  assert.equal(R.cars[0].points, 0);
+  // the same pass of a car that did not deslot: the points when it crosses
+  R = cuYellow();
+  R.cross(0, 25000);
+  R.cross(1, 25400);
+  assert.equal(R.cars[0].points, 2, 'a clean pass: the points');
+  assert.equal(ev(R, 'yellowpass', 0)[0].passed, 1);
+  // crash recovery: the verdict that waits comes back
+  R = cuYellow();
+  R.cross(0, 25000);
+  const R2 = RE.createRace(R.cfg);
+  assert.equal(R2.restore(JSON.parse(JSON.stringify(R.snapshot(25100)))), true);
+  R2.resume(25100);
+  R2.cross(1, 25500);
+  assert.equal(R2.cars[0].points, 2);
+});
+
+test('review DP3: a stop-go is served by standing still for its time, not by rolling through the pit lane', () => {
+  const x = oxRig({ damage: null });
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  a.pending.push({ name: 'Stop-go 5 s', kind: 'stopgo', seconds: 5, extra: 0, unserved: 0, at: x.t, mandatory: true });
+  x.sim.pit(1); // (rolls through the pit lane, never stops: the driver keeps the trigger on)
+  x.run(5600);
+  x.sim.pit(1, false);
+  x.run(500);
+  assert.equal(ev(x.R, 'served', 0).length, 0, 'not served');
+  assert.equal(a.pending.length, 1, 'still to serve');
+  assert.equal(ev(x.R, 'leftearly', 0).length, 1);
+  x.b.off();
+});
+
+test('review DP4: the pit-work hold takes up work that starts later in the stop (the tyres)', () => {
+  // a repair and a tyre change; the car stands 0.3 s after the pit entry, before the tyre change has begun
+  const x = oxRig({ penalty: undefined, extra: TYRES() });
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  x.R.addDamage(0, 3, x.t);
+  x.sim.pit(1);
+  x.run(300);
+  x.sim.throttle(1, 0);
+  const seen = new Set<string>();
+  for (let k = 0; k < 200; k++) {
+    x.run(100);
+    if (a.holds) Object.keys(a.holds).forEach(z => seen.add(z));
+  }
+  assert.deepEqual([...seen].sort(), ['repair', 'tyres']);
+  x.sim.car(1).power = undefined;
+  x.sim.pit(1, false);
+  x.run(500);
+  x.b.off();
+  // a stop-go and a tyre change: the car leaves as soon as it is let go, with its new tyres
+  const y = oxRig({ extra: TYRES() });
+  y.start();
+  y.run(12000);
+  const b = y.R.cars[0];
+  b.pending.push({ name: 'SG', kind: 'stopgo', seconds: 3, extra: 0, unserved: 0, at: y.t });
+  y.sim.pit(1);
+  y.run(300);
+  y.sim.throttle(1, 0);
+  y.run(500);
+  y.sim.car(1).power = undefined; // (the driver wants to go)
+  for (let k = 0; k < 120 && b.blockAt !== null; k++) {
+    y.run(100);
+    if (!b.holds && b.blockAt !== null) y.sim.pit(1, false);
+  }
+  y.run(500);
+  assert.equal(ev(y.R, 'tyreearly', 0).length, 0, 'never left before its tyres were on');
+  assert.equal(b.twStops, 1);
+  assert.equal(ev(y.R, 'leftearly', 0).length, 0);
+  y.b.off();
+});
+
+test('review DP5: a car with Critical damage (retire) is held at the pit entry until it is put out', () => {
+  const x = oxRig({});
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  x.R.addDamage(0, 10, x.t);
+  x.run(500);
+  assert.equal(x.R.damageOf(0, x.t).action, 'retire');
+  x.sim.pit(1); // (the driver keeps the trigger on: it would drive through)
+  x.run(500);
+  assert.ok(a.holds && a.holds.repair, 'held from the pit entry');
+  assert.equal(x.lastCmd(1, 'maxSpeed'), 0);
+  x.run(4000);
+  assert.equal(a.retired, true, 'put out');
+  assert.equal(ev(x.R, 'damageout', 0).length, 1);
+  x.b.off();
+});
+
+test('review DP6: a jump start in the restart lights after a red flag is not caught; an aborted start forgets its jump starts', () => {
+  const x = oxRig({ damage: null });
+  x.start();
+  x.run(12000);
+  x.R.setFlag('red', x.t);
+  x.run(1000);
+  assert.equal(x.R.status, 'paused');
+  x.phase = 'countdown'; // (the restart lights)
+  x.sim.throttle(1, 40);
+  x.run(1000);
+  assert.equal(ev(x.R, 'jumpstart').length, 0, 'not a start: nothing to catch');
+  x.b.off();
+  // the first start, aborted: its jump starts are forgotten
+  const y = oxRig({ damage: null });
+  y.phase = 'countdown';
+  y.sim.throttle(1, 40);
+  y.run(1000);
+  assert.equal(ev(y.R, 'jumpstart', 0).length, 1);
+  PR.cancelStart(y.R);
+  y.sim.car(1).power = undefined;
+  y.phase = 'ready';
+  y.run(500);
+  y.phase = 'countdown';
+  y.run(1000);
+  y.start();
+  assert.equal(y.R.cars[0].pending.length, 0, 'the aborted start gives nothing');
+  y.b.off();
+});
+
+test('review DP7: a pause does not build the hold of a stop again', () => {
+  const x = oxRig({ damage: null });
+  x.start();
+  x.run(12000);
+  const a = x.R.cars[0];
+  a.pending.push({ name: 'SG', kind: 'stopgo', seconds: 10, extra: 0, unserved: 0, at: x.t });
+  x.sim.pit(1);
+  x.run(1500);
+  x.sim.throttle(1, 0);
+  x.run(5000);
+  assert.ok(a.holds && a.holds.stopgo);
+  x.R.pause(x.t);
+  x.run(5000);
+  x.R.resume(x.t);
+  x.run(300);
+  assert.equal(a.dpen.held, a.blockAt, 'the stop of the hold moves with the pause');
+  assert.equal(ev(x.R, 'workhold', 0).length, 1, 'logged once');
+  x.b.off();
+});
+
+test('review DP8: without a penalty system a plain yellow keeps its lap-time target', () => {
+  const R = cuYellow({ penalty: null });
+  assert.equal(PR.yellowByPlaces(R), false);
+  R.cross(1, 28000); // (a lap of 8 s under yellow: under the target of 9 s)
+  assert.equal(ev(R, 'yellowfast', 1).length, 1);
+  assert.equal(PR.yellowByPlaces(cuYellow()), true, 'with a penalty system the places are judged');
+});
+
+test('review DP9: the yellow overtakes compare the crossing times, not the order they were processed in', () => {
+  const R = yRig();
+  R.cross(0, 5000);
+  R.cross(1, 5300);
+  R.setFlag('yellow', 6000);
+  R.cross(1, 11300); // (car 2's crossing comes in first, though car 1 crossed earlier: one batch of the device)
+  R.cross(0, 11000);
+  R.cross(0, 16000);
+  R.cross(1, 16300);
+  assert.equal(ev(R, 'yellowpass').length, 0, 'car 1 was ahead at both lines: no pass');
+  assert.equal(R.cars[0].points, 0);
+});
+
+test('review DP10: the hold says its work and the stored level; the calls say 1 point, 1 lap', () => {
+  const c: Rec = { holds: { stopgo: { at: 0, until: 6000, why: 'Stop-go 6 s' } } };
+  assert.equal(PR.holdView(c, 0).text, 'Stop-go · held 6 s');
+  c.holds = { repair: { at: 0, until: 10000, why: 'Repair Light' } };
+  assert.equal(PR.holdView(c, 0).text, 'Repair Light · held 10 s');
+  const AC = require('../renderer/audiocalls.js');
+  const words = AC.raceSystemWords;
+  assert.equal(words.points(1), '1 penalty point');
+  assert.equal(words.points(2), '2 penalty points');
+  assert.equal(words.laps(1), '1 lap');
+  assert.equal(words.laps(3), '3 laps');
+});
+
+test('review WT3: Carrera, an engine failure that retires: the lap after it struck the car is held where it is and retired', () => {
+  const Fl = require('../renderer/failures.js');
+  const dm = Dm.clean({ ...Dm.defaults(), failuresOn: 'on', failChance: 'fixed', failWarn: 'off', failures: Fl.DEFAULT_FAILURES }, 25);
+  const x = cuRig({ setup: { cuHold: 'on' }, damage: dm });
+  x.start();
+  x.run(8000);
+  const a = x.R.cars[0];
+  assert.equal(x.R.giveFailure(0, 3, x.t), true);
+  assert.equal(a.fail.does, 'limp');
+  const n = a.laps.length;
+  for (let k = 0; k < 400 && a.laps.length === n; k++) x.run(50);
+  x.run(1000);
+  assert.equal(a.failOut, 'retire', 'retired: on Carrera the car does not limp to the pit lane');
+  assert.equal(ev(x.R, 'failureout', 0)[0].where, 'track');
+  assert.equal(throttles(x.sent).slice(-1)[0][0], 0, 'held where it is by host throttle');
   x.b.off();
 });

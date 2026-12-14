@@ -148,7 +148,7 @@ const PitHoldLib = (function (root: any) {
     swap: 'Driver swap',
     engine: 'Spare engine',
     repair: 'Repair',
-    stopgo: 'Stop-and-go',
+    stopgo: 'Stop-go',
     refuel: 'Refuelling',
     tyres: 'Tyre change',
     service: 'Service Stop'

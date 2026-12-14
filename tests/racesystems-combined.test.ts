@@ -315,6 +315,20 @@ test('oXigen, every system on: one hold for the whole stop, a wet rookie deslot,
   x.run(800, watch);
   assert.ok(a.pit, 'the stop started at the standstill');
   assert.deepEqual(PH.heldBy(a).sort(), ['refuel', 'repair', 'swap', 'tyres'], 'every kind of work holds under its own key');
+  // (review DP4) the device's work hold takes up each kind of work of the stop, once: the repair and the tyre change, each logged once
+  const wh = ev(R, 'workhold', 0).filter((e: Rec) => e.t >= stoodAt - 2000);
+  assert.ok(
+    wh.some((e: Rec) => /Repair/.test(e.label)) && wh.some((e: Rec) => /Tyre change/.test(e.label)),
+    wh.map((e: Rec) => e.label).join(' | ')
+  );
+  assert.equal(
+    wh
+      .map((e: Rec) => e.label)
+      .join(', ')
+      .match(/Tyre change/g)!.length,
+    1,
+    'the tyres held once'
+  );
   x.sim.car(1).power = undefined; // (the driver pulls the trigger: the hold keeps the car still)
   snapDuring = JSON.parse(JSON.stringify(R.snapshot(x.t)));
   const snapT = x.t,

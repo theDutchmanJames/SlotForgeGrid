@@ -4938,6 +4938,7 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
   function cancelStart() {
     if (live.phase !== 'countdown' || live.restarting) return false;
     live.runId++;
+    if (eng) PenaltyRules.cancelStart(eng); // (review DP6: the jump starts of these lights are forgotten)
     live.lights = 0;
     live.phase = live.beforeCountdown === 'between' ? 'between' : 'ready';
     power(false);
