@@ -42,7 +42,7 @@ test('the cable: Connect asks for the PC-Unit chip only, opens the one port and 
     assert.equal(ok, true);
     assert.deepEqual(asked, [{ vendorId: 0x0403 }], 'the PC-Unit chip (FTDI)');
     assert.equal(ui.link.version, '5327');
-    assert.match(ui.connectHtml(), /Connected: Control Unit, firmware 5327 · PC-Unit/);
+    assert.match(ui.connectHtml(), /Connected: Control Unit, firmware 3.27 · PC-Unit/);
     assert.deepEqual(g.state.settings.cuDevice, { vid: 0x0403, pid: 0x6001 }, 'remembered: it connects by itself next time');
   } finally {
     await ui.close();
@@ -73,7 +73,7 @@ test('Bluetooth: the question is kept, Connect scans for AppConnect and connects
   try {
     const ok = await ui.findConnect({ bluetooth: { requestDevice: async () => dev } });
     assert.equal(ok, true);
-    assert.match(ui.connectHtml(), /Connected: Control Unit, firmware 5327 · AppConnect/);
+    assert.match(ui.connectHtml(), /Connected: Control Unit, firmware 3.27 · AppConnect/);
   } finally {
     await ui.close();
   }

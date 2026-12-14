@@ -233,7 +233,7 @@ const CarreraUiLib = (function (root: any) {
     const opt = (v: SF.CarreraLinkChoice, ico: string, b: string, small: string) =>
       `<label class="cu-howopt${via === v ? ' on' : ''}"><input type="radio" name="cu-how" value="${v}" data-cu-c="link"${via === v ? ' checked' : ''}${on || busy ? ' disabled' : ''}><span class="cu-howico" aria-hidden="true">${ico}</span><span><b>${b}</b><small>${small}</small></span></label>`;
     const status = on
-      ? `<p class="cu-cstate ok" role="status"><i aria-hidden="true"></i>Connected: ${cu.virtual ? 'the virtual Control Unit' : 'Control Unit'}${vi ? `, firmware ${escH(vi.version)}` : ''}${cu.virtual ? '' : ' · ' + viaWord}</p>`
+      ? `<p class="cu-cstate ok" role="status"><i aria-hidden="true"></i>Connected: ${cu.virtual ? 'the virtual Control Unit' : 'Control Unit'}${vi ? `, firmware ${(vi.firmware / 100).toFixed(2)}` : ''}${cu.virtual ? '' : ' · ' + viaWord}</p>`
       : busy
         ? `<p class="cu-cstate looking" role="status"><i aria-hidden="true"></i>${via === 'ble' ? 'Looking for the Control Unit over Bluetooth… (up to 15 s)' : 'Looking for the PC-Unit on the USB ports…'}</p>`
         : conn.state === 'none'
@@ -248,7 +248,7 @@ const CarreraUiLib = (function (root: any) {
       : conn.state === 'none' && !busy
         ? '<button type="button" class="btn" data-cu-c="virtual">No track at hand: a virtual one</button>'
         : `<button type="button" class="btn primary" data-cu-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : 'Connect'}</button><button type="button" class="btn" data-cu-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button>`;
-    return `<div class="cu-connect${o.guide ? ' guide' : ''}" data-cu-connect="${o.guide ? 'guide' : 'page'}">${o.guide ? '<h3>Connect your Control Unit</h3>' : ''}<p class="cu-q">How is the Control Unit connected to this computer?</p>
+    return `<div class="cu-connect${o.guide ? ' guide' : ''}" data-cu-connect="${o.guide ? 'guide' : 'page'}" data-ss-raw="1">${o.guide ? '<h3>Connect your Control Unit</h3>' : ''}<p class="cu-q">How is the Control Unit connected to this computer?</p>
       <div class="cu-how" role="radiogroup" aria-label="How the Control Unit is connected">${opt('cable', '🔌', 'USB cable', "PC-Unit 30349 in the Control Unit's PC socket")}${opt('ble', 'ᛒ', 'Bluetooth', 'AppConnect 30369 · close the Carrera app on your phone first')}</div>
       ${status}<div class="row cu-cacts">${acts}</div>${on || busy || conn.state === 'none' ? '' : `<p class="muted cu-chint">${via === 'ble' ? 'Grid scans for the Control Unit (Control_Unit) and connects to it.' : 'Grid looks for the PC-Unit on the USB ports and asks the Control Unit its version.'} It reconnects by itself next time.</p>`}</div>`;
   }

@@ -66,7 +66,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await run(`await api.setSettings({ setupGuide: { v: SetupWizard.VERSION, step: 3, trackId: qaTrack.id } }); state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
         await wait(800);
         await shot(id + '-guide-controllers');
-        assert(await run(`return document.querySelectorAll('#wz-pairs [data-pair-addr]').length === 4;`), id + ': the guide pairs the four cars');
+        if (id === 'oxigen')
+          assert(await run(`return document.querySelectorAll('#wz-pairs [data-pair-addr]').length === 4;`), id + ': the guide pairs the four cars');
+        else
+          assert(await run(`return /The cars on the track/.test(document.body.textContent) && !document.querySelector('#wz-pairs');`), id + ': the guide says to drive each car over the line (no pairing)');
         if (id === 'oxigen') {
           // a press pairs: Pair on Car 1, then the button of (virtual) controller 3
           await run(`document.querySelector('[data-pair-press="0"]').click();`);
@@ -76,12 +79,6 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           await run(`document.querySelector('[data-pair-sim="3"]').click();`);
           for (let t = 0; t < 40 && !(await run(`return (state.settings.controllerPairings || {}).oxigen?.['0'] === 3;`)); t++) await wait(100);
           assert.equal(await run(`return state.settings.controllerPairings.oxigen['0'];`), 3, id + ': controller 3 is paired with Car 1');
-        } else {
-          // the address list: Car 4 to the pace car and back to Auto
-          await run(`const s = document.querySelector('[data-pair-addr="3"]'); s.value = '8'; s.dispatchEvent(new Event('change', { bubbles: true }));`);
-          for (let t = 0; t < 40 && !(await run(`return (state.settings.controllerPairings || {}).carrera?.['3'] === 8;`)); t++) await wait(100);
-          assert.equal(await run(`return state.settings.controllerPairings.carrera['3'];`), 8, id + ': Car 4 set to address 8');
-          await run(`await api.setSettings({ controllerPairings: Pairing.withPair(state.settings, 'carrera', 3, null) }); state.settings = await api.getSettings();`);
         }
         // Home with a race setup: every row has its controller; the two cards of the device
         await run(`
@@ -92,8 +89,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           state.settings = await api.getSettings(); state.tab = 'home'; await render();`);
         await wait(1200);
         await shot(id + '-home');
-        assert.equal(await run(`return document.querySelectorAll('#hmc-start [data-pair-addr]').length;`), 4, id + ': a controller on every row of Home');
-        assert(await run(`return /Controllers &amp; batteries|Controllers & batteries/.test(document.getElementById('homegrid').innerHTML) && /Car 1 · Alex/.test(document.getElementById('homegrid').innerHTML);`), id + ': the Controllers & batteries card');
+        if (id === 'oxigen') {
+          assert.equal(await run(`return document.querySelectorAll('#hmc-start [data-pair-addr]').length;`), 4, id + ': a controller on every row of Home');
+          assert(await run(`return /Controllers &amp; batteries|Controllers & batteries/.test(document.getElementById('homegrid').innerHTML) && /Car 1 · Alex/.test(document.getElementById('homegrid').innerHTML);`), id + ': the Controllers & batteries card');
+        } else assert(await run(`return document.querySelectorAll('#cu-ontrack .cu-card').length >= 1 && !document.querySelector('#hmc-start [data-pair-addr]');`), id + ': Home shows the cars on the track (no pairing rows)');
         // a race of four cars with the device: the laps come from the virtual device, with the time it measured
         await run(`
           if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
@@ -117,8 +116,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         if (id === 'carrera') {
           // (phase 7) the position tower of the virtual Control Unit shows the race: the leader's lap and a position for every car
           let tower: { lap: number | null; positions: Record<string, number> } = { lap: null, positions: {} };
-          // (C13) the Control Unit also sends its own rank words, also for the cars 5/6 it saw before the mask went out after GO: the race's
-          // four addresses carry P1-P4
+          // (C13) the Control Unit also sends its own rank words; the race's four addresses carry P1-P4 (cars 5/6 of the virtual Control Unit
+          // hop in and join the race, behind them)
           const mine = (x: typeof tower) => [1, 2, 3, 4].map(a => x.positions[a]).sort();
           for (let t = 0; t < 40 && !(tower.lap && mine(tower).join() === '1,2,3,4'); t++) {
             await wait(250);

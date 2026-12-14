@@ -783,6 +783,14 @@ const CarreraSimLib = (function (root: any) {
             last: -1e9
           });
       },
+      // (Carrera "On the track") the cars on the track now, as a person puts a car on the track or takes it off (the ghost car stays)
+      setCars(cars: SF.CarreraSimCar[]) {
+        const ghost = st.cars.filter(c => c.address === 7);
+        st.cars = [
+          ...cars.filter(c => c.address !== 7).map(c => ({ ...c, next: null, leg: 0, pitUntil: 0, refuelAt: 0, last: -1e9 }) as Car),
+          ...ghost
+        ];
+      },
       // (phase 7) what the host throttle holds now: per driver address null (its controller), 0 (held) or 1-15
       get host() {
         const t = clock();

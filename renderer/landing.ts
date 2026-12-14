@@ -914,7 +914,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         byTeam,
         enduSingle,
         tokens,
-        ready: (r: SF.HomeLaneRow) => (rowMsgs[rows.indexOf(r)] ? false : isRival(r) ? allowRival && !!rivalFor(r) : null)
+        ready: (r: SF.HomeLaneRow) => (rowMsgs[rows.indexOf(r)] ? false : cuGrid ? true : isRival(r) ? allowRival && !!rivalFor(r) : null) // (Carrera "On the track": a car without a driver races as its address)
       },
       heats || shoot ? (byTeam ? 'team' : 'participant') : 'car',
       issues.length > 0
@@ -1160,7 +1160,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
                   on = !!(timingConnectedNow() as Record<string, boolean>).carrera;
                 if (!on) return 'Control Unit · not connected';
                 if (i.virtual) return 'Virtual Control Unit';
-                return `Control Unit${i.version ? ' ' + i.version : ''} · ${state.settings.cuOptions && state.settings.cuOptions.link === 'ble' ? 'AppConnect' : 'PC-Unit'}`;
+                const vi = typeof CarreraUi !== 'undefined' ? CarreraUi.link.versionInfo : null;
+                return `Control Unit${vi ? ' ' + (vi.firmware / 100).toFixed(2) : ''} · ${state.settings.cuOptions && state.settings.cuOptions.link === 'ble' ? 'AppConnect' : 'PC-Unit'}`;
               })(),
               ...CarreraGrid.specials(),
               disabled: raceOn || !!display
@@ -1834,7 +1835,6 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           ...(ch ? { champ: ch.tag } : {}),
           ...(startGrid.length && !heatPlan ? { grid: startGrid.map(g => g.slot) } : {}) // (the starting grid, slots in grid order: the announcer reads it out)
         };
-        if (cuGrid) void CarreraGrid.started(go); // (who drove each address is offered again next time)
         state.tab = 'race';
         render();
       };

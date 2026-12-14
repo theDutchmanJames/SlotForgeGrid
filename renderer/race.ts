@@ -3633,6 +3633,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           chips.push({ text: 'Contact?', kind: 'call' });
         chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'] })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
+        if (c.joined) chips.push({ text: `Joined lap ${c.joined.lap}${eng.joinPolicy === 'timed' ? ' · NC' : ''}`, kind: '' }); // (Carrera 3A: it hopped in)
         // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
         if (c.ruleSlow && c.ruleSlow.src === 'penalty')
           chips.push({
@@ -6560,4 +6561,6 @@ Undo puts it back while the race runs.`,
   shareStatic();
   update();
   drawOverall();
+  // (Carrera "On the track") who drove each address is offered again next time; saved once the race has read its lists
+  if (r.onTrack && !r.resume && typeof CarreraGrid !== 'undefined') void CarreraGrid.started(r.rows);
 }

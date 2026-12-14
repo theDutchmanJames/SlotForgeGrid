@@ -360,7 +360,16 @@ const Review = (() => {
           const f = lapFacts(c, k, med, !!eng.safetyCar);
           return f.short || f.long;
         }).length;
-      const state = c.dq ? 'Disqualified' : c.retired ? 'Out' : wins(x) ? 'Winner' : `Position ${x.pos}`;
+      const state =
+        (c.dq
+          ? 'Disqualified'
+          : c.retired
+            ? 'Out'
+            : eng.joinPolicy === 'timed' && c.joined
+              ? 'Not classified'
+              : wins(x)
+                ? 'Winner'
+                : `Position ${x.pos}`) + (c.joined ? ` · Joined lap ${c.joined.lap}` : ''); // (SlotForge Grid, Carrera: a car that hopped in)
       const behind = leadLaps - eng.lapsOf(c),
         gap =
           x.pos === 1 || c.dq || !lead
