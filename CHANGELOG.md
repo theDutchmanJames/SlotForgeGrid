@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 — 2026-12-13
+## 1.0.0 — 2026-12-14
 
 The first release of **SlotForge Grid**, the race manager for digital slot racing. Compared with SlotForge Timing 2.7.0, from which it was forked:
 
@@ -32,10 +32,25 @@ The first release of **SlotForge Grid**, the race manager for digital slot racin
 ### Flags, calls and incidents
 
 - **The Track Call per device:** an oXigen controller's call names the car on Race Control; on a Carrera track the call goes through the flags. Only the same controller escalates to red, and under red only the Race Director lifts it.
-- **Carrera track power:** the same flag words on every screen; under red, a pause or the power off the pace car comes out (holding START waits for the hardware test).
+- **Carrera track power:** the same flag words on every screen; under red, a pause or the power off the pace car comes out.
 - **Controller incidents** per car (deslots, resets, link drops, battery warnings, missed laps, pit-lane visits, calls, speed limits), saved with every result and every heat, added up in the statistics and on a page of the race report.
 - **oXigen deslots** come from the car leaving the slot; they feed the Damage System.
 - **Service Stop on a device:** the device's pit lane drives the held stop; the pit button is now *Pit lane in/out* and never makes a lap.
+
+### More from the hardware
+
+- **oXigen speed:** driver levels (Kid, Rookie, Club, Pro) cap each car; brakes, pit-lane speed and a minimum speed per car; fuel weight; push-to-pass; a soft restart; the automatic Track Call.
+- **Trigger use and lane changes** for every driver: how much of the lap was flat out, the lifts a lap and the lane changes, in the results, the race report and the statistics; Throttle widgets and a Throttle column on the Leaderboard.
+- **Carrera:** the Control Unit's start, levels and tank as its firmware 3.39 handles them, a host-throttle pit limiter, and every Control Unit setting reachable from Grid.
+
+### Race systems built around the hardware
+
+- **One incident ledger per car** that every race system reads: deslots, pit-lane visits, calls and speed limits.
+- **Deslots** become damage and penalty points; several cars off together bring out an **automatic Safety Car**; a deslot in the pit lane counts for nothing.
+- **Weather and tyres** lower the grip, and with car control the cars go slower in the wet; **fuel** follows the trigger; **failures** slow or stop the car until it is repaired; **penalties** become a slow-down or a drive-through the car serves.
+- **Rookie protection:** a Rookie starts at 75 % and earns up to 88 % with clean laps, a Kid stays within the Kid level; deslots cost them less.
+- **Balance of Power on Carrera** through the speed levels, and Multi-Class caps per class.
+- A car's hold reaches the oXigen dongle first, before any other command.
 
 ### Screens and words
 
@@ -44,11 +59,14 @@ The first release of **SlotForge Grid**, the race manager for digital slot racin
 - **Home:** the starting grid from qualifying instead of a lane choice.
 - **Solo** is single-car practice; heats are planned by cars; finals without lane picks; Swap Seats, Time Tokens and the Qualy Shootout without lanes.
 - The wording speaks of car, pit lane and device instead of lane, sensor and relay.
-- The app identity: SlotForge Grid, the G-track icon, the bolt-T and GRID wordmark, and the slogan **FULL GRID. FULL CONTROL.**
+- The app identity: SlotForge Grid, the G-track icon, the bolt-T and GRID wordmark (also in the startup window), and the slogan **FULL GRID. FULL CONTROL.**
+- The race screen with 39 cars: the leaderboard keeps its size while only its times change, so the screen stays smooth.
+- **Controller incidents** count only what happened in the race (damage, a failure, an empty tank, a penalty, the Race Director); a driver's level or rookie protection is no incident.
 
 ### Data and plugins
 
 - **The shared library** with SlotForge Timing and Paddock: Grid signs as SlotForge Grid, keeps only its own races, and does not adopt Timing's history.
+- A race opened from Results is Grid's own full copy, with every device column, also after the shared library accepted it.
 - **Import from SlotForge Timing:** drivers, teams, classes, cars, tracks (with one length), race systems, pictures, sounds and layouts. Timing's race setups, lane rotations, championships and results are left out, and Timing's backups are not restored.
 - Grid's own export and backup formats.
 - **Plugin Display API 2** (any of the 39 cars, with what the device reported) and the digital **Rules API** (deslots, resets, link drops, pit lane, speed limit). Content packs and plugins made for SlotForge Timing 2.7 install in Grid.

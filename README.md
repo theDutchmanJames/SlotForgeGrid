@@ -6,138 +6,194 @@
 
 # SlotForge Grid
 
-**FULL GRID. FULL CONTROL.**
+**Full grid. Full control.**
 
-SlotForge Grid is a desktop race manager for **digital** slot racing. It connects to a **Slot.it oXigen** dongle or a **Carrera Digital 124/132** Control Unit, and it does more than count laps: Grid starts, slows and stops the cars, follows the pit lane, and runs practice, qualifying, races, heats, championships and endurance events with up to 39 car slots.
+SlotForge Grid is a desktop race manager for **digital** slotcar tracks. It connects to a **Slot.it oXigen** dongle or a **Carrera Digital 124/132** Control Unit and does more than count laps: Grid starts, slows and stops the cars, follows the pit lane and the deslots, and runs practice, qualifying, races, heats, championships and endurance events with up to 39 cars.
 
-Run a quick practice at home or a full club night. Add fuel, tyres, weather, damage and penalties when you want them, show the race on a second screen or on phones, and keep drivers, cars, tracks and results together on your own computer.
+Use it for a quick practice at home or a full club night, with live displays on a second monitor, TV or phone. Start with plain timing, then add fuel, tyres, weather, damage and penalties. With oXigen, those race systems slow the car on the track itself, not only on the screen.
 
-**Status:** version 1.0.0. The oXigen and Carrera support is tested against Grid's virtual dongle and virtual Control Unit and against recorded data; the checks on real hardware are still to be done (see the [race-night hardware tests](docs/RACE-NIGHT-HARDWARE-TESTS.md)).
-
-[Supported hardware](#supported-hardware) · [Features](#features) · [How to install](#how-to-install) · [Data and privacy](#data-and-privacy) · [Reporting problems](#reporting-problems)
+[Download Grid](https://github.com/theDutchmanJames/SlotForgeGrid/releases/latest) · [See the app](#pictures-of-the-app) · [Explore the features](#features-and-functionality) · [How to install](#how-to-install) · [Report a problem](#reporting-problems)
 
 ## SlotForge App Collection
 
-SlotForge Grid is part of the **SlotForge App Collection**: apps for timing races, managing your cars, designing tracks and exploring their performance.
+SlotForge Grid is part of the **SlotForge App Collection**—apps for building tracks, managing your cars, designing their appearance and exploring their performance.
 
-- **SlotForge Timing**: the lap timer and race manager for analogue tracks. Grid started as a copy of Timing 2.7 and shares its race engine, its screen designer and its car library.
-- **SlotForge Paddock**: your slotcar collection, photographs, parts, setups and maintenance. Paddock, Timing and Grid use the same car library on this computer.
-- **SlotForge Circuit**: track design. Grid imports a Circuit track and its artwork for the Live Track view.
-- **SlotForge Telemetry**, **SlotForge Decals** and **SlotForge Livery**: performance analysis, decal sheets and paint schemes.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgeTiming/main/build/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Timing](https://github.com/theDutchmanJames/SlotForgeTiming)** — Time laps, manage races and championships, and create custom race displays for analogue slotcar tracks.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgePaddock/main/assets/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Paddock](https://github.com/theDutchmanJames/SlotForgePaddock)** — Organize your slotcar collection, photographs, parts, setups and maintenance in a virtual garage and workshop.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgeTelemetry/main/assets/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Telemetry](https://github.com/theDutchmanJames/SlotForgeTelemetry)** — Explore gearing, motors, tyres and weight, compare setups, and analyse recorded lap times.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgeDecals/main/assets/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Decals](https://github.com/theDutchmanJames/SlotForgeDecals)** — Size and arrange artwork into decal sheets, then export a PDF for printing.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgeLivery/main/assets/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Livery](https://github.com/theDutchmanJames/SlotForgeLivery)** — Plan paint schemes, stripes, race numbers and decals on editable 2D car templates.
+- <img src="https://raw.githubusercontent.com/theDutchmanJames/SlotForgeCircuit/main/app/icon.png" alt="" width="24" height="24" align="absmiddle"> **[SlotForge Circuit](https://github.com/theDutchmanJames/SlotForgeCircuit)** — Design slotcar tracks, including routed and FreeForm layouts, and export track data for the Live Track view.
 
-## Supported hardware
+Visit each app's repository for its features, downloads and getting-started guide. Grid, Timing and Paddock on the same computer share one car library.
 
-Choose the device in **App Settings → Timing Hardware**. One device times the race at a time. Each device page also has a **virtual** dongle or Control Unit, so you can try everything without a track.
+## Pictures of the app
 
-| Device | What Grid does with it |
-| --- | --- |
-| **Slot.it oXigen**<br>blue O204b dongle, firmware 4.13 or later (4.15 recommended) | Up to 20 cars, Slot.it's own figure (Grid accepts controller IDs 1–39). One controller per car, paired on Home. Laps come from each car's own lap count, with the dongle's lap times. Grid sends the race state to the cars: Start runs them, a pause or a red flag stops them, a yellow flag slows them, the end of the race stops them. **Per-car speed limits** (car control) from damage, failures, an empty tank and Balance of Power. The car reports the **pit lane** and its **deslots**. A controller's call button reaches the race and names the car. Link and battery warnings per controller. |
-| **Carrera Digital 124/132**<br>Control Unit 30352, by the PC-Unit 30349 (serial) or AppConnect 30369 (Bluetooth) | Up to 6 cars, plus the **ghost car (7)** and the **pace car (8)**. The Control Unit runs the **start lights** and Grid follows them; every crossing is timed by the Control Unit's own clock. Grid presses START and PACE CAR on it, and the pace car goes out under a yellow flag. Pit lane and fuel from the pit-lane adapter, with the choice of the Control Unit's fuel or Grid's own. **Program a car** (speed, brake, tank) from the Garage. The race positions and the leader's lap go to the **Position Tower** and lap display. **Check Lanes** give sector times. |
-| **None** | The number keys, or simulated cars, to try the app or to time by hand. |
+[![Home: a club night with ten cars, each with its driver, controller, car and driver level](docs/screenshots/home.png)](docs/screenshots/home.png)
 
-Where a behaviour still waits for a real-hardware check, the app says so. For example, *Power off: hold START* for a red flag on a Carrera track stays unavailable until it has been tried on a real Control Unit; until then the pace car comes out. The [race-night hardware tests](docs/RACE-NIGHT-HARDWARE-TESTS.md) list every open check.
+*Home with a sample club night on the virtual oXigen dongle. Click any picture to open it at full size.*
 
-Grid does not support analogue timing hardware. For analogue tracks, use SlotForge Timing.
+| The race | Race Control | Results |
+| :---: | :---: | :---: |
+| [![The race screen: race state, flags, track power, the order with rookie and kid speeds, and the car table](docs/screenshots/race.png)](docs/screenshots/race.png) | [![Race Control's car table: laps, gaps, trigger use, lap, pit and call buttons for each car](docs/screenshots/race-control.png)](docs/screenshots/race-control.png) | [![Results with controller incidents, trigger use and lane changes for each driver](docs/screenshots/results.png)](docs/screenshots/results.png) |
 
-## Features
+| oXigen dongle | Car control | Help |
+| :---: | :---: | :---: |
+| [![The oXigen dongle connected and counting laps under Timing Hardware](docs/screenshots/oxigen.png)](docs/screenshots/oxigen.png) | [![A race setup's Car control: damage, failures, an empty tank and driver levels set the car's top speed](docs/screenshots/race-setup.png)](docs/screenshots/race-setup.png) | [![Help with the first-race guide and topics by task](docs/screenshots/help.png)](docs/screenshots/help.png) |
+
+## Features and functionality
+
+Use Grid for a few laps at home or a complete club race meeting. Start with basic timing, then choose the extra rules, displays and announcements that suit your event.
 
 ### Race formats for digital tracks
 
-- **Free Practice, Qualifying, Qualy Shootout, Races, Heat races, Endurance Races, Solo and Time Token Sessions**, ending by time, laps or distance.
-- **Up to 39 car slots.** Every row on Home is a car (Car 1, Car 2 …) with the controller or car address that drives it. A heat says who races, not in which lane: digital cars change lanes, so there is no lane rotation.
-- Heats by the number of cars that race at once, finals, Swap Seats, teams with driver swaps, Multi-Class and Virtual Rivals.
-- The starting grid from qualifying on Home.
-- The Director's Final Check after every race: review laps, disqualify, adjust and finalise before saving.
+- Run **Free Practice, Qualifying, Qualy Shootout, Races, Heat races, Endurance Races, Solo and Time Token Sessions**, ending by time, laps or distance.
+- Race with **up to 39 cars**. Every row on Home is a car with the controller or car address that drives it. Digital cars change lanes, so a heat says who races, not in which lane.
+- Plan heats by the number of cars that race at once, add finals, Swap Seats, teams with driver swaps, Multi-Class and Virtual Rivals.
+- Take the starting grid from qualifying straight onto Home.
+- Review every race in the Director's Final Check: invalidate laps, disqualify, adjust and finalise the classification before saving it.
 
 ### Car control, pairing, ghost and pace car
 
-- **Pairing:** press **Pair** on a car's row and then a button on the oXigen controller, or choose the Carrera address. Red shows two cars on one controller or a car without one; amber a car not seen yet. A pairing stays with the car slot when the drivers move between heats.
-- **Car control (oXigen):** the race systems slow the car itself. Damage, a failure, an empty tank and Balance of Power each set a top speed, and the race log keeps the reason.
-- **Ghost car:** *Beat the Ghost*, *Pacer* or *Smart ghost*, never classified. On oXigen it is a linked controller nobody holds, at a speed Grid corrects every lap. On Carrera it is the ghost car 7: Grid times it and names the level to program it at.
+- **Pair** a car on Home and press a button on its oXigen controller, or choose the Carrera address. Grid shows a car without a controller, two cars on one controller, and a car it has not seen yet.
+- **Car control (oXigen):** damage, a failure, an empty tank, Balance of Power, weather, tyres, a penalty and the Race Director set a car's top speed, brakes and pit-lane speed. Each car keeps the lowest of its sources, and Race Control shows why.
+- **Driver levels:** Kid, Rookie, Club and Pro cap each car's speed. **Rookie protection** lets a new driver earn speed with clean laps and forgives some mistakes.
+- **Ghost car:** *Beat the Ghost*, *Pacer* or *Smart ghost*, never classified. On oXigen it is a controller nobody holds, at a speed Grid corrects every lap; on Carrera it is ghost car 7.
 - **Pace car (Carrera):** a yellow flag sends it out of the pit lane.
-- Widgets: **Ghost Car**, **Ghost vs the Field** and **You vs the Ghost**.
 
-### Flags, the Track Call and incidents
+### Race systems built around the hardware
 
-- **The Track Call follows the device:** an oXigen controller's call button names the car on Race Control. On a Carrera track no call button reaches the computer, so calls go through the flags.
-- **Controller incidents** per car: deslots, resets, link drops, battery warnings, missed laps, pit-lane visits, calls and speed limits. They are saved with every result, added up in the statistics and printed in the race report.
-- The **Damage System** takes its points from incidents and deslots.
+Fuel, tyre wear, weather, damage, car failures, penalties, safety car, Push & Save, Balance of Power, resource systems and championships—all fed by what the cars report:
+
+- **Deslots** from the cars become damage points, penalties and, when several cars go off together, an automatic Safety Car.
+- **Weather and tyres** lower the grip, and with car control the cars really go slower in the wet.
+- **Fuel** follows the trigger: flat out uses more. The pit lane refuels, and an empty tank slows the car.
+- **Failures** slow or stop the car itself until it is repaired in the pit lane.
+- **Penalties** become a slow-down or a drive-through that the car has to serve.
+
+### Flags, the Track Call and controller incidents
+
+- An oXigen controller's **call button** reaches Race Control and names the car. On a Carrera track, calls go through the flags.
+- Grid sends the race state to the cars: Start runs them, a pause or red flag stops them, a yellow flag slows them, the end of the race stops them.
+- **Controller incidents** for each car—deslots, resets, link drops, battery warnings, missed laps, pit-lane visits, calls and speed limits from damage or penalties—are saved with every result, added up in the statistics and printed in the race report.
+- **Trigger use** and **lane changes** for each driver: how much of the lap they spent flat out, how often they lifted, how often they changed lanes.
 
 ### Race screens for a full grid
 
-- Race screens, the Leaderboard, Race Over, results and Live Race for up to 39 cars. Every car is shown by its **number in its colour** (the car roundel).
-- **The car table** for more than 8 cars, with a **filter strip** for 9 to 39 cars: by state, class, driver or number.
-- **Device fields** on the Live Race Leaderboard: controller or address, link and battery, pit, speed limit and the Control Unit's fuel, with slim rows for the ghost car and the pace car.
-- **Sector times** from the Carrera Check Lanes: the Sector Times widget, the best sectors and the theoretical best lap, kept with the result and in the race report.
-- The screen designer of SlotForge Timing: layouts, Widget Builder, leaderboards, charts, image sets, themes, audio sets and commentary with digital race calls.
+- Race screens, the Leaderboard, Race Over, results and Live Race for up to 39 cars, each car shown by its **number in its colour**.
+- **The car table** with a filter strip for large fields: by state, class, driver or number.
+- **Device fields** on the Leaderboard: controller, link and battery, pit, trigger, speed limit and the Control Unit's fuel.
+- **Sector times** from the Carrera Check Lanes: best sectors and the theoretical best lap.
+- The full SlotForge screen designer: layouts, Widget Builder, leaderboards, charts, image sets, themes, audio sets and commentary, plus widgets for the trigger, the ghost car and the driver levels.
 
-### Race systems
+### Keep drivers, cars and tracks together
 
-Fuel, tyre wear, weather, damage, car failures, penalties, safety car, Push and Save, Balance of Power, resource systems and championships, as in SlotForge Timing. With oXigen car control on, these systems slow the car on the track, not only on the screen.
+Manage your drivers, slotcars, tracks and teams in **Database**. **Results and Records** keeps every race with its personal bests and track records; **Statistics** follows each driver and car over time, with their deslots, trigger use and incidents. The Garage shows a car's deslots and its device history.
+
+### Race cars from SlotForge Paddock
+
+Grid, Timing and Paddock under the same user account on one computer use **one shared car library**. A car added in Paddock is ready to race in Grid, and Grid's races appear in that car's history in Paddock.
 
 ### Second screens, phones and race control
 
-Show the race on a second monitor or a TV, or follow it on phones and tablets on the same wifi. The Race Director and Tokens pages are protected by a password you set.
+Show the race on a second monitor or TV, or follow it on phones and tablets on the same local network. The Race Director and Tokens pages are protected by a password you set.
 
-### Content Packs and plugins
+### Content Packs and code plugins
 
-Share layouts, designs and themes as Content Packs, and extend the app with code plugins: widgets, pages, tools and race rules. Plugin Display API 2 shows any of the 39 cars with what the device reported. Grid takes the packs and plugins made for SlotForge Timing 2.7.
+Share layouts, designs and themes as Content Packs, and extend the app with code plugins: widgets, pages, tools and race rules. Plugins can show any of the 39 cars with what the device reported.
 
-### Help and calculations
+### Help and calculations explained
 
-The in-app **Help** (App Settings → Help) covers every page, with topics for oXigen, Carrera, pairing, the ghost and pace car, sector times and device fields. **App Settings → Calculations** shows the formulas behind the race rules with worked examples.
+The in-app **Help** (App Settings → Help) covers every page, including oXigen, Carrera, pairing, the ghost and pace car, sector times and device fields. **App Settings → Calculations** shows the formulas behind the race rules with worked examples.
 
-### What is not in Grid
+### Connect your digital track
 
-Grid is digital only. Compared with SlotForge Timing it has no analogue timing hardware, no lane rotation, no lane lengths (every car drives the one track length), no lane statistics and no lane sensor test.
+Choose the device in **App Settings → Timing Hardware**. One device times the race at a time. Each device page also has a **virtual** dongle or Control Unit, so you can try everything without a track.
+
+| Device | Support in this version |
+| --- | --- |
+| **Slot.it oXigen**<br>O204b dongle, firmware 4.13 or later (4.15 recommended) | Up to 20 cars (controller IDs 1–39). Laps and lap times from the cars and the dongle; race state, top speed, brakes, pit-lane speed and minimum speed sent to each car; pit lane, deslots, trigger, lane changes, call button, link and battery reported by each car. |
+| **Carrera Digital 124/132**<br>Control Unit 30352 by PC-Unit 30349 (serial) or AppConnect 30369 (Bluetooth) | Up to 6 cars plus the ghost car (7) and the pace car (8). The Control Unit's start lights and clock time the race; Grid presses START and PACE CAR, follows the pit lane and fuel, programs speed, brake and tank, drives the Position Tower and reads Check Lane sector times. |
+| **None** | The number keys, or simulated cars, to try the app or to time by hand. |
+
+Grid has been tested with its virtual dongle and virtual Control Unit and with recorded device data. Grid is for digital tracks only; for analogue timing hardware, use [SlotForge Timing](https://github.com/theDutchmanJames/SlotForgeTiming).
 
 ## How to install
 
-Grid has no published download yet: build it from the source.
+Open the **[latest release](https://github.com/theDutchmanJames/SlotForgeGrid/releases/latest)** and expand **Assets**. Choose the finished app for your computer. **Desktop downloads need no Node.js, coding or terminal commands.** The source ZIP and GitHub's automatic Source code downloads are for building it yourself.
+
+| Your computer | Choose this download |
+| --- | --- |
+| **Windows · Intel/AMD 64-bit** | **Portable-x64.exe** to try the app, or **Setup-x64.exe** to install it for regular use. |
+| **macOS** | Use a Mac DMG or ZIP only when listed in that release's assets. **mac-x64** supports Intel; **universal** supports Intel and Apple Silicon. Check the release notes for the build provided. |
+| **Linux · Debian/Ubuntu-based, Intel/AMD 64-bit** | **.deb**, opened with your package installer. |
+| **Linux · other compatible distributions, Intel/AMD 64-bit** | **.AppImage**, with permission to execute enabled. |
+
+### Windows: try Portable, then install if you like it
+
+1. Download the file ending in **Portable-x64.exe**. If supplied inside a ZIP, extract it first.
+2. Double-click it and explore Grid without installing. Choose **None** under Timing Hardware, or use the virtual oXigen dongle or virtual Control Unit to try simulated cars.
+3. If you like the app and want to use it long term, download **Setup-x64.exe**, run it and follow the installation wizard. Use the installed shortcut for everyday racing.
+
+Windows downloads are unsigned. If Windows displays a security prompt, check that the file came from this repository before choosing any option to run it. The oXigen dongle and the Carrera PC-Unit may need their own USB drivers.
+
+### macOS
+
+1. Check the release notes and assets for a Mac build compatible with your computer, then download and open its **.dmg**. If that release has no Mac download, keep your existing version until a compatible build is available.
+2. Drag **SlotForge Grid** into **Applications**.
+3. Open it from Applications, then eject the disk image.
+
+The Mac app is ad-hoc signed, not Apple Developer ID signed or notarized. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** if offered and you trust the download. The ZIP is an alternative: extract it and move the app into Applications.
+
+### Linux
+
+**Debian/Ubuntu-based systems:** open the **.deb** with your software/package installer, choose **Install**, then launch Grid from the applications menu.
+
+**AppImage:** save the file, open **Properties → Permissions**, enable **Allow executing file as program** or your distribution's equivalent, then double-click it. AppImage support depends on your distribution and FUSE configuration; the DEB is an alternative on Debian-based systems.
+
+The oXigen dongle and the Carrera PC-Unit connect as serial devices; your user may need access to them (on most distributions, membership of the `dialout` group). See [native build and platform details](docs/DESKTOP-RELEASES.md).
 
 ### Run or build from source
 
-You need **Node.js 22.18 or newer** (the LTS version from [nodejs.org](https://nodejs.org)).
+For new users building the source, start with the **Quick Build files**. They skip the automated checks while installing missing build dependencies and packaging the app. The regular build scripts run the checks first.
 
-| Your computer | Run this file in the app folder | What you get in **dist** |
-| --- | --- | --- |
-| Windows | `build-windows-quick.bat` (or `build-windows.bat` with the checks) | `SlotForgeGrid-1.0.0-Portable-x64.exe` and `SlotForgeGrid-1.0.0-Setup-x64.exe` |
-| macOS | `build-mac-quick.command` (or `build-mac.command`) | `SlotForgeGrid-1.0.0-mac-universal.dmg` and `.zip` |
-| Linux | `build-linux-quick.sh` (or `build-linux.sh`) | `SlotForgeGrid-1.0.0-linux-*.AppImage` and `.deb` |
-
-The quick files skip the automated checks; the normal files run them first. From a terminal: `npm install`, then `npm start` to run the app, or `npm test` for the checks.
-
-The [source guide](docs/BUILDING-FROM-SOURCE.md) explains each step, and [native build and platform details](docs/DESKTOP-RELEASES.md) covers the packaging.
-
-Windows builds are unsigned, and the Mac app is only ad-hoc signed: macOS may ask you to confirm the first start under **System Settings → Privacy & Security → Open Anyway**.
+The **[complete source guide](docs/BUILDING-FROM-SOURCE.md)** explains Node.js installation, extracting the correct folder, double-click builds and complete terminal command blocks.
 
 ### Your first race
 
-1. A fresh install shows the **setup guide** on Home: a track, drivers, cars, the timing device, the controllers of the cars and a 3-lap test race.
-2. Connect the device in **App Settings → Timing Hardware**: plug in the oXigen dongle and press **Connect & use**, or connect the Carrera Control Unit by its PC-Unit (or choose **Bluetooth (AppConnect)**). No track at hand? Use the virtual dongle or the virtual Control Unit.
-3. Create a **Race Setup**: choose the kind of session and how it ends, and switch on the race systems and **Car control** you want.
-4. On **Home → Start a race**, put the drivers and cars on the car slots and check the pairing.
-5. Start the race. Afterwards, review it in the Director's Final Check and save the results.
+1. A fresh install shows the **setup guide** on Home: a track, drivers, cars, the timing device, the controllers and a 3-lap test race.
+2. Open **App Settings → Timing Hardware** and connect the oXigen dongle or the Carrera Control Unit. To explore without a track, use the virtual dongle or the virtual Control Unit.
+3. Create a **Race Setup**, choose the session and how it ends, and switch on the race systems and **Car control** you want.
+4. On **Home → Start a Race**, put the drivers and cars on the car slots and check the pairing.
+5. Start the session. After it ends, review the laps and classification in the Director's Final Check before saving the results.
+6. Configure race screens, leaderboard rows, charts, widgets and the Results screen under **Customization**.
 
-## Data and privacy
+Open **App Settings → Help** whenever you need an explanation. **App Settings → Calculations** provides worked examples of the race rules and the settings that control them.
 
-Everything stays on your computer. Grid has no account and no cloud service.
+### Updating, backups and moving computers
 
-- The database (SQLite) is in the app's user-data folder; on Windows that is `%APPDATA%\slotforge-digital\`. Backups are made by themselves and by hand under **App Settings → Backups and storage**.
-- **The shared library:** Grid, SlotForge Timing and SlotForge Paddock under the same user account on this computer use one car library. A car added in one app appears in the others. Each app keeps its own race history and settings.
-- Grid imports the drivers, cars, tracks and designs of a SlotForge Timing export file. Timing's backups are not restored into Grid.
-- Network features are off until you switch them on, and stay on your local network: **Share the race** (phones and second screens) and a **Paddock Dealership** connection.
-- **Save diagnostics** (App Settings → Updates and help) writes a text file for a bug report, without passwords, names or pictures. You choose where it is saved; the app never sends it.
-- Grid has no update check yet, because it has no public download location.
+The app keeps its database in its user-data folder, separately from the installed program. On Windows this is normally:
+
+```text
+%APPDATA%/slotforge-digital/
+```
+
+Everything stays on your computer: Grid has no account and no cloud service, and its network features (Share the race, a Paddock connection) are off until you switch them on and stay on your local network. Grid tells you when a new release is available here.
+
+Before updating, create a complete backup through **App Settings → Backups and storage**, close Grid, then install or open the new release. Make a backup before moving to another computer or replacing an existing database. The portable executable also uses the app's normal user-data folder.
 
 ## Reporting problems
 
-Tell the maker of the app, and include:
+Open a [GitHub issue](https://github.com/theDutchmanJames/SlotForgeGrid/issues) and include:
 
-- The app version (the *Updates and help* tile on the App Settings overview) and your operating system.
-- The device: the oXigen dongle and its firmware, or the Carrera Control Unit and its firmware, and whether it is connected by cable or Bluetooth.
-- What you expected, what happened, and the steps to make it happen again.
-- The **capture log** of the device (App Settings → Timing Hardware → the device → switch **Diagnostics** on → **Monitor** → **Save log**) and a **diagnostics file** (App Settings → Updates and help → **Save diagnostics…**). Read them before you send them.
+- Your app version and operating system.
+- What you expected, what happened, and the steps needed to reproduce it.
+- A screenshot and the exact error message, if one appears.
+- For device problems: the oXigen dongle and its firmware, or the Carrera Control Unit and its firmware, and whether it is connected by cable or Bluetooth. A **capture log** helps: App Settings → Timing Hardware → the device → **Diagnostics** → **Save log**.
+- For display problems: window size, interface scaling, theme and a sample layout/widget export if relevant.
+- For Paddock connections: the other app's version and the operation that failed.
+
+Use sample data or a small export where possible. **App Settings → Updates and help → Save diagnostics** writes a report without passwords, names or pictures; read it before you share it. The in-app **Help** and [source-build troubleshooting](docs/BUILDING-FROM-SOURCE.md) may answer setup questions.
 
 ## License and copyright
 
@@ -151,4 +207,4 @@ SlotForge Grid is provided under the **SlotForge Source-Available License 1.0 �
 - You may use or sell your own original widgets, layouts, audio/image sets and race reports, subject to any rights in included third-party material. This does not permit selling the app itself.
 - Voluntary donations are allowed when access and use do not depend on payment.
 
-See [LICENSE](LICENSE) for the full terms. Third-party components retain their own licences.
+See [LICENSE](LICENSE) for the full terms. Third-party components retain their own licences. For an older release, check the licence included with that download.

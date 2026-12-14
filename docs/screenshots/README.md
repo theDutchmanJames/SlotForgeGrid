@@ -1,11 +1,13 @@
 # Application screenshots
 
-These screenshots show the production SlotForge Timing 1.99.1 UI with sample club-race data in an isolated Electron profile. No personal database or physical timing hardware was used.
+These pictures show SlotForge Grid 1.0.0 with a sample club night on the virtual oXigen dongle, in a profile of their own. No personal database and no physical timing hardware were used. `tools/qa/readme-shots-electron.cts` takes them again.
 
-- `home.png`: Home, with a four-lane grid, track record and previous race.
-- `fuel.png`, `tyre-wear.png`, `weather.png`: the actual system editors, cropped to their dialog frames. Folders and sections were selected using the existing UI.
-- `widget-builder.png`: a reusable driver card in the free-canvas Widget Builder.
-- `audio-calls.png`: a low-fuel call in Custom Audio Settings.
-- `help.png`: the Help page and its getting-started guidance.
+- `home.png`: Home, with ten cars, their drivers, controllers, cars and driver levels.
+- `race.png`: the race screen during the race: race state, flags, track power, the order and the car table.
+- `race-control.png`: Race Control's car table with trigger use and the lap, pit and call buttons.
+- `results.png`: the saved race with controller incidents, trigger use and lane changes.
+- `oxigen.png`: the oXigen dongle connected under App Settings → Timing Hardware.
+- `race-setup.png`: a Race Setup's Car control.
+- `help.png`: Help and its first-race guide.
 
-PNGs are losslessly optimized; screenshot pixels are unchanged. The main README links each preview to its full-size image.
+The main README links each preview to its full-size image.

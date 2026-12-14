@@ -490,6 +490,7 @@
     "tests/flags-safetycar.test.ts",
     "tests/fair-racing.test.ts",
     "tests/sqlite-empty-objects.test.ts",
+    "tools/qa/readme-shots-electron.cts",
     "tests/support/racesystems-rig.ts",
     "tools/qa/race-systems-shots-electron.cts"
   ]
