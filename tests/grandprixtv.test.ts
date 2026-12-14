@@ -51,7 +51,14 @@ ok('the Lap Times List can colour its laps, off to begin with', W.def('lastlap')
 const coloured = content('lastlap', { lapColours: true, lapsPerColumn: 5 });
 ok('...each lap purple, green or yellow', /llc-(purple|green|yellow)/.test(coloured) && !/llc-/.test(content('lastlap', { lapsPerColumn: 5 })));
 const one = (() => { const w = { ...W.newWidget('lastlap', 0, 0, 0), opt: { lapColours: true } }; return T.content(w, P.state(w)); })();
-ok('...also when one lap is shown: the text colour', /^\d+\.\d{3}$/.test(one.html) && ['#b36bff', '#2bd94a', '#ffd600'].includes(one.color));
+ok('...also when one lap is shown: the text colour', /^\d+\.\d{3}$/.test(one.html) && /^var\(--tc-text-(purple|green|yellow),#[0-9a-f]{6}\)$/.test(one.color));
+{
+  // (2026-12, from SlotForge Timing a3a3c4b) a theme with light lane cells darkens the colours (Endurance, Heritage); Heritage's typewriter ink leaves a coloured time alone
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../renderer/widgetthemes.css'), 'utf8');
+  for (const th of ['endurance', 'heritage'])
+    ok(`...${th} sets darker text shades for its light lane cells`, new RegExp(`\\.lw\\.wt-${th}\\[data-wt-lane\\]:not\\(\\[data-wt-own\\]\\)\\{--tc-text-purple:#[0-9a-f]{6};--tc-text-green:#[0-9a-f]{6};--tc-text-yellow:#[0-9a-f]{6}\\}`).test(css));
+  ok("...Heritage's typewriter ink skips a coloured time", /wt-heritage\.wt-x-typewriter[^{]*:not\(\[data-wt-k=gap\],\[data-wt-tint\]\)>\.lw-val\{color:#24314d\}/.test(css));
+}
 let purple = 0;
 for (let l = 0; l < 8; l++) if (/llc-purple/.test(content('lastlap', { lapColours: true, lapsPerColumn: 30, columns: 3 }, l))) purple++;
 ok('...exactly one driver has the purple lap (the fastest of the session)', purple === 1);

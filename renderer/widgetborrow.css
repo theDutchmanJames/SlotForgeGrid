@@ -7,6 +7,7 @@
 .lw.wt-b-endurance-leader.wt-b-endurance-leader{--wt-leader:'LEADER'}
 .lw.wt-b-endurance-italic.wt-b-endurance-italic[data-wt-k=clock]:not(.clock-digital,.clock-pitwall,.clock-led){--wt-style:italic}
 .lw.wt-b-endurance-italic.wt-b-endurance-italic[data-wt-k=info]{--wt-style:italic}
+.lw.wtb-endurance[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-b-endurance-italic.wt-b-endurance-italic:is([data-wt-k=position],[data-wt-k=name],[data-wt-k=nickname]){--wt-style:italic}
 .lw.wt-b-endurance-leader.wt-b-endurance-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 1.9cqw/1 'SF Inter','Segoe UI',sans-serif;color:#d8a21a}
 .lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:4.2cqw;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
@@ -66,6 +67,7 @@
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=flag] .flagsvg{filter:drop-shadow(0 0 .5cqw rgba(255,255,255,.5))}
 .lw.wt-b-heritage-leader.wt-b-heritage-leader{--wt-leader:'WINNING'}
 .lw.wt-b-heritage-italic.wt-b-heritage-italic[data-wt-k=info]{--wt-style:italic}
+.lw.wtb-heritage[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-b-heritage-leader.wt-b-heritage-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 2cqw/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.06em;color:#c8322b}
 .lw.wt-b-heritage-frame.wt-b-heritage-frame:not([data-wt-lane]):not([data-wt-k=textrace]):not([data-wt-own]):not(.clock-led):not(.rcell):not(.flat):not(.btnw){--wt-shadow:inset 0 0 0 .25cqw var(--panel),inset 0 0 0 .38cqw var(--line),inset 0 0 0 .5cqw var(--panel);box-shadow:var(--wt-shadow)}
 .lw.wt-b-heritage-roundel.wt-b-heritage-roundel[data-wt-k=position]{overflow:visible}

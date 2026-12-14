@@ -90,6 +90,8 @@
 .lw.wt-endurance[data-wt-k=lights] .slsvg:not([class*='slsvg-']) circle{fill:#0e2240;stroke:#2b5c94}
 /* a lane row: numbers in Roboto Mono; the position and the name in Inter Black italic */
 .lw.wt-endurance[data-wt-lane]{--wt-font:'SF Roboto Mono',Consolas,monospace;--wt-weight:600}
+/* (2026-12) Timing Colours on the white lane cells: darker purple, green and gold, so a coloured lap time stays readable */
+.lw.wt-endurance[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-endurance:is([data-wt-k=position],[data-wt-k=name],[data-wt-k=nickname]){--wt-font:'SF Inter','Segoe UI',sans-serif;--wt-weight:900}
 .lw.wt-endurance.wt-x-italic:is([data-wt-k=position],[data-wt-k=name],[data-wt-k=nickname]){--wt-style:italic}
 .lw.wt-endurance:is([data-wt-k=name],[data-wt-k=nickname]){--wt-justify:flex-start;--wt-align:left}
@@ -212,6 +214,8 @@
 .lw.wt-heritage[data-wt-k=textrace]:not([data-wt-lane])>.lw-val{letter-spacing:.24em}
 /* a lane row: a printed line of the results sheet, numbers in Roboto Mono, names in tall condensed capitals */
 .lw.wt-heritage[data-wt-lane]{--wt-font:'SF Roboto Mono',Consolas,monospace;--wt-weight:600}
+/* (2026-12) Timing Colours printed on the paper: ink shades of purple, green and gold */
+.lw.wt-heritage[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-heritage:is([data-wt-k=position],[data-wt-k=name],[data-wt-k=nickname]){--wt-font:'SF Barlow Condensed','Bahnschrift',sans-serif;--wt-weight:700}
 .lw.wt-heritage:is([data-wt-k=name],[data-wt-k=nickname]){--wt-justify:flex-start;--wt-align:left}
 .lw.wt-heritage:is([data-wt-k=name],[data-wt-k=nickname]):not(.wt-slant-left,.wt-slant-both)>.lw-val{padding-left:calc(var(--ws-padding,0px) + 1.2cqw)!important}
@@ -269,7 +273,7 @@
 .lw.wt-heritage.wt-x-sheet.wt-x-mark:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-right:4cqw!important}
 /* (the figures only: lap times, gaps, laps, distances, points, the delta timers) */
 .lw.wt-heritage.wt-x-typewriter[data-wt-lane]:is([data-wt-k=lap],[data-wt-k=laps],[data-wt-k=laptime],[data-wt-k=totaltime],[data-wt-k=lastlap],[data-wt-k=bestlap],[data-wt-k=avglap],[data-wt-k=medlap],[data-wt-k=pitstop],[data-wt-k=recordlap],[data-wt-k=gap],[data-wt-k=gapnext],[data-wt-k=speed],[data-wt-k=distance],[data-wt-k=distleft],[data-wt-k=champpoints],[data-wt-k=penalty],[data-wt-k^=d]:not([data-wt-k=damage],[data-wt-k=driverflag],[data-wt-k=distance],[data-wt-k=distleft])){--wt-font:'SF Courier Prime','Courier New',monospace;--wt-weight:700}
-.lw.wt-heritage.wt-x-typewriter[data-wt-lane]:is([data-wt-k=lap],[data-wt-k=laps],[data-wt-k=laptime],[data-wt-k=totaltime],[data-wt-k=lastlap],[data-wt-k=bestlap],[data-wt-k=avglap],[data-wt-k=medlap],[data-wt-k=pitstop],[data-wt-k=recordlap],[data-wt-k=gap],[data-wt-k=gapnext],[data-wt-k=speed],[data-wt-k=distance],[data-wt-k=distleft],[data-wt-k=champpoints],[data-wt-k=penalty],[data-wt-k^=d]:not([data-wt-k=damage],[data-wt-k=driverflag],[data-wt-k=distance],[data-wt-k=distleft])):not([data-wt-k=gap])>.lw-val{color:#24314d}
+.lw.wt-heritage.wt-x-typewriter[data-wt-lane]:is([data-wt-k=lap],[data-wt-k=laps],[data-wt-k=laptime],[data-wt-k=totaltime],[data-wt-k=lastlap],[data-wt-k=bestlap],[data-wt-k=avglap],[data-wt-k=medlap],[data-wt-k=pitstop],[data-wt-k=recordlap],[data-wt-k=gap],[data-wt-k=gapnext],[data-wt-k=speed],[data-wt-k=distance],[data-wt-k=distleft],[data-wt-k=champpoints],[data-wt-k=penalty],[data-wt-k^=d]:not([data-wt-k=damage],[data-wt-k=driverflag],[data-wt-k=distance],[data-wt-k=distleft])):not([data-wt-k=gap],[data-wt-tint])>.lw-val{color:#24314d}
 .lw.wt-heritage.wt-x-typewriter[data-wt-k=gap]>.lw-val{color:#c8322b}
 .lw.wt-heritage.wt-x-typewriter[data-wt-k=clock]:not(.clock-digital,.clock-pitwall,.clock-led){--wt-font:'SF Courier Prime','Courier New',monospace;--wt-weight:700}
 /* the pennant: the info plate cut with forked ends and an inner rule */

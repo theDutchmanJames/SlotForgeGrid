@@ -201,8 +201,12 @@ test('the Sectors folder: one Sector widget with a sector setting, Best Sector, 
   const s3 = e.cars[0].splits.last[2];
   assert.equal(one('sector', { sector: 3 }).html, E.fmtTime(s3), 'not reached yet: of the last lap');
   assert.equal(one('bestsector', { sector: 1 }, 1).html, '1.005');
-  assert.equal(one('bestsector', { sector: 1 }, 1).color, '#2bd94a', 'green: the own best');
-  assert.equal(one('bestsector', { sector: 2 }, 1).color, '#b36bff', 'purple: the session best');
+  assert.equal(
+    one('bestsector', { sector: 1 }, 1).color,
+    'var(--tc-text-green,#2bd94a)',
+    'green: the own best (the theme shade, through --tc-text-green)'
+  );
+  assert.equal(one('bestsector', { sector: 2 }, 1).color, 'var(--tc-text-purple,#b36bff)', 'purple: the session best');
   assert.equal(one('ideallap', {}).html, E.fmtTime(e.cars[0].splits.theo));
   assert.equal(one('sector', { sector: 9 }).html, '–', 'a sector the track does not have');
   // My colours colour the single widgets too

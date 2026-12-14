@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 — unreleased
+
+- **Coloured times in Endurance and Heritage:** Heritage's typewriter ink no longer turns a coloured lap or sector time navy, and both light themes print the purple, green and yellow in darker shades on their white and paper cells, so they stay readable. Your own Timing Colours still win. (From SlotForge Timing.)
+
 ## 1.1.2 — 2026-12-14
 
 ### Sector widgets and Timing Colours (from SlotForge Timing 2.10.0)

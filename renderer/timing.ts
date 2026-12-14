@@ -340,7 +340,13 @@ const TimingLib = (function (root: any) {
     return out;
   }
   // (1.1.2) Timing Colours: the text colour of a coloured time (purple, green or yellow), the widget's own colours when it has them (frame.ts)
-  const TC_TEXT: Record<string, string> = { purple: '#b36bff', green: '#2bd94a', yellow: '#ffd600' };
+  // (from SlotForge Timing a3a3c4b) the theme's own shade comes through a CSS variable: a theme with light lane cells (Endurance, Heritage) sets
+  // darker ones that stay readable; the person's own Timing Colours (a colour code) still win
+  const TC_TEXT: Record<string, string> = {
+    purple: 'var(--tc-text-purple,#b36bff)',
+    green: 'var(--tc-text-green,#2bd94a)',
+    yellow: 'var(--tc-text-yellow,#ffd600)'
+  };
   const tcText = (w: SF.TimingWidget, S: SF.TimingFrame, colour: string) => {
     const a = F?.appearance?.(w, S.layout) as Record<string, unknown> | undefined;
     const own =
