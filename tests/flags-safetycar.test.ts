@@ -924,3 +924,42 @@ test('review FS13: the race log names the cars by their lane', () => {
     /^car 4 passed car 6 under the Safety Car \(1 penalty point\)$/
   );
 });
+
+// ---- the fourth review (all systems together in the real app) ----
+test('review QA1: cars off the slot in the pit lane bring no Safety Car, no contact card, no automatic call, no deslot', () => {
+  const x = oxRig({ setup: { oxAutoCall: 2000 } });
+  x.start();
+  x.run(9000);
+  x.sim.pit(1);
+  x.sim.pit(2);
+  x.run(600);
+  x.sim.throttle(1, 0);
+  x.sim.throttle(2, 0);
+  x.run(1000);
+  assert.ok(x.R.cars[0].blockAt !== null && x.R.cars[1].blockAt !== null, 'both stand in the pit lane');
+  x.sim.deslot(1);
+  x.run(300);
+  x.sim.deslot(2); // (0.3 s apart: a contact on the track)
+  x.run(12000); // (longer than the automatic call and the automatic Safety Car's 10 s)
+  assert.equal(x.R.flag, '', 'no automatic call, no Safety Car');
+  assert.equal(evs(x.R, 'scauto').length + evs(x.R, 'scsuggest').length, 0);
+  assert.equal(x.R.calls.length, 0, 'no contact card, no call');
+  assert.equal(evs(x.R, 'contact').length, 0);
+  assert.equal(IL.deslotsSince(x.R.cars[0]).length + IL.deslotsSince(x.R.cars[1]).length, 0, 'no deslot in the ledger');
+  assert.equal(IL.contactsOf(x.R.cars[0]).length, 0);
+  x.b.off();
+});
+
+test('review QA4: under the Safety Car a Track Call says both; the calls redraw with the Safety Car; a call keeps the lap it came on', () => {
+  const R = duel(); // (the Safety Car is out from 16000)
+  const v = R.scState();
+  const S0 = { key: 'yellow', kicker: 'Yellow flag', title: 'Track call · Car 1', sub: 'A called. Decide below.' };
+  assert.deepEqual(ScUi.withCall(S0, v), { ...S0, kicker: 'Safety Car' }, 'the headline: the Safety Car and the call');
+  assert.equal(ScUi.withCall(S0, null), S0, 'a plain yellow: as it was');
+  assert.notEqual(ScUi.keyOf(v), ScUi.keyOf(null), "the Safety Car is part of the calls' key");
+  assert.notEqual(ScUi.keyOf(v), ScUi.keyOf({ ...v, pace: 60 }), 'and its pace');
+  const c = R.call(0, 17000);
+  assert.equal(c.lap, R.lapsOf(R.cars[0]) + 1, 'the lap of the call');
+  R.cross(0, 20000);
+  assert.equal(R.calls.find((x: Rec) => x.id === c.id).lap, 4, 'still the lap it was called on, not the lap now');
+});

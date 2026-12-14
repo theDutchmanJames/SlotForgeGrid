@@ -940,7 +940,7 @@ const RaceEngineLib = (function (root: any) {
       }
       let c = R.calls.find(x => x.open && x.car === i && !x.contact);
       if (!c) {
-        c = { id: ++callId, car: i, t, open: true, how: '', ...(by ? { by } : {}) };
+        c = { id: ++callId, car: i, t, open: true, how: '', lap: lapsOf(R.cars[i]) + 1, ...(by ? { by } : {}) }; // (review QA4: the lap it came on)
         R.calls.push(c);
         log('call', i, t, { id: c.id, ...(by ? { by: by.kind, ...(by.controller ? { controller: by.controller } : {}) } : {}) });
       }
@@ -2622,6 +2622,8 @@ const RaceEngineLib = (function (root: any) {
     R.deslot = (i: number, t: number) => {
       const c = R.cars[i];
       if (R.status !== 'running' || !c || c.done) return false;
+      // (review QA1) a car off the slot in the pit lane is no deslot: no contact, no automatic Safety Car, no points, nothing in the ledger
+      if (c.blockAt !== null || IL().inPitSince(c) !== null) return false;
       const got = IL().deslotOff(R.cars, i, t);
       if (!got) return false;
       for (const j of got.contacts) log('contact', i, t, { with: j, lap: got.entry.lap + 1 });

@@ -2405,7 +2405,10 @@ async function renderRace() {
           .map((x: { info: ReturnType<typeof PenaltyRules.contactInfo> }) => (x.info ? `|${x.info.a.off}/${x.info.b.off}` : ''))
           .join('') +
         '|' +
-        sc; // (a new heat starts counting again, so the car is part of the key too)
+        sc +
+        // (review QA4) the call cards say what holds the field: they redraw when the Safety Car comes, goes or changes its pace
+        '|' +
+        (typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.keyOf(scView()) : ''); // (a new heat starts counting again, so the car is part of the key too)
     if (key === live.callsKey) return;
     live.callsKey = key;
     ui('calls').hidden = !all.length && !sc;
@@ -2437,7 +2440,7 @@ async function renderRace() {
               name: car.driverName,
               color: roColor(car.lane),
               at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
-              lap: eng.lapsOf(car) + 1,
+              lap: c.lap ?? eng.lapsOf(car) + 1, // (review QA4: the lap it came on)
               dq: !!car.dq,
               // (SlotForge Grid) who called, the car, and what the cars do under its yellow
               by: c.by ? c.by.kind : '',
@@ -3530,7 +3533,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         lane: eng.cars[c.car].lane,
         name: eng.cars[c.car].driverName,
         at: rcClock(eng.elapsed(c.t)).replace(/\.\d$/, ''),
-        lap: eng.lapsOf(eng.cars[c.car]) + 1,
+        lap: c.lap ?? eng.lapsOf(eng.cars[c.car]) + 1, // (review QA4: the lap it came on)
         ...(c.by && c.by.controller ? { controller: c.by.controller } : {})
       }));
     const cuStart = !!(live.device && live.device.startPaused && live.device.startPaused());
@@ -3564,7 +3567,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
             leader: lead ? lead.driverName : ''
           })
         : null;
-    const S = scWords ? { ...S0, ...scWords } : S0;
+    // (review QA4) with a call waiting under the Safety Car the headline says both: "Safety Car · Track call · Car 3"
+    const S = scWords ? { ...S0, ...scWords } : typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.withCall(S0, scv) : S0;
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
     const P = RaceControl.parts({
       state: S,

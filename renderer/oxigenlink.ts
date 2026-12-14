@@ -1521,6 +1521,15 @@ const OxigenLinkLib = (function (root: any) {
       ctx.log('oxigen-lane', i, { id: e.id, dir: e.type === 'lane-up' ? 'up' : 'down', lap: n + 1, locked: lanesLocked });
       devices();
     }
+    // (review QA1) a car in the pit lane: off the slot there it is no incident (no automatic call)
+    const inPitLane = (i: number) => {
+      const c = carOf(i);
+      return (
+        !!c &&
+        ((c.blockAt !== null && c.blockAt !== undefined) ||
+          (typeof IncidentLedger !== 'undefined' && IncidentLedger.inPitSince(c) !== null))
+      );
+    };
     function offTrack(i: number, off: boolean, at: number) {
       if (off) offAt.set(i, at);
       else {
@@ -1546,7 +1555,7 @@ const OxigenLinkLib = (function (root: any) {
       let change = false;
       if (phase === 'running' && ctx.flag() !== 'red' && autoOn())
         for (const [i, from] of offAt)
-          if (!autoFired.has(i) && t - from >= r.autoMs) {
+          if (!autoFired.has(i) && t - from >= r.autoMs && !inPitLane(i)) {
             autoFired.add(i);
             ctx.log('oxigen-autocall-fired', i, { ms: Math.round(t - from), act: r.autoAct });
             if (ctx.autoCall) ctx.autoCall(i, r.autoAct);

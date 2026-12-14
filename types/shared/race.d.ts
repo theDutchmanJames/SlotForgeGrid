@@ -844,6 +844,8 @@ declare namespace SF {
     /** how it ended: 'penalty' or 'dismiss' ('' while open) */
     how: string;
     note?: string;
+    /** (review QA4) the lap of the car it came on */
+    lap?: number;
     /** (SlotForge Grid) who called: a controller's call button (with its ID), else the Race Director (a lane button, Ctrl + number, a phone) */
     by?: RaceCallBy;
     /** (race systems DP3) a contact card: two cars off the slot within 0.6 s; car is the first, with the other. Decided by how 'contact-a'

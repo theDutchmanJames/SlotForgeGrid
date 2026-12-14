@@ -154,7 +154,14 @@ const SafetyCarUiLib = (function (root: any) {
       .map(p => p.text)
       .join(' · ');
   }
-  const api = { pills, stateOf, controls, cardHtml, chipsOf, lineOf };
+  /** (review QA4) Race Control's headline while a Track Call waits: under the Safety Car it says so ("Safety Car · Track call · Car 3"), not
+   * a plain yellow */
+  function withCall<T extends { key: string; kicker: string }>(state: T, v: View | null | undefined): T {
+    return v && v.out && state.key === 'yellow' ? { ...state, kicker: 'Safety Car' } : state;
+  }
+  /** (review QA4) what the call cards depend on of the Safety Car: out or not, and what holds the field (its pace, its lanes) */
+  const keyOf = (v: View | null | undefined) => (v && v.out ? 'sc:' + lineOf(v) : v && v.plain ? 'plain' : '');
+  const api = { pills, stateOf, controls, cardHtml, chipsOf, lineOf, withCall, keyOf };
   root.SafetyCarUi = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;
