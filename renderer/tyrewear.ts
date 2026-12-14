@@ -736,9 +736,48 @@ const TyreWearLib = (function (root: any) {
     };
   }
   const baseView = api.view;
+  // (review QA3) one race update asks for the view from several places (the Tyre Change folder, the lane cards, the widgets): within 100 ms
+  // of the screen's clock, for the same lanes and nothing new in the race log, the view made last is given again
+  const viewMemo = new WeakMap<object, { key: string; t: number; out: unknown; fns: unknown[] }>();
   api.view = (eng: SF.Race, ...rest: unknown[]) => {
     const local = withTyres(eng?.cfg?.tyrewear?.tyres || eng?.tyrewear?.tyres);
-    return (local === api ? baseView : local.view)(eng, ...rest);
+    const make = () => (local === api ? baseView : local.view)(eng, ...rest);
+    if (!eng || typeof eng !== 'object') return make();
+    const lanes = rest[0],
+      t = Number(rest[1]),
+      key = [
+        Array.isArray(lanes) ? lanes.join(',') : '',
+        eng.status,
+        Array.isArray(eng.events) ? eng.events.length : 0,
+        // (what a row is made of: the tyre fields of each car, its stop, the mandatory stops, and the race's tyre sets)
+        JSON.stringify(
+          Array.isArray(eng.cars)
+            ? eng.cars.map((c: SF.Car) =>
+                c
+                  ? [
+                      c.tyre,
+                      c.blockAt,
+                      !!c.pit,
+                      c.msUsed,
+                      c.msDone,
+                      Object.keys(c)
+                        .filter(k => k.startsWith('tw'))
+                        .map(k => [k, (c as unknown as Record<string, unknown>)[k]])
+                    ]
+                  : null
+              )
+            : null
+        ),
+        JSON.stringify((eng as unknown as { twTeams?: unknown }).twTeams ?? null),
+        (eng as unknown as { resources?: { revision?: number } }).resources?.revision ?? ''
+      ].join('|'),
+      m = viewMemo.get(eng),
+      fns = [(eng as unknown as Record<string, unknown>).twOf, (eng as unknown as Record<string, unknown>).mandOf];
+    if (m && m.key === key && m.fns[0] === fns[0] && m.fns[1] === fns[1] && Number.isFinite(t) && t >= m.t && t - m.t < 100)
+      return m.out as ReturnType<typeof baseView>;
+    const out = make();
+    if (Number.isFinite(t)) viewMemo.set(eng, { key, t, out, fns });
+    return out;
   };
   api.withTyres = withTyres;
   root.TyreWear = api;

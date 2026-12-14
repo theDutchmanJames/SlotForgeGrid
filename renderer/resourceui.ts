@@ -17,8 +17,9 @@ const resourceLabel = (k: string) =>
 const engineCell = (eng: SF.RaceScreenEngine, c: SF.Car) => {
   const e =
     typeof eng.resourceEngine === 'function' ? (eng.resourceEngine(c) as { used: number; life: number; worn: boolean } | null) : null;
-  return e ? `<span>Engine<strong>${e.used} / ${e.life} min${e.worn ? ' · used up' : ''}</strong></span>` : '';
+  return e ? `<span data-res-eng="${eng.cars.indexOf(c)}">Engine<strong>${engineText(e)}</strong></span>` : '';
 };
+const engineText = (e: { used: number; life: number; worn: boolean }) => `${e.used} / ${e.life} min${e.worn ? ' · used up' : ''}`;
 async function renderResources(box: HTMLElement) {
   manager = null;
   const [profiles, setups, tyreSystems, ledger] = await Promise.all([
@@ -281,34 +282,74 @@ function resourceRacePanel(
   // (resources.ts attach gives the race its resources, its heat, resourceBalance and resourceAdjust together)
   const s = eng.resources as SF.ResourceState,
     kinds = Object.keys(Resources.limits(s.profile));
-  const balances = eng.cars.map((c: SF.Car) => eng.resourceBalance!(c)),
-    sig = JSON.stringify([
-      s.revision,
-      eng.resourceHeat,
-      phase,
-      fault,
-      eng.cars.map((c: SF.Car) => [c.driverId, c.resourceBlocked, Math.round((c.engMs || 0) / 6000), !!c.engWorn]),
-      balances
-    ]);
-  if (box.dataset.signature === sig) return;
+  const balances = eng.cars.map((c: SF.Car) => eng.resourceBalance!(c));
+  // (review QA3) what the panel is built from: the owners, the heat, the phase, a car waiting for supplies, a worn engine. A push, a repair
+  // or the engine's minutes change only figures: those are written into the panel as it is (refresh), not by building it again
+  const sig = JSON.stringify([
+    s.profile.name,
+    eng.resourceHeat,
+    phase,
+    fault,
+    kinds,
+    eng.cars.map((c: SF.Car) => [c.driverId, c.resourceBlocked, !!c.engWorn])
+  ]);
+  const txHtml = () =>
+    `<summary>This event’s transactions (${s.events.length})</summary>${
+      s.events
+        .slice(-30)
+        .reverse()
+        .map(
+          e =>
+            `<p>${esc(s.accounts[e.account]?.name)} · ${Object.entries(e.delta)
+              .map(([k, n]) => `${n > 0 ? '+' : ''}${n} ${esc(resourceLabel(k))}`)
+              .join(', ')} · ${esc(e.reason)}</p>`
+        )
+        .join('') || '<p>Nothing spent yet.</p>'
+    }`;
+  const engs = eng.cars.map((c: SF.Car) => {
+    const e =
+      typeof eng.resourceEngine === 'function' ? (eng.resourceEngine(c) as { used: number; life: number; worn: boolean } | null) : null;
+    return e ? engineText(e) : '';
+  });
+  const refresh = () => {
+    // (the figures as they are written: nothing is looked up in the page when none changed)
+    const now = JSON.stringify([balances, engs, s.revision]),
+      held = box as HTMLElement & { _resNow?: string; _resEls?: { bal: Map<string, Element>; eng: Map<string, Element> } };
+    if (held._resNow === now) return;
+    held._resNow = now;
+    // (the figures' elements, found once after the panel was built)
+    const els = held._resEls || (held._resEls = { bal: new Map(), eng: new Map() });
+    if (!els.bal.size) {
+      box.querySelectorAll('[data-res-bal]').forEach(el => els.bal.set((el as HTMLElement).dataset.resBal!, el));
+      box.querySelectorAll('[data-res-eng] > strong').forEach(el => els.eng.set((el.parentElement as HTMLElement).dataset.resEng!, el));
+    }
+    balances.forEach((b: Record<string, number>, i: number) =>
+      kinds.forEach(k => {
+        const el = els.bal.get(`${i}:${k}`),
+          v = String(b[k] || 0);
+        if (el && el.textContent !== v) el.textContent = v;
+      })
+    );
+    engs.forEach((text: string, i: number) => {
+      const el = text ? els.eng.get(String(i)) : null;
+      if (el && el.textContent !== text) el.textContent = text;
+    });
+    const tx = box.querySelector('[data-res-tx]') as HTMLElement | null;
+    if (tx && tx.dataset.rev !== String(s.revision)) {
+      tx.dataset.rev = String(s.revision);
+      tx.innerHTML = txHtml();
+    }
+  };
+  if (box.dataset.signature === sig) return refresh();
   box.dataset.signature = sig;
   const focused = box.contains(document.activeElement);
   if (focused) {
     box.dataset.signature = '';
     return;
   }
-  box.innerHTML = `<p class="muted">${esc(s.profile.name)} · per ${esc(s.profile.owner)} · ${esc(s.profile.scope)}. Balances follow the owner, not the car.</p><div class="resource-grid">${eng.cars.map((c: SF.Car, i: number) => `<div class="resource-tile"><b>${esc(Resources.owner(s.profile, c) ? Resources.account(s, c, eng.resourceHeat as number).name : 'Missing ' + s.profile.owner)}</b><small>Lane ${c.lane + 1}${c.resourceBlocked ? ' · Waiting for ' + esc(resourceLabel(c.resourceBlocked)) : ''}</small><div class="resource-balances">${kinds.map(k => `<span>${esc(resourceLabel(k))}<strong>${balances[i][k] || 0}</strong></span>`).join('') || '<span>No resource limits enabled</span>'}${engineCell(eng, c)}</div><details><summary>Director adjustment</summary><label class="field">Resource<select data-stock-kind="${i}">${kinds.map(k => `<option value="${esc(k)}">${esc(resourceLabel(k))}</option>`).join('')}</select></label><label class="field">Change (+ grant / − remove)<input data-stock-amount="${i}" type="number" min="-100000" max="100000" step="1" value="1"></label><label class="field">Reason<input data-stock-reason="${i}" maxlength="180" placeholder="e.g. replacement supplied"></label><button class="btn" data-stock-apply="${i}"${phase === 'finished' ? ' disabled' : ''}>Apply adjustment</button></details></div>`).join('')}</div><p role="alert" class="error" data-stock-error>${fault ? 'Resources could not be saved. Retry before resuming.' : ''}</p><button type="button" class="btn" data-stock-retry${fault ? '' : ' hidden'}>Retry saving resources</button><details><summary>This event’s transactions (${s.events.length})</summary>${
-    s.events
-      .slice(-30)
-      .reverse()
-      .map(
-        e =>
-          `<p>${esc(s.accounts[e.account]?.name)} · ${Object.entries(e.delta)
-            .map(([k, n]) => `${n > 0 ? '+' : ''}${n} ${esc(resourceLabel(k))}`)
-            .join(', ')} · ${esc(e.reason)}</p>`
-      )
-      .join('') || '<p>Nothing spent yet.</p>'
-  }</details>`;
+  box.innerHTML = `<p class="muted">${esc(s.profile.name)} · per ${esc(s.profile.owner)} · ${esc(s.profile.scope)}. Balances follow the owner, not the car.</p><div class="resource-grid">${eng.cars.map((c: SF.Car, i: number) => `<div class="resource-tile"><b>${esc(Resources.owner(s.profile, c) ? Resources.account(s, c, eng.resourceHeat as number).name : 'Missing ' + s.profile.owner)}</b><small>Lane ${c.lane + 1}${c.resourceBlocked ? ' · Waiting for ' + esc(resourceLabel(c.resourceBlocked)) : ''}</small><div class="resource-balances">${kinds.map(k => `<span>${esc(resourceLabel(k))}<strong data-res-bal="${i}:${esc(k)}">${balances[i][k] || 0}</strong></span>`).join('') || '<span>No resource limits enabled</span>'}${engineCell(eng, c)}</div><details><summary>Director adjustment</summary><label class="field">Resource<select data-stock-kind="${i}">${kinds.map(k => `<option value="${esc(k)}">${esc(resourceLabel(k))}</option>`).join('')}</select></label><label class="field">Change (+ grant / − remove)<input data-stock-amount="${i}" type="number" min="-100000" max="100000" step="1" value="1"></label><label class="field">Reason<input data-stock-reason="${i}" maxlength="180" placeholder="e.g. replacement supplied"></label><button class="btn" data-stock-apply="${i}"${phase === 'finished' ? ' disabled' : ''}>Apply adjustment</button></details></div>`).join('')}</div><p role="alert" class="error" data-stock-error>${fault ? 'Resources could not be saved. Retry before resuming.' : ''}</p><button type="button" class="btn" data-stock-retry${fault ? '' : ' hidden'}>Retry saving resources</button><details data-res-tx data-rev="${s.revision}">${txHtml()}</details>`;
+  (box as HTMLElement & { _resNow?: string })._resNow = JSON.stringify([balances, engs, s.revision]);
+  delete (box as HTMLElement & { _resEls?: unknown })._resEls; // (a new panel: its elements are found again)
   box.onclick = async (e: MouseEvent) => {
     const b = (e.target as Element).closest('button');
     if (!b) return;

@@ -560,3 +560,27 @@ test('review WT8: on Carrera a failure is a source of its own, as on oXigen: the
   );
   assert.deepEqual(WG.cuSteps(engine, eng, {}).why, ['rain', 'failure']);
 });
+
+test('review QA3: the tyre view is made once for one update of the screens (within 100 ms, nothing new in the race)', () => {
+  const r = RE.createRace({
+    type: 'race',
+    laps: 30,
+    tyrewear: Tw.clean({ ...Tw.defaults() }, { laneLen: [], disp: 'm' }),
+    entries: [
+      { lane: 0, tyre: 'soft' },
+      { lane: 1, tyre: 'soft' }
+    ]
+  });
+  r.start(0);
+  let calls = 0;
+  const twOf = r.twOf;
+  r.twOf = (i: number, t: number) => (calls++, twOf(i, t));
+  const a = Tw.view(r, [0, 1], 1000);
+  assert.equal(Tw.view(r, [0, 1], 1050), a, 'the same update: the same view');
+  assert.equal(calls, 2, 'each car asked once');
+  assert.notEqual(Tw.view(r, [0, 1], 1200), a, 'later: made again');
+  const b = Tw.view(r, [0, 1], 1210);
+  r.cross(0, 1220);
+  assert.notEqual(Tw.view(r, [0, 1], 1230), b, 'a lap in between: made again');
+  assert.notEqual(Tw.view(r, [1], 1230), Tw.view(r, [0, 1], 1230), 'other lanes: their own view');
+});

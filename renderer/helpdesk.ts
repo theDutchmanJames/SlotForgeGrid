@@ -167,9 +167,12 @@ const HelpDesk = (() => {
     if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
     document.querySelectorAll('#view .sn, dialog[open] .sn').forEach(n => {
       const lead = n.querySelector(':scope > .sn-lead');
-      if (!lead || !n.offsetParent) return; // (measured once it is on screen)
+      if (!lead) return;
       const key = noteKey(n);
       if (n.dataset.fold === key) return; // (the Race Setup note is one element whose words change with the page: folded again for new words)
+      // (review QA3) a note already folded for its words is left before anything is measured: offsetParent lays the page out, and the race
+      // page changes many times a second
+      if (!n.offsetParent) return; // (measured once it is on screen)
       n.dataset.fold = key;
       n.classList.remove('sn-fold', 'sn-open');
       n.querySelectorAll(':scope > .sn-toggle').forEach((x: Element) => x.remove());

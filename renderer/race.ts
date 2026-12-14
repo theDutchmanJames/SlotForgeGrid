@@ -6210,7 +6210,8 @@ Undo puts it back while the race runs.`,
     // (long-run check, 2026-12) the time between two grows with what the last one cost, and one never waits behind another (race/checkpoint.ts)
     if (
       !RaceCheckpoint.due({
-        force: force || resourceChanged,
+        force,
+        soon: !!resourceChanged, // (review QA3: spent supplies are kept within 2 s, not by a checkpoint for every push)
         now: t,
         last: live.cpAt,
         sig,

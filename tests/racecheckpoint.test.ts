@@ -77,3 +77,12 @@ test('the race screen uses it, and the page loads it before race.js', () => {
   assert.ok(html.indexOf('<script src="race/checkpoint.js"></script>') > 0);
   assert.ok(html.indexOf('race/checkpoint.js') < html.indexOf('<script src="race.js"></script>'));
 });
+
+test('review QA3: spent supplies (a push charge, a repair credit) are kept soon, not at once: at most one checkpoint every 2 s for them', () => {
+  const o = { now: 10000, last: 9000, sig: 'a', lastSig: 'a', costMs: 400, busy: false, speed: 1 };
+  assert.equal(RC.due({ ...o, soon: true }), false, '1 s after the last one: not yet (a push every second did a checkpoint every second)');
+  assert.equal(RC.due({ ...o, now: 11000, soon: true }), true, '2 s after: kept, though the cost alone would wait 10 s');
+  assert.equal(RC.due({ ...o, now: 11000 }), false, 'without supplies spent: the gap of its cost');
+  assert.equal(RC.due({ ...o, now: 11000, soon: true, busy: true }), false, 'never behind one that is being written');
+  assert.equal(RC.due({ ...o, force: true }), true, 'a forced one is always made');
+});

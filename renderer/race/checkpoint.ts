@@ -14,8 +14,11 @@ const RaceCheckpoint = (() => {
   const gap = (costMs: unknown) => Math.min(MAX, Math.max(MIN, SHARE * (Number.isFinite(costMs) ? (costMs as number) : 0)));
   const sameGap = (costMs: unknown) => Math.max(SAME, gap(costMs));
   // whether a checkpoint is due: last (when the last one was made, race clock / speed), sig and lastSig (what it is made of, in short), busy (one is being written)
+  // soon (review QA3): supplies were spent (a push charge, a repair credit): kept MIN after the last one, whatever the last one cost, but not
+  // at once (a push every second made a whole checkpoint every second)
   function due(o: {
     force?: boolean;
+    soon?: boolean;
     now: number;
     last?: number;
     sig: string;
@@ -28,6 +31,7 @@ const RaceCheckpoint = (() => {
     const k = o.speed || 1,
       since = o.now - o.last;
     if (o.busy && since < (2 * MAX) / k) return false; // (a write that never answers does not stop the checkpoints for good)
+    if (o.soon && !o.busy && since >= MIN / k) return true;
     return since >= gap(o.costMs) / k && (o.sig !== o.lastSig || since >= sameGap(o.costMs) / k);
   }
   return { gap, sameGap, due, MIN, MAX, SHARE };
