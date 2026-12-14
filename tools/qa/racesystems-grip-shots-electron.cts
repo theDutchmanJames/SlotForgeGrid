@@ -147,7 +147,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`scrollTo(0, 0);`);
       await shot('rs-weather-race-control');
       // a car held for its refuelling, a failure that acts and one about to strike
-      await run(`const s = oxu.port.sim; s.pit(5); `);
+      // (a tank with room: the refuelling is its own key of the stop's one hold, and ends when the tank is full)
+      await run(`live.engine().cars[4].fuel = 60; const s = oxu.port.sim; s.pit(5); `);
       await wait(800);
       await run(`oxu.port.sim.throttle(5, 0);`);
       await wait(1200);
@@ -166,7 +167,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await shot('rs-fuel-race-control');
       await run(`document.querySelector('[data-rc-chip="refuelend"]').click();`);
       await wait(800);
-      assert.equal(await run(`return !!(live.engine().cars[4].holds && live.engine().cars[4].holds.refuel);`), false, 'Release ends the refuelling');
+      assert.equal(
+        await run(`return !!(live.engine().cars[4].holds && live.engine().cars[4].holds.refuel);`),
+        false,
+        'Release ends the refuelling'
+      );
       await run(`oxu.port.sim.car(5).power = undefined; oxu.port.sim.pit(5, false);`);
       // the widgets on the race screen
       await run(`const b = document.querySelector('[data-rc="fullscreen"]'); if (b) b.click();`);

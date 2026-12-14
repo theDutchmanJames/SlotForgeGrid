@@ -103,7 +103,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
   // the repair: lane 1 goes to the pits, stands still for 0.2 seconds, and the damage is gone
   run('live.pitBtns[0].b.onclick()'); await wait(60);
   say('on the sensor, before the pit stop has started, nothing is repaired', car(0).dmg === 3 && events('repaired').length === 0);
-  await wait(400);
+  await until(() => car(0).dmg === 0, 3000); // (the repair's 0.2 s on the race clock: a busy processor only makes the wait longer)
   say('standing long enough in the pits repairs the car: no damage, one repair, "repaired" is logged with the time', car(0).dmg === 0 && car(0).repairs.length === 1 && events('repaired').length === 1 && events('repaired')[0].car === 0 && events('repaired')[0].ms! >= 190 && view().rows[0].chip === 'No damage');
   run('live.pitBtns[0].b.onclick()'); await wait(40);
   say('...leaving afterwards costs nothing', car(0).points === 0 && events('repairearly').length === 0);
@@ -119,7 +119,7 @@ const view = () => run<DamageScreenView>('Damage.view(live.engine(), [0, 1], per
   say('ten points is Critical damage: the car should come in to retire (laps keep counting until it stops in the pits)', car(0).dmg === 14 && view().rows[0].chip === 'Critical damage' && view().rows[0].note.includes('the car is retired') && !car(0).done);
   await lapOn(0);
   say('...it still counts laps', car(0).laps.length >= 1 && !car(0).done);
-  run('live.pitBtns[0].b.onclick()'); await wait(300);
+  run('live.pitBtns[0].b.onclick()'); await until(() => car(0).dmgOut === 'retire', 3000);
   say('on the sensor in the pits it is retired by damage: out of the race, with its result kept', car(0).dmgOut === 'retire' && car(0).done === true && car(0).retired === true && events('damageout').length === 1 && view().rows[0].chip === 'Retired' && view().rows[0].give === false);
   say('...a retired car takes no more damage', (await give1(0, 2), car(0).dmg === 14));
   run('live.pitBtns[0].b.onclick()'); await wait(40);

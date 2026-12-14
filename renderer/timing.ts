@@ -1612,8 +1612,8 @@ const TimingLib = (function (root: any) {
         const hold = typeof PenaltyRules !== 'undefined' ? PenaltyRules.holdView(c, t) : null;
         if (hold) {
           const bg = opt.standColor || '#3ddc84',
-            clock = Dm.secClock(hold.left);
-          return { html: esc(opt.show === 'clock' ? clock : `Held · ${clock}`), bg, color: contrast(bg) };
+            clock = hold.left === null ? '' : Dm.secClock(hold.left); // (a hold until its work is done, the refuelling: no clock)
+          return { html: esc(opt.show === 'clock' ? clock : clock ? `Held · ${clock}` : 'Held'), bg, color: contrast(bg) };
         }
         if (d.standLeft !== null) {
           const bg = opt.standColor || '#3ddc84',
