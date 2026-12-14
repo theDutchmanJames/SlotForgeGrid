@@ -63,7 +63,7 @@ function deskHero(id: string) {
       ? [{ id: 'disconnect', label: 'Disconnect' }] // (SlotForge Grid: no sensor test; the device page shows every car live)
       : [
           { id: 'connect', label: 'Connect', primary: true, icon: 'bolt' },
-          { id: 'connection', label: 'Choose the port' }
+          { id: 'connection', label: 'Connection' } // (opens the Connection section; Connect finds the device by itself, the port list is behind Choose it myself there)
         ]
     : [{ id: 'use', label: 'Connect & use', primary: true, icon: 'bolt' }, ...(on ? [{ id: 'disconnect', label: 'Disconnect' }] : [])];
   if (id === 'overview') actions.push({ id: 'none', label: 'Count laps by hand' }); // (no timing hardware: the keys or simulated cars)

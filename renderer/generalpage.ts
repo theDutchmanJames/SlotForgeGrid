@@ -731,7 +731,7 @@ const SettingsRail = (() => {
     const btn = box.querySelector(`[data-sr-sec="${CSS.escape(id || '')}"]`);
     if (btn) btn.click();
   }
-  // (2.4.0) show a section of the page that is open (the Timing Desk: Choose the port opens Connection)
+  // (2.4.0) show a section of the page that is open (the Timing Desk: its Connection button opens Connection)
   function show(id: string) {
     const box = document.getElementById('settingsbox');
     const key = (typeof state !== 'undefined' && state.settingsSub) || '';
