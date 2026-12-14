@@ -58,6 +58,7 @@ module.exports = [
   ['oxigenjoin.test.js', 'node-test'],
   ['serialpick.test.js', 'node-test'],
   ['carreraconnect.test.js', 'node-test'],
+  ['oxigenconnect.test.js', 'node-test'],
   ['carrerable.test.js', 'node-test'],
   ['carrerafuel.test.js', 'node-test'],
   ['ghost.test.js', 'node-test'],

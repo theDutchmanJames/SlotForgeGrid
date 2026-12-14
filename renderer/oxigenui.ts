@@ -1,8 +1,9 @@
-// SlotForge Grid: the Slot.it oXigen dongle as a timing device (devices.ts). Its page in App Settings › Timing Hardware: Connection (find the
-// dongle's COM port, connect and disconnect, the virtual dongle, the firmware), Cars (every controller the dongle reports, live), Race settings
-// (the pit-lane lap rule, the speeds, laps in a pause) and Monitor (the capture log, behind Diagnostics). The link itself is OxigenLink.link
-// (oxigenlink.ts); a race binds it with OxigenLink.bindRace. Remembered: the dongle by its USB numbers (oxDevice: it connects by itself at start)
-// and the race options (oxOptions). A lost connection is tried again every 2 seconds (and when a USB port is plugged in) until the dongle is back.
+// SlotForge Grid: the Slot.it oXigen dongle as a timing device (devices.ts). Its page in App Settings › Timing Hardware: Connection (Connect
+// finds the dongle by itself, Choose it myself lists the ports; disconnect, the virtual dongle, the firmware), Cars (every controller the
+// dongle reports, live), Race settings (the pit-lane lap rule, the speeds, laps in a pause) and Monitor (the capture log, behind Diagnostics).
+// The link itself is OxigenLink.link (oxigenlink.ts); a race binds it with OxigenLink.bindRace. Remembered: the dongle by its USB numbers
+// (oxDevice: it connects by itself at start) and the race options (oxOptions). A lost connection is tried again every 2 seconds (and when a
+// USB port is plugged in) until the dongle is back.
 const OX_SHOWN = 500; // capture lines shown on the page
 const oxu: {
   port: any; // any: the Web Serial port in use (or OxigenSim.asPort())
@@ -89,11 +90,11 @@ async function oxAutoConnect() {
   const port = await oxRemembered();
   return port ? oxUsePort(port) : false;
 }
-// Connect: the port chosen on the page, else the remembered dongle
+// Connect (the desk's button): the port chosen on the page, else the remembered dongle, else Grid finds it (oxFindConnect)
 async function oxConnect() {
   if (oxLink().connected) return true;
   const port = oxu.port && !(oxu.port as SF.OxigenSimPort).virtual ? oxu.port : await oxRemembered();
-  return port ? oxOpen(port, oxu.port === port ? oxu.name : '', false) : false;
+  return port ? oxOpen(port, oxu.port === port ? oxu.name : '', false) : oxFindConnect();
 }
 async function oxClose() {
   oxRetryStop();
@@ -108,19 +109,184 @@ async function oxClose() {
     oxRedraw();
   }
 }
-async function oxFind() {
-  if (oxu.busy || oxLink().connected) return;
+// ---- (docs/previews/oxigen-guide-connect.html 1A, 2A) Connect: Grid finds the dongle by itself ----
+// The dongle has a USB ID of its own (1FEE:0002), so Connect asks Web Serial for the ports with that ID only and the main process takes the one
+// port without a list (serial-pick.ts; several dongles: the list of those); the dongle proves itself by its firmware reply (oxigenlink.ts
+// open). The states: looking, connected (the firmware and the controllers that are switched on), nothing found (a checklist, Try again,
+// Choose it myself: the list of every port). The setup guide's hardware step draws the card (oxConnectHtml), the device page's Connection
+// has the same Connect and Choose it myself (oxConnectionHtml); both follow the dongle by themselves.
+const OX_USB = { vendorId: 0x1fee, productId: 0x0002 };
+const oxConn = { state: 'idle' as 'idle' | 'looking' | 'none', error: '' };
+const OX_CHECK = [
+  'Is the blue dongle plugged in? Try another USB port, or without a hub.',
+  'Is the Slot.it software (or another race program) still open? Close it.',
+  'The yellow dongle (O204a) is not recommended with oXigen 4: use the blue O204b.'
+];
+/** Connect: the dongle found by its USB ID. Web Serial is asked at once (inside the click). true when the dongle answered */
+async function oxFindConnect(o: { pick?: (usb: typeof OX_USB) => Promise<{ port: unknown; name: string } | null> } = {}) {
+  const L = oxLink();
+  if (L.connected) return true;
+  if (oxu.busy || L.opening || oxConn.state === 'looking') return false;
+  oxRetryStop();
+  oxConn.state = 'looking';
+  oxConn.error = '';
+  oxu.message = '';
+  let ok = false;
   try {
-    const got = await PortPicker.request();
-    if (!got) {
-      oxu.message = oxSerial() ? 'No port chosen.' : 'COM ports can only be used in the desktop app.';
-      return oxRedraw();
-    }
-    await oxOpen(got.port, got.name, false);
+    // (no await before the question: it stays inside the click)
+    const asked = o.pick ? o.pick(OX_USB) : typeof PortPicker !== 'undefined' ? PortPicker.request({ usb: OX_USB }) : Promise.resolve(null);
+    oxPaintConnect();
+    const got = await asked;
+    if (got) ok = await oxOpen(got.port, got.name, false);
   } catch (x) {
-    oxu.message = 'Could not find a port: ' + (x as Error).message;
-    oxRedraw();
+    if ((x as Error).name !== 'NotFoundError') oxConn.error = String((x as Error).message || x);
   }
+  oxConn.state = ok ? 'idle' : 'none';
+  if (!ok && !oxConn.error && L.error) oxConn.error = L.error;
+  if (!ok) oxu.message = '';
+  oxPaintConnect();
+  oxRedraw();
+  return ok;
+}
+/** Choose it myself: the list of every port, as before */
+async function oxChooseMyself(o: { pick?: () => Promise<{ port: unknown; name: string } | null> } = {}) {
+  if (oxu.busy || oxLink().connected) return false;
+  let ok = false;
+  try {
+    const asked = o.pick ? o.pick() : typeof PortPicker !== 'undefined' ? PortPicker.request() : Promise.resolve(null);
+    const got = await asked;
+    if (!got) {
+      oxConn.state = 'none';
+      oxConn.error = oxSerial() || o.pick ? 'No port chosen.' : 'COM ports can only be used in the desktop app.';
+    } else {
+      ok = await oxOpen(got.port, got.name, false);
+      oxConn.state = ok ? 'idle' : 'none';
+      oxConn.error = ok ? '' : oxLink().error;
+    }
+  } catch (x) {
+    oxConn.state = 'none';
+    oxConn.error = 'Could not use the port: ' + String((x as Error).message || x);
+  }
+  if (!ok) oxu.message = '';
+  oxPaintConnect();
+  oxRedraw();
+  return ok;
+}
+/** the state line or the nothing-found box of the card and the page */
+function oxStatusHtml(busy: boolean) {
+  const L = oxLink(),
+    can = !!oxSerial();
+  return ConnectCard.status({
+    attr: 'ox-c',
+    on: L.connected,
+    busy,
+    connected: `Connected: ${L.virtual ? 'the virtual oXigen dongle' : 'oXigen dongle'}${L.version ? ' · firmware ' + esc(L.version.text) : ''}`,
+    looking: 'Looking for the oXigen dongle on the USB ports…',
+    none: oxConn.state === 'none' ? { title: 'No oXigen dongle found on the USB ports.', error: oxConn.error, checklist: OX_CHECK } : null,
+    canTry: can,
+    canChoose: can,
+    unavailable: can ? '' : 'USB ports can only be used in the desktop app.'
+  });
+}
+/** the controllers that are switched on, as chips (the guide's card, once connected) */
+function oxOnChipsHtml() {
+  const on = oxLink()
+    .cars()
+    .filter(r => r.online && r.id > 0);
+  return `<div class="cu-chips ox-onchips">${
+    on.length
+      ? on.map(r => `<span class="cu-chip special"><i class="ox-dot" aria-hidden="true"></i>Controller ${r.id}</span>`).join('') +
+        '<span class="muted">switched on · the next step names them</span>'
+      : '<span class="muted">No controller is switched on yet. Switch one on: it shows here.</span>'
+  }</div>`;
+}
+/** the setup guide's Connect card (docs/previews/oxigen-guide-connect.html 1A) */
+function oxConnectHtml() {
+  const L = oxLink(),
+    on = L.connected,
+    busy = oxu.busy || L.opening || oxConn.state === 'looking',
+    can = !!oxSerial();
+  const before = [
+    'Plug the blue dongle (O204b, firmware 4.13 or later) into a USB port.',
+    'Switch at least one controller on: it talks to the dongle by radio.',
+    'Close the Slot.it software: only one program can use the dongle.'
+  ];
+  const acts = on
+    ? ''
+    : oxConn.state === 'none' && !busy
+      ? '<div class="row cu-cacts"><button type="button" class="btn" data-ox-c="virtual">No track at hand: a virtual one</button></div>'
+      : `<div class="row cu-cacts"><button type="button" class="btn primary" data-ox-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : 'Connect'}</button><button type="button" class="btn" data-ox-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button></div>`;
+  return `<div class="cu-connect ox-connect guide" data-ox-connect="guide" data-ss-raw="1"><h3>Connect your oXigen dongle</h3>${
+    on || oxConn.state === 'none'
+      ? ''
+      : `<div class="wz-how ox-before">${before.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`
+  }${oxStatusHtml(busy)}${on ? oxOnChipsHtml() : ''}${acts}${
+    on || busy || oxConn.state === 'none'
+      ? ''
+      : '<p class="muted cu-chint">Grid finds the dongle on the USB ports by itself. It reconnects by itself next time.</p>'
+  }</div>`;
+}
+/** the device page's Connection (2A): Connect finds the dongle, the list of ports behind Choose it myself; the explanation stays */
+function oxConnectionHtml() {
+  const L = oxLink(),
+    can = !!oxSerial(),
+    busy = oxu.busy || L.opening || oxConn.state === 'looking',
+    on = L.connected,
+    where = L.portInfo ? Hardware.describe('serial', L.portInfo) : '',
+    dis = (b: boolean) => (b ? ' disabled' : '');
+  const button = on
+    ? `<button type="button" class="btn" data-ox-c="disconnect"${dis(busy)}>Disconnect</button>`
+    : `<button type="button" class="btn primary" data-ox-c="connect"${dis(!can || busy)}>${busy ? 'Looking…' : 'Connect'}</button>`;
+  return `<div class="ox-connect" data-ox-connect="page" data-ss-raw="1"><div class="row">${button}
+      <button type="button" class="btn" data-ox-c="virtual" title="Imaginary cars on a virtual dongle: for trying oXigen racing without the hardware"${dis(on || busy)}>Use the virtual dongle</button>
+      ${on ? '' : `<button type="button" class="wz-link" data-ox-c="myself"${dis(!can || busy)}>Choose it myself</button>`}
+      <span class="led${on ? ' on' : ''}" role="img" aria-label="Connection: ${on ? 'connected' : 'not connected'}"></span>
+      <span class="muted">${on ? `${esc(where)} is connected${L.version ? ` · dongle firmware ${esc(L.version.text)}` : ''}` : busy ? 'Looking for the oXigen dongle on the USB ports…' : can ? (where ? esc(where) + ' is not connected.' : 'Not connected.') : 'COM ports can only be used in the desktop app.'}</span></div>
+    ${!on && !busy && oxConn.state === 'none' ? oxStatusHtml(false) : ''}</div>`;
+}
+// every Connect card on screen follows the dongle; a click on one: Connect, Try again, Choose it myself, a virtual one, Disconnect
+let oxConnectDone: ((ok: boolean) => void) | null = null,
+  oxCardTimer: ReturnType<typeof setInterval> | null = null;
+function oxPaintConnect() {
+  ConnectCard.repaint(
+    '[data-ox-connect]',
+    el => (el.dataset.oxConnect === 'guide' ? oxConnectHtml() : oxConnectionHtml()),
+    el => oxBindConnect(el)
+  );
+}
+/** the clicks of a Connect card; done(ok) after Connect or a virtual one (the guide goes on when it is connected) */
+function oxBindConnect(el: HTMLElement | null, done?: (ok: boolean) => void) {
+  if (done) oxConnectDone = done;
+  if (!el) return;
+  // (the guide's card: the controllers that are switched on show as they come)
+  if (el.dataset.oxConnect === 'guide' && !oxCardTimer && typeof setInterval !== 'undefined')
+    oxCardTimer = setInterval(() => {
+      if (typeof document === 'undefined' || !document.querySelector('[data-ox-connect]')) {
+        if (oxCardTimer) clearInterval(oxCardTimer);
+        oxCardTimer = null;
+        return;
+      }
+      oxPaintConnect();
+    }, 1000);
+  el.onclick = async ev => {
+    const b = (ev.target as Element).closest ? ((ev.target as Element).closest('button[data-ox-c]') as HTMLButtonElement | null) : null;
+    if (!b || b.disabled) return;
+    const what = b.dataset.oxC;
+    let ok = false;
+    if (what === 'connect') ok = await oxFindConnect();
+    else if (what === 'myself') ok = await oxChooseMyself();
+    else if (what === 'virtual') {
+      oxConn.state = 'idle';
+      ok = await oxUseVirtual();
+    } else if (what === 'disconnect') {
+      await oxClose();
+      oxConn.state = 'idle';
+      oxPaintConnect();
+      return;
+    } else return;
+    oxPaintConnect();
+    if (oxConnectDone && el.dataset.oxConnect === 'guide') oxConnectDone(ok);
+  };
 }
 // ---- reconnecting by itself after a lost connection (a cable, a hub): every 2 s and when a USB port is plugged in ----
 function oxRetryStop() {
@@ -152,6 +318,7 @@ oxLink().onStatus((on: boolean) => {
       'The connection to the oXigen dongle was lost. The cars keep the last state they were sent. It reconnects by itself when the dongle is back.';
   }
   oxRedraw();
+  oxPaintConnect(); // (the setup guide's Connect card follows the dongle too)
 });
 if (typeof navigator !== 'undefined' && oxSerial() && oxSerial().addEventListener)
   oxSerial().addEventListener('connect', () => void oxRetryNow());
@@ -285,18 +452,12 @@ function oxSpeedBind($: (id: string) => any) {
 function oxRender(box: HTMLElement) {
   const L = oxLink(),
     o = oxOptions(),
-    can = !!oxSerial(),
     busy = oxu.busy || L.opening,
     on = L.connected;
   const dis = (b: boolean) => (b ? ' disabled' : '');
-  const where = L.portInfo ? Hardware.describe('serial', L.portInfo) : '';
-  const connectionBody = `<div class="row"><button class="btn primary" id="ox-find"${dis(!can || on || busy)}>Find the dongle (COM port)</button>
-      <button class="btn" id="ox-virtual" title="Imaginary cars on a virtual dongle: for trying oXigen racing without the hardware"${dis(on || busy)}>Use the virtual dongle</button>
-      <button class="btn${on ? '' : ' primary'}" id="ox-conn"${dis(busy || (!on && !oxu.port && !oxSettings().oxDevice))}>${busy ? 'Please wait…' : on ? 'Disconnect' : 'Connect'}</button>
-      <span class="led${on ? ' on' : ''}" role="img" aria-label="Connection: ${on ? 'connected' : 'not connected'}"></span>
-      <span class="muted">${on ? `${esc(where)} is connected${L.version ? ` · dongle firmware ${esc(L.version.text)}` : ''}` : can ? (where ? esc(where) + ' is not connected.' : 'No port chosen.') : 'COM ports can only be used in the desktop app.'}</span></div>
+  const connectionBody = `${oxConnectionHtml()}
     <p id="ox-msg" class="muted" role="status">${esc(oxu.message)}</p>
-    <ol class="muted"><li>Plug the blue oXigen dongle (firmware 4.13 or later) into a USB port and switch at least one controller on.</li><li>Press <em>Find the dongle</em> and choose its port (USB 1FEE:0002). It is remembered and connects by itself next time.</li><li>Close the Slot.it software and other race programs first: only one program can use the dongle.</li></ol>`;
+    <ol class="muted"><li>Plug the blue oXigen dongle (firmware 4.13 or later) into a USB port and switch at least one controller on.</li><li>Press <em>Connect</em>: Grid finds the dongle by itself. It is remembered and connects by itself next time.</li><li>Close the Slot.it software and other race programs first: only one program can use the dongle.</li></ol>`;
   const carsBody = `<div id="ox-cars">${oxCarsHtml()}</div><p class="muted">Drives: the car of the grid this controller drives: controller 1 is Car 1, controller 2 Car 2, and so on. In a race, a practice or a qualifying, Home shows every controller that is switched on under <em>On the track</em>, where you name its driver. In heats, pair a controller on a car's line on Home. Laps come from the lap total the car counts. A controller that sends nothing for 15 seconds is offline.</p>`;
   const sel = (id: string, cur: string, list: [string, string][]) =>
     `<select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
@@ -341,7 +502,7 @@ function oxRender(box: HTMLElement) {
         id: 'connection',
         title: 'Connection',
         icon: '⌁',
-        note: on ? 'Connected' : 'Find the dongle',
+        note: on ? 'Connected' : 'Connect the dongle',
         ready: on,
         open: true,
         body: connectionBody
@@ -410,7 +571,7 @@ function oxRender(box: HTMLElement) {
     logShow();
   }, 500);
   oxSpeedBind($);
-  $('ox-find').onclick = () => void oxFind();
+  oxBindConnect(box.querySelector<HTMLElement>('[data-ox-connect="page"]'));
   // (R2 A, R3) the Dongle section: restart with the documented start-up; the radio power (sent at once, and after every connect and start)
   const dongle = $('ox-dongle');
   if (dongle)
@@ -437,14 +598,6 @@ function oxRender(box: HTMLElement) {
         opt({ rfPower: v });
       }
     });
-  $('ox-virtual').onclick = () => void oxUseVirtual();
-  $('ox-conn').onclick = async () => {
-    if (oxLink().connected) return oxClose();
-    if (!(await oxConnect()) && !oxu.message) {
-      oxu.message = 'The remembered dongle is not plugged in. Plug it in, or use Find the dongle.';
-      oxRedraw();
-    }
-  };
   const opt = (patch: SF.OxigenOptions) => {
     const next = OxigenLink.options({ ...oxOptions(), ...patch });
     void oxSave({ oxOptions: next }).then(() => {
@@ -577,3 +730,18 @@ Devices.register({
     };
   }
 });
+// (tests/oxigenconnect.test.ts) the Connect card in Node, with the page's globals stood in
+if (typeof module !== 'undefined')
+  module.exports = {
+    OX_USB,
+    connectHtml: oxConnectHtml,
+    connectionHtml: oxConnectionHtml,
+    findConnect: oxFindConnect,
+    chooseMyself: oxChooseMyself,
+    useVirtual: oxUseVirtual,
+    close: oxClose,
+    link: oxLink,
+    get connectState() {
+      return { ...oxConn };
+    }
+  };

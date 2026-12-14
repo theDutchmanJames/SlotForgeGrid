@@ -301,16 +301,23 @@ const SetupWizardLib = (function (root: any) {
       ];
       // (docs/previews/carrera-connect-and-join.html 1A) the Carrera Control Unit: the cable or Bluetooth, then one Connect that finds it
       const cuCard = chosen === 'carrera' && typeof CarreraUi !== 'undefined';
+      // (docs/previews/oxigen-guide-connect.html 1A) the oXigen dongle: what to do first, then one Connect that finds it by its USB ID
+      const oxCard = chosen === 'oxigen' && typeof oxConnectHtml === 'function';
       body =
         chosen === 'none' || showHwCards
           ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Choose one; you can change it at any time in App Settings, Timing Hardware.</p>${cards}
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
-          : cuCard
+          : oxCard
             ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+        <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${oxConnectHtml()}</div></div>
+        <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav(on ? 'Next: on the track' : 'Next')}`
+            : cuCard
+              ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${CarreraUi.connectHtml({ guide: true })}</div>${on ? '<div class="wz-hwacts"><button type="button" class="btn primary" data-wz="next">Next: the cars</button></div>' : ''}</div>
         <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
-            : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+              : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div><span class="wz-k">${esc(name)}</span><h3>${on ? 'Connected' : remembered && S.settings[remembered] ? 'Connect it again' : 'Plug it in, then connect'}</h3><span class="wz-pill ${on ? 'wz-pon' : 'wz-poff'}"><i aria-hidden="true"></i>${on ? 'Connected' : 'Not connected'}</span></div><div class="wz-hwacts">${
           on
             ? '<button type="button" class="btn primary" data-wz="next">Next: the controllers</button>'
@@ -412,6 +419,11 @@ const SetupWizardLib = (function (root: any) {
     // (Carrera 1A) the Connect card: when it is connected the step is drawn again (Connected, Next)
     if (step === 'hardware' && typeof CarreraUi !== 'undefined')
       CarreraUi.bindConnect(view.querySelector('[data-cu-connect]') as HTMLElement | null, ok => {
+        if (ok && STEPS[progressOf(state.settings).step][0] === 'hardware' && state.tab === 'home') void render();
+      });
+    // (oXigen 1A) the same for the dongle's card: connected, the step is drawn again (Next: on the track)
+    if (step === 'hardware' && typeof oxBindConnect === 'function')
+      oxBindConnect(view.querySelector('[data-ox-connect="guide"]') as HTMLElement | null, ok => {
         if (ok && STEPS[progressOf(state.settings).step][0] === 'hardware' && state.tab === 'home') void render();
       });
     const first = view.querySelector('input:not([disabled]),select');

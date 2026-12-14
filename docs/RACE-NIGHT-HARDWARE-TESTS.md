@@ -60,7 +60,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 
 **Do**
 
-1. App Settings → Timing Hardware → **oXigen dongle** → **Find the dongle**, choose the port *USB 1FEE:0002*, then **Connect**.
+1. App Settings → Timing Hardware → **oXigen dongle** → **Connect**: Grid finds the dongle by itself, without a list of ports (else **Choose it myself** and the port *USB 1FEE:0002*).
 2. Before you switch any controller on, watch the Monitor for a minute. Then switch the controllers on one by one.
 3. In the controller's pairing menu, find the **highest controller ID** it lets you choose.
 

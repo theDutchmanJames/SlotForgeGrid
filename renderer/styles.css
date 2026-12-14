@@ -9148,3 +9148,11 @@ html .mc-caps input{width:70px}
 .wz-cucard{align-items:flex-start}
 .wz-cubody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 @media (max-width:700px){.cu-how{grid-template-columns:1fr}}
+/* (SlotForge Grid, oXigen Connect 1A and 2A, oxigenui.ts oxConnectHtml and oxConnectionHtml) what to do first, one Connect, the controllers that are on */
+.ox-connect .wz-how{margin:0}
+.ox-connect>.row{align-items:center}
+.ox-onchips{align-items:center}
+.ox-onchips .cu-chip{color:var(--ink)}
+.ox-onchips .muted{font-size:13px}
+.ox-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--hs-ok,#3ecf8e);vertical-align:middle}
+[data-ox-connect="page"] .cu-none{margin-top:10px;max-width:640px}

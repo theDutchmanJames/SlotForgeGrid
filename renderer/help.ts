@@ -1487,7 +1487,7 @@ const Help = (() => {
           title: 'Slot.it oXigen',
           note: 'The oXigen dongle: laps, pit lane and race control for up to 39 cars',
           body: `<ul>
-          <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). Grid recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
+          <li>Plug in the blue <b>oXigen dongle</b> and press <b>Connect</b> (setup guide, or Timing Hardware › oXigen dongle): Grid finds it and reads its firmware. Nothing found: the checklist, <b>Try again</b> or <b>Choose it myself</b>.</li>
           <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
           <li><b>On the track</b> (Home): a card per controller that is switched on; Car N is controller N, up to 39. Pick driver, car and level; without a driver it races as <b>Controller N</b>. A button press lights its card. Every controller that is on races; <b>Leave out</b> skips one.</li>
           <li><b>A controller that joins</b> during a session is in the race at once, with its level and limits, counted from its first crossing. Name it on Race Control.</li>

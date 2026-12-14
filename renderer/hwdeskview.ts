@@ -23,7 +23,7 @@ async function deskUse(id: string, box: HTMLElement) {
   }
   await new Promise(r => setTimeout(r, 400));
   const on = (timingConnectedNow() as Record<string, boolean>)[id];
-  deskNote = on ? '' : 'It counts the laps once it is connected: choose its port under Connection.';
+  deskNote = on ? '' : 'It counts the laps once it is connected: press Connect under Connection.';
   state.hwSub = id;
   renderHardwareArea(box);
 }
@@ -218,7 +218,7 @@ async function deskAct(b: HTMLButtonElement | null, box: HTMLElement): Promise<a
       /* said below */
     }
     await new Promise(r => setTimeout(r, 400));
-    deskNote = (timingConnectedNow() as Record<string, boolean>)[id] ? '' : 'Not connected yet: choose its port under Connection.';
+    deskNote = (timingConnectedNow() as Record<string, boolean>)[id] ? '' : 'Not connected yet: press Connect under Connection.';
     return renderHardwareArea(box);
   }
   if (act === 'connection') {

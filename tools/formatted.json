@@ -153,6 +153,7 @@
     "tests/oxigenjoin.test.ts",
     "tests/serialpick.test.ts",
     "tests/carreraconnect.test.ts",
+    "tests/oxigenconnect.test.ts",
     "renderer/connectcard.ts",
     "serial-pick.ts",
     "tests/trackcalldevice.test.ts",
