@@ -433,7 +433,7 @@ ok('...while a normal colour is still used', Wd.fuelHtml(5, 100, { critColor: '#
   ok('the analogue-era layouts by lanes are gone (two and four lanes)', Wd.laneLayout === undefined);
   ok('the lanes of a track: a number, or an older list', Wd.trackLanes({ lanes: 4 }) === 4 && Wd.trackLanes({ lanes: [{}, {}] }) === 2 && Wd.trackLanes({ laneCount: 3 }) === 3 && Wd.trackLanes(null) === 0);
   const race = require('fs').readFileSync(require('path').join(__dirname, '..', 'renderer', 'race.ts'), 'utf8');
-  ok('a race setup without a layout takes the built-in one for its cars, Carrera 6+2 with a Carrera', /: Widgets\.defaultLayout\(lanes, typeof Hardware !== 'undefined' \? Hardware\.timingChosen\(state\.settings\) : ''\)\)/.test(race));
+  ok('a race setup without a layout takes the built-in one for its cars, Carrera 6+2 with a Carrera', /hwNow = typeof Hardware !== 'undefined' \? Hardware\.timingChosen\(state\.settings\) : ''/.test(race) && /: Widgets\.defaultLayout\(lanes, hwNow, carreraRows \? eng\.cars\.map\(\(c: SF\.Car\) => c\.lane\) : null\)\)/.test(race));
 }
 
 // (SlotForge Grid, phase 4) the Lane Colour widget is dropped: out of the list, and a layout that has one shows the car roundel in its place

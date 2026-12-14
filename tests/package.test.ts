@@ -150,7 +150,8 @@ ok('SlotForge Grid has its own name and data folder, never copies another app\'s
   { // Grid 1.0.0: its own version, its own changelog, and the packs and plugins of SlotForge Timing 2.7
     const log = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), mainSrc = fs.readFileSync(path.join(root, 'main.ts'), 'utf8');
     ok('Grid counts its own versions: package and lockfile agree on it', /^\d+\.\d+\.\d+$/.test(pkg.version) && locked.version === pkg.version && locked.packages[''].version === pkg.version);
-    ok('...the changelog starts with the version of the package, and points to Timing for what came before the fork', (/^## (\d+\.\d+\.\d+)/m.exec(log) || [])[1] === pkg.version && log.includes('Forked from SlotForge Timing 2.7.0') && !/^## 2\.\d+\.\d+/m.test(log));
+    // (a version that is not out yet sits above it as "## x.y.z — unreleased": the package keeps the version that was released)
+    ok('...the changelog starts with the version of the package, and points to Timing for what came before the fork', (/^## (\d+\.\d+\.\d+)(?! — unreleased)/m.exec(log) || [])[1] === pkg.version && log.includes('Forked from SlotForge Timing 2.7.0') && !/^## 2\.\d+\.\d+/m.test(log));
     ok('...the README follows the SlotForge apps: the download of Grid\'s own releases, the collection, pictures that exist, install and problems on GitHub, no analogue hardware',
       readme.includes('[Download Grid](https://github.com/theDutchmanJames/SlotForgeGrid/releases/latest)') && ['## SlotForge App Collection', '## Pictures of the app', '## Features and functionality', '## How to install', '## Reporting problems'].every(h => readme.includes(h))
       && readme.includes('https://github.com/theDutchmanJames/SlotForgeGrid/issues') && [...readme.matchAll(/\(docs\/screenshots\/([\w-]+\.png)\)/g)].every(m => fs.existsSync(path.join(root, 'docs', 'screenshots', m[1]))) && !/Trackmate|Arduino/.test(readme));

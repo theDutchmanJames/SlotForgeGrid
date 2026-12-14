@@ -61,10 +61,12 @@ const LiveCanvas = (() => {
   // that hops in fills it). A widget that shows one chosen team needs no car
   const W_ = (): typeof WidgetsLib => (typeof Widgets !== 'undefined' ? Widgets : require!('./widgets.js'));
   function emptySlot(w: SF.Widget, S: { carByLane?: (lane: number | null | undefined) => unknown } | null | undefined) {
-    const d = W_().def(w.type);
+    if (!S || typeof S.carByLane !== 'function') return false; // (a frame that cannot say: drawn as before)
+    const Wl = W_(),
+      d = Wl && typeof Wl.def === 'function' ? Wl.def(w.type) : null;
     if (!d || !d.perLane) return false;
     if ((w.type === 'teamname' || w.type === 'teampicture') && w.opt && (w.opt as { team?: unknown }).team) return false;
-    return !(S && typeof S.carByLane === 'function' && S.carByLane(w.lane));
+    return !S.carByLane(w.lane);
   }
   function build(canvas: any, layout: any, lanes: number, o: any = {}) {
     // any: the canvas element (it keeps its mounted nodes); any: the layout, as WidgetView.mount takes it; any: the options passed on to WidgetView.mount

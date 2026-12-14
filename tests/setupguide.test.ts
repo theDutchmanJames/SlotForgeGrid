@@ -52,7 +52,8 @@ test('the guide is wired: connect inside, cars from the library, the commentary 
   assert(has(g, 'data-wzcarpick'), 'cars from the shared library');
   assert(has(g, 'Sound.profile(Sound.defaultSet(`Commentary · ${A.preset}`), A.preset)'), 'the preset as an audio set');
   assert(has(g, '...(au ? { audioSet: au } : {})'), 'the test race uses it');
-  assert(has(g, 'S.guideBack = { step: p.step, title: STEPS[p.step][1] };'));
+  assert(has(g, 'S.guideBack = { step: p.step, title: stepTitle(STEPS[p.step][0], STEPS[p.step][1], Hardware.timingChosen(S.settings)) };'));
+  assert(has(g, 'CarreraUi.connectHtml({ guide: true })'), 'the Carrera Control Unit: the Connect card (cable or Bluetooth, then Connect)');
   assert(has(g, '← Back to the guide'));
   assert(has(code('renderer/app.js'), 'SetupWizard.pill()'));
   assert(
