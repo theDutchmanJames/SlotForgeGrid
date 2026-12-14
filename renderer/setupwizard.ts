@@ -21,7 +21,9 @@ const SetupWizardLib = (function (root: any) {
     ['finish', 'Test race']
   ];
   // (Carrera "On the track") the step after the hardware is no pairing on a Carrera track: Grid shows the cars it sees
-  const stepTitle = (id: string, title: string, hw: string) => (id === 'sensors' && hw === 'carrera' ? 'On the track' : title);
+  // (Carrera, oXigen) no pairing for a race of single cars: the step shows what the device sees, "On the track" as on Home
+  const stepTitle = (id: string, title: string, hw: string) =>
+    id === 'sensors' && (hw === 'carrera' || hw === 'oxigen') ? 'On the track' : title;
   const DRIVER_STEP = STEPS.findIndex(s => s[0] === 'drivers'); // (the number of the Drivers step on the step bar)
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
   // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
@@ -146,6 +148,40 @@ const SetupWizardLib = (function (root: any) {
   };
   async function save(patch: Partial<SF.Settings>) {
     state.settings = await api.setSettings(patch);
+  }
+  // (oXigen) the controllers the dongle reports, as chips that follow it once a second while the step shows
+  const oxSeenHtml = () => {
+    const d = typeof Devices !== 'undefined' ? Devices.get('oxigen') : null;
+    let list: SF.DeviceController[] = [];
+    try {
+      list = d && d.connected() && d.controllers ? d.controllers().filter(c => c.online) : [];
+    } catch {
+      list = [];
+    }
+    return list.length
+      ? list
+          .map(
+            c =>
+              `<span class="cu-chip special">Controller ${c.address} · ${c.inPit ? 'in the pit lane' : c.onTrack === false ? 'switched on' : 'on the track'}${c.batteryLow ? ' · battery low' : ''}</span>`
+          )
+          .join('') + ` <span class="muted">${list.length} switched on</span>`
+      : '<span class="muted">No controller is switched on yet.</span>';
+  };
+  let oxSeenTimer: ReturnType<typeof setInterval> | null = null,
+    oxSeenWas = '';
+  function keepOxSeen() {
+    oxSeenWas = '';
+    if (oxSeenTimer || typeof setInterval === 'undefined' || typeof document === 'undefined') return;
+    oxSeenTimer = setInterval(() => {
+      const el = document.getElementById('wz-oxseen');
+      if (!el) {
+        if (oxSeenTimer) clearInterval(oxSeenTimer);
+        oxSeenTimer = null;
+        return;
+      }
+      const html = oxSeenHtml();
+      if (oxSeenWas !== html) el.innerHTML = oxSeenWas = html;
+    }, 1000);
   }
   const keep = (p: object, more: object = {}) => save({ setupGuide: { ...p, ...more, v: VERSION } });
   let showHwCards = false; // (2.4.0) the hardware step: all interfaces as cards, or the big card of the chosen one
@@ -283,14 +319,24 @@ const SetupWizardLib = (function (root: any) {
         ${on ? '' : `<div class="wz-how">${how.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`}
         <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
-    } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'carrera' && typeof CarreraGrid !== 'undefined') {
+    } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'oxigen' && typeof OnTrack !== 'undefined') {
+      // (oXigen 1A) no pairing: every controller that is switched on is a card on Home, named there. Here: switch the controllers on
+      const d = typeof Devices !== 'undefined' ? Devices.get('oxigen') : null,
+        on = !!(d && d.connected());
+      body = `<h2>The controllers on the track</h2><p class="muted">Switch each controller on: the dongle reports it at once, and it shows on Home under <b>On the track</b> with its number, where you pick its driver, car and driver level. Controller 1 is Car 1, controller 2 Car 2, and so on, up to 39. A controller without a driver races as its number.</p>
+        ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'oXigen dongle')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on: the controllers show on Home once it is connected.</p>`}
+        <div class="cu-chips" id="wz-oxseen">${oxSeenHtml()}</div>
+        <p class="muted">Press a button on a controller to find its card on Home. During a race, a controller that is switched on or drives a lap joins it at once.</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
+      keepOxSeen();
+    } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'carrera' && typeof OnTrack !== 'undefined') {
       // (Carrera 2A) no pairing: every car the Control Unit sees is a card on Home, named there. Here: drive each car over the line
       const d = typeof Devices !== 'undefined' ? Devices.get('carrera') : null,
         on = !!(d && d.connected()),
-        seen = CarreraGrid.homeCards(S.settings).filter(c => c.state === 'on');
+        seen = OnTrack.homeCards(S.settings).filter(c => c.state === 'on');
       body = `<h2>The cars on the track</h2><p class="muted">On a digital track anyone can hop in at any moment. Drive each car over the line: Grid sees its address (the number programmed into the car, 1 to 6) and shows it on Home under <b>On the track</b>, where you pick its driver and car. A car without a driver races as its address.</p>
         ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'Control Unit')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on: the cars show on Home once it is connected.</p>`}
-        <div class="cu-chips" id="wz-cuseen">${seen.length ? seen.map(c => `<span class="cu-chip special">Address ${c.address} · ${esc(CarreraGrid.ago(c.seenAt, typeof performance !== 'undefined' ? performance.now() : Date.now()))}</span>`).join('') : '<span class="muted">No car has crossed the line yet.</span>'}</div>
+        <div class="cu-chips" id="wz-cuseen">${seen.length ? seen.map(c => `<span class="cu-chip special">Address ${c.address} · ${esc(OnTrack.ago(c.seenAt, typeof performance !== 'undefined' ? performance.now() : Date.now()))}</span>`).join('') : '<span class="muted">No car has crossed the line yet.</span>'}</div>
         <p class="muted">The ghost car (7) and the pace car (8) are the Control Unit's own. During a race, a car that crosses the line joins it at once.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors' && typeof Pairing !== 'undefined' && Pairing.deviceIdOf(S.settings)) {
@@ -601,6 +647,19 @@ const SetupWizardLib = (function (root: any) {
                 ? {
                     cuAddresses: Object.fromEntries(
                       rows.slice(0, 6).map((r, i) => [String(i + 1), { driverId: r.driverId, ...(r.carId ? { carId: r.carId } : {}) }])
+                    )
+                  }
+                : {}),
+              // (oXigen "On the track") driver n is offered for controller n: Home names its card when it is switched on
+              ...(Hardware.timingChosen(S.settings) === 'oxigen'
+                ? {
+                    oxControllers: Object.fromEntries(
+                      rows
+                        .map((r, i) => [
+                          String(i + 1),
+                          { ...(r.driverId ? { driverId: r.driverId } : {}), ...(r.carId ? { carId: r.carId } : {}) }
+                        ])
+                        .filter(([, m]) => Object.keys(m).length)
                     )
                   }
                 : {})
