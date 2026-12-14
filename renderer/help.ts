@@ -1489,9 +1489,8 @@ const Help = (() => {
           body: `<ul>
           <li>Plug in the <b>oXigen dongle</b> (the blue USB dongle). Grid recognises it and offers to use it; or open <b>App Settings › Timing Hardware › oXigen dongle</b> and press <b>Connect &amp; use</b>.</li>
           <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
-          <li><b>On the track</b> (Home): a card for every controller the dongle reports, the moment it is switched on. Car N is controller N, up to 39. Pick its driver, car and driver level on the card; without a driver it races as <b>Controller N</b>. Press a button on a controller to light its card. From 9 controllers the cards are a table.</li>
-          <li><b>Start race</b>: every controller that is on races, and every card you prepared. <b>Leave out</b> takes one off until it is switched on or drives again. The ghost car's controller is never a car.</li>
-          <li><b>A controller that joins</b> during a session (switched on, or a lap) is in the race at once, with its level and limits; its laps count from its first crossing. Name it on Race Control.</li>
+          <li><b>On the track</b> (Home): a card per controller that is switched on; Car N is controller N, up to 39. Pick driver, car and level; without a driver it races as <b>Controller N</b>. A button press lights its card. Every controller that is on races; <b>Leave out</b> skips one.</li>
+          <li><b>A controller that joins</b> during a session is in the race at once, with its level and limits, counted from its first crossing. Name it on Race Control.</li>
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
           <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>
           <li>No dongle at hand? <b>Use the virtual dongle</b> on its page: simulated cars drive, to try everything out.</li>
