@@ -189,7 +189,17 @@ const OxigenLinkLib = (function (root: any) {
     }
     const stopFrame = () => P.encodeTx({ race: 'stop', pit: link.tx.pit });
     // (SlotForge Grid, car control) the car commands waiting: a frame carries one, beside the race state (section 4)
-    const cmds: { id: number; code: SF.OxigenCommandName; value: number; left: number }[] = [];
+    // (review QA2) each with its priority: 2 a hold (top speed 0: a held stop, a retired car, a Time Token car without time), 1 a limit that
+    // goes down (top speed, brake, pit-lane speed), 0 the rest. A command goes after those of its priority and before the lower ones, so a
+    // hold reaches the dongle in the next frame even when every car's limits changed at once (a weather step at 20 cars: about 2 s of frames)
+    const cmds: { id: number; code: SF.OxigenCommandName; value: number; left: number; pri: number }[] = [];
+    const lastValue = new Map<string, number>(); // (id:code -> the value last asked for: whether a new one lowers it)
+    const LOWERS: SF.OxigenCommandName[] = ['maxSpeed', 'brake', 'pitSpeed'];
+    const queue = (c: (typeof cmds)[number]) => {
+      const at = cmds.findIndex(x => x.pri < c.pri);
+      if (at < 0) cmds.push(c);
+      else cmds.splice(at, 0, c);
+    };
     // the current state, now (the pause between frames is kept by setState); with the next car command, if one waits
     function flush() {
       if (flushTimer !== null) clearTimeout(flushTimer);
@@ -230,7 +240,7 @@ const OxigenLinkLib = (function (root: any) {
       if (one || all) {
         if (one) {
           cmds.shift();
-          if (--one.left > 0) cmds.push(one);
+          if (--one.left > 0) queue(one);
         }
         if (all) {
           gcmds.shift();
@@ -248,10 +258,19 @@ const OxigenLinkLib = (function (root: any) {
         link.note(`car ${id}: no free command slot for ${code} (the dongle keeps five per car until Start after Stop)`);
         return false;
       }
-      const c = { id, code, value, left: CAR_REPEAT },
+      const key = id + ':' + code,
+        was = lastValue.get(key) ?? 255,
+        pri = code === 'maxSpeed' && value === 0 ? 2 : LOWERS.includes(code) && value < was ? 1 : 0,
+        c = { id, code, value, left: CAR_REPEAT, pri },
         i = cmds.findIndex(x => x.id === id && x.code === code);
-      if (i >= 0) cmds[i] = c;
-      else cmds.push(c);
+      lastValue.set(key, value);
+      // (a newer value of a command that waits keeps its place in the queue, so a value that changes often is not sent ever later; it only
+      // moves forward when it became more urgent)
+      if (i >= 0 && cmds[i].pri >= pri) cmds[i] = { ...c, pri: cmds[i].pri };
+      else {
+        if (i >= 0) cmds.splice(i, 1);
+        queue(c);
+      }
       if (flushTimer === null) {
         const wait = lastSentAt + gapMs - now();
         if (wait <= 0) flush();
@@ -500,6 +519,7 @@ const OxigenLinkLib = (function (root: any) {
       lastSentAt = -Infinity;
       lastRace = null;
       cmds.length = 0; // (a new connection: what the binding wants is sent again)
+      lastValue.clear();
       gcmds.length = 0;
       if (!resume) slotsClear(); // (a fresh connection: the race starts with Start after Stop, which empties the queues; a reconnect in a race keeps them)
       link.bytesIn = 0;

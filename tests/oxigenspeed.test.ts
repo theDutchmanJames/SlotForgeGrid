@@ -169,7 +169,7 @@ test('the five-slot rule on the link: a sixth code is refused, the last slot is 
     assert.equal(link.slotFree(1, 'maxSpeed'), true, "the fifth slot is the top speed's");
     assert.equal(link.globalCommand('brake', 220), true, 'the global brake: code 5 is already in car 1');
     assert.equal(link.carCommand(1, 'maxSpeed', 128), true);
-    await until(() => sim.commands['1:2'] === 128);
+    await until(() => sim.commands['1:2'] === 128 && (sim.queues['1'] || []).length === 5); // (a lower limit goes first, review QA2)
     assert.deepEqual(sim.queues['1'].slice().sort(), [1, 2, 3, 5, 7], 'the dongle holds five codes for car 1');
     assert.equal(sim.commands['5'], 220, 'the global brake reached the dongle');
     // a car with five codes takes no sixth (here: RF power is global only, so try an individual code the car does not hold)
@@ -427,4 +427,33 @@ test('Race Control: the why view, the car panel with its hardware-test marks, th
   assert.doesNotMatch(CCU.widgetTowerHtml(eng, { only: true }), /Lotte/, 'a helped car at full speed is not limited');
   assert.match(CCU.widgetCarHtml(eng, cars[2]), /STOP/);
   assert.match(CCU.widgetCarHtml(eng, cars[1]), /Full speed/);
+});
+
+test('review QA2: a hold (top speed 0) goes before the commands that wait; a lower limit before a higher one', async () => {
+  const sim = createSim({ cars: 20 }),
+    link = OL.createLink({ keepAliveMs: 0, minGapMs: 50 });
+  try {
+    assert.equal(await link.open(sim.asPort(5)), true, link.error);
+    link.setState({ race: 'stop' });
+    link.setState({ race: 'run', maxSpeed: 255 });
+    await until(() => sim.state === 'run');
+    // a weather step: every car's top speed down at once (20 cars × 2 repeats × 50 ms: about 2 s of commands)
+    for (let id = 1; id <= 20; id++) assert.equal(link.carCommand(id, 'maxSpeed', 200), true);
+    const at = Date.now();
+    assert.equal(link.carCommand(20, 'maxSpeed', 0), true, 'car 20 is held (a Service Stop)');
+    await until(() => sim.commands['20:2'] === 0, 3000);
+    const ms = Date.now() - at;
+    assert.ok(ms <= 250, `the hold reached the dongle after ${ms} ms`);
+    await wait(2500);
+    assert.equal(sim.commands['20:2'], 0, 'the hold is the last word for car 20');
+    assert.equal(sim.commands['1:2'], 200, 'the weather step reached every car');
+    // a limit that goes up does not jump the queue: it waits behind the ones that go down
+    link.carCommand(1, 'minLap', 30);
+    for (let id = 2; id <= 20; id++) link.carCommand(id, 'maxSpeed', 150);
+    await wait(150);
+    assert.notEqual(sim.commands['1:1'], 30, 'the other command waits its turn');
+    assert.equal(sim.commands['2:2'], 150, 'the lower limits went first');
+  } finally {
+    await link.close();
+  }
 });
