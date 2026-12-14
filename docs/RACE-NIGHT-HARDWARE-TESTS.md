@@ -804,7 +804,7 @@ Notes: ______________________________________________
 
 **Do**
 
-1. App Settings → Timing Hardware → **Carrera Control Unit** → *Cable (PC-Unit 30349)* → **Find the port (PC-Unit)**, then **Connect**.
+1. App Settings → Timing Hardware → **Carrera Control Unit** → *USB cable (PC-Unit 30349)* → **Connect** (Grid finds the PC-Unit by itself; if it does not, **Choose it myself**).
 
 **Watch**
 
@@ -1106,7 +1106,7 @@ Notes: ______________________________________________
 
 **Do**
 
-1. Unplug the PC-Unit and plug in AppConnect. Device page → *Bluetooth (AppConnect 30369)* → **Find AppConnect (Bluetooth)**, choose *Control_Unit*, then **Connect**.
+1. Unplug the PC-Unit and plug in AppConnect. Device page → *Bluetooth (AppConnect 30369)* → **Connect** (Grid scans for *Control_Unit* and connects).
 2. Race 5 minutes with 2 cars.
 3. While connected, try to connect the Carrera app from a phone.
 4. Walk away with the laptop until the link drops, then come back.

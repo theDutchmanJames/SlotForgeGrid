@@ -9104,3 +9104,26 @@ html .mc-caps input{width:70px}
 .rc-join:not([hidden]){display:flex;flex-direction:column;gap:8px}
 .rc-join .rc-cl-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rc-join .hl-tag,.rs-joined{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--accent,#3b82f6) 18%,var(--panel));color:var(--ink);vertical-align:middle}
+/* (SlotForge Grid, Carrera Connect 1A, carreraui.ts connectHtml) one question, then one Connect that finds the Control Unit */
+.cu-connect{display:flex;flex-direction:column;gap:10px;max-width:640px}
+.cu-connect h3{margin:0}
+.cu-connect .cu-q{margin:0;font-weight:600}
+.cu-how{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cu-howopt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.cu-howopt.on{border-color:var(--accent,#3b82f6);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#3b82f6) 25%,transparent)}
+.cu-howopt input{margin-top:3px}
+.cu-howopt small{display:block;color:var(--muted);font-size:12.5px}
+.cu-howico{font-size:20px;line-height:1}
+.cu-cstate{display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+.cu-cstate i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.cu-cstate.ok i{background:var(--hs-ok,#3ecf8e)}
+.cu-cstate.looking i{background:var(--accent,#3b82f6);animation:cu-pulse 1s ease-in-out infinite}
+@keyframes cu-pulse{50%{opacity:.25}}
+.cu-none{padding:10px 12px;border:1px solid color-mix(in srgb,var(--hs-warn,#f5c211) 55%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--hs-warn,#f5c211) 7%,var(--bg))}
+.cu-none ul{margin:6px 0 8px;padding-left:20px}
+.cu-none p{margin:4px 0}
+.cu-cacts{gap:8px}
+.cu-chint{margin:0;font-size:13px}
+.wz-cucard{align-items:flex-start}
+.wz-cubody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){.cu-how{grid-template-columns:1fr}}

@@ -257,11 +257,18 @@ const SetupWizardLib = (function (root: any) {
         'The pill at the bottom of that page brings you back here.',
         'Then the guide goes on to the controllers.'
       ];
+      // (docs/previews/carrera-connect-and-join.html 1A) the Carrera Control Unit: the cable or Bluetooth, then one Connect that finds it
+      const cuCard = chosen === 'carrera' && typeof CarreraUi !== 'undefined';
       body =
         chosen === 'none' || showHwCards
           ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Choose one; you can change it at any time in App Settings, Timing Hardware.</p>${cards}
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
-          : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+          : cuCard
+            ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+        <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${CarreraUi.connectHtml({ guide: true })}</div>${on ? '<div class="wz-hwacts"><button type="button" class="btn primary" data-wz="next">Next: the cars</button></div>' : ''}</div>
+        <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
+            : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div><span class="wz-k">${esc(name)}</span><h3>${on ? 'Connected' : remembered && S.settings[remembered] ? 'Connect it again' : 'Plug it in, then connect'}</h3><span class="wz-pill ${on ? 'wz-pon' : 'wz-poff'}"><i aria-hidden="true"></i>${on ? 'Connected' : 'Not connected'}</span></div><div class="wz-hwacts">${
           on
             ? '<button type="button" class="btn primary" data-wz="next">Next: the controllers</button>'
@@ -269,6 +276,16 @@ const SetupWizardLib = (function (root: any) {
         }</div></div>
         ${on ? '' : `<div class="wz-how">${how.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`}
         <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button>${port ? ' · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).' : ''}</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
+    } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'carrera' && typeof CarreraGrid !== 'undefined') {
+      // (Carrera 2A) no pairing: every car the Control Unit sees is a card on Home, named there. Here: drive each car over the line
+      const d = typeof Devices !== 'undefined' ? Devices.get('carrera') : null,
+        on = !!(d && d.connected()),
+        seen = CarreraGrid.homeCards(S.settings).filter(c => c.state === 'on');
+      body = `<h2>The cars on the track</h2><p class="muted">On a digital track anyone can hop in at any moment. Drive each car over the line: Grid sees its address (the number programmed into the car, 1 to 6) and shows it on Home under <b>On the track</b>, where you pick its driver and car. A car without a driver races as its address.</p>
+        ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'Control Unit')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on: the cars show on Home once it is connected.</p>`}
+        <div class="cu-chips" id="wz-cuseen">${seen.length ? seen.map(c => `<span class="cu-chip special">Address ${c.address} · ${esc(CarreraGrid.ago(c.seenAt, typeof performance !== 'undefined' ? performance.now() : Date.now()))}</span>`).join('') : '<span class="muted">No car has crossed the line yet.</span>'}</div>
+        <p class="muted">The ghost car (7) and the pace car (8) are the Control Unit's own. During a race, a car that crosses the line joins it at once.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'sensors' && typeof Pairing !== 'undefined' && Pairing.deviceIdOf(S.settings)) {
       // SlotForge Grid: pair the controllers (oXigen: a press of a button) or check the car addresses (Carrera: drive each car over the line)
@@ -340,6 +357,11 @@ const SetupWizardLib = (function (root: any) {
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav(track ? 'Make the test race' : 'Finish', true)}`;
     view.innerHTML = `<section class="card wz-card">${head}${body}</section>`;
     bind(view, o, p, lanes);
+    // (Carrera 1A) the Connect card: when it is connected the step is drawn again (Connected, Next)
+    if (step === 'hardware' && typeof CarreraUi !== 'undefined')
+      CarreraUi.bindConnect(view.querySelector('[data-cu-connect]') as HTMLElement | null, ok => {
+        if (ok && STEPS[progressOf(state.settings).step][0] === 'hardware' && state.tab === 'home') void render();
+      });
     const first = view.querySelector('input:not([disabled]),select');
     if (first && step !== 'hardware') first.focus();
   }
@@ -565,7 +587,18 @@ const SetupWizardLib = (function (root: any) {
             const au = p.audio && !p.audio.none ? p.audio.own || p.audio.setId : '';
             const setup = await A.add('racesetups', { ...setupRecord(S.schema, track.id), ...(au ? { audioSet: au } : {}) });
             const rows = assignmentRows(lanes, p.driverIds, p.carIds);
-            await save({ lastSetupId: setup.id, assignments: { ...(S.settings.assignments || {}), [setup.id]: rows } });
+            await save({
+              lastSetupId: setup.id,
+              assignments: { ...(S.settings.assignments || {}), [setup.id]: rows },
+              // (Carrera "On the track") driver n is offered for address n: Home names a car with it when that car crosses the line
+              ...(Hardware.timingChosen(S.settings) === 'carrera'
+                ? {
+                    cuAddresses: Object.fromEntries(
+                      rows.slice(0, 6).map((r, i) => [String(i + 1), { driverId: r.driverId, ...(r.carId ? { carId: r.carId } : {}) }])
+                    )
+                  }
+                : {})
+            });
           }
           await finish('done');
           return render();

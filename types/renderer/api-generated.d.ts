@@ -325,6 +325,8 @@ declare namespace SF {
     onHwChoose?(f: any): any;
     /** sends 'hw:chosen' */
     hwChosen(id: any): void;
+    /** sends 'hw:auto-pick' */
+    hwAutoPick(wish: any): void;
     onUnsavedQuery?(f: any): any;
     onLiveStatic(f: any): any;
     onLive(f: any): any;

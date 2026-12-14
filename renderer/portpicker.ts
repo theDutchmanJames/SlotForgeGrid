@@ -43,15 +43,21 @@ const PortPickerLib = (function (root: any) {
     installed = true;
     api.onHwChoose(async (_kind: string, list: SF.HwPickDevice[]) => api.hwChosen(await choose(Array.isArray(list) ? list : [])));
   }
-  // ask for a port: { port, name } or null when none was picked (or the window cannot use COM ports)
-  async function request(): Promise<{ port: any; name: string } | null> {
+  // ask for a port: { port, name } or null when none was picked (or the window cannot use COM ports). o.usb (Carrera Connect): only the ports of
+  // this USB chip, and the main process picks the one that matches by itself (main.ts 'select-serial-port', serial-pick.ts)
+  async function request(o: { usb?: { vendorId: number; productId?: number } } = {}): Promise<{ port: any; name: string } | null> {
     // any: a Web Serial port (not in the DOM types yet)
     const serial = typeof navigator !== 'undefined' && (navigator as any).serial; // any: Web Serial is not in the DOM types yet
     if (!serial) return null;
     install();
     lastName = '';
+    const api = root.api;
+    if (o.usb && api && api.hwAutoPick) api.hwAutoPick(o.usb);
     try {
-      const port = await serial.requestPort();
+      const u = o.usb,
+        port = await serial.requestPort(
+          u ? { filters: [{ usbVendorId: u.vendorId, ...(u.productId !== undefined ? { usbProductId: u.productId } : {}) }] } : undefined
+        );
       return port ? { port, name: lastName } : null;
     } catch (x) {
       if ((x as Error).name === 'NotFoundError') return null;

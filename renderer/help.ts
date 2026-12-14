@@ -1528,15 +1528,14 @@ const Help = (() => {
           title: 'Carrera Digital',
           note: 'The Control Unit: laps, start lights, pit lane and fuel for 6 cars, ghost and pace car',
           body: `<ul>
-          <li>Connect the <b>Carrera Control Unit</b> (30352) by its PC-Unit (30349) and open <b>App Settings › Timing Hardware › Carrera Control Unit</b>; press <b>Connect &amp; use</b>.</li>
-          <li><b>Which car is which:</b> the car address 1 drives Car 1 (the first row on Home), up to 6; another address is chosen on the car's row on Home (see <b>Pairing controllers</b>). The ghost car (7) and the pace car (8) drive as the Control Unit says.</li>
+          <li><b>Connect</b> (setup guide, or Timing Hardware › Carrera Control Unit): choose <b>USB cable</b> or <b>Bluetooth</b> once, press <b>Connect</b>. Grid finds it and reads its firmware. Nothing found: the checklist, <b>Try again</b> or <b>Choose it myself</b>.</li>
+          <li><b>On the track</b> (Home): a card per address (1-6) the Control Unit saw cross the line. Name its driver and car; without a driver it races as <b>Address N</b>. Six cars, whatever the lanes.</li>
+          <li><b>A car that hops in</b> during a session joins at once (<b>Joined lap</b>); name it on Race Control. Race Setup › The race says how it is classified.</li>
           <li><b>The Control Unit runs the start lights:</b> the race follows them and starts at its GO. A false start is shown; the Control Unit does not say which car it was.</li>
-          <li>Every crossing has the time of the Control Unit's own clock. If the app could not ask for a while, laps may have been lost in the Control Unit's memory: the race screen says so.</li>
           <li><b>Fuel:</b> choose in the race setup whether the Control Unit's fuel or SlotForge's own fuel counts. The app warns before the start when the Control Unit's fuel mode does not match.</li>
           <li>The race's positions and lap go to the <b>Position Tower</b> (an option under Race).</li>
           <li><b>Program car (Carrera)</b>, in a car's More menu in the Garage, writes speed, brake and tank to its chip <b>for good</b>: one car on the track.</li>
-          <li>No Control Unit at hand? <b>Use the virtual Control Unit</b> on its page.</li>
-          <li><b>Bluetooth:</b> choose <b>Bluetooth (AppConnect)</b> on the page (the cable is recommended), close the Carrera app on phones, press <b>Find AppConnect</b>. A link silent for 3.5 s is lost and reconnects.</li>
+          <li><b>Bluetooth:</b> close the Carrera app on phones first. The cable is more reliable.</li>
         </ul>`
         },
         {
@@ -1574,7 +1573,7 @@ const Help = (() => {
           <li>Every row of <b>Start a race</b> on Home is a car: Car 1, Car 2 and so on, with the controller (oXigen) or car address (Carrera) that drives it. In a heat race one line above the participants shows every car.</li>
           <li><b>Auto:</b> 1 drives Car 1, 2 drives Car 2, and so on. A pairing belongs to the car's place, not to the driver: in heats the drivers move, the controllers stay.</li>
           <li><b>oXigen:</b> press <b>Pair</b> on a row, then a button on the controller (or switch it on). A controller another car has is refused: set that car to Auto first.</li>
-          <li><b>Carrera:</b> choose the address the car is programmed to; 7 is the ghost car, 8 the pace car. Drive each car over the line to check it.</li>
+          <li><b>Carrera:</b> no pairing for a race of single cars: Home shows the cars <b>On the track</b>, a card per address the Control Unit has seen, and you name the driver and car on it. A card prepared for an address waits greyed until that car shows. In heats and Time Tokens choose the address the car is programmed to on the car's line; 7 is the ghost car, 8 the pace car.</li>
           <li><b>Red:</b> two cars share a controller, or a car has none. <b>Amber:</b> not seen on the track yet.</li>
           <li>The device's page in App Settings, Timing Hardware, and the Home cards <b>Controllers &amp; batteries</b> and <b>Dongle / Control Unit</b> show the battery, link and last-seen of each.</li>
         </ul>`

@@ -328,21 +328,29 @@ async function createWindow() {
     (_wc: Electron.WebContents, permission: string, callback: (granted: boolean) => void) => callback(ALLOWED.has(permission))
   );
   win.webContents.session.setDevicePermissionHandler((d: Electron.DevicePermissionHandlerHandlerDetails) => d.deviceType === 'serial');
+  // (Carrera Connect, serial-pick.ts) the page may ask for the next request to be picked by itself: the one port of the PC-Unit's chip
+  const serialPick = require('./serial-pick');
+  let serialWish: { vendorId: number; productId?: number } | null = null;
+  ipcMain.removeAllListeners('hw:auto-pick');
+  ipcMain.on('hw:auto-pick', (_e: Electron.IpcMainEvent, o: unknown) => {
+    serialWish = serialPick.cleanWish(o); // (untrusted IPC payload, cleaned)
+  });
   win.webContents.session.on(
     'select-serial-port',
     (event: Electron.Event, list: Electron.SerialPort[], _wc: Electron.WebContents, callback: (portId: string) => void) => {
       event.preventDefault();
-      ask(
-        'serial',
-        list.map((p: Electron.SerialPort) => ({
+      const ports = list.map((p: Electron.SerialPort) => ({
           portId: p.portId,
           displayName: p.displayName,
           portName: p.portName,
           vendorId: p.vendorId ? Number(p.vendorId) : undefined,
           productId: p.productId ? Number(p.productId) : undefined
         })),
-        callback
-      );
+        d = serialPick.decide(ports, serialWish);
+      serialWish = null; // (for this request only)
+      if ('pick' in d) callback(d.pick);
+      else if ('none' in d) callback('');
+      else ask('serial', d.ask, callback);
     }
   );
   // (phase 7) Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts): navigator.bluetooth.requestDevice asks for devices named

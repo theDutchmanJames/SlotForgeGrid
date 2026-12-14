@@ -194,6 +194,8 @@ declare namespace SF {
     compareBy?: "laps" | "distance";
     /** The race ends */
     endRule?: "all" | "leader";
+    /** A car that joins during a race */
+    cuJoin?: "races" | "after" | "timed";
     /** The overall winner is */
     resultBy?: "laps" | "points" | "time";
     /** The overall winner is */

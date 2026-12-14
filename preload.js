@@ -354,6 +354,8 @@ contextBridge.exposeInMainWorld(
       ipcRenderer.on('hw:choose', (_e, kind, list) => f(kind, list));
     },
     hwChosen: id => ipcRenderer.send('hw:chosen', id),
+    // (Carrera Connect) the next port request is picked by itself when one port of this USB chip matches (main.ts, serial-pick.ts)
+    hwAutoPick: wish => ipcRenderer.send('hw:auto-pick', wish),
     // the window is about to close: f() names the editors with changes that are not saved (the main process asks before it quits)
     onUnsavedQuery: f => {
       ipcRenderer.removeAllListeners('app:unsaved-query');
