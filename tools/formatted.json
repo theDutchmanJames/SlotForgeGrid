@@ -456,6 +456,7 @@
     "tests/racesystems-combined.test.ts",
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
+    "tests/sectorwidgets.test.ts",
     "renderer/ghostlevel.ts",
     "renderer/ghostview.ts",
     "renderer/oxigenrules.ts",

@@ -179,24 +179,32 @@ const WidgetPreviewLib = (function (root: any) {
       eng.logEvent('cu-pace-car', -1, 40500, { out: true, flag: 'yellow', phase: 'running' });
       [41200, 52400, 63600, 74800].forEach(cuMs => eng.logEvent('cu-pace', -1, cuMs, { address: 8, cuMs }));
     }
-    // (SlotForge Grid, phase 7) sector times from two Check Lanes, for the Sector times widget: three sectors a lap, a little different each lap
+    // (SlotForge Grid, phase 7; 1.1.2) sector times from three Check Lanes (four sectors a lap) for the sector widgets: the laps of the cars,
+    // a little different each lap; car 3 missed a Check Lane on its last lap (two sectors without a time); the lap being driven is in sector 3
     const St = dep('sectortimes', 'SectorTimes');
     if (St && !playing) {
-      const tr = St.createTracker({ count: 3 });
-      for (let lane = 0; lane < n; lane++)
-        for (let lap = 0, t = 0; lap <= 5; lap++) {
+      const tr = St.createTracker({ count: 4 });
+      for (let lane = 0; lane < n; lane++) {
+        const lapMs = 10000 + lane * 73;
+        for (let lap = 0; lap <= 5; lap++) {
+          const t = lap * lapMs,
+            s1 = 2400 + lane * 31 + ((lap * 7 + lane) % 5) * 23,
+            s2 = 2700 + lane * 23 + ((lap * 3 + lane * 2) % 4) * 29,
+            s3 = 2300 + lane * 17 + ((lap * 5 + lane) % 3) * 31;
           tr.cross(lane, 1, t);
-          const s1 = 3200 + lane * 31 + ((lap * 7 + lane) % 5) * 23,
-            s2 = 3500 + lane * 23 + ((lap * 3 + lane * 2) % 4) * 29;
-          if (lap < 5) {
-            tr.cross(lane, 2, t + s1);
+          tr.cross(lane, 2, t + s1);
+          if (lap === 5) {
             tr.cross(lane, 3, t + s1 + s2);
+            break;
           }
-          t += 10000 + lane * 73;
+          if (!(lane === 2 && lap === 4)) tr.cross(lane, 3, t + s1 + s2);
+          tr.cross(lane, 4, t + s1 + s2 + s3);
         }
+      }
+      const at = history ? 950000 : scenario === 'swap-soon' ? 1770000 : scenario === 'swap-due' ? 1812000 : 83000;
       eng.cars.forEach((car: SF.Car, lane: number) => {
         const sp = tr.car(lane);
-        if (sp) car.splits = sp;
+        if (sp) car.splits = { ...sp, run: sp.run ? { k: sp.run.k, at: at - 1500 - lane * 140 } : null };
       });
     }
     const now = playing ? T : history ? 950000 : scenario === 'swap-soon' ? 1770000 : scenario === 'swap-due' ? 1812000 : 83000;

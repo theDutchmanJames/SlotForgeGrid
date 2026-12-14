@@ -113,3 +113,4 @@
 .lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter :is(.aio-fact b,.aio-laprow strong,.aio-system strong,.aio-foot b){font-family:'SF Courier Prime','Courier New',monospace;font-weight:700}
 .lw.wt-b-heritage-sheet.wt-b-heritage-sheet .aio-box[data-aio=aiolane]{background:#fbf7ee;border-top:3px double #1d2a44;border-bottom:3px double #1d2a44;border-radius:0}
 .lw.wt-b-endurance-door.wt-b-endurance-door .aio-plate{background:#fff;color:#0c1a2e;clip-path:none;border-radius:.35em;margin:calc(var(--u) * -.4 * var(--aio-k)) .4em calc(var(--u) * -.4 * var(--aio-k)) 0;box-shadow:inset 0 0 0 .18em var(--aio-lane,var(--lanec,#8f98a3));font-style:normal}
+.lw.wtb-heritage{--tc-slow:#e0a800}

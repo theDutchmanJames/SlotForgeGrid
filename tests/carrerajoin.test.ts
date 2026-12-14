@@ -321,7 +321,8 @@ test('the race screen: the built-in Carrera layout has a row for each car only, 
   const rowsOf = (L: Rec) =>
     [...new Set(L.widgets.filter((w: Rec) => w.type === 'name').map((w: Rec) => w.y + ':' + w.lane))].map((x: unknown) => String(x));
   // addresses 1, 3, 5 and 4: four rows from the top, in slot order (a row is its car's slot: the position column says the place)
-  assert.deepEqual(rowsOf(W.defaultLayout(6, 'carrera', [0, 2, 4, 3])), ['104:0', '156:2', '208:3', '260:4']);
+  // (1.1.2: rows 46 apart, so the Sector Bar fits below the ghost and pace car rows)
+  assert.deepEqual(rowsOf(W.defaultLayout(6, 'carrera', [0, 2, 4, 3])), ['104:0', '150:2', '196:3', '242:4']);
   assert.equal(rowsOf(W.defaultLayout(6, 'carrera')).length, 6, 'no cars given: all six, as before');
   const L = W.defaultLayout(6, 'carrera', [0, 2]);
   assert.ok(

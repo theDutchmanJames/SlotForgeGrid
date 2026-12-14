@@ -2123,33 +2123,8 @@ const WidgetsLib = (function (root: any) {
     }
   ];
   const GHOSTFIELD_OPTIONS = [{ key: 'rows', label: 'Cars shown (by best lap)', type: 'number', default: 6, min: 1, max: 39, step: 1 }];
-  // (SlotForge Grid, phase 7) Sector times: a car's splits from the Carrera Check Lanes (timing.ts sectorTimesHtml)
-  const SECTOR_OPTIONS = [
-    {
-      key: 'show',
-      label: 'Show',
-      type: 'select',
-      default: 'last',
-      choices: [
-        ['last', 'The last lap'],
-        ['current', 'The lap that runs'],
-        ['best', "The car's best sectors"]
-      ]
-    },
-    { key: 'colours', label: "Colour the sectors: purple the session's best, green the car's own best", type: 'checkbox', default: true },
-    { key: 'theoretical', label: 'Show the theoretical best lap (the best sectors added up)', type: 'checkbox', default: true },
-    { key: 'labels', label: 'Show the sector names (S1, S2, ...)', type: 'checkbox', default: true },
-    {
-      key: 'direction',
-      label: 'Arrange',
-      type: 'select',
-      default: 'row',
-      choices: [
-        ['row', 'Side by side'],
-        ['column', 'One below the other']
-      ]
-    }
-  ];
+  // (1.1.2) the Sectors folder: which sector of the track (1-12, as many as it has Check Lanes; timing.ts)
+  const SECTOR_OPTIONS = [{ key: 'sector', label: 'Sector', type: 'number', default: 1, min: 1, max: 12, step: 1 }];
   const runtimeSample = (type: string) => (lane: number | null, widget: Partial<SF.Widget>) => {
     const preview = typeof module !== 'undefined' ? require!('./widgetpreview.js') : root.WidgetPreview;
     return preview.content({ ...widget, type, lane: lane || 0 }).html;
@@ -2265,14 +2240,10 @@ const WidgetsLib = (function (root: any) {
     T('recordlap', 'Personal Best Lap', 'Lap Times and Records', { title: 'Record lap time', perLane: true }),
     T('sessionrecord', 'Session Record Lap', 'Lap Times and Records', { title: 'Session record lap', w: 220, options: RECORD_OPTIONS }),
     T('trackrecord', 'Track Record', 'Lap Times and Records', { title: 'Track record (ever set)', w: 220, options: RECORD_OPTIONS }),
-    T('sectortimes', 'Sector Times', 'Lap Times and Records', {
-      title: 'Sectors',
-      perLane: true,
-      w: 420,
-      h: 70,
-      textSize: 22,
-      options: SECTOR_OPTIONS
-    }), // (phase 7: from the Carrera Check Lanes)
+    // ---- Sectors ---- (1.1.2, from SlotForge Timing 2.10.0: the sector times from the Carrera Check Lanes, sectortimes.ts; the title names the sector)
+    T('sector', 'Sector', 'Sectors', { title: 'Sector', perLane: true, w: 150, options: SECTOR_OPTIONS }),
+    T('bestsector', 'Best Sector', 'Sectors', { title: 'Best sector', perLane: true, w: 150, options: SECTOR_OPTIONS }),
+    T('ideallap', 'Ideal Lap', 'Sectors', { title: 'Ideal lap', perLane: true, w: 150 }),
     // ---- Ghost and Pace Car (phase 7: the ghost car, the Carrera pace car and the oXigen pace speed; ghostview.ts) ----
     T('ghostcar', 'Ghost Car', 'Ghost and Pace Car', { title: 'Ghost car', w: 270, h: 150, textSize: 10, options: GHOSTCAR_OPTIONS }),
     T('ghostfield', 'Ghost vs the Field', 'Ghost and Pace Car', {
@@ -2418,7 +2389,7 @@ const WidgetsLib = (function (root: any) {
   REGISTRY.unshift(
     ...Aio.DEFINITIONS.map(([type, label, w, h]: [string, string, number, number]) =>
       T(type, label, 'All-in-One', {
-        perLane: type !== 'aiorace' && type !== 'aiohead',
+        perLane: !['aiorace', 'aiohead', 'aiosectortower'].includes(type),
         layoutOnly: true,
         w,
         h,
@@ -2841,9 +2812,12 @@ const WidgetsLib = (function (root: any) {
   const alignClassOf = (w: SF.Widget) =>
     (titleAlignOf(w) === 'left' ? '' : titleAlignOf(w) === 'center' ? ' ta-c' : ' ta-r') +
     (valueAlignOf(w) === 'center' ? '' : valueAlignOf(w) === 'left' ? ' va-l' : ' va-r');
+  // (1.1.2) the sector a Sector or Best Sector widget shows (1-12)
+  const sectorOf = (opt: SF.WidgetOptions | null | undefined) => clampInt(opt?.sector, 1, 12, 1);
   const titleOf = (w: SF.Widget) =>
     (w.title && w.title.trim()) ||
     (w.type === 'ghostcar' && String(w.opt?.car ?? '') === 'pace' ? 'Pace car' : '') ||
+    (w.type === 'sector' ? 'Sector ' + sectorOf(w.opt) : w.type === 'bestsector' ? 'Best S' + sectorOf(w.opt) : '') ||
     def(w.type).title ||
     def(w.type).label;
   const showTitleOf = (w: SF.Widget) => w.showTitle !== false && !def(w.type).button;
@@ -2909,7 +2883,7 @@ const WidgetsLib = (function (root: any) {
   const trackLanes = (track: { lanes?: unknown; laneCount?: unknown } | null | undefined) =>
     Array.isArray(track?.lanes) ? track!.lanes.length : Math.floor(Number(track?.lanes) || Number(track?.laneCount) || 0);
   // (SlotForge Grid, plan §7 "Built-in layouts", phase 4) The built-in layouts, chosen by the number of cars of the race (not the lanes):
-  //   "Carrera 6+2": Carrera Digital, six cars as rows, then the ghost car (car 7) and the pace car (car 8) as two slim rows;
+  //   "Carrera 6+2": Carrera Digital, six cars as rows, then the ghost car (car 7) and the pace car (car 8) as two slim rows, and the Sector Bar;
   //   "Digital 8":   up to 8 cars, a row each (the race header, a header row with the names of the columns, the controls);
   //   "Digital 20":  9 to 20 cars, one leaderboard tower;
   //   "Digital 39":  21 to 39 cars, two towers side by side (places 1-20 and 21-39).
@@ -2932,7 +2906,16 @@ const WidgetsLib = (function (root: any) {
     add('flag', 560, 10, 200, 60);
     add('lights', 770, 10, 220, 60);
   };
-  const controls = (add: LayoutAdd) => {
+  // (narrow: Carrera 6+2, where the Sector Bar is beside them)
+  const controls = (add: LayoutAdd, narrow = false) => {
+    if (narrow) {
+      add('start', 10, 490, 90, 62);
+      add('pause', 105, 490, 100, 62);
+      add('stop', 210, 490, 80, 62);
+      add('yellow', 295, 490, 85, 62);
+      add('red', 385, 490, 85, 62);
+      return;
+    }
     add('start', 10, 490, 150, 62);
     add('pause', 170, 490, 170, 62);
     add('stop', 350, 490, 120, 62);
@@ -2982,8 +2965,9 @@ const WidgetsLib = (function (root: any) {
     controls(add);
     return L;
   }
-  // "Carrera 6+2": six cars in taller rows; the ghost car and the pace car (cars 7 and 8, which a Control Unit races by itself) as two slim rows
-  // that show only what they drive (no position or gap: they are not in the classification). slots (Carrera "On the track"): the car slots of
+  // "Carrera 6+2": six cars as rows; the ghost car and the pace car (cars 7 and 8, which a Control Unit races by itself) as two slim rows
+  // that show only what they drive (no position or gap: they are not in the classification); (1.1.2) the Sector Bar of the first car below
+  // them, beside narrower controls (the Check Lanes' sector times; it replaces the Sector Times widget). slots (Carrera "On the track"): the car slots of
   // the race, a row each from the top, in slot order, so an address without a car leaves no empty row (none given: all six)
   function carreraLayout(slots?: number[] | null) {
     const [L, add] = blank('carrera62', 'Carrera 6+2');
@@ -2993,8 +2977,8 @@ const WidgetsLib = (function (root: any) {
       ? [...new Set(slots.filter(s => Number.isInteger(s) && s >= 0 && s < 6))].sort((a, b) => a - b)
       : [0, 1, 2, 3, 4, 5];
     rows.forEach((lane, k) => {
-      const y = 104 + k * 52,
-        h = 48;
+      const y = 104 + k * 46,
+        h = 42;
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
     });
@@ -3002,8 +2986,8 @@ const WidgetsLib = (function (root: any) {
       [6, 'Ghost car'],
       [7, 'Pace car']
     ].forEach(([lane, text], k) => {
-      const y = 418 + k * 34,
-        h = 30;
+      const y = 382 + k * 32,
+        h = 28;
       add('carid', 15, y, 25, h, lane as number);
       add('textlane', 50, y, 300, h, lane as number, { text: text + ' · {name}' });
       add('lap', 355, y, 95, h, lane as number);
@@ -3011,7 +2995,9 @@ const WidgetsLib = (function (root: any) {
       add('bestlap', 735, y, 135, h, lane as number);
     });
     untitled(L);
-    controls(add);
+    // (1.1.2) the Sector Bar of the first car: its sectors from the Check Lanes (a note when the track has none)
+    add('aiosectors', 480, 448, 510, 104, rows[0] ?? 0);
+    controls(add, true);
     return L;
   }
   // "Digital 20" (9-20 cars) is one leaderboard tower; "Digital 39" (21-39 cars) two towers side by side (places 1-20 and 21-39)
@@ -3189,6 +3175,7 @@ const WidgetsLib = (function (root: any) {
     colorsOf,
     laneBackgroundOf,
     titleOf,
+    sectorOf,
     showTitleOf,
     guidesFor,
     duplicateWidgets,

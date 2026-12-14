@@ -343,7 +343,7 @@
 .aio-hist small{font-size:max(var(--aio-sfl,10px),calc(var(--u) * 1.7 * var(--aio-k)));text-transform:uppercase;letter-spacing:.12em;opacity:.7;white-space:nowrap}
 .aio-hist>span{flex:1;display:flex;gap:calc(var(--u) * .6 * var(--aio-k))}
 .aio-hist i{flex:1;height:max(4px,calc(var(--u) * .9 * var(--aio-k)));border-radius:2px;background:color-mix(in srgb,currentColor 25%,transparent)}
-.aio-hist .aio-h-purple{background:#a44bf5}.aio-hist .aio-h-green{background:#2bd94a}.aio-hist .aio-h-yellow{background:#ffd600}
+.aio-hist .aio-h-purple{background:var(--tc-best,#a44bf5)}.aio-hist .aio-h-green{background:var(--tc-pb,#2bd94a)}.aio-hist .aio-h-yellow{background:var(--tc-slow,#ffd600)}
 .aio-stint{display:flex;align-items:center;gap:calc(var(--u) * 2.4 * var(--aio-k));margin:calc(var(--u) * 1 * var(--aio-k)) 0}
 .aio-stint small{display:block;font-size:max(var(--aio-sfl,10px),calc(var(--u) * 1.6 * var(--aio-k)));text-transform:uppercase;letter-spacing:.12em;opacity:.7}
 .aio-stint b{font-variant-numeric:tabular-nums}
@@ -414,3 +414,63 @@
 .lw.wt-grandprix .aio-rx-tag.aio-rx-type{background:#15151e;color:#fff;border-radius:2px}
 .lw.wt-grandprix .aio-rx-fast{background:#a44bf5;border-radius:2px}.lw.wt-grandprix .aio-rx-fast :is(i,b){color:#fff}
 .lw.wt-heritage .aio-rx-car{box-shadow:0 0 0 max(1.5px,calc(var(--u) * .45)) #1d2a44,0 0 0 max(2.5px,calc(var(--u) * .7)) #f3e9d2}
+
+/* ---------------------------------------------------------------- (1.1.2, from SlotForge Timing 2.10.0) the sector cards: Sector Bar, Best Sectors, Sector Tower
+   The sectors come from the Carrera Check Lanes (1 to 12 a lap). A time is coloured as on a Grand Prix timing screen (Timing Colours,
+   frame.ts): --tc-best (purple, the session's best), --tc-pb (green, the car's own best), --tc-slow (yellow, slower), --tc-none (no time: not
+   driven yet, or a missed Check Lane); a widget set to My colours carries its own on the widget, with -ink for the text on it. The colour is
+   the chip; the sector being driven is dashed, with a bar for how far it is against the car's best of it. */
+.aio-box:is([data-aio=aiosectors],[data-aio=aiobestsectors]){--u:min(1cqw,2.2cqh)}
+.aio-box[data-aio=aiosectortower]{--u:min(1cqw,1.9cqh)}
+.aio-box:is([data-aio=aiosectors],[data-aio=aiobestsectors],[data-aio=aiosectortower]) .aio-content{display:flex;flex-direction:column}
+.aio-sec-ro{display:inline-flex;align-items:center;flex:none;font-size:1.25em;letter-spacing:0;text-transform:none}
+.aio-sec-ro .car-roundel{font-size:inherit;width:1.45em;height:1.45em}
+.aio-sec{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * 1.4 * var(--aio-k));font-size:max(var(--aio-sfl,10px),calc(var(--u) * 5 * var(--aio-k)))}
+.aio-tc-best{--c:var(--tc-best,#a44bf5);--on:var(--tc-best-ink,#fff)}
+.aio-tc-pb{--c:var(--tc-pb,#2bd94a);--on:var(--tc-pb-ink,#04140a)}
+.aio-tc-slow{--c:var(--tc-slow,#ffd600);--on:var(--tc-slow-ink,#1a1500)}
+.aio-tc-none{--c:color-mix(in srgb,var(--tc-none,#5b6470) 35%,transparent);--on:currentColor}
+.aio-tc-run{--c:transparent;--on:currentColor}
+/* the tiles: one per sector; 5 to 7 a little smaller, from 8 narrow (smaller still, less padding) */
+.aio-sec-row{display:grid;grid-template-columns:repeat(var(--aio-sec-n,3),minmax(0,1fr));gap:.35em}
+.aio-sec-row.aio-sec-mid{font-size:.78em}
+.aio-sec-row.aio-sec-many{font-size:.56em;gap:.25em}
+.aio-sec-t{position:relative;min-width:0;border-radius:.35em;padding:.3em .42em .34em;background:var(--c);color:var(--on)}
+.aio-sec-many .aio-sec-t{padding:.3em .22em .34em;text-align:center}
+.aio-sec-t small{display:block;font-size:max(var(--aio-sfl,9px),.4em);font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aio-sec-many .aio-sec-t small{letter-spacing:.04em}
+.aio-sec-t b{display:block;font-size:max(var(--aio-fl,0px),1em);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aio-sec-t.aio-tc-none b{opacity:.5}
+.aio-sec-t.aio-tc-run{outline:max(1px,.06em) dashed color-mix(in srgb,currentColor 38%,transparent);outline-offset:calc(-1 * max(1px,.06em))}
+.aio-sec-t.aio-tc-run b{opacity:.6}
+.aio-sec-t.aio-tc-run::after{content:'';position:absolute;left:.42em;right:.42em;bottom:.2em;height:max(2px,.09em);border-radius:1em;background:linear-gradient(90deg,var(--aio-lane,currentColor) var(--aio-sec-p,0%),color-mix(in srgb,currentColor 14%,transparent) var(--aio-sec-p,0%))}
+.aio-sec-foot{display:flex;justify-content:space-between;align-items:baseline;gap:.5em;min-width:0;border-top:1px solid var(--aio-rule);padding-top:.3em}
+.aio-sec-foot span,.aio-sec-ideal small{font-size:max(var(--aio-sfl,9px),.42em);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--aio-muted);white-space:nowrap}
+.aio-sec-foot b{font-size:max(var(--aio-fl,0px),.8em);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aio-sec-gap{font-style:normal;font-size:.72em;margin-left:.35em;padding:.04em .32em;border-radius:.25em;background:var(--c);color:var(--on)}
+.aio-sec-ideal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.08em .6em;align-items:baseline}
+.aio-sec-ideal small+small{text-align:right}
+.aio-sec-ideal b{font-size:max(var(--aio-fl,0px),1.5em);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aio-sec-ideal em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;color:var(--tc-pb,#2bd94a);white-space:nowrap}
+.aio-sec-none{margin:0;font-size:max(var(--aio-sfl,10px),.4em);color:var(--aio-muted)}
+/* the tower: place, car roundel, driver, a column per sector, last lap; its font fits the columns into the card (--aio-sec-w: the width in
+   em), from 7 sectors the columns are narrower and the times smaller */
+.aio-sec-tower{justify-content:flex-start;gap:.2em;font-size:max(var(--aio-sfl,10px),min(calc(var(--u) * 4.4 * var(--aio-k)),calc(92cqw / var(--aio-sec-w,22))))}
+.aio-sec-tower .aio-sec-none{font-size:max(var(--aio-sfl,10px),.7em)}
+.aio-sec-tr{display:grid;grid-template-columns:var(--aio-sec-cols,1.1em 1.6em minmax(2.4em,1fr) repeat(3,2.95em) 3.3em);gap:.25em;align-items:center;min-width:0}
+.aio-sec-th{font-size:max(var(--aio-sfl,9px),.6em);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--aio-muted)}
+.aio-sec-th>span{text-align:center}.aio-sec-th>.aio-sec-n{text-align:left}
+.aio-sec-p{font-weight:900;text-align:center}
+.aio-sec-tr .aio-sec-ro{font-size:.9em;justify-content:center}
+.aio-sec-n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.aio-sec-c{font-size:.88em;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;border-radius:.25em;padding:.08em 0;background:var(--c);color:var(--on);white-space:nowrap}
+.aio-sec-dense .aio-sec-c{font-size:.74em;letter-spacing:-.02em}
+.aio-sec-dense.aio-sec-th,.aio-sec-dense .aio-sec-th{letter-spacing:.04em}
+.aio-sec-c.aio-tc-run{outline:1px dashed color-mix(in srgb,currentColor 38%,transparent);outline-offset:-1px}
+.aio-sec-lap{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.aio-sec-tr:not(.aio-sec-th)>.aio-sec-lap{font-size:.92em}
+/* the themes: Night Race lights the time in its colour, Heritage prints a pale chip with an ink underline, Grand Prix TV and Endurance square */
+.lw.wt-nightrace :is(.aio-sec-t,.aio-sec-c,.aio-sec-gap):is(.aio-tc-best,.aio-tc-pb,.aio-tc-slow){background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 55%,#fff);box-shadow:0 0 0 max(1px,.05em) var(--c),0 0 .6em color-mix(in srgb,var(--c) 55%,transparent);text-shadow:0 0 .45em var(--c)}
+.lw.wt-heritage :is(.aio-sec-t,.aio-sec-c,.aio-sec-gap):is(.aio-tc-best,.aio-tc-pb,.aio-tc-slow){background:color-mix(in srgb,var(--c) 18%,#fff);color:#1d2433;border-radius:0;box-shadow:inset 0 -.2em 0 var(--c)}
+.lw.wt-heritage{--tc-slow:#e0a800}
+.lw.wt-grandprix :is(.aio-sec-t,.aio-sec-c,.aio-sec-gap),.lw.wt-endurance :is(.aio-sec-t,.aio-sec-c,.aio-sec-gap){border-radius:0}

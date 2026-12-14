@@ -4141,6 +4141,7 @@ function renderEditor() {
     'Position and Progress',
     'Multi-Class',
     'Lap Times and Records',
+    'Sectors',
     'Ghost and Pace Car',
     'Car Control',
     'Driver data',

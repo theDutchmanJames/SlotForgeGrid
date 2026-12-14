@@ -339,35 +339,17 @@ const TimingLib = (function (root: any) {
     if (st.out) out.rowCls = 'out';
     return out;
   }
-  // (SlotForge Grid, phase 7) the Sector times widget: a car's splits from the Check Lanes (c.splits, sectortimes.ts) of its last lap, of the
-  // lap that runs, or its bests; purple a session best of the sector, green the car's own best; and the theoretical best (the best sectors added)
-  function sectorTimesHtml(S: SF.TimingFrame, c: SF.Car, opt: SF.WidgetOptions) {
-    const sp = c.splits;
-    if (!sp || !(sp.n > 0)) return '–';
-    const sb = Array.from({ length: sp.n }, (_, k) =>
-      Math.min(...S.eng.cars.filter((x: SF.Car) => !x.virtual && x.splits).map((x: SF.Car) => x.splits!.best[k] ?? Infinity))
-    );
-    const show = opt.show === 'current' || opt.show === 'best' ? opt.show : 'last',
-      list = show === 'current' ? sp.cur : show === 'best' ? sp.best : sp.last || Array.from({ length: sp.n }, () => null),
-      colours = opt.colours !== false,
-      labels = opt.labels !== false;
-    const cell = (k: string, ms: number | null | undefined, cls: string) =>
-      `<span class="sct${cls}">${labels ? `<small class="sct-k">${esc(k)}</small>` : ''}<span class="sct-t">${typeof ms === 'number' ? E.fmtTime(ms) : '–'}</span></span>`;
-    const cells = list.map((ms: number | null, k: number) => {
-      const pb = sp.best[k],
-        col =
-          !colours || typeof ms !== 'number'
-            ? ''
-            : Number.isFinite(sb[k]) && ms <= sb[k]
-              ? 'purple'
-              : typeof pb === 'number' && ms <= pb
-                ? 'green'
-                : '';
-      return cell('S' + (k + 1), ms, col ? ' llc llc-' + col : '');
-    });
-    if (opt.theoretical !== false) cells.push(cell('Best', sp.theo, ' sct-theo'));
-    return `<span class="sectimes ${opt.direction === 'column' ? 'sct-col' : 'sct-row'}">${cells.join('')}</span>`;
-  }
+  // (1.1.2) Timing Colours: the text colour of a coloured time (purple, green or yellow), the widget's own colours when it has them (frame.ts)
+  const TC_TEXT: Record<string, string> = { purple: '#b36bff', green: '#2bd94a', yellow: '#ffd600' };
+  const tcText = (w: SF.TimingWidget, S: SF.TimingFrame, colour: string) => {
+    const a = F?.appearance?.(w, S.layout) as Record<string, unknown> | undefined;
+    const own =
+      a?.tcSource === 'custom'
+        ? ({ purple: a.tcBestColor, green: a.tcPbColor, yellow: a.tcSlowColor } as Record<string, unknown>)[colour]
+        : '';
+    return (typeof own === 'string' && /^#[0-9a-fA-F]{6}$/.test(own) ? own : TC_TEXT[colour]) || '';
+  };
+  const SEC_COLOUR: Record<string, string> = { best: 'purple', pb: 'green', slow: 'yellow' };
   const lapColour = (t: number, best: number | null | undefined, fastest: number) =>
     !Number.isFinite(t)
       ? ''
@@ -966,6 +948,20 @@ const TimingLib = (function (root: any) {
       });
       return { html: Aio.html(w.type, model, opt) };
     }
+    // (1.1.2) the car's roundel (cars.ts), in the layout's colour of the car: the sector cards name cars by it
+    const roundelOf = (x: SF.Car) => CarsM.roundel(x.lane, (S.laneColorsOf ? S.laneColorsOf(x.lane)?.bg : '') || '');
+    if (w.type === 'aiosectortower') {
+      // (1.1.2) every car in race order, with its place and roundel (the ghost and the pace car have no sector times: left out)
+      const ranked = S.eng.cars
+        .filter((x: SF.Car) => !x.virtual && S.rowOf(x))
+        .sort((x: SF.Car, y: SF.Car) => (S.rowOf(x)!.pos || 99) - (S.rowOf(y)!.pos || 99));
+      const model = Aio.read(w.type, null, S, {
+        cars: ranked,
+        positions: ranked.map((x: SF.Car) => S.rowOf(x)!.pos ?? null),
+        roundels: ranked.map(roundelOf)
+      });
+      return { html: Aio.html(w.type, model, opt) };
+    }
     if (w.type === 'aiohead') {
       // (the two cars: those in a place and the one behind it, or two lanes; their pictures and lane colours)
       const ranked = S.eng.cars
@@ -989,6 +985,7 @@ const TimingLib = (function (root: any) {
     }
     const model = Aio.read(w.type, c, S, {
       position: row?.pos,
+      roundel: c && ['aiosectors', 'aiobestsectors'].includes(w.type) ? roundelOf(c) : '',
       limit: c ? limitFor(S, c) : 0,
       avatarHtml: c && o.avatar && ['aiolane', 'aiodriver', 'aioresults'].includes(w.type) ? part('avatar') : '',
       current: c ? part('laptime') : '—',
@@ -1270,8 +1267,22 @@ const TimingLib = (function (root: any) {
         if (logo) return { html: `<span class="mklogo${tone}">${Wd.imageHtml(logo, opt.fit)}</span>` };
         return { html: opt.noLogo === 'none' || !c!.carMake ? '' : `<span class="mkname">${esc(c!.carMake)}</span>` };
       }
-      case 'sectortimes':
-        return { html: sectorTimesHtml(S, c!, opt) };
+      // (1.1.2) the Sectors folder: a sector's latest time (of the lap being driven once the car has passed it, else of the last lap), a
+      // sector's best, the ideal lap (the theoretical best: the best sectors added up); coloured with the Timing Colours
+      case 'sector':
+      case 'bestsector':
+      case 'ideallap': {
+        const Sec = (typeof module !== 'undefined' ? require!('./sectortimes.js') : root.SectorTimes) as typeof SectorTimesLib | undefined,
+          v = Sec ? Sec.view(c!, S.eng.cars, t) : null;
+        if (!v) return { html: '–' };
+        if (type === 'ideallap') return { html: v.ideal == null ? '–' : E.fmtTime(v.ideal) };
+        const k = Wd.sectorOf(opt) - 1,
+          now = v.now[k],
+          x = type === 'bestsector' ? v.best[k] : now && now.ms != null && now.kind !== 'run' ? now : v.last?.[k];
+        if (!x || x.ms == null) return { html: '–' };
+        const colour = SEC_COLOUR[x.kind];
+        return colour ? { html: E.fmtTime(x.ms), color: tcText(w, S, colour) } : { html: E.fmtTime(x.ms) };
+      }
       case 'oxpush':
         return { html: OXR.pushHtml(S.eng, c, t) }; // (SlotForge Grid, O14: push-to-pass of the car)
       case 'oxcar':
@@ -1388,9 +1399,7 @@ const TimingLib = (function (root: any) {
           .reverse();
         const html = Wd.lapListHtml(shown, opt.lapsPerColumn, opt.columns, opt.lapNumbers !== false, opt);
         // (one lap: its colour is the widget's text colour, so it is fitted as any other value)
-        return count === 1 && shown[0]?.c
-          ? { html, color: ({ purple: '#b36bff', green: '#2bd94a', yellow: '#ffd600' } as Record<string, string>)[shown[0].c] }
-          : { html };
+        return count === 1 && shown[0]?.c ? { html, color: tcText(w, S, shown[0].c) } : { html };
       }
       case 'avglap':
         return { html: lapStats(S, c!).laps.length ? E.fmtTime(lapStats(S, c!).mean) : '–' };
