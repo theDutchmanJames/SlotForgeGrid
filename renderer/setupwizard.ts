@@ -20,6 +20,8 @@ const SetupWizardLib = (function (root: any) {
     ['audio', 'Commentary'], // (2.4.0)
     ['finish', 'Test race']
   ];
+  // (Carrera "On the track") the step after the hardware is no pairing on a Carrera track: Grid shows the cars it sees
+  const stepTitle = (id: string, title: string, hw: string) => (id === 'sensors' && hw === 'carrera' ? 'On the track' : title);
   const DRIVER_STEP = STEPS.findIndex(s => s[0] === 'drivers'); // (the number of the Drivers step on the step bar)
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
   // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
@@ -164,9 +166,13 @@ const SetupWizardLib = (function (root: any) {
       lanes = gridOfTrack(track, cap); // (SlotForge Grid: the cars that race at once, not the lanes of the track)
     // Start Lights (2.4.0): the steps as a gantry of lights that come on one by one, green at the test race
     const head = `<div class="wz-top"><span class="wz-eyebrow">Setup guide${p.step ? ` · step ${p.step} of ${STEPS.length - 1}` : ''}</span><div class="wz-steps${p.step === STEPS.length - 1 ? ' wz-go' : ''}" aria-label="Steps">${STEPS.map(
-      ([, t], i) =>
-        `<span class="wz-step${i === p.step ? ' wz-now' : i < p.step ? ' wz-done' : ''}"${i === p.step ? ' aria-current="step"' : ''}><i aria-hidden="true"></i><span>${i ? i + '. ' : ''}${esc(t)}</span></span>`
-    ).join('')}</div></div>`;
+      ([id, t0], i) => ({ t: stepTitle(id, t0, Hardware.timingChosen(S.settings)), i })
+    )
+      .map(
+        ({ t, i }) =>
+          `<span class="wz-step${i === p.step ? ' wz-now' : i < p.step ? ' wz-done' : ''}"${i === p.step ? ' aria-current="step"' : ''}><i aria-hidden="true"></i><span>${i ? i + '. ' : ''}${esc(t)}</span></span>`
+      )
+      .join('')}</div></div>`;
     const nav = (next = 'Next', back = true, extra = '') =>
       `<div class="row wz-nav">${back && p.step > 0 ? '<button type="button" class="btn" data-wz="back">Back</button>' : ''}<span class="hm-grow"></span>${extra}<button type="button" class="btn wz-skip" data-wz="skip">Skip the guide</button><button type="button" class="btn primary" data-wz="next">${esc(next)}</button></div>`;
     const hue = (i: number) => (typeof HomeStats !== 'undefined' && HomeStats.laneColor ? HomeStats.laneColor(null, i) : '') || '#98a0ab';
@@ -502,7 +508,7 @@ const SetupWizardLib = (function (root: any) {
       }
       if (what === 'connect') {
         stopListening();
-        S.guideBack = { step: p.step, title: STEPS[p.step][1] }; // (2.4.0: the pill that brings you back)
+        S.guideBack = { step: p.step, title: stepTitle(STEPS[p.step][0], STEPS[p.step][1], Hardware.timingChosen(S.settings)) }; // (2.4.0: the pill that brings you back)
         S.tab = 'settings';
         S.settingsSub = 'hardware';
         S.hwSub = Hardware.timingChosen(S.settings);
@@ -649,6 +655,7 @@ const SetupWizardLib = (function (root: any) {
     assignmentRows,
     trackRecord,
     gridOfTrack,
+    stepTitle,
     carsMax,
     namesOf,
     render: draw,
