@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+### Slot.it oXigen: the controllers on the track
+
+- **On the track (Home):** in a race, a timed race, a practice or a qualifying, a card for every controller the dongle reports, the moment it is switched on: Car N is controller N. Each card shows what the controller says (on the track, in the pit lane, switched on but not on the track yet), its laps and a low battery, with a driver, a car and a driver level (Kid, Rookie, Club, Pro) to pick. A controller without a driver is marked **New** and races as **Controller N**. A controller that was switched off keeps a greyed "last seen" card for ten minutes. From 9 controllers the same list is a compact table, a row each. No Pair button: switching a controller on is enough.
+- **Find your card:** a press of a button on a controller (the round button, an arrow or the track call) lights its card or row for a few seconds.
+- **Remembered:** the driver, car and level of each controller are offered again next time. A card can be prepared for a controller that is not on yet, from a chip or the list; **Leave out** takes one off Home until it is switched on or drives again. The ghost car's controller is a chip, never a car.
+- **Start race:** every controller that is switched on races, and every prepared card.
+- **Controllers that join:** a controller that is switched on or drives a lap during a session joins it at once (as on Carrera, with **Joined lap**); no lap is dropped any more. Its laps count from its first crossing, whatever lap total the controller brought from practice, and it gets its driver level, minimum lap time, brakes, pit-lane speed and speed limits at once.
+- **The number of cars comes from the dongle:** in these races the grid is the dongle's controllers, not the track's lanes; "Cars that race at once" stays an optional limit. The built-in race screen has a row for each car in the race (a leaderboard from 9 cars).
+- **Setup guide:** the step after the hardware is **On the track**: switch the controllers on and they appear. Heats, Swap Seats, teams, Multi-Class and Time Tokens keep their own Home and pairing.
+
 ## 1.1.0 — 2026-12-14
 
 ### Carrera Digital: anyone can hop in
