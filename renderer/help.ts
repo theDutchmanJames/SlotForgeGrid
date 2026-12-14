@@ -756,7 +756,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>Turn on <b>Rookie protection</b> in <b>Race Setup › Race systems</b>. It works for every driver whose level is <b>Kid</b> or <b>Rookie</b> (the driver record, or the level chosen on the Home grid row).</li>
-          <li><b>Earned with clean laps</b>: a rookie starts at 75 %, earns +2 % for every clean lap up to 88 %, and loses 5 % for every deslot. Both are scaled to the driver level's own top speed, so protection never makes a car faster than its level: a Rookie at 75 % earns 64 to 75 %, a Kid at 50 % 43 to 50 %. Race Control shows the speed now beside the car. <b>Fixed at the level</b> keeps the level's own top speed.</li>
+          <li><b>Earned with clean laps</b>: a rookie starts at 75 %, earns +2 % for every clean lap up to 88 %, and loses 5 % for every deslot. A Kid's numbers are scaled to the Kid level's own top speed, so a Kid at 50 % earns 43 to 50 % and never goes faster than its level. Race Control shows the speed now beside the car. <b>Fixed at the level</b> keeps the level's own top speed.</li>
           <li><b>Mistakes forgiven</b>: a rookie's deslots count half the damage points, 2 more deslots are free, and the car has a minimum speed of 6 % so it never stalls in a corner.</li>
           <li>On oXigen the speed needs <b>Car control</b>. On Carrera there is no live speed per car: between heats a rookie whose heat had no more than 1 deslot goes up one speed level, up to the Club level (the break's Program the field).</li>
         </ul>`

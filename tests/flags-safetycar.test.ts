@@ -783,7 +783,7 @@ test('review FS7: "Safety Car in this lap" ends at the crossing of the leader of
   assert.equal(R.scOut(), false, 'green when B, the leader of the cars still racing, crosses');
 });
 
-test('review FS8: rookie protection never makes a car faster than its driver level (a Kid stays at or under 50 %)', () => {
+test('review FS8: rookie protection never makes a Kid faster than its level (at or under 50 %); a Rookie keeps 75 to 88 %', () => {
   const o = CC.options({ carControl: 'on', ccLevels: 'on' }, {});
   const kid: Rec = { ccLevel: CC.levelEntry('kid', {}), laps: [], bad: [], driverId: 'k' };
   const cfg = Rk.config({ rookie: 'on' });
@@ -797,7 +797,7 @@ test('review FS8: rookie protection never makes a car faster than its driver lev
   assert.equal(Rk.view(kid, cfg).to, 50);
   const rookie: Rec = { ccLevel: CC.levelEntry('rookie', {}), laps: [], bad: [], driverId: 'r' };
   Rk.reset(rookie, cfg);
-  assert.ok(rookie.rook.pct < 75 && Rk.view(rookie, cfg).to === 75, 'a Rookie earns up to its level, 75 %');
+  assert.ok(rookie.rook.pct === 75 && Rk.view(rookie, cfg).to === 88, "a Rookie keeps the preview's 75 to 88 %");
 });
 
 test('review FS9: Push & Save gives a lap with a deslot the usual wear, not "saving"', () => {

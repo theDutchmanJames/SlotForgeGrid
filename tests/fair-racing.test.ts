@@ -113,9 +113,15 @@ test('BC3: the settings, the factors the Damage System reads, and the Carrera st
     Rk.lap(c, k, cfg, { clean: k !== 8 && k !== 20, deslots: k === 8 || k === 20 ? 1 : 0 });
     seen.push(c.rook.pct);
   }
-  // (review FS8: scaled to the Rookie level's own 75 %: from 64 up to 75)
-  assert.deepEqual(seen.slice(0, 9), [66, 68, 70, 72, 74, 75, 75, 75, 70]);
-  assert.equal(seen[29], 75);
+  // a Rookie keeps the preview's 75 to 88 %
+  assert.deepEqual(seen.slice(0, 9), [77, 79, 81, 83, 85, 87, 88, 88, 83]);
+  assert.equal(seen[29], 88);
+  // a Kid (50 %, under the start) is scaled to its level: about 43 up to 50, never faster than its level
+  const kd: Rec = { driverId: 'kd', ccLevel: KID, laps: [], bad: [] };
+  Rk.reset(kd, cfg);
+  assert.equal(kd.rook.pct, 43);
+  for (let k = 0; k < 10; k++) Rk.lap(kd, k, cfg, { clean: true, deslots: 0 });
+  assert.equal(kd.rook.pct, 50);
   // fixed at the level: the level's own top speed
   const f: Rec = { driverId: 'k', ccLevel: KID, laps: [] };
   Rk.reset(f, { ...cfg, mode: 'fixed' });
@@ -134,13 +140,13 @@ test('BC3 on oXigen: a rookie earns speed with clean laps and loses it with a de
     setup: { carControl: 'on', ccLevels: 'on' }
   });
   const a = x.R.cars[0];
-  assert.equal(a.rook.pct, 64, 'starts at 64 % (75 % scaled to the Rookie level, review FS8)');
+  assert.equal(a.rook.pct, 75, 'a Rookie starts at 75 %');
   assert.equal(x.R.cars[1].rook, undefined, 'a Pro is not protected');
   x.start();
   x.run(30000);
   const laps = a.laps.length;
   assert.ok(laps >= 3, 'laps: ' + laps);
-  assert.equal(a.rook.pct, Math.min(75, 64 + 2 * laps), 'earned with every clean lap, up to the level');
+  assert.equal(a.rook.pct, Math.min(88, 75 + 2 * laps), 'earned with every clean lap, up to 88 %');
   assert.ok(evs(x.R, 'rookie').length >= 1);
   // car control: the earned speed instead of the level's 75 %, and the minimum
   const st = a.ccLimit;
@@ -155,7 +161,7 @@ test('BC3 on oXigen: a rookie earns speed with clean laps and loses it with a de
   x.sim.deslot(1, false);
   const k0 = a.laps.length;
   for (let n = 0; n < 200 && a.laps.length <= k0; n++) x.run(100);
-  assert.equal(a.rook.pct, Math.max(64, before - 5));
+  assert.equal(a.rook.pct, Math.max(75, before - 5));
   assert.equal(x.R.rookieOf(0).deslotPoints, 0.5);
   assert.equal(x.R.rookieOf(1), null);
   x.b.off();
@@ -342,7 +348,7 @@ test('BC5, BC6 on oXigen: a swap is a held standstill in the pit lane; the car t
   assert.equal(evs(x.R, 'swapdone')[0].by, 'sensor');
   assert.equal(a.holds, undefined, 'released by itself');
   assert.equal(a.ccLevel.key, 'rookie', 'the level of the incoming driver');
-  assert.equal(a.rook.pct, 64, 'with rookie protection');
+  assert.equal(a.rook.pct, 75, 'with rookie protection');
   x.run(400);
   assert.equal(a.ccLimit.why[0].src, 'rookie');
   x.b.off();
