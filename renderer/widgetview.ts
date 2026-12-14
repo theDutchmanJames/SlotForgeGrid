@@ -33,6 +33,11 @@ const WidgetViewLib = (function (root: any) {
       (d?.layout === 'aio' ? ' aio-widget' : '')
     );
   }
+  // (1.1.2) the widget's own Timing Colours, as CSS variables (frame.ts)
+  const timing = (w: SF.Widget, l: SF.WidgetLayout) => {
+    const css = get('Frame').timingColours?.(w, l);
+    return css ? ';' + css : '';
+  };
   function style(w: SF.Widget, l: SF.WidgetLayout, { row = false } = {}) {
     const W = get('Widgets'),
       F = get('Frame'),
@@ -42,7 +47,7 @@ const WidgetViewLib = (function (root: any) {
       c = W.colorsOf(w, l);
     const stripe = row ? null : F.laneStripe(w, l, W.laneBackgroundOf(w, l), U);
     const radius = row ? '' : F.corner(w, l, U);
-    return `left:${(w.x! / U) * 100}%;top:${(w.y! / H) * 100}%;width:${(w.w / U) * 100}%;height:${(w.h / H) * 100}%;font-size:${(w.textSize || d.textSize) / 10}cqw;color:${W.cssVal(c.color) || 'var(--ink)'};${F.css(c.bg, w, 'var(--line)', l, U)};--wf:${F.solidity(w, l)};${radius ? 'border-radius:' + radius + ';' : ''}${stripe?.css || ''}`;
+    return `left:${(w.x! / U) * 100}%;top:${(w.y! / H) * 100}%;width:${(w.w / U) * 100}%;height:${(w.h / H) * 100}%;font-size:${(w.textSize || d.textSize) / 10}cqw;color:${W.cssVal(c.color) || 'var(--ink)'};${F.css(c.bg, w, 'var(--line)', l, U)};--wf:${F.solidity(w, l)};${radius ? 'border-radius:' + radius + ';' : ''}${stripe?.css || ''}${row ? '' : timing(w, l)}`;
   }
   function html(
     w: SF.Widget,

@@ -155,10 +155,37 @@ const FrameLib = (function (root: any) {
   // New settings are opt-in. Missing properties continue to resolve from the
   // original layout/widget settings, so opening an old layout never migrates it.
   const C = typeof module !== 'undefined' ? require!('./cars.js') : root.Cars;
+  // (1.1.2, from SlotForge Timing 2.10.0) Timing Colours: how a time is coloured against the others, as on a Grand Prix timing screen (the
+  // sector widgets, the last-laps bars). 'theme': each widget theme's own shades (allinone.css, --tc-*); 'custom': these four, in every theme.
+  const TIMING_KEYS = ['tcBestColor', 'tcPbColor', 'tcSlowColor', 'tcNoneColor'];
+  const TIMING_DEFAULTS = {
+    tcSource: 'theme',
+    tcBestColor: '#a44bf5',
+    tcPbColor: '#2bd94a',
+    tcSlowColor: '#ffd600',
+    tcNoneColor: '#5b6470'
+  };
+  // black or white text on a colour, whichever reads better
+  const inkOn = (c: string) => {
+    const n = parseInt(c.slice(1), 16) || 0;
+    return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#0b0d10' : '#ffffff';
+  };
+  // the widget's own colours as CSS variables (nothing when it follows its theme)
+  function timingColours(w: SF.FrameWidget = {}, l: SF.FrameLayout = {}) {
+    const a = appearance(w, l) as Record<string, unknown>;
+    if (a.tcSource !== 'custom') return '';
+    return ['best', 'pb', 'slow', 'none']
+      .map((k, i) => {
+        const c = hex(a[TIMING_KEYS[i]]) || (TIMING_DEFAULTS as Record<string, string>)[TIMING_KEYS[i]];
+        return `--tc-${k}:${c};--tc-${k}-ink:${inkOn(c)}`;
+      })
+      .join(';');
+  }
   const PALETTE = C.extend(['#2f9fc5', '#76a747', '#e64d59', '#f0c329', '#ae82e8', '#f39436', '#e882b0', '#c4ccd8']); // (SlotForge Grid: 20 colours, the first 8 as before)
   const APP_CHOICES = {
     lapAppearance: ['both', 'surface', 'glow'],
     lapSource: ['event', 'lane'],
+    tcSource: ['theme', 'custom'],
     fill: ['solid', 'gradient', 'none'],
     source: ['theme', 'lane', 'custom'],
     gradientSource: ['theme', 'lane', 'custom'],
@@ -200,17 +227,25 @@ const FrameLib = (function (root: any) {
       const v = number(a[k], lo, hi, null, step);
       if (v !== null) (out as Record<string, unknown>)[k] = v;
     }
-    for (const k of ['baseColor', 'gradientColor', 'borderColor', 'accentColor', 'lapColor', 'lapPbColor', 'lapRecordColor'])
+    for (const k of [
+      'baseColor',
+      'gradientColor',
+      'borderColor',
+      'accentColor',
+      'lapColor',
+      'lapPbColor',
+      'lapRecordColor',
+      ...TIMING_KEYS
+    ])
       if (hex(a[k])) (out as Record<string, unknown>)[k] = hex(a[k]);
     for (const k of ['separatePadding', 'highlights', 'lapEnabled', 'lapKeepRecords'])
       if (typeof a[k] === 'boolean') (out as Record<string, unknown>)[k] = a[k];
     return out;
   }
+  // (Lap Highlights and Timing Colours do not change the frame: setting them keeps a widget's original look)
+  const frameKey = (k: string) => !k.startsWith('lap') && !k.startsWith('tc');
   const modern = (w: SF.FrameWidget | null | undefined, l: SF.FrameLayout) =>
-    !!(
-      Object.keys(cleanAppearance(l?.widgetAppearance)).some(k => !k.startsWith('lap')) ||
-      Object.keys(cleanAppearance(w?.appearance)).some(k => !k.startsWith('lap'))
-    );
+    !!(Object.keys(cleanAppearance(l?.widgetAppearance)).some(frameKey) || Object.keys(cleanAppearance(w?.appearance)).some(frameKey));
   function appearance(w: SF.FrameWidget = {}, l: SF.FrameLayout = {}) {
     const oldLane = laneStyle(w, l),
       oldOpacity = 100 - transparency(w, l),
@@ -257,6 +292,7 @@ const FrameLib = (function (root: any) {
       lapColor: '#ffffff',
       lapPbColor: '#38d27a',
       lapRecordColor: '#b575ff',
+      ...TIMING_DEFAULTS,
       ...gradientDefaults(l?.widgetAppearance),
       ...cleanAppearance(l?.widgetAppearance),
       ...gradientDefaults(w?.appearance),
@@ -1091,6 +1127,8 @@ const FrameLib = (function (root: any) {
 
   const api = {
     fitTitle,
+    timingColours,
+    TIMING_KEYS,
     LANE_STYLES,
     ownLaneStyle,
     layoutLaneStyle,
