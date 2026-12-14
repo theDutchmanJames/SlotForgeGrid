@@ -5,8 +5,9 @@
 //   no measuredMs for a car's first crossing in a clock epoch, a lap across a clock reset, or the first lap after the race was not running
 //   (a pause or a lost link: the race's clock stood still, the CU's did not)
 // - the car: i = ctx.addressIndex(address), else ctx.slotIndex(address - 1) for the driver addresses 1-6 (address 1 = slot 0, until a pairing
-//   screen exists). 7 (ghost) and 8 (pace car) are logged, not raced, unless a car has that address. A driver address that has no car is
-//   reported once (no ignore mask yet: a car the race does not know is said, not hidden)
+//   screen exists). 7 (ghost) and 8 (pace car) are logged, not raced, unless a car has that address. A driver address that has no car hops in
+//   (docs/previews/carrera-connect-and-join.html 3A): ctx.joinCar adds it to the race at once, and this crossing starts its timing. A race that
+//   takes no car (ctx.joinCar missing or -1: heats, Time Tokens) says it once
 // - the start lights are the CU's: the race's countdown follows them (race.ts runLights hands them to startLights() below) and the race starts at
 //   the CU's GO, phase 7 (lights out: the cars get their power there, C8). Start in SlotForge walks the keys (C7): the pace car in first (C25),
 //   J6091 when the CU's fuel must fill the tanks (C14), START, wait for all red (phase 1), then = (a fresh CU clock and its ranking, C12),
@@ -14,8 +15,8 @@
 //   countdown too
 // - a false start (8/9): the CU does not say which car on the link, but blinks its lamp (C20, carreraui's jump-start card). It is logged and
 //   said, and the countdown is called off (the CU wants START twice)
-// - the ignore mask (C5, C26): driver addresses with no car of the race give no crossings. The CU sets the mask to 0xFF at arming and 0 at
-//   lights out, so it goes out right after GO and after a reconnect, and back to 0 when the race is left
+// - the ignore mask (C5, C26) is never sent: on a digital track anyone can hop in at any moment, so every driver address is timed (the CU
+//   sets the mask to 0xFF at arming and 0 at lights out by itself). The ghost's address is SlotForge's own (its crossings go to the ghost)
 // - [FW] = the firmware study firmware/hw8/docs/v339-logic.md (flatout), read from the byte-exact reconstruction of CU firmware 3.39
 // - the pit lane: the edges of the status pit mask → ctx.pitEdge; (race systems) the same edges are the car's standstill for the incident
 //   ledger (ctx.pitStand): the pit bit is set while the car stops and cleared on throttle
@@ -535,14 +536,22 @@ const CarreraRaceLib = (function (root: any) {
         if (ctx.phase() === 'running') ghost.lap(at, measured);
         return;
       }
-      const i = e.car === 'driver' ? carOf(e.address) : ctx.addressIndex(e.address);
+      let i = e.car === 'driver' ? carOf(e.address) : ctx.addressIndex(e.address);
+      // (3A) a driver address that is not in the race: the car hops in, and this crossing starts its timing
+      if (i < 0 && e.car === 'driver' && ctx.joinCar && e.address >= 1 && e.address <= 6) {
+        i = ctx.joinCar(e.address, toHost(e));
+        if (i >= 0) {
+          log('join', i, { address: e.address, cuMs: e.cuMs });
+          unknownSaid.delete(e.address);
+        }
+      }
       if (i < 0) {
         if (e.car !== 'driver') log(e.car, -1, { address: e.address, cuMs: e.cuMs });
         else {
           log('unpaired', -1, { address: e.address, cuMs: e.cuMs });
           if (!unknownSaid.has(e.address)) {
             unknownSaid.add(e.address);
-            say(`car ${e.address} crosses the line, but no car in this race has that address: its laps are not counted.`);
+            say(`car ${e.address} crosses the line, but this race takes no car that joins: its laps are not counted.`);
           }
         }
         return;
@@ -614,24 +623,9 @@ const CarreraRaceLib = (function (root: any) {
           );
       }
     }
-    // (C5, C26) the ignore mask: the driver addresses with no car of this race
-    let maskSent = 0;
-    function maskOf() {
-      let m = 0;
-      for (let a = 1; a <= 6; a++) if (a !== ghostAddress && carOf(a) < 0) m |= 1 << (a - 1);
-      return m;
-    }
-    function sendMask(m = maskOf()) {
-      if (!link.connected) return;
-      maskSent = m;
-      log('mask', -1, { mask: m });
-      void link.send({ cmd: 'mask', mask: m }, ':');
-    }
     function go() {
       log('go', -1, {});
       firstStart = false;
-      // (C26) the CU zeroed the mask at lights out: the race's goes out now
-      if (['countdown', 'running', 'ready', 'between'].includes(ctx.phase())) sendMask();
       if (lightsRun) {
         const r = lightsRun;
         lightsRun = null;
@@ -846,7 +840,6 @@ const CarreraRaceLib = (function (root: any) {
       } else if (!wasConnected && link.connected) {
         wasConnected = true;
         runSeq++;
-        if (ctx.phase() === 'running' || ctx.phase() === 'paused') sendMask(); // (C26: and the mask again)
         // (review) the CU kept its pace car through the gap (T1 is a toggle): paceOn stays, unless the CU was reset (startLight, 'epoch')
         towerForget(); // (the tower too: it is sent again)
         const g = link.gap;
@@ -1199,8 +1192,6 @@ const CarreraRaceLib = (function (root: any) {
       slowSent.clear();
       if (modeTimer !== null) clearTimeout(modeTimer);
       modeTimer = null;
-      if (maskSent && link.connected) void link.send({ cmd: 'mask', mask: 0 }, ':'); // (C26: every address is timed again, for the pairing)
-      maskSent = 0;
       stopped = true;
       wakeWaiters();
       if (beatTimer) clearInterval(beatTimer);

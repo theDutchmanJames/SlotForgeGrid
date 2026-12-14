@@ -47,6 +47,9 @@ declare namespace SF {
     slotIndex(slot: number): number;
     /** a device address → the index of the car paired with it (-1: none) */
     addressIndex(address: number): number;
+    /** (SlotForge Grid) a car on a device address that is not in the race crossed the line: it hops in (the race adds it at once). Its index,
+     * or -1 when this race takes no car now (heats, Time Tokens, a finished race) */
+    joinCar?(address: number, at: number): number;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
     crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number; throttle?: number; powers?: number[] }): unknown;
     /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the

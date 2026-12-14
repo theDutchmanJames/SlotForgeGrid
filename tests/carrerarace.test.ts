@@ -123,7 +123,7 @@ test('crossings: the right car, the CU lap time as measuredMs, the CU time on th
       [2, 56200, false, undefined]
     ]
   );
-  assert.ok(r.notices.some((n: string) => /car 3 crosses the line, but no car/.test(n)));
+  assert.ok(r.notices.some((n: string) => /car 3 crosses the line, but this race takes no car that joins/.test(n)));
   // a Check Lane sensor is not a lap
   link.emit({ ...cross(1, 8000, 57000, null), sector: 2, splitMs: 1900 });
   assert.equal(r.crossed.length, 4);
@@ -149,7 +149,7 @@ test('the ghost and the pace car are logged, not raced, unless a car has their a
   link.emit(cross(6, 1000, 50000, null));
   link.emit(cross(6, 6000, 55000, 5000));
   assert.equal(r.crossed.length, 1);
-  assert.equal(r.notices.filter((n: string) => /car 6 crosses the line, but no car/.test(n)).length, 1);
+  assert.equal(r.notices.filter((n: string) => /car 6 crosses the line, but this race takes no car/.test(n)).length, 1);
   assert.equal(kinds(r).filter((k: string) => k === 'cu-unpaired').length, 2);
 });
 
@@ -237,9 +237,8 @@ test('the race follows the CU start lights and goes at its GO, phase 7 (C8); the
   assert.equal(went, 1, 'the race starts at the GO (phase 7)');
   assert.deepEqual(shown, [0, 0, 1, 2, 3, 4, 5, 0, 0]);
   assert.ok(kinds(r).includes('cu-go'));
-  // (C26) the ignore mask goes out after GO: driver addresses 3, 4 and 6 have no car (address 1 slot 0, 2 slot 1, 5 paired)
-  const mask = link.sent.filter((x: Rec) => x.cmd.cmd === 'mask').at(-1);
-  assert.deepEqual(mask.cmd, { cmd: 'mask', mask: 0b101100 });
+  // (3A) no ignore mask after GO: every driver address is timed, so a car can hop in (addresses 3, 4 and 6 have no car here)
+  assert.equal(link.sent.filter((x: Rec) => x.cmd.cmd === 'mask').length, 0, 'no ignore mask');
   // all red already: = and one START
   link.sent.length = 0;
   link.status.start = 1;
@@ -276,7 +275,7 @@ test('the race follows the CU start lights and goes at its GO, phase 7 (C8); the
   assert.equal(late, 0);
   assert.deepEqual(link.presses(), [2]);
   b.off();
-  assert.deepEqual(link.sent.at(-1).cmd, { cmd: 'mask', mask: 0 }, 'leaving the race times every address again');
+  assert.equal(link.sent.filter((x: Rec) => x.cmd.cmd === 'mask').length, 0, 'never an ignore mask, nor one to clear');
 });
 
 test('C7: START again when the light does not move; C25: the pace car in before START; C12: best-lap ranking in qualifying', async () => {

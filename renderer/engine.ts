@@ -348,6 +348,10 @@ const RaceEngineLib = (function (root: any) {
       const d = dsLane(c);
       return d ? Number(d.length) || 0 : 0;
     };
+    // (SlotForge Grid) a car that joins the running race (R.join): what it is in the result. Practice: it always races with its laps
+    const JOIN: 'races' | 'after' | 'timed' =
+      type !== 'practice' && (cfg.joinPolicy === 'after' || cfg.joinPolicy === 'timed') ? cfg.joinPolicy : 'races';
+    const joinedOut = (c: SF.Car) => JOIN !== 'races' && !!c.joined; // (behind the cars that started: it never leads, nor holds the finish)
     const lapLimit =
       type === 'race'
         ? DS
@@ -539,12 +543,16 @@ const RaceEngineLib = (function (root: any) {
         if (
           lead &&
           lead.done &&
-          !(!TDS && !DS && R.cars.some((c: SF.Car) => c !== lead && !c.done && !c.retired && !c.dq && lapsOf(c) >= lapsOf(lead)))
+          !(
+            !TDS &&
+            !DS &&
+            R.cars.some((c: SF.Car) => c !== lead && !c.done && !c.retired && !c.dq && !joinedOut(c) && lapsOf(c) >= lapsOf(lead))
+          )
         )
           return end(t, 'The lead car finished');
       }
       const limited = lapLimit || timeLimit;
-      if (limited && R.cars.every((c: SF.Car) => c.done) && (type === 'race' || R.timeUp)) end(t, 'Every car finished');
+      if (limited && R.cars.every((c: SF.Car) => c.done || joinedOut(c)) && (type === 'race' || R.timeUp)) end(t, 'Every car finished');
     };
 
     R.elapsed = (t: number) =>
@@ -1351,6 +1359,31 @@ const RaceEngineLib = (function (root: any) {
       });
       return true;
     };
+    // (SlotForge Grid, docs/previews/carrera-connect-and-join.html 3A) a car that hops in: the timing device saw a car that is not in the race
+    // cross the line. It is added at once (R.cars grows by one; nothing else moves) and its timing starts at that crossing, so its first lap is
+    // the next one. Before the start it is simply one more car of the grid; once the race runs it keeps the lap it joined on (car.joined.lap:
+    // the lap the leader was on). cfg.joinPolicy, what such a car is in the result: 'races' (it races with its laps; practice always),
+    // 'after' (classified behind the cars that started), 'timed' (timed, not classified). A car added here is marked added, so a recovery
+    // checkpoint brings it back (R.restore)
+    R.join = (e: Partial<SF.RaceEntry>, t: number) => {
+      if (!['ready', 'running', 'paused'].includes(R.status) || !e) return -1;
+      const ready = R.status === 'ready',
+        lap = ready ? 0 : Math.max(0, ...R.cars.map((x: SF.Car) => (x.virtualRival ? 0 : x.laps.length))) + 1;
+      const c = { ...e, ...carState(e as SF.RaceEntry), added: true, ...(ready ? {} : { joined: { lap, at: t } }) } as SF.Car;
+      if (!ready) {
+        c.started = false; // (its first crossing starts the timing)
+        c.last = t;
+        tempReset(c, t);
+        twRefresh(c);
+        if (F.on && hasFx(c)) c.fuel = tankOf(c);
+        if (GR.fuelDrive) FD().reset(c, t);
+      }
+      R.cars.push(c);
+      const i = R.cars.length - 1;
+      log('joined', i, t, { lap, ready, ...(Number.isInteger(e.address) ? { address: e.address } : {}) });
+      return i;
+    };
+    R.joinPolicy = JOIN;
 
     // ---- pit stops ----
     // A car stopping on the sensor breaks the beam: that counts as a normal crossing. Once the sensor has been
@@ -3497,7 +3530,8 @@ const RaceEngineLib = (function (root: any) {
         !snap ||
         snap.v !== 1 ||
         !Array.isArray(snap.cars) ||
-        snap.cars.length !== R.cars.length ||
+        snap.cars.length < R.cars.length ||
+        snap.cars.slice(R.cars.length).some((c: SF.Car | null) => !c || !c.added) || // (SlotForge Grid: the cars that joined, R.join)
         !['running', 'paused', 'finished', ...(R.resources ? ['ready'] : [])].includes(snap.status)
       )
         return false;
@@ -3689,6 +3723,7 @@ const RaceEngineLib = (function (root: any) {
         .sort((x: number, y: number) => {
           const a = R.cars[x],
             b = R.cars[y];
+          if (joinedOut(a) !== joinedOut(b)) return joinedOut(a) ? 1 : -1; // (SlotForge Grid: a car that joined, by the setup's choice, after the others)
           if (a.retired !== b.retired) return a.retired ? 1 : -1; // retired cars rank behind the rest
           if (!!a.dq !== !!b.dq) return a.dq ? 1 : -1; // (2.4.0: a disqualified car ranks behind a car that only retired, so it takes no heat points from it)
           if (LS) {
@@ -3709,6 +3744,8 @@ const RaceEngineLib = (function (root: any) {
         const c = R.cars[i];
         let gap = '';
         if (c.dq) gap = 'DQ';
+        else if (JOIN === 'timed' && c.joined)
+          gap = 'NC'; // (SlotForge Grid: it joined during the race: timed, not classified)
         else if (c.retired) gap = 'Out';
         else if (p > 0) {
           if (type === 'practice' || type === 'qualifying') gap = c.best === null ? '' : '+' + fmtTime(c.best - lead.best!);

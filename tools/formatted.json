@@ -148,6 +148,7 @@
     "tests/carrerafuel.test.ts",
     "tests/carreralink.test.ts",
     "tests/carrerarace.test.ts",
+    "tests/carrerajoin.test.ts",
     "tests/trackcalldevice.test.ts",
     "tests/carrerapower.test.ts",
     "tests/carreralights.test.ts",

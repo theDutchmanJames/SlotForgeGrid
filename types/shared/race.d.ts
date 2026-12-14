@@ -410,6 +410,10 @@ declare namespace SF {
     thrTrace?: { last: TriggerTrace | null; best: TriggerTrace | null };
     /** (O10) the fuel factors the trigger gave the laps (engine.ts, cfg.fuelThrottle): their sum and how many */
     thrFuel?: { sum: number; n: number };
+    /** (SlotForge Grid) added to the race after it was made (R.join): a car that hopped in */
+    added?: boolean;
+    /** (SlotForge Grid) it joined the running race: the lap the leader was on, and when */
+    joined?: { lap: number; at: number } | null;
     /** (a car also keeps what its entry brought: engine.ts copies the entry's fields onto it) */
     [extra: string]: unknown;
   }
@@ -757,6 +761,10 @@ declare namespace SF {
     retire(i: number, t: number): boolean;
     unretire(i: number, t: number): boolean;
     restartCar(i: number, t: number, who?: unknown): boolean;
+    /** (SlotForge Grid) a car that hops in (a device saw it cross the line): added to the race, its index; -1 when the race takes none now */
+    join(e: Partial<RaceEntry>, t: number): number;
+    /** (SlotForge Grid) what a car that joins during the race is in the result (cfg.joinPolicy; practice always 'races') */
+    joinPolicy: 'races' | 'after' | 'timed';
     setFlag(kind: string, t: number): void;
     scOut(): boolean;
     call(i: number, t: number, by?: RaceCallBy): unknown;
