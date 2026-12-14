@@ -298,13 +298,15 @@ test('C7: START again when the light does not move; C25: the pace car in before 
   );
   await flush();
   assert.deepEqual(link.presses(), [1, 2], 'the pace car in first: START is not read while it is out');
-  await new Promise(res => setTimeout(res, 60));
-  await flush();
+  for (let t = 0; t < 200 && link.presses().length < 3; t++) await new Promise(res => setTimeout(res, 10));
   assert.ok(link.presses().length >= 3 && link.presses()[2] === 2, 'START again: the light did not move');
   assert.ok(kinds(r).includes('cu-start-again'));
   light(link, 0, 1);
-  await flush();
-  assert.deepEqual(link.sent.find((x: Rec) => x.cmd.cmd === 'reset').cmd, { cmd: 'reset', clear: true, best: true });
+  // (a loaded machine, such as a CI runner, can take longer than a few turns of the event loop: wait for the reset itself, up to 2 s)
+  const reset = () => link.sent.find((x: Rec) => x.cmd && x.cmd.cmd === 'reset');
+  for (let t = 0; t < 200 && !reset(); t++) await new Promise(res => setTimeout(res, 10));
+  assert.ok(reset(), 'the reset is sent once the light moves');
+  assert.deepEqual(reset().cmd, { cmd: 'reset', clear: true, best: true });
   b.off();
 });
 
