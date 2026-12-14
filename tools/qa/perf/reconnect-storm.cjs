@@ -353,6 +353,7 @@ async function carrera(ble) {
       reportedByLink: linkCross.size,
       neverReported: never.length,
       lostOnCut: onCut.size,
+      writesOnCut: (port.stats && port.stats.writesOnCut) || 0, // (written after the cable came out: never reached the CU)
       neverSample: never.slice(0, 5),
       reportedTwice: twice,
       lostInCuRing: ringLost
