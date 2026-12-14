@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 — unreleased
+
+### Sector widgets and Timing Colours (from SlotForge Timing 2.10.0)
+
+- **Sector Bar** (All-in-One): a car's lap sector by sector from the Carrera Check Lanes, the sector being driven dashed with a bar against the car's best of it, and the last lap with its gap to the best lap. It replaces the **Sector Times** widget, and the built-in **Carrera 6+2** layout has it below the ghost and pace car rows.
+- **Best Sectors** (a car's best of each sector, the ideal lap they add up to and the time still to find) and **Sector Tower** (every car in race order with the sectors of its lap), in every widget theme. A tile or column for each sector of the track (1 to 12).
+- **Sectors** folder, after Lap Times and Records: **Sector** and **Best Sector** (pick the sector in the widget's settings) and **Ideal Lap**.
+- **The colours:** purple the session's best sector, green the car's own best, yellow slower, grey no time (not driven yet, or a missed Check Lane: never yellow). The ghost car, the pace car and a disqualified car never set the session's best.
+- **Timing Colours** in Widget Settings, after Lap Highlights: each widget theme's own shades, or **My colours** (four colours to pick), for the layout or the widgets you choose. The Driver Dashboard's last-laps bars and the Lap Times List's coloured lap use them too.
+- Without sector times (oXigen, or a track without Check Lanes) the sector cards say so in one line. Second screens show the sectors too.
+
 ## 1.1.1 — 2026-12-14
 
 ### Slot.it oXigen: the controllers on the track
