@@ -137,7 +137,8 @@ ok('SlotForge Grid has its own name and data folder, never copies another app\'s
 { // 1.35.2: who made the program, and on what terms it may be used
   const lic = fs.existsSync(path.join(root, 'LICENSE')) ? fs.readFileSync(path.join(root, 'LICENSE'), 'utf8') : '', linux = pkg.build.linux || {};
   ok('the package has an author, with his name and his page', pkg.author && pkg.author.name === 'theDutchmanJames' && pkg.author.url === 'https://github.com/theDutchmanJames');
-  ok('...a custom licence file reference, and no project locations yet: Grid has no public repository, so the update check cannot offer Timing releases', pkg.license === 'SEE LICENSE IN LICENSE' && !pkg.homepage && !pkg.repository && !pkg.bugs);
+  ok('...a custom licence file reference, and Grid\'s own repository: the update check reads SlotForgeGrid releases, never Timing\'s', pkg.license === 'SEE LICENSE IN LICENSE'
+    && pkg.homepage === 'https://github.com/theDutchmanJames/SlotForgeGrid' && pkg.repository?.url === 'git+https://github.com/theDutchmanJames/SlotForgeGrid.git' && pkg.bugs?.url === 'https://github.com/theDutchmanJames/SlotForgeGrid/issues');
   ok('the installers carry no placeholder: the app id is his GitHub name, the maintainer of the Linux package is a real person with an address, and the copyright says whose the program is', pkg.build.appId === 'io.github.thedutchmanjames.slotforgegrid' && /^[a-z0-9.-]+$/.test(pkg.build.appId)
     && linux.maintainer === 'James <thedutchmanjames@gmail.com>' && pkg.build.copyright === 'Copyright © 2026 theDutchmanJames' && !/example\.|\.invalid|noreply/.test(JSON.stringify(pkg)));
   ok('LICENSE uses the SlotForge terms for Timing, including internal business use and the no-sale restriction', lic.startsWith('SlotForge Source-Available License 1.0')

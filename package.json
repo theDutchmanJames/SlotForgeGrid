@@ -7,6 +7,14 @@
     "url": "https://github.com/theDutchmanJames"
   },
   "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://github.com/theDutchmanJames/SlotForgeGrid",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theDutchmanJames/SlotForgeGrid.git"
+  },
+  "bugs": {
+    "url": "https://github.com/theDutchmanJames/SlotForgeGrid/issues"
+  },
   "main": "main.js",
   "engines": {
     "node": ">=22.18"
