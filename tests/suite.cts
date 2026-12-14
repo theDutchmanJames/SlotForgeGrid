@@ -367,6 +367,7 @@ module.exports = [
   ['flags-safetycar.test.js', 'node-test'],
   ['fair-racing.test.js', 'node-test'],
   ['sqlite-empty-objects.test.js', 'node-test'],
+  ['documents-folder.test.js', 'node-test'],
   ['penaltyrules.test.js', 'node-test'],
   ['racesystemsweather.test.js', 'node-test'],
   ['racesystemsfuel.test.js', 'node-test'],

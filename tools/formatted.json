@@ -491,6 +491,7 @@
     "tests/fair-racing.test.ts",
     "tests/sqlite-empty-objects.test.ts",
     "tools/qa/readme-shots-electron.cts",
+    "tests/documents-folder.test.ts",
     "tests/support/racesystems-rig.ts",
     "tools/qa/race-systems-shots-electron.cts"
   ]

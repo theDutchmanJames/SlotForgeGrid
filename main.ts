@@ -71,6 +71,18 @@ for (const level of ['error', 'warn'] as const) {
 // One place for the data, whether the app is started from the folder, installed or run as the portable .exe
 // (the old id on purpose: the app was called SlotForge Digital before, and its data stays where it is)
 const normalProfile = path.join(app.getPath('appData'), 'slotforge-digital');
+// The user's Documents folder, for the default backup folder and the save dialogs. Windows can fail to give it (a redirected or missing Documents
+// folder, a restricted account): Electron then throws, and Grid stopped opening ("Failed to get 'documents' path"). The home folder, else the
+// profile, takes its place.
+function documentsFolder() {
+  for (const name of ['documents', 'home'] as const)
+    try {
+      return app.getPath(name);
+    } catch {
+      /* not available here: the next */
+    }
+  return app.getPath('userData');
+}
 // Grid counts its own versions from 1.0.0, but its content packs and plugins are those of SlotForge Timing, from which it was forked at 2.7.0:
 // their minAppVersion and maxAppVersion are checked against this SlotForge version, not against Grid's own (packipc, pluginipc)
 const SLOTFORGE_COMPAT = '2.7.0';
@@ -1524,7 +1536,7 @@ function registerBackupHandlers() {
   // ---- automatic backups (2.3.0, auto-backup.js): the same backup as Back up, by itself, every day or week the app is used ----
   const autoBackup = require('./auto-backup').createAutoBackup({
     settings: () => lifecycle.settings(),
-    defaultFolder: path.join(app.getPath('documents'), 'SlotForge Grid backups'),
+    defaultFolder: path.join(documentsFolder(), 'SlotForge Grid backups'),
     stateFile: path.join(app.getPath('userData'), 'auto-backup.json'),
     busy: () =>
       live.dyn && ['countdown', 'running', 'paused', 'between', 'review'].includes(live.dyn.phase)
@@ -1850,7 +1862,7 @@ function registerResumeAndLiveHandlers() {
     bundle.items.laps = list.filter((l: unknown) => l && typeof l === 'object');
     const c = transfer.check(bundle);
     if (!c.ok) return { saved: false, error: c.error };
-    const folder = path.join(app.getPath('documents'), 'SlotForge Grid rescued results'),
+    const folder = path.join(documentsFolder(), 'SlotForge Grid rescued results'),
       base =
         String(name || s.setupName || 'Race')
           .replace(/[\\/:*?"<>|]/g, ' ')
@@ -2049,7 +2061,7 @@ function startUpdateCheck() {
         p2 = (n: number) => String(n).padStart(2, '0');
       const name = `SlotForge-Grid-diagnostics-${when.getFullYear()}${p2(when.getMonth() + 1)}${p2(when.getDate())}-${p2(when.getHours())}${p2(when.getMinutes())}.txt`;
       const choice = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender) || mainWin, {
-        defaultPath: path.join(app.getPath('documents'), name),
+        defaultPath: path.join(documentsFolder(), name),
         filters: [{ name: 'Text', extensions: ['txt'] }]
       });
       if (choice.canceled || !choice.filePath) return { saved: false };
