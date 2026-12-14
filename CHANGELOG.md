@@ -13,6 +13,10 @@
 - **Timing Colours** in Widget Settings, after Lap Highlights: each widget theme's own shades, or **My colours** (four colours to pick), for the layout or the widgets you choose. The Driver Dashboard's last-laps bars and the Lap Times List's coloured lap use them too.
 - Without sector times (oXigen, or a track without Check Lanes) the sector cards say so in one line. Second screens show the sectors too.
 
+### Slot.it oXigen: Connect finds the dongle
+
+- **Connect without a COM port:** the setup guide's Timing hardware step says what to do first (plug in the blue dongle O204b, switch a controller on, close the Slot.it software) and **Connect** finds the dongle by itself by its own USB ID, with its firmware and the controllers that are switched on. Nothing found: a checklist, **Try again**, or **Choose it myself** (the list of ports). App Settings › Timing Hardware › oXigen dongle has the same **Connect**; the port list is behind **Choose it myself**.
+
 ## 1.1.1 — 2026-12-14
 
 ### Slot.it oXigen: the controllers on the track
