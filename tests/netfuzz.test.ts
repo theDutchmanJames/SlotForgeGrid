@@ -167,6 +167,8 @@ test('the settings a phone gets are an allowlist; every setting the pages read i
     'autoBackup',
     'backgroundSave',
     'controllerPairings',
+    'cuAddresses', // (Carrera "On the track": who drove each address; Home on this computer only)
+    'cuOptions',
     'garage',
     'heatEdits',
     'hwDiagnostics',

@@ -69,7 +69,7 @@ const ChampPtsLib = (function (root: any) {
     }
   }
 
-  const outOf = (r: SF.ChampResultRow) => !!(r.dq || r.retired || r.damageOut || r.failureOut);
+  const outOf = (r: SF.ChampResultRow) => !!(r.dq || r.retired || r.damageOut || r.failureOut || r.unclassified); // (SlotForge Grid: a car that joined, not classified)
   // the rows of a session that are drivers, in the order of the result
   const driverRows = (s: SF.ChampSavedSession | null) =>
     (s && Array.isArray(s.standings) ? s.standings : [])
@@ -84,7 +84,7 @@ const ChampPtsLib = (function (root: any) {
       .sort((a, b) => (Number(a.pos) || 0) - (Number(b.pos) || 0));
   const entrantName = (r: SF.ChampResultRow) => (r.asTeam ? r.teamName || r.driverName || '' : r.driverName || '');
   const OUT_TEXT = (r: SF.ChampResultRow) =>
-    r.dq ? 'DQ' : r.retired ? 'Out' : r.damageOut ? 'Out (damage)' : r.failureOut ? 'Out (failure)' : '';
+    r.dq ? 'DQ' : r.retired ? 'Out' : r.damageOut ? 'Out (damage)' : r.failureOut ? 'Out (failure)' : r.unclassified ? 'NC' : '';
 
   // The qualifying session of a round that was driven (the last one, when there are more): the saved session, or null.
   function qualifyingOf(

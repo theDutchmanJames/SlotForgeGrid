@@ -84,6 +84,8 @@ function raceEntrants({
       ...(isRival(x) ? { virtualRival: true } : {}),
       // (SlotForge Grid) the device key of the car: an oXigen controller ID or a Carrera car address, set when the controller is paired
       ...(Number.isInteger(x.address) ? { address: x.address } : {}),
+      // (SlotForge Grid, Carrera "On the track") Car N is address N: the row brings its slot
+      ...(r.onTrack && Number.isInteger(x.lane) && x.lane >= 0 ? { lane: x.lane } : {}),
       raceClass: x.raceClass || '',
       driverId: x.driverId || '',
       // (oXigen speed effects O8) the driver's level, or the one chosen on the Home grid row for this race (carcontrol.ts 'driver')
@@ -91,7 +93,9 @@ function raceEntrants({
         ? { ccLevel: CarControl.levelEntry(x.level || d.level, state.settings) }
         : {}),
       ...carBits(x.carId),
-      driverName: nameOf('drivers', allDrivers, x.driverId) || (tokenSession ? 'Guest' : ''),
+      // (a Carrera car without a driver races as its address)
+      driverName:
+        nameOf('drivers', allDrivers, x.driverId) || (tokenSession ? 'Guest' : Number.isInteger(x.address) ? 'Address ' + x.address : ''),
       nickname: d.nickname || '',
       callsign: d.callsign || '',
       flag: d.flag || '',
@@ -118,7 +122,16 @@ function raceEntrants({
     };
   });
   // (SlotForge Grid) the grid: the cars that race at once (the track's "Cars that race at once", else its lanes), at most what the device can race
-  const lanes = Math.max(1, Cars.gridOf(r.track, typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0) || people.length);
+  // (Carrera: the device's six driver addresses when the track sets no "Cars that race at once"; the lanes only draw the track)
+  const lanes = Math.max(
+    1,
+    Cars.gridOf(
+      r.track,
+      typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0,
+      typeof Devices !== 'undefined' ? Devices.gridOf(state.settings) : 0
+    ) || people.length,
+    ...people.map((p: { lane?: number }) => (Number.isInteger(p.lane) ? (p.lane as number) + 1 : 0))
+  );
   // Swap Seats (2.5.0): a heat race where every lane has its own car and the drivers move from car to car; the people have no car, the lane gives it
   const laneCars =
     heats && SwapSeats.on(setup) && Array.isArray(r.laneCars)
@@ -918,6 +931,7 @@ async function renderRace() {
       compare: engineType === 'timed' ? Distance.compare(setup, r.track, lanes) : null,
       sectors: Distance.sectors(r.track),
       endRule: setup.endRule,
+      joinPolicy: setup.cuJoin, // (SlotForge Grid, Carrera 3A: a car that joins during a race, engine.ts R.join)
       // (SlotForge Grid) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
       deviceDeslots, // (oXigen says when a car leaves the slot: those are the deslots, not slow laps)
       deslotMs: Math.round(Math.max(0, Number(r.track.deslotTime) || 0) * 1000), // (race systems: without that, a lap slower than the track's deslot time is an estimated deslot in the incident ledger)
@@ -1180,7 +1194,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><div id="joincard" class="gl-rc rc-join" role="group" aria-label="Cars that hopped in" hidden></div>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -2311,6 +2325,7 @@ async function renderRace() {
     if (live.rc)
       rcDraw(); // (2.4.0: Race Control)
     else cuCardDraw(); // (SlotForge Grid, Carrera C20: the jump-start card on the classic race screen)
+    joinDraw(); // (SlotForge Grid, Carrera 3A: a car that hopped in, to name)
     if (live.afterTv && !['between', 'review', 'finished'].includes(live.phase)) live.afterTv = null; // (the next heat started: the second screen follows the race again)
     if (live.roShown === 'break') {
       if (live.phase !== 'between') roShow('');
@@ -4483,6 +4498,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         laps: eng.lapsOf(x.car),
         best: x.car.best,
         total: x.car.total,
+        ...(x.car.joined ? { joinedLap: x.car.joined.lap, ...(eng.joinPolicy === 'timed' ? { unclassified: true } : {}) } : {}), // (SlotForge Grid, Carrera 3A: it hopped in)
         dq: x.car.dq || undefined,
         retired: (x.car.retired && !x.car.dq) || undefined,
         ...(x.car.retiredBy === 'director' && !x.car.dq ? { dnf: true } : {}), // (2.5.2: retired by the Race Director)
@@ -5365,6 +5381,116 @@ Undo puts it back while the race runs.`,
     }
   };
   live.trackcall = trackcall;
+  // ---- (SlotForge Grid, docs/previews/carrera-connect-and-join.html 3A) a car that hops in ----
+  // The device saw a car on an address that is not in the race cross the line: a race of single cars takes it at once (not heats, Time Tokens,
+  // Solo, teams or classes), as "Address N" on its own slot (Car N) when that is free. Its timing starts at that crossing; the Race Director
+  // names its driver (and car) on the card when it suits. The setup says what it is in the result (engine.ts R.join, cfg.joinPolicy)
+  const joinable = !heats && !tokenSession && !solo && !enduOn && !mc && !byTeam;
+  const joinCar = (address: number, at: number) => {
+    if (!joinable || !['ready', 'countdown', 'running', 'paused'].includes(live.phase) || !(Number.isInteger(address) && address >= 1))
+      return -1;
+    const taken = new Set(eng.cars.map((c: SF.Car) => c.lane));
+    let lane = address - 1;
+    if (taken.has(lane) || lane >= lanes) {
+      lane = 0;
+      while (taken.has(lane)) lane++;
+    }
+    const name = 'Address ' + address;
+    const i = eng.join(
+      {
+        lane,
+        address,
+        driverId: '',
+        driverName: name,
+        nickname: '',
+        callsign: '',
+        flag: '',
+        avatar: '',
+        carId: '',
+        carName: '',
+        carPicture: ''
+      },
+      Math.min(at, now())
+    );
+    if (i < 0) return -1;
+    ui('msg').textContent = eng.cars[i].joined
+      ? `${name} hopped in on lap ${eng.cars[i].joined.lap}: it is timed from this crossing. Name its driver on its card.`
+      : `${name} is on the track: it races too. Name its driver on its card.`;
+    shareStatic(true); // (the second screens get the new car)
+    return i;
+  };
+  const joinOpen = () =>
+    joinable && ['ready', 'countdown', 'running', 'paused', 'review'].includes(live.phase)
+      ? eng.cars
+          .map((c: SF.Car, i: number) => ({ c, i }))
+          .filter((x: { c: SF.Car; i: number }) => x.c.added && !x.c.driverId && !(live.joinLater || new Set()).has(x.i))
+      : [];
+  function joinCardHtml() {
+    const open = joinOpen();
+    if (!open.length) return '';
+    const used = new Set(eng.cars.map((c: SF.Car) => c.driverId).filter(Boolean)),
+      usedCars = new Set(eng.cars.map((c: SF.Car) => c.carId).filter(Boolean));
+    const dOpts = `<option value="">Who drives?</option>${drivers
+      .filter((d: SF.Driver) => !d.retired && !used.has(d.id))
+      .map((d: SF.Driver) => `<option value="${esc(d.id)}">${esc(titleOf('drivers', d))}</option>`)
+      .join('')}`;
+    const cOpts = `<option value="">Which car?</option>${cars
+      .filter((c: SF.Slotcar) => !c.retired && !usedCars.has(c.id))
+      .map((c: SF.Slotcar) => `<option value="${esc(c.id)}">${esc(titleOf('slotcars', c))}</option>`)
+      .join('')}`;
+    return open
+      .map(
+        ({ c, i }: { c: SF.Car; i: number }) =>
+          `<div class="rc-call cu-join" data-join="${i}"><div class="rc-cl-lane">${Cars.roundel(c.lane, HomeStats.laneColor(layout, c.lane))}</div><div><h3>${esc(c.driverName || '')} ${c.joined ? `<span class="hl-tag">Joined lap ${c.joined.lap}</span>` : '<span class="hl-tag">New</span>'}</h3><p>${esc(c.joined ? `A car on address ${c.address} hopped in on lap ${c.joined.lap}. It is timed from its first crossing.` : `A car on address ${c.address} is on the track: it races too.`)}</p></div>
+<div class="rc-cl-acts"><select data-join-driver="${i}" aria-label="Driver of ${esc(c.driverName || '')}">${dOpts}</select><select data-join-car="${i}" aria-label="Car of ${esc(c.driverName || '')}">${cOpts}</select><button type="button" class="btn sm primary" data-join-name="${i}">Name the driver</button><button type="button" class="btn sm" data-join-later="${i}">Later</button></div></div>`
+      )
+      .join('');
+  }
+  function joinDraw() {
+    const box = ui('joincard');
+    if (!box) return;
+    const html = joinCardHtml();
+    if (html === live.joinHtml || box.contains(document.activeElement)) return; // (a list that is open stays open)
+    live.joinHtml = html;
+    box.innerHTML = html;
+    box.hidden = !html;
+    if (!box.onclick)
+      box.onclick = (ev: MouseEvent & { target: Element }) => {
+        const later = ev.target.closest && ev.target.closest('[data-join-later]');
+        if (later) {
+          (live.joinLater = live.joinLater || new Set()).add(Number(later.getAttribute('data-join-later')));
+          return joinDraw();
+        }
+        const b = ev.target.closest && ev.target.closest('[data-join-name]');
+        if (!b) return;
+        const i = Number(b.getAttribute('data-join-name')),
+          c = eng.cars[i],
+          dsel = box.querySelector(`[data-join-driver="${i}"]`) as HTMLSelectElement | null,
+          csel = box.querySelector(`[data-join-car="${i}"]`) as HTMLSelectElement | null,
+          d = dsel ? find(drivers, dsel.value) : null,
+          car = csel ? find(cars, csel.value) : null;
+        if (!c || !d) {
+          ui('msg').textContent = 'Choose the driver first.';
+          return;
+        }
+        Object.assign(c, personOf(d.id));
+        if (car)
+          Object.assign(c, {
+            carId: car.id,
+            carName: titleOf('slotcars', car),
+            carPicture: car.picture || '',
+            carScale: car.scale || '',
+            tyre: car.tyreCompound || c.tyre
+          });
+        if (eng.logEvent) eng.logEvent('named', i, now(), { address: c.address ?? null, driverName: c.driverName });
+        if (typeof CarreraGrid !== 'undefined' && Number.isInteger(c.address))
+          void CarreraGrid.remember(c.address as number, d.id, car ? car.id : ''); // (offered for this address next time)
+        ui('msg').textContent = `Address ${c.address} is ${c.driverName}.`;
+        live.joinHtml = null;
+        shareStatic(true);
+        update();
+      };
+  }
   // ---- (SlotForge Grid) the device in use races: it counts the laps, reports the pit lane and the Track Call, and the race controls the cars (devices.ts) ----
   {
     const dev = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
@@ -5405,6 +5531,7 @@ Undo puts it back while the race runs.`,
           return ok;
         },
         crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
+        joinCar, // (SlotForge Grid, Carrera 3A: a car that hops in)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;
@@ -6263,6 +6390,7 @@ Undo puts it back while the race runs.`,
             setup: lean(r!.setup),
             track: lean(r!.track),
             rows: r!.rows,
+            ...(r!.onTrack ? { onTrack: true } : {}),
             ...(laneCars ? { laneCars: r!.laneCars } : {}),
             ...(r!.champ ? { champ: r!.champ } : {}),
             ...(byTeam ? { byTeam: true } : {}),

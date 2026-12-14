@@ -134,7 +134,15 @@ const ResultsView = (() => {
     c && !c.aggregate && !c.virtualRival && CarsM && CarsM.isSlot(c.lane) ? CarsM.roundel(c.lane, carColour(layout, c.lane)) : '';
   // the line under the name: the slot car, and what the entry is when it is not a car of the race (a heat event, a virtual competitor)
   const kindText = (c: SF.Car) =>
-    c.aggregate ? 'Heat event' : c.virtualRival ? (c.comparisonOnly ? 'Virtual · comparison' : 'Virtual competitor') : '';
+    c.aggregate
+      ? 'Heat event'
+      : c.virtualRival
+        ? c.comparisonOnly
+          ? 'Virtual · comparison'
+          : 'Virtual competitor'
+        : c.joined
+          ? `Joined lap ${c.joined.lap}` // (SlotForge Grid, Carrera: it hopped in)
+          : '';
   // more than this many cards after the podium: compact rows in two columns instead (39 cars fit one screen)
   const MANY = 8;
   // One zero-inclusive numeric scale for the axis and every bar. Negative

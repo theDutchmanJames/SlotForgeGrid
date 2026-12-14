@@ -258,6 +258,7 @@ const PRIVATE_KEYS = [
   'oxOptions',
   'cuDevice',
   'cuOptions',
+  'cuAddresses',
   'controllerPairings'
 ];
 const PRIVATE_SETTING = /^(net[A-Z]\w*|autoBackup\w*)$|(password|token|secret|folder|path)$/i;

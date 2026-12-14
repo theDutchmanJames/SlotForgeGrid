@@ -165,8 +165,11 @@ const StatsLib = (function (root: any) {
               ? 'retired by a failure'
               : 'retired, out of fuel'
           : '';
+  // (SlotForge Grid, Carrera) a car that hopped in during the race: the lap it joined
+  const joinedText = (x: SF.Standing | null | undefined) =>
+    x && Number(x.joinedLap) > 0 ? `joined lap ${x.joinedLap}${x.unclassified ? ', not classified' : ''}` : '';
   const notesText = (x: SF.Standing | null | undefined) =>
-    [bopText(x), tyreText(x), damageText(x), failureText(x)].filter(Boolean).join('; ');
+    [joinedText(x), bopText(x), tyreText(x), damageText(x), failureText(x)].filter(Boolean).join('; ');
   // 1.66.0: the sector a car that did not finish was last seen in (the Race Director gave it in the review): "sector 3", or "sector 3 (Hairpin)" when the sector has a name; '' for a car that has none
   const sectorText = (x: SF.Standing | null | undefined) =>
     x && Number(x.sector) >= 1 ? `sector ${x.sector}${x.sectorName ? ` (${x.sectorName})` : ''}` : '';

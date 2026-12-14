@@ -22,6 +22,8 @@ declare namespace SF {
     online: boolean;
     /** performance.now() of the last record or crossing (null: never) */
     lastSeenAt: number | null;
+    /** (Carrera) performance.now() of its first crossing since the connection */
+    firstSeenAt?: number | null;
     batteryLow?: boolean;
     laps?: number | null;
     lastLapMs?: number | null;

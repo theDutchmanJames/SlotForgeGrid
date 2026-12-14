@@ -1103,6 +1103,24 @@ module.exports = {
           ...HEATED({ heatBy: ['laps', 'distance'] })
         ]
       },
+      // (SlotForge Grid, Carrera, docs/previews/carrera-connect-and-join.html 3A) a car hops in during the session: it joins at once (engine.ts
+      // R.join); this says what it is in the result. Practice: it always races with its laps
+      {
+        key: 'cuJoin',
+        group: 'length',
+        label: 'A car that joins during a race',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: 'races',
+        options: [
+          ['races', 'Races with its laps'],
+          ['after', 'Classified after the others'],
+          ['timed', 'Timed, not classified']
+        ],
+        showIf: ON_DEVICE(CU, [{ sessionType: ['race', 'qualifying'] }]),
+        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race. The results say the lap it joined.'
+      },
       {
         key: 'resultBy',
         group: 'scoring',

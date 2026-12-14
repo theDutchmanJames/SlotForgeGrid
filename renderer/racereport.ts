@@ -454,6 +454,15 @@ const RaceReportLib = (function (root: any) {
       ]);
     const out = rows.filter((x: SF.Standing) => ST.outText(x)).map((x: SF.Standing) => `${esc(x.driverName)}: ${esc(ST.outText(x))}`);
     if (out.length) items.push(['ban', 'Out of the race', out.join(' · '), '']);
+    // (SlotForge Grid, Carrera) the cars that hopped in during the race, with the lap they joined
+    const joined = rows.filter((x: SF.Standing) => Number(x.joinedLap) > 0);
+    if (joined.length)
+      items.push([
+        'users',
+        'Joined during the race',
+        joined.map((x: SF.Standing) => `${esc(x.driverName)}: lap ${esc(x.joinedLap)}`).join(' · '),
+        joined.some((x: SF.Standing) => x.unclassified) ? 'timed, not classified' : ''
+      ]);
     if (!items.length) return '';
     return `<section class="rp-notes"><h2 class="rp-h">Race notes</h2><div class="rn-grid">${items.map(([i, k, v, s]) => `<div class="rn"><span class="rn-i">${ico(i, 13)}</span><div><small>${esc(k)}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div></div>`).join('')}</div></section>`;
   }
@@ -526,6 +535,7 @@ const RaceReportLib = (function (root: any) {
       pits.length ? `${pits.length} pit ${pits.length === 1 ? 'stop' : 'stops'}` : '',
       x.penaltyPoints ? `${esc(x.penaltyPoints)} penalty points` : '',
       ST.outText(x) ? esc(ST.outText(x)) : '',
+      Number(x.joinedLap) > 0 ? `Joined lap ${esc(x.joinedLap)}${x.unclassified ? ', not classified' : ''}` : '',
       ahead
         ? `Ahead: ${esc(ahead.driverName)}${gapText(session, [ahead, x], 1) ? ' ' + esc(gapText(session, [ahead, x], 1).replace('+', '')) + ' up' : ''}`
         : '',

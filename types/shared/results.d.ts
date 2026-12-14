@@ -78,6 +78,10 @@ declare namespace SF {
     adjLaps?: number;
     points?: Num | null;
     dq?: boolean;
+    /** (SlotForge Grid, Carrera) the car hopped in during the race: the lap the leader was on */
+    joinedLap?: number;
+    /** (SlotForge Grid) it joined during the race and the setup times it without classifying it (cuJoin 'timed'): no place, no points */
+    unclassified?: boolean;
     retired?: boolean;
     /** retired by the Race Director (2.5.2) */
     dnf?: boolean;

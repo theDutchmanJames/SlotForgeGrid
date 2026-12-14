@@ -68,7 +68,13 @@ const DevicesLib = (function (root: any) {
     const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
     return d && d.cars ? d.cars() : 0;
   };
-  const api = { register, get, all, connectedNow, chipContext, capOf };
+  // (SlotForge Grid) the cars a race has on this timing hardware when the track sets no "Cars that race at once" (0: the track's lanes).
+  // Carrera: its six driver addresses (docs/previews/carrera-connect-and-join.html section 4)
+  const gridOf = (settings: SF.Settings | null | undefined) => {
+    const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
+    return d && d.grid ? d.grid() : 0;
+  };
+  const api = { register, get, all, connectedNow, chipContext, capOf, gridOf };
   root.Devices = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

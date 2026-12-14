@@ -191,3 +191,85 @@ async function hopIn(transport: 'serial' | 'ble') {
 test('the virtual Control Unit over the cable: a car on an address that is not on Home is timed and joins; no ignore mask', () =>
   hopIn('serial'));
 test('the virtual Control Unit over Bluetooth (AppConnect): the same', () => hopIn('ble'));
+
+// ---- Home's "On the track" (carreragrid.ts) and the grid of a Carrera race (cars.ts) ----
+const G = require('../renderer/carreragrid.js');
+const Cars = require('../renderer/cars.js');
+
+test('the grid: on Carrera the six driver addresses, not the lanes; "Cars that race at once" stays a limit', () => {
+  assert.equal(Cars.gridOf({ lanes: 2 }, 8, 6), 6, 'a 2-lane track races the six addresses');
+  assert.equal(Cars.gridOf({ lanes: 2, cars: 4 }, 8, 6), 4, 'cars that race at once: a limit');
+  assert.equal(Cars.gridOf({ lanes: 2 }, 39), 2, 'another device: the lanes as before');
+  assert.equal(Cars.gridOf(null, 8, 6), 0, 'no track: no grid');
+});
+
+test('On the track: a card per seen address, prepared ones wait, the rest are chips; Start uses seen and prepared', () => {
+  const seen = [
+    { address: 1, online: true, lastSeenAt: 97000, firstSeenAt: 10000, laps: 4 },
+    { address: 3, online: true, lastSeenAt: 99000, firstSeenAt: 60000, laps: 2 },
+    { address: 5, online: true, lastSeenAt: 99900, firstSeenAt: 99000, laps: 1 },
+    { address: 7, online: true, lastSeenAt: 99000, laps: 9 }
+  ];
+  const memory = {
+    '1': { driverId: 'anna' },
+    '3': { driverId: 'ben', carId: 'c2' },
+    '4': { driverId: 'cleo', prepared: true },
+    '6': { driverId: 'dan' }
+  };
+  const list = G.cards(seen, memory, 100000, new Map());
+  assert.deepEqual(
+    list.map((c: Rec) => [c.address, c.state, c.isNew, c.driverId]),
+    [
+      [1, 'on', false, 'anna'],
+      [2, 'off', false, ''],
+      [3, 'on', false, 'ben'],
+      [4, 'waiting', false, 'cleo'],
+      [5, 'on', true, ''],
+      [6, 'off', false, 'dan']
+    ],
+    'address 5 is new (no driver, first seen a moment ago); 6 is remembered but not prepared: a chip until it shows'
+  );
+  assert.deepEqual(G.raceRows(list), [
+    { lane: 0, address: 1, driverId: 'anna', carId: '' },
+    { lane: 2, address: 3, driverId: 'ben', carId: 'c2' },
+    { lane: 3, address: 4, driverId: 'cleo', carId: '' },
+    { lane: 4, address: 5, driverId: '', carId: '' }
+  ]);
+  // Leave out: the card goes until the car crosses the line again
+  const out = new Map([[3, 99500]]);
+  assert.equal(G.cards(seen, memory, 100000, out)[2].state, 'off');
+  assert.equal(G.cards([{ ...seen[1], lastSeenAt: 99800 }], memory, 100000, out)[2].state, 'on', 'back when it crosses again');
+  // the html: cards, chips for 2 and 6, the ghost and the pace car
+  const html = G.homeHtml({
+    cards: list,
+    drivers: [{ id: 'anna', name: 'Anna' }],
+    cars: [],
+    colour: () => '#3b82f6',
+    roundel: (s: number) => `<i data-slot="${s}"></i>`,
+    now: 100000,
+    connected: true,
+    device: 'Control Unit 5337 · AppConnect',
+    ghost: 'on the track'
+  });
+  assert.match(html, /data-cu-card="5"[^>]*>[\s\S]*?New/);
+  assert.match(html, /data-cu-prep="2"/);
+  assert.match(html, /data-cu-prep="6"/);
+  assert.match(html, /Ghost car 7 · on the track/);
+  assert.match(html, /Pace car 8 · in the pit lane/);
+  assert.match(html, /3 cars on the track<\/b> · 1 waiting · anyone can join during the session/);
+  assert.match(html, /Races as Address 5/);
+});
+
+test('On the track: picks are remembered per address; a race keeps who drove and ends the prepared cards', () => {
+  let m = G.withPick({}, 4, 'driverId', 'cleo', true);
+  assert.deepEqual(m, { '4': { driverId: 'cleo', prepared: true } });
+  m = G.withPick(m, 4, 'carId', 'c9');
+  assert.deepEqual(m, { '4': { driverId: 'cleo', prepared: true, carId: 'c9' } });
+  assert.deepEqual(G.withPick(G.withPick(m, 4, 'driverId', ''), 4, 'carId', ''), {}, 'nothing left: the address is forgotten');
+  const after = G.afterStart(m, [
+    { address: 1, driverId: 'anna', carId: '' },
+    { address: 5, driverId: '', carId: '' }
+  ]);
+  assert.deepEqual(after, { '1': { driverId: 'anna' }, '4': { driverId: 'cleo', carId: 'c9' } }, 'who drove, without "prepared"');
+  assert.equal(G.on(null, { sessionType: 'race' }), false, 'not without the Carrera Control Unit');
+});

@@ -34,6 +34,8 @@ declare namespace SF {
     renderPage(box: HTMLElement): void;
     /** how many cars it can race (oXigen 39, Carrera 8) */
     cars?(): number;
+    /** (SlotForge Grid) the cars of a race when the track sets no "Cars that race at once" (Carrera: its 6 driver addresses); none: the lanes */
+    grid?(): number;
     bind?(ctx: DeviceRaceContext): DeviceBinding;
   }
   /** what a race gives a device (race.ts): the engine and the race screen's own functions */

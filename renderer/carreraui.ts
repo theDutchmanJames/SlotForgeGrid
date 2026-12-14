@@ -33,7 +33,7 @@ const CarreraUiLib = (function (root: any) {
     retry: null as ReturnType<typeof setInterval> | null,
     box: null as HTMLElement | null,
     // what the page shows per address 1-8: laps (finish-line crossings with a lap time), the last lap, when it last crossed a sensor
-    cars: new Map<number, { laps: number; lastMs: number | null; seenAt: number | null }>(),
+    cars: new Map<number, { laps: number; lastMs: number | null; seenAt: number | null; firstAt?: number }>(),
     sim: null as ReturnType<typeof CarreraSimLib.createSim> | null
   };
   const presses = new Set<(address: number) => void>(); // (pairing.ts: a car over the line says its address)
@@ -228,6 +228,7 @@ const CarreraUiLib = (function (root: any) {
     if (e.type === 'crossing') {
       const c = cu.cars.get(e.address) || { laps: 0, lastMs: null, seenAt: null };
       c.seenAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (c.firstAt === undefined) c.firstAt = c.seenAt; // (Home's "On the track": a car seen for the first time is New)
       if (e.sector === 1 && e.lapMs !== null) {
         c.laps++;
         c.lastMs = e.lapMs;
@@ -322,6 +323,7 @@ const CarreraUiLib = (function (root: any) {
         address: a,
         online: link.connected && c.seenAt !== null,
         lastSeenAt: c.seenAt,
+        firstSeenAt: c.firstAt ?? c.seenAt,
         laps: c.laps,
         lastLapMs: c.lastMs,
         inPit: !!(st && (st.pitMask >> (a - 1)) & 1),
@@ -887,6 +889,7 @@ const CarreraUiLib = (function (root: any) {
     onStatus,
     renderPage,
     cars: () => 8,
+    grid: () => 6, // (the six driver addresses: whoever drives; the track's lanes only draw it)
     // (pairing.ts) the car addresses 1-6 drive; 7 is the ghost car and 8 the pace car, as the Control Unit defines them
     pairing: { min: 1, max: 8, drivers: 6, word: 'Address', names: { 7: 'ghost car', 8: 'pace car' }, press: false },
     controllers,

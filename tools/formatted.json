@@ -130,6 +130,7 @@
     "renderer/hardware.ts",
     "renderer/hardwarepage.ts",
     "renderer/cars.ts",
+    "renderer/carreragrid.ts",
     "tests/cars.test.ts",
     "tools/qa/digital-cars-electron.cts",
     "renderer/devices.ts",

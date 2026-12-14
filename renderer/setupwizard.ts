@@ -105,8 +105,11 @@ const SetupWizardLib = (function (root: any) {
   // the most cars the guide offers to race at once: what the timing hardware can race (cap; 0: none chosen yet), at most 39
   const carsMax = (cap: number) => (cap > 0 ? Math.min(cap, CarsM.MAX_CARS) : CarsM.MAX_CARS);
   // the cars of a race on the track: its "Cars that race at once" (else its lanes), at most what the hardware can race; 0: no track
-  const gridOfTrack = (track: { lanes?: unknown; cars?: unknown } | null | undefined, cap: number) =>
-    track ? CarsM.gridOf(track, cap) : 0;
+  const gridOfTrack = (track: { lanes?: unknown; cars?: unknown } | null | undefined, cap: number) => {
+    const D = (globalThis as { Devices?: typeof DevicesLib }).Devices,
+      fixed = D && typeof state !== 'undefined' ? D.gridOf(state.settings) : 0; // (Carrera: its six driver addresses)
+    return track ? CarsM.gridOf(track, cap, fixed) : 0;
+  };
   // the new track of the track step: { record } to add, or { error } to show. cars: "Cars that race at once" (1 to carsMax); lanes: the
   // slots side by side of the track (1 to 8; a digital car changes lanes, so they do not decide the cars); length in metres (optional)
   function trackRecord(v: { name?: unknown; cars?: unknown; lanes?: unknown; length?: unknown }, cap: number) {
