@@ -314,3 +314,31 @@ test('the second screens: a car that joined goes with the entries, and a viewer 
   old.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))), 22000);
   assert.equal(old.needsSync(), true);
 });
+
+test('the race screen: the built-in Carrera layout has a row for each car only, and a slot with no car draws nothing', () => {
+  const W = require('../renderer/widgets.js');
+  const LC = require('../renderer/canvas.js');
+  const rowsOf = (L: Rec) =>
+    [...new Set(L.widgets.filter((w: Rec) => w.type === 'name').map((w: Rec) => w.y + ':' + w.lane))].map((x: unknown) => String(x));
+  // addresses 1, 3, 5 and 4: four rows from the top, in slot order (a row is its car's slot: the position column says the place)
+  assert.deepEqual(rowsOf(W.defaultLayout(6, 'carrera', [0, 2, 4, 3])), ['104:0', '156:2', '208:3', '260:4']);
+  assert.equal(rowsOf(W.defaultLayout(6, 'carrera')).length, 6, 'no cars given: all six, as before');
+  const L = W.defaultLayout(6, 'carrera', [0, 2]);
+  assert.ok(
+    L.widgets.filter((w: Rec) => w.type === 'carid').length === 4,
+    'two cars, and the ghost and pace car rows (they draw nothing without a car)'
+  );
+  const S = { carByLane: (l: number) => (l === 0 || l === 2 ? { lane: l } : null) };
+  const of = (type: string, lane?: number, opt?: Rec) => ({ type, lane, ...(opt ? { opt } : {}) });
+  assert.equal(LC.emptySlot(of('name', 1), S), true, 'slot 2 has no car: nothing drawn');
+  assert.equal(LC.emptySlot(of('name', 2), S), false);
+  assert.equal(LC.emptySlot(of('clock'), S), false, 'a widget of the race is always drawn');
+  assert.equal(LC.emptySlot(of('teamname', 5, { team: 't1' }), S), false, 'a widget of one chosen team needs no car');
+});
+
+test('the setup guide: on Carrera the step after the hardware is "The cars on the track", not Controllers', () => {
+  const SW = require('../renderer/setupwizard.js');
+  assert.equal(SW.stepTitle('sensors', 'Controllers', 'carrera'), 'On the track'); // (the step bar's short name of "The cars on the track")
+  assert.equal(SW.stepTitle('sensors', 'Controllers', 'oxigen'), 'Controllers');
+  assert.equal(SW.stepTitle('drivers', 'Drivers', 'carrera'), 'Drivers');
+});

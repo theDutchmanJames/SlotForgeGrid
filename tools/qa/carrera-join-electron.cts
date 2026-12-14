@@ -52,6 +52,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(600);
       // ---- 1A: the Connect card in the guide ----
       await shot('1-guide-connect');
+      assert(await run(`return /3. On the track/.test(document.querySelector('.wz-steps').textContent) && !/Controllers/.test(document.querySelector('.wz-steps').textContent);`), 'the step bar names the cars on the track');
       assert(await run(`return !!document.querySelector('[data-cu-connect="guide"]');`), 'the guide shows the Connect card');
       assert(await run(`return /How is the Control Unit connected/.test(document.body.innerText);`), 'it asks how');
       assert(!(await run(`return /Choose its port/.test(document.body.innerText);`)), 'no "Choose its port" any more');
@@ -108,6 +109,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(joined.lap >= 2, 'it keeps the lap it joined on: ' + joined.lap);
       assert.equal(joined.lane, 3, 'Car 4');
       assert(await run(`return /Joined lap/.test(document.getElementById('joincard').textContent);`), 'the join card shows');
+      // the race screen: a row for each car of the race, none for an address without a car
+      const rows = await run(`const vis = n => n.el.isConnected && n.el.style.visibility !== 'hidden' && n.el.getBoundingClientRect().height > 0;
+        return { names: live.nodes.filter(n => n.w.type === 'name' && vis(n)).map(n => n.w.lane), empty: live.nodes.filter(n => n.w.lane != null && vis(n) && !live.engine().cars.some(c => c.lane === n.w.lane)).length, cars: live.engine().cars.map(c => c.lane) };`);
+      assert.deepEqual([...rows.names].sort(), [...rows.cars].sort(), 'a name row for each car: ' + JSON.stringify(rows));
+      assert.equal(rows.empty, 0, 'no widget drawn for a slot without a car');
       const log = await run(`return CarreraUi.link.lines.join('\\n');`);
       assert(!/-> +:/.test(log), 'no ignore mask was sent');
       // the Race Director names it: Cleo
