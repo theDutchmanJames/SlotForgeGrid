@@ -192,8 +192,8 @@ test('the virtual Control Unit over the cable: a car on an address that is not o
   hopIn('serial'));
 test('the virtual Control Unit over Bluetooth (AppConnect): the same', () => hopIn('ble'));
 
-// ---- Home's "On the track" (carreragrid.ts) and the grid of a Carrera race (cars.ts) ----
-const G = require('../renderer/carreragrid.js');
+// ---- Home's "On the track" (ontrack.ts) and the grid of a Carrera race (cars.ts) ----
+const G = require('../renderer/ontrack.js');
 const Cars = require('../renderer/cars.js');
 
 test('the grid: on Carrera the six driver addresses, not the lanes; "Cars that race at once" stays a limit', () => {
@@ -339,6 +339,7 @@ test('the race screen: the built-in Carrera layout has a row for each car only, 
 test('the setup guide: on Carrera the step after the hardware is "The cars on the track", not Controllers', () => {
   const SW = require('../renderer/setupwizard.js');
   assert.equal(SW.stepTitle('sensors', 'Controllers', 'carrera'), 'On the track'); // (the step bar's short name of "The cars on the track")
-  assert.equal(SW.stepTitle('sensors', 'Controllers', 'oxigen'), 'Controllers');
+  assert.equal(SW.stepTitle('sensors', 'Controllers', 'oxigen'), 'On the track', 'oXigen too: switch the controllers on, they appear');
+  assert.equal(SW.stepTitle('sensors', 'Controllers', 'none'), 'Controllers');
   assert.equal(SW.stepTitle('drivers', 'Drivers', 'carrera'), 'Drivers');
 });
