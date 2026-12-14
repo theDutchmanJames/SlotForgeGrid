@@ -98,6 +98,7 @@
     "perf:oxigen-long": "node --expose-gc tools/qa/perf/oxigen-long-race.cjs",
     "perf:reconnect": "node --expose-gc tools/qa/perf/reconnect-storm.cjs --dev oxigen && node --expose-gc tools/qa/perf/reconnect-storm.cjs --dev oxigen --clear-red-early && node --expose-gc tools/qa/perf/reconnect-storm.cjs --dev carrera && node --expose-gc tools/qa/perf/reconnect-storm.cjs --dev ble",
     "perf:timers": "node tools/qa/perf/timer-accuracy.cjs",
+    "test:chronolog": "node tools/build.cts && node tools/node-ts.cts tools/qa/chronolog-replay.cts --download",
     "perf:app-load": "node tools/build.cts && node tools/node-ts.cts --electron tools/qa/perf/app-load-electron.cjs",
     "test:cars:electron": "node tools/node-ts.cts --electron tools/qa/digital-cars-electron.cts"
   },
