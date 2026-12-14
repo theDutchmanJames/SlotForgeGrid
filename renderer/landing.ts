@@ -218,11 +218,16 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     shoot = setup?.sessionType === 'shootout'; // (2.7.1: a Qualy Shootout takes any number of drivers, in groups when they are more than the lanes)
   const endu = !!(setup && setup.endurance),
     enduSingle = endu && !heats; // (an Endurance Race in one go: every lane is a team, with the driver who starts) // (a Time Token Session: the driver and car of a lane are optional, a lane without a driver is a Guest)
-  // (SlotForge Grid) the grid: the cars that race at once on this track, at most what the timing hardware can race
+  // (SlotForge Grid, docs/previews/carrera-connect-and-join.html 2A, docs/previews/oxigen-on-the-track.html 1A) "On the track": a card per car
+  // the device sees (Carrera: an address that crossed the line; oXigen: a controller that is switched on), named by the person; Start race
+  // uses every card that is on and every prepared one (ontrack.ts). Any other Home is as it was
+  const onTrackHome = !display && typeof OnTrack !== 'undefined' && OnTrack.on(state.settings, rawSetup);
+  // (SlotForge Grid) the grid: the cars that race at once on this track, at most what the timing hardware can race (oXigen "On the track": its
+  // controller IDs, not the lanes)
   const lanes = Cars.gridOf(
     track,
     typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0,
-    typeof Devices !== 'undefined' ? Devices.gridOf(state.settings) : 0
+    typeof Devices !== 'undefined' ? Devices.gridOf(state.settings, onTrackHome) : 0
   );
   const known = (list: SF.RecordBase[], id?: string) => (list.some((x: SF.RecordBase) => x.id === id) ? id : '');
 
@@ -250,10 +255,14 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const laneCarIds = seats
     ? SwapSeats.laneIds((saved.laneCars || {})[setupId], lanes, (id: string) => cars.some((c: SF.Slotcar) => c.id === id))
     : [];
-  // (SlotForge Grid, Carrera, docs/previews/carrera-connect-and-join.html 2A) "On the track": a card per address the Control Unit has seen,
-  // named by the person; Start race uses every seen card and every prepared one (carreragrid.ts). Any other Home is as it was
-  const cuGrid = !display && !!track && typeof CarreraGrid !== 'undefined' && CarreraGrid.on(state.settings, rawSetup);
-  const cuCards = cuGrid ? CarreraGrid.homeCards(state.settings) : [];
+  const cuGrid = onTrackHome && !!track,
+    otDev = Hardware.timingChosen(state.settings) === 'oxigen' ? 'oxigen' : 'carrera';
+  if (cuGrid && typeof VirtualRival !== 'undefined') {
+    // (oXigen) the ghost car's controller is a chip, never a card
+    const g = otDev === 'oxigen' ? VirtualRival.ghostOptions(rawSetup, 'oxigen') : null;
+    OnTrack.ghostFor(g && g.drive === 'oxigen' ? Number(g.id) || 0 : 0);
+  }
+  const cuCards = cuGrid ? OnTrack.homeCards(state.settings) : [];
   const allowRival = !cuGrid && !tokens && !withTeam && !endu && !seats && !solo && !shoot; // (2.7.1: a Qualy Shootout races real drivers only; its groups could be all rivals)
   const laneDrivers = allowRival ? allDrivers.filter((d: SF.Driver) => !d.retired) : drivers; // (2.4.0 review: the virtual rivals, but no retired driver)
   if (!withTeam)
@@ -266,8 +275,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const wanted = heats || shoot ? Math.max(rows.length, 2) : solo ? 1 : lanes;
   while (rows.length < wanted) rows.push({ driverId: '', carId: '' });
   rows = rows.slice(0, heats || shoot ? rows.length : solo ? 1 : lanes);
-  if (cuGrid)
-    rows = CarreraGrid.raceRows(cuCards).map(x => ({
+  const onTrackRows = (list: ReturnType<typeof OnTrack.homeCards>) =>
+    OnTrack.raceRows(list).map(x => ({
       ...x,
       driverId: known(
         allDrivers.filter((d: SF.Driver) => !d.retired && d.driverType !== 'virtual'),
@@ -275,6 +284,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ),
       carId: known(cars, x.carId)
     }));
+  if (cuGrid) rows = onTrackRows(cuCards);
 
   // (SlotForge Grid, docs/previews/qualifying-grid.html A) the latest qualifying on this track sets the starting grid: P1 in front, the cars that
   // did not qualify at the back (QualGrid). A row is a car (its number, controller and car); the race has no grid, so this is a line-up to follow
@@ -434,7 +444,12 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       if (st.length !== new Set(st).size) issues.push('A driver starts for two teams. Choose another starting driver.');
     } else if (cuGrid) {
       // (a car without a driver races as its address: only a track with no car yet cannot start)
-      if (!rows.length) issues.push('No car on the track yet: drive a car over the line, or prepare a card for an address.');
+      if (!rows.length)
+        issues.push(
+          otDev === 'oxigen'
+            ? 'No controller is switched on yet: switch one on, or prepare a card for a controller.'
+            : 'No car on the track yet: drive a car over the line, or prepare a card for an address.'
+        );
     } else if (!tokens)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
         if (isRival(r)) {
@@ -624,7 +639,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     lenText ? `<span class="hs-chip">${esc(lenText)}</span>` : '',
     track ? `<span class="hs-chip">${Icons.svg('pin', { size: 14 })}${esc(track.name)}</span>` : '',
     cuGrid
-      ? `<span class="hs-chip">${rows.length} on the track</span>`
+      ? `<span class="hs-chip">${rows.length} ${otDev === 'oxigen' ? 'controller' + (rows.length === 1 ? '' : 's') + ' on' : 'on the track'}</span>`
       : lanes
         ? `<span class="hs-chip">${lanes} car${lanes === 1 ? '' : 's'}</span>`
         : '',
@@ -1144,26 +1159,36 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ${seats && track && lanes ? laneCarsHtml() : ''}
       ${
         cuGrid
-          ? CarreraGrid.homeHtml({
+          ? OnTrack.homeHtml({
               cards: cuCards,
               drivers: allDrivers
                 .filter((d: SF.Driver) => !d.retired && d.driverType !== 'virtual')
-                .map((d: SF.Driver) => ({ id: d.id, name: titleOf('drivers', d) })),
+                .map((d: SF.Driver) => ({ id: d.id, name: titleOf('drivers', d), level: String(d.level || '') })),
               cars: cars.filter((c: SF.Slotcar) => !c.retired).map((c: SF.Slotcar) => ({ id: c.id, name: titleOf('slotcars', c) })),
               colour: (slot: number) => laneHue(slot),
               roundel: (slot: number, colour: string) => Cars.roundel(slot, colour),
               now: typeof performance !== 'undefined' ? performance.now() : Date.now(),
-              connected: !!(timingConnectedNow() as Record<string, boolean>).carrera,
+              connected: !!(timingConnectedNow() as Record<string, boolean>)[otDev],
               device: (() => {
-                const d = typeof Devices !== 'undefined' ? Devices.get('carrera') : null,
+                const d = typeof Devices !== 'undefined' ? Devices.get(otDev) : null,
                   i = d && d.info ? d.info() : { version: '', virtual: false },
-                  on = !!(timingConnectedNow() as Record<string, boolean>).carrera;
+                  on = !!(timingConnectedNow() as Record<string, boolean>)[otDev];
+                if (otDev === 'oxigen')
+                  return !on
+                    ? 'oXigen dongle · not connected'
+                    : i.virtual
+                      ? 'Virtual oXigen dongle'
+                      : `oXigen dongle${i.version ? ' · ' + i.version : ''}`;
                 if (!on) return 'Control Unit · not connected';
                 if (i.virtual) return 'Virtual Control Unit';
                 const vi = typeof CarreraUi !== 'undefined' ? CarreraUi.link.versionInfo : null;
                 return `Control Unit${vi ? ' ' + (vi.firmware / 100).toFixed(2) : ''} · ${state.settings.cuOptions && state.settings.cuOptions.link === 'ble' ? 'AppConnect' : 'PC-Unit'}`;
               })(),
-              ...CarreraGrid.specials(),
+              ...OnTrack.specials(),
+              dev: otDev,
+              levels:
+                typeof CarControl !== 'undefined' ? CarControl.levelTable(state.settings).map(l => ({ key: l.key, name: l.name })) : [],
+              flash: OnTrack.flashNow(),
               disabled: raceOn || !!display
             })
           : ''
@@ -1311,7 +1336,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     }
     renderHome();
   };
-  if (cuGrid && !display) CarreraGrid.keepFresh(() => renderHome()); // (the cards follow the track)
+  if (cuGrid && !display) OnTrack.keepFresh(() => renderHome()); // (the cards follow the track; oXigen: a button press lights its card)
   const persist = async () => {
     state.settings = await api.setSettings({
       lastSetupId: setupId,
@@ -1346,7 +1371,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     // any: a change of any control of Home: an input, a select or a textarea, read by its kind
     if (sharedSelecting) return;
     if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Grid: a car's controller)
-    if (cuGrid && (await CarreraGrid.onChange(ev.target, () => renderHome()))) return; // (Carrera "On the track": a card's driver or car)
+    if (cuGrid && (await OnTrack.onChange(ev.target, () => renderHome()))) return; // ("On the track": a card's driver, car or level)
     if (ev.target.dataset?.ccLevel !== undefined) {
       rows[Number(ev.target.dataset.ccLevel)].level = ev.target.value; // (O8: this race's level for the driver of the row)
       persist();
@@ -1504,7 +1529,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   hv.onclick = async (ev: MouseEvent & { target: Element }) => {
     if (sharedSelecting) return;
     if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => renderHome()))) return; // (SlotForge Grid: Pair, a virtual controller)
-    if (cuGrid && (await CarreraGrid.onClick(ev.target, () => renderHome()))) return; // (Carrera "On the track": Leave out, prepare a card)
+    if (cuGrid && (await OnTrack.onClick(ev.target, () => renderHome()))) return; // ("On the track": Leave out, prepare a card)
     const b = ev.target.closest('button');
     if (!b) return;
     // (2.4.0) the class of an entry, chosen in its lane; a car without that class label is taken off the lane (in a system with driver assignments)
@@ -1800,7 +1825,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       if (typeof raceActive === 'function' && raceActive()) return; // (one race at a time: the one that is running is on the Race tab)
       if (!tokens && !(await timingReady(lanes))) return; // (the timing hardware that was chosen is not connected: asked, and the person may go and connect it)
       if (typeof raceActive === 'function' && raceActive()) return; // (the answer may come after another race was started)
-      let go = rows;
+      // ("On the track") the cars as the device sees them now: a controller switched on since Home was drawn races too (2A)
+      let go = cuGrid ? onTrackRows(OnTrack.homeCards(state.settings)) : rows;
+      if (cuGrid && !go.length) return;
       if (enduSingle) {
         // the driver who starts for every team: the one that was chosen, else the next of the team who is not starting for another team (or one picked by lot)
         const taken = new Set(rows.map((r: SF.HomeLaneRow) => r.driverId).filter(Boolean)),
@@ -1828,7 +1855,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
             raceClass: MultiClass.resolve(row, mc, { cars, drivers, teams })
           })),
           ...(seats ? { laneCars: laneCarIds } : {}),
-          ...(cuGrid ? { onTrack: true } : {}), // (Carrera "On the track": Car N is address N, and a car can hop in)
+          ...(cuGrid ? { onTrack: true } : {}), // ("On the track": Car N is address or controller N, and a car can join)
           virtualRivals: rivalSelection.entries,
           ...(byTeam ? { byTeam: true } : {}),
           ...(heatPlan ? { schedule: heatPlan.schedule, ...(heatPlan.labels ? { labels: heatPlan.labels } : {}) } : {}),

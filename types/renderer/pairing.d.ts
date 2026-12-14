@@ -28,6 +28,8 @@ declare namespace SF {
     laps?: number | null;
     lastLapMs?: number | null;
     inPit?: boolean;
+    /** (oXigen) the car is in the slot (the record's "car on track" bit) */
+    onTrack?: boolean;
     /** Carrera: the fuel 0-15, when the Control Unit's fuel mode is on */
     fuel?: number | null;
     firmware?: string;
@@ -39,6 +41,9 @@ declare namespace SF {
     controllers?(): DeviceController[];
     /** cb(address) when a controller button is pressed or a car crosses the line: for pairing. Gives a function that stops it */
     onPress?(cb: (address: number) => void): () => void;
+    /** (oXigen, Home "On the track") cb(address) when a button of a controller is pressed (the round button, an arrow, the track call): its
+     * card lights up. Gives a function that stops it */
+    onButton?(cb: (address: number) => void): () => void;
     /** a virtual device only: press a button of controller address (or drive that car over the line); false when it cannot */
     simPress?(address: number): boolean;
     /** the firmware it reported ('' when unknown) and whether it is the virtual one */

@@ -74,6 +74,10 @@ function raceEntrants({
         : {}) // (a tired old car has more failures, see failures.js)
     };
   };
+  // (SlotForge Grid, "On the track") the word before a car's number: an oXigen car without a driver races as "Controller N", a Carrera one as
+  // "Address N"
+  const addrWord =
+    typeof OnTrack !== 'undefined' ? OnTrack.word(typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '') : 'Address';
   const people = r.rows.map((x0: SF.RaceEntry) => {
     const x: SF.RaceEntry = byTeam ? { ...x0, driverId: '' } : x0,
       d = find(allDrivers, x.driverId) || {},
@@ -93,9 +97,10 @@ function raceEntrants({
         ? { ccLevel: CarControl.levelEntry(x.level || d.level, state.settings) }
         : {}),
       ...carBits(x.carId),
-      // (a Carrera car without a driver races as its address)
+      // (a car without a driver races as its address or controller)
       driverName:
-        nameOf('drivers', allDrivers, x.driverId) || (tokenSession ? 'Guest' : Number.isInteger(x.address) ? 'Address ' + x.address : ''),
+        nameOf('drivers', allDrivers, x.driverId) ||
+        (tokenSession ? 'Guest' : Number.isInteger(x.address) ? addrWord + ' ' + x.address : ''),
       nickname: d.nickname || '',
       callsign: d.callsign || '',
       flag: d.flag || '',
@@ -128,7 +133,7 @@ function raceEntrants({
     Cars.gridOf(
       r.track,
       typeof Devices !== 'undefined' ? Devices.capOf(state.settings) : 0,
-      typeof Devices !== 'undefined' ? Devices.gridOf(state.settings) : 0
+      typeof Devices !== 'undefined' ? Devices.gridOf(state.settings, !!r.onTrack) : 0
     ) || people.length,
     ...people.map((p: { lane?: number }) => (Number.isInteger(p.lane) ? (p.lane as number) + 1 : 0))
   );
@@ -1148,10 +1153,11 @@ async function renderRace() {
     );
   // (no layout of its own: the built-in one for the cars of the race, the same count the race screen draws its cars with; Carrera 6+2 with a Carrera)
   // (Carrera "On the track") the built-in Carrera layout has a row for each car of the race only, in slot order: an address without a car
-  // leaves no empty row; a car that hops in gets its row (joinCar: carreraRows)
+  // leaves no empty row; a car that hops in gets its row (joinCar: carreraRows). (oXigen "On the track") the same: Digital 8 with a row for
+  // each car of the race, or a leaderboard from 9 cars; a car that joins gets its row
   const ownLayout = !!find(layouts, setup.layout),
     hwNow = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
-    carreraRows = !ownLayout && !tokenSession && !heats && hwNow === 'carrera';
+    carreraRows = !ownLayout && !tokenSession && !heats && (hwNow === 'carrera' || (hwNow === 'oxigen' && !!r.onTrack));
   let layout =
     find(layouts, setup.layout) ||
     (tokenSession
@@ -5391,6 +5397,7 @@ Undo puts it back while the race runs.`,
   // The device saw a car on an address that is not in the race cross the line: a race of single cars takes it at once (not heats, Time Tokens,
   // Solo, teams or classes), as "Address N" on its own slot (Car N) when that is free. Its timing starts at that crossing; the Race Director
   // names its driver (and car) on the card when it suits. The setup says what it is in the result (engine.ts R.join, cfg.joinPolicy)
+  const idWord = typeof OnTrack !== 'undefined' ? OnTrack.word(hwNow) : 'Address'; // ("Address 5" on Carrera, "Controller 5" on oXigen)
   const joinable = !heats && !tokenSession && !solo && !enduOn && !mc && !byTeam;
   const joinCar = (address: number, at: number) => {
     if (!joinable || !['ready', 'countdown', 'running', 'paused'].includes(live.phase) || !(Number.isInteger(address) && address >= 1))
@@ -5401,11 +5408,17 @@ Undo puts it back while the race runs.`,
       lane = 0;
       while (taken.has(lane)) lane++;
     }
-    const name = 'Address ' + address;
+    const name = idWord + ' ' + address,
+      // (oXigen) the driver level remembered for this controller on Home: the car drives at it from the moment it joins
+      lvl =
+        typeof OnTrack !== 'undefined' && typeof CarControl !== 'undefined'
+          ? CarControl.levelEntry(OnTrack.levelOf(address), state.settings)
+          : null;
     const i = eng.join(
       {
         lane,
         address,
+        ...(lvl ? { ccLevel: lvl } : {}),
         driverId: '',
         driverName: name,
         nickname: '',
@@ -5420,12 +5433,12 @@ Undo puts it back while the race runs.`,
     );
     if (i < 0) return -1;
     ui('msg').textContent = eng.cars[i].joined
-      ? `${name} hopped in on lap ${eng.cars[i].joined.lap}: it is timed from this crossing. Name its driver on its card.`
+      ? `${name} ${idWord === 'Controller' ? 'joined' : 'hopped in'} on lap ${eng.cars[i].joined.lap}: it is timed from its first crossing. Name its driver on its card.`
       : `${name} is on the track: it races too. Name its driver on its card.`;
     if (carreraRows) {
       layout = Widgets.defaultLayout(
         lanes,
-        'carrera',
+        hwNow,
         eng.cars.map((c: SF.Car) => c.lane)
       ); // (a row for the new car)
       buildCanvas();
@@ -5455,7 +5468,7 @@ Undo puts it back while the race runs.`,
     return open
       .map(
         ({ c, i }: { c: SF.Car; i: number }) =>
-          `<div class="rc-call cu-join" data-join="${i}"><div class="rc-cl-lane">${Cars.roundel(c.lane, HomeStats.laneColor(layout, c.lane))}</div><div><h3>${esc(c.driverName || '')} ${c.joined ? `<span class="hl-tag">Joined lap ${c.joined.lap}</span>` : '<span class="hl-tag">New</span>'}</h3><p>${esc(c.joined ? `A car on address ${c.address} hopped in on lap ${c.joined.lap}. It is timed from its first crossing.` : `A car on address ${c.address} is on the track: it races too.`)}</p></div>
+          `<div class="rc-call cu-join" data-join="${i}"><div class="rc-cl-lane">${Cars.roundel(c.lane, HomeStats.laneColor(layout, c.lane))}</div><div><h3>${esc(c.driverName || '')} ${c.joined ? `<span class="hl-tag">Joined lap ${c.joined.lap}</span>` : '<span class="hl-tag">New</span>'}</h3><p>${esc(idWord === 'Controller' ? (c.joined ? `Controller ${c.address} joined on lap ${c.joined.lap}. It is timed from its first crossing.` : `Controller ${c.address} is switched on: it races too.`) : c.joined ? `A car on address ${c.address} hopped in on lap ${c.joined.lap}. It is timed from its first crossing.` : `A car on address ${c.address} is on the track: it races too.`)}</p></div>
 <div class="rc-cl-acts"><select data-join-driver="${i}" aria-label="Driver of ${esc(c.driverName || '')}">${dOpts}</select><select data-join-car="${i}" aria-label="Car of ${esc(c.driverName || '')}">${cOpts}</select><button type="button" class="btn sm primary" data-join-name="${i}">Name the driver</button><button type="button" class="btn sm" data-join-later="${i}">Later</button></div></div>`
       )
       .join('');
@@ -5488,6 +5501,15 @@ Undo puts it back while the race runs.`,
           return;
         }
         Object.assign(c, personOf(d.id));
+        // (oXigen) the driver's level, unless Home keeps one for this controller: it reaches the car with the next update
+        if (typeof CarControl !== 'undefined') {
+          const lv = CarControl.levelEntry(
+            (typeof OnTrack !== 'undefined' && Number.isInteger(c.address) && OnTrack.levelOf(c.address as number)) || d.level,
+            state.settings
+          );
+          if (lv) c.ccLevel = lv;
+          else delete c.ccLevel;
+        }
         if (car)
           Object.assign(c, {
             carId: car.id,
@@ -5497,9 +5519,9 @@ Undo puts it back while the race runs.`,
             tyre: car.tyreCompound || c.tyre
           });
         if (eng.logEvent) eng.logEvent('named', i, now(), { address: c.address ?? null, driverName: c.driverName });
-        if (typeof CarreraGrid !== 'undefined' && Number.isInteger(c.address))
-          void CarreraGrid.remember(c.address as number, d.id, car ? car.id : ''); // (offered for this address next time)
-        ui('msg').textContent = `Address ${c.address} is ${c.driverName}.`;
+        if (typeof OnTrack !== 'undefined' && Number.isInteger(c.address))
+          void OnTrack.remember(c.address as number, d.id, car ? car.id : ''); // (offered for this address or controller next time)
+        ui('msg').textContent = `${idWord} ${c.address} is ${c.driverName}.`;
         live.joinHtml = null;
         shareStatic(true);
         update();
@@ -6574,6 +6596,6 @@ Undo puts it back while the race runs.`,
   shareStatic();
   update();
   drawOverall();
-  // (Carrera "On the track") who drove each address is offered again next time; saved once the race has read its lists
-  if (r.onTrack && !r.resume && typeof CarreraGrid !== 'undefined') void CarreraGrid.started(r.rows);
+  // ("On the track") who drove each address or controller is offered again next time; saved once the race has read its lists
+  if (r.onTrack && !r.resume && typeof OnTrack !== 'undefined') void OnTrack.started(r.rows);
 }

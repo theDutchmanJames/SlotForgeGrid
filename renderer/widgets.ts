@@ -2963,16 +2963,21 @@ const WidgetsLib = (function (root: any) {
       if (g.lane !== null && g.lane !== undefined) g.showTitle = false;
     });
   // "Digital 8": eight rows, each the car's roundel and seven cells
-  function digital8Layout() {
+  // slots (oXigen "On the track"): the car slots of the race, a row each from the top, in slot order (a controller ID without a car leaves no
+  // empty row); none given: cars 1-8
+  function digital8Layout(slots?: number[] | null) {
     const [L, add] = blank('digital8', 'Digital 8');
     header(add);
     headerRow(L, add, ROW_COLS);
-    for (let lane = 0; lane < BUILT_IN_LANES; lane++) {
-      const y = 104 + lane * 47,
+    const rows = Array.isArray(slots)
+      ? [...new Set(slots.filter(s => Number.isInteger(s) && s >= 0))].sort((a, b) => a - b).slice(0, BUILT_IN_LANES)
+      : Array.from({ length: BUILT_IN_LANES }, (_, k) => k);
+    rows.forEach((lane, k) => {
+      const y = 104 + k * 47,
         h = 43;
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
-    }
+    });
     untitled(L);
     controls(add);
     return L;
@@ -3033,7 +3038,7 @@ const WidgetsLib = (function (root: any) {
       id: 'digital8',
       name: 'Digital 8',
       note: 'Used when a race setup has none, for up to 8 cars: a row for each car',
-      make: digital8Layout
+      make: () => digital8Layout()
     },
     {
       id: 'digital20',
@@ -3051,6 +3056,8 @@ const WidgetsLib = (function (root: any) {
   // the built-in layout of a race that has none of its own: by its number of cars; system: the timing hardware ('carrera': Carrera 6+2)
   function defaultLayout(cars?: number, system?: string, slots?: number[] | null) {
     if (system === 'carrera') return carreraLayout(slots);
+    // (oXigen "On the track") the cars of the race decide, not the 39 controller IDs: a row each up to 8, else the leaderboards
+    if (Array.isArray(slots)) return slots.length > BUILT_IN_LANES ? manyLayout(slots.length) : digital8Layout(slots);
     if (Number(cars) > 8) return manyLayout(Number(cars));
     return digital8Layout();
   }

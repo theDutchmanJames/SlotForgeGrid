@@ -168,6 +168,7 @@ test('the settings a phone gets are an allowlist; every setting the pages read i
     'backgroundSave',
     'controllerPairings',
     'cuAddresses', // (Carrera "On the track": who drove each address; Home on this computer only)
+    'oxControllers', // (oXigen "On the track": who drove each controller, with car and level; Home on this computer only)
     'cuOptions',
     'garage',
     'heatEdits',

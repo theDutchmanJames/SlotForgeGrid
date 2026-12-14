@@ -9074,7 +9074,7 @@ html .cu-bop-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin
 html .rc-sc-cars{display:flex;flex-direction:column;gap:6px}
 html .mc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 html .mc-caps input{width:70px}
-/* (SlotForge Grid, Carrera "On the track", carreragrid.ts) a card per address the Control Unit has seen; prepared ones wait greyed; the rest are chips */
+/* (SlotForge Grid, Carrera and oXigen "On the track", ontrack.ts) a card per address the Control Unit has seen; prepared ones wait greyed; the rest are chips */
 .cu-ontrack{display:flex;flex-direction:column;gap:10px}
 .cu-ot-head{align-items:center}
 .cu-ot-dev{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;color:var(--muted)}
@@ -9101,6 +9101,32 @@ html .mc-caps input{width:70px}
 .cu-chip.special{border-style:solid;cursor:default}
 .cu-empty{padding:12px;border:1px dashed var(--line);border-radius:10px;margin:0}
 .cu-ot-foot{margin:0;font-size:13px}
+/* (oXigen "On the track", docs/previews/oxigen-on-the-track.html 1A) driver, car and level; a greyed card for a controller switched off; a
+   button press lights the card or row blue; the battery; from 9 controllers a table, a row each */
+.cu-ontrack.ox .cu-cards{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.cu-card-picks.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 96px}
+.cu-card-picks.three .hs-sel select{padding:6px 8px}
+.cu-card.idle{opacity:.55;background:var(--bg)}
+.cu-card.flash{border-color:#6b9bd8;box-shadow:0 0 0 2px #6b9bd8 inset}
+.ot-bat{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11.5px;font-weight:700;color:var(--muted)}
+.ot-bat i{position:relative;width:16px;height:8px;border:1px solid currentColor;border-radius:2px}
+.ot-bat i::after{content:'';position:absolute;left:1px;top:1px;bottom:1px;width:80%;background:currentColor;border-radius:1px}
+.ot-bat.low{color:var(--red,#ff6b70)}
+.ot-bat.low i::after{width:18%}
+.ot-wrap{overflow-x:auto}
+.ot-table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ot-table th,.ot-table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+.ot-table th{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ot-table tbody tr:last-child td{border-bottom:0}
+.ot-table td.num{font-variant-numeric:tabular-nums;font-weight:600}
+.ot-table .car-roundel{font-size:17px}
+.ot-table select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;max-width:170px}
+.ot-table .ot-st{color:var(--muted);font-size:12px}
+.ot-table tr.new td{background:color-mix(in srgb,var(--amber,#f0b04a) 9%,var(--panel))}
+.ot-table tr.idle td{opacity:.55}
+.ot-table tr.waiting td{opacity:.7}
+.ot-table tr.flash td{background:color-mix(in srgb,#6b9bd8 16%,var(--panel))}
+.cu-prepsel select{font:inherit;font-size:12.5px;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:999px;padding:3px 10px}
 .rc-join:not([hidden]){display:flex;flex-direction:column;gap:8px}
 .rc-join .rc-cl-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rc-join .hl-tag,.rs-joined{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--accent,#3b82f6) 18%,var(--panel));color:var(--ink);vertical-align:middle}

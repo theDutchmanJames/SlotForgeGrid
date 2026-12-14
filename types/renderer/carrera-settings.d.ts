@@ -2,9 +2,12 @@
 // give a race (renderer/carrerarace.ts; race.ts runLights calls it).
 declare namespace SF {
   interface Settings {
-    /** (Home "On the track", carreragrid.ts) who drove each driver address (1-6) last time, offered again; prepared: a card made for an
+    /** (Home "On the track", ontrack.ts) who drove each driver address (1-6) last time, offered again; prepared: a card made for an
      * address before its car was seen, which waits for it in the next race */
     cuAddresses?: Record<string, { driverId?: string; carId?: string; prepared?: boolean }>;
+    /** (Home "On the track", ontrack.ts, oXigen) who drove each controller ID (1-39) last time, with which car and driver level, offered again;
+     * prepared: a card made for a controller before it was switched on, which waits for it in the next race */
+    oxControllers?: Record<string, { driverId?: string; carId?: string; level?: string; prepared?: boolean }>;
     /** the USB serial adapter of the Control Unit (the PC-Unit 30349: FTDI 0403:6001), remembered so it connects by itself */
     cuDevice?: { vid: number; pid?: number };
     cuOptions?: {

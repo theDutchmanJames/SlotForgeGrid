@@ -297,7 +297,7 @@ function oxRender(box: HTMLElement) {
       <span class="muted">${on ? `${esc(where)} is connected${L.version ? ` · dongle firmware ${esc(L.version.text)}` : ''}` : can ? (where ? esc(where) + ' is not connected.' : 'No port chosen.') : 'COM ports can only be used in the desktop app.'}</span></div>
     <p id="ox-msg" class="muted" role="status">${esc(oxu.message)}</p>
     <ol class="muted"><li>Plug the blue oXigen dongle (firmware 4.13 or later) into a USB port and switch at least one controller on.</li><li>Press <em>Find the dongle</em> and choose its port (USB 1FEE:0002). It is remembered and connects by itself next time.</li><li>Close the Slot.it software and other race programs first: only one program can use the dongle.</li></ol>`;
-  const carsBody = `<div id="ox-cars">${oxCarsHtml()}</div><p class="muted">Drives: the car of the grid this controller drives. Pair a controller on Home: press <em>Pair</em> on a car's row, then a button on the controller. Without a pairing, controller 1 drives Car 1, controller 2 Car 2, and so on. Laps come from the lap total the car counts. A controller that sends nothing for 15 seconds is offline.</p>`;
+  const carsBody = `<div id="ox-cars">${oxCarsHtml()}</div><p class="muted">Drives: the car of the grid this controller drives: controller 1 is Car 1, controller 2 Car 2, and so on. In a race, a practice or a qualifying, Home shows every controller that is switched on under <em>On the track</em>, where you name its driver. In heats, pair a controller on a car's line on Home. Laps come from the lap total the car counts. A controller that sends nothing for 15 seconds is offline.</p>`;
   const sel = (id: string, cur: string, list: [string, string][]) =>
     `<select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const pct = (v: number) => Math.round((v / 255) * 100);
@@ -522,6 +522,9 @@ Devices.register({
   onStatus: (cb: () => void) => oxLink().onStatus(() => cb()),
   renderPage: (box: HTMLElement) => oxRender(box),
   cars: () => 39,
+  // (Home "On the track", ontrack.ts) a race of single cars has a car slot for every controller ID: Car N is controller N. Heats and the other
+  // sessions with a Home of their own keep the track's lanes ("Cars that race at once" is a limit in both)
+  grid: (onTrack?: boolean) => (onTrack ? 39 : 0),
   // (pairing.ts) controller IDs 1-39; ID 0 is never paired (the dongle drops commands to it)
   pairing: { min: 1, max: 39, drivers: 39, word: 'Controller', press: true },
   controllers: () =>
@@ -535,12 +538,18 @@ Devices.register({
         laps: r.laps,
         lastLapMs: r.lastLapMs,
         inPit: r.inPit,
+        onTrack: r.onTrack,
         firmware: r.firmware
       })),
   // a button of a controller (track call, link, reset) or a controller switched on: the controller says its ID
   onPress: (cb: (address: number) => void) =>
     oxLink().on((e: SF.OxigenEvent) => {
       if (e.id > 0 && ['trackcall', 'link', 'reset', 'online'].includes(e.type)) cb(e.id);
+    }),
+  // (Home "On the track") a button of a controller: the round button, an arrow or the track call; its card lights up
+  onButton: (cb: (address: number) => void) =>
+    oxLink().on((e: SF.OxigenEvent) => {
+      if (e.id > 0 && ['round', 'trackcall', 'lane-up', 'lane-down', 'lanes-both', 'link'].includes(e.type)) cb(e.id);
     }),
   simPress: (id: number) => {
     const sim = oxu.port && (oxu.port as SF.OxigenSimPort).virtual ? (oxu.port as SF.OxigenSimPort).sim : null;
