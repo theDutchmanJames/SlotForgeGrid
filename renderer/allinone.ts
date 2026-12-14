@@ -6,6 +6,8 @@ const AllInOneLib = (function (root: any) {
   const Tw = typeof module !== 'undefined' ? require!('./tyrewear.js') : root.TyreWear;
   const Ps = typeof module !== 'undefined' ? require!('./pushsave.js') : root.PushSave;
   const Sw = typeof module !== 'undefined' ? require!('./strategywidgets.js') : root.StrategyWidgets;
+  // (1.1.2) the sector times from the Carrera Check Lanes (sectortimes.ts: c.splits, the colours, what a car shows)
+  const Sec = (): typeof SectorTimesLib | null => (typeof module !== 'undefined' ? require!('./sectortimes.js') : root.SectorTimes) || null;
   const esc = (v: string | number | null | undefined) =>
     String(v ?? '').replace(
       /[&<>"']/g,
@@ -20,8 +22,14 @@ const AllInOneLib = (function (root: any) {
     ['aiostrategy', 'Strategy Card', 380, 260, ['multipliers']],
     ['aioresults', 'Driver Results Card', 400, 285, ['avatar', 'car', 'total', 'points']],
     // (2026-12) two drivers and the gap between them: who is closing, a tug-of-war bar in their lane colours
-    ['aiohead', 'Head to Head', 620, 130, ['avatar', 'trend', 'catch']]
+    ['aiohead', 'Head to Head', 620, 130, ['avatar', 'trend', 'catch']],
+    // (1.1.2, from SlotForge Timing 2.10.0) sector times from the Carrera Check Lanes: the lap a car drives, its best sectors, every car
+    ['aiosectors', 'Sector Bar', 440, 170, ['sectorlast']],
+    ['aiobestsectors', 'Best Sectors', 420, 230, ['ideal']],
+    ['aiosectortower', 'Sector Tower', 560, 400, ['sectorlap']]
   ];
+  // (the cards about one car that show sector times; the Sector Tower is about every car)
+  const SECTOR_CAR = ['aiosectors', 'aiobestsectors'];
   const TYPES = new Set(DEFINITIONS.map(x => x[0]));
   const LABELS = {
     avatar: 'Driver avatar',
@@ -46,7 +54,10 @@ const AllInOneLib = (function (root: any) {
     progress: 'Race progress (every car)',
     history: 'Last 5 laps as coloured bars (purple fastest, green personal best, yellow slower)',
     stint: 'The stint and the next driver swap (Endurance Race)',
-    catch: 'Laps until the car behind catches up (while it is closing)'
+    catch: 'Laps until the car behind catches up (while it is closing)',
+    sectorlast: 'Last lap and its gap to the best lap',
+    ideal: 'Ideal lap (the best sectors added up) and the time still to find',
+    sectorlap: 'Last lap of every car'
   };
   function defaults(preset: string) {
     const compact = preset === 'compact',
@@ -195,6 +206,7 @@ const AllInOneLib = (function (root: any) {
     const e = S.eng,
       t = e.status === 'paused' ? e.pausedAt : e.status === 'finished' ? e.endAt : S.now;
     if (type === 'aiohead') return head(e, S, helpers || {});
+    if (type === 'aiosectortower') return tower(e, t, helpers || {});
     const m = {
       ...helpers,
       lane: c ? c.lane + 1 : null,
@@ -243,6 +255,13 @@ const AllInOneLib = (function (root: any) {
               ? 'green'
               : 'yellow'
       );
+    if (SECTOR_CAR.includes(type)) {
+      m.sec = Sec()?.view(c, e.cars, t) || null;
+      m.any = !!Sec()?.any(e.cars);
+      m.lastKind = !c.laps.length || !Number.isFinite(c.laps[c.laps.length - 1]) ? 'none' : m.history[m.history.length - 1] || 'none';
+      const last = c.laps.length ? c.laps[c.laps.length - 1] : NaN;
+      m.lastGap = Number.isFinite(last) && c.best != null && Number.isFinite(c.best) ? last - c.best : null;
+    }
     if (!['aiodriver', 'aiopit', 'aiostrategy'].includes(type)) return m;
     // (2026-12) the stint at the wheel and the next swap, in an Endurance Race
     if (type === 'aiodriver' && physical && c.en && e.endurance && e.enLook) {
@@ -375,6 +394,44 @@ const AllInOneLib = (function (root: any) {
     }
     return m;
   }
+  // Sector Tower: every car (helpers.cars, in race order, from the timing screen) with the sectors of the lap it drives and its last lap
+  function tower(e: SF.Race, t: number, h: any) {
+    // any: what the timing screen worked out (cars in order, their places, roundels)
+    const St = Sec(),
+      cars: SF.Car[] = Array.isArray(h.cars) ? h.cars : [];
+    const views = cars.map(c => (St ? St.view(c, e.cars, t) : null));
+    return {
+      tower: true,
+      any: St ? St.any(e.cars) : false,
+      n: Math.max(0, ...views.map(v => (v ? v.n : 0))),
+      status: e.status === 'running' ? 'On track' : e.status === 'paused' ? 'Paused' : e.status === 'finished' ? 'Finished' : 'Ready',
+      rows: cars.map((c, i) => {
+        const last = c.laps.length ? c.laps[c.laps.length - 1] : NaN;
+        return {
+          position: h.positions?.[i] ?? i + 1,
+          name: c.driverName || '—',
+          roundel: h.roundels?.[i] || '',
+          cells: views[i] ? views[i]!.now : [],
+          last: Number.isFinite(last) ? fmt(last) : '—'
+        };
+      })
+    };
+  }
+  // a sector time as the cards show it: done ones to the thousandth, the one being driven to the tenth
+  const secText = (x: { ms: number | null; kind: string } | null | undefined) =>
+    !x || x.ms == null ? '—' : x.kind === 'run' ? (Math.floor(x.ms / 100) / 10).toFixed(1) + '…' : E.fmtTime(x.ms);
+  const secTile = (x: any, label: string) =>
+    // any: a sector of SectorTimes.view (ms, kind, progress)
+    `<div class="aio-sec-t aio-tc-${esc(x?.kind || 'none')}"${x?.kind === 'run' && Number.isFinite(x.progress) ? ` style="--aio-sec-p:${Math.round(x.progress * 1000) / 10}%"` : ''}><small>${esc(label)}</small><b>${esc(secText(x))}</b></div>`;
+  // the tiles' row: one tile per sector (1-12); from 8 sectors they get narrow
+  const secRow = (cells: any[] | null | undefined, n: number, label: (k: number) => string) => {
+    // any: the sectors of SectorTimes.view
+    const count = Math.max(1, Math.min(12, cells?.length || n || 3));
+    return `<div class="aio-sec-row${count >= 8 ? ' aio-sec-many' : count >= 5 ? ' aio-sec-mid' : ''}" style="--aio-sec-n:${count}">${Array.from(
+      { length: count },
+      (_, k) => secTile(cells?.[k] ?? null, label(k))
+    ).join('')}</div>`;
+  };
   // (mark: 'lead' for the leader's gap, 'fast' for the fastest lap of the race; a theme shows them)
   const fact = (label: string, value: string | number | null | undefined, primary = false, raw = false, mark = '') =>
     `<div class="aio-fact${primary ? ' aio-primary' : ''}${mark ? ' aio-' + mark : ''}"><small>${esc(label)}</small><b>${raw ? value : esc(value ?? '—')}</b></div>`;
@@ -407,6 +464,53 @@ const AllInOneLib = (function (root: any) {
       const [a, b] = m.sides;
       const lap = m.laps != null ? `Lap ${esc(m.laps)}${m.limit > 0 ? ` / ${esc(m.limit)}` : ''}` : '';
       return `<div class="aio-box aio-${o.arrangement}" data-aio="aiohead" style="--aio-at:${Math.max(10, Math.min(90, Number(m.at) || 50))}%${colour(a.colour) ? `;--aio-l1:${a.colour}` : ''}${colour(b.colour) ? `;--aio-l2:${b.colour}` : ''}"><div class="aio-content"><div class="aio-heading"><span class="aio-label">${esc(m.label)}</span>${lap ? `<span class="aio-pill">${lap}</span>` : ''}</div>${side(a, 0)}<div class="aio-mid"><div class="aio-fact aio-primary aio-gap"><small>Gap</small><b>${esc(m.gap)}</b></div>${o.trend && m.trend ? `<span class="aio-trend${m.closing ? ' aio-closing' : ''}">${esc(m.trend)}</span>` : ''}${o.catch && m.catchIn ? `<span class="aio-catch">Catch in ${esc(m.catchIn)} ${m.catchIn === 1 ? 'lap' : 'laps'}</span>` : ''}</div>${side(b, 1)}<div class="aio-rope" aria-hidden="true"></div></div></div>`;
+    }
+    // (1.1.2) the sector cards. No sector times: a line says what they need
+    const noSectors = '<p class="aio-note aio-sec-none">Sector times need Carrera Check Lanes on the track (Tracks › Sectors).</p>';
+    if (type === 'aiosectortower') {
+      const n = Math.max(1, Math.min(12, Number(m.n) || 3)),
+        dense = n >= 7,
+        // (the tower's width in em: place, roundel, driver, the sectors, the last lap; its font fits that into the card)
+        width = 1.1 + 1.6 + 5 + n * (dense ? 2.5 : 2.95) + (o.sectorlap ? 3.3 : 0) + 0.25 * (n + 4);
+      const cols = `1.1em 1.6em minmax(2.4em,1fr) repeat(${n},${dense ? 2.5 : 2.95}em)${o.sectorlap ? ' 3.3em' : ''}`;
+      const rows = (m.rows || [])
+        .map(
+          (r: any) =>
+            // any: a row of tower()
+            `<div class="aio-sec-tr"><span class="aio-sec-p">${esc(r.position ?? '—')}</span><span class="aio-sec-ro">${r.roundel || ''}</span><span class="aio-sec-n">${esc(r.name)}</span>${Array.from(
+              { length: n },
+              (_, k) => {
+                const x = r.cells[k];
+                return `<span class="aio-sec-c aio-tc-${esc(x?.kind || 'none')}">${esc(x?.kind === 'run' ? '…' : secText(x))}</span>`;
+              }
+            ).join('')}${o.sectorlap ? `<span class="aio-sec-lap">${esc(r.last)}</span>` : ''}</div>`
+        )
+        .join('');
+      const head = Array.from({ length: n }, (_, k) => `<span>S${k + 1}</span>`).join('');
+      return `<div class="aio-box aio-${o.arrangement}" data-aio="aiosectortower"><div class="aio-content"><div class="aio-heading"><span class="aio-label">Sectors</span><span class="aio-pill${m.status === 'On track' ? ' aio-live' : ''}">${esc(m.status === 'On track' ? 'Live' : m.status)}</span></div><div class="aio-sec aio-sec-tower${dense ? ' aio-sec-dense' : ''}" style="--aio-sec-cols:${cols};--aio-sec-w:${Math.round(width * 10) / 10}"><div class="aio-sec-tr aio-sec-th"><span>P</span><span></span><span class="aio-sec-n">Driver</span>${head}${o.sectorlap ? '<span class="aio-sec-lap">Last</span>' : ''}</div>${m.any ? rows : noSectors}</div></div></div>`;
+    }
+    if (type === 'aiosectors') {
+      const gap = Number.isFinite(m.lastGap)
+        ? (m.lastGap > 0 ? '+' : m.lastGap < 0 ? '−' : '') + (Math.abs(m.lastGap) / 1000).toFixed(3)
+        : '';
+      body = m.sec
+        ? `<div class="aio-sec">${secRow(m.sec.now, m.sec.n, k => `S${k + 1}`)}` +
+          (o.sectorlast
+            ? `<div class="aio-sec-foot"><span>Last lap</span><b>${esc(m.last || '—')}${gap ? `<i class="aio-sec-gap aio-tc-${esc(m.lastGap > 0 ? 'slow' : m.lastKind === 'purple' ? 'best' : 'pb')}">${esc(gap)}</i>` : ''}</b></div>`
+            : '') +
+          '</div>'
+        : `<div class="aio-sec">${noSectors}</div>`;
+    }
+    if (type === 'aiobestsectors') {
+      const toFind = Number.isFinite(m.sec?.ideal) && Number.isFinite(m.sec?.bestLap) ? m.sec.ideal - m.sec.bestLap : null;
+      body = m.sec
+        ? `<div class="aio-sec">${secRow(m.sec.best, m.sec.n, k => `Best S${k + 1}`)}` +
+          (o.ideal
+            ? `<div class="aio-sec-ideal"><small>Ideal lap</small><small>To find</small><b>${esc(Number.isFinite(m.sec.ideal) ? E.fmtTime(m.sec.ideal) : '—')}</b><em>${esc(toFind == null ? '—' : (toFind < 0 ? '−' : '') + (Math.abs(toFind) / 1000).toFixed(3))}</em></div>`
+            : '') +
+          `<div class="aio-sec-foot"><span>Best lap</span><b>${esc(m.best || '—')}</b></div>` +
+          '</div>'
+        : `<div class="aio-sec">${noSectors}</div>`;
     }
     if (type === 'aiolane')
       body =
@@ -505,11 +609,13 @@ const AllInOneLib = (function (root: any) {
           ? 'Race Overview'
           : m.virtualRival
             ? 'Virtual rival'
-            : `Car ${m.lane}`;
+            : SECTOR_CAR.includes(type)
+              ? `Car ${m.lane} · ${m.name}${type === 'aiobestsectors' ? ' · best sectors' : ''}`
+              : `Car ${m.lane}`;
     // (the heading: the lane's number plate (a theme shows it), the label and the state as a pill; the box carries the place, for the leader's look)
     const live = m.status === 'On track',
       place = Number.isInteger(m.position) && m.position >= 1 ? ` data-aio-p="${m.position}"` : '';
-    return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}${type === 'aioresults' && m.final && !['Disqualified', 'Retired'].includes(m.status) && m.position >= 1 && m.position <= 3 ? ` data-medal="${['gold', 'silver', 'bronze'][m.position - 1]}"` : ''}><div class="aio-content"><div class="aio-heading">${type !== 'aiorace' && Number.isInteger(m.lane) ? `<span class="aio-plate" aria-hidden="true">${esc(m.lane)}</span>` : ''}<span class="aio-label">${esc(label)}</span>${type !== 'aiorace' ? `<span class="aio-pill${live ? ' aio-live' : ''}">${esc(live ? 'Live' : m.status)}</span>` : ''}</div>${body}</div></div>`;
+    return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}${type === 'aioresults' && m.final && !['Disqualified', 'Retired'].includes(m.status) && m.position >= 1 && m.position <= 3 ? ` data-medal="${['gold', 'silver', 'bronze'][m.position - 1]}"` : ''}><div class="aio-content"><div class="aio-heading">${SECTOR_CAR.includes(type) && m.roundel ? `<span class="aio-sec-ro">${m.roundel}</span>` : type !== 'aiorace' && Number.isInteger(m.lane) ? `<span class="aio-plate" aria-hidden="true">${esc(m.lane)}</span>` : ''}<span class="aio-label">${esc(label)}</span>${type !== 'aiorace' ? `<span class="aio-pill${live ? ' aio-live' : ''}">${esc(live ? 'Live' : m.status)}</span>` : ''}</div>${body}</div></div>`;
   }
   function sample(type: string, lane: number, opt: SF.WidgetOptions, avatarHtml = '') {
     const n = lane % 8;

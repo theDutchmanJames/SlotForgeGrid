@@ -549,6 +549,12 @@ declare namespace SF {
     spacing?: string;
     strength?: string;
     surfaceOpacity?: number;
+    /** (1.1.2) Timing Colours (frame.ts timingColours): 'theme' or 'custom', and the four colours of 'custom' */
+    tcSource?: string;
+    tcBestColor?: string;
+    tcPbColor?: string;
+    tcSlowColor?: string;
+    tcNoneColor?: string;
   }
   /** a widget's type sizes and text handling (frame.ts typography: each size clamped to its limits) */
   interface WidgetTypography {

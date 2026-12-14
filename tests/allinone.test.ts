@@ -7,8 +7,8 @@ const context=(eng: SF.Race,now: string | number | boolean=55000,more: Record<st
 const view=(e: SF.Race,t: number,more?: Record<string, unknown>)=>Share.makeShared(context(e,t,more));
 const draw=(e: SF.Race,type: string,opt={},now=55000,more={},lane=0)=>T.content({...W.newWidget(type,lane,0,0),opt},view(e,now,more)).html;
 let count=0;const test=(name: string,fn: () => void)=>{fn();count++;console.log('ok   '+name);};
-test('eight registered cards, sensible samples, presets and no outer title by default',()=>{
- assert.equal(A.DEFINITIONS.length,8);assert.equal(new Set(W.REGISTRY.map((x: SF.WidgetKind)=>x.type)).size,W.REGISTRY.length);
+test('eleven registered cards (1.1.2: the three sector cards), sensible samples, presets and no outer title by default',()=>{
+ assert.equal(A.DEFINITIONS.length,11);assert.equal(new Set(W.REGISTRY.map((x: SF.WidgetKind)=>x.type)).size,W.REGISTRY.length);
  for(const [type,label] of A.DEFINITIONS){const d=W.def(type),w=W.newWidget(type,0,0,0);assert.equal(d.label,label);assert.equal(d.group,'All-in-One');assert.equal(w.showTitle,false);assert(W.sampleOf(d,0,w).includes('aio-content'));assert(draw(race(),type).includes('aio-content'));if(d.perLane)assert.equal(draw(race(),type,{},55000,{},7),'');}
  assert.equal(A.clean({preset:'compact'}).avatar,false);assert.equal(A.clean({preset:'detailed'}).last,true);assert.equal(A.clean({preset:'compact',avatar:true}).avatar,true);assert.equal(A.applyPreset({avatar:false},'standard').avatar,true);assert.equal(A.clean({arrangement:'bad'}).arrangement,'auto');
 });
@@ -72,8 +72,10 @@ test('championship and heat points use their respective shared context and missi
  assert(draw(e,'aioresults',{points:true},55000,{champ:{on:true,list:[10,6],done:[['a',7]]},phase:'running'}).includes('<b>17</b>'));
  assert(draw(e,'aioresults',{points:true}).includes('points <b>—</b>'));
 });
-test('main and serialized shared screens agree for all eight cards, with no race mutation',()=>{
+test('main and serialized shared screens agree for all eleven cards, with no race mutation',()=>{
  const e=race({fuel,tyrewear:Tw.clean({}),pushsave:Ps.clean({}),pitControl:{mode:'manual',seconds:30}}),ctx=context(e),v=Share.viewer();
+ // (1.1.2: the sector times from the Check Lanes reach the second screen too)
+ e.cars.forEach((c: SF.Car,i: number)=>{c.splits={n:4,cur:[1000+i,null,null,null],last:[1001,1100,null,1300+i],best:[1000,1090+i,1200,1290],theo:4580+i,laps:5,run:{k:1,at:50000+i}};});
  v.feedStatic(JSON.parse(JSON.stringify(Share.packStatic(ctx))));v.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))),ctx.now);
  const before=JSON.stringify(e.cars);
  for(const [type] of A.DEFINITIONS){const w=W.newWidget(type,0,0,0);assert.equal(T.content(w,Share.makeShared(ctx)).html,T.content(w,v.shared(ctx.now)).html,type);}

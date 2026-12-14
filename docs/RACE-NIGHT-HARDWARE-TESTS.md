@@ -962,7 +962,7 @@ Notes: ______________________________________________
 **Do**
 
 1. Drive cars 1 and 2 **across the line side by side** five times.
-2. With a Check Lane: race 5 laps with the **Sector Times** widget on the race screen; once, drive past the Check Lane in a way it misses the car (if you can).
+2. With a Check Lane: race 5 laps with the **Sector Bar** on the race screen (Carrera 6+2 has it); once, drive past the Check Lane in a way it misses the car (if you can).
 
 **Watch**
 

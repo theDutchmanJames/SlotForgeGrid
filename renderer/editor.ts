@@ -2153,7 +2153,7 @@ function sideHtml() {
         S.section('fx', 'Car light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders') + take('effects'),
         sum('effects')
       ) +
-      group('status', 'Race states', take('rules', 'lap-highlights', 'warnings'), sum('status')) +
+      group('status', 'Race states', take('rules', 'lap-highlights', 'timing-colours', 'warnings'), sum('status')) + // (1.1.2: Timing Colours after Lap Highlights)
       group('advanced', 'Saved styles', take('styles', 'reuse'), sum('advanced')) +
       // (anything a later section adds that has no folder yet: shown, never lost)
       (rest => (rest ? group('more', 'More', rest) : ''))(
@@ -2174,6 +2174,7 @@ function sideHtml() {
                 'effects',
                 'warnings',
                 'lap-highlights',
+                'timing-colours',
                 'rules',
                 'styles',
                 'reuse',
@@ -4141,6 +4142,7 @@ function renderEditor() {
     'Position and Progress',
     'Multi-Class',
     'Lap Times and Records',
+    'Sectors',
     'Ghost and Pace Car',
     'Car Control',
     'Driver data',

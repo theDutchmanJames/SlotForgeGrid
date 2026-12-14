@@ -154,7 +154,10 @@ const SectorTimesLib = (function (root: any) {
       if (!c || !n) return null;
       const l = c.laps.length ? c.laps[c.laps.length - 1] : null;
       const best = Array.from({ length: n }, (_, k) => (typeof c.best[k] === 'number' ? c.best[k] : null));
+      // (1.1.2) the sector the car drives now: from the last sensor it crossed in the lap that runs (the sector cards' running time)
+      const at = c.start === null ? null : c.marks.filter(m => m.at > c.start! && m.s <= n).pop() || { s: 1, at: c.start };
       return {
+        run: at ? { k: at.s - 1, at: at.at } : null,
         n,
         cur: c.start === null ? Array.from({ length: n }, () => null) : splitsOf(c.start, null, c.marks, n),
         last: l ? splitsOf(l.start, l.end, l.marks, n) : null,
@@ -177,7 +180,46 @@ const SectorTimesLib = (function (root: any) {
     return { cross, car, best, count: () => n, cars: () => [...cars.keys()], reset };
   }
 
-  const api = { createTracker, splitsOf, theoretical, sessionBest, colourOf, saved, MAX };
+  // ---- (1.1.2, from SlotForge Timing 2.10.0) the sector widgets: a time's kind for the Timing Colours, and what a car shows ----
+  type Kind = 'best' | 'pb' | 'slow' | 'none';
+  type Cell = { ms: number | null; kind: Kind | 'run'; progress?: number | null };
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  /** the kind of a sector time: 'best' the session's best of the sector, 'pb' the car's own best, 'slow' slower, 'none' no time (not driven
+   * yet, or a missed Check Lane). own: the car's best of the sector; all: the session's */
+  const kindOf = (ms: number | null | undefined, own: number | null | undefined, all: number | null | undefined): Kind =>
+    !ok(ms) ? 'none' : ok(all) && ms <= all ? 'best' : ok(own) && ms > own ? 'slow' : 'pb';
+  /** the session best of each sector over the race's cars: a virtual car and a disqualified car never set it */
+  const bestOfCars = (cars: SF.Car[] | null | undefined) =>
+    sessionBest((cars || []).filter(c => c && !c.virtual && !c.dq).map(c => c.splits?.best)).map(x => (x ? x.ms : null));
+  /** does any car have sector times? (a card without them says what they need) */
+  const any = (cars: SF.Car[] | null | undefined) => (cars || []).some(c => !!c?.splits && c.splits.n > 0);
+  /** What the sector widgets show for car c at time t (the race's time: its pause or its end when it is not running), null without sectors:
+   *   now: the sectors of the lap being driven (the ones done, coloured; the one being driven as 'run', with its time so far and how far it
+   *   is against the car's best of it); last: the last lap's; best: the car's bests; ideal: their sum (the theoretical best); bestLap */
+  function view(c: SF.Car | null | undefined, cars: SF.Car[] | null | undefined, t: number) {
+    const sp = c?.splits;
+    if (!c || !sp || !(sp.n > 0)) return null;
+    const all = c.virtual || c.dq ? [] : bestOfCars(cars),
+      own = sp.best || [];
+    const cell = (v: number | null | undefined, k: number): Cell => ({ ms: ok(v) ? v : null, kind: kindOf(v, own[k], all[k]) });
+    const now = Array.from({ length: sp.n }, (_, k) => cell(sp.cur?.[k], k));
+    const run = sp.run;
+    if (run && run.k >= 0 && run.k < sp.n && now[run.k].ms === null && !c.done && c.blockAt == null && Number.isFinite(t)) {
+      const so = Math.max(0, t - run.at),
+        b = own[run.k];
+      now[run.k] = { ms: so, kind: 'run', progress: ok(b) ? Math.min(1, so / b) : null };
+    }
+    return {
+      n: sp.n,
+      now,
+      last: sp.last ? sp.last.map(cell) : null,
+      best: Array.from({ length: sp.n }, (_, k) => cell(own[k], k)),
+      ideal: ok(sp.theo) ? sp.theo : null,
+      bestLap: ok(c.best) ? c.best : null
+    };
+  }
+
+  const api = { createTracker, splitsOf, theoretical, sessionBest, colourOf, saved, MAX, kindOf, bestOfCars, any, view };
   root.SectorTimes = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

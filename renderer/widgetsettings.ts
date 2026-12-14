@@ -66,6 +66,7 @@ const WidgetSettings = (() => {
       'angle',
       'surfaceOpacity'
     ],
+    'timing-colours': ['tcSource', 'tcBestColor', 'tcPbColor', 'tcSlowColor', 'tcNoneColor'],
     border: ['border', 'borderColor', 'borderShade', 'borderWidth', 'borderOpacity'],
     accent: ['accent', 'accentColor', 'accentShade', 'edge', 'accentWidth', 'accentOpacity']
   };
@@ -166,6 +167,9 @@ const WidgetSettings = (() => {
         false,
         x => Frame.appearance(x, layout).lapEnabled
       );
+    // (1.1.2) Timing Colours of your own
+    if (name === 'status' && Frame.appearance(w, layout).tcSource === 'custom')
+      add('My timing colours', Object.hasOwn(w.appearance || {}, 'tcSource'), x => Frame.appearance(x, layout).tcSource);
     if (!chips.length) return '';
     const dot = chips.some(c => c[1]) ? '<span class="sg-dot" title="This widget has settings of its own here"></span>' : '';
     return `${dot}<span class="sg-sum">${chips.map(([t, own]) => `<span class="sg-chip${own ? ' sg-own' : ''}">${esc(t)}</span>`).join('')}</span>`;
@@ -255,7 +259,7 @@ const WidgetSettings = (() => {
           : '') +
       (a[key] !== 'none' ? ap(key + 'Width', 'Thickness (layout units)') : '');
     const reset = (name: string) =>
-      `<button type="button" class="btn ws-group-reset" data-ws-action="reset-group" data-group="${name}"${selection.some(x => (resetKeys as Record<string, string[]>)[name].some((k: string) => Object.hasOwn(x.appearance || {}, k)) || (name === 'lap-highlights' && (x.opt?.pbColor || x.opt?.recordColor))) ? '' : ' disabled'}>Use ${defaults ? 'original' : 'layout / original'} ${name === 'lap-highlights' ? 'Lap Highlights' : name}</button>`;
+      `<button type="button" class="btn ws-group-reset" data-ws-action="reset-group" data-group="${name}"${selection.some(x => (resetKeys as Record<string, string[]>)[name].some((k: string) => Object.hasOwn(x.appearance || {}, k)) || (name === 'lap-highlights' && (x.opt?.pbColor || x.opt?.recordColor))) ? '' : ' disabled'}>Use ${defaults ? 'original' : 'layout / original'} ${name === 'lap-highlights' ? 'Lap Highlights' : name === 'timing-colours' ? 'Timing Colours' : name}</button>`;
     const background =
       ap('fill', 'Fill style', Frame.APP_CHOICES.fill) +
       (a.fill !== 'none'
@@ -420,6 +424,28 @@ const WidgetSettings = (() => {
             `<div class="lap-settings-preview" style="position:relative;isolation:isolate;border-radius:14px;padding:14px;background:var(--panel);border:1px solid var(--line)"><b>8.402</b><span class="muted"> · Preview</span></div><div class="lap-preview-controls"><button type="button" class="btn" data-lap-preview="lap">Lap recorded</button><button type="button" class="btn" data-lap-preview="pb">Personal best</button><button type="button" class="btn" data-lap-preview="record">Track record</button></div>`,
           'sparkles',
           reset('lap-highlights')
+        ) +
+        // (1.1.2) Timing Colours: the sector widgets and the last-laps bars colour a time against the others
+        section(
+          'timing-colours',
+          'Timing Colours',
+          ap(
+            'tcSource',
+            'Colours',
+            [
+              ['theme', 'Theme colours'],
+              ['custom', 'My colours']
+            ],
+            "Purple for the fastest of all, green for a car's own best, yellow for slower, grey for no time: in the sector widgets and the last-laps bars. Theme colours: each widget theme's own shades. My colours: the four below, in every theme."
+          ) +
+            (a.tcSource === 'custom'
+              ? ap('tcBestColor', 'Fastest of all') +
+                ap('tcPbColor', 'Own best') +
+                ap('tcSlowColor', 'Slower') +
+                ap('tcNoneColor', 'No time')
+              : ''),
+          'paint',
+          reset('timing-colours')
         ) +
         section(
           'warnings',

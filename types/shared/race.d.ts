@@ -108,6 +108,8 @@ declare namespace SF {
     best: (number | null)[];
     theo: number | null;
     laps: number;
+    /** (1.1.2) the sector the car drives now (k: 0-based) and when it entered it (the race's clock); null between a pause and its next finish */
+    run?: { k: number; at: number } | null;
   }
   /** (SlotForge Grid) what the timing device reports about a car, set by its binding (oxigenlink.ts, carrerarace.ts) and sent to the second
    * screens: oXigen the controller's link (on: a record within 15 s; off: silent; '': never seen), the seconds since its last record and its

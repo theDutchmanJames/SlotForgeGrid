@@ -1,15 +1,13 @@
 'use strict';
 // SlotForge Grid, phase 7: sector times from the Carrera Check Lanes (renderer/sectortimes.ts): the splits, the bests and the theoretical
-// best; the virtual Control Unit's Check Lanes reaching the tracker through the Carrera binding (carrerarace.ts); the Sector times widget
-// (timing.ts); what a result keeps and the race report's "Sector times" page (racereport.ts sectorsPage).
+// best; the virtual Control Unit's Check Lanes reaching the tracker through the Carrera binding (carrerarace.ts); what a result keeps and the
+// race report's "Sector times" page (racereport.ts sectorsPage). The sector widgets: tests/sectorwidgets.test.ts.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const St = require('../renderer/sectortimes.js');
 const P = require('../renderer/carreraprotocol.js');
 const { createSim } = require('../renderer/carrerasim.js');
 const { bind } = require('../renderer/carrerarace.js');
-const Tm = require('../renderer/timing.js');
-const Wd = require('../renderer/widgets.js');
 const RR = require('../renderer/racereport.js');
 
 type Rec = Record<string, any>; // any: the stand-ins and what they record, read back by the tests
@@ -265,71 +263,6 @@ test('the virtual Control Unit with 2 Check Lanes: its crossings reach the secto
   });
   assert.equal(got.length, n + 1);
   b.off();
-});
-
-// the Sector times widget, drawn by timing.ts from the cars' splits
-function frame(cars: Rec[]) {
-  return {
-    eng: { cars },
-    now: 0,
-    phase: 'running',
-    setup: { sessionType: 'race' },
-    standings: () => [],
-    rowOf: () => undefined,
-    carByLane: (l: number) => cars.find(c => c.lane === l) || null,
-    flashOf: () => undefined,
-    personalBest: () => Infinity
-  };
-}
-test('the Sector times widget: the last lap coloured (purple the session best, green the car best), the theoretical best, its options', () => {
-  const d = Wd.def('sectortimes');
-  assert.ok(d && d.perLane && d.group === 'Lap Times and Records' && d.label === 'Sector Times');
-  assert.deepEqual(
-    d.options.map((o: Rec) => o.key),
-    ['show', 'colours', 'theoretical', 'labels', 'direction']
-  );
-  const cars = [
-    {
-      lane: 0,
-      laps: [],
-      splits: { n: 3, cur: [2900, null, null], last: [3000, 3600, 4000], best: [3000, 3500, 4000], theo: 10500, laps: 2 }
-    },
-    {
-      lane: 1,
-      laps: [],
-      splits: { n: 3, cur: [null, null, null], last: [3100, 3400, 4200], best: [3100, 3400, 4100], theo: 10600, laps: 2 }
-    },
-    { lane: 2, laps: [] }
-  ];
-  const S = frame(cars),
-    html = (lane: number, opt: Rec = {}) => Tm.content({ type: 'sectortimes', lane, opt }, S).html;
-  const h = html(0);
-  assert.match(h, /^<span class="sectimes sct-row">/);
-  assert.match(
-    h,
-    /<span class="sct llc llc-purple"><small class="sct-k">S1<\/small><span class="sct-t">3\.000<\/span><\/span>/,
-    'S1 is the session best'
-  );
-  assert.match(h, /<span class="sct"><small class="sct-k">S2<\/small><span class="sct-t">3\.600<\/span><\/span>/, 'S2: neither');
-  assert.match(h, /<span class="sct llc llc-purple"><small class="sct-k">S3<\/small><span class="sct-t">4\.000<\/span>/);
-  assert.match(h, /<span class="sct sct-theo"><small class="sct-k">Best<\/small><span class="sct-t">10\.500<\/span>/);
-  const h1 = html(1);
-  assert.match(
-    h1,
-    /<span class="sct llc llc-green"><small class="sct-k">S1<\/small><span class="sct-t">3\.100/,
-    "car 2's S1 is its own best"
-  );
-  assert.match(h1, /llc-purple"><small class="sct-k">S2<\/small><span class="sct-t">3\.400/);
-  assert.match(h1, /<span class="sct"><small class="sct-k">S3<\/small><span class="sct-t">4\.200/, 'S3 slower than its best');
-  assert.match(html(0, { show: 'current' }), /S1<\/small><span class="sct-t">2\.900<\/span>.*S2<\/small><span class="sct-t">–/);
-  assert.match(html(1, { show: 'best' }), /S3<\/small><span class="sct-t">4\.100/);
-  const plain = html(0, { colours: false, theoretical: false, labels: false, direction: 'column' });
-  assert.equal(
-    plain,
-    '<span class="sectimes sct-col"><span class="sct"><span class="sct-t">3.000</span></span><span class="sct"><span class="sct-t">3.600</span></span><span class="sct"><span class="sct-t">4.000</span></span></span>'
-  );
-  assert.equal(html(2), '–', 'a car without sector times');
-  assert.ok(String(Wd.sampleOf(d, 0, {})).includes('sectimes'), 'the editor shows a sample with sectors');
 });
 
 test('the saved bests: the race report has a "Sector times" page, the session best of each sector in bold', () => {
