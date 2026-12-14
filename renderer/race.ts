@@ -1147,11 +1147,16 @@ async function renderRace() {
       })
     );
   // (no layout of its own: the built-in one for the cars of the race, the same count the race screen draws its cars with; Carrera 6+2 with a Carrera)
-  const layout =
+  // (Carrera "On the track") the built-in Carrera layout has a row for each car of the race only, in slot order: an address without a car
+  // leaves no empty row; a car that hops in gets its row (joinCar: carreraRows)
+  const ownLayout = !!find(layouts, setup.layout),
+    hwNow = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
+    carreraRows = !ownLayout && !tokenSession && !heats && hwNow === 'carrera';
+  let layout =
     find(layouts, setup.layout) ||
     (tokenSession
       ? Widgets.tokenLayout(lanes)
-      : Widgets.defaultLayout(lanes, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''));
+      : Widgets.defaultLayout(lanes, hwNow, carreraRows ? eng.cars.map((c: SF.Car) => c.lane) : null));
 
   const brk = heats ? Heats.breakOf(setup) : { seconds: 0, auto: false }; // the break between two heats
   const finalsOn = heats && heat.total > heat.count,
@@ -5417,6 +5422,14 @@ Undo puts it back while the race runs.`,
     ui('msg').textContent = eng.cars[i].joined
       ? `${name} hopped in on lap ${eng.cars[i].joined.lap}: it is timed from this crossing. Name its driver on its card.`
       : `${name} is on the track: it races too. Name its driver on its card.`;
+    if (carreraRows) {
+      layout = Widgets.defaultLayout(
+        lanes,
+        'carrera',
+        eng.cars.map((c: SF.Car) => c.lane)
+      ); // (a row for the new car)
+      buildCanvas();
+    }
     shareStatic(true); // (the second screens get the new car)
     return i;
   };

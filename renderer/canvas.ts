@@ -57,6 +57,15 @@ const LiveCanvas = (() => {
       n.raf = null;
     }
   }
+  // (SlotForge Grid) a widget of one car whose slot has no car: on a digital track an empty slot draws nothing, not even its frame (a car
+  // that hops in fills it). A widget that shows one chosen team needs no car
+  const W_ = (): typeof WidgetsLib => (typeof Widgets !== 'undefined' ? Widgets : require!('./widgets.js'));
+  function emptySlot(w: SF.Widget, S: { carByLane?: (lane: number | null | undefined) => unknown } | null | undefined) {
+    const d = W_().def(w.type);
+    if (!d || !d.perLane) return false;
+    if ((w.type === 'teamname' || w.type === 'teampicture') && w.opt && (w.opt as { team?: unknown }).team) return false;
+    return !(S && typeof S.carByLane === 'function' && S.carByLane(w.lane));
+  }
   function build(canvas: any, layout: any, lanes: number, o: any = {}) {
     // any: the canvas element (it keeps its mounted nodes); any: the layout, as WidgetView.mount takes it; any: the options passed on to WidgetView.mount
     dispose(mounted.get(canvas));
@@ -193,6 +202,12 @@ const LiveCanvas = (() => {
     nodes.forEach((n: any) =>
       // any: a mounted widget node
       protect(n, () => {
+        const off = emptySlot(n.w, frame);
+        if (n.el.style && n.slotOff !== off) {
+          n.slotOff = off;
+          n.el.style.visibility = off ? 'hidden' : '';
+        }
+        if (off) return;
         const fit = drawNode(n, frame, tm, theme);
         if (fit) fits.push([n, fit]);
       })
@@ -255,6 +270,6 @@ const LiveCanvas = (() => {
     show();
     return view;
   }
-  return { build, paint, fullView, fitValue, dispose };
+  return { build, paint, fullView, fitValue, dispose, emptySlot };
 })();
 if (typeof module !== 'undefined') module.exports = LiveCanvas;

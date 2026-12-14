@@ -2978,17 +2978,21 @@ const WidgetsLib = (function (root: any) {
     return L;
   }
   // "Carrera 6+2": six cars in taller rows; the ghost car and the pace car (cars 7 and 8, which a Control Unit races by itself) as two slim rows
-  // that show only what they drive (no position or gap: they are not in the classification)
-  function carreraLayout() {
+  // that show only what they drive (no position or gap: they are not in the classification). slots (Carrera "On the track"): the car slots of
+  // the race, a row each from the top, in slot order, so an address without a car leaves no empty row (none given: all six)
+  function carreraLayout(slots?: number[] | null) {
     const [L, add] = blank('carrera62', 'Carrera 6+2');
     header(add);
     headerRow(L, add, ROW_COLS);
-    for (let lane = 0; lane < 6; lane++) {
-      const y = 104 + lane * 52,
+    const rows = Array.isArray(slots)
+      ? [...new Set(slots.filter(s => Number.isInteger(s) && s >= 0 && s < 6))].sort((a, b) => a - b)
+      : [0, 1, 2, 3, 4, 5];
+    rows.forEach((lane, k) => {
+      const y = 104 + k * 52,
         h = 48;
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
-    }
+    });
     [
       [6, 'Ghost car'],
       [7, 'Pace car']
@@ -3023,7 +3027,7 @@ const WidgetsLib = (function (root: any) {
       id: 'carrera62',
       name: 'Carrera 6+2',
       note: 'Used when a race setup has none, with Carrera Digital: six cars, the ghost car and the pace car',
-      make: carreraLayout
+      make: () => carreraLayout()
     },
     {
       id: 'digital8',
@@ -3045,8 +3049,8 @@ const WidgetsLib = (function (root: any) {
     }
   ];
   // the built-in layout of a race that has none of its own: by its number of cars; system: the timing hardware ('carrera': Carrera 6+2)
-  function defaultLayout(cars?: number, system?: string) {
-    if (system === 'carrera') return carreraLayout();
+  function defaultLayout(cars?: number, system?: string, slots?: number[] | null) {
+    if (system === 'carrera') return carreraLayout(slots);
     if (Number(cars) > 8) return manyLayout(Number(cars));
     return digital8Layout();
   }
