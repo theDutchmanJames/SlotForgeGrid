@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.2 — unreleased
+## 1.1.2 — 2026-12-14
 
 ### Sector widgets and Timing Colours (from SlotForge Timing 2.10.0)
 

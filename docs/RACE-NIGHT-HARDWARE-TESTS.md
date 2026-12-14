@@ -1,6 +1,6 @@
 # Race-night hardware tests
 
-**SlotForge Grid 1.1.1.** Grid's oXigen and Carrera support is tested against its virtual dongle, its virtual Control Unit and recorded data. This sheet is what only real hardware can answer. It merges the hardware checklists of the oXigen and Carrera research (their test numbers are given with each test) into the order you would work at the track, through Grid itself: no other software is needed.
+**SlotForge Grid 1.1.2.** Grid's oXigen and Carrera support is tested against its virtual dongle, its virtual Control Unit and recorded data. This sheet is what only real hardware can answer. It merges the hardware checklists of the oXigen and Carrera research (their test numbers are given with each test) into the order you would work at the track, through Grid itself: no other software is needed.
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
@@ -32,7 +32,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 
 ### S1 · Bring
 
-- The laptop with **SlotForge Grid 1.1.1** and its charger; a USB extension cable (for O10).
+- The laptop with **SlotForge Grid 1.1.2** and its charger; a USB extension cable (for O10).
 - oXigen: the **blue O204b dongle**, at least **2 controllers and 2 cars** paired as controller IDs 1 and 2 (more controllers for O9), a track with the finish-line magnet and a **pit lane with pit magnets**.
 - Carrera: the **Control Unit 30352**, the **PC-Unit 30349**, the **AppConnect 30369**, at least **2 cars** programmed to addresses 1 and 2, the **pit-lane adapter**, a **Check Lane** if you have one, a **Position Tower** if you have one, and the Control Unit manual (for programming the ghost and pace car).
 - For the race rules (O12 to O24): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
