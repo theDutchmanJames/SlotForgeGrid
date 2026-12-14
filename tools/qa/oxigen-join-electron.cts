@@ -128,6 +128,16 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(await run(`return document.querySelectorAll('#cu-ontrack .ot-table tbody tr').length;`), 12, 'a table, a row each');
       assert.equal(await run(`return document.querySelectorAll('#cu-ontrack .cu-card').length;`), 0, 'no cards');
       assert(await run(`return /Cleo/.test(document.querySelector('[data-cu-row="5"] [data-cu-k="driverId"]').selectedOptions[0].textContent);`), 'controller 5 offers Cleo again');
+      // Leave out: controller 12 stays off Home while it reports (all the time); its row comes back when it is switched off and on again
+      await run(`document.querySelector('[data-cu-out="12"]').click();`);
+      assert(await until(`return !document.querySelector('[data-cu-row="12"]') && document.querySelectorAll('#cu-ontrack .ot-table tbody tr').length === 11;`, 5000), 'left out');
+      await wait(2500);
+      assert(!(await run(`return !!document.querySelector('[data-cu-row="12"]');`)), 'it stays out while it reports');
+      await run(`oxu.port.sim.switchOff(12);`);
+      assert(await until(`return !Devices.get('oxigen').controllers().find(c => c.address === 12).online;`, 25000), 'switched off (15 s without a record)');
+      await wait(1500); // (Home looks once a second: it sees the controller off)
+      await run(`oxu.port.sim.switchOn(12);`);
+      assert(await until(`return !!document.querySelector('[data-cu-row="12"]');`, 8000), 'back when it is switched on again');
       assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
       console.log('OXIGEN JOIN PASSED: ' + JSON.stringify({ joined, saved }));
       app.exit(0);

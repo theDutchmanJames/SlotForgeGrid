@@ -364,9 +364,11 @@ test('Home: from 9 controllers the same list is a table, a row each', () => {
 });
 
 test('Home: Leave out, the level remembered with the driver and car, the word of a car without a driver', () => {
-  const out = new Map([[2, 99500]]);
-  assert.equal(G.cards([seen(2)], {}, 100000, out, 'oxigen')[0].state, 'off', 'left out until it is heard again');
-  assert.equal(G.cards([seen(2, { lastSeenAt: 99800 })], {}, 100000, out, 'oxigen')[0].state, 'on');
+  // (oXigen: out holds the controller's lap total when it was left out; it reports all the time, so only a lap brings it back here, and
+  // Home forgets it once it is switched off)
+  const out = new Map([[2, 14]]);
+  assert.equal(G.cards([seen(2, { laps: 14 })], {}, 100000, out, 'oxigen')[0].state, 'off', 'left out while it stands');
+  assert.equal(G.cards([seen(2, { laps: 15 })], {}, 100000, out, 'oxigen')[0].state, 'on', 'back when it drives a lap');
   let m = G.withPick({}, 7, 'level', 'kid');
   assert.deepEqual(m, { '7': { level: 'kid' } });
   m = G.withPick(m, 7, 'driverId', 'eva');

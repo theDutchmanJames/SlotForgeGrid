@@ -91,7 +91,12 @@ const OnTrackLib = (function (root: any) {
   const leftOf = { carrera: new Map<number, number>(), oxigen: new Map<number, number>() };
   const left = leftOf.carrera;
   const card = (a: number, s: Seen | null, m: Memory[string], now: number, out: Map<number, number>, dev: Dev, recent: boolean): Card => {
-    const gone = !!s && out.has(a) && (s.lastSeenAt as number) <= (out.get(a) as number),
+    // Leave out: Carrera until the car crosses the line again (out: when); oXigen, whose controllers report all the time, until it drives a
+    // lap or is switched on again (out: its lap total then; cardsNow forgets it once it is off)
+    const gone =
+        !!s &&
+        out.has(a) &&
+        (dev === 'oxigen' ? Math.max(0, Number(s.laps) || 0) === out.get(a) : (s.lastSeenAt as number) <= (out.get(a) as number)),
       driverId = String(m.driverId || ''),
       carId = String(m.carId || ''),
       isOn = !!s && s.online && !gone,
@@ -372,8 +377,12 @@ const OnTrackLib = (function (root: any) {
     ghostId = Number.isInteger(id) && id > 0 ? id : 0;
   };
   const cardsNow = (settings: SF.Settings | null | undefined = settingsNow()) => {
-    const dev = devNow(settings);
-    return cards(seenNow(dev), memoryOf(settings, dev), nowMs(), leftOf[dev], dev, dev === 'oxigen' ? ghostId : 0);
+    const dev = devNow(settings),
+      seen = seenNow(dev);
+    // (oXigen) a controller left out that is switched off comes back as soon as it is switched on again
+    if (dev === 'oxigen' && seen)
+      for (const a of [...leftOf.oxigen.keys()]) if (!seen.some(x => x.address === a && x.online)) leftOf.oxigen.delete(a);
+    return cards(seen, memoryOf(settings, dev), nowMs(), leftOf[dev], dev, dev === 'oxigen' ? ghostId : 0);
   };
   /** Carrera: the ghost car 7 and the pace car 8, in words; oXigen: the ghost car's controller */
   function specials() {
@@ -429,7 +438,9 @@ const OnTrackLib = (function (root: any) {
     if (!b) return false;
     const dev = devNow();
     if (b.dataset.cuOut !== undefined) {
-      leftOf[dev].set(Number(b.dataset.cuOut), nowMs());
+      const a = Number(b.dataset.cuOut),
+        s = dev === 'oxigen' ? (seenNow(dev) || []).find(x => x.address === a) : null;
+      leftOf[dev].set(a, dev === 'oxigen' ? Math.max(0, Number(s && s.laps) || 0) : nowMs());
       redraw();
       return true;
     }
