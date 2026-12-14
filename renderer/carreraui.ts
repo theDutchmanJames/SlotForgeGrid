@@ -20,6 +20,7 @@ const CarreraUiLib = (function (root: any) {
   const R: typeof CarreraRaceLib = typeof module !== 'undefined' ? require!('./carrerarace.js') : root.CarreraRace;
   const B: typeof CarreraBleLib = typeof module !== 'undefined' ? require!('./carrerable.js') : root.CarreraBle;
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
+  const CC: typeof ConnectCardLib = typeof module !== 'undefined' ? require!('./connectcard.js') : root.ConnectCard; // (the Connect card's states, shared with oXigen)
   const ID = 'carrera',
     NAME = 'Carrera Control Unit',
     SHOWN = 500;
@@ -137,8 +138,6 @@ const CarreraUiLib = (function (root: any) {
   const PC_UNIT_USB = { vendorId: 0x0403 }; // (the PC-Unit 30349 and the TTL-232R cable: FTDI, 0403:6001; any FTDI chip is asked)
   const conn = { state: 'idle' as 'idle' | 'looking' | 'none', via: 'cable' as SF.CarreraLinkChoice, error: '' };
   const errOf = (x: unknown) => String((x && (x as Error).message) || x || '');
-  const escH = (v: unknown) =>
-    String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
   /** Connect: the cable's PC-Unit or AppConnect over Bluetooth, found by itself. true when the Control Unit answered */
   async function findConnect(
     o: { pick?: (usb: { vendorId: number }) => Promise<{ port: unknown; name: string } | null>; bluetooth?: SF.BleBluetooth } = {}
@@ -229,18 +228,31 @@ const CarreraUiLib = (function (root: any) {
       busy = cu.busy || link.opening || conn.state === 'looking',
       vi = link.versionInfo,
       viaWord = via === 'ble' ? 'AppConnect' : 'PC-Unit',
-      can = via === 'ble' ? B.available() : typeof navigator !== 'undefined' && !!(navigator as any).serial; // any: Web Serial
+      can = via === 'ble' ? B.available() : CC.canSerial();
     const opt = (v: SF.CarreraLinkChoice, ico: string, b: string, small: string) =>
       `<label class="cu-howopt${via === v ? ' on' : ''}"><input type="radio" name="cu-how" value="${v}" data-cu-c="link"${via === v ? ' checked' : ''}${on || busy ? ' disabled' : ''}><span class="cu-howico" aria-hidden="true">${ico}</span><span><b>${b}</b><small>${small}</small></span></label>`;
-    const status = on
-      ? `<p class="cu-cstate ok" role="status"><i aria-hidden="true"></i>Connected: ${cu.virtual ? 'the virtual Control Unit' : 'Control Unit'}${vi ? `, firmware ${(vi.firmware / 100).toFixed(2)}` : ''}${cu.virtual ? '' : ' · ' + viaWord}</p>`
-      : busy
-        ? `<p class="cu-cstate looking" role="status"><i aria-hidden="true"></i>${via === 'ble' ? 'Looking for the Control Unit over Bluetooth… (up to 15 s)' : 'Looking for the PC-Unit on the USB ports…'}</p>`
-        : conn.state === 'none'
-          ? `<div class="cu-none" role="alert"><b>No Control Unit found ${via === 'ble' ? 'over Bluetooth' : 'on the USB ports'}.</b>${conn.error ? `<p class="muted">${escH(conn.error)}</p>` : ''}<ul>${CHECK[via].map(t => `<li>${escH(t)}</li>`).join('')}</ul><div class="row"><button type="button" class="btn primary" data-cu-c="connect"${can ? '' : ' disabled'}>Try again</button><button type="button" class="btn" data-cu-c="myself"${typeof navigator !== 'undefined' && (navigator as any).serial ? '' : ' disabled'}>Choose it myself (the list of ports)</button></div></div>` // any: Web Serial
-          : !can
-            ? `<p class="cu-cstate" role="status">${via === 'ble' ? 'Bluetooth can only be used in the desktop app, with Bluetooth 4.0 (LE) on this computer.' : 'USB ports can only be used in the desktop app.'}</p>`
-            : '';
+    const status = CC.status({
+      attr: 'cu-c',
+      on,
+      busy,
+      connected: `Connected: ${cu.virtual ? 'the virtual Control Unit' : 'Control Unit'}${vi ? `, firmware ${(vi.firmware / 100).toFixed(2)}` : ''}${cu.virtual ? '' : ' · ' + viaWord}`,
+      looking: via === 'ble' ? 'Looking for the Control Unit over Bluetooth… (up to 15 s)' : 'Looking for the PC-Unit on the USB ports…',
+      none:
+        conn.state === 'none'
+          ? {
+              title: `No Control Unit found ${via === 'ble' ? 'over Bluetooth' : 'on the USB ports'}.`,
+              error: conn.error,
+              checklist: CHECK[via]
+            }
+          : null,
+      canTry: can,
+      canChoose: CC.canSerial(),
+      unavailable: can
+        ? ''
+        : via === 'ble'
+          ? 'Bluetooth can only be used in the desktop app, with Bluetooth 4.0 (LE) on this computer.'
+          : 'USB ports can only be used in the desktop app.'
+    });
     const acts = on
       ? o.guide
         ? ''
@@ -255,17 +267,11 @@ const CarreraUiLib = (function (root: any) {
   // every Connect card on screen follows the state; a click on one: the question, Connect, Try again, Choose it myself, a virtual one
   let connectDone: ((ok: boolean) => void) | null = null;
   function paintConnect() {
-    if (typeof document === 'undefined') return;
-    document.querySelectorAll<HTMLElement>('[data-cu-connect]').forEach(el => {
-      const html = connectHtml({ guide: el.dataset.cuConnect === 'guide' }),
-        t = document.createElement('template');
-      t.innerHTML = html;
-      const next = t.content.firstElementChild as HTMLElement | null;
-      if (next && el.outerHTML !== next.outerHTML) {
-        el.replaceWith(next);
-        bindConnect(next);
-      }
-    });
+    CC.repaint(
+      '[data-cu-connect]',
+      el => connectHtml({ guide: el.dataset.cuConnect === 'guide' }),
+      el => bindConnect(el)
+    );
   }
   /** the clicks of a Connect card; done(ok) after Connect or a virtual one (the guide goes on when it is connected) */
   function bindConnect(el: HTMLElement | null, done?: (ok: boolean) => void) {
