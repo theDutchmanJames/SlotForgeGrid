@@ -17,6 +17,14 @@ test('the startup window: the checkered strip, five start lights instead of the 
   assert.ok(!html.includes('class="progress"'));
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\.lights i\{animation:none\}/);
   assert.match(css, /BarlowCondensed-BoldItalic\.ttf/);
+  // the family's wordmark, as Timing's startup window has it (the bolt-T letters as a picture), never the name in plain type
+  assert.ok(
+    html.includes(
+      '<picture><source media="(prefers-color-scheme:light)" srcset="assets/brand/grid-wordmark-light.svg"><img class="wordmark" src="assets/brand/grid-wordmark-dark.svg" width="130" height="36" alt="SlotForge Grid"></picture>'
+    )
+  );
+  assert.ok(!html.includes('wordmark-text') && !css.includes('wordmark-text'));
+  for (const f of ['grid-wordmark-dark.svg', 'grid-wordmark-light.svg']) assert.ok(fs.existsSync(path.join(R, 'assets', 'brand', f)), f);
 });
 
 test('Circuit design: the Circuit file is a drop card with the real file input over it; the body draws no focus ring', () => {

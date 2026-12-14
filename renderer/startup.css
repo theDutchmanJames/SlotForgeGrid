@@ -8,7 +8,7 @@ body{margin:0;border-top:3px solid var(--a)}
 main{padding:18px 24px 20px;text-align:center}
 .brand{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 16px}
 .icon{display:block;border-radius:12px}
-.wordmark{display:block;object-fit:contain}.wordmark-text{display:block;font-size:22px;font-weight:800;letter-spacing:.5px;line-height:1.1}
+.wordmark{display:block;object-fit:contain}
 .slogan{display:block;text-align:left;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#aeb9c9;margin-top:5px}
 h1{margin:0 0 6px;font:italic 700 24px/1 'SF Barlow','Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;letter-spacing:.3px}
 p{margin:0}
