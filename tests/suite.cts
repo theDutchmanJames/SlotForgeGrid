@@ -366,6 +366,7 @@ module.exports = [
   ['incidentledger.test.js', 'node-test'],
   ['flags-safetycar.test.js', 'node-test'],
   ['fair-racing.test.js', 'node-test'],
+  ['sqlite-empty-objects.test.js', 'node-test'],
   ['penaltyrules.test.js', 'node-test'],
   ['racesystemsweather.test.js', 'node-test'],
   ['racesystemsfuel.test.js', 'node-test'],
@@ -382,5 +383,5 @@ module.exports = [
   ['backupformats.test.js', 'node-test'],
   ['grid-library-sharing.test.js', 'node-test'],
   ['results-device-fields.test.js', 'node-test'],
-  ['logicfindings.test.js', 'node-test'],
+  ['logicfindings.test.js', 'node-test']
 ];

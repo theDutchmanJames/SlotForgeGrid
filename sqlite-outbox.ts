@@ -136,7 +136,7 @@ function guard(s: WorkingStore, row: SF.DeliveryOutboxRow, includeOriginals = fa
     ? Object.fromEntries(
         ['guard', 'guardBlocked', 'transport', ...(includeOriginals ? ['engineOriginals'] : [])].map(k => [
           k,
-          C.read(s, 'sessions', row.owner.slice(8), ['paddockDelivery', k])
+          C.read(s, 'sessions', row.owner.slice(8), ['paddockDelivery', k], { exact: true }) // (exact: the original evidence keeps its empty objects)
         ])
       )
     : (s.field('@meta', 'paddock', ['withdrawals']).value || []).find((d: { payload?: unknown }) => keyOf(d.payload) === row.key);

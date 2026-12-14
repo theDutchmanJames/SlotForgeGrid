@@ -141,7 +141,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await shot('oxigen');
       await noTestWords('the oXigen race');
       const oxPdf = await pdf();
-      assert.equal(oxPdf.readOnly, true, 'the PDF reads the race through the shared library');
+      // the shared library's stored copy of Grid's own race is current (its cars' empty technical details are kept): Grid's own full copy is read
+      assert.equal(oxPdf.readOnly, false, "the stored copy is current: the PDF reads Grid's own full copy of the race");
       assert(
         oxPdf.rows.every((r: { trigger?: unknown; lanes?: unknown }) => r.trigger && r.lanes),
         'oXigen PDF: the trigger and lane changes'

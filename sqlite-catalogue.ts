@@ -2,7 +2,30 @@
 const C = require('./catalogue-read'),
   schema = require('./schema');
 const { randomUUID } = require('node:crypto');
-function read(s: SF.SqliteWorkSession, entity: string, id: string, parts: unknown[]) {
+// A record's values are stored one row per value (fields), its frame beside them (records.shape). An object with no values in it (a car's
+// `technical: {}` from the shared library) has no row, only its place in the frame. read() rebuilds a part from its values only (quick: car and
+// list reads never load a frame); with { exact: true } it adds the frame's empty objects, so the part comes back exactly as it was saved. Use
+// exact for evidence that is hashed or compared (a race's delivery original: an empty object lost there made it differ from the copy the
+// shared library accepted, so that copy was never judged current).
+function frameOf(s: SF.SqliteWorkSession, entity: string, id: string, parts: unknown[]): SF.SqliteRecordShape | null {
+  const row = s.statement('SELECT shape FROM records WHERE entity=? AND id=?').get(entity, id);
+  let node: SF.SqliteRecordShape | null | undefined = row ? JSON.parse(row.shape) : null;
+  for (const p of parts) {
+    if (!node || node[0] !== 'object') return null;
+    node = node[1].find(([k]) => k === p)?.[1];
+  }
+  return node || null;
+}
+/** the empty objects of the frame that the values did not make (in place) */
+function fillEmpty(target: Record<string, unknown>, frame: SF.SqliteRecordShape) {
+  if (frame[0] !== 'object') return;
+  for (const [k, next] of frame[1])
+    if (next[0] === 'object') {
+      if (!Object.hasOwn(target, k)) Object.defineProperty(target, k, { value: {}, enumerable: true });
+      fillEmpty(target[k] as Record<string, unknown>, next);
+    }
+}
+function read(s: SF.SqliteWorkSession, entity: string, id: string, parts: unknown[], { exact = false }: { exact?: boolean } = {}) {
   // Scalar leaves are selected directly; framed objects are reconstructed only when requested.
   const path = JSON.stringify(parts),
     leaf = s.statement('SELECT json FROM fields WHERE entity=? AND id=? AND path=?').get(entity, id, path);
@@ -11,7 +34,8 @@ function read(s: SF.SqliteWorkSession, entity: string, id: string, parts: unknow
   const leaves = s
     .statement('SELECT path,json FROM fields WHERE entity=? AND id=? AND substr(path,1,?)=?')
     .all(entity, id, prefix.length, prefix);
-  if (!leaves.length) return undefined;
+  const frame = exact ? frameOf(s, entity, id, parts) : null;
+  if (!leaves.length && frame?.[0] !== 'object') return undefined;
   const result = {};
   for (const l of leaves) {
     const p = JSON.parse(l.path).slice(parts.length);
@@ -22,6 +46,7 @@ function read(s: SF.SqliteWorkSession, entity: string, id: string, parts: unknow
     }
     Object.defineProperty(target, p.at(-1), { value: JSON.parse(l.json), enumerable: true });
   }
+  if (frame) fillEmpty(result, frame);
   return result;
 }
 // (audit 2026-11, speed) several top-level fields of one record in one query, each as read() gives it (undefined when it is not there)
