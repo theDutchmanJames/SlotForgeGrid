@@ -746,7 +746,8 @@ const OxigenLinkLib = (function (root: any) {
   }
   /**
    * The race and the dongle (SF.DeviceBinding). A controller's lap goes to the car paired with its ID (ctx.addressIndex), else to the car on
-   * slot ID - 1 (controller 1 = Car 1, the default pairing) when that car has no address of its own. Laps that arrive while the race is paused are held; on resume they are added
+   * slot ID - 1 (controller 1 = Car 1, the default pairing) when that car has no address of its own. A controller that is in no car of the race
+   * and drives a lap or is switched on joins it (ctx.joinCar, join below; not the ghost's), timed from its first crossing. Laps that arrive while the race is paused are held; on resume they are added
    * (pauseLaps 'count') or left out with a counter on the race screen (the default). Laps without a record of their own (the total jumped) are
    * credited, marked invalid, and said. The race state goes to the dongle on every sync().
    */
@@ -876,12 +877,23 @@ const OxigenLinkLib = (function (root: any) {
         if (ctx.phase() === 'running') ghost.lap(e.atMs, e.lapMs && e.lapMs > 0 ? e.lapMs : undefined);
         return;
       }
-      const i = indexOf(e.id);
+      let i = indexOf(e.id);
+      // (docs/previews/oxigen-on-the-track.html 3) a controller that is not in the race drove a lap: its car joins (ctx.joinCar, as on Carrera)
+      // and this crossing starts its timing. The dongle's lap total of that controller (perhaps high from practice) is only the baseline: never
+      // a burst of laps, whatever the step
+      if (i < 0) {
+        const j = join(e.id, e.atMs);
+        if (j >= 0) {
+          if (ctx.phase() === 'running' && ctx.flag() !== 'red' && power) ctx.crossCar(j, e.atMs, false);
+          return;
+        }
+      }
       if (i < 0) {
         if (!unpaired.has(e.id)) {
           unpaired.add(e.id);
           ctx.log('oxigen-unpaired', -1, { id: e.id, laps: e.laps });
-          if (RACING.includes(ctx.phase())) say(`controller ${e.id} drove a lap, but no car in this race is paired with it.`);
+          if (RACING.includes(ctx.phase()))
+            say(`controller ${e.id} drove a lap, but this race takes no car that joins: its laps are not counted.`);
         }
         return;
       }
@@ -921,6 +933,28 @@ const OxigenLinkLib = (function (root: any) {
       credit(i, e, n, e.fieldMs ?? null);
       lapRules(i, e, -1);
       trigger(i, e, bn, false);
+    }
+    /** (docs/previews/oxigen-on-the-track.html 3) the car of controller id joins the race (ctx.joinCar: a race of single cars that runs or waits
+     * for its start; -1 when it takes none, or for the ghost's controller). A car that joined gets its own settings at once, not at the next
+     * change: its top speed, minimum speed, brake and pit-lane speed (car control, its driver level), the minimum lap time, and the commands
+     * for every car again (it may have been switched off when they went out). Its index, or -1 */
+    function join(id: number, at: number) {
+      if (!ctx.joinCar || (ghost && id === ghost.address) || id < 1 || id > P.MAX_ID) return -1;
+      const i = ctx.joinCar(id, at);
+      if (i < 0) return -1;
+      unpaired.delete(id);
+      ctx.log('oxigen-join', i, { id });
+      const racing = RACING.includes(ctx.phase());
+      devices();
+      limitCars(racing);
+      if (racing && link.carCommand && minLapOn && minLapSent !== null) link.carCommand(id, 'minLap', minLapSent);
+      if (racing && link.globalCommand) {
+        if (brakeAllSent !== 255) link.globalCommand('brake', brakeAllSent);
+        const g: [number, SF.OxigenCommandName, number][] = [];
+        ruleJobs(g);
+        for (const [, code, v] of g) link.globalCommand(code, v);
+      }
+      return i;
     }
     /** (O11/O12) the trigger records of a lap that was credited: the car's figures, its last-lap mean and, for a lap with records of its own,
      * the trace (devicestats.ts) */
@@ -965,6 +999,7 @@ const OxigenLinkLib = (function (root: any) {
         if (i >= 0 && RACING.includes(phase)) say(`controller ${e.id} sent nothing for 15 seconds: it is switched off or out of range.`);
       } else if (e.type === 'online') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-online', i, { id: e.id });
+        else if (i < 0) join(e.id, e.atMs); // (a controller switched on during the session: its car joins; its first crossing starts its timing)
       } else if (e.type === 'reset' || e.type === 'link') {
         ctx.log('oxigen-' + e.type, i, { id: e.id });
         if (i >= 0 && RACING.includes(phase) && e.type === 'reset') say(`controller ${e.id} was reset; its next lap has no lap time.`);

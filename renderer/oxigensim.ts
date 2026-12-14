@@ -34,37 +34,39 @@ const OxigenSimLib = (function (root: any) {
     let rr = 0,
       lastT = clock(), // (the sim time, moved on in 10 ms steps)
       rx: number[] = [];
+    // a controller as the dongle first hears it (laps: the total it counted before, e.g. in practice on another session)
+    const carOf = (c: SF.OxigenSimCarSpec, laps = 0) => ({
+      ...c,
+      laps,
+      shownLaps: laps,
+      lapTicks: 0,
+      instantCs: 0,
+      lastCrossCs: 0,
+      next: null,
+      remaining: null,
+      inPit: false,
+      onTrack: true,
+      batteryLow: false,
+      offline: false,
+      resetUntil: 0,
+      linkUntil: 0,
+      callUntil: 0,
+      zeroNext: false,
+      shortNext: false,
+      shortLaps: false,
+      missNext: 0,
+      glitchNext: null,
+      firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' },
+      carFirmware: c.carFirmware === null ? null : { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'car', ...(c.carFirmware || {}) },
+      fwTurn: 0,
+      upUntil: 0,
+      downUntil: 0,
+      roundUntil: 0,
+      laneChanges: 0,
+      herdAt: null
+    });
     const S = {
-      cars: specs.map(c => ({
-        ...c,
-        laps: 0,
-        shownLaps: 0,
-        lapTicks: 0,
-        instantCs: 0,
-        lastCrossCs: 0,
-        next: null,
-        remaining: null,
-        inPit: false,
-        onTrack: true,
-        batteryLow: false,
-        offline: false,
-        resetUntil: 0,
-        linkUntil: 0,
-        callUntil: 0,
-        zeroNext: false,
-        shortNext: false,
-        shortLaps: false,
-        missNext: 0,
-        glitchNext: null,
-        firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' },
-        carFirmware: c.carFirmware === null ? null : { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'car', ...(c.carFirmware || {}) },
-        fwTurn: 0,
-        upUntil: 0,
-        downUntil: 0,
-        roundUntil: 0,
-        laneChanges: 0,
-        herdAt: null
-      })),
+      cars: specs.map(c => carOf(c)),
       state: 'stop',
       synced: false,
       timerCs: 0,
@@ -331,6 +333,25 @@ const OxigenSimLib = (function (root: any) {
     S.battery = (id, low = true) => each(id, c => (c.batteryLow = low));
     S.offline = (id, off = true) => each(id, c => (c.offline = off));
     S.deslot = (id, off = true) => each(id, c => (c.onTrack = !off));
+    // (SlotForge Grid, oXigen "On the track") a controller switched on: one the dongle has not heard yet is added (laps: the total it counted
+    // before, e.g. 40 from practice); one it knows reports again. It drives while the race state lets the cars move. switchOff: it goes quiet
+    S.switchOn = (id, o = {}) => {
+      let c = S.car(id);
+      if (!c) {
+        c = carOf(
+          { id, lapMs: o.lapMs ?? BASE[(id - 1) % BASE.length], noise: o.noise ?? 250 },
+          Math.max(0, Math.floor(o.laps ?? 0))
+        ) as SF.OxigenSimCar;
+        S.cars.push(c);
+        S.cars.sort((a, b) => a.id - b.id);
+      } else {
+        c.offline = false;
+        if (o.laps !== undefined) c.laps = c.shownLaps = Math.max(0, Math.floor(o.laps));
+      }
+      if (moving(S.state) && c.next === null) c.next = now() + lapMs(c);
+      return c;
+    };
+    S.switchOff = id => each(id, c => (c.offline = true));
     // the next lap's records are lost: the total jumps by n + 1
     S.miss = (id, n = 1) => each(id, c => (c.missNext += Math.max(1, Math.floor(n))));
     // one corrupt record with a wrong total (it repeats the previous lap field), as in the real race log

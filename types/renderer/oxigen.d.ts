@@ -328,6 +328,10 @@ declare namespace SF {
     battery: (id: number, low?: boolean) => void;
     offline: (id: number, off?: boolean) => void;
     deslot: (id: number, off?: boolean) => void;
+    /** (oXigen "On the track") a controller switched on: added when the dongle has not heard it yet (laps: the total it counted before) */
+    switchOn: (id: number, o?: { laps?: number; lapMs?: number; noise?: number }) => OxigenSimCar;
+    /** the controller is switched off: it sends nothing any more */
+    switchOff: (id: number) => void;
     miss: (id: number, n?: number) => void;
     glitch: (id: number, total: number) => void;
     shortLap: (id: number) => void;
