@@ -469,6 +469,7 @@
     "tools/qa/device-ui-shots-electron.cts",
     "tools/qa/oxigen-rules-shots-electron.cts",
     "tools/qa/carrera-shots-electron.cts",
+    "tools/qa/sector-widgets-electron.cts",
     "tests/pluginapi2.test.ts",
     "tests/grid-library-sharing.test.ts",
     "tools/qa/perf/app-load-electron.cjs",
