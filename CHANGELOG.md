@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.4 — unreleased
+
+- **oXigen: up to 20 cars per track.** Grid said one oXigen dongle could race 39 cars. Slot.it gives 20 per track (40 cars on 2 tracks with 2 dongles), so Grid now says 20, and Cars that race at once and the setup guide go up to 20. Any controller ID from 1 to 39 still works: in On the track, Car N is still controller N.
+
 ## 1.1.3 — 2026-12-15
 
 - **The race screen follows the race.** In the built-in layouts Carrera 6+2 and Digital 8, each car's row slides to its place once the lights are out, so the leader's row is at the top: on the race screen, the full-screen view and second screens. Before the start the rows stay in car order; the ghost car and pace car rows stay where they are. Layouts you made yourself are not moved.

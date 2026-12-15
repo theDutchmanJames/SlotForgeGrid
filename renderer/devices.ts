@@ -69,7 +69,7 @@ const DevicesLib = (function (root: any) {
     return d && d.cars ? d.cars() : 0;
   };
   // (SlotForge Grid) the cars a race has on this timing hardware when the track sets no "Cars that race at once" (0: the track's lanes).
-  // Carrera: its six driver addresses (docs/previews/carrera-connect-and-join.html section 4); oXigen: its 39 controller IDs in a race of Home's
+  // Carrera: its six driver addresses (docs/previews/carrera-connect-and-join.html section 4); oXigen: a slot for each of its 39 controller IDs (at most 20 cars race at once) in a race of Home's
   // "On the track" (onTrack: Car N is controller N; docs/previews/oxigen-on-the-track.html section 3), the lanes in any other
   const gridOf = (settings: SF.Settings | null | undefined, onTrack = false) => {
     const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');

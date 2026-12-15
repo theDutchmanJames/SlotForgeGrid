@@ -435,7 +435,7 @@ const Help = (() => {
           note: 'How the heats are planned',
           body: `
         <ul>
-          <li>A digital car changes lanes, so a heat says <b>who races</b>, not in which lane. A heat holds as many cars as race at once on the track (<b>Cars that race at once</b>, Database › Tracks), at most what the timing hardware can race: Carrera 6, oXigen up to 39.</li>
+          <li>A digital car changes lanes, so a heat says <b>who races</b>, not in which lane. A heat holds as many cars as race at once on the track (<b>Cars that race at once</b>, Database › Tracks), at most what the timing hardware can race: Carrera 6, oXigen up to 20 per track.</li>
           <li><b>How the heats are planned</b> has three choices: you choose the number of heats; <b>every driver races the same number of heats</b> (you say how many); or <b>round robin</b>, where every driver meets every other driver (with <i>Give everyone the same number of heats</i> on, a few heats are added so nobody races less than the busiest driver). In every plan the cars (controllers) are shared as evenly as possible: in a heat each driver has a car slot, Car 1, Car 2 and so on, and takes its controller.</li>
           <li>A race setup made with a lane rotation (a <b>Rotation setup</b>, or the plan <b>Every lane once</b>) still opens and runs: its heats are planned from its own heat settings (Every lane once as Same for every driver), and Home says so.</li>
           <li><b>Who races together</b> can use the latest qualifying on the track: the fastest drivers together (the best heat last), or every heat with fast and slow drivers mixed.</li>
@@ -1477,7 +1477,7 @@ const Help = (() => {
           note: 'What counts the laps in Grid',
           body: `
         <ul>
-          <li>SlotForge Grid is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 39 cars) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
+          <li>SlotForge Grid is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 20 cars per track) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
           <li>App Settings, <b>Timing Hardware</b> says what counts the laps: the oXigen dongle, the Carrera Control Unit, or <b>None</b> (the keys or simulated cars).</li>
           <li>No hardware? Use the number keys, or <b>Simulated cars</b>.</li>
         </ul>`
@@ -1485,11 +1485,11 @@ const Help = (() => {
         {
           id: 'oxigen',
           title: 'Slot.it oXigen',
-          note: 'The oXigen dongle: laps, pit lane and race control for up to 39 cars',
+          note: 'The oXigen dongle: laps, pit lane and race control for up to 20 cars per track',
           body: `<ul>
           <li>Plug in the blue <b>oXigen dongle</b> and press <b>Connect</b> (setup guide, or Timing Hardware › oXigen dongle): Grid finds it and reads its firmware. Nothing found: the checklist, <b>Try again</b> or <b>Choose it myself</b>.</li>
           <li>The cars count their own laps: every lap comes with the time the dongle measured. A lap that the radio missed is counted without a time and said on the race screen, never left out.</li>
-          <li><b>On the track</b> (Home): a card per controller that is switched on; Car N is controller N, up to 39. Pick driver, car and level; without a driver it races as <b>Controller N</b>. A button press lights its card. Every controller that is on races; <b>Leave out</b> skips one.</li>
+          <li><b>On the track</b> (Home): a card per controller that is switched on; Car N is controller N (any controller ID 1–39; one dongle races up to 20 cars on its track). Pick driver, car and level; without a driver it races as <b>Controller N</b>. A button press lights its card. Every controller that is on races; <b>Leave out</b> skips one.</li>
           <li><b>A controller that joins</b> during a session is in the race at once, with its level and limits, counted from its first crossing. Name it on Race Control.</li>
           <li><b>The race controls the cars:</b> Start, a pause and a red flag stop them, a yellow flag slows them, and the pit lane and the Track Call button of a controller reach the race.</li>
           <li><b>Safe:</b> when the app closes, or the connection is lost, the cars are stopped first. A race that loses the dongle stops under a red flag until you restart it.</li>

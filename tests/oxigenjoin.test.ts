@@ -381,11 +381,25 @@ test('Home: Leave out, the level remembered with the driver and car, the word of
   assert.equal(G.word('carrera'), 'Address');
 });
 
+test('oXigen races at most 20 cars on one track (Slot.it: 40 cars on 2 tracks with 2 dongles), any controller ID 1-39', () => {
+  const Cars = require('../renderer/cars.js');
+  // Car N is controller N: a controller with ID 35 keeps its slot, while the dongle carries at most 20 cars at once
+  assert.equal(Cars.gridOf({ lanes: 2 }, 20, 39), 39, 'On the track: a slot for every controller ID');
+  assert.equal(Cars.gridOf({ lanes: 2, cars: 30 }, 20, 39), 20, "a track's own number is capped at 20");
+  assert.equal(Cars.gridOf({ lanes: 2, cars: 6 }, 20, 39), 6);
+  assert.equal(Cars.gridOf({ lanes: 2, cars: 30 }, 20, 0), 20, 'heats: capped at 20 too');
+  // what the device says about itself
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../renderer/oxigenui.ts'), 'utf8');
+  assert.match(src, /cars: \(\) => 20,/, 'the device: 20 cars at most');
+  assert.doesNotMatch(src, /(?:up to|Up to) 39 cars/, 'no claim of 39 cars');
+  assert.match(src, /up to 20 cars/i);
+});
+
 test('the grid: on oXigen "On the track" the 39 controller IDs, not the lanes; "Cars that race at once" stays a limit', () => {
   const Cars = require('../renderer/cars.js');
-  assert.equal(Cars.gridOf({ lanes: 2 }, 39, 39), 39);
-  assert.equal(Cars.gridOf({ lanes: 2, cars: 6 }, 39, 39), 6);
-  assert.equal(Cars.gridOf({ lanes: 2 }, 39, 0), 2, 'heats and the other sessions: the lanes as before');
+  assert.equal(Cars.gridOf({ lanes: 2 }, 20, 39), 39);
+  assert.equal(Cars.gridOf({ lanes: 2, cars: 6 }, 20, 39), 6);
+  assert.equal(Cars.gridOf({ lanes: 2 }, 20, 0), 2, 'heats and the other sessions: the lanes as before');
   // the race screen: Digital 8 with a row for each car of the race; from 9 cars the leaderboards
   const W = require('../renderer/widgets.js');
   const rows = (L: Rec) => L.widgets.filter((w: Rec) => w.type === 'name').map((w: Rec) => w.lane);

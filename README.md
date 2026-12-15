@@ -51,7 +51,7 @@ Use Grid for a few laps at home or a complete club race meeting. Start with basi
 ### Race formats for digital tracks
 
 - Run **Free Practice, Qualifying, Qualy Shootout, Races, Heat races, Endurance Races, Solo and Time Token Sessions**, ending by time, laps or distance.
-- Race with **up to 39 cars**. Every row on Home is a car with the controller or car address that drives it. Digital cars change lanes, so a heat says who races, not in which lane.
+- Race with **up to 20 cars** on an oXigen track (any controller ID 1–39) or **6 cars** plus the ghost and pace car on Carrera. Every row on Home is a car with the controller or car address that drives it. Digital cars change lanes, so a heat says who races, not in which lane.
 - Plan heats by the number of cars that race at once, add finals, Swap Seats, teams with driver swaps, Multi-Class and Virtual Rivals.
 - Take the starting grid from qualifying straight onto Home.
 - Review every race in the Director's Final Check: invalidate laps, disqualify, adjust and finalise the classification before saving it.
@@ -83,7 +83,7 @@ Fuel, tyre wear, weather, damage, car failures, penalties, safety car, Push & Sa
 
 ### Race screens for a full grid
 
-- Race screens, the Leaderboard, Race Over, results and Live Race for up to 39 cars, each car shown by its **number in its colour**.
+- Race screens, the Leaderboard, Race Over, results and Live Race for every car in the race, each car shown by its **number in its colour**.
 - **The car table** with a filter strip for large fields: by state, class, driver or number.
 - **Device fields** on the Leaderboard: controller, link and battery, pit, trigger, speed limit and the Control Unit's fuel.
 - **Sector times** from the Carrera Check Lanes: best sectors and the theoretical best lap.
@@ -115,7 +115,7 @@ Choose the device in **App Settings → Timing Hardware**. One device times the 
 
 | Device | Support in this version |
 | --- | --- |
-| **Slot.it oXigen**<br>O204b dongle, firmware 4.13 or later (4.15 recommended) | Up to 20 cars (controller IDs 1–39). Laps and lap times from the cars and the dongle; race state, top speed, brakes, pit-lane speed and minimum speed sent to each car; pit lane, deslots, trigger, lane changes, call button, link and battery reported by each car. |
+| **Slot.it oXigen**<br>O204b dongle, firmware 4.13 or later (4.15 recommended) | Up to 20 cars per track (controller IDs 1–39), as Slot.it gives it: 40 cars on 2 tracks with 2 dongles. Laps and lap times from the cars and the dongle; race state, top speed, brakes, pit-lane speed and minimum speed sent to each car; pit lane, deslots, trigger, lane changes, call button, link and battery reported by each car. |
 | **Carrera Digital 124/132**<br>Control Unit 30352 by PC-Unit 30349 (serial) or AppConnect 30369 (Bluetooth) | Up to 6 cars plus the ghost car (7) and the pace car (8). The Control Unit's start lights and clock time the race; Grid presses START and PACE CAR, follows the pit lane and fuel, programs speed, brake and tank, drives the Position Tower and reads Check Lane sector times. |
 | **None** | The number keys, or simulated cars, to try the app or to time by hand. |
 

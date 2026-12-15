@@ -489,7 +489,7 @@ function oxRender(box: HTMLElement) {
     title: 'oXigen dongle',
     icon: '◉',
     eyebrow: 'Timing device',
-    pills: ['Slot.it oXigen 4', 'USB · 1FEE:0002', 'Up to 39 cars'],
+    pills: ['Slot.it oXigen 4', 'USB · 1FEE:0002', 'Up to 20 cars per track'],
     connected: on,
     status: on ? 'Connected' + (L.version ? ' · firmware ' + L.version.text : '') : busy ? 'Connecting' : 'Not connected',
     railTitle: 'Connect and race',
@@ -658,7 +658,7 @@ function oxRender(box: HTMLElement) {
 Devices.register({
   id: 'oxigen',
   name: 'oXigen dongle',
-  sub: 'Slot.it oXigen · up to 39 cars',
+  sub: 'Slot.it oXigen · up to 20 cars per track',
   short: 'an oXigen dongle',
   what: 'Slot.it oXigen dongle: the cars count their laps and send them by radio; Grid controls the race',
   key: 'oxDevice',
@@ -674,7 +674,8 @@ Devices.register({
   autoConnect: () => oxAutoConnect(),
   onStatus: (cb: () => void) => oxLink().onStatus(() => cb()),
   renderPage: (box: HTMLElement) => oxRender(box),
-  cars: () => 39,
+  // the most cars one dongle races on one track (Slot.it: 40 cars on 2 tracks with 2 dongles); any controller ID 1-39 is still taken
+  cars: () => 20,
   // (Home "On the track", ontrack.ts) a race of single cars has a car slot for every controller ID: Car N is controller N. Heats and the other
   // sessions with a Home of their own keep the track's lanes ("Cars that race at once" is a limit in both)
   grid: (onTrack?: boolean) => (onTrack ? 39 : 0),

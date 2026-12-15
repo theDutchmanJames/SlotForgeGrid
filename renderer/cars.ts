@@ -32,14 +32,15 @@ const CarsLib = (function (root: any) {
   const repeats = (slot: number) => Number.isInteger(slot) && slot >= PALETTE_SIZE;
   const isSlot = (slot: unknown): slot is number => Number.isInteger(slot) && (slot as number) >= 0 && (slot as number) < MAX_CARS;
   // the grid of a race on this track: its "Cars that race at once", else what the timing hardware races by itself (fixed: the Carrera Control
-  // Unit's six driver addresses; the lanes then only draw the track), else its lanes; at most what the timing hardware can race (cap; 0: no device)
+  // Unit's six driver addresses, or oXigen's 39 controller IDs in "On the track", where Car N is controller N; the lanes then only draw the
+  // track), else its lanes. The track's own number and its lanes are at most what the timing hardware can race at once (cap; 0: no device);
+  // a fixed grid is the device's own slots and may be wider (oXigen: a slot for each of 39 IDs, at most 20 cars of them on one track)
   const gridOf = (track: { lanes?: unknown; cars?: unknown } | null | undefined, cap = 0, fixed = 0) => {
-    const own =
-      Math.floor(Number(track && track.cars)) ||
-      (track && fixed > 0 ? Math.floor(fixed) : 0) ||
-      Math.floor(Number(track && track.lanes)) ||
-      0;
-    return Math.max(0, Math.min(own, cap > 0 ? cap : MAX_CARS));
+    const own = Math.floor(Number(track && track.cars)),
+      lim = cap > 0 ? Math.min(cap, MAX_CARS) : MAX_CARS;
+    if (own > 0) return Math.min(own, lim);
+    if (track && fixed > 0) return Math.min(Math.floor(fixed), MAX_CARS);
+    return Math.max(0, Math.min(Math.floor(Number(track && track.lanes)) || 0, lim));
   };
   // "Car 3" for slot 2
   const label = (slot: number) => 'Car ' + (Math.floor(Number(slot)) + 1);
