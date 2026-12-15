@@ -459,6 +459,7 @@
     "renderer/sectortimes.ts",
     "tests/sectortimes.test.ts",
     "tests/sectorwidgets.test.ts",
+    "tests/placerows.test.ts",
     "renderer/ghostlevel.ts",
     "renderer/ghostview.ts",
     "renderer/oxigenrules.ts",

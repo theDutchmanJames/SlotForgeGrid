@@ -68,6 +68,49 @@ const LiveCanvas = (() => {
     if ((w.type === 'teamname' || w.type === 'teampicture') && w.opt && (w.opt as { team?: unknown }).team) return false;
     return !S.carByLane(w.lane);
   }
+  // (SlotForge Grid 1.1.3) the rows follow the race: in a built-in rows layout (placeRows: Carrera 6+2, Digital 8) each car's row moves to
+  // its place once the lights are out, the leader's row at the top; before the start the rows stay in car order. Returns how far each car
+  // slot's widgets move, in layout units (a slot that does not move is left out). Rows without a place (a car not in the standings) follow
+  // the placed ones in car order; a car without a row (the ghost and pace car, a slot past the rows) is passed over
+  function placeShift(layout: SF.WidgetLayout | null | undefined, S: any): Map<number, number> {
+    // any: the live race state (Timing's frame, untyped)
+    const out = new Map<number, number>(),
+      pr = layout?.placeRows;
+    if (!pr || !Array.isArray(pr.lanes) || !pr.lanes.length || !S || typeof S.standings !== 'function') return out;
+    if (!S.phase || S.phase === 'ready' || S.phase === 'countdown') return out;
+    const home = pr.lanes,
+      order: number[] = [];
+    (S.standings() || []).forEach((x: { car?: { lane?: number } } | null) => {
+      const l = x?.car?.lane;
+      if (Number.isInteger(l) && home.includes(l!) && !order.includes(l!)) order.push(l!);
+    });
+    home.forEach(l => {
+      if (!order.includes(l)) order.push(l);
+    });
+    order.forEach((l, k) => {
+      const d = (k - home.indexOf(l)) * pr.step;
+      if (d) out.set(l, d);
+    });
+    return out;
+  }
+  const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // moves the rows of a painted canvas to their places (placeShift): only a row whose place changed is touched; it slides there
+  function placeRows(nodes: any[], S: any) {
+    // any: the mounted widget nodes; any: the live race state
+    const l = nodes[0]?.layout as SF.WidgetLayout | undefined;
+    if (!l?.placeRows) return;
+    const shift = placeShift(l, S),
+      H = W_().heightOf(l);
+    nodes.forEach((n: any) => {
+      // any: a mounted widget node
+      if (!n.el?.style || !l.placeRows!.lanes.includes(n.w.lane)) return;
+      const dy = shift.get(n.w.lane) || 0;
+      if ((n.rowDy || 0) === dy) return;
+      n.el.style.transition = calm() ? '' : 'top .45s ease';
+      n.el.style.top = ((n.w.y + dy) / H) * 100 + '%';
+      n.rowDy = dy;
+    });
+  }
   function build(canvas: any, layout: any, lanes: number, o: any = {}) {
     // any: the canvas element (it keeps its mounted nodes); any: the layout, as WidgetView.mount takes it; any: the options passed on to WidgetView.mount
     dispose(mounted.get(canvas));
@@ -215,6 +258,7 @@ const LiveCanvas = (() => {
       })
     );
     fits.forEach(([n, fit]) => protect(n, fit));
+    placeRows(nodes, frame);
     if (typeof WidgetThemes !== 'undefined') WidgetThemes.decorate(nodes, frame); // (the leader's place and the fastest lap, for a widget theme)
   }
   // The fullscreen view: only the widgets of the layout, as large as the window allows, without the buttons (the race is run with the keys).
@@ -272,6 +316,6 @@ const LiveCanvas = (() => {
     show();
     return view;
   }
-  return { build, paint, fullView, fitValue, dispose, emptySlot };
+  return { build, paint, fullView, fitValue, dispose, emptySlot, placeShift };
 })();
 if (typeof module !== 'undefined') module.exports = LiveCanvas;

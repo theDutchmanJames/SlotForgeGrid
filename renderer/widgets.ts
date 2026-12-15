@@ -2959,6 +2959,7 @@ const WidgetsLib = (function (root: any) {
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
     });
+    L.placeRows = { lanes: rows, step: 47 }; // (1.1.3: the rows follow the race, canvas.ts placeShift)
     untitled(L);
     controls(add);
     return L;
@@ -2980,6 +2981,7 @@ const WidgetsLib = (function (root: any) {
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
     });
+    L.placeRows = { lanes: rows, step: 46 }; // (1.1.3: the six car rows follow the race; the ghost and pace car rows stay, canvas.ts placeShift)
     [
       [6, 'Ghost car'],
       [7, 'Pace car']

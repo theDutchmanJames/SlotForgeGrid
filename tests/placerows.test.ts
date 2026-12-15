@@ -1,0 +1,50 @@
+'use strict';
+// SlotForge Grid 1.1.3: the built-in rows layouts (Carrera 6+2, Digital 8) follow the race. Each row is one car; once the lights are out it
+// moves to that car's place, so the leader's row is at the top. Before the start the rows stay in car order. The ghost car and the pace car
+// (Carrera 6+2) are not in the classification and keep their slim rows. A layout of your own is never moved (it has no placeRows).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Wd = require('../renderer/widgets.js');
+const LC = require('../renderer/canvas.js');
+
+type Rec = Record<string, any>; // any: the stand-ins of the race state
+
+// the frame a canvas paints: the phase and the standings, best first (lanes: the car slots in race order)
+const frame = (phase: string, lanes: number[]): Rec => ({
+  phase,
+  standings: () => lanes.map((lane, k) => ({ pos: k + 1, index: lane, car: { lane } }))
+});
+
+test('Carrera 6+2 and Digital 8 name their rows, the leaderboards and token layout do not', () => {
+  assert.deepEqual(Wd.carreraLayout([0, 2, 4]).placeRows, { lanes: [0, 2, 4], step: 46 });
+  assert.deepEqual(Wd.carreraLayout().placeRows, { lanes: [0, 1, 2, 3, 4, 5], step: 46 });
+  assert.deepEqual(Wd.defaultLayout(8, 'oxigen', [3, 1, 7]).placeRows, { lanes: [1, 3, 7], step: 47 });
+  assert.equal(Wd.defaultLayout(12).placeRows, undefined);
+  assert.equal(Wd.tokenLayout(4).placeRows, undefined);
+});
+
+test("a row moves to its car's place once the race runs", () => {
+  const L = Wd.carreraLayout([0, 1, 2]);
+  const s = LC.placeShift(L, frame('running', [2, 0, 1]));
+  assert.equal(s.get(2), -2 * 46); // (the leader, car 3, from the third row to the first)
+  assert.equal(s.get(0), 46);
+  assert.equal(s.get(1), 46);
+  assert.equal(LC.placeShift(L, frame('review', [1, 0, 2])).get(1), -46); // (the result stays in place order)
+});
+
+test('before the start, and in a layout of your own, nothing moves', () => {
+  const L = Wd.carreraLayout([0, 1, 2]);
+  assert.equal(LC.placeShift(L, frame('ready', [2, 0, 1])).size, 0);
+  assert.equal(LC.placeShift(L, frame('countdown', [2, 0, 1])).size, 0);
+  const own = { ...L, placeRows: undefined };
+  assert.equal(LC.placeShift(own, frame('running', [2, 0, 1])).size, 0);
+});
+
+test('the ghost car and the pace car keep their rows; a car without a row is passed over', () => {
+  const L = Wd.carreraLayout([0, 1]);
+  const s = LC.placeShift(L, frame('running', [6, 7, 1, 5, 0])); // (6, 7: ghost and pace car; 5: no row)
+  assert.equal(s.has(6), false);
+  assert.equal(s.has(7), false);
+  assert.equal(s.get(1), -46);
+  assert.equal(s.get(0), 46);
+});

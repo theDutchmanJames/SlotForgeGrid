@@ -2,6 +2,7 @@
 
 ## 1.1.3 — unreleased
 
+- **The race screen follows the race.** In the built-in layouts Carrera 6+2 and Digital 8, each car's row slides to its place once the lights are out, so the leader's row is at the top: on the race screen, the full-screen view and second screens. Before the start the rows stay in car order; the ghost car and pace car rows stay where they are. Layouts you made yourself are not moved.
 - **Themed fuel bars drawn on the widget:** in Endurance, Night Race, Heritage and Grand Prix TV the fuel widget no longer shrinks a fixed picture with its own frame into the cell. The percentage, the laps left and the bar are drawn on the widget itself, sized to the cell (100 % and two-digit laps fit a narrow one), readable from across the room; low fuel shows the theme's warning colour and PIT, BOX or REFUEL. (From SlotForge Timing.)
 - **Coloured times in Endurance and Heritage:** Heritage's typewriter ink no longer turns a coloured lap or sector time navy, and both light themes print the purple, green and yellow in darker shades on their white and paper cells, so they stay readable. Your own Timing Colours still win. (From SlotForge Timing.)
 

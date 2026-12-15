@@ -648,6 +648,9 @@ declare namespace SF {
   }
   /** a layout's design: its widgets on a grid of ratioW by ratioH (a Layout record holds one; a row design is one with kind 'row') */
   interface WidgetLayout {
+    /** (SlotForge Grid 1.1.3) a built-in rows layout (Carrera 6+2, Digital 8): the car slots of its rows from the top, and the height of a row;
+     *  while the race runs each row moves to its car's place (canvas.ts placeShift). A layout of your own has none */
+    placeRows?: { lanes: number[]; step: number };
     /** the widget theme of all its widgets (widgetthemes.ts): '' is Classic */
     widgetTheme?: string;
     name: string;
