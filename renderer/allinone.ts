@@ -30,6 +30,13 @@ const AllInOneLib = (function (root: any) {
   ];
   // (the cards about one car that show sector times; the Sector Tower is about every car)
   const SECTOR_CAR = ['aiosectors', 'aiobestsectors'];
+  // (1.1.3) the car slot a card about one car shows: its own, or for a sector card set to follow the leader, the leader's (null: its own)
+  function followLane(w: { type: string; lane?: number | null; opt?: { follow?: unknown } | null }, S: any): number | null {
+    // any: the widgets' drawing state (its standings, best first)
+    if (!SECTOR_CAR.includes(w.type) || w.opt?.follow !== 'leader' || !S || typeof S.standings !== 'function') return null;
+    const lead = (S.standings() || [])[0]?.car;
+    return lead && Number.isInteger(lead.lane) && !lead.virtual ? lead.lane : null;
+  }
   const TYPES = new Set(DEFINITIONS.map(x => x[0]));
   const LABELS = {
     avatar: 'Driver avatar',
@@ -96,7 +103,9 @@ const AllInOneLib = (function (root: any) {
       // (Head to Head: the fight for P1, P2 or P3 (that place and the one behind), or two cars of your own)
       pair: ['p1', 'p2', 'p3', 'lanes'].includes(opt.pair) ? opt.pair : 'p1',
       laneA: lane(opt.laneA, 1),
-      laneB: lane(opt.laneB, 2)
+      laneB: lane(opt.laneB, 2),
+      // (1.1.3: the Sector Bar and Best Sectors follow their own car, or whoever leads the race)
+      follow: opt.follow === 'leader' ? 'leader' : 'lane'
     };
   }
   const MAX_CARS = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS;
@@ -165,6 +174,20 @@ const AllInOneLib = (function (root: any) {
             },
             { key: 'laneA', label: 'First car', type: 'number', default: 1, min: 1, max: MAX_CARS, step: 1 },
             { key: 'laneB', label: 'Second car', type: 'number', default: 2, min: 1, max: MAX_CARS, step: 1 }
+          ]
+        : []),
+      ...(SECTOR_CAR.includes(type)
+        ? [
+            {
+              key: 'follow',
+              label: 'Follows',
+              type: 'select',
+              default: 'lane',
+              choices: [
+                ['lane', 'The car it is set to'],
+                ['leader', 'The race leader (changes car when the lead changes)']
+              ]
+            }
           ]
         : []),
       ...(['aiotiming', 'aiodriver'].includes(type)
@@ -889,7 +912,7 @@ const AllInOneLib = (function (root: any) {
     }
     return ok;
   }
-  const api = { TYPES, DEFINITIONS, options, clean, applyPreset, read, html, sample, fit, shapeOf, fitStats, textInside };
+  const api = { TYPES, DEFINITIONS, options, clean, applyPreset, read, html, sample, fit, shapeOf, fitStats, textInside, followLane };
   root.AllInOne = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

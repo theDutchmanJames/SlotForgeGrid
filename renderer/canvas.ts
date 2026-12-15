@@ -66,6 +66,7 @@ const LiveCanvas = (() => {
       d = Wl && typeof Wl.def === 'function' ? Wl.def(w.type) : null;
     if (!d || !d.perLane) return false;
     if ((w.type === 'teamname' || w.type === 'teampicture') && w.opt && (w.opt as { team?: unknown }).team) return false;
+    if ((w.opt as { follow?: unknown } | undefined)?.follow === 'leader' && /^aio(best)?sectors$/.test(w.type)) return false; // (1.1.3: it shows the leader, whoever that is)
     return !S.carByLane(w.lane);
   }
   // (SlotForge Grid 1.1.3) the rows follow the race: in a built-in rows layout (placeRows: Carrera 6+2, Digital 8) each car's row moves to
@@ -93,6 +94,12 @@ const LiveCanvas = (() => {
     });
     return out;
   }
+  // (a widget of a row: inside the band of the rows; a car's widget elsewhere in the layout, such as Carrera 6+2's Sector Bar, is not one)
+  function inRows(w: { lane?: number | null; y?: number }, pr: SF.WidgetLayout['placeRows']) {
+    if (!pr || !Number.isInteger(w.lane) || !pr.lanes.includes(w.lane!)) return false;
+    const y = Number(w.y);
+    return y >= pr.top && y < pr.top + pr.lanes.length * pr.step;
+  }
   const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // moves the rows of a painted canvas to their places (placeShift): only a row whose place changed is touched; it slides there
   function placeRows(nodes: any[], S: any) {
@@ -103,7 +110,7 @@ const LiveCanvas = (() => {
       H = W_().heightOf(l);
     nodes.forEach((n: any) => {
       // any: a mounted widget node
-      if (!n.el?.style || !l.placeRows!.lanes.includes(n.w.lane)) return;
+      if (!n.el?.style || !inRows(n.w, l.placeRows)) return;
       const dy = shift.get(n.w.lane) || 0;
       if ((n.rowDy || 0) === dy) return;
       n.el.style.transition = calm() ? '' : 'top .45s ease';
@@ -316,6 +323,6 @@ const LiveCanvas = (() => {
     show();
     return view;
   }
-  return { build, paint, fullView, fitValue, dispose, emptySlot, placeShift };
+  return { build, paint, fullView, fitValue, dispose, emptySlot, placeShift, inRows };
 })();
 if (typeof module !== 'undefined') module.exports = LiveCanvas;

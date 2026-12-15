@@ -79,6 +79,19 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.deepEqual(order, [4, 2, 0], 'car 5 leads: ' + JSON.stringify(order));
       assert.deepEqual(await run(drawn), order, 'the rows follow the race');
       await shot('2-running');
+      assert.equal(
+        await run(
+          `const n = live.nodes.find(n => n.w.type === 'aiosectors'); return n ? n.el.style.top === ((n.w.y / Widgets.heightOf(n.layout)) * 100 + '%') || !n.rowDy : 'none';`
+        ),
+        true,
+        'the Sector Bar stays below the rows'
+      );
+      assert(
+        await run(
+          `const n = live.nodes.find(n => n.w.type === 'aiosectors'); return !!n && n.el.style.visibility !== 'hidden' && /Car 5 · Cleo/.test(n.el.textContent);`
+        ),
+        "the Sector Bar shows the leader's sectors (car 5, Cleo)"
+      );
       // the full-screen view follows too
       await run(`document.getElementById('fsbtn').click();`);
       if (await until(`return !!live.fsView;`, 3000)) {

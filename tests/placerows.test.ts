@@ -16,9 +16,9 @@ const frame = (phase: string, lanes: number[]): Rec => ({
 });
 
 test('Carrera 6+2 and Digital 8 name their rows, the leaderboards and token layout do not', () => {
-  assert.deepEqual(Wd.carreraLayout([0, 2, 4]).placeRows, { lanes: [0, 2, 4], step: 46 });
-  assert.deepEqual(Wd.carreraLayout().placeRows, { lanes: [0, 1, 2, 3, 4, 5], step: 46 });
-  assert.deepEqual(Wd.defaultLayout(8, 'oxigen', [3, 1, 7]).placeRows, { lanes: [1, 3, 7], step: 47 });
+  assert.deepEqual(Wd.carreraLayout([0, 2, 4]).placeRows, { lanes: [0, 2, 4], top: 104, step: 46 });
+  assert.deepEqual(Wd.carreraLayout().placeRows, { lanes: [0, 1, 2, 3, 4, 5], top: 104, step: 46 });
+  assert.deepEqual(Wd.defaultLayout(8, 'oxigen', [3, 1, 7]).placeRows, { lanes: [1, 3, 7], top: 104, step: 47 });
   assert.equal(Wd.defaultLayout(12).placeRows, undefined);
   assert.equal(Wd.tokenLayout(4).placeRows, undefined);
 });
@@ -47,4 +47,40 @@ test('the ghost car and the pace car keep their rows; a car without a row is pas
   assert.equal(s.has(7), false);
   assert.equal(s.get(1), -46);
   assert.equal(s.get(0), 46);
+});
+
+test('only the widgets of a row move: the Sector Bar of car 1 stays below the rows', () => {
+  const L = Wd.carreraLayout([0, 1, 2]);
+  const ofCar0 = L.widgets.filter((w: Rec) => w.lane === 0);
+  const bar = ofCar0.find((w: Rec) => w.type === 'aiosectors');
+  assert.ok(bar, 'Carrera 6+2 has the Sector Bar of the first car');
+  assert.equal(LC.inRows(bar, L.placeRows), false);
+  assert.ok(
+    ofCar0.filter((w: Rec) => w.type !== 'aiosectors').every((w: Rec) => LC.inRows(w, L.placeRows)),
+    'every other widget of car 1 is in its row'
+  );
+  assert.equal(LC.inRows({ lane: 6, y: 382 }, L.placeRows), false); // (the ghost car's slim row)
+});
+
+const Aio = require('../renderer/allinone.js');
+
+test('the Sector Bar and Best Sectors follow their car, or the leader', () => {
+  const S = frame('running', [4, 2, 0]);
+  assert.equal(Aio.followLane({ type: 'aiosectors', lane: 0, opt: {} }, S), null); // (its own car)
+  assert.equal(Aio.followLane({ type: 'aiosectors', lane: 0, opt: { follow: 'leader' } }, S), 4);
+  assert.equal(Aio.followLane({ type: 'aiobestsectors', lane: 0, opt: { follow: 'leader' } }, S), 4);
+  assert.equal(Aio.followLane({ type: 'aiolane', lane: 0, opt: { follow: 'leader' } }, S), null); // (only the sector cards)
+  assert.equal(Aio.clean({ follow: 'leader' }).follow, 'leader');
+  assert.equal(Aio.clean({}).follow, 'lane');
+  for (const type of ['aiosectors', 'aiobestsectors']) {
+    const f = Aio.options(type).find((o: Rec) => o.key === 'follow');
+    assert.deepEqual(
+      f.choices.map((c: string[]) => c[0]),
+      ['lane', 'leader']
+    );
+    assert.equal(f.default, 'lane');
+  }
+  const bar = Wd.carreraLayout([0, 1, 2]).widgets.find((w: Rec) => w.type === 'aiosectors');
+  assert.equal(bar.opt.follow, 'leader', "Carrera 6+2 shows the leader's sectors");
+  assert.equal(LC.emptySlot({ ...bar, lane: 3 }, { carByLane: () => null }), false, 'drawn even when its own slot has no car');
 });

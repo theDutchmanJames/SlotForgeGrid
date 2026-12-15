@@ -1067,6 +1067,9 @@ const TimingLib = (function (root: any) {
       return (
         (typeof module !== 'undefined' ? require!('./plugindisplay') : root.PluginDisplay)?.content(w, S) || { html: 'Plugin unavailable' }
       );
+    // (1.1.3) a Sector Bar or Best Sectors set to follow the leader draws the leader's car
+    const led = Aio.followLane(w, S);
+    if (led !== null && led !== w.lane) return widgetContent({ ...w, lane: led }, S);
     const type = w.type,
       opt = Wd.resolveOpt(w, S.imageSets, S.clubLogo); // the widget's own settings, with a chosen picture set (or the club logo) filled in
     const perLane = !!(Wd.def(type) && Wd.def(type).perLane); // a widget that shows one lane's car

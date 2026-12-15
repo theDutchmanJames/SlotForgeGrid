@@ -2959,13 +2959,13 @@ const WidgetsLib = (function (root: any) {
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
     });
-    L.placeRows = { lanes: rows, step: 47 }; // (1.1.3: the rows follow the race, canvas.ts placeShift)
+    L.placeRows = { lanes: rows, top: 104, step: 47 }; // (1.1.3: the rows follow the race, canvas.ts placeShift)
     untitled(L);
     controls(add);
     return L;
   }
   // "Carrera 6+2": six cars as rows; the ghost car and the pace car (cars 7 and 8, which a Control Unit races by itself) as two slim rows
-  // that show only what they drive (no position or gap: they are not in the classification); (1.1.2) the Sector Bar of the first car below
+  // that show only what they drive (no position or gap: they are not in the classification); (1.1.2) the Sector Bar (1.1.3: of the leader) below
   // them, beside narrower controls (the Check Lanes' sector times; it replaces the Sector Times widget). slots (Carrera "On the track"): the car slots of
   // the race, a row each from the top, in slot order, so an address without a car leaves no empty row (none given: all six)
   function carreraLayout(slots?: number[] | null) {
@@ -2981,7 +2981,7 @@ const WidgetsLib = (function (root: any) {
       add('carid', 10, y, 35, h, lane);
       ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
     });
-    L.placeRows = { lanes: rows, step: 46 }; // (1.1.3: the six car rows follow the race; the ghost and pace car rows stay, canvas.ts placeShift)
+    L.placeRows = { lanes: rows, top: 104, step: 46 }; // (1.1.3: the six car rows follow the race; the ghost and pace car rows stay, canvas.ts placeShift)
     [
       [6, 'Ghost car'],
       [7, 'Pace car']
@@ -2995,8 +2995,8 @@ const WidgetsLib = (function (root: any) {
       add('bestlap', 735, y, 135, h, lane as number);
     });
     untitled(L);
-    // (1.1.2) the Sector Bar of the first car: its sectors from the Check Lanes (a note when the track has none)
-    add('aiosectors', 480, 448, 510, 104, rows[0] ?? 0);
+    // (1.1.2) the Sector Bar, set to follow the race leader (1.1.3): the sectors from the Check Lanes (a note when the track has none)
+    add('aiosectors', 480, 448, 510, 104, rows[0] ?? 0, { follow: 'leader' }); // (1.1.3: it follows the leader)
     controls(add, true);
     return L;
   }
