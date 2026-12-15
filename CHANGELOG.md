@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.3 — unreleased
+## 1.1.3 — 2026-12-15
 
 - **The race screen follows the race.** In the built-in layouts Carrera 6+2 and Digital 8, each car's row slides to its place once the lights are out, so the leader's row is at the top: on the race screen, the full-screen view and second screens. Before the start the rows stay in car order; the ghost car and pace car rows stay where they are. Layouts you made yourself are not moved.
 - **Sector Bar and Best Sectors: Follows.** A new setting picks what they show: the car they are set to, or the race leader (they change car when the lead changes). Carrera 6+2's Sector Bar now follows the leader.
