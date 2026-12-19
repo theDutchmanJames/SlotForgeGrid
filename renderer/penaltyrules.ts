@@ -48,12 +48,13 @@ const PenaltyRulesLib = (function (root: any) {
   // ---- the setup ----
   /**
    * The rules of a race. penalty: the race's penalty system record (null: none, so no deslot limit and no repeat offender); setup: the race
-   * setup (the jump start, the yellow overtakes, the device's holds); device: the timing device of the race ('oxigen', 'carrera', '' or 'none')
+   * setup (the jump start, the yellow overtakes, the device's holds); device: the timing device of the race ('oxigen', 'carrera', 'arcpro', '' or
+   * 'none')
    */
   function options(o: { penalty?: Record<string, unknown> | null; setup?: Record<string, unknown> | null; device?: string | null }): Opts {
     const p = o.penalty && typeof o.penalty === 'object' ? o.penalty : null,
       s = o.setup || {},
-      device = o.device === 'oxigen' || o.device === 'carrera' ? o.device : '';
+      device = o.device === 'oxigen' || o.device === 'carrera' || o.device === 'arcpro' ? o.device : '';
     const deslots = p
       ? {
           free: Math.round(num(p.deslotFree, DEFAULTS.free, 0, 999)),
@@ -92,7 +93,8 @@ const PenaltyRulesLib = (function (root: any) {
       yellow: device
         ? { rule: pick(s.yellowPass, ['none', 'points', 'back'] as const, 'points'), points: Math.round(num(s.yellowPassPoints, 2, 0, 99)) }
         : { rule: 'none', points: 0 },
-      hold: device === 'oxigen' || (device === 'carrera' && s.cuHold === 'on'),
+      // (Scalextric Pro: the powerbase holds a car at power 0 while the clock runs)
+      hold: device === 'oxigen' || device === 'arcpro' || (device === 'carrera' && s.cuHold === 'on'),
       pitPct: num(s.oxPitSpeed, DEFAULTS.pitPct, 5, 100)
     };
   }

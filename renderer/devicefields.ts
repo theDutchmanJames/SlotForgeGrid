@@ -29,9 +29,9 @@ const DeviceFieldsLib = (function (root: any) {
   /** the switches (classic options of the leaderboard): the key, its words, and the device it is for ('' both) */
   const SWITCHES: [string, string, string][] = [
     ['devId', 'Controller ID / address', ''],
-    ['devThrottle', 'Throttle: the trigger now, a live bar (oXigen)', 'oxigen'],
+    ['devThrottle', 'Throttle: the trigger now, a live bar (oXigen, Scalextric Pro)', 'oxigen arcpro'],
     ['devPit', 'Pit lane', ''],
-    ['devLimit', 'Speed limit (oXigen); held, pit limiter, slowed (Carrera)', ''],
+    ['devLimit', 'Speed limit (oXigen, Scalextric Pro); held, pit limiter, slowed (Carrera)', ''],
     ['devLink', 'Controller link and battery (oXigen)', 'oxigen'],
     ['devInfo', 'Device state and race rules: on track, push, slow-down (oXigen)', 'oxigen'],
     ['devFuel', 'Fuel from the Control Unit (Carrera)', 'carrera'],
@@ -40,7 +40,8 @@ const DeviceFieldsLib = (function (root: any) {
   /** the columns of each device, in their order, and the switch of each */
   const COLS: Record<string, string[]> = {
     oxigen: ['id', 'thr', 'link', 'batt', 'pit', 'lim', 'info'],
-    carrera: ['id', 'fuel', 'pit', 'lim']
+    carrera: ['id', 'fuel', 'pit', 'lim'],
+    arcpro: ['id', 'thr', 'pit', 'lim'] // (Scalextric Pro: the car ID, the trigger, the pit lane, the power the car gets)
   };
   const SWITCH: Record<string, string> = {
     id: 'devId',
@@ -73,8 +74,9 @@ const DeviceFieldsLib = (function (root: any) {
   };
 
   /** the device of the race, from what its binding put on the cars ('' none: no device, or not connected yet) */
-  function kindOf(cars: (SF.Car | null | undefined)[] | null | undefined): '' | 'oxigen' | 'carrera' {
-    for (const c of cars || []) if (c && c.dev && (c.dev.kind === 'oxigen' || c.dev.kind === 'carrera')) return c.dev.kind;
+  function kindOf(cars: (SF.Car | null | undefined)[] | null | undefined): '' | 'oxigen' | 'carrera' | 'arcpro' {
+    for (const c of cars || [])
+      if (c && c.dev && (c.dev.kind === 'oxigen' || c.dev.kind === 'carrera' || c.dev.kind === 'arcpro')) return c.dev.kind;
     return '';
   }
   /** how the columns are laid out: 'cols' every column, 'fold' (two tables) the ID and one Device cell, 'phone' only the Device cell */
@@ -93,7 +95,7 @@ const DeviceFieldsLib = (function (root: any) {
   const headOf = (col: string, kind: string) =>
     (
       ({
-        id: kind === 'carrera' ? 'Addr' : 'Ctrl',
+        id: kind === 'carrera' ? 'Addr' : kind === 'arcpro' ? 'ID' : 'Ctrl',
         thr: 'Throttle',
         link: 'Link',
         batt: 'Batt',
@@ -110,9 +112,10 @@ const DeviceFieldsLib = (function (root: any) {
     const d = c.dev || null,
       id = Number.isInteger(c.address) ? (c.address as number) : c.lane + 1;
     const cc = CC(),
-      o = cc && ctx.kind === 'oxigen' ? cc.options(ctx.setup) : null,
-      // (oXigen speed effects) what the binding sent the car (car.ccLimit), else worked out from the setup
-      l = ctx.kind === 'oxigen' && c.ccLimit ? c.ccLimit : o && o.on && cc ? cc.limitOf(c, o) : null,
+      live = ctx.kind === 'oxigen' || ctx.kind === 'arcpro',
+      o = cc && live ? cc.options(ctx.setup) : null,
+      // (oXigen speed effects, ARC Pro's power) what the binding sent the car (car.ccLimit), else worked out from the setup
+      l = live && c.ccLimit ? c.ccLimit : o && o.on && cc ? cc.limitOf(c, o) : null,
       // (Carrera) what the binding holds or drives (C1, the pit limiter, C21)
       cuLim =
         d && d.kind === 'carrera'
@@ -142,7 +145,7 @@ const DeviceFieldsLib = (function (root: any) {
       start: d && d.kind === 'carrera' && Number.isFinite(d.start) ? (d.start as number) : null,
       info: OXR() && ctx.kind === 'oxigen' ? OXR()!.info(d, c.blockAt !== null && c.blockAt !== undefined) : { key: '', text: '' },
       push: d && Number(d.push) > 0 ? (d.push as number) : null,
-      thr: d && d.kind === 'oxigen' && typeof c.thr === 'number' && Number.isFinite(c.thr) ? c.thr : null,
+      thr: d && (d.kind === 'oxigen' || d.kind === 'arcpro') && typeof c.thr === 'number' && Number.isFinite(c.thr) ? c.thr : null,
       slow: c.ruleSlow && c.ruleSlow.src === 'penalty' ? { pct: c.ruleSlow.pct, left: c.ruleSlow.left || 0 } : null,
       fuelPct: ctx.fuelPct === null || ctx.fuelPct === undefined || !Number.isFinite(ctx.fuelPct) ? null : ctx.fuelPct
     };
@@ -166,7 +169,7 @@ const DeviceFieldsLib = (function (root: any) {
   const EMPTY =
     '<span class="dv-tag desl" title="Fuel 0 of 14: the Control Unit slows the car and does not count its laps until it refuels">EMPTY · no laps</span>';
   const idMark = (s: St, kind: string) =>
-    `<span class="dv-id${s.swap ? ' swap' : ''}" title="${kind === 'carrera' ? 'Address' : 'Controller'} ${s.id}">${s.id}</span>`;
+    `<span class="dv-id${s.swap ? ' swap' : ''}" title="${kind === 'carrera' ? 'Address' : kind === 'arcpro' ? 'Car ID' : 'Controller'} ${s.id}">${s.id}</span>`;
   const linkMark = (s: St, quiet: boolean) =>
     s.link === 'off'
       ? '<span class="dv-link off" title="Controller silent for 15 s"><i></i><span>Off</span></span>'

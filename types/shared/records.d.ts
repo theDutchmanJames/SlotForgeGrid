@@ -492,6 +492,10 @@ declare namespace SF {
     ghostPct?: Num;
     /** What drives the ghost */
     ghostCar?: "device" | "virtual";
+    /** Scalextric Pro: car ID of the ghost car (1-6) */
+    ghostArcId?: Num;
+    /** Scalextric Pro: safe power of the ghost (1-63) */
+    ghostArcSafe?: Num;
     /** oXigen: controller of the ghost car (1-39) */
     ghostId?: Num;
     /** oXigen: safe speed of the ghost (1-127) */

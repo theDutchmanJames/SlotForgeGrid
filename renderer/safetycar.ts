@@ -272,9 +272,9 @@ const SafetyCarLib = (function (root: any) {
   }
 
   // ---- (FS1) the target lap only where the device does not hold the pace ----
-  /** does the lap target apply on this device? oXigen holds the pace (no target); Carrera only with the PACE CAR key (the VSC holds it); no device: yes */
+  /** does the lap target apply on this device? oXigen and ARC Pro hold the pace (no target); Carrera only with the PACE CAR key (the VSC holds it); no device: yes */
   const targetApplies = (sc: SF.SafetyCarSettings | null | undefined, device: string | null | undefined) =>
-    !!sc && sc.target > 0 && (device === 'oxigen' ? false : device === 'carrera' ? sc.cuMode === 'pace' : true);
+    !!sc && sc.target > 0 && (device === 'oxigen' || device === 'arcpro' ? false : device === 'carrera' ? sc.cuMode === 'pace' : true);
 
   // ---- (FS3) the Safety Car comes by itself ----
   const AUTO_DEFAULTS = { offS: 10, cars: 2, withinS: 3, then: 'flag' };

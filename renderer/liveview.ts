@@ -163,8 +163,27 @@ const LiveView = (() => {
     ctlMemo = { key, text };
     return text;
   }
+  // (ARC Pro, docs/previews/arc-pro-in-grid.html 3B) the banner of a lost link, on every page of the second screens and the phones
+  function alarm() {
+    if (!host) return;
+    const a = live() ? V.dyn().alarm : null;
+    let el = host.querySelector('.arc-alarm') as HTMLElement | null;
+    if (!a || !a.text) {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.setAttribute('role', 'alert');
+      host.appendChild(el);
+    }
+    el.className = 'arc-alarm ' + esc(a.kind || 'lost');
+    const html = `<span class="arc-alarm-i" aria-hidden="true">⚠</span><span class="arc-alarm-t"><b>${esc(a.text)}</b>${a.kind === 'lost' ? `<small>The race is paused. ${esc(a.sub || '')}</small>` : ''}</span>`;
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
   function status() {
     air();
+    alarm();
     const el = $('lv-status');
     if (!el) return;
     const d = live() ? V.dyn() : null,
@@ -528,11 +547,11 @@ const LiveView = (() => {
     const k = DeviceFields.kindOf(cars);
     if (k) return { kind: k, ghost: !!(st && GhostView.settings(st.eng as never)) };
     const hw = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '';
-    return { kind: hw === 'oxigen' || hw === 'carrera' ? hw : '', ghost: !!(st && GhostView.settings(st.eng as never)) };
+    return { kind: hw === 'oxigen' || hw === 'carrera' || hw === 'arcpro' ? hw : '', ghost: !!(st && GhostView.settings(st.eng as never)) };
   };
   const deviceTool = (sel: number, o: SF.WidgetOptions, list: SF.WidgetOptionSpec[]) => {
     const dk = deviceKind(),
-      shown = list.filter(d => !d.device || d.device === dk.kind || (d.key === 'devSpecial' && dk.ghost));
+      shown = list.filter(d => !d.device || d.device.split(' ').includes(dk.kind) || (d.key === 'devSpecial' && dk.ghost)); // (a device or a list of them: 'oxigen arcpro')
     if (!shown.length) return '';
     return `<div class="lv-devopts"><span class="lv-devkick">Board ${sel + 1} · Device</span><div class="lv-optgrid">${shown
       .map(

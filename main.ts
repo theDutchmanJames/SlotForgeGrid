@@ -353,8 +353,9 @@ async function createWindow() {
       else ask('serial', d.ask, callback);
     }
   );
-  // (phase 7) Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts): navigator.bluetooth.requestDevice asks for devices named
-  // Control_Unit, and Chromium fires this event again with every device it finds until the callback is answered. bluetooth-pick.ts keeps the one
+  // (phase 7) Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts), and the Scalextric Pro (ARC Pro) powerbase (renderer/arcble.ts):
+  // navigator.bluetooth.requestDevice asks for devices named Control_Unit or Scalextric ARC… (never DfuArcBL, its firmware update mode), and
+  // Chromium fires this event again with every device it finds until the callback is answered. bluetooth-pick.ts keeps the one
   // request until it is answered: two or more units open the app's own picker once (as the COM ports do), one unit is taken when the scan is over
   // or after 15 s, none cancels the request
   const btPicker = require('./bluetooth-pick').createBluetoothPicker({ ask });

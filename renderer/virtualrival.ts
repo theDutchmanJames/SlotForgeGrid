@@ -53,15 +53,16 @@ const VirtualRivalLib = (function (root: any) {
   const GHOST_WORDS: Record<string, string> = { beat: 'Beat the Ghost', pacer: 'Pacer', smart: 'Smart ghost' };
   function cleanGhost(v: any): SF.GhostSettings {
     // any: the ghost settings as saved with a race (checked field by field)
-    const drive = ['oxigen', 'cu', 'throttle'].includes(v?.drive) ? v.drive : 'virtual',
-      cu = drive === 'throttle';
+    const drive = ['oxigen', 'cu', 'throttle', 'arcpro'].includes(v?.drive) ? v.drive : 'virtual',
+      cu = drive === 'throttle',
+      arc = drive === 'arcpro'; // (ARC Pro: a car ID 1-6 the powerbase drives, power 1-63; a low speed by default: a lost link does not stop it)
     return {
       format: GHOST_FORMATS.includes(v?.format) ? v.format : 'pacer',
       lapMs: Math.round(num(v?.lapMs, 8000, 1000, 600000)),
       pct: num(v?.pct, 100, 80, 150),
       drive,
-      id: Math.floor(num(v?.id, cu ? 6 : 8, 1, cu ? 6 : 39)),
-      safe: Math.floor(num(v?.safe, cu ? 8 : 64, 1, cu ? 15 : 127)),
+      id: Math.floor(num(v?.id, cu || arc ? 6 : 8, 1, cu || arc ? 6 : 39)),
+      safe: Math.floor(num(v?.safe, cu ? 8 : arc ? 20 : 64, 1, cu ? 15 : arc ? 63 : 127)),
       // (ghost speed level) the Carrera ghost car 7: the trigger step it was taught at (missing: not known), and what its laps taught on this track
       ...(drive === 'cu' && GL() && GL()!.levelOf(v?.level) !== null ? { level: GL()!.levelOf(v.level)! } : {}),
       ...(drive === 'cu' && GL() && Array.isArray(v?.learned) && v.learned.length
@@ -71,7 +72,7 @@ const VirtualRivalLib = (function (root: any) {
   }
   const GL = () => (root.GhostLevel || (typeof module !== 'undefined' ? require!('./ghostlevel.js') : null)) as typeof GhostLevelLib | null;
   /** the ghost of a race setup as the race runs it (Solo, Endurance and a race by time already made what they are raced as), on the timing
-   * device in use ('oxigen', 'carrera', or anything else: none). null: no ghost */
+   * device in use ('oxigen', 'carrera', 'arcpro', or anything else: none). null: no ghost */
   function ghostOptions(setup: any, device?: string | null): SF.GhostSettings | null {
     // any: a race setup (its Ghost car fields are read by name)
     const s = setup || {};
@@ -84,15 +85,17 @@ const VirtualRivalLib = (function (root: any) {
             ? s.ghostCu === 'throttle'
               ? 'throttle'
               : 'cu'
-            : 'virtual';
+            : onDevice && device === 'arcpro'
+              ? 'arcpro'
+              : 'virtual';
     const given = (v: unknown) => (v === '' || v === null || v === undefined ? undefined : Number(v));
     return cleanGhost({
       format: s.ghost,
       lapMs: given(s.ghostLap) === undefined ? undefined : given(s.ghostLap)! * 1000,
       pct: given(s.ghostPct),
       drive,
-      id: given(drive === 'throttle' ? s.ghostSlot : s.ghostId),
-      safe: given(drive === 'throttle' ? s.ghostThrottle : s.ghostSafe),
+      id: given(drive === 'throttle' ? s.ghostSlot : drive === 'arcpro' ? s.ghostArcId : s.ghostId),
+      safe: given(drive === 'throttle' ? s.ghostThrottle : drive === 'arcpro' ? s.ghostArcSafe : s.ghostSafe),
       level: s.ghostLevelKnown === 'off' ? null : given(s.ghostLevel) // (Not sure: no level)
     });
   }
@@ -105,7 +108,9 @@ const VirtualRivalLib = (function (root: any) {
         ? ' · Carrera ghost car (7)'
         : g.drive === 'throttle'
           ? ' · Carrera car ' + g.id + ' (host throttle)'
-          : ' · virtual');
+          : g.drive === 'arcpro'
+            ? ' · ARC Pro car ID ' + g.id
+            : ' · virtual');
   /** the ghost as a rival of the race (never on the grid, never classified) */
   function ghostEntry(g: SF.GhostSettings): SF.VirtualRivalEntry {
     const ghost = cleanGhost(g);

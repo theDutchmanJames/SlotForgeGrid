@@ -231,6 +231,7 @@ const LiveShare = (() => {
         // any: the message being built, filled by key below (it goes out as wire data)
         raceId: c.raceId,
         notice: String(c.notice || '').slice(0, 400),
+        alarm: c.alarm && typeof c.alarm === 'object' ? c.alarm : null, // (ARC Pro: a lost link: the banner on every screen)
         ...(Array.isArray(c.acks) && c.acks.length ? { acks: c.acks.slice(-12) } : {}), // (2.5.2: the answers to the phones' commands, [id, ok, why])
         pluginViews: c.pluginViews || {},
         sentNow: number(c.now),

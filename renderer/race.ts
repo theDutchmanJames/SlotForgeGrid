@@ -1157,7 +1157,8 @@ async function renderRace() {
   // each car of the race, or a leaderboard from 9 cars; a car that joins gets its row
   const ownLayout = !!find(layouts, setup.layout),
     hwNow = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
-    carreraRows = !ownLayout && !tokenSession && !heats && (hwNow === 'carrera' || (hwNow === 'oxigen' && !!r.onTrack));
+    carreraRows =
+      !ownLayout && !tokenSession && !heats && (hwNow === 'carrera' || ((hwNow === 'oxigen' || hwNow === 'arcpro') && !!r.onTrack));
   let layout =
     find(layouts, setup.layout) ||
     (tokenSession
@@ -1544,6 +1545,7 @@ async function renderRace() {
       {
         notice: raceNotice(),
         acks: live.acks || [],
+        alarm: live.device && live.device.alarm ? live.device.alarm() : null, // (ARC Pro: a lost link, on every second screen too)
         pluginViews: typeof PluginDisplayClient !== 'undefined' ? PluginDisplayClient.raceViews(live.raceId) : {},
         layout: find(layouts, setup.layout2) || layout,
         champ: champOf(),
@@ -2336,6 +2338,7 @@ async function renderRace() {
     if (live.rc)
       rcDraw(); // (2.4.0: Race Control)
     else cuCardDraw(); // (SlotForge Grid, Carrera C20: the jump-start card on the classic race screen)
+    alarmDraw(); // (ARC Pro: the banner of a lost link, over the race screen and the full-screen view)
     joinDraw(); // (SlotForge Grid, Carrera 3A: a car that hopped in, to name)
     if (live.afterTv && !['between', 'review', 'finished'].includes(live.phase)) live.afterTv = null; // (the next heat started: the second screen follows the race again)
     if (live.roShown === 'break') {
@@ -3229,6 +3232,7 @@ async function renderRace() {
           rcGhostDraw();
           update();
         }
+        if (arcAct(ev.target)) rcGhostDraw(); // (ARC Pro: a lap that may have been missed)
       };
     if (ui('finishreview'))
       ui('finishreview').addEventListener('click', (ev: MouseEvent & { target: Element }) => {
@@ -3252,6 +3256,10 @@ async function renderRace() {
       if (act === 'finish') return actions.finishPractice();
       if (act === 'recovery') return recoveryInfo();
       if (act === 'scin' || act === 'scdown' || act === 'scup') return scAct(act.slice(2));
+      if (act === 'stopall') {
+        if (live.device && live.device.stopAll) live.device.stopAll(); // (ARC Pro: the power off at once, ahead of anything queued)
+        return update();
+      }
       if (['start', 'pause', 'yellow', 'red'].includes(act)) return (actions as any)[act](); // any: dynamic key
     };
     // (a click in the Tools menu closes it again; Escape too)
@@ -3289,7 +3297,41 @@ async function renderRace() {
           cuCardDraw();
           update();
         }
+        if (arcAct(ev.target)) cuCardDraw();
       };
+  }
+  // (ARC Pro, docs/previews/arc-pro-in-grid.html 4A) a button of the device's card: Add the missed lap, It was a slow lap. true when it was one
+  function arcAct(target: Element) {
+    const b = target.closest && (target.closest('[data-arc-act]') as HTMLElement | null);
+    if (!b || !live.device || !live.device.act) return false;
+    if (!live.device.act(String(b.dataset.arcAct), Number(b.dataset.arcId))) return false;
+    recomputeBests();
+    checkpoint(true);
+    update();
+    return true;
+  }
+  // (ARC Pro, 3B) the red banner of a lost link: over the race screen, Race Control and the full-screen view (fixed on the page, above them),
+  // with Reconnect. The second screens get it with the race (share: alarm)
+  function alarmDraw() {
+    const a = live.device && live.device.alarm ? live.device.alarm() : null;
+    let el = document.getElementById('arc-alarm');
+    if (!a || state.tab !== 'race') {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'arc-alarm';
+      el.setAttribute('role', 'alert');
+      document.body.appendChild(el);
+      el.onclick = (ev: MouseEvent) => {
+        const b = (ev.target as Element).closest && (ev.target as Element).closest('[data-arc-reconnect]');
+        if (b && live.device && live.device.act) live.device.act('reconnect');
+      };
+    }
+    el.className = 'arc-alarm ' + a.kind;
+    const html = `<span class="arc-alarm-i" aria-hidden="true">⚠</span><span class="arc-alarm-t"><b>${esc(a.text)}</b>${a.kind === 'lost' ? `<small>The race is paused. ${esc(a.sub)}</small>` : ''}</span>${a.kind === 'lost' ? `<button type="button" class="btn" data-arc-reconnect${a.reconnecting ? ' disabled' : ''}>${a.reconnecting ? 'Reconnecting…' : 'Reconnect'}</button>` : ''}`;
+    if (el.innerHTML !== html) el.innerHTML = html;
   }
   // (BC4 on Carrera) before the start: each class its speed and brake, programmed in one step (bopcarrera.ts)
   const cuClassCard = () => {
@@ -3604,6 +3646,20 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         // (FS4, FS3) In this lap and Only a yellow beside the flags while the Safety Car is out; the Safety Car on a plain yellow
         const more = typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.controls(scv, ['running', 'paused'].includes(live.phase)) : [];
         const at = ctl.findIndex(x => x.act === 'red');
+        // (ARC Pro, docs/previews/arc-pro-in-grid.html 6) Stop all cars beside the flags: a lost link does not stop the cars
+        const stopAll =
+          live.device && live.device.stopAll && raceDevice === 'arcpro'
+            ? [
+                {
+                  act: 'stopall',
+                  label: 'Stop all cars',
+                  key: '',
+                  cls: 'rc-stopall',
+                  disabled: !(live.device.ready && live.device.ready())
+                }
+              ]
+            : [];
+        more.push(...stopAll);
         return more.length && at >= 0 ? [...ctl.slice(0, at + 1), ...more, ...ctl.slice(at + 1)] : ctl;
       })(
         RaceControl.controlsOf(S, {
@@ -3645,6 +3701,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'] })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
         if (c.joined) chips.push({ text: `Joined lap ${c.joined.lap}${eng.joinPolicy === 'timed' ? ' · NC' : ''}`, kind: '' }); // (Carrera 3A: it hopped in)
+        if (c.dev && c.dev.missed !== undefined) chips.push({ text: 'Missed lap?', kind: 'call' }); // (ARC Pro 4A: Race Control asks about it)
         // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
         if (c.ruleSlow && c.ruleSlow.src === 'penalty')
           chips.push({
@@ -5621,6 +5678,7 @@ Undo puts it back while the race runs.`,
           return true;
         },
         timingFault,
+        redraw: () => updateSoon(), // (ARC Pro: its banner and cards follow the link)
         notice: (text: string) => {
           ui('msg').textContent = text;
         },
@@ -5648,6 +5706,8 @@ Undo puts it back while the race runs.`,
       live.offDevice = () => {
         if (live.device) live.device.off();
         live.device = null;
+        const al = document.getElementById('arc-alarm');
+        if (al) al.remove();
       };
     }
   }

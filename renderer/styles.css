@@ -9198,3 +9198,17 @@ html .mc-caps input{width:70px}
 .ox-onchips .muted{font-size:13px}
 .ox-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--hs-ok,#3ecf8e);vertical-align:middle}
 [data-ox-connect="page"] .cu-none{margin-top:10px;max-width:640px}
+/* (Scalextric Pro, docs/previews/arc-pro-in-grid.html 6) Stop all cars beside the flags: a red square, filled, apart from Stop */
+html .rc-bar .rc-ctl .btn.rc-stopall{background:#c92a2f;border-color:#c92a2f;color:#fff;font-weight:700}
+html .rc-bar .rc-ctl .btn.rc-stopall::before{content:'■';margin-right:6px;font-size:11px}
+html .rc-bar .rc-ctl .btn.rc-stopall:disabled{opacity:.45}
+/* (Scalextric Pro, 3B) the banner of a lost link: over the race screen, Race Control, the full-screen view and the second screens */
+.arc-alarm{position:fixed;left:12px;right:12px;top:12px;z-index:2147483000;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:10px;background:#b4232a;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:15px}
+.arc-alarm.unstable{background:#9a5b00}
+.arc-alarm-i{font-size:24px;line-height:1}
+.arc-alarm-t{flex:1;display:flex;flex-direction:column;gap:2px}
+.arc-alarm-t small{opacity:.9;font-size:12.5px}
+.arc-alarm .btn{background:#fff;color:#b4232a;border-color:#fff;font-weight:700}
+/* (Scalextric Pro, 4A) a lap that may have been missed, on Race Control */
+.rc-call.arc-missed{--c:#f5c518}
+.rc-call.arc-missed .hint{align-self:center}

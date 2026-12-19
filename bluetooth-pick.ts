@@ -1,10 +1,12 @@
 'use strict';
-// (phase 7) Choosing the Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts): navigator.bluetooth.requestDevice asks for devices
-// named Control_Unit, and Electron fires 'select-bluetooth-device' on the window again and again (every device it finds, and once more when the
-// scan goes idle) until the callback of that request is answered. One request is one pending state here, until its callback is called once:
-//   - two or more Control Units: the app's own picker opens at once (ask), as the COM ports do; later events only update the list it answers
-//     from, they never ask again nor cancel the request;
-//   - one Control Unit: it is taken by itself only when the scan is over (an event whose devices did not change: Electron's idle event) or at the
+// (phase 7) Choosing the Carrera AppConnect 30369 over Bluetooth LE (renderer/carrerable.ts), and the Scalextric Pro (ARC Pro) powerbase
+// (renderer/arcble.ts): navigator.bluetooth.requestDevice asks for devices named Control_Unit, or whose name starts with "Scalextric ARC" (never
+// "DfuArcBL", a powerbase in its firmware update mode), and Electron fires 'select-bluetooth-device' on the window again and again (every device
+// it finds, and once more when the scan goes idle) until the callback of that request is answered. One request is one pending state here, until
+// its callback is called once:
+//   - two or more units (Control Units, powerbases): the app's own picker opens at once (ask), as the COM ports do; later events only update the
+//     list it answers from, they never ask again nor cancel the request. Grid never picks between two of them by itself;
+//   - one unit: it is taken by itself only when the scan is over (an event whose devices did not change: Electron's idle event) or at the
 //     time limit, so a second unit found a few seconds later still gets the picker;
 //   - none at the end: the request is cancelled ('').
 // Pure (timers are given), so tests drive it with fake events: tests/bluetoothpick.test.ts.
@@ -23,6 +25,11 @@ type PickerOptions = {
   /** the name Chromium reports for a Carrera Control Unit */
   name?: string;
 };
+/** the devices Grid connects to over Bluetooth: the Carrera AppConnect (Control_Unit) and a Scalextric ARC powerbase, never one in its update mode */
+const ARC_PREFIX = 'Scalextric ARC',
+  DFU_NAME = 'DfuArcBL';
+const isUnit = (deviceName: string | undefined, name: string) =>
+  !!deviceName && !deviceName.startsWith(DFU_NAME) && (deviceName === name || deviceName.startsWith(ARC_PREFIX));
 
 const LIMIT_MS = 15000;
 
@@ -39,7 +46,7 @@ function createBluetoothPicker(o: PickerOptions) {
     open: boolean; // the picker is showing
   } | null = null;
   const items = (units: BtDevice[]): PickItem[] =>
-    units.map(d => ({ portId: d.deviceId, displayName: `${d.deviceName} (Bluetooth ${d.deviceId})` }));
+    units.map(d => ({ portId: d.deviceId, displayName: `${String(d.deviceName).trim()} (Bluetooth ${d.deviceId})` }));
   // answer the request once, and forget it
   const answer = (id: string) => {
     const p = pending;
@@ -73,7 +80,7 @@ function createBluetoothPicker(o: PickerOptions) {
       idle = p.seen !== '' && seen === p.seen; // (nothing new: the scan went idle)
     p.seen = seen;
     const before = p.units.map(d => d.deviceId).join();
-    p.units = all.filter(d => d.deviceName === name);
+    p.units = all.filter(d => isUnit(d.deviceName, name));
     if (p.open) {
       if (o.update && p.units.map(d => d.deviceId).join() !== before) o.update('bluetooth', items(p.units));
       return;
@@ -84,5 +91,5 @@ function createBluetoothPicker(o: PickerOptions) {
   return { onEvent, pending: () => !!pending, open: () => !!pending && pending.open };
 }
 
-module.exports = { createBluetoothPicker, LIMIT_MS };
+module.exports = { createBluetoothPicker, LIMIT_MS, isUnit };
 export type {}; // (TypeScript: a module of its own, so its top-level names stay its own)

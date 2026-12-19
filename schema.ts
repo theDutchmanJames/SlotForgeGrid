@@ -1898,7 +1898,7 @@ module.exports = {
           ['points', 'Penalty points'],
           ['back', 'Give it back']
         ],
-        showIf: ON_DEVICE(['oxigen', 'carrera'], RACING),
+        showIf: ON_DEVICE(['oxigen', 'carrera', 'arcpro'], RACING),
         hint: 'Not when the car ahead was in the pit lane or off the slot. Give it back: the points only when the place is not given back by the next crossing. Under the Safety Car its own No overtaking rule counts the place instead. Needs a penalty system.'
       },
       {
@@ -1911,7 +1911,7 @@ module.exports = {
         step: 1,
         default: 2,
         suffix: 'points',
-        showIf: ON_DEVICE(['oxigen', 'carrera'], [{ yellowPass: ['points', 'back', ''] }])
+        showIf: ON_DEVICE(['oxigen', 'carrera', 'arcpro'], [{ yellowPass: ['points', 'back', ''] }])
       },
       {
         key: 'oxLaneButtons',
@@ -2899,7 +2899,38 @@ module.exports = {
           ['virtual', 'Virtual (no car on the track)']
         ],
         showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'] }],
-        hint: 'A real car: on oXigen the car of the controller below, at a speed SlotForge sets lap by lap; on Carrera the ghost car (address 7), or a car under host throttle. Without timing hardware the ghost is virtual: it laps on the race clock.'
+        hint: 'A real car: on oXigen the car of the controller below, at a speed SlotForge sets lap by lap; on Carrera the ghost car (address 7), or a car under host throttle; on Scalextric Pro a car the powerbase drives. Without timing hardware the ghost is virtual: it laps on the race clock.'
+      },
+      // (SlotForge Grid, Scalextric Pro) the ghost on an ARC Pro: a car ID the powerbase drives at a constant power SlotForge sets lap by lap
+      {
+        key: 'ghostArcId',
+        group: 'trackmate',
+        label: 'Scalextric Pro: car ID of the ghost car (1-6)',
+        type: 'number',
+        min: 1,
+        max: 6,
+        step: 1,
+        default: 6,
+        showIf: ON_DEVICE(
+          ['arcpro'],
+          [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }]
+        ),
+        hint: 'The powerbase drives this car itself at a constant power; its controller is ignored. It cannot change lanes. Its laps never count for a driver.'
+      },
+      {
+        key: 'ghostArcSafe',
+        group: 'trackmate',
+        label: 'Scalextric Pro: safe power of the ghost (1-63)',
+        type: 'number',
+        min: 1,
+        max: 63,
+        step: 1,
+        default: 20,
+        showIf: ON_DEVICE(
+          ['arcpro'],
+          [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }]
+        ),
+        hint: 'The ghost never gets more power than this: choose one it takes every corner at. Keep it low: if the link to the powerbase is lost, the ghost keeps going until the power is switched off at the powerbase.'
       },
       {
         key: 'ghostId',

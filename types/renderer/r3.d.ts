@@ -241,11 +241,12 @@ declare namespace SF {
     /** smart: the ghost's lap as a percentage of the best lap of the drivers (100 = the same, 102 = 2 % slower) */
     pct: number;
     /** what drives it: 'virtual' (no car: laps on the race clock), 'oxigen' (a controller's car at a minimum speed SlotForge sets),
-     * 'cu' (the Carrera ghost car, address 7, at the speed set on the Control Unit) or 'throttle' (a Carrera driver address under host throttle, C) */
-    drive: 'virtual' | 'oxigen' | 'cu' | 'throttle';
-    /** oXigen: the controller ID of the ghost; Carrera throttle: the driver address (1-6) */
+     * 'cu' (the Carrera ghost car, address 7, at the speed set on the Control Unit), 'throttle' (a Carrera driver address under host throttle, C)
+     * or 'arcpro' (a Scalextric Pro car ID the powerbase drives at a constant speed SlotForge sets) */
+    drive: 'virtual' | 'oxigen' | 'cu' | 'throttle' | 'arcpro';
+    /** oXigen: the controller ID of the ghost; Carrera throttle: the driver address (1-6); ARC Pro: the car ID (1-6) */
     id: number;
-    /** the safe ceiling: oXigen minimum speed (1-127), Carrera throttle (1-15). The ghost never goes faster */
+    /** the safe ceiling: oXigen minimum speed (1-127), Carrera throttle (1-15), ARC Pro power (1-63). The ghost never goes faster */
     safe: number;
     /** (ghost speed level) the Carrera ghost car 7: the trigger step 1-15 it was taught at on the Control Unit; missing: not known */
     level?: number;

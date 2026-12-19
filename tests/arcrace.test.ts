@@ -273,12 +273,12 @@ test('a lap that may have been missed waits for the Race Director: Add the misse
   assert.match(card, /Anna, lap \d+ took 1[0-9]\.\d\d s \(usually 6\.0 s\): a lap may be missing\./);
   assert.match(card, /Add the missed lap/);
   assert.match(card, /It was a slow lap/);
-  assert.equal(t.cars[0]!.dev.missed, m[0].lap, 'the "missed lap?" flag on the car');
+  assert.equal((t.cars[0]!.dev as any).missed, m[0].lap, 'the "missed lap?" flag on the car'); // any: car.dev, set by the binding
   assert.equal(t.r.adjust.length, 0, 'nothing changes the count until the Race Director decides');
   assert.equal(t.b.act('missedAdd', m[0].id), true);
   assert.deepEqual(t.r.adjust, [[0, { laps: 1 }]]);
   assert.equal(t.b.missed().length, 0);
-  assert.equal(t.cars[0]!.dev.missed, undefined, 'the flag goes');
+  assert.equal((t.cars[0]!.dev as any).missed, undefined, 'the flag goes'); // any: car.dev
   t.sim.skipReports(2, 6);
   await t.clock.advance(20000);
   const n = t.b.missed();

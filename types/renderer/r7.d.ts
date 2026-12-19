@@ -650,6 +650,8 @@ declare namespace SF {
     eng: RaceScreenEngine;
     layout?: WidgetLayout | null;
     notice?: unknown;
+    /** (ARC Pro) the banner of a lost link ({ kind, text, sub }; null: none) */
+    alarm?: unknown;
     acks?: unknown[];
     pluginViews?: unknown;
     now: number;

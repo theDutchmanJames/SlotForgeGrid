@@ -148,3 +148,26 @@ test('main.ts hands the Bluetooth event to the picker', () => {
   assert.ok(has(m, 'btPicker.onEvent(devices, callback)'));
   assert.ok(!m.includes('setTimeout(scanDone, 2000)'), 'no decision 2 s after the first device');
 });
+
+test('a Scalextric ARC powerbase: taken when it is the only one, the picker for two, never one in its update mode', () => {
+  const { isUnit } = require('../bluetooth-pick.js');
+  const P1 = { deviceId: 'P1', deviceName: 'Scalextric ARC  ' },
+    P2 = { deviceId: 'P2', deviceName: 'Scalextric ARC  ' },
+    DFU = { deviceId: 'D', deviceName: 'DfuArcBL' };
+  assert.equal(isUnit('Scalextric ARC  ', 'Control_Unit'), true);
+  assert.equal(isUnit('DfuArcBL', 'Control_Unit'), false);
+  assert.equal(isUnit('Control_Unit', 'Control_Unit'), true);
+  assert.equal(isUnit('Headphones', 'Control_Unit'), false);
+  const one = rig();
+  one.r.event([P1, DFU, X]);
+  one.r.event([P1, DFU, X]);
+  assert.deepEqual(one.r.answers, ['P1'], 'the only powerbase, when the scan is over');
+  const two = rig();
+  two.r.event([P1, P2]);
+  assert.deepEqual(two.r.answers, [], 'two powerbases: never picked by itself');
+  assert.deepEqual(two.r.asked, [['P1', 'P2']], 'the person chooses');
+  const dfu = rig();
+  dfu.r.event([DFU]);
+  dfu.r.event([DFU]);
+  assert.deepEqual(dfu.r.answers, [''], 'a powerbase in its update mode is never connected to');
+});

@@ -23,7 +23,7 @@ const SetupWizardLib = (function (root: any) {
   // (Carrera "On the track") the step after the hardware is no pairing on a Carrera track: Grid shows the cars it sees
   // (Carrera, oXigen) no pairing for a race of single cars: the step shows what the device sees, "On the track" as on Home
   const stepTitle = (id: string, title: string, hw: string) =>
-    id === 'sensors' && (hw === 'carrera' || hw === 'oxigen') ? 'On the track' : title;
+    id === 'sensors' && (hw === 'carrera' || hw === 'oxigen' || hw === 'arcpro') ? 'On the track' : title;
   const DRIVER_STEP = STEPS.findIndex(s => s[0] === 'drivers'); // (the number of the Drivers step on the step bar)
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
   // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
@@ -149,9 +149,10 @@ const SetupWizardLib = (function (root: any) {
   async function save(patch: Partial<SF.Settings>) {
     state.settings = await api.setSettings(patch);
   }
-  // (oXigen) the controllers the dongle reports, as chips that follow it once a second while the step shows
+  // (oXigen, ARC Pro) the controllers the device reports, as chips that follow it once a second while the step shows
   const oxSeenHtml = () => {
-    const d = typeof Devices !== 'undefined' ? Devices.get('oxigen') : null;
+    const id = Hardware.timingChosen(state.settings) === 'arcpro' ? 'arcpro' : 'oxigen',
+      d = typeof Devices !== 'undefined' ? Devices.get(id) : null;
     let list: SF.DeviceController[] = [];
     try {
       list = d && d.connected() && d.controllers ? d.controllers().filter(c => c.online) : [];
@@ -162,7 +163,7 @@ const SetupWizardLib = (function (root: any) {
       ? list
           .map(
             c =>
-              `<span class="cu-chip special">Controller ${c.address} · ${c.inPit ? 'in the pit lane' : c.onTrack === false ? 'switched on' : 'on the track'}${c.batteryLow ? ' · battery low' : ''}</span>`
+              `<span class="cu-chip special">${id === 'arcpro' ? 'Car ID' : 'Controller'} ${c.address} · ${c.inPit ? 'in the pit lane' : c.onTrack === false || id === 'arcpro' ? 'switched on' : 'on the track'}${c.batteryLow ? ' · battery low' : ''}</span>`
           )
           .join('') + ` <span class="muted">${list.length} switched on</span>`
       : '<span class="muted">No controller is switched on yet.</span>';
@@ -303,21 +304,28 @@ const SetupWizardLib = (function (root: any) {
       const cuCard = chosen === 'carrera' && typeof CarreraUi !== 'undefined';
       // (docs/previews/oxigen-guide-connect.html 1A) the oXigen dongle: what to do first, then one Connect that finds it by its USB ID
       const oxCard = chosen === 'oxigen' && typeof oxConnectHtml === 'function';
+      // (docs/previews/arc-pro-in-grid.html 1B) the Scalextric Pro powerbase: three things to know, then Connect (Bluetooth) or a virtual one
+      const arcCard = chosen === 'arcpro' && typeof ArcUi !== 'undefined';
       body =
         chosen === 'none' || showHwCards
           ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Choose one; you can change it at any time in App Settings, Timing Hardware.</p>${cards}
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
-          : oxCard
+          : arcCard
             ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+        <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${ArcUi.connectHtml({ guide: true })}</div>${on ? '<div class="wz-hwacts"><button type="button" class="btn primary" data-wz="next">Next: on the track</button></div>' : ''}</div>
+        <p class="wz-other">Not a ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
+            : oxCard
+              ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${oxConnectHtml()}</div></div>
         <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav(on ? 'Next: on the track' : 'Next')}`
-            : cuCard
-              ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+              : cuCard
+                ? `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard wz-cucard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div class="wz-cubody"><span class="wz-k">${esc(name)}</span>${CarreraUi.connectHtml({ guide: true })}</div>${on ? '<div class="wz-hwacts"><button type="button" class="btn primary" data-wz="next">Next: the cars</button></div>' : ''}</div>
         <p class="wz-other">Not ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${esc(name)}? <button type="button" class="wz-link" data-wz="pickhw">Choose another interface</button> · <button type="button" class="wz-link" data-wz="connect">Open its page</button> for more settings (the pill at the bottom brings you back).</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`
-              : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
+                : `<h2>Timing hardware</h2><p class="muted">What counts the laps? Connect it here; the guide goes on when it is connected.</p>
         <div class="wz-hwcard${on ? ' wz-hwon' : ''}"><span class="wz-hwdev">${ico((HW_ICON as Record<string, string>)[chosen] || 'timing', 30)}</span><div><span class="wz-k">${esc(name)}</span><h3>${on ? 'Connected' : remembered && S.settings[remembered] ? 'Connect it again' : 'Plug it in, then connect'}</h3><span class="wz-pill ${on ? 'wz-pon' : 'wz-poff'}"><i aria-hidden="true"></i>${on ? 'Connected' : 'Not connected'}</span></div><div class="wz-hwacts">${
           on
             ? '<button type="button" class="btn primary" data-wz="next">Next: the controllers</button>'
@@ -334,6 +342,16 @@ const SetupWizardLib = (function (root: any) {
         ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'oXigen dongle')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on: the controllers show on Home once it is connected.</p>`}
         <div class="cu-chips" id="wz-oxseen">${oxSeenHtml()}</div>
         <p class="muted">Press a button on a controller to find its card on Home. During a race, a controller that is switched on or drives a lap joins it at once.</p>
+        <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
+      keepOxSeen();
+    } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'arcpro' && typeof OnTrack !== 'undefined') {
+      // (ARC Pro, docs/previews/arc-pro-in-grid.html 2) no pairing: every car whose controller is switched on is a card on Home, named there
+      const d = typeof Devices !== 'undefined' ? Devices.get('arcpro') : null,
+        on = !!(d && d.connected());
+      body = `<h2>The cars on the track</h2><p class="muted">Switch each controller on: the powerbase reports it at once, and its car shows on Home under <b>On the track</b> with its car ID (the number programmed into the car, 1 to 6), where you pick its driver, car and driver level. Car ID 1 is Car 1, car ID 2 Car 2, and so on. A car without a driver races as its car ID.</p>
+        ${on ? '' : `<p class="st-off">The ${esc(d ? d.name : 'powerbase')} is not connected, so nothing can be seen yet. Go back a step to connect it (a virtual one is fine), or go on: the cars show on Home once it is connected.</p>`}
+        <div class="cu-chips" id="wz-oxseen">${oxSeenHtml()}</div>
+        <p class="muted">A car's ID is programmed on the powerbase's page (App Settings › Timing Hardware › Scalextric Pro). During a race, a car that crosses the line joins it at once.</p>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
       keepOxSeen();
     } else if (step === 'sensors' && Hardware.timingChosen(S.settings) === 'carrera' && typeof OnTrack !== 'undefined') {
@@ -419,6 +437,11 @@ const SetupWizardLib = (function (root: any) {
     // (Carrera 1A) the Connect card: when it is connected the step is drawn again (Connected, Next)
     if (step === 'hardware' && typeof CarreraUi !== 'undefined')
       CarreraUi.bindConnect(view.querySelector('[data-cu-connect]') as HTMLElement | null, ok => {
+        if (ok && STEPS[progressOf(state.settings).step][0] === 'hardware' && state.tab === 'home') void render();
+      });
+    // (ARC Pro 1B) the powerbase's card: connected, the step is drawn again (Next: on the track)
+    if (step === 'hardware' && typeof ArcUi !== 'undefined')
+      ArcUi.bindConnect(view.querySelector('[data-arc-connect]') as HTMLElement | null, ok => {
         if (ok && STEPS[progressOf(state.settings).step][0] === 'hardware' && state.tab === 'home') void render();
       });
     // (oXigen 1A) the same for the dongle's card: connected, the step is drawn again (Next: on the track)
@@ -659,6 +682,20 @@ const SetupWizardLib = (function (root: any) {
                 ? {
                     cuAddresses: Object.fromEntries(
                       rows.slice(0, 6).map((r, i) => [String(i + 1), { driverId: r.driverId, ...(r.carId ? { carId: r.carId } : {}) }])
+                    )
+                  }
+                : {}),
+              // (ARC Pro "On the track") driver n is offered for car ID n: Home names its card when its controller is switched on
+              ...(Hardware.timingChosen(S.settings) === 'arcpro'
+                ? {
+                    arcCars: Object.fromEntries(
+                      rows
+                        .slice(0, 6)
+                        .map((r, i) => [
+                          String(i + 1),
+                          { ...(r.driverId ? { driverId: r.driverId } : {}), ...(r.carId ? { carId: r.carId } : {}) }
+                        ])
+                        .filter(([, m]) => Object.keys(m).length)
                     )
                   }
                 : {}),

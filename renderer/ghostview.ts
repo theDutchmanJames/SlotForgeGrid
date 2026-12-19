@@ -142,13 +142,24 @@ const GhostViewLib = (function (root: any) {
    * know it (the Carrera ghost car 7: programmed on the Control Unit) or nothing drives it (a virtual ghost) */
   function speed(eng: Eng | null | undefined) {
     const g = settings(eng);
-    if (!g || (g.drive !== 'oxigen' && g.drive !== 'throttle')) return null;
+    if (!g || (g.drive !== 'oxigen' && g.drive !== 'throttle' && g.drive !== 'arcpro')) return null;
     const list = evs(eng),
       own = eng && eng.ghost && typeof eng.ghost.speed === 'function' && eng.ghost.settings ? eng.ghost.speed() : null;
-    const ev = g.drive === 'oxigen' ? lastOf(list, ['ghost-speed']) : lastOf(list, ['cu-ghost-throttle']);
+    const ev =
+      g.drive === 'oxigen'
+        ? lastOf(list, ['ghost-speed'])
+        : g.drive === 'arcpro'
+          ? lastOf(list, ['arc-ghost-speed'])
+          : lastOf(list, ['cu-ghost-throttle']);
     // (what the device was last sent, from the log, as every screen has it; the race's own number only before anything was sent)
-    const v = ev ? Number(g.drive === 'oxigen' ? ev.speed : ev.throttle) || 0 : own !== null ? own : 0;
-    return { value: v, max: g.drive === 'oxigen' ? 127 : 15, safe: g.safe, kind: g.drive };
+    const v = ev ? Number(g.drive === 'throttle' ? ev.throttle : ev.speed) || 0 : own !== null ? own : 0;
+    // (ARC Pro: the powerbase's power 0-63, drawn as oXigen's bar)
+    return {
+      value: v,
+      max: g.drive === 'oxigen' ? 127 : g.drive === 'arcpro' ? 63 : 15,
+      safe: g.safe,
+      kind: g.drive === 'arcpro' ? 'oxigen' : g.drive
+    };
   }
   const GL = () => (root.GhostLevel || (typeof module !== 'undefined' ? require!('./ghostlevel.js') : null)) as typeof GhostLevelLib | null;
   /** the Carrera ghost car 7: the level to program for its target (ghostlevel.ts), from its clean laps and what the track has learned; null for
@@ -235,7 +246,7 @@ const GhostViewLib = (function (root: any) {
 
   // ---- the widgets (design preview "Ghost car and pace car widgets", option A of each) ----
   const roundel = (g: SF.GhostSettings | null) =>
-    `<span class="car-roundel ghost" data-car="${g && g.drive === 'cu' ? 7 : g && g.drive === 'throttle' ? g.id : 'G'}"></span>`; // (oXigen: G, the controller is named in the words)
+    `<span class="car-roundel ghost" data-car="${g && g.drive === 'cu' ? 7 : g && (g.drive === 'throttle' || g.drive === 'arcpro') ? g.id : 'G'}"></span>`; // (oXigen: G, the controller is named in the words)
   const PILL: Record<string, [string, string]> = {
     wait: ['in', 'In'],
     on: ['on', 'On track'],
@@ -281,7 +292,9 @@ const GhostViewLib = (function (root: any) {
           ? 'controller ' + g.id
           : g.drive === 'throttle'
             ? `Carrera car ${g.id}, host throttle`
-            : 'virtual, on the race clock';
+            : g.drive === 'arcpro'
+              ? `ARC Pro car ID ${g.id}, driven by the powerbase`
+              : 'virtual, on the race clock';
     let foot = '';
     const sp = speed(eng);
     if (g.drive === 'cu') foot = GL() ? GL()!.footHtml(lv) : '<span>Speed: set on the Control Unit</span>';

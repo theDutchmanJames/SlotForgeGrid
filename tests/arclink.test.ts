@@ -312,6 +312,11 @@ test('the controllers that are switched on, per car ID; the capture log', async 
   );
   assert.ok(s.link.lines.some((l: string) => /->\s+20 B\s+01 00/.test(l) && l.includes('[command]')));
   assert.ok(s.link.lines.some((l: string) => /<-\s+20 B/.test(l) && l.includes('[throttle]')));
+  // the capture saves as the other devices' (Hardware.capture) and reads back
+  const H = require('../renderer/hardware.js');
+  const text = H.capture({ device: 'Scalextric Pro (ARC Pro)', when: new Date(), omitted: 0 }, s.link.lines);
+  const got = H.inspectCapture(text);
+  assert.ok(got.chunks >= 3 && got.bytes >= 60, JSON.stringify(got));
 });
 
 test('state 5 and the power bit 0x40 are never written, whatever happens', async () => {

@@ -52,7 +52,11 @@ const HardwareLib = (function (root: any) {
       if (!/^\s*\S+\s+<-/.test(row)) return;
       const m = /^\s*(\d+\.\d+)\s+<-\s+(\d+) B\s+([^|]+)\|[^\r\n]*\|$/i.exec(row);
       if (!m) throw Error(`Invalid receive data on line ${i + 1}.`);
-      const pairs = m[3].trim().split(/\s+/);
+      // (Scalextric Pro: a notification names its characteristic after the bytes, [throttle] [slot] [track])
+      const pairs = m[3]
+        .replace(/\s*\[[a-z ]+\]\s*$/i, '')
+        .trim()
+        .split(/\s+/);
       if (!pairs.every(p => p.length % 2 === 0 && /^[\da-f]+$/i.test(p))) throw Error(`Invalid receive data on line ${i + 1}.`);
       const length = pairs.reduce((n, p) => n + p.length / 2, 0);
       if (length !== Number(m[2])) throw Error(`Byte count mismatch on line ${i + 1}.`);

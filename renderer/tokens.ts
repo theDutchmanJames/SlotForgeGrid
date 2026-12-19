@@ -397,7 +397,9 @@ const TokensLib = (function (root: any) {
       ? 'When its time is up the car turns red and stops until time is added.'
       : device === 'carrera'
         ? "When its time is up the car turns red. Carrera cannot stop a single car, so time is up: the car's laps no longer count."
-        : 'When its time is up the car turns red and its laps no longer count.';
+        : device === 'arcpro'
+          ? 'When its time is up the car turns red and stops (power 0) until time is added.'
+          : 'When its time is up the car turns red and its laps no longer count.';
   const api = {
     create,
     view,

@@ -84,6 +84,7 @@ const ArcRaceLib = (function (root: any) {
     };
     // (phase 7) the ghost car: a car ID the app drives at a constant speed; never a car of the race
     const ghost = ctx.ghost && ctx.ghost.drive === 'arcpro' ? ctx.ghost : null;
+    let ghostSent: number | null = null;
     // a car ID → the index of its car in the race (-1: none): the car paired with it, else Car N for car ID N when that car has no other
     const carOf = (n: number) => {
       if (ghost && n === ghost.address) return -1;
@@ -335,8 +336,13 @@ const ArcRaceLib = (function (root: any) {
           held: false
         }));
       if (ghost) {
-        const v = Math.max(0, Math.min(P.POWER_MAX, Math.round(ghost.speed()) || 0)),
+        const live = ['running'].includes(ctx.phase()) && ctx.flag() !== 'red',
+          v = live ? Math.max(0, Math.min(P.POWER_MAX, Math.round(ghost.speed()) || 0)) : 0,
           w = want[ghost.address - 1];
+        if (v !== ghostSent) {
+          ghostSent = v;
+          log('ghost-speed', -1, { car: ghost.address, speed: v });
+        }
         if (w) {
           if (v > 0) w.ghost = v;
           else w.held = true;
@@ -422,9 +428,20 @@ const ArcRaceLib = (function (root: any) {
         if (lp === 'racing' || lp === 'countdown') run(() => link.pause());
       } else if (lp === 'racing' || lp === 'countdown' || lp === 'paused') run(() => link.finish()); // (ready, between, finished, review)
       if (!RACING.includes(phase) && held.length) held.length = 0;
-      link.setYellowCap(phase === 'running' && flag === 'yellow' ? Math.round((P.POWER_MAX * YELLOW_PCT) / 100) : null);
+      link.setYellowCap(phase === 'running' && flag === 'yellow' ? Math.max(1, Math.round((P.POWER_MAX * yellowPct(e)) / 100)) : null);
       link.setCars(carsNow());
       devices();
+    }
+    // the yellow flag's cap: the Safety Car's pace while it is out (the race setup's package), else half power
+    function yellowPct(e: any) {
+      // any: the race engine (its Safety Car view, scState)
+      try {
+        const sc: SF.SafetyCarView | null = e && typeof e.scState === 'function' ? e.scState() : null;
+        if (sc && sc.out && Number(sc.pace) > 0) return Math.min(100, Number(sc.pace));
+      } catch {
+        /* no Safety Car system */
+      }
+      return YELLOW_PCT;
     }
     function powerFn(on: boolean) {
       power = on;

@@ -10,6 +10,9 @@
 //   a controller's button lights its card or row for a few seconds, so a driver finds theirs. The ghost car's controller is a chip, never a
 //   card. A remembered controller that is off is a chip (a click prepares its card), and any other number can be prepared from a list.
 //   Memory: the setting oxControllers (driver, car and level per controller ID)
+// - Scalextric Pro (ARC Pro, docs/previews/arc-pro-in-grid.html 2): as oXigen, a card per car ID (1-6) whose controller is switched on (the
+//   powerbase reports every controller three times a second), with a driver, a car and a driver level picker; the word is "Car ID". Memory:
+//   the setting arcCars
 // - a car without a driver races as "Address N" / "Controller N"; a card prepared for an address or controller that is not seen yet waits
 //   greyed until it shows, and is in the race too; Leave out takes a seen car off Home until it crosses the line again (oXigen: until it is
 //   heard again after that)
@@ -30,12 +33,15 @@ const OnTrackLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  type Dev = 'carrera' | 'oxigen';
+  type Dev = 'carrera' | 'oxigen' | 'arcpro';
   /** what differs between the devices */
   const PROFILE = {
     carrera: { word: 'Address', setting: 'cuAddresses', max: DRIVERS },
-    oxigen: { word: 'Controller', setting: 'oxControllers', max: 39 }
+    oxigen: { word: 'Controller', setting: 'oxControllers', max: 39 },
+    arcpro: { word: 'Car ID', setting: 'arcCars', max: DRIVERS }
   } as const;
+  /** a device whose controllers report themselves when switched on (oXigen, ARC Pro): a card per controller that is on */
+  const live = (dev: Dev) => dev === 'oxigen' || dev === 'arcpro';
   type Memory = Record<string, { driverId?: string; carId?: string; level?: string; prepared?: boolean }>;
   type Seen = {
     address: number;
@@ -66,7 +72,7 @@ const OnTrackLib = (function (root: any) {
   };
   const devOf = (settings: SF.Settings | null | undefined): Dev | '' => {
     const id = root.Hardware ? root.Hardware.timingChosen(settings) : '';
-    return id === 'carrera' || id === 'oxigen' ? id : '';
+    return id === 'carrera' || id === 'oxigen' || id === 'arcpro' ? id : '';
   };
   /** Home shows the cars on the track: a digital device, and a race setup of single cars */
   function on(
@@ -81,14 +87,14 @@ const OnTrackLib = (function (root: any) {
       !setup.solo
     );
   }
-  /** "Address" (Carrera) or "Controller" (oXigen): the word before a car's number */
-  const word = (dev: string) => (dev === 'oxigen' ? PROFILE.oxigen.word : PROFILE.carrera.word);
+  /** "Address" (Carrera), "Controller" (oXigen) or "Car ID" (ARC Pro): the word before a car's number */
+  const word = (dev: string) => (dev === 'oxigen' ? PROFILE.oxigen.word : dev === 'arcpro' ? PROFILE.arcpro.word : PROFILE.carrera.word);
   const memoryOf = (settings: SF.Settings | null | undefined, dev: Dev = 'carrera'): Memory => {
     const m = settings && (settings as Record<string, unknown>)[PROFILE[dev].setting];
     return m && typeof m === 'object' && !Array.isArray(m) ? (m as Memory) : {};
   };
   // the numbers taken off Home (Leave out): number → when; the card comes back when the car is seen after that
-  const leftOf = { carrera: new Map<number, number>(), oxigen: new Map<number, number>() };
+  const leftOf = { carrera: new Map<number, number>(), oxigen: new Map<number, number>(), arcpro: new Map<number, number>() };
   const left = leftOf.carrera;
   const card = (a: number, s: Seen | null, m: Memory[string], now: number, out: Map<number, number>, dev: Dev, recent: boolean): Card => {
     // Leave out: Carrera until the car crosses the line again (out: when); oXigen, whose controllers report all the time, until it drives a
@@ -96,7 +102,7 @@ const OnTrackLib = (function (root: any) {
     const gone =
         !!s &&
         out.has(a) &&
-        (dev === 'oxigen' ? Math.max(0, Number(s.laps) || 0) === out.get(a) : (s.lastSeenAt as number) <= (out.get(a) as number)),
+        (live(dev) ? Math.max(0, Number(s.laps) || 0) === out.get(a) : (s.lastSeenAt as number) <= (out.get(a) as number)),
       driverId = String(m.driverId || ''),
       carId = String(m.carId || ''),
       isOn = !!s && s.online && !gone,
@@ -106,7 +112,7 @@ const OnTrackLib = (function (root: any) {
       address: a,
       state: isOn ? 'on' : m.prepared && (driverId || carId) ? 'waiting' : idle ? 'idle' : 'off',
       // (oXigen: a controller without a driver is new, however long it has been on)
-      isNew: isOn && !driverId && (dev === 'oxigen' || now - first < NEW_MS),
+      isNew: isOn && !driverId && (live(dev) || now - first < NEW_MS),
       seenAt: s ? s.lastSeenAt : null,
       laps: s ? Math.max(0, Number(s.laps) || 0) : 0,
       inPit: !!(s && s.inPit),
@@ -114,7 +120,7 @@ const OnTrackLib = (function (root: any) {
       batteryLow: !!(s && s.batteryLow),
       driverId,
       carId,
-      level: dev === 'oxigen' ? String(m.level || '') : ''
+      level: live(dev) ? String(m.level || '') : ''
     };
   };
   /** the cards: Carrera the six driver addresses (seen, prepared, or a chip); oXigen every controller that is on, was on in the last ten
@@ -139,7 +145,7 @@ const OnTrackLib = (function (root: any) {
     list.forEach(x => ids.add(x.address));
     Object.keys(memory).forEach(k => ids.add(Number(k)));
     return [...ids]
-      .filter(a => Number.isInteger(a) && a >= 1 && a <= PROFILE.oxigen.max && a !== ghost)
+      .filter(a => Number.isInteger(a) && a >= 1 && a <= PROFILE[dev].max && a !== ghost)
       .sort((x, y) => x - y)
       .map(a => {
         const s = list.find(x => x.address === a) || null;
@@ -194,15 +200,21 @@ const OnTrackLib = (function (root: any) {
     return s < 2 ? 'just now' : s < 90 ? `seen ${s} s ago` : `seen ${Math.round(s / 60)} min ago`;
   };
   const lapsText = (n: number) => `${n} lap${n === 1 ? '' : 's'}`;
-  /** (oXigen) what the controller says now */
-  const liveText = (c: Card, now: number, flash = false) => {
+  /** (oXigen, ARC Pro) what the controller says now */
+  const liveText = (c: Card, now: number, flash = false, dev: Dev = 'oxigen') => {
     if (c.state === 'waiting') return 'waits for the controller';
     if (c.state === 'idle') return 'last ' + ago(c.seenAt, now);
-    const where = c.inPit ? 'in the pit lane' : c.onTrack === false ? 'switched on · not on the track yet' : 'on the track';
+    const where = c.inPit
+      ? 'in the pit lane'
+      : c.onTrack === false
+        ? 'switched on · not on the track yet'
+        : dev === 'arcpro'
+          ? 'controller on'
+          : 'on the track';
     return (flash ? 'button pressed · ' : '') + where + (c.laps ? ' · ' + lapsText(c.laps) : '');
   };
   const seenText = (c: Card, now: number, dev: Dev = 'carrera', flash = false) =>
-    dev === 'oxigen' ? liveText(c, now, flash) : c.state === 'on' ? `${ago(c.seenAt, now)} · ${lapsText(c.laps)}` : 'waits for the car';
+    live(dev) ? liveText(c, now, flash, dev) : c.state === 'on' ? `${ago(c.seenAt, now)} · ${lapsText(c.laps)}` : 'waits for the car';
 
   type HomeInput = {
     cards: Card[];
@@ -216,7 +228,7 @@ const OnTrackLib = (function (root: any) {
     ghost?: string;
     pace?: string;
     disabled?: boolean;
-    /** (oXigen) the dongle; else Carrera */
+    /** (oXigen) the dongle; (ARC Pro) the powerbase; else Carrera */
     dev?: Dev;
     /** (oXigen) the driver levels (Kid, Rookie, Club, Pro) */
     levels?: { key: string; name: string }[];
@@ -227,7 +239,7 @@ const OnTrackLib = (function (root: any) {
   };
   /** the "On the track" part of Start a race */
   function homeHtml(o: HomeInput) {
-    const dev: Dev = o.dev === 'oxigen' ? 'oxigen' : 'carrera',
+    const dev: Dev = o.dev === 'oxigen' || o.dev === 'arcpro' ? o.dev : 'carrera',
       W = PROFILE[dev].word,
       dis = o.disabled ? ' disabled' : '',
       shown = o.cards.filter(c => c.state !== 'off'),
@@ -253,7 +265,7 @@ const OnTrackLib = (function (root: any) {
     // (oXigen) the driver level: Kid, Rookie, Club, Pro; none chosen: the driver's own
     const levelPick = (c: Card, table = false) => {
       const own = (o.levels || []).find(l => l.key === (o.drivers.find(d => d.id === c.driverId) || {}).level),
-        sel = `<select data-cu-addr="${c.address}" data-cu-k="level" aria-label="Driver level of controller ${c.address}" title="The driver level, when the race setup's car control uses levels"${dis}><option value="">${esc(own ? own.name : 'Level')}</option>${(
+        sel = `<select data-cu-addr="${c.address}" data-cu-k="level" aria-label="Driver level of ${W.toLowerCase()} ${c.address}" title="The driver level, when the race setup's car control uses levels"${dis}><option value="">${esc(own ? own.name : 'Level')}</option>${(
           o.levels || []
         )
           .map(l => `<option value="${esc(l.key)}"${l.key === c.level ? ' selected' : ''}>${esc(l.name)}</option>`)
@@ -278,15 +290,15 @@ const OnTrackLib = (function (root: any) {
                 : '<span class="cu-tag on">On track</span>';
     const outBtn = (c: Card) =>
       c.state === 'on' || c.state === 'idle'
-        ? `<button type="button" class="btn sm ghost" data-cu-out="${c.address}"${dis} title="Not in this race: back when it ${dev === 'oxigen' ? 'is switched on or drives' : 'crosses the line'} again">Leave out</button>`
+        ? `<button type="button" class="btn sm ghost" data-cu-out="${c.address}"${dis} title="Not in this race: back when it ${live(dev) ? 'is switched on or drives' : 'crosses the line'} again">Leave out</button>`
         : `<button type="button" class="btn sm ghost" data-cu-unprep="${c.address}"${dis} title="Take this card off">Remove</button>`;
     const cardHtml = (c: Card) => {
       const col = o.colour(c.address - 1),
         lit = flash.has(c.address);
       return `<div class="cu-card ${c.state}${c.isNew ? ' new' : ''}${lit ? ' flash' : ''}" data-cu-card="${c.address}" style="--c:${esc(col)}">
         <div class="cu-card-head">${o.roundel(c.address - 1, col)}<span class="cu-card-t"><b>${W} ${c.address}</b><small data-cu-seen="${c.address}">${esc(seenText(c, o.now, dev, lit))}</small></span>${dev === 'oxigen' ? battery(c) : ''}${tagOf(c)}</div>
-        <div class="cu-card-picks${dev === 'oxigen' ? ' three' : ''}">${pick(c, 'driverId')}
-        ${pick(c, 'carId')}${dev === 'oxigen' ? levelPick(c) : ''}</div>
+        <div class="cu-card-picks${live(dev) ? ' three' : ''}">${pick(c, 'driverId')}
+        ${pick(c, 'carId')}${live(dev) ? levelPick(c) : ''}</div>
         <div class="cu-card-foot"><small class="muted">${c.driverId ? '' : `Races as ${W} ${c.address}`}</small>${outBtn(c)}</div></div>`;
     };
     // (oXigen, 9 controllers or more) one row each: roundel, controller, driver, car, level, state
@@ -314,15 +326,15 @@ const OnTrackLib = (function (root: any) {
               .filter(c => c.state === 'off' && (c.driverId || c.carId))
               .map(
                 c =>
-                  `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this controller: it waits until it is switched on">Controller ${c.address}${c.driverId && name(c.driverId) ? ' · ' + esc(name(c.driverId)) : ''}</button>`
+                  `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this ${W.toLowerCase()}: it waits until its controller is switched on">${W} ${c.address}${c.driverId && name(c.driverId) ? ' · ' + esc(name(c.driverId)) : ''}</button>`
               );
             const taken = new Set(shown.map(c => c.address).concat(o.ghostId ? [o.ghostId] : [])),
-              free = Array.from({ length: PROFILE.oxigen.max }, (_, k) => k + 1).filter(a => !taken.has(a));
+              free = Array.from({ length: PROFILE[dev].max }, (_, k) => k + 1).filter(a => !taken.has(a));
             const prep = free.length
-              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a controller"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">Controller ${a}</option>`).join('')}</select></label>`
+              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
               : '';
             const ghost = o.ghostId
-              ? [`<span class="cu-chip special">Ghost car · controller ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
+              ? [`<span class="cu-chip special">Ghost car · ${W.toLowerCase()} ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
               : [];
             return ghost.concat(remembered, prep ? [prep] : []).join('');
           })();
@@ -331,16 +343,22 @@ const OnTrackLib = (function (root: any) {
         ? o.connected
           ? 'Switch a controller on to add it · press a button on it to find its card'
           : 'Connect the oXigen dongle to see the controllers (App Settings › Timing Hardware)'
-        : o.connected
-          ? 'Drive a car over the line to add it'
-          : 'Connect the Control Unit to see the cars (App Settings › Timing Hardware)'
+        : dev === 'arcpro'
+          ? o.connected
+            ? 'Switch a controller on to add its car'
+            : 'Connect the powerbase to see the controllers (App Settings › Timing Hardware)'
+          : o.connected
+            ? 'Drive a car over the line to add it'
+            : 'Connect the Control Unit to see the cars (App Settings › Timing Hardware)'
     }</span></div>`;
     const table = dev === 'oxigen' && shown.length >= TABLE_FROM;
     const body = !shown.length
       ? `<p class="cu-empty muted">${
-          dev === 'oxigen'
+          live(dev)
             ? o.connected
-              ? 'No controller is switched on yet. Switch each controller on: it shows here with its number.'
+              ? dev === 'arcpro'
+                ? 'No controller is switched on yet. Switch each controller on: its car shows here with its car ID.'
+                : 'No controller is switched on yet. Switch each controller on: it shows here with its number.'
               : 'No controller seen yet.'
             : o.connected
               ? 'No car has crossed the line yet. Drive each car over the line: it shows here with its address.'
@@ -348,13 +366,12 @@ const OnTrackLib = (function (root: any) {
         }</p>`
       : table
         ? `<div class="ot-wrap"><table class="ot-table" role="group" aria-label="The controllers that are switched on"><thead><tr><th></th><th>Controller</th><th>Driver</th><th>Car</th><th>Level</th><th>State</th><th></th></tr></thead><tbody>${shown.map(rowHtml).join('')}</tbody></table></div>`
-        : `<div class="cu-cards" role="group" aria-label="${dev === 'oxigen' ? 'The controllers that are switched on' : 'The cars on the track'}">${shown.map(cardHtml).join('')}</div>`;
+        : `<div class="cu-cards" role="group" aria-label="${live(dev) ? 'The controllers that are switched on' : 'The cars on the track'}">${shown.map(cardHtml).join('')}</div>`;
     const waiting = shown.filter(c => c.state === 'waiting').length;
-    const foot =
-      dev === 'oxigen'
-        ? `<p class="cu-ot-foot muted"><b>${racing} controller${racing === 1 ? '' : 's'} on</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`
-        : `<p class="cu-ot-foot muted"><b>${racing} car${racing === 1 ? '' : 's'} on the track</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`;
-    return `<section class="cu-ontrack${dev === 'oxigen' ? ' ox' : ''}" id="cu-ontrack" data-cu-dev="${dev}">${head}${body}<div class="cu-chips">${chips}</div>${foot}</section>`;
+    const foot = live(dev)
+      ? `<p class="cu-ot-foot muted"><b>${racing} controller${racing === 1 ? '' : 's'} on</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`
+      : `<p class="cu-ot-foot muted"><b>${racing} car${racing === 1 ? '' : 's'} on the track</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`;
+    return `<section class="cu-ontrack${live(dev) ? ' ox' : ''}" id="cu-ontrack" data-cu-dev="${dev}">${head}${body}<div class="cu-chips">${chips}</div>${foot}</section>`;
   }
 
   // ---- Home: the device, the clicks, the changes ----
@@ -380,16 +397,15 @@ const OnTrackLib = (function (root: any) {
     const dev = devNow(settings),
       seen = seenNow(dev);
     // (oXigen) a controller left out that is switched off comes back as soon as it is switched on again
-    if (dev === 'oxigen' && seen)
-      for (const a of [...leftOf.oxigen.keys()]) if (!seen.some(x => x.address === a && x.online)) leftOf.oxigen.delete(a);
-    return cards(seen, memoryOf(settings, dev), nowMs(), leftOf[dev], dev, dev === 'oxigen' ? ghostId : 0);
+    if (live(dev) && seen) for (const a of [...leftOf[dev].keys()]) if (!seen.some(x => x.address === a && x.online)) leftOf[dev].delete(a);
+    return cards(seen, memoryOf(settings, dev), nowMs(), leftOf[dev], dev, live(dev) ? ghostId : 0);
   };
   /** Carrera: the ghost car 7 and the pace car 8, in words; oXigen: the ghost car's controller */
   function specials() {
     const dev = devNow(),
       s = seenNow(dev) || [],
       t = nowMs();
-    if (dev === 'oxigen') {
+    if (live(dev)) {
       const g = ghostId ? s.find(x => x.address === ghostId) : null;
       return { ghost: g && g.online ? 'on' : 'off', ghostId };
     }
@@ -439,8 +455,8 @@ const OnTrackLib = (function (root: any) {
     const dev = devNow();
     if (b.dataset.cuOut !== undefined) {
       const a = Number(b.dataset.cuOut),
-        s = dev === 'oxigen' ? (seenNow(dev) || []).find(x => x.address === a) : null;
-      leftOf[dev].set(a, dev === 'oxigen' ? Math.max(0, Number(s && s.laps) || 0) : nowMs());
+        s = live(dev) ? (seenNow(dev) || []).find(x => x.address === a) : null;
+      leftOf[dev].set(a, live(dev) ? Math.max(0, Number(s && s.laps) || 0) : nowMs());
       redraw();
       return true;
     }
@@ -485,7 +501,7 @@ const OnTrackLib = (function (root: any) {
   }
   /** (race.ts) the level remembered for a number ('' none): a controller that joins drives at it */
   const levelOf = (address: number, settings: SF.Settings | null | undefined = settingsNow()) =>
-    devNow(settings) === 'oxigen' ? String((memoryOf(settings, 'oxigen')[String(address)] || {}).level || '') : '';
+    live(devNow(settings)) ? String((memoryOf(settings, devNow(settings))[String(address)] || {}).level || '') : '';
 
   // (oXigen) a button pressed on a controller lights its card or row for a few seconds
   const flashed = new Map<number, number>();
