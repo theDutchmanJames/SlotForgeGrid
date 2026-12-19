@@ -391,5 +391,8 @@ module.exports = [
   ['backupformats.test.js', 'node-test'],
   ['grid-library-sharing.test.js', 'node-test'],
   ['results-device-fields.test.js', 'node-test'],
-  ['logicfindings.test.js', 'node-test']
+  ['logicfindings.test.js', 'node-test'],
+  ['arcprotocol.test.js', 'node-test'],
+  ['arclaps.test.js', 'node-test'],
+  ['arclink.test.js', 'node-test']
 ];

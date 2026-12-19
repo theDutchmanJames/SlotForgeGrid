@@ -505,6 +505,16 @@
     "tests/documents-folder.test.ts",
     "tools/qa/chronolog-replay.cts",
     "tests/support/racesystems-rig.ts",
-    "tools/qa/race-systems-shots-electron.cts"
+    "tools/qa/race-systems-shots-electron.cts",
+    "renderer/arcprotocol.ts",
+    "renderer/arclaps.ts",
+    "renderer/arclink.ts",
+    "renderer/arcsim.ts",
+    "renderer/arcble.ts",
+    "types/renderer/arcpro.d.ts",
+    "tests/arcprotocol.test.ts",
+    "tests/arclaps.test.ts",
+    "tests/arclink.test.ts",
+    "tests/support/arcclock.ts"
   ]
 }

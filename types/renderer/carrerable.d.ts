@@ -1,4 +1,4 @@
-// SlotForge Grid, phase 7 (Carrera): the parts of Web Bluetooth that renderer/carrerable.ts uses (the DOM types have no Web Bluetooth),
+// SlotForge Grid, phase 7 (Carrera): the parts of Web Bluetooth that renderer/carrerable.ts (and the ARC Pro's arcble.ts) uses (the DOM types have no Web Bluetooth),
 // so the AppConnect 30369 link and its fake (over the virtual Control Unit) are typed alike.
 interface Navigator {
   bluetooth?: any; // any: third-party typings (Web Bluetooth is not in the DOM types; carrerable.ts reads it as SF.BleBluetooth)
@@ -37,6 +37,9 @@ declare namespace SF {
   }
   /** navigator.bluetooth */
   interface BleBluetooth {
-    requestDevice(o: { filters: { name?: string; services?: string[] }[]; optionalServices?: string[] }): Promise<BleDevice>;
+    requestDevice(o: {
+      filters: { name?: string; namePrefix?: string; services?: string[] }[];
+      optionalServices?: string[];
+    }): Promise<BleDevice>;
   }
 }
