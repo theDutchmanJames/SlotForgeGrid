@@ -165,7 +165,7 @@ const LiveView = (() => {
   }
   // (ARC Pro, docs/previews/arc-pro-in-grid.html 3B) the banner of a lost link, on every page of the second screens and the phones
   function alarm() {
-    if (!host) return;
+    if (!host || typeof host.querySelector !== 'function') return;
     const a = live() ? V.dyn().alarm : null;
     let el = host.querySelector('.arc-alarm') as HTMLElement | null;
     if (!a || !a.text) {

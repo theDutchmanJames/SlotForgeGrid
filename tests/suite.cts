@@ -395,5 +395,6 @@ module.exports = [
   ['arcprotocol.test.js', 'node-test'],
   ['arclaps.test.js', 'node-test'],
   ['arclink.test.js', 'node-test'],
-  ['arcrace.test.js', 'node-test']
+  ['arcrace.test.js', 'node-test'],
+  ['arcui.test.js', 'node-test']
 ];

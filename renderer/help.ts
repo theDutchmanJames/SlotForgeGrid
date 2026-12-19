@@ -1544,14 +1544,13 @@ const Help = (() => {
           title: 'Scalextric Pro (ARC Pro)',
           note: 'The ARC Pro powerbase over Bluetooth: laps, power and pit lane for 6 cars',
           body: `<ul>
-          <li><b>Connect</b> (setup guide, or Timing Hardware › Scalextric Pro): switch the powerbase on in <b>digital</b> mode, close the Scalextric app (only one app can connect), press <b>Connect</b> and choose it. Grid shows its firmware and the controllers that are switched on. A powerbase in analogue mode, an ARC One or an ARC Air is refused.</li>
-          <li><b>On the track</b> (Home): a card per car ID (1-6) whose controller is switched on. Name its driver, car and level; without a driver it races as <b>Car ID N</b>. A car that joins during a race gets a row.</li>
-          <li><b>Grid runs the start lights.</b> The cars are held at power 0 during the lights; lap times come from the powerbase's clock, to 0.01 s.</li>
-          <li><b>The power:</b> only on while a race runs. Red, pause and the end of the race switch it off; yellow halves it. <b>Stop all cars</b> beside the flags switches it off at once. A stop-go holds the car at power 0 while the clock runs.</li>
-          <li><b>A lost link does not stop the cars.</b> A red banner says so and the race pauses: switch the power off at the powerbase. Grid reconnects by itself, stops every car first and waits for you to resume.</li>
-          <li><b>Missed lap?</b> The powerbase keeps only each car's latest crossing, so a lap can be lost around a link drop. A lap far longer than usual is flagged; Race Control asks: <b>Add the missed lap</b> or <b>It was a slow lap</b>.</li>
-          <li><b>Pit lane</b> (device page): a pit zone after the line (a car stopped there for 2 s is in the pits), a pit lane around the powerbase (a pit stop counts as a lap), or none.</li>
-          <li><b>Car ID</b> (device page) programs the one car on the track; never during a race.</li>
+          <li><b>Connect</b>: the powerbase on, in <b>digital</b> mode; close the Scalextric app (one app at a time); <b>Connect</b> and choose it. Analogue mode, ARC One and ARC Air are refused.</li>
+          <li><b>On the track</b> (Home): a card per car ID (1-6) whose controller is on. Without a driver it races as <b>Car ID N</b>.</li>
+          <li><b>Grid runs the start lights</b> and holds the cars at power 0 during them. Lap times come from the powerbase, to 0.01 s.</li>
+          <li><b>Power</b> only while a race runs: red, pause and the end switch it off, yellow halves it, <b>Stop all cars</b> cuts it at once. A stop-go holds the car at 0.</li>
+          <li><b>A lost link does not stop the cars:</b> a red banner, the race pauses; switch the power off at the powerbase. Grid reconnects, stops every car first and waits for you.</li>
+          <li><b>Missed lap?</b> A lap far longer than usual is flagged; Race Control asks <b>Add the missed lap</b> or <b>It was a slow lap</b>.</li>
+          <li>Device page: the <b>pit lane</b> (a zone after the line, around the powerbase, or none) and <b>Car ID</b> programming.</li>
         </ul>`
         },
         {

@@ -519,6 +519,7 @@
     "renderer/arcrace.ts",
     "renderer/arcui.ts",
     "tests/arcrace.test.ts",
-    "tools/qa/arcpro-electron.cts"
+    "tools/qa/arcpro-electron.cts",
+    "tests/arcui.test.ts"
   ]
 }
