@@ -105,13 +105,13 @@ test('the speed trap from the two sensors', () => {
   assert.ok(s && Math.abs(s.metresPerSecond - 3) < 1e-9);
 });
 
-test('pit zone: a car stopped between the line and the second sensor for 2 s is in the pits; the second sensor ends it', () => {
+test('pit zone: a car stopped between the line and the second sensor for 3 s is in the pits; the second sensor ends it', () => {
   const t = createTracker();
   t.startRace(true);
   t.onSlot(slot(1, 600, 0, 605, 0)); // (a normal pass)
   t.onSlot(slot(1, 1200, 0, 605, 0)); // crossed the line, not the second sensor yet
-  assert.equal(t.updateClock(1390).length, 0, '1.9 s: not yet');
-  const start = t.updateClock(1400);
+  assert.equal(t.updateClock(1490).length, 0, '2.9 s: not yet');
+  const start = t.updateClock(1500);
   assert.equal(start[0].type, 'pitStopStart');
   assert.equal(t.inPit(1), true);
   const e = t.onSlot(slot(1, 1200, 0, 2000, 0)).find((x: any) => x.type === 'pitStopEnd'); // any: an event

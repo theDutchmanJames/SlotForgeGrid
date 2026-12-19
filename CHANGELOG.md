@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5 — unreleased
+
+- **Scalextric Pro: a pit-zone stop is 3 s, not 2 s.** The powerbase reports each car about every 1.8 s, so a 2 s stop sat on the edge of one report: a short stop could count as a pit stop, or a real one be missed.
+
 ## 1.1.4 — 2026-12-19
 
 - **Scalextric Pro (ARC Pro): a third timing system.** Grid races the ARC Pro powerbase over Bluetooth, six cars by their car ID. The setup guide and App Settings › Timing Hardware › Scalextric Pro (ARC Pro) say what to do first (switch it on in digital mode, close the Scalextric app, and where to switch the power off if the link drops), then **Connect** or **No track at hand: a virtual one**. Grid shows the firmware (Bluetooth and base) and the controllers that are switched on; a powerbase in analogue mode, an ARC One and an ARC Air are refused. Home's **On the track** has a card per car ID whose controller is on; a car that joins during a race gets a row.

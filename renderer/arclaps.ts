@@ -10,7 +10,7 @@
 // - the first lap from a zeroed start (green) is timed from green, but it starts where the car stood on the grid: it is never the car's best
 // - crossings closer than the minimum lap time are ignored and keep the earlier baseline (a de-slot near the line)
 // - the pit lane (the device page's choice, pit): 'zone' (the default) a car that crossed the line and stands before the second sensor for
-//   pitStopMs (2 s) is in the pits, the second sensor ends the stop (it works whether that sensor is on the powerbase or at the pit-lane exit);
+//   pitStopMs (3 s: longer than one 1.8 s rotation of the reports) is in the pits, the second sensor ends the stop (it works whether that sensor is on the powerbase or at the pit-lane exit);
 //   'around' the pit lane goes around the powerbase: a pass of the second sensor without the line just before it is a lap through the pit lane
 //   ('pitLap'); 'none' no pit events
 const ArcLapsLib = (function (root: any) {
@@ -49,7 +49,7 @@ const ArcLapsLib = (function (root: any) {
       suspectFactor: 1.8,
       sensorOrder: 'finishFirst',
       sensorDistanceM: null,
-      pitStopMs: 2000,
+      pitStopMs: 3000,
       pit: 'zone',
       ...Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined))
     };

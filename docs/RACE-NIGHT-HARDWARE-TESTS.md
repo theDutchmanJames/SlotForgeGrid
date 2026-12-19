@@ -1645,7 +1645,7 @@ Notes: ______________________________________________
 1. Device page › Pit lane: *Pit zone after the line*. Drive car 1 normally; watch the `[slot]` lines.
 2. Push car 1 slowly by hand over the powerbase: which sensor fires first? Measure the distance between them.
 3. With a pit lane (C7014/C7015): drive through it 3 times.
-4. Stop car 1 just after the line for 3 s, then drive on.
+4. Stop car 1 just after the line for 5 s, then drive on.
 
 **Watch**
 
