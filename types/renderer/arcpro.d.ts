@@ -76,7 +76,10 @@ declare namespace SF {
         atTicks: number;
         lane: 1 | 2;
         flags: ArcLapFlag[];
+        /** the car's best clean lap before this one (null: none yet) */
         bestTicks: number | null;
+        /** the first lap from green (a zeroed start): it starts where the car stood on the grid */
+        first?: boolean;
       }
     | { type: 'firstCrossing'; car: number; atTicks: number; lane: 1 | 2 }
     | { type: 'ignoredShortLap'; car: number; lapTicks: number; atTicks: number }

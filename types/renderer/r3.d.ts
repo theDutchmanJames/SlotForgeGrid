@@ -265,8 +265,8 @@ declare namespace SF {
   /** (phase 7) what a device binding is given to drive the ghost (race.ts; oxigenlink.ts, carrerarace.ts) */
   interface GhostHook {
     /** how the ghost is driven (GhostSettings drive, never 'virtual' here) */
-    drive: 'oxigen' | 'cu' | 'throttle';
-    /** its device address: an oXigen controller ID, the Carrera ghost car 7, or a Carrera driver address 1-6 */
+    drive: 'oxigen' | 'cu' | 'throttle' | 'arcpro';
+    /** its device address: an oXigen controller ID, the Carrera ghost car 7, a Carrera driver address 1-6, or an ARC Pro car ID 1-6 */
     address: number;
     /** it crossed the line (host time; the lap time the device measured): its lap, and the target it is driven to */
     lap(at: number, measuredMs?: number): { lapMs: number; targetMs: number } | null;

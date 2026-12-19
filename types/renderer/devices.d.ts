@@ -81,6 +81,8 @@ declare namespace SF {
     notice(text: string): void;
     /** a line for the race log */
     log(kind: string, i: number, data: Record<string, unknown>): void;
+    /** (ARC Pro) the device's state changed: the race screen draws again (its banner, its cards) */
+    redraw?(): void;
     actions: any; // any: the race screen's actions (start, pause, stop, yellow, red, ...), called by name
     now(): number;
     /** (phase 7) the ghost car the device drives, when the race has one on this device */
@@ -127,10 +129,15 @@ declare namespace SF {
     jumpPick?(address: number): boolean;
     /** (oXigen race rules) what the rules do now, for Race Control (OxigenRules.rcHtml) */
     rules?(): OxigenRulesStatus;
-    /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop' */
+    /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop'; (ARC Pro)
+     * 'stopAll', 'reconnect', 'missedAdd' and 'missedSlow' (the id of the lap) */
     act?(name: string, arg?: unknown): boolean;
     /** (oXigen speed, R5) car control live: set one car by hand, the brake of every car, the dongle's command slots */
     carControl?: DeviceCarControl;
+    /** (ARC Pro, docs/previews/arc-pro-in-grid.html 3B) the banner over the race screen: a lost or unstable link; null: none */
+    alarm?(): { kind: string; text: string; reconnecting: boolean; sub: string } | null;
+    /** (ARC Pro, 6) Stop all cars: the track power off at once, ahead of anything queued; the race pauses */
+    stopAll?(): boolean;
   }
   /** (SlotForge Grid, R5) what Race Control's car panel can do on a device that sets each car (oxigenlink.ts bindRace carControl) */
   interface DeviceCarControl {

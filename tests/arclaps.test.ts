@@ -17,6 +17,10 @@ test('the first crossing after a zeroed start is lap 1, timed from green', () =>
   assert.equal(ev.length, 1);
   assert.equal(ev[0].lapTicks, 512);
   assert.equal(ev[0].bestTicks, null);
+  assert.equal(ev[0].first, true, 'the first lap from green');
+  assert.equal(t.bestLapTicksOf(1), null, 'it started where the car stood on the grid: never the best');
+  assert.equal(laps(t.onSlot(slot(1, 1112)))[0].first, false);
+  assert.equal(t.bestLapTicksOf(1), 600);
 });
 
 test('without a zeroed clock the first crossing only starts the timing', () => {
@@ -81,15 +85,16 @@ test('held crossings after a link drop are counted against the old baselines, an
   const t = createTracker();
   t.startRace(true);
   t.onSlot(slot(1, 600));
-  t.onSlot(slot(2, 650));
+  t.onSlot(slot(2, 650)); // (the first lap from green: never the best)
+  t.onSlot(slot(2, 1300));
   t.markLinkGap();
   // reconnected: one rotation brings each car's latest crossing, kept by the powerbase
   const a = laps(t.onSlot(slot(1, 1205)));
   assert.equal(a[0].lapTicks, 605, 'timed from the crossing before the drop');
   assert.ok(a[0].flags.includes('acrossLinkGap'));
-  const b = laps(t.onSlot(slot(2, 1900))); // (car 2 drove two laps in the gap: one is lost and the long lap shows it)
+  const b = laps(t.onSlot(slot(2, 2550))); // (car 2 drove two laps in the gap: one is lost and the long lap shows it)
   assert.ok(b[0].flags.includes('acrossLinkGap'));
-  assert.ok(b[0].flags.includes('possibleMissedLap'), '19.5 s after a 6.5 s lap: a lap may be missing');
+  assert.ok(b[0].flags.includes('possibleMissedLap'), '12.5 s after a 6.5 s best: a lap may be missing');
   assert.deepEqual(laps(t.onSlot(slot(1, 1810)))[0].flags, [], 'the gap flag is for the one lap only');
 });
 

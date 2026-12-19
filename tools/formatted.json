@@ -515,6 +515,9 @@
     "tests/arcprotocol.test.ts",
     "tests/arclaps.test.ts",
     "tests/arclink.test.ts",
-    "tests/support/arcclock.ts"
+    "tests/support/arcclock.ts",
+    "renderer/arcrace.ts",
+    "renderer/arcui.ts",
+    "tests/arcrace.test.ts"
   ]
 }

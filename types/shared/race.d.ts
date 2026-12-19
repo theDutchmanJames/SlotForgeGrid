@@ -115,7 +115,12 @@ declare namespace SF {
    * screens: oXigen the controller's link (on: a record within 15 s; off: silent; '': never seen), the seconds since its last record and its
    * battery-low flag (a yes/no: no level exists); Carrera the Control Unit's fuel (0–15) when the race uses it, else null */
   interface CarDevice {
-    kind: 'oxigen' | 'carrera';
+    kind: 'oxigen' | 'carrera' | 'arcpro';
+    /** (ARC Pro, docs/previews/arc-pro-in-grid.html 4A) a lap that may have been missed waits for the Race Director (its lap number; null: not
+     * counted yet) */
+    missed?: number | null;
+    /** (ARC Pro) the car stands in the pit zone after the line */
+    pitStop?: boolean;
     link?: 'on' | 'off' | '';
     ago?: number | null;
     low?: boolean;

@@ -1,0 +1,514 @@
+// SlotForge Grid: the Scalextric Pro (ARC Pro) powerbase as a timing device (devices.ts). It registers itself once and is then the timing choice
+// 'arcpro', its card and page in App Settings › Timing Hardware, the status chip, Home's "On the track" (a card per car ID whose controller is
+// switched on) and the race's device (bind: arcrace.ts). The link itself is arclink.ts over Web Bluetooth (arcble.ts) or the virtual powerbase
+// (arcsim.ts); this file holds the one link of the app and the page (docs/previews/arc-pro-in-grid.html):
+// - Connect (1B): three things to know, then Connect (Bluetooth asks for the powerbase; two or more: the person chooses) and "No track at hand:
+//   a virtual one". Refused: a powerbase in analogue mode, an ARC One / ARC Air. Connected: the firmware (Bluetooth and base) and the
+//   controllers that are switched on. The setup guide's hardware step and the page's Connection draw the same card (connectHtml)
+// - Cars: car ID 1-6, its controller, the car of the grid it drives, laps, the pit zone
+// - Pit lane (5): a pit zone after the line (the default), a pit lane around the powerbase, no pit lane (arcOptions.pit)
+// - Car ID: programs the ID of the one car on the track (never during a race)
+// - Monitor: the capture log (Copy, Save, Clear), as the other devices
+// Bluetooth needs a click to choose the powerbase, so it never connects by itself at start; a lost link reconnects by itself (arclink.ts).
+// Closing the window: the power off first, at once (closing()).
+const ArcUiLib = (function (root: any) {
+  // any: the page's window or Node's globalThis, which the module hangs its global on
+  const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
+  const L: typeof ArcLinkLib = typeof module !== 'undefined' ? require!('./arclink.js') : root.ArcLink;
+  const R: typeof ArcRaceLib = typeof module !== 'undefined' ? require!('./arcrace.js') : root.ArcRace;
+  const B: typeof ArcBleLib = typeof module !== 'undefined' ? require!('./arcble.js') : root.ArcBle;
+  const S: typeof ArcSimLib = typeof module !== 'undefined' ? require!('./arcsim.js') : root.ArcSim;
+  const ID = 'arcpro',
+    NAME = 'Scalextric Pro (ARC Pro)',
+    SHOWN = 500;
+  const esc = (s: unknown) =>
+    String(s ?? '').replace(
+      /[&<>"']/g,
+      c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!
+    );
+  const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
+  const options = () => ({ pit: 'zone' as SF.ArcPitMode, ...(settings().arcOptions || {}) });
+  const save = async (patch: Partial<SF.Settings>) => {
+    try {
+      const s = typeof api !== 'undefined' ? await api.setSettings(patch) : null;
+      if (s && typeof state !== 'undefined') state.settings = s;
+    } catch {
+      /* not remembered; the connection goes on */
+    }
+  };
+  type Link = ReturnType<typeof ArcLinkLib.createLink>;
+  let link: Link | null = null,
+    sim: ReturnType<typeof ArcSimLib.createSim> | null = null,
+    offLink: (() => void)[] = [],
+    box: HTMLElement | null = null,
+    message = '';
+  const conn = { state: 'idle' as 'idle' | 'looking' | 'none', error: '', refusal: '' as '' | SF.ArcRefusal };
+  const listeners = new Set<() => void>(), // (the status chips of Home and the race screen)
+    presses = new Set<(n: number) => void>(); // (pairing.ts: a car over the line says its car ID)
+  const tell = (set: Set<(v: any) => void>, v?: unknown) =>
+    // any: the listeners of one set take the same value
+    set.forEach(f => {
+      try {
+        f(v);
+      } catch {
+        /* a listener never stops the link */
+      }
+    });
+  const connected = () => !!link && link.connected;
+  // a new link on a transport (Bluetooth or the virtual powerbase): the page and the chips follow it
+  function attach(t: SF.ArcTransport) {
+    offLink.forEach(f => f());
+    link = L.createLink(t);
+    const l = link;
+    offLink = [
+      l.onStatus(() => {
+        tell(listeners);
+        paintConnect();
+        paintSoon();
+      }),
+      l.on(e => {
+        if (e.type === 'lapEvent' && (e.event.type === 'lap' || e.event.type === 'firstCrossing')) tell(presses, e.event.car);
+        if (e.type === 'phase' || e.type === 'connected' || e.type === 'reconnected') redraw();
+        else if (e.type === 'throttle' || e.type === 'lapEvent') paintSoon();
+      })
+    ];
+    return l;
+  }
+
+  // ---- connecting ----
+  async function findConnect(o: { bluetooth?: SF.BleBluetooth } = {}) {
+    if (connected()) return true;
+    if (conn.state === 'looking') return false;
+    Object.assign(conn, { state: 'looking', error: '', refusal: '' });
+    message = '';
+    paintConnect();
+    let ok = false;
+    try {
+      if (link && link.lost) await link.forget();
+      const l = attach(B.createTransport(o.bluetooth ? { bluetooth: o.bluetooth } : {}));
+      sim = null;
+      ok = await l.connect();
+      conn.error = ok ? '' : l.link.error;
+      conn.refusal = ok ? '' : l.link.refusal;
+    } catch (x) {
+      conn.error = String((x as Error)?.message || x);
+    }
+    conn.state = ok ? 'idle' : 'none';
+    paintConnect();
+    redraw();
+    return ok;
+  }
+  /** a virtual powerbase with four imaginary cars (controllers 1-4 switched on), for this session only: never remembered */
+  async function useVirtual() {
+    if (link && link.connected) await close();
+    sim = S.createSim({
+      cars: [
+        { lapMs: 6200 },
+        { lapMs: 6500, lane: 2, position: 0.45 },
+        { lapMs: 6800, position: 0.4 },
+        { lapMs: 7100, lane: 2, position: 0.35 }
+      ]
+    });
+    const l = attach(sim);
+    Object.assign(conn, { state: 'looking', error: '', refusal: '' });
+    paintConnect();
+    const ok = await l.connect();
+    conn.state = ok ? 'idle' : 'none';
+    conn.error = ok ? '' : l.link.error;
+    paintConnect();
+    redraw();
+    return ok;
+  }
+  const connect = () => findConnect();
+  async function close() {
+    if (link) {
+      if (link.lost) await link.forget();
+      else await link.close();
+    }
+    conn.state = 'idle';
+    message = '';
+    paintConnect();
+    redraw();
+  }
+  /** the window closes: the power off at once (best effort; Bluetooth cannot be waited for) */
+  function closing() {
+    if (link) link.closing();
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', () => closing());
+
+  // ---- the Connect card (1B) ----
+  const STEPS = [
+    'Switch it on, in digital mode.',
+    'Close the Scalextric app: only one app can connect.',
+    'If Grid loses the connection during a race, the cars keep going: switch the power off at the powerbase.'
+  ];
+  const CHECK = [
+    'Is the powerbase switched on, in digital mode?',
+    'Close the Scalextric app on your phone or tablet: only one app can connect.',
+    'Bluetooth is on for this computer.'
+  ];
+  /** the controllers that are switched on, as chips */
+  function onChipsHtml() {
+    const on = link && link.connected ? link.controllers().filter(c => c.online) : [];
+    return `<div class="cu-chips ox-onchips">${
+      on.length
+        ? on.map(c => `<span class="cu-chip special"><i class="ox-dot" aria-hidden="true"></i>Controller ${c.address}</span>`).join('') +
+          '<span class="muted">switched on · the next step names them</span>'
+        : '<span class="muted">No controller is switched on yet. Switch one on: it shows here.</span>'
+    }</div>`;
+  }
+  function connectedText() {
+    if (!link) return '';
+    return `Connected: ${link.virtual ? 'the virtual ' : ''}${esc(link.firmwareText())}`;
+  }
+  /** the Connect card: the setup guide's hardware step (guide) and the device page's Connection */
+  function connectHtml(o: { guide?: boolean } = {}) {
+    const on = connected(),
+      lost = !!link && link.lost,
+      busy = conn.state === 'looking' || (!!link && (link.phase === 'connecting' || link.reconnecting)),
+      can = B.available();
+    const status = on
+      ? `<p class="cu-cstate ok" role="status"><i aria-hidden="true"></i>${connectedText()}</p>`
+      : lost
+        ? `<p class="cu-cstate looking" role="status"><i aria-hidden="true"></i>The link was lost: Grid reconnects by itself.</p>`
+        : busy
+          ? `<p class="cu-cstate looking" role="status"><i aria-hidden="true"></i>Looking for the powerbase over Bluetooth… (choose it when Bluetooth asks)</p>`
+          : conn.state === 'none'
+            ? conn.refusal === 'analogueMode' || conn.refusal === 'unsupportedModel'
+              ? `<div class="cu-none" role="alert"><b>${esc(L.REFUSAL[conn.refusal])}</b></div>`
+              : `<div class="cu-none" role="alert"><b>No ARC Pro powerbase found over Bluetooth.</b>${conn.error ? `<p class="muted">${esc(conn.error)}</p>` : ''}<ul>${CHECK.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`
+            : can
+              ? ''
+              : '<p class="cu-cstate" role="status">Bluetooth can only be used in the desktop app, with Bluetooth 4.0 (LE) on this computer.</p>';
+    const acts = on
+      ? o.guide
+        ? ''
+        : '<button type="button" class="btn" data-arc-c="disconnect">Disconnect</button>'
+      : lost
+        ? '<button type="button" class="btn primary" data-arc-c="reconnect">Reconnect</button><button type="button" class="btn" data-arc-c="disconnect">Disconnect</button>'
+        : `<button type="button" class="btn primary" data-arc-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : conn.state === 'none' ? 'Try again' : 'Connect'}</button><button type="button" class="btn" data-arc-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button>`;
+    return `<div class="cu-connect ox-connect arc-connect${o.guide ? ' guide' : ''}" data-arc-connect="${o.guide ? 'guide' : 'page'}" data-ss-raw="1">${o.guide ? '<h3>Connect your ARC Pro powerbase</h3>' : ''}${
+      on || lost ? '' : `<div class="wz-how ox-before">${STEPS.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`
+    }${status}${on ? onChipsHtml() : ''}<div class="row cu-cacts">${acts}</div>${
+      on || busy || lost || conn.state === 'none'
+        ? ''
+        : '<p class="muted cu-chint">Grid looks for a powerbase named Scalextric ARC. If there is more than one, you choose.</p>'
+    }</div>`;
+  }
+  let connectDone: ((ok: boolean) => void) | null = null;
+  function paintConnect() {
+    if (typeof ConnectCard === 'undefined') return;
+    ConnectCard.repaint(
+      '[data-arc-connect]',
+      el => connectHtml({ guide: el.dataset.arcConnect === 'guide' }),
+      el => bindConnect(el)
+    );
+  }
+  /** the clicks of a Connect card; done(ok) after Connect or a virtual one (the guide goes on when it is connected) */
+  function bindConnect(el: HTMLElement | null, done?: (ok: boolean) => void) {
+    if (done) connectDone = done;
+    if (!el) return;
+    el.onclick = async ev => {
+      const b = (ev.target as Element).closest ? ((ev.target as Element).closest('button[data-arc-c]') as HTMLButtonElement | null) : null;
+      if (!b || b.disabled) return;
+      const what = b.dataset.arcC;
+      let ok = false;
+      if (what === 'connect') ok = await findConnect();
+      else if (what === 'virtual') ok = await useVirtual();
+      else if (what === 'reconnect') ok = !!link && (await link.reconnect());
+      else if (what === 'disconnect') {
+        await close();
+        return;
+      } else return;
+      paintConnect();
+      if (connectDone) connectDone(ok);
+    };
+  }
+
+  // ---- the page ----
+  const $ = (id: string) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+  const fmt = (ms: number | null | undefined) => (ms === null || ms === undefined ? '–' : (ms / 1000).toFixed(2));
+  function carsRows() {
+    const list = link && link.connected ? link.controllers() : [],
+      t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return Array.from({ length: P.CAR_COUNT }, (_, k) => {
+      const n = k + 1,
+        c = list.find(x => x.address === n),
+        drives = typeof Pairing !== 'undefined' ? Pairing.pairedText(settings(), ID, n) : '',
+        ctl =
+          c && c.online
+            ? `on${c.firmware ? ' · firmware ' + esc(c.firmware) : ''}`
+            : c && c.lastSeenAt !== null
+              ? `off · ${((t - c.lastSeenAt) / 1000).toFixed(0)} s ago`
+              : 'off';
+      return `<tr data-arc-car="${n}"><td>${n}</td><td>${ctl}</td><td>${esc(drives || 'Car ' + n)}</td><td>${c ? c.laps || 0 : 0}</td><td>${fmt(c ? c.lastLapMs : null)}</td><td>${c && c.inPit ? 'in the pit zone' : ''}</td></tr>`;
+    }).join('');
+  }
+  function statsText() {
+    if (!link) return '';
+    const c = link.link.counts;
+    if (!link.connected) return link.lines.length ? (link.lost ? 'The link was lost: Grid reconnects by itself.' : 'Not connected.') : '';
+    return `${link.firmwareText()}. Writes ${c.writes}, throttle ${c.throttle}, slot ${c.slot}, track ${c.track}, bad ${c.bad}, retries ${c.retries}, reconnects ${c.reconnects}, unchanged throttle packets left out of the log ${c.quiet}.`;
+  }
+  let painting: ReturnType<typeof setTimeout> | null = null;
+  function paint() {
+    const t = $('arc-cars');
+    if (t) t.innerHTML = carsRows();
+    const s = $('arc-stats');
+    if (s) s.textContent = statsText();
+    const m = $('arc-msg');
+    if (m) m.textContent = message;
+    const l = $('arc-log');
+    if (l && link) {
+      const text = link.lines.slice(-SHOWN).join('\n');
+      if (l.textContent !== text) {
+        l.textContent = text;
+        l.scrollTop = l.scrollHeight;
+      }
+    }
+  }
+  function paintSoon() {
+    if (painting !== null || typeof document === 'undefined') return;
+    painting = setTimeout(() => {
+      painting = null;
+      paint();
+    }, 250);
+  }
+  function redraw() {
+    if (box && box.isConnected && box.querySelector('#arc-page')) renderPage(box);
+  }
+  // the race the powerbase is bound to now: no car ID is written while it counts down, runs, is paused or in review
+  let raceCtx: SF.DeviceRaceContext | null = null;
+  function idBlocked() {
+    if (!connected()) return 'Connect the powerbase first.';
+    let phase = '';
+    try {
+      phase = raceCtx ? raceCtx.phase() : '';
+    } catch {
+      phase = '';
+    }
+    if (['countdown', 'running', 'paused', 'review'].includes(phase) || (link && link.phase !== 'idle'))
+      return 'A race is on: car IDs are never written during a race.';
+    return '';
+  }
+  let idMsg = '';
+  async function writeCarId(id: number) {
+    const why = idBlocked();
+    if (why || !link) {
+      idMsg = why;
+      return false;
+    }
+    idMsg = `Writing car ID ${id}…`;
+    paint();
+    try {
+      await link.programCarId(id);
+      idMsg = `Car ID ${id} written. Drive the car over the line: it shows as car ID ${id}.`;
+      return true;
+    } catch (x) {
+      idMsg = 'Not written: ' + String((x as Error)?.message || x);
+      return false;
+    } finally {
+      redraw();
+    }
+  }
+  function renderPage(el: HTMLElement) {
+    box = el;
+    const on = connected(),
+      opt = options(),
+      lost = !!link && link.lost,
+      th = link ? link.throttle : null;
+    const connection = `<div id="arc-page">${connectHtml()}</div><p id="arc-msg" class="muted" role="status">${esc(message)}</p>
+      <p class="muted">ARC Pro talks Bluetooth only. One app at a time can be connected: close the Scalextric app on phones and tablets first. Grid notices a silent link after 1.5 s and counts it as lost after 3 s; it then reconnects by itself, stops every car first and keeps the race paused until you resume.</p>
+      <div class="dvnote warn"><span class="dvt">ARC</span><b>A lost link does not stop the cars</b><p>The powerbase keeps the cars going when the link drops. Grid shows a red banner and pauses the race: switch the power off at the powerbase.</p></div>`;
+    const cars = `<table class="tm-table"><thead><tr><th>Car ID</th><th>Controller</th><th>Drives</th><th>Laps</th><th>Last lap (s)</th><th>Pit</th></tr></thead><tbody id="arc-cars">${carsRows()}</tbody></table>
+      <p class="muted">Car ID 1 drives Car 1, car ID 2 Car 2 and so on; Home shows a card for each car whose controller is switched on, where you name the driver and the car. A car that joins during a race gets a row. Lap times come from the powerbase's clock, to 0.01 s.</p>`;
+    const pitOpt = (v: SF.ArcPitMode, b: string, small: string) =>
+      `<label class="cu-howopt${opt.pit === v ? ' on' : ''}"><input type="radio" name="arc-pit" value="${v}" data-arc-pit${opt.pit === v ? ' checked' : ''}><span><b>${esc(b)}</b><small>${esc(small)}</small></span></label>`;
+    const pit = `<div class="cu-how arc-pit" role="radiogroup" aria-label="The pit lane">${pitOpt('zone', 'Pit zone after the line', 'The usual way: a car that stops between the line and the second sensor for more than 2 s is in the pits; the second sensor ends the stop.')}${pitOpt('around', 'My pit lane goes around the powerbase', 'A pit stop is counted as a lap: the powerbase cannot see the car.')}${pitOpt('none', 'No pit lane', '')}</div>
+      <p class="muted">Fuel, tyres and stop-go penalties work as on oXigen and Carrera. A stop-go holds the car where it is (power 0) while the clock runs.</p>`;
+    const blocked = idBlocked();
+    const carId = `<p class="muted">Put only one car on the track: every digital car on it takes the ID. Never during a race.</p>
+      <div class="row"><label>Car ID <select id="arc-id">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label><button type="button" class="btn primary" id="arc-id-write"${blocked ? ' disabled' : ''}>Write the car ID</button></div>
+      <p class="muted" role="status" id="arc-id-msg">${esc(idMsg || blocked)}</p>`;
+    const monitor = `<div class="row"><button class="btn" id="arc-copy">Copy log</button><button class="btn primary" id="arc-save">Save log</button><button class="btn" id="arc-clear">Clear</button></div>
+      <p id="arc-stats" class="muted" role="status">${esc(statsText())}</p>
+      <pre id="arc-log" class="hwlog tm-log" tabindex="0" aria-label="What was sent to and read from the powerbase"></pre>
+      <p class="muted">-&gt; is written to the powerbase, &lt;- read from it ([throttle], [slot], [track]). A throttle packet that only moved its clock is written once every 3 s. The page shows the last ${SHOWN} lines.</p>`;
+    el.innerHTML = HardwarePage.html({
+      key: 'arc',
+      title: NAME,
+      icon: '⏱',
+      eyebrow: 'Timing interface',
+      pills: [
+        'Scalextric Pro (ARC Pro) · C8435',
+        'Bluetooth LE · 6 cars',
+        th ? `Bluetooth ${P.versionText(th.baseVersion)} · base ${P.versionText(th.picVersion)}` : 'Firmware not read yet'
+      ],
+      connected: on,
+      status: on ? (link && link.virtual ? 'Virtual ARC Pro' : 'Connected') : lost ? 'Link lost · reconnecting' : 'Not connected',
+      railTitle: 'Connect and race',
+      description:
+        '<strong>The ARC Pro powerbase counts the laps of up to six cars</strong> (car ID 1–6) with its own clock. Grid reads it over Bluetooth, runs the start lights, and sets each car’s power: speed limits, the yellow flag, stop-go penalties held at the pits.',
+      helpTitle: 'The power is Grid’s',
+      help: 'The track has power only while a race runs. Red, pause, the end of the race and Stop all cars switch it off. If the link drops, switch it off at the powerbase.',
+      sections: [
+        {
+          id: 'connection',
+          title: 'Connection',
+          icon: '⌁',
+          note: on ? (link ? link.firmwareText() : '') : 'Switch it on, then Connect',
+          ready: on,
+          open: true,
+          body: connection
+        },
+        { id: 'cars', title: 'Cars', icon: '◉', note: 'Car ID 1-6, live: the controllers switched on', ready: on, open: on, body: cars },
+        {
+          id: 'pit',
+          title: 'Pit lane',
+          icon: '⚑',
+          note: opt.pit === 'around' ? 'Around the powerbase' : opt.pit === 'none' ? 'No pit lane' : 'Pit zone after the line',
+          body: pit
+        },
+        {
+          id: 'carid',
+          title: 'Car ID',
+          icon: '⚙',
+          note: 'Program the car on the track · never during a race',
+          optional: true,
+          body: carId
+        },
+        { id: 'monitor', title: 'Monitor', icon: '≋', note: 'The capture log', optional: true, body: monitor }
+      ],
+      footer: '<p class="muted">The pit lane is saved by itself. Save log exports the capture to a text file.</p>'
+    });
+    HardwarePage.bind(el, 'arc');
+    paint();
+    bindConnect(el.querySelector<HTMLElement>('[data-arc-connect]'));
+    el.querySelectorAll<HTMLInputElement>('[data-arc-pit]').forEach(r => {
+      r.onchange = async () => {
+        const v = r.value === 'around' || r.value === 'none' ? r.value : 'zone';
+        await save({ arcOptions: { ...(settings().arcOptions || {}), pit: v } });
+        if (link) link.laps.setOptions({ pit: v });
+        redraw();
+      };
+    });
+    const b = (id: string, f: () => unknown) => {
+      const e = $(id);
+      if (e) e.onclick = () => void f();
+    };
+    b('arc-id-write', () => writeCarId(Number(($('arc-id') as HTMLSelectElement).value) || 1));
+    const text = () =>
+      Hardware.capture(
+        {
+          version: Hardware.appVersion(typeof navigator !== 'undefined' ? navigator.userAgent : ''),
+          when: new Date(),
+          device: NAME + (link && link.throttle ? ' ' + link.firmwareText() : ''),
+          omitted: link ? link.link.omitted : 0
+        },
+        link ? link.lines : []
+      );
+    b('arc-copy', async () => {
+      try {
+        await navigator.clipboard.writeText(text());
+        message = 'Copied.';
+      } catch (x) {
+        message = 'Could not copy: ' + (x as Error).message;
+      }
+      paint();
+    });
+    b('arc-save', () => {
+      const a = document.createElement('a'),
+        url = URL.createObjectURL(new Blob([text()], { type: 'text/plain' }));
+      a.href = url;
+      a.download = Hardware.captureFileName(NAME);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    b('arc-clear', () => {
+      if (!link) return;
+      link.link.omitted += link.lines.length;
+      link.lines.length = 0;
+      link.note('-- log cleared; the counters still describe this connection --');
+      paint();
+    });
+  }
+
+  // ---- the device ----
+  const icon = (s: number) =>
+    `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 12h4M9 10v4"/><circle cx="16" cy="12.5" r="1.6"/><path d="M8 8l2-3h4l2 3"/></svg>`;
+  const def: SF.DeviceDef = {
+    id: ID,
+    name: NAME,
+    sub: 'Scalextric digital · Bluetooth · 6 cars (car ID 1-6)',
+    short: 'ARC Pro powerbase',
+    what: 'The Scalextric Pro (ARC Pro) powerbase, over Bluetooth: 6 digital cars by their car ID',
+    icon,
+    diag: ['monitor'],
+    connected,
+    connect,
+    close,
+    useVirtual,
+    autoConnect: () => false, // (Bluetooth asks the person: never by itself)
+    onStatus: (f: () => void) => {
+      listeners.add(f);
+      return () => {
+        listeners.delete(f);
+      };
+    },
+    renderPage,
+    cars: () => P.CAR_COUNT,
+    grid: () => P.CAR_COUNT, // (the six car IDs: whoever drives; the track's lanes only draw it)
+    pairing: { min: 1, max: P.CAR_COUNT, drivers: P.CAR_COUNT, word: 'Car ID', press: false },
+    controllers: () => (link && link.connected ? link.controllers() : []),
+    onPress: (f: (n: number) => void) => {
+      presses.add(f);
+      return () => {
+        presses.delete(f);
+      };
+    },
+    info: () => ({ version: link && link.connected ? link.firmwareText() : '', virtual: !!link && link.virtual }),
+    bind: (ctx: SF.DeviceRaceContext) => {
+      raceCtx = ctx;
+      const l = link || attach(B.createTransport());
+      const b = R.bind(l, ctx, { pit: () => options().pit, name: NAME });
+      const off = b.off;
+      b.off = () => {
+        if (raceCtx === ctx) raceCtx = null;
+        off();
+      };
+      return b;
+    }
+  };
+  if (typeof Devices !== 'undefined') Devices.register(def);
+  const self = {
+    def,
+    ID,
+    NAME,
+    get link() {
+      return link;
+    },
+    /** the virtual powerbase, while it is the one connected (QA, tests) */
+    get sim() {
+      return link && link.virtual ? sim : null;
+    },
+    get connectState() {
+      return { ...conn };
+    },
+    connect,
+    findConnect,
+    useVirtual,
+    close,
+    closing,
+    connectHtml,
+    bindConnect,
+    renderPage,
+    writeCarId,
+    idBlocked
+  };
+  root.ArcUi = self;
+  if (typeof module !== 'undefined') module.exports = self;
+  return self;
+})(typeof window !== 'undefined' ? window : globalThis);
+declare var ArcUi: typeof ArcUiLib;

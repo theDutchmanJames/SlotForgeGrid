@@ -23,6 +23,8 @@ const ArcSimLib = (function (root: any) {
     pitArmed: number;
     /** standing in the pit zone until this time */
     stopUntil: number;
+    /** (pitLane) its next lap goes through a pit lane around the powerbase: the line does not see it, the second sensor does */
+    pitLane: boolean;
   };
   type Options = {
     clock?: SF.ArcClock;
@@ -47,7 +49,15 @@ const ArcSimLib = (function (root: any) {
     const cars: (SimCar | null)[] = Array.from({ length: P.CAR_COUNT }, (_, i) => {
       const c = o.cars?.[i];
       return c
-        ? { lapMs: c.lapMs ?? 6000, lane: c.lane ?? 1, throttle: c.throttle ?? 63, position: c.position ?? 0.5, pitArmed: 0, stopUntil: 0 }
+        ? {
+            lapMs: c.lapMs ?? 6000,
+            lane: c.lane ?? 1,
+            throttle: c.throttle ?? 63,
+            position: c.position ?? 0.5,
+            pitArmed: 0,
+            stopUntil: 0,
+            pitLane: false
+          }
         : null;
     });
     let linkUp = false,
@@ -120,7 +130,8 @@ const ArcSimLib = (function (root: any) {
               throttle: c.throttle ?? 63,
               position: c.position ?? 0.5,
               pitArmed: 0,
-              stopUntil: 0
+              stopUntil: 0,
+              pitLane: false
             }
           : null;
       },
@@ -128,6 +139,11 @@ const ArcSimLib = (function (root: any) {
       pitStop(n: number, ms: number) {
         const c = cars[n - 1];
         if (c) c.pitArmed = ms;
+      },
+      /** the next lap of car n goes through a pit lane around the powerbase (only the second sensor sees it) */
+      pitLane(n: number) {
+        const c = cars[n - 1];
+        if (c) c.pitLane = true;
       },
       /** the round-robin leaves car n out for this many rotations (each about 1.8 s) */
       skipReports(n: number, rotations: number) {
@@ -245,6 +261,12 @@ const ArcSimLib = (function (root: any) {
         const at = (frac: number) => (runs ? Math.floor(startTicks + (((frac - before) / (after - before)) * dt) / P.TICK_MS) : clockTicks);
         for (let line = Math.ceil(before); line <= after; line++) {
           if (line <= before) continue;
+          if (c.pitLane) {
+            c.pitLane = false;
+            sim.trueLaps[i]! += 1;
+            sensor2[i]![c.lane - 1] = Math.max(1, at(line));
+            continue;
+          }
           finish[i]![c.lane - 1] = Math.max(1, at(line));
           sim.trueLaps[i]! += 1;
           if (c.pitArmed > 0) {

@@ -7,6 +7,7 @@
 // - two crossings inside one rotation, or during a link drop, lose a lap. It cannot be got back, so such a lap is flagged for the Race Director:
 //   longer than suspectFactor × the car's best clean lap ('possibleMissedLap'), or across a link drop ('acrossLinkGap'). A flagged lap never
 //   becomes the car's best. Crossings the base held through a drop are counted on reconnect, against the baselines kept from before it
+// - the first lap from a zeroed start (green) is timed from green, but it starts where the car stood on the grid: it is never the car's best
 // - crossings closer than the minimum lap time are ignored and keep the earlier baseline (a de-slot near the line)
 // - the pit lane (the device page's choice, pit): 'zone' (the default) a car that crossed the line and stands before the second sensor for
 //   pitStopMs (2 s) is in the pits, the second sensor ends the stop (it works whether that sensor is on the powerbase or at the pit-lane exit);
@@ -26,9 +27,19 @@ const ArcLapsLib = (function (root: any) {
     bestLapTicks: number | null;
     /** the lap in progress started before a link gap ended */
     gapPending: boolean;
+    /** the next lap is the first from a zeroed start (green): it is timed from green, never the best, never flagged */
+    firstLap: boolean;
     pitSince: number | null;
   };
-  const freshCar = (): CarState => ({ finish: null, sensor2: null, laps: 0, bestLapTicks: null, gapPending: false, pitSince: null });
+  const freshCar = (): CarState => ({
+    finish: null,
+    sensor2: null,
+    laps: 0,
+    bestLapTicks: null,
+    gapPending: false,
+    firstLap: false,
+    pitSince: null
+  });
   const newest = (pair: readonly [number, number]): { ticks: number; lane: 1 | 2 } =>
     pair[1] > pair[0] ? { ticks: pair[1], lane: 2 } : { ticks: pair[0], lane: 1 };
 
@@ -53,6 +64,7 @@ const ArcLapsLib = (function (root: any) {
         if (zeroedClock) {
           c.finish = 0;
           c.sensor2 = 0;
+          c.firstLap = true;
         }
         return c;
       });
@@ -106,6 +118,7 @@ const ArcLapsLib = (function (root: any) {
             c.laps += 1;
             c.finish = s2.ticks; // (the next lap is timed from the pit exit)
             c.gapPending = false;
+            c.firstLap = false;
             events.push({ type: 'pitLap', car: p.car, lap: c.laps, lapTicks, atTicks: s2.ticks });
           }
         }
@@ -122,15 +135,18 @@ const ArcLapsLib = (function (root: any) {
       return events;
     }
     function lap(n: number, c: CarState, lapTicks: number, at: number, lane: 1 | 2, events: SF.ArcLapEvent[]) {
-      const flags: SF.ArcLapFlag[] = [];
+      const flags: SF.ArcLapFlag[] = [],
+        first = c.firstLap;
       if (c.gapPending) flags.push('acrossLinkGap');
-      if (c.bestLapTicks !== null && lapTicks > c.bestLapTicks * opts.suspectFactor) flags.push('possibleMissedLap');
+      if (!first && c.bestLapTicks !== null && lapTicks > c.bestLapTicks * opts.suspectFactor) flags.push('possibleMissedLap');
       const best = c.bestLapTicks;
       c.laps += 1;
-      if (!flags.length && (c.bestLapTicks === null || lapTicks < c.bestLapTicks)) c.bestLapTicks = lapTicks;
+      // (the first lap from green starts where the car stood on the grid: never the best)
+      if (!first && !flags.length && (c.bestLapTicks === null || lapTicks < c.bestLapTicks)) c.bestLapTicks = lapTicks;
       c.finish = at;
       c.gapPending = false;
-      events.push({ type: 'lap', car: n, lap: c.laps, lapTicks, atTicks: at, lane, flags, bestTicks: best });
+      c.firstLap = false;
+      events.push({ type: 'lap', car: n, lap: c.laps, lapTicks, atTicks: at, lane, flags, bestTicks: best, first });
     }
     function speedTrap(n: number, finishTicks: number, sensor2Ticks: number, events: SF.ArcLapEvent[]) {
       const d = opts.sensorDistanceM;
