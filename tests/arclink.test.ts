@@ -131,12 +131,18 @@ test('Stop all cars jumps the queue: hold, then the power off; nothing queued go
 });
 
 test('countdown holds the cars and reports a jump start; green releases them', async () => {
-  const s = await connected();
+  const s = await connected({
+    cars: [
+      { lapMs: 6000, eager: true },
+      { lapMs: 6500, lane: 2 }
+    ]
+  });
   s.link.beginCountdown();
   await s.clock.advance(2000);
   assert.equal(s.base.currentState, 1);
   assert.equal(s.base.anyCarMoving(), false, 'held at power 0 during the countdown');
   assert.ok(s.events.some(e => e.type === 'jumpStart' && e.car === 1));
+  assert.ok(!s.events.some(e => e.type === 'jumpStart' && e.car === 2), 'a driver who waits for green is no jump start');
   s.link.go();
   await s.clock.advance(500);
   assert.equal(s.base.currentState, 3);

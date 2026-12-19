@@ -518,6 +518,7 @@
     "tests/support/arcclock.ts",
     "renderer/arcrace.ts",
     "renderer/arcui.ts",
-    "tests/arcrace.test.ts"
+    "tests/arcrace.test.ts",
+    "tools/qa/arcpro-electron.cts"
   ]
 }

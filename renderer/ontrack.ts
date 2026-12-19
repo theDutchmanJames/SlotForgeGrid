@@ -287,7 +287,9 @@ const OnTrackLib = (function (root: any) {
               ? '<span class="cu-tag">In the pit lane</span>'
               : dev === 'oxigen' && c.onTrack === false
                 ? '<span class="cu-tag">Switched on</span>'
-                : '<span class="cu-tag on">On track</span>';
+                : dev === 'arcpro'
+                  ? '<span class="cu-tag on">Controller on</span>'
+                  : '<span class="cu-tag on">On track</span>';
     const outBtn = (c: Card) =>
       c.state === 'on' || c.state === 'idle'
         ? `<button type="button" class="btn sm ghost" data-cu-out="${c.address}"${dis} title="Not in this race: back when it ${live(dev) ? 'is switched on or drives' : 'crosses the line'} again">Leave out</button>`

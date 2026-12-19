@@ -148,12 +148,12 @@ const ArcUiLib = (function (root: any) {
     'Bluetooth is on for this computer.'
   ];
   /** the controllers that are switched on, as chips */
-  function onChipsHtml() {
+  function onChipsHtml(guide = false) {
     const on = link && link.connected ? link.controllers().filter(c => c.online) : [];
     return `<div class="cu-chips ox-onchips">${
       on.length
         ? on.map(c => `<span class="cu-chip special"><i class="ox-dot" aria-hidden="true"></i>Controller ${c.address}</span>`).join('') +
-          '<span class="muted">switched on · the next step names them</span>'
+          `<span class="muted">switched on${guide ? ' · the next step names them' : ''}</span>`
         : '<span class="muted">No controller is switched on yet. Switch one on: it shows here.</span>'
     }</div>`;
   }
@@ -189,7 +189,7 @@ const ArcUiLib = (function (root: any) {
         : `<button type="button" class="btn primary" data-arc-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : conn.state === 'none' ? 'Try again' : 'Connect'}</button><button type="button" class="btn" data-arc-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button>`;
     return `<div class="cu-connect ox-connect arc-connect${o.guide ? ' guide' : ''}" data-arc-connect="${o.guide ? 'guide' : 'page'}" data-ss-raw="1">${o.guide ? '<h3>Connect your ARC Pro powerbase</h3>' : ''}${
       on || lost ? '' : `<div class="wz-how ox-before">${STEPS.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`
-    }${status}${on ? onChipsHtml() : ''}<div class="row cu-cacts">${acts}</div>${
+    }${status}${on ? onChipsHtml(!!o.guide) : ''}<div class="row cu-cacts">${acts}</div>${
       on || busy || lost || conn.state === 'none'
         ? ''
         : '<p class="muted cu-chint">Grid looks for a powerbase named Scalextric ARC. If there is more than one, you choose.</p>'

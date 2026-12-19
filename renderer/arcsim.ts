@@ -25,13 +25,15 @@ const ArcSimLib = (function (root: any) {
     stopUntil: number;
     /** (pitLane) its next lap goes through a pit lane around the powerbase: the line does not see it, the second sensor does */
     pitLane: boolean;
+    /** its driver squeezes the trigger before green (a jump start); else the trigger reads 0 until the track has power */
+    eager: boolean;
   };
   type Options = {
     clock?: SF.ArcClock;
     model?: string;
     digital?: boolean;
     /** cars 1..6; undefined: no car and no controller */
-    cars?: (Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position'>> | undefined)[];
+    cars?: (Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager'>> | undefined)[];
     /** Command write latency (ms; real: 58-133) */
     writeLatencyMs?: number;
     trackLength?: number;
@@ -54,6 +56,7 @@ const ArcSimLib = (function (root: any) {
             lane: c.lane ?? 1,
             throttle: c.throttle ?? 63,
             position: c.position ?? 0.5,
+            eager: !!c.eager,
             pitArmed: 0,
             stopUntil: 0,
             pitLane: false
@@ -120,7 +123,7 @@ const ArcSimLib = (function (root: any) {
         digital = on;
       },
       /** a controller switched on (a car on the track) or off */
-      setCar(n: number, c: Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position'>> | null) {
+      setCar(n: number, c: Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager'>> | null) {
         const k = n - 1;
         if (k < 0 || k >= P.CAR_COUNT) return;
         cars[k] = c
@@ -129,6 +132,7 @@ const ArcSimLib = (function (root: any) {
               lane: c.lane ?? 1,
               throttle: c.throttle ?? 63,
               position: c.position ?? 0.5,
+              eager: !!c.eager,
               pitArmed: 0,
               stopUntil: 0,
               pitLane: false
@@ -291,7 +295,7 @@ const ArcSimLib = (function (root: any) {
       b[0] = throttleSeq++ & 0xff;
       for (let i = 0; i < P.CAR_COUNT; i++) {
         const c = cars[i];
-        b[1 + i] = c ? c.throttle & 0x3f : 0;
+        b[1 + i] = c && (c.eager || state === 2 || state === 3) ? c.throttle & 0x3f : 0; // (the drivers wait for green)
         b[14 + i] = c ? 0x13 : 0xff;
       }
       v.setUint32(7, clockTicks, true);
