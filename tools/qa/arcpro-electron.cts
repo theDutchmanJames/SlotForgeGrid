@@ -108,7 +108,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(/Write the car ID/.test(page), 'the car ID tool');
       assert(!/untested|hardware test/i.test(page), 'no word of hardware tests in the app');
       await shot('1-device-page');
-      await run(`const b = document.querySelector('[data-interface-go="pit"]'); if (b) b.click();`);
+      await run(
+        `const b = [...document.querySelectorAll('button,[role=tab]')].find(x => x.textContent.trim() === 'Pit lane'); if (b) b.click();`
+      );
       await wait(500);
       await shot('1-device-page-pit-lane');
       // ---- 2: Home "On the track" ----
