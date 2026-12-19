@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.4 — unreleased
+## 1.1.4 — 2026-12-19
 
 - **Scalextric Pro (ARC Pro): a third timing system.** Grid races the ARC Pro powerbase over Bluetooth, six cars by their car ID. The setup guide and App Settings › Timing Hardware › Scalextric Pro (ARC Pro) say what to do first (switch it on in digital mode, close the Scalextric app, and where to switch the power off if the link drops), then **Connect** or **No track at hand: a virtual one**. Grid shows the firmware (Bluetooth and base) and the controllers that are switched on; a powerbase in analogue mode, an ARC One and an ARC Air are refused. Home's **On the track** has a card per car ID whose controller is on; a car that joins during a race gets a row.
 - **The power is Grid's.** Lap times come from the powerbase's clock (to 0.01 s). Grid runs the start lights with every car held at power 0, cuts the power under red, a pause and at the end of the race, halves it under yellow (the Safety Car's pace while it is out), and turns car control into each car's power: speed limits, Balance of Power, damage, a failure, driver levels. A stop-go holds the car at power 0 while the clock runs. **Stop all cars** beside the flags switches the power off at once, ahead of anything else.
