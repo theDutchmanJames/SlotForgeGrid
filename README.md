@@ -8,7 +8,7 @@
 
 **Full grid. Full control.**
 
-SlotForge Grid is a desktop race manager for **digital** slotcar tracks. It connects to a **Slot.it oXigen** dongle or a **Carrera Digital 124/132** Control Unit and does more than count laps: Grid starts, slows and stops the cars, follows the pit lane and the deslots, and runs practice, qualifying, races, heats, championships and endurance events with up to 39 cars.
+SlotForge Grid is a desktop race manager for **digital** slotcar tracks. It connects to a **Slot.it oXigen** dongle, a **Carrera Digital 124/132** Control Unit or a **Scalextric Pro (ARC Pro)** powerbase and does more than count laps: Grid starts, slows and stops the cars, follows the pit lane and the deslots, and runs practice, qualifying, races, heats, championships and endurance events with up to 39 cars.
 
 Use it for a quick practice at home or a full club night, with live displays on a second monitor, TV or phone. Start with plain timing, then add fuel, tyres, weather, damage and penalties. With oXigen, those race systems slow the car on the track itself, not only on the screen.
 
@@ -51,7 +51,7 @@ Use Grid for a few laps at home or a complete club race meeting. Start with basi
 ### Race formats for digital tracks
 
 - Run **Free Practice, Qualifying, Qualy Shootout, Races, Heat races, Endurance Races, Solo and Time Token Sessions**, ending by time, laps or distance.
-- Race with **up to 20 cars** on an oXigen track (any controller ID 1–39) or **6 cars** plus the ghost and pace car on Carrera. Every row on Home is a car with the controller or car address that drives it. Digital cars change lanes, so a heat says who races, not in which lane.
+- Race with **up to 20 cars** on an oXigen track (any controller ID 1–39) or **6 cars** plus the ghost and pace car on Carrera, or **6 cars** by their car ID on Scalextric Pro. Every row on Home is a car with the controller or car address that drives it. Digital cars change lanes, so a heat says who races, not in which lane.
 - Plan heats by the number of cars that race at once, add finals, Swap Seats, teams with driver swaps, Multi-Class and Virtual Rivals.
 - Take the starting grid from qualifying straight onto Home.
 - Review every race in the Director's Final Check: invalidate laps, disqualify, adjust and finalise the classification before saving it.
@@ -111,15 +111,16 @@ The in-app **Help** (App Settings → Help) covers every page, including oXigen,
 
 ### Connect your digital track
 
-Choose the device in **App Settings → Timing Hardware**. One device times the race at a time. Each device page also has a **virtual** dongle or Control Unit, so you can try everything without a track.
+Choose the device in **App Settings → Timing Hardware**. One device times the race at a time. Each device page also has a **virtual** dongle, Control Unit or powerbase, so you can try everything without a track.
 
 | Device | Support in this version |
 | --- | --- |
 | **Slot.it oXigen**<br>O204b dongle, firmware 4.13 or later (4.15 recommended) | Up to 20 cars per track (controller IDs 1–39), as Slot.it gives it: 40 cars on 2 tracks with 2 dongles. Laps and lap times from the cars and the dongle; race state, top speed, brakes, pit-lane speed and minimum speed sent to each car; pit lane, deslots, trigger, lane changes, call button, link and battery reported by each car. |
 | **Carrera Digital 124/132**<br>Control Unit 30352 by PC-Unit 30349 (serial) or AppConnect 30369 (Bluetooth) | Up to 6 cars plus the ghost car (7) and the pace car (8). The Control Unit's start lights and clock time the race; Grid presses START and PACE CAR, follows the pit lane and fuel, programs speed, brake and tank, drives the Position Tower and reads Check Lane sector times. |
+| **Scalextric Pro (ARC Pro)**<br>ARC Pro powerbase C8435 in digital mode, over Bluetooth | Up to 6 cars by their car ID (1–6). Lap times from the powerbase's clock (0.01 s); Grid runs the start lights and sets each car's power (speed limits, the yellow flag, a stop-go held at power 0), with **Stop all cars** beside the flags. A lost link shows a red banner and pauses the race (the cars keep going: switch the power off at the powerbase); a lap that may have been missed is flagged for Race Control. Pit zone after the line, a pit lane around the powerbase, or none; car ID programming. ARC One and ARC Air are not supported. |
 | **None** | The number keys, or simulated cars, to try the app or to time by hand. |
 
-Grid has been tested with its virtual dongle and virtual Control Unit and with recorded device data. Grid is for digital tracks only; for analogue timing hardware, use [SlotForge Timing](https://github.com/theDutchmanJames/SlotForgeTiming).
+Grid has been tested with its virtual dongle, virtual Control Unit and virtual powerbase and with recorded device data. Grid is for digital tracks only; for analogue timing hardware, use [SlotForge Timing](https://github.com/theDutchmanJames/SlotForgeTiming).
 
 ## How to install
 
@@ -165,7 +166,7 @@ The **[complete source guide](docs/BUILDING-FROM-SOURCE.md)** explains Node.js i
 ### Your first race
 
 1. A fresh install shows the **setup guide** on Home: a track, drivers, cars, the timing device, the controllers and a 3-lap test race.
-2. Open **App Settings → Timing Hardware** and connect the oXigen dongle or the Carrera Control Unit. To explore without a track, use the virtual dongle or the virtual Control Unit.
+2. Open **App Settings → Timing Hardware** and connect the oXigen dongle, the Carrera Control Unit or the Scalextric Pro powerbase. To explore without a track, use the virtual dongle, Control Unit or powerbase.
 3. Create a **Race Setup**, choose the session and how it ends, and switch on the race systems and **Car control** you want.
 4. On **Home → Start a Race**, put the drivers and cars on the car slots and check the pairing.
 5. Start the session. After it ends, review the laps and classification in the Director's Final Check before saving the results.
@@ -192,7 +193,7 @@ Open a [GitHub issue](https://github.com/theDutchmanJames/SlotForgeGrid/issues) 
 - Your app version and operating system.
 - What you expected, what happened, and the steps needed to reproduce it.
 - A screenshot and the exact error message, if one appears.
-- For device problems: the oXigen dongle and its firmware, or the Carrera Control Unit and its firmware, and whether it is connected by cable or Bluetooth. A **capture log** helps: App Settings → Timing Hardware → the device → **Diagnostics** → **Save log**.
+- For device problems: the oXigen dongle and its firmware, the Carrera Control Unit and its firmware and whether it is connected by cable or Bluetooth, or the Scalextric Pro powerbase and its firmware (shown on its page). A **capture log** helps: App Settings → Timing Hardware → the device → **Diagnostics** → **Save log**.
 - For display problems: window size, interface scaling, theme and a sample layout/widget export if relevant.
 - For Paddock connections: the other app's version and the operation that failed.
 

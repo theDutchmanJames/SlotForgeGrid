@@ -1,6 +1,6 @@
 # Race-night hardware tests
 
-**SlotForge Grid 1.1.3.** Grid's oXigen and Carrera support is tested against its virtual dongle, its virtual Control Unit and recorded data. This sheet is what only real hardware can answer. It merges the hardware checklists of the oXigen and Carrera research (their test numbers are given with each test) into the order you would work at the track, through Grid itself: no other software is needed.
+**SlotForge Grid 1.1.3.** Grid's oXigen, Carrera and Scalextric Pro (ARC Pro) support is tested against its virtual dongle, its virtual Control Unit, its virtual powerbase and recorded data. This sheet is what only real hardware can answer. It merges the hardware checklists of the oXigen, Carrera and ARC Pro research (their test numbers are given with each test) into the order you would work at the track, through Grid itself: no other software is needed.
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
@@ -10,7 +10,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 
 **The capture log of the device** (one per test):
 
-1. Open **App Settings → Timing Hardware** and click the device: **oXigen dongle** or **Carrera Control Unit**.
+1. Open **App Settings → Timing Hardware** and click the device: **oXigen dongle**, **Carrera Control Unit** or **Scalextric Pro (ARC Pro)**.
 2. Under the big card of the device, switch **Diagnostics** on (*the raw data and the saved logs*). A **Monitor** tab appears with the other tabs of the page.
 3. Open **Monitor**. Press **Clear** just before each test, so every log holds one test.
 4. oXigen: at every hand action, type a short note in **Note for the log** (for example `O3 pushed car 1 over the line`) and press **Add note** or Enter. The Carrera page has no note field: write the clock time on this sheet instead.
@@ -36,6 +36,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 - oXigen: the **blue O204b dongle**, at least **2 controllers and 2 cars** paired as controller IDs 1 and 2 (more controllers for O9), a track with the finish-line magnet and a **pit lane with pit magnets**.
 - Carrera: the **Control Unit 30352**, the **PC-Unit 30349**, the **AppConnect 30369**, at least **2 cars** programmed to addresses 1 and 2, the **pit-lane adapter**, a **Check Lane** if you have one, a **Position Tower** if you have one, and the Control Unit manual (for programming the ghost and pace car).
 - For the race rules (O12 to O24): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
+- Scalextric Pro: the **ARC Pro powerbase C8435**, at least **2 digital cars** set to car IDs 1 and 2 (up to 6 for A15, with a second power supply), their **C8438 controllers** paired to the powerbase, a **pit lane** (C7014 or C7015) for A9 and a **lane changer** for A3.
 - A pen, this sheet, and a phone to film the start lights and a ghost lap.
 
 ### S2 · Safety first
@@ -43,6 +44,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 - Keep a hand on the track power switch during every test.
 - oXigen: **never close Grid or unplug the dongle while the cars are running**: the dongle keeps the last state it was sent (O8 checks this only with the cars stopped).
 - Carrera: plug the PC-Unit into the Control Unit's PC socket only; never a plain RS-232 adapter. The PC-Unit and AppConnect share one socket: one at a time. **Do not update the Control Unit firmware** for these tests.
+- Scalextric Pro: **a dropped link does not stop the cars**: keep a hand on the powerbase's power switch. Close the Scalextric app: only one app can connect.
 - Close the Slot.it software, PC Lap Counter, SmartRace and the Carrera app: only one program can use the device.
 
 ### S3 · Prepare Grid
@@ -1407,6 +1409,407 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+## Scalextric Pro (ARC Pro)
+
+The ARC Pro powerbase over Bluetooth (from the ARC Pro hardware checklist, A0 to A17). **Safety:** a dropped link does not stop the cars: keep a hand on the powerbase's power switch in every test that drives a car, and use low speeds. Close the Scalextric app first: only one app can connect. **Do not update the powerbase firmware** for these tests. Grid never sends the firmware-update command.
+
+### [ ] A0 · Identify the powerbase
+
+*Must · 10 min · from ARC A0*
+
+**Do**
+
+1. App Settings → Timing Hardware → **Scalextric Pro (ARC Pro)** → **Connect**, and choose the powerbase (*Scalextric ARC*).
+2. Switch two controllers on.
+3. Switch the powerbase to analogue mode and press **Connect** again; then back to digital.
+
+**Watch**
+
+- Connection shows *ARC Pro · Bluetooth … · base … · digital* and the controllers that are on.
+- In analogue mode Grid refuses: *This powerbase is in analogue mode. Switch it to digital and connect again.*
+- Monitor: a `[track]` line, if any came: 7 or 20 bytes?
+
+**What it means**
+
+- The firmware (expected Bluetooth 2.6, base 2.4) and the mode bit Grid relies on.
+
+**Write down:** Firmware shown · analogue refused? · track packet length
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A1 · Connection rules
+
+*Should · 10 min · from ARC A1*
+
+**Do**
+
+1. With the Scalextric app connected on a phone, press **Connect** in Grid.
+2. Close the app. Connect Grid, then switch the laptop's Bluetooth off for 10 s and on again.
+
+**Watch**
+
+- The powerbase is not offered while the app holds it (only one app can connect).
+- Grid says the link is lost and reconnects by itself. How long did it take? Was a power cycle of the powerbase needed?
+
+**What it means**
+
+- How the powerbase lets go of a lost connection.
+
+**Write down:** Found while the app held it? · seconds to reconnect · power cycle needed?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A2 · Cadence and round-robin
+
+*Must · 5 min · from ARC A2*
+
+**Do**
+
+1. Two controllers on, two cars on the track. Start a race and drive 60 s. Save the log.
+
+**Watch**
+
+- Monitor: `[slot]` lines one car each, about every 0.3 s. With 2 cars, do they still cycle through car IDs 1 to 6?
+- The statistics line counts the throttle packets (about 3 a second).
+
+**What it means**
+
+- I check the cadence and the round-robin from the log (each car about every 1.8 s).
+
+**Write down:** Slot cycles 1-6, or only the cars present?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A3 · Lap timing
+
+*Must · 15 min · from ARC A3*
+
+**Do**
+
+1. A race of 10 laps with car 1; a helper stopwatches every lap.
+2. Take a lane changer for some laps, so the car crosses the line on the other lane.
+3. Start a second race and drive one lap.
+
+**Watch**
+
+- Grid's lap times match the stopwatch within about 0.1 s, shown to 0.01 s.
+- A lane change neither loses nor doubles a lap.
+- The second race starts from 0: its first crossing is not a lap of the first race.
+
+**What it means**
+
+- Confirms the 10 ms clock and the latest-crossing-per-lane rule.
+
+**Write down:** Laps match? · lane change OK? · second race from 0?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A4 · Lap loss across a link drop
+
+*Should · 15 min · from ARC A4*
+
+**Do**
+
+1. A race with 2 cars. After 3 laps switch the laptop's Bluetooth off for 15 s (**the cars keep running: hand on the power switch**), then on. A helper counts the real laps.
+
+**Watch**
+
+- The red banner and the pause; Grid reconnects, stops every car first and stays paused.
+- The crossings made in the gap are counted; a lap far longer than usual is flagged *Missed lap?* and Race Control asks about it.
+- Real laps against Grid's, after **Add the missed lap** where it was right.
+
+**What it means**
+
+- How many laps a drop loses, and that the clock continues after the reconnect.
+
+**Write down:** Real laps · Grid's laps · flagged? · clock continued?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A5 · Link loss safety
+
+*Must · 15 min · from ARC A5 · critical*
+
+**Do**
+
+1. A race, one car lapping slowly. Switch the laptop's Bluetooth off. After 10 s cut the power by hand.
+2. Pause the race (Space), then switch Bluetooth off: does the track stay off?
+3. After step 1 switch Bluetooth on again: time from *connected again* to the car stopping.
+4. Repeat step 1 with the ghost car (A8) driving.
+
+**Watch**
+
+- Expected: the car keeps running; the banner says so. In step 2 the track stays off.
+- Back, every car stops before anything else and the race stays paused.
+- The ghost car keeps going too.
+
+**What it means**
+
+- The safety rule Grid is built on: a lost link cannot stop the cars.
+
+**Write down:** Car kept running? · track stayed off? · stop time · ghost kept going?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A6 · The states and the power
+
+*Must · 15 min · from ARC A6*
+
+**Do**
+
+1. Connected, no race: try to drive a car.
+2. Start a race; during the lights squeeze a trigger.
+3. Green, then **Red**, Resume, **Pause**, Resume, then end the race. Hold the trigger while each one is pressed.
+
+**Watch**
+
+- No car moves outside a race or during the lights.
+- Red, pause and the end stop the cars and the clock (power off, not "the last throttle kept"); Resume goes on with the same clock.
+
+**What it means**
+
+- Confirms that state 1 with power 0 holds the cars and state 4 cuts the power.
+
+**Write down:** Held outside a race? · held in the lights? · red/pause stop? · clock after resume?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A7 · Power multiplier
+
+*Should · 15 min · from ARC A7*
+
+**Do**
+
+1. A race. Race Control › Car control: car 1 to 50 %. Then give car 1 a stop-go penalty.
+2. Yellow flag, then green. Then **Stop all cars**.
+
+**Watch**
+
+- Car 1 slower; at the stop-go it stands while the clock runs, then goes on.
+- Yellow halves every car; Stop all cars stops them at once. How quickly does a car react (expected about 0.1 s)?
+
+**What it means**
+
+- The power multiplier works for limits and holds. The unknown power bit 0x40 is not tested: Grid never sends it.
+
+**Write down:** Slower? · stop-go held? · yellow? · reaction time
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A8 · The ghost car (app-driven)
+
+*Should · 20 min · from ARC A8*
+
+**Do**
+
+1. Race setup › Ghost car: *Pacer*, a real car, Scalextric Pro car ID 6, safe power 20. Nobody holds controller 6.
+2. Race. Raise the safe power in steps between races.
+
+**Watch**
+
+- The car drives itself at a constant speed, corrected each lap; its controller does nothing.
+- The lowest power that gets round, the highest that stays on in the corners. Does it change lanes at a lane changer?
+
+**What it means**
+
+- The calibration of an app-driven car.
+
+**Write down:** Lowest / highest power · lane change? · controller ignored?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A9 · What the second sensor measures
+
+*Must · 25 min · from ARC A9*
+
+**Do**
+
+1. Device page › Pit lane: *Pit zone after the line*. Drive car 1 normally; watch the `[slot]` lines.
+2. Push car 1 slowly by hand over the powerbase: which sensor fires first? Measure the distance between them.
+3. With a pit lane (C7014/C7015): drive through it 3 times.
+4. Stop car 1 just after the line for 3 s, then drive on.
+
+**Watch**
+
+- Step 1: does the second-sensor value change every lap, just after the line?
+- Step 3: is any lap counted, any signal at the pit entry? If not, try *My pit lane goes around the powerbase*.
+- Step 4: Race Control shows the car in the pits until it passes the second sensor.
+
+**What it means**
+
+- Settles the document's "end of pit lane" against the second powerbase sensor the other ARC apps use.
+
+**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A10 · Track fault
+
+*Optional · 5 min · from ARC A10*
+
+**Do**
+
+1. Only if a crash causes one: do not provoke a fault beyond a brief deslot across the rails.
+
+**Watch**
+
+- Grid says *track fault* and shows the red flag; lifting the red flag clears it and the race goes on.
+
+**What it means**
+
+- The powerbase cuts the power itself; Grid follows.
+
+**Write down:** Fault seen? · resumed?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A11 · Controller bits and jump starts
+
+*Should · 10 min · from ARC A11*
+
+**Do**
+
+1. Live Race › Leaderboard › Customize: switch on **Throttle**. Press brake and lane change on controller 1.
+2. Start a race and squeeze a trigger during the lights.
+
+**Watch**
+
+- The Throttle bar follows the trigger; Monitor `[throttle]` shows the brake and lane-change bits.
+- Grid says the car pulled the trigger before green, and the car stays held.
+
+**What it means**
+
+- Brake 0x40 and lane change 0x80, and jump-start detection.
+
+**Write down:** Bar follows? · bits seen? · jump start said?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A12 · Car ID programming
+
+*Optional · 10 min · from ARC A12*
+
+**Do**
+
+1. One car on the track. Device page › Car ID: write ID 3, then drive it over the line.
+2. Two cars on the track: write ID 4.
+
+**Watch**
+
+- The car shows as car ID 3 on Home. With two cars both take the ID (expected).
+
+**What it means**
+
+- Grid writes the ID then 0 (the one-byte form).
+
+**Write down:** ID 3 taken? · both cars?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A13 · Rumble and KERS
+
+*Optional · ARC A13*
+
+Not used by Grid: left out.
+
+### [ ] A14 · Throttle profiles
+
+*Optional · ARC A14*
+
+Not used by Grid: skipped. Never write 0xFF01–0xFF06.
+
+### [ ] A15 · Six cars, 30 minutes
+
+*Should · 35 min · from ARC A15*
+
+**Do**
+
+1. Six cars and controllers, a second power supply (P9300). A 30-minute race; a helper counts the laps of two cars.
+
+**Watch**
+
+- Laps lost per car, link drops, missed-lap flags.
+
+**What it means**
+
+- The round-robin under full load.
+
+**Write down:** Laps lost · drops · flags
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A16 · Other firmware
+
+*Optional · 20 min · from ARC A16*
+
+**Do**
+
+1. If a second ARC Pro with other firmware is at hand: repeat A0, A2 and A6.
+
+**Watch**
+
+- The same as with the first one?
+
+**What it means**
+
+- Unknown versions are allowed: this checks they behave the same.
+
+**Write down:** Firmware · same?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A17 · Bluetooth on this computer
+
+*Should · 5 min · from ARC A17*
+
+**Do**
+
+1. Grid itself is the Web Bluetooth test: A0 on Windows. If a Mac or a Linux laptop is at hand, connect from it too.
+
+**Watch**
+
+- The powerbase is offered and connects; any pairing prompt?
+
+**What it means**
+
+- Grid works where Electron has Web Bluetooth.
+
+**Write down:** Windows · macOS · Linux: works?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## Damage and penalties from the device
 
 The race systems rework (docs/previews/race-systems-damage-penalties.html, DP1–DP11). Grid assumes these work; each test checks one thing the
@@ -1677,5 +2080,24 @@ Notes: ______________________________________________
 | R1 One stop for all the work | | |
 | R2 A rookie's deslots in the rain | | |
 | R3 A place gained under the Safety Car, then under a plain yellow | | |
+
+| Test | Result | Log file |
+| --- | --- | --- |
+| A0 Identify the powerbase | | |
+| A1 Connection rules | | |
+| A2 Cadence and round-robin | | |
+| A3 Lap timing | | |
+| A4 Lap loss across a link drop | | |
+| A5 Link loss safety | | |
+| A6 The states and the power | | |
+| A7 Power multiplier | | |
+| A8 The ghost car (app-driven) | | |
+| A9 What the second sensor measures | | |
+| A10 Track fault | | |
+| A11 Controller bits and jump starts | | |
+| A12 Car ID programming | | |
+| A15 Six cars, 30 minutes | | |
+| A16 Other firmware | | |
+| A17 Bluetooth on this computer | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

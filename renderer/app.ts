@@ -1493,7 +1493,14 @@ function bootFailed(e?: Error) {
     return LiveView.mount(view, { second: true }); // (the second screen keeps its own size)
   }
   if (typeof UpdateUI !== 'undefined') UpdateUI.start(UPDATE_UI); // (2.4.0: a newer version opens a window by itself, once at the start)
-  if (api.onUnsavedQuery) api.onUnsavedQuery(() => (typeof unsavedDrafts === 'function' ? unsavedDrafts() : [])); // (closing the window asks first when an editor has unsaved changes)
+  if (api.onUnsavedQuery)
+    api.onUnsavedQuery(() => {
+      const list = typeof unsavedDrafts === 'function' ? unsavedDrafts() : [];
+      // (Scalextric Pro) nothing holds the window: it closes now, so the powerbase's power goes off first (best effort: a dropped link would
+      // leave the cars running)
+      if (!list.length && typeof ArcUi !== 'undefined') ArcUi.closing();
+      return list;
+    }); // (closing the window asks first when an editor has unsaved changes)
   if (typeof PluginDisplayClient !== 'undefined') PluginDisplayClient.init();
   const libraryState = api.libraryStatus ? await api.libraryStatus() : null;
   if (typeof PaddockCollection !== 'undefined' && !libraryState?.available) PaddockCollection.init(api);

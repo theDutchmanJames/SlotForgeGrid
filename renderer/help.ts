@@ -1477,8 +1477,8 @@ const Help = (() => {
           note: 'What counts the laps in Grid',
           body: `
         <ul>
-          <li>SlotForge Grid is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 20 cars per track) and <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car). They report every car by its controller or address, and the app starts, stops and slows the cars.</li>
-          <li>App Settings, <b>Timing Hardware</b> says what counts the laps: the oXigen dongle, the Carrera Control Unit, or <b>None</b> (the keys or simulated cars).</li>
+          <li>SlotForge Grid is made for digital slot racing: <b>Slot.it oXigen</b> (the oXigen dongle, up to 20 cars per track), <b>Carrera Digital 124/132</b> (the Control Unit, 6 cars, ghost and pace car) and <b>Scalextric Pro (ARC Pro)</b> (the powerbase over Bluetooth, 6 cars). They report every car by its controller, address or car ID, and the app starts, stops and slows the cars.</li>
+          <li>App Settings, <b>Timing Hardware</b> says what counts the laps: the oXigen dongle, the Carrera Control Unit, the ARC Pro powerbase, or <b>None</b> (the keys or simulated cars).</li>
           <li>No hardware? Use the number keys, or <b>Simulated cars</b>.</li>
         </ul>`
         },
@@ -1537,6 +1537,21 @@ const Help = (() => {
           <li>The race's positions and lap go to the <b>Position Tower</b> (an option under Race).</li>
           <li><b>Program car (Carrera)</b>, in a car's More menu in the Garage, writes speed, brake and tank to its chip <b>for good</b>: one car on the track.</li>
           <li><b>Bluetooth:</b> close the Carrera app on phones first. The cable is more reliable.</li>
+        </ul>`
+        },
+        {
+          id: 'arcpro',
+          title: 'Scalextric Pro (ARC Pro)',
+          note: 'The ARC Pro powerbase over Bluetooth: laps, power and pit lane for 6 cars',
+          body: `<ul>
+          <li><b>Connect</b> (setup guide, or Timing Hardware › Scalextric Pro): switch the powerbase on in <b>digital</b> mode, close the Scalextric app (only one app can connect), press <b>Connect</b> and choose it. Grid shows its firmware and the controllers that are switched on. A powerbase in analogue mode, an ARC One or an ARC Air is refused.</li>
+          <li><b>On the track</b> (Home): a card per car ID (1-6) whose controller is switched on. Name its driver, car and level; without a driver it races as <b>Car ID N</b>. A car that joins during a race gets a row.</li>
+          <li><b>Grid runs the start lights.</b> The cars are held at power 0 during the lights; lap times come from the powerbase's clock, to 0.01 s.</li>
+          <li><b>The power:</b> only on while a race runs. Red, pause and the end of the race switch it off; yellow halves it. <b>Stop all cars</b> beside the flags switches it off at once. A stop-go holds the car at power 0 while the clock runs.</li>
+          <li><b>A lost link does not stop the cars.</b> A red banner says so and the race pauses: switch the power off at the powerbase. Grid reconnects by itself, stops every car first and waits for you to resume.</li>
+          <li><b>Missed lap?</b> The powerbase keeps only each car's latest crossing, so a lap can be lost around a link drop. A lap far longer than usual is flagged; Race Control asks: <b>Add the missed lap</b> or <b>It was a slow lap</b>.</li>
+          <li><b>Pit lane</b> (device page): a pit zone after the line (a car stopped there for 2 s is in the pits), a pit lane around the powerbase (a pit stop counts as a lap), or none.</li>
+          <li><b>Car ID</b> (device page) programs the one car on the track; never during a race.</li>
         </ul>`
         },
         {
