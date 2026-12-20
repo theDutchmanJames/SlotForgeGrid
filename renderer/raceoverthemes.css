@@ -96,7 +96,8 @@ html .ro-screen.rot-heritage .car-roundel{box-shadow:inset 0 0 0 calc(3*var(--ro
 html .ro-screen.rot-heritage .ro-str{border-radius:0}
 html .ro-screen.rot-heritage :is(.ro-nm b,.ro-st td b,.ro-pfr .who b,.ro-lt b,.ro-trk li b){font:900 var(--f)/1.1 'SF Barlow Condensed',sans-serif;text-transform:uppercase}
 html .ro-screen.rot-heritage :is(.ro-gap,.ro-best,.ro-st td.r,.ro-st td.h){font:700 calc(var(--f)*.86)/1 'SF Courier Prime','Courier New',monospace;letter-spacing:-.04em}
-html .ro-screen.rot-heritage .ro-pfr .who :is(em,small){font-size:calc(var(--f)*.8);letter-spacing:-.05em}
+html .ro-screen.rot-heritage .ro-pfr .who :is(em,small){font-size:min(var(--f),calc(var(--m,52)*var(--ro-u)));letter-spacing:-.05em}
+html .ro-screen.rot-heritage .ro-pfr .who small{--m:30}
 html .ro-screen.rot-heritage .ro-best.fl i{background:none;color:#5a2db8;text-decoration:underline calc(6*var(--ro-u)) #7b3fe4;text-underline-offset:calc(8*var(--ro-u))}
 html .ro-screen.rot-heritage .ro-st td{background:#fbf7ee;box-shadow:inset 0 calc(-2*var(--ro-u)) 0 #cdbf9f}
 html .ro-screen.rot-heritage :is(.ro-st td:first-child,.ro-st td:first-child .ro-pos){border-radius:0}
