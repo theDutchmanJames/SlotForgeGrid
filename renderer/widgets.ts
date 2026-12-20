@@ -2254,14 +2254,13 @@ const WidgetsLib = (function (root: any) {
       textSize: 10,
       options: GHOSTFIELD_OPTIONS
     }),
-    // (You vs the Ghost names its car in its own title, "Car 3 vs ghost", as the preview: the widget's own title is off)
+    // (You vs the Ghost names its car in its title, "Car 3 vs ghost": titleOf)
     T('ghostdelta', 'You vs the Ghost', 'Ghost and Pace Car', {
       title: 'vs ghost',
       perLane: true,
       w: 185,
       h: 110,
-      textSize: 10,
-      noTitle: true
+      textSize: 10
     }),
     // ---- Car Control (oXigen speed effects: what car control does to the cars; carcontrolui.ts) ----
     T('speedlimits', 'Speed Limits', 'Car Control', {
@@ -2818,6 +2817,7 @@ const WidgetsLib = (function (root: any) {
   const titleOf = (w: SF.Widget) =>
     (w.title && w.title.trim()) ||
     (w.type === 'ghostcar' && String(w.opt?.car ?? '') === 'pace' ? 'Pace car' : '') ||
+    (w.type === 'ghostdelta' && Number.isInteger(w.lane) ? `Car ${w.lane! + 1} vs ghost` : '') ||
     (w.type === 'sector' ? 'Sector ' + sectorOf(w.opt) : w.type === 'bestsector' ? 'Best S' + sectorOf(w.opt) : '') ||
     def(w.type).title ||
     def(w.type).label;

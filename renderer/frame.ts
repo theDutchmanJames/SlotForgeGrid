@@ -415,6 +415,132 @@ const FrameLib = (function (root: any) {
       })
       .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  // ---- (1.1.5) what can be read on the background that is really drawn (the theme's, a race state's, the car's colour: only the page knows)
+  type Rgba = [number, number, number, number];
+  // the colours in a computed style: rgb(1, 2, 3), rgba(...), color(srgb .1 .2 .3 / .5), also the stops of a gradient
+  function coloursIn(css: unknown): Rgba[] {
+    return [...String(css ?? '').matchAll(/(rgba?|color)\(([^()]*)\)/g)].flatMap(([, kind, body]) => {
+      const n = (body.replace('srgb', '').match(/-?[\d.]+(?:e-?\d+)?%?/g) || []).map(x =>
+          x.endsWith('%') ? parseFloat(x) / 100 : Number(x)
+        ),
+        k = kind === 'color' ? 255 : 1;
+      return n.length >= 3 && n.slice(0, 3).every(Number.isFinite) ? [[n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1] as Rgba] : [];
+    });
+  }
+  const hexOf = (c: number[]) =>
+    '#' +
+    c
+      .slice(0, 3)
+      .map(v =>
+        Math.max(0, Math.min(255, Math.round(v)))
+          .toString(16)
+          .padStart(2, '0')
+      )
+      .join('');
+  // a colour laid over another
+  const over = (c: Rgba, under: string) => mixHex(hexOf(c), under, Math.max(0, Math.min(1, c[3])));
+  // layers: the computed background colour and picture of an element and of what is behind it, the front one first. '' when nothing is known
+  function surfaceOf(layers: { color: string; image: string }[]) {
+    let out = '';
+    for (const l of layers.slice().reverse()) {
+      const flat = coloursIn(l.color)[0];
+      if (flat && flat[3] > 0) out = out ? over(flat, out) : flat[3] > 0.5 ? hexOf(flat) : '';
+      // (a gradient: the mean of its stops, each as much as it covers)
+      const stops = l.image.includes('gradient') ? coloursIn(l.image) : [],
+        sum = stops.reduce((n, s) => n + s[3], 0);
+      if (sum > 0 && out)
+        out = over([...[0, 1, 2].map(i => stops.reduce((n, s) => n + s[i] * s[3], 0) / sum), sum / stops.length] as unknown as Rgba, out);
+    }
+    return out;
+  }
+  // the shade of a colour nearest to it that reads on a surface (need: the contrast); tint: the surface is tinted with the colour itself (a chip)
+  // to: the side to go first, where that is known (a title goes the way its value goes)
+  function readableOn(base: string, surface: string, need: number, tint = 0, to = '') {
+    const on = tint ? mixHex(base, surface, tint) : surface,
+      good = (c: string) => Math.min(contrast(c, on), contrast(c, surface));
+    if (good(base) >= need) return base;
+    let best = base;
+    for (let f = 0.05; to && f <= 1.001; f += 0.05) if (good(mixHex(to, base, f)) >= need) return mixHex(to, base, f);
+    for (let f = 0.05; f <= 1.001; f += 0.05)
+      for (const side of ['#000000', '#ffffff']) {
+        const c = mixHex(side, base, f);
+        if (good(c) >= need) return c;
+        if (good(c) > good(best)) best = c;
+      }
+    return best;
+  }
+  // green, amber, red, blue and violet of a state: for small text (also on a chip tinted with them, 4.5:1) and, -l, for large figures (3:1)
+  const STATE_INKS: [string, string, number, number][] = [
+    ['--st-good', '#3ecf8e', 4.5, 0.2],
+    ['--st-warn', '#f5c518', 4.5, 0.2],
+    ['--st-bad', '#ff8a8e', 4.5, 0.2],
+    ['--st-info', '#7fb0ff', 4.5, 0.2],
+    ['--st-vio', '#c79bff', 4.5, 0.2],
+    ['--st-good-l', '#3ecf8e', 3, 0],
+    ['--st-warn-l', '#f2b705', 3, 0],
+    ['--st-bad-l', '#e5484d', 3, 0],
+    ['--st-slow-l', '#ff6b6b', 3, 0]
+  ];
+  const stateInks = (surface: string) =>
+    STATE_INKS.map(([key, base, need, tint]): [string, string] => [key, readableOn(base, surface, need, tint)]);
+  const BLOCKS = new Set(['ghost', 'carcontrol', 'oxrules']);
+  // the widgets whose title lies on a picture (what is under it is not known: white with a dark edge reads on any)
+  const PICTURES = new Set(['carpicture', 'teampicture']);
+  const readSeen = new WeakMap<HTMLElement, { title: HTMLElement | null; block: boolean; look: string }>();
+  /** The title of a widget, and the state colours of a widget of the timing hardware, in a shade that reads on the background as it is drawn now.
+   *  Looked at again only when the widget's look changes (its classes, marks and own style). A colour the theme gives that reads already stays. */
+  function readable(el: HTMLElement | null | undefined, w: SF.FrameWidget = {}) {
+    if (!el?.dataset || !el.style || !root.getComputedStyle || !el.querySelector) return;
+    let was = readSeen.get(el);
+    if (!was) {
+      was = {
+        title: el.querySelector(':scope > .lw-title') as HTMLElement | null,
+        block: BLOCKS.has(root.Widgets?.layoutOfWidget?.(w) || ''),
+        look: ''
+      };
+      readSeen.set(el, was);
+    }
+    const { title, block } = was;
+    if (!title && !block) return;
+    const picture = PICTURES.has(w.type || '') && !!el.querySelector(':scope > .lw-val img'),
+      look = [el.className, el.style.cssText, JSON.stringify(el.dataset), title?.className, title?.textContent, picture, themeKey()].join(
+        '|'
+      );
+    if (look === was.look) return;
+    const layers: { color: string; image: string }[] = [];
+    for (let n: HTMLElement | null = el; n && layers.length < 8; n = n.parentElement) {
+      const s = root.getComputedStyle(n);
+      layers.push({ color: s.backgroundColor, image: s.backgroundImage });
+      if ((coloursIn(s.backgroundColor)[0]?.[3] ?? 0) >= 0.99) break;
+    }
+    const surface = surfaceOf(layers);
+    if (surface && block) for (const [k, c] of stateInks(surface)) el.style.setProperty(k, c);
+    if (title) {
+      for (const k of ['color', 'opacity', 'text-shadow']) title.style.removeProperty(k);
+      if (picture) {
+        title.style.setProperty('color', '#fff', 'important');
+        title.style.setProperty('opacity', '1');
+        title.style.setProperty('text-shadow', '0 0 .12em #000,0 0 .3em #000,0 0 .6em rgba(0,0,0,.8)');
+      } else if (surface && !hex(w.textColor)) {
+        const s = root.getComputedStyle(title),
+          ink = coloursIn(s.color)[0];
+        if (ink) {
+          ink[3] *= Number(s.opacity) || 1;
+          // (its own colour as far as it goes: a quiet title stays quiet, only as dark or as light as it takes)
+          const drawn = over(ink, surface),
+            value = coloursIn(root.getComputedStyle(el.querySelector(':scope > .lw-val') || el).color)[0],
+            shade = readableOn(drawn, surface, 3.2, 0, !value ? '' : luminance(hexOf(value)) > luminance(surface) ? '#ffffff' : '#000000');
+          if (shade !== drawn) {
+            title.style.setProperty('color', shade, 'important');
+            title.style.setProperty('opacity', '1');
+          }
+        }
+      }
+    }
+    was.look = [el.className, el.style.cssText, JSON.stringify(el.dataset), title?.className, title?.textContent, picture, themeKey()].join(
+      '|'
+    );
+  }
   let paletteCache: Record<string, string> | null = null,
     paletteKey = '';
   const themeKey = () => {
@@ -656,7 +782,10 @@ const FrameLib = (function (root: any) {
     }
     const size = Math.max(min, Math.floor(lo * 10) / 10);
     apply(size);
-    return { size, fits: fits() };
+    if (fits()) return { size, fits: true };
+    // (a hair smaller can fit worse, where a line breaks elsewhere: the size that was seen to fit)
+    apply(lo);
+    return { size: lo, fits: fits() };
   }
   // Range bounds catch centred overflow that scrollWidth alone misses. Keep this
   // shared by the editor, live canvases, row cells and Builder text components.
@@ -701,17 +830,28 @@ const FrameLib = (function (root: any) {
   const blockFits = new WeakMap<HTMLElement, { key: string; size: number }>();
   function fitBlock(v: HTMLElement, w: SF.FrameWidget = {}) {
     if (!v?.style || !v.clientWidth || !v.clientHeight || !root.getComputedStyle || typography(w).mode !== 'auto') return;
-    // (a tall font's letters reach out of their line: that is no overflow)
-    const em = (n: Element) => parseFloat(root.getComputedStyle(n).fontSize) || 0,
-      whole = () =>
-        textFits(v) &&
-        v.scrollHeight <= v.clientHeight + 1 + em(v) * 0.3 &&
-        ([...v.querySelectorAll('*')] as HTMLElement[]).every(
-          n =>
-            n.closest('svg') ||
-            (!n.clientWidth && !n.scrollWidth) || // (an inline element has no box of its own)
-            (n.scrollWidth <= n.clientWidth + 1 && (n.scrollHeight <= n.clientHeight + 1 || n.scrollHeight <= n.clientHeight + em(n) * 0.6))
+    const rows =
+        v.firstElementChild?.children.length && v.childElementCount === 1 ? ([...v.firstElementChild.children] as HTMLElement[]) : [],
+      em = (n: Element) => parseFloat(root.getComputedStyle(n).fontSize) || 0,
+      whole = () => {
+        const b = v.getBoundingClientRect();
+        return (
+          textFits(v) &&
+          ([...v.querySelectorAll('*')] as HTMLElement[]).every(n => {
+            if (n.closest('svg')) return true;
+            // (every box whole, not only its text: the last row with its own edge; an inline element has no box of its own)
+            if (!n.clientWidth && !n.scrollWidth) return true;
+            const r = n.getBoundingClientRect();
+            return (
+              r.top >= b.top - 1 &&
+              r.bottom <= b.bottom + 1 &&
+              n.scrollWidth <= n.clientWidth + 1 &&
+              // (a tall font's letters reach out of their line: that is no overflow)
+              n.scrollHeight <= n.clientHeight + Math.max(1, em(n) * 0.6)
+            );
+          })
         );
+      };
     // (clear of the widget's lower edge, where a theme has its frame; a padding of the user's own stays)
     const own = v.parentElement?.matches?.('.ws-spacing,[data-wd-padding]'),
       gap = Math.max(3, Math.min(8, Math.round(v.clientWidth * 0.016))) + 'px';
@@ -720,9 +860,12 @@ const FrameLib = (function (root: any) {
       const s = px + 'px';
       if (v.style.fontSize !== s) v.style.fontSize = s;
     };
+    // (what an earlier fit left out)
+    v.querySelector('.fit-more')?.remove();
+    for (const n of rows) if (n.style.display === 'none') n.style.display = '';
     const key = [v.clientWidth, v.clientHeight, fontEpoch, v.className, (v.textContent || '').replace(/\d+/g, '0')].join('|'),
       was = blockFits.get(v);
-    let max = Math.min(v.clientHeight * 0.5, v.clientWidth * 0.2);
+    let max = Math.min(v.clientHeight * 0.65, v.clientWidth * 0.2);
     if (was?.key === key) {
       set(was.size);
       if (whole()) return;
@@ -730,9 +873,20 @@ const FrameLib = (function (root: any) {
     }
     const r = fitSize(4, max, set, whole);
     // (a hair smaller: a text that just fits ends in an ellipsis all the same)
-    const size = Math.floor(r.size * 9.8) / 10;
+    const size = Math.max(4, Math.floor(r.size * 9.8) / 10);
     set(size);
     blockFits.set(v, { key, size });
+    // (more rows than the widget has room for, even in the smallest text: whole rows only, and how many more there are)
+    if (!r.fits && rows.length > 2) {
+      const list = v.firstElementChild as HTMLElement,
+        note = list.ownerDocument.createElement('small');
+      note.className = 'fit-more';
+      list.appendChild(note);
+      for (let k = rows.length - 1; k > 0 && !whole(); k--) {
+        rows[k].style.display = 'none';
+        note.textContent = `+${rows.length - k} more · enlarge the widget`;
+      }
+    }
   }
   function fitTitle(el: HTMLElement | null | undefined, w: SF.FrameWidget = {}) {
     const title = el?.querySelector?.(':scope > .lw-title');
@@ -793,6 +947,7 @@ const FrameLib = (function (root: any) {
     'cufuel',
     'cuhold',
     'ghostcar',
+    'ghostdelta',
     'speedlimit',
     'throttle',
     'oxpush',
@@ -1273,6 +1428,11 @@ const FrameLib = (function (root: any) {
     fitSize,
     fitText,
     fitBlock,
+    readable,
+    surfaceOf,
+    readableOn,
+    stateInks,
+    contrast,
     textFits,
     equalDigits,
     inkFor,

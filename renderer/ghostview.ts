@@ -387,7 +387,7 @@ const GhostViewLib = (function (root: any) {
     if (!d) return none('No ghost car');
     const b = d.beat,
       bars = b && b.recent ? b.recent.split('') : [];
-    return `<div class="yd"><span class="yd-title">Car ${c ? c.lane + 1 : ''} vs ghost</span><div class="yd-big${d.delta === null ? '' : d.delta < 0 ? ' up' : ' down'}">${d.delta === null ? '–' : signed(d.delta)}</div><div><div class="yd-beat">${bars.map(x => `<i${x === '1' ? ' class="y"' : ''}></i>`).join('')}</div><div class="yd-foot"><span>Last <b>${fmt(d.last)}</b></span><span>Beaten <b>${b ? `${b.laps}/${b.driven}` : '–'}</b></span></div></div></div>`;
+    return `<div class="yd"><div class="yd-big${d.delta === null ? '' : d.delta < 0 ? ' up' : ' down'}">${d.delta === null ? '–' : signed(d.delta)}</div><div><div class="yd-beat">${bars.map(x => `<i${x === '1' ? ' class="y"' : ''}></i>`).join('')}</div><div class="yd-foot"><span>Last <b>${fmt(d.last)}</b></span><span>Beaten <b>${b ? `${b.laps}/${b.driven}` : '–'}</b></span></div></div></div>`;
   }
 
   /** the {variables} of the custom text widgets (Widget Builder): the race's ghost and pace car */

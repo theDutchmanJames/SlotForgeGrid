@@ -120,6 +120,13 @@ const WidgetViewLib = (function (root: any) {
       n.el?.classList?.toggle?.('dlt-own', n.w?.typography?.mode === 'manual' || (!n.w?.typography?.mode && !!n.w?.textSize));
       if (D?.fitQuick) D.fitQuick(n.val, undefined, o?.note);
       else D?.fit(n.val);
+      // (the badge beside the value: the title stops before it; a badge below the value leaves it the whole width)
+      const title = n.el?.querySelector?.(':scope > .lw-title') as HTMLElement | null,
+        badge = n.val?.querySelector?.(':scope > .dlt:not(.dlt-col) > .dlt-badge') as HTMLElement | null;
+      if (title && badge) {
+        const room = n.val.offsetLeft + badge.offsetLeft - title.offsetLeft - 6;
+        title.style.maxWidth = room > 0 ? room + 'px' : title.style.maxWidth;
+      }
     },
     // Media and SVG charts already size their own content with CSS/viewBox.
     media: () => {},
@@ -186,6 +193,7 @@ const WidgetViewLib = (function (root: any) {
     const k = card ? 'aio' : kind(n.w) === 'media' && words ? 'text' : kind(n.w);
     const result = (adapters as Record<string, (n: SF.WidgetViewNode, o: { note?: unknown }) => unknown>)[k](n, o);
     updateComponents(n, out);
+    if (!o.cell) get('Frame').readable?.(n.el, n.w);
     return result;
   }
   // A row/component only needs fit options, not pictures or a second copy of a

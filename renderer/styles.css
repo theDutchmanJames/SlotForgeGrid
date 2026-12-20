@@ -386,6 +386,9 @@ button.rspill:hover,button.rspill:focus-visible{border-color:var(--accent)}
 .lw.va-l .record-value{grid-column:1}.lw.va-l .record-line .rn{grid-column:2}
 .lw.va-r .record-line{display:flex;justify-content:flex-end}
 .rn{margin-left:.6em;font-size:.55em;opacity:.8;font-weight:500}
+/* (beside a badge: the time whole, the name as far as it goes, never under the badge) */
+.dlt-val>.record-line{display:flex;justify-content:center;min-width:0}
+.dlt-val>.record-line>.rn{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .flagimg{max-width:100%;max-height:100%;object-fit:contain}
 .lw-val:has(.lb){align-items:stretch;justify-content:flex-start;overflow:hidden}
 .lb{border-collapse:collapse;width:100%;font-size:.8em;font-weight:500}
@@ -8341,7 +8344,7 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
 /* (SlotForge Grid, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
    'ghost': Frame.fitBlock). 1 em is the widget's text */
-.lw-val>:is(.gc,.gt,.yd){--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
+.lw-val>:is(.gc,.gt,.yd){--gw-faster:var(--st-good-l,#3ecf8e);--gw-slower:var(--st-slow-l,#ff6b6b);width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
 .gw-pill{--gw-ok:#3ecf8e;--gw-amber:#f0b04a;--gw-red:#ff6b70;display:inline-flex;align-items:center;gap:.45em;padding:.15em .75em;border-radius:999px;border:1px solid var(--line);font:700 .8em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .gw-pill::before{content:'';width:.6em;height:.6em;border-radius:50%;background:currentColor}
 .gw-pill.on{color:var(--gw-ok);border-color:color-mix(in srgb,var(--gw-ok) 45%,var(--line));background:color-mix(in srgb,var(--gw-ok) 13%,var(--panel))}
@@ -8351,14 +8354,17 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .gw-pill.out{color:#111418;border-color:#f5c211;background:#f5c211}
 .gw-k{font:600 .74em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .gw-n{font:600 1.3em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:.35em;white-space:nowrap}
-.gw-d{--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;--gw-purple:#c79bff;font:600 .62em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;padding:.08em .45em;border-radius:999px;white-space:nowrap}
+.gw-d{--gw-faster:var(--st-good,#3ecf8e);--gw-slower:var(--st-bad,#ff6b6b);--gw-purple:var(--st-vio,#c79bff);font:600 .62em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;padding:.08em .45em;border-radius:999px;white-space:nowrap}
 .gw-d.up{background:color-mix(in srgb,var(--gw-faster) 18%,transparent);color:var(--gw-faster)}
 .gw-d.down{background:color-mix(in srgb,var(--gw-slower) 18%,transparent);color:var(--gw-slower)}
 .gw-d.best{background:color-mix(in srgb,#b57aff 20%,transparent);color:var(--gw-purple)}
-html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:#17804f;--gw-amber:#9a5b00;--gw-red:#b4232a;--gw-faster:#17804f;--gw-slower:#c0262d;--gw-purple:#7c4dff}
+html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:var(--st-good,#17804f);--gw-amber:var(--st-warn,#9a5b00);--gw-red:var(--st-bad,#b4232a);--gw-faster:var(--st-good,#17804f);--gw-slower:var(--st-bad,#c0262d);--gw-purple:var(--st-vio,#7c4dff)}
 /* (1.1.5: the title is a row above the blocks, which are as wide as their widget: Frame.fitBlock sizes their text to fit) */
 .lw-val>:is(.ccw-t,.ccw-c,.thw-t,.thw-c,.cuw-fuel,.cuw-hold,.cuw-jump,.cuw-call,.oxw){width:100%;box-sizing:border-box;padding-left:max(.6em,1.1cqw);padding-right:max(.6em,1.1cqw)}
-.lw-val>.ccw-c{max-width:13em}.lw-val>.thw-c{max-width:17em}
+/* (as wide as the text asks, at least so many em: a widest size in em would be too narrow for a long line at every text size) */
+.lw-val>.ccw-c{width:auto;min-width:min(100%,13em);max-width:100%}.lw-val>.thw-c{width:auto;min-width:min(100%,17em);max-width:100%}
+.fit-more{display:block;opacity:.75;text-align:center;font-size:.8em}
+.lw>.lw-title~.lw-val .cuw-name0{display:none} /* (the title says it) */
 .thw-n,.cuw-name,.cuw-hold .cuw-row>b{text-align:left}
 /* 1 · the Ghost car card (also the pace car) */
 .gc{display:flex;flex-direction:column;gap:.7em;padding:.7em max(1em,1.1cqw);box-sizing:border-box}
@@ -8401,12 +8407,12 @@ html[data-theme="light"] .gc-hint{color:#9a5b00}
 .gt-row .bt b{color:var(--ink)}
 .gt-row.beat{box-shadow:inset 3px 0 0 var(--gw-faster,#3ecf8e)}
 /* 3 · You vs the ghost: the delta, a bar per lap, the laps beaten */
-.yd{position:relative;display:grid;grid-template-rows:1fr auto;gap:.3em;padding:2em .9em .75em;box-sizing:border-box;text-align:center}
-.yd>.yd-title{position:absolute;left:.9em;right:.9em;top:.45em;font-size:1.2em;font-weight:400;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.yd{position:relative;display:grid;grid-template-rows:1fr auto;gap:.3em;padding:.4em .9em .6em;box-sizing:border-box;text-align:center}
 .yd-big{display:flex;align-items:center;justify-content:center;font:700 3.2em/1 'SF Roboto Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
 .yd-big.up{color:var(--gw-faster,#3ecf8e)}.yd-big.down{color:var(--gw-slower,#ff6b6b)}
-.yd-foot{display:flex;justify-content:center;gap:.9em;margin-top:.45em;font-size:.88em;color:var(--muted);align-items:center}
-.yd-foot b{color:var(--ink);font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
+.yd-foot{display:flex;justify-content:center;gap:.9em;margin-top:.45em;font-size:.88em;align-items:center}
+.yd-foot>span{opacity:.85}
+.yd-foot b{color:inherit;font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace}
 .yd-beat{display:flex;gap:2px;justify-content:center;min-height:.9em}
 .yd-beat i{width:.5em;height:.9em;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .yd-beat i.y{background:var(--gw-faster,#3ecf8e)}
@@ -8969,7 +8975,7 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .ccw-w{font-size:.82em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ccw-c{display:grid;gap:.3em;font-size:1.3em}
 .ccw-big{font:700 2.2em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;line-height:1}
-.ccw-c.lim .ccw-big{color:#f2b705}.ccw-c.stop .ccw-big{color:#e5484d}
+.ccw-c.lim .ccw-big{color:var(--st-warn-l,#f2b705)}.ccw-c.stop .ccw-big{color:var(--st-bad-l,#e5484d)}
 .ccw-why{font-weight:600}
 .ccw-c small{opacity:.75}
 .ccw-empty{opacity:.7;font-size:1.2em}
@@ -9014,21 +9020,21 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .oxw-none{align-items:center;color:var(--muted,#8a93a0);font-size:.9em}
 .oxw-row{display:flex;justify-content:space-between;gap:.6em;padding:.15em 0;border-bottom:1px solid #ffffff14}
 .oxw-row span{opacity:.75}
-.oxw-row.lock b{color:#ff6b70}
-.oxw-row.warn b,.oxw-row.pace b{color:#f5c518}
+.oxw-row.lock b{color:var(--st-bad,#ff6b70)}
+.oxw-row.warn b,.oxw-row.pace b{color:var(--st-warn,#f5c518)}
 .oxw-p2p{align-items:center;text-align:center}
 .oxw-push{font:800 2em 'SF Barlow Condensed','Segoe UI',sans-serif;letter-spacing:.02em}
-.oxw-push.on{color:#3ecf8e}
+.oxw-push.on{color:var(--st-good-l,#3ecf8e)}
 .oxw-charges{display:flex;align-items:center;gap:.25em}
-.oxw-charges i{width:.7em;height:.7em;border-radius:50%;background:#3ecf8e}
+.oxw-charges i{width:.7em;height:.7em;border-radius:50%;background:var(--st-good-l,#3ecf8e)}
 .oxw-charges small,.oxw-p2p small{opacity:.7;font-size:.8em}
 .oxw-car{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}
 .oxw-chip{padding:.15em .55em;border-radius:999px;font-weight:700;background:#ffffff1a}
-.oxw-chip.on{background:#3ecf8e33;color:#3ecf8e}
-.oxw-chip.pit,.oxw-chip.lim{background:#3b82f633;color:#7fb0ff}
-.oxw-chip.off,.oxw-chip.ctl{background:#e5484d33;color:#ff8a8e}
-.oxw-chip.rst,.oxw-chip.slow{background:#f5c51833;color:#f5c518}
-.oxw-chip.send{background:#a46bff33;color:#c6a5f0}
+.oxw-chip.on{background:#3ecf8e33;color:var(--st-good,#3ecf8e)}
+.oxw-chip.pit,.oxw-chip.lim{background:#3b82f633;color:var(--st-info,#7fb0ff)}
+.oxw-chip.off,.oxw-chip.ctl{background:#e5484d33;color:var(--st-bad,#ff8a8e)}
+.oxw-chip.rst,.oxw-chip.slow{background:#f5c51833;color:var(--st-warn,#f5c518)}
+.oxw-chip.send{background:#a46bff33;color:var(--st-vio,#c6a5f0)}
 .ptslow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.ptslow input{width:4.6em}
 /* the Control Unit's five lamps (the jump-start card, the Jump Start widget): the false starter's blinks */
 .cuface,.cuw-lamps{display:inline-flex;gap:.35em;align-items:center}
@@ -9053,7 +9059,7 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .cuw-box,.cuw-tag{padding:.15em .6em;border-radius:999px;font-size:.8em;font-weight:600;text-align:center;background:color-mix(in srgb,var(--ink) 8%,var(--panel))}
 .cuw-box.now,.cuw-box.empty,.cuw-tag.stop{background:#e5484d;color:#fff}.cuw-box.soon{background:#f5c211;color:#1c1504}.cuw-box.refuel{background:#3b82f6;color:#fff}
 .cuw-call{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;border-radius:.4em;padding:.2em .5em}
-.cuw-call b{font-size:1.1em}.cuw-call small{color:var(--muted);font-size:.6em}
+.cuw-call b{font-size:1.1em}.cuw-call small{opacity:.75;font-size:.6em}
 .cuw-call.now,.cuw-call.empty{background:#e5484d;color:#fff}.cuw-call.soon{background:#f5c211;color:#1c1504}.cuw-call.refuel{background:#3b82f6;color:#fff}
 .cuw-call.now small,.cuw-call.empty small,.cuw-call.refuel small{color:inherit;opacity:.85}
 .cuw-jump{display:flex;flex-direction:column;align-items:center;gap:.5em;padding:.4em}.cuw-jump small{color:var(--muted)}
@@ -9115,7 +9121,7 @@ table.ds-table{width:100%;border-collapse:collapse;font-size:13px}
 .thw-bar{position:relative;display:block;height:.55em;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden}
 .thw-bar>span{position:absolute;inset:0 auto 0 0;background:var(--tc,#3ecf8e);border-radius:999px}
 .thw-p{font-family:'SF Roboto Mono','Roboto Mono',Consolas,monospace;text-align:right}
-.thw-r.zero .thw-p,.thw-c.zero .thw-big{color:#e5484d}
+.thw-r.zero .thw-p,.thw-c.zero .thw-big{color:var(--st-bad-l,#e5484d)}
 .thw-l{font-size:.82em;opacity:.8;white-space:nowrap;text-align:right}
 .thw-c{display:grid;gap:.3em;font-size:1.3em}
 .thw-big{font:700 2.2em 'SF Roboto Mono','Roboto Mono',Consolas,monospace;line-height:1}

@@ -85,7 +85,7 @@ const CarreraViewLib = (function (root: any) {
         : j.address
           ? 'car ' + j.address
           : '';
-    return `<div class="cuw-jump"><b>Jump start</b>${lamps}<small>${j.named ? (j.address ? `${esc(car)} (lamp L${lamp})` : 'Nobody named') : 'Look at the blinking lamp of the Control Unit'}</small></div>`;
+    return `<div class="cuw-jump"><b class="cuw-name0">Jump start</b>${lamps}<small>${j.named ? (j.address ? `${esc(car)} (lamp L${lamp})` : 'Nobody named') : 'Look at the blinking lamp of the Control Unit'}</small></div>`;
   }
   /** Held Cars: held still, driven through the pit lane, slowed */
   function holdHtml(eng: Eng) {

@@ -306,7 +306,8 @@ const openRace = async (setup: object, track: unknown, r: unknown) => { setup = 
   say('a screen that follows the race shows the same clocks and states', run(`(() => { const V = LiveShare.viewer(); V.feedStatic(__sent.stat); V.feedDynamic(__sent.dyn, performance.now()); const S = V.shared(performance.now()), T = S.eng.elapsed(S.now), K = live.tokens;
     return [0, 1, 2, 3].every(l => S.tokens.stateOf(l, T) === K.stateOf(l, T) && Math.abs(S.tokens.left(l, T) - K.left(l, T)) < 1) && !!S.tokens; })()`));
   // a lane that is out, as another screen draws it
-  ops().add(2, 0.05); ops().end(2); await wait(150);
+  // (until the next live data says so: on a busy PC it comes later than a fixed moment)
+  ops().add(2, 0.05); ops().end(2); await until(() => run(`(() => { const V = LiveShare.viewer(); V.feedStatic(__sent.stat); V.feedDynamic(__sent.dyn, performance.now()); return V.shared(performance.now()).laneColorsOf(2).bg === '#d62828'; })()`));
   say('a screen that follows the race paints the lane that is out in the time\'s-up colour, with readable text (also for the rows of a leaderboard)', run(`(() => { const V = LiveShare.viewer(); V.feedStatic(__sent.stat); V.feedDynamic(__sent.dyn, performance.now()); const S = V.shared(performance.now());
     const lc = S.laneColorsOf(2), other = S.laneColorsOf(0); return lc.bg === '#d62828' && lc.color === '#fff' && other.bg !== '#d62828'; })()`));
   say('...and a widget of that lane on such a screen is red too', run(`(() => { const V = LiveShare.viewer(); V.feedStatic(__sent.stat); V.feedDynamic(__sent.dyn, performance.now()); const S = V.shared(performance.now());

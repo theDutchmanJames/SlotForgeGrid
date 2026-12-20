@@ -1558,7 +1558,8 @@ const AllInOneLib = (function (root: any) {
         !overlaps() &&
         content.getBoundingClientRect().bottom <= bounds.getBoundingClientRect().bottom + 0.5 &&
         [...content.querySelectorAll('.aio-fact b,.aio-who>strong,.aio-rx-flag b,.aio-rx-big b,.aio-rx-clock b')].every(
-          n => n.scrollWidth <= n.clientWidth + 1
+          // (a name ends in … as soon as it is a hair too wide: no tolerance there)
+          n => n.scrollWidth <= n.clientWidth + (n.tagName === 'STRONG' ? 0 : 1)
         );
       // (a manual text size: the support and label sizes as chosen at the chosen lap time size, shrinking with it when Shrink is on)
       const smallText = (wanted: number) => {
@@ -1635,8 +1636,12 @@ const AllInOneLib = (function (root: any) {
         (p: number) => apply(p / 100),
         fits
       );
-      if (result.fits) fitCache.set(rootEl, { key, factor: result.size / 100, wanted });
-      else fitCache.delete(rootEl);
+      if (result.fits) {
+        // (a hair smaller than what just fits: widths are rounded to whole pixels, and a name would still lose its end)
+        const factor = (result.size / 100) * 0.985;
+        apply(factor);
+        fitCache.set(rootEl, { key, factor, wanted });
+      } else fitCache.delete(rootEl);
       ok = result.fits && ok;
     }
     return ok;

@@ -151,6 +151,32 @@ const pic = qaG.pic;
       }
     const val = n.val, shows = texts.some(x => !x.title) || !!val.querySelector('svg,img,canvas,i,.car-roundel,.fi') || getComputedStyle(val).backgroundImage !== 'none';
     if (!shows) issues.push('empty');
+    // content far smaller than its widget: what is drawn (text, pictures, bars) fills less than 40 % of it both ways
+    const parts = [...texts.filter(x => !x.title).map(x => [x.l, x.t, x.r, x.b]), ...[...val.querySelectorAll('svg,img,i,.car-roundel,[class*=bar]')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left, r.top, r.right, r.bottom])];
+    if (parts.length && !val.querySelector('.aio-box')) {
+      const fx = (Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[0]))) / box.width, fy = (Math.max(...parts.map(p => p[3])) - Math.min(...parts.map(p => p[1]))) / box.height;
+      if (fx < 0.4 && fy < 0.3) issues.push('the content fills only ' + Math.round(fx * 100) + ' by ' + Math.round(fy * 100) + ' % of the widget');
+    }
+    // a card: its largest text far too small for its size
+    const largest = Math.max(0, ...texts.filter(x => !x.title).map(x => x.size));
+    if (largest && texts.length <= 12 && !val.querySelector('[class*=row],.ccw-r,.thw-r,.aio-rx-line') && largest < Math.min(box.height * 0.075, box.width * 0.04)) issues.push('its largest text is only ' + Math.round(largest) + ' px');
+    // a box cut off at the bottom though its text is whole (the last row of a list)
+    for (const r of val.querySelectorAll('[class*=row],.ccw-r,.thw-r')) {
+      const q = r.getBoundingClientRect();
+      if (q.height && q.bottom > val.getBoundingClientRect().bottom + 1.5) { issues.push('its last row is cut off'); break; }
+    }
+    // what cannot be read: the title, and the state colours of the timing hardware's widgets, on the background drawn behind them
+    const surface = (() => { const l = []; for (let n = el; n; n = n.parentElement) { const s = getComputedStyle(n); l.push({ color: s.backgroundColor, image: s.backgroundImage }); if (/^rgb\\(/.test(s.backgroundColor)) break; } return Frame.surfaceOf(l); })();
+    const toHex = c => Frame.surfaceOf([{ color: c, image: '' }, { color: surface ? 'rgb(' + [1, 3, 5].map(i => parseInt(surface.slice(i, i + 2), 16)).join(', ') + ')' : 'rgb(0, 0, 0)', image: '' }]);
+    const title = el.querySelector(':scope>.lw-title');
+    if (surface && title && title.getClientRects().length && !title.style.textShadow && !val.querySelector('img') && !val.querySelector('.ck,.fl3,.flb,.slsvg-scoreboard')) {
+      const s = getComputedStyle(title), m = /^rgb\\((.*)\\)$/.exec(s.color), ink = toHex(m ? 'rgba(' + m[1] + ', ' + s.opacity + ')' : s.color), k = Frame.contrast(ink, surface);
+      if (k < 2.9) issues.push('the title cannot be read: ' + k.toFixed(1) + ':1');
+    }
+    for (const e of val.querySelectorAll('.oxw-chip,.oxw-push,.yd-big,.ccw-big,.thw-big,.oxw-row b')) {
+      const s = getComputedStyle(e), px = parseFloat(s.fontSize), k = Frame.contrast(toHex(s.color), toHex(s.backgroundColor)), need = px >= 24 ? 3 : 4.5;
+      if (surface && k < need - 0.1) issues.push('"' + e.textContent.slice(0, 20) + '" has ' + k.toFixed(1) + ':1');
+    }
     if (el.classList.contains('widget-error')) issues.push('widget error');
     if (el.classList.contains('wf-crowded')) issues.push('asks to be enlarged');
     return { type: n.w.type, rect: [box.left, box.top, box.width, box.height], text: val.textContent.trim().replace(/\\s+/g, ' ').slice(0, 160), issues: [...new Set(issues)] };
@@ -303,6 +329,15 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           }
         }
         console.log(`  ${theme}: ${shots.filter(s => s.theme === theme).length} pictures`);
+      }
+      // more rows than there is room for, even in the smallest text: whole rows only, and how many more there are
+      if (!only.length || only.includes('speedlimits')) {
+        const seen = await run(
+          `return (await qaG.draw([{ type: 'speedlimits', lane: 0, x: 10, y: 10, w: 160, h: 32 }], '', false)).concat({ more: document.querySelector('#qa-gallery .fit-more')?.textContent || '' });`
+        );
+        if (!/^\+\d+ more/.test(seen[1].more) || seen[0].issues.some((i: string) => /last row|out of|cut off/.test(i)))
+          errors.push('too many rows: ' + JSON.stringify(seen));
+        else console.log('  too many rows: ' + seen[1].more);
       }
       errors.push(...(await run('return qaErrors;')));
       const bad = shots.filter(s => s.issues.length && !KNOWN[s.type]);

@@ -1238,7 +1238,7 @@ const TimingLib = (function (root: any) {
         values = {
           classname: x?.className || c?.className,
           classposition: x?.classPos,
-          classgap: M?.gapText(x?.classGap),
+          classgap: x?.classGap?.kind === 'leader' ? 'Leader' : M?.gapText(x?.classGap), // (short, as Gap to Leader: the title says the class)
           classpoints: S.over
             ? x?.classPoints
             : (S.season?.classRows?.find((r: SF.TimingClassRow) => r.participant === c!.participant)?.classPoints ?? x?.classPoints),

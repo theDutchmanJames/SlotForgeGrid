@@ -90,6 +90,18 @@
 .aio-rx-car{position:absolute;top:50%;left:calc(var(--at) * (100% - var(--u) * 3));width:calc(var(--u) * 3);height:calc(var(--u) * 3);border-radius:50%;background:var(--c,#8f98a3);transform:translate(-50%,-50%);box-shadow:0 0 0 max(1.5px,calc(var(--u) * .45)) var(--aio-rx-ring)}
 .aio-rx-car.aio-rx-p1{width:calc(var(--u) * 4.2);height:calc(var(--u) * 4.2);z-index:2}
 .aio-rx-car.aio-rx-p1::after{content:'1';position:absolute;inset:0;display:grid;place-items:center;font:900 max(9px,calc(var(--u) * 2.6))/1 var(--aio-rx-text);color:#fff}
+/* (a strip that is not very flat, up to 6 : 1, also the widget's own size: the race has a line of its own, so its name, its tags, the lead and
+   the fastest lap are not cut short beside the countdown while there is room under it) */
+@container (max-aspect-ratio:6/1){
+.aio-box[data-aio=aiorace][data-shape=wide]{--u:calc(min(.62cqw,1.95cqh) * var(--aio-k))}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-content{grid-template-columns:minmax(calc(var(--u) * 29),min-content) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"flag race race" "flag count people" "flag line line";row-gap:calc(var(--u) * .6)}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-rx-race{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:calc(var(--u) * .8) calc(var(--u) * 2);padding-top:calc(var(--u) * 2.2)}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-rx-title{grid-area:1/1}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-rx-tags{grid-area:1/2}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-rx-sub{grid-area:2/1/auto/span 2}
+.aio-box[data-aio=aiorace][data-shape=wide] :is(.aio-rx-count,.aio-rx-people){padding-top:0}
+.aio-box[data-aio=aiorace][data-shape=wide] .aio-rx-people{align-items:flex-end}
+}
 /* the moments */
 .aio-box[data-aio=aiorace][data-flag=green]{--aio-rx-f:#1fbf63;--aio-rx-fi:#062b16}
 .aio-box[data-aio=aiorace][data-flag=yellow]{--aio-rx-f:#ffd400;--aio-rx-fi:#2a2300}
@@ -176,7 +188,7 @@
 .lw.wt-heritage .aio-heading .aio-pill{background:#1d2a44;color:#f3e9d2}
 .lw.wt-heritage .aio-position{color:#111;background:#fbf7ee;border-radius:50%;width:1.45em;height:1.45em;min-width:0;font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;font-weight:700;font-size:calc(var(--aio-pos) * .75);margin:calc(var(--u) * 1 * var(--aio-k));
   box-shadow:0 0 0 calc(var(--u) * .7 * var(--aio-k)) var(--aio-lane),0 0 0 calc(var(--u) * 1 * var(--aio-k)) #1d2a44,1px 2px 4px rgba(60,40,10,.3)}
-.lw.wt-heritage .aio-who>strong::after{content:'';display:inline-block;margin-left:.35em;width:1.1em;height:.36em;vertical-align:.2em;transform:skewX(-20deg);background:linear-gradient(90deg,var(--aio-lane) 0 40%,transparent 40% 60%,var(--aio-lane) 60%)}
+.lw.wt-heritage .aio-who>strong::after{content:'';display:inline-block;margin-left:.35em;width:1.1em;height:.36em;vertical-align:.2em;transform:skewX(-20deg);background:linear-gradient(90deg,var(--aio-lane) 0 40%,transparent 40% 60%,var(--aio-lane) 60%);margin-right:.12em /* (room for its slant: without it the name never fits, at any size) */}
 /* (2026-12) typed figures; the Lane Card as a line of the entry list between double rules */
 .lw.wt-heritage.wt-x-typewriter :is(.aio-fact b){font-family:'SF Courier Prime','Courier New',monospace;font-weight:700}
 /* (2026-12) the last five laps as bars (Driver Dashboard) and the laps to catch (Head to Head) */

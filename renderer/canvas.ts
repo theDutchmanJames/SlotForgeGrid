@@ -290,6 +290,7 @@ const LiveCanvas = (() => {
     fits.forEach(([n, fit]) => protect(n, fit));
     placeRows(nodes, frame);
     if (typeof WidgetThemes !== 'undefined') WidgetThemes.decorate(nodes, frame); // (the leader's place and the fastest lap, for a widget theme)
+    nodes.forEach((n: { el: HTMLElement; w: SF.Widget }) => Frame.readable?.(n.el, n.w)); // (on the background those marks give)
   }
   // The fullscreen view: only the widgets of the layout, as large as the window allows, without the buttons (the race is run with the keys).
   // A small bar with a way out appears when the pointer moves (or the screen is touched) and goes away again after a moment. Esc closes the view.

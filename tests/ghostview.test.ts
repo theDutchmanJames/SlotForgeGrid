@@ -160,7 +160,13 @@ test('the three widgets: a group of their own, each drawn as the preview (option
   );
   assert.match(tower, /gt-row beat"><span class="p">1<\/span>.*gw-d best/);
   const delta = WP.content({ type: 'ghostdelta', lane: 3, opt: {} }).html;
-  assert.equal(strip(delta), 'Car 4 vs ghost +0.069 Last 10.219 Beaten 0/5', 'its own title names the car');
+  assert.equal(strip(delta), '+0.069 Last 10.219 Beaten 0/5');
+  assert.equal(
+    require('../renderer/widgets.js').titleOf({ type: 'ghostdelta', lane: 3 }),
+    'Car 4 vs ghost',
+    "the widget's title names the car"
+  );
+  assert.equal(require('../renderer/widgets.js').newWidget('ghostdelta', 3, 0, 0).showTitle, true);
   assert.equal((delta.match(/<i>/g) || []).length, 5, 'a bar per lap, none beaten');
   // no ghost in the race
   const plain = { eng: { cars: [], events: [] }, now: 0, setup: {}, standings: () => [], rowOf: () => undefined, carByLane: () => null };
