@@ -8361,6 +8361,9 @@ html .gx-body>h3 .cm-badge{height:.95em}
 html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:var(--st-good,#17804f);--gw-amber:var(--st-warn,#9a5b00);--gw-red:var(--st-bad,#b4232a);--gw-faster:var(--st-good,#17804f);--gw-slower:var(--st-bad,#c0262d);--gw-purple:var(--st-vio,#7c4dff)}
 /* (1.1.5: the title is a row above the blocks, which are as wide as their widget: Frame.fitBlock sizes their text to fit) */
 .lw-val>:is(.ccw-t,.ccw-c,.thw-t,.thw-c,.cuw-fuel,.cuw-hold,.cuw-jump,.cuw-call,.oxw){width:100%;box-sizing:border-box;padding-left:max(.6em,1.1cqw);padding-right:max(.6em,1.1cqw)}
+/* (a slanted side: the value keeps clear of six tenths of it, a block that fills the height of the whole of it) */
+.lw:is(.wt-slant-left,.wt-slant-both)>.lw-val>:is(.ccw-t,.ccw-c,.thw-t,.thw-c,.cuw-fuel,.cuw-hold,.cuw-jump,.cuw-call,.oxw,.gc,.gt,.yd){padding-left:calc(.6em + var(--wt-slant,10%) * .5)}
+.lw:is(.wt-slant-right,.wt-slant-both)>.lw-val>:is(.ccw-t,.ccw-c,.thw-t,.thw-c,.cuw-fuel,.cuw-hold,.cuw-jump,.cuw-call,.oxw,.gc,.gt,.yd){padding-right:calc(.6em + var(--wt-slant,10%) * .5)}
 /* (as wide as the text asks, at least so many em: a widest size in em would be too narrow for a long line at every text size) */
 .lw-val>.ccw-c{width:auto;min-width:min(100%,13em);max-width:100%}.lw-val>.thw-c{width:auto;min-width:min(100%,17em);max-width:100%}
 .fit-more{display:block;opacity:.75;text-align:center;font-size:.8em}
