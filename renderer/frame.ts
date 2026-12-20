@@ -828,6 +828,9 @@ const FrameLib = (function (root: any) {
   // block fit its widget, names and all (a text size of the user's own stays). The size found holds while only figures change; it is checked
   // again (one look at the page, no new layout) and only made smaller when a longer figure needs it.
   const blockFits = new WeakMap<HTMLElement, { key: string; size: number }>();
+  // how far a frame drawn as inset lines (Heritage's pin-stripe) reaches into the widget, in pixels; a glow or a stripe along one side is none
+  const frameDepth = (shadow: unknown) =>
+    Math.max(0, ...[...String(shadow ?? '').matchAll(/(?:^|[\s,)])0px 0px 0px (\d+(?:\.\d+)?)px inset/g)].map(m => Number(m[1])));
   function fitBlock(v: HTMLElement, w: SF.FrameWidget = {}) {
     if (!v?.style || !v.clientWidth || !v.clientHeight || !root.getComputedStyle || typography(w).mode !== 'auto') return;
     const rows =
@@ -854,7 +857,8 @@ const FrameLib = (function (root: any) {
       };
     // (clear of the widget's lower edge, where a theme has its frame; a padding of the user's own stays)
     const own = v.parentElement?.matches?.('.ws-spacing,[data-wd-padding]'),
-      gap = Math.max(3, Math.min(8, Math.round(v.clientWidth * 0.016))) + 'px';
+      frame = v.parentElement ? frameDepth(root.getComputedStyle(v.parentElement).boxShadow) : 0,
+      gap = Math.max(3, Math.min(8, Math.round(v.clientWidth * 0.016)), frame && Math.ceil(frame) + 2) + 'px';
     if (!own && v.style.bottom !== gap) v.style.bottom = gap;
     const set = (px: number) => {
       const s = px + 'px';
@@ -1429,6 +1433,7 @@ const FrameLib = (function (root: any) {
     fitText,
     fitBlock,
     readable,
+    frameDepth,
     surfaceOf,
     readableOn,
     stateInks,

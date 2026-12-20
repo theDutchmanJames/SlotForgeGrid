@@ -163,7 +163,7 @@ const pic = qaG.pic;
     // a box cut off at the bottom though its text is whole (the last row of a list)
     for (const r of val.querySelectorAll('[class*=row],.ccw-r,.thw-r')) {
       const q = r.getBoundingClientRect();
-      if (q.height && q.bottom > val.getBoundingClientRect().bottom + 1.5) { issues.push('its last row is cut off'); break; }
+      if (q.height && q.bottom > Math.min(val.getBoundingClientRect().bottom, val.querySelector('.aio-box') ? Infinity : box.bottom - Frame.frameDepth(getComputedStyle(el).boxShadow)) + 1.5) { issues.push('its last row is cut off'); break; }
     }
     // what cannot be read: the title, and the state colours of the timing hardware's widgets, on the background drawn behind them
     const surface = (() => { const l = []; for (let n = el; n; n = n.parentElement) { const s = getComputedStyle(n); l.push({ color: s.backgroundColor, image: s.backgroundImage }); if (/^rgb\\(/.test(s.backgroundColor)) break; } return Frame.surfaceOf(l); })();

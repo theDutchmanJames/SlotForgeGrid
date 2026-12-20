@@ -58,6 +58,18 @@ test('a title keeps its own colour where it reads, and else goes as far as it ta
   assert.ok(F.contrast(up, '#000000') > F.contrast('#e03131', '#000000') && F.contrast(up, '#e03131') >= 3.2);
 });
 
+test('the depth of a frame drawn as inset lines: the deepest line, no glow, no stripe along a side', () => {
+  assert.equal(
+    F.frameDepth('rgb(1, 2, 3) 0px 0px 0px 4.8px inset, rgb(4, 5, 6) 0px 0px 0px 7.296px inset, rgb(1, 2, 3) 0px 0px 0px 9.6px inset'),
+    9.6
+  );
+  assert.equal(
+    F.frameDepth('rgb(1, 2, 3) 11px 0px 0px 0px inset, rgba(0, 0, 0, 0.2) 0px 0px 20px 2px inset, rgb(1, 2, 3) 0px 0px 0px 5px'),
+    0
+  );
+  assert.equal(F.frameDepth('none'), 0);
+});
+
 test('every state of the chips and figures takes its colour from the surface', () => {
   const s = css('styles.css');
   for (const rule of [
