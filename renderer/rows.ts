@@ -331,6 +331,7 @@ const RowsLib = (function (root: any) {
                 : T.content(
                     {
                       ...w,
+                      rowCell: true, // (plain text, not a card: widgetcards.ts)
                       lane: car.lane,
                       ...(o?.laneColorStyle && o.laneColorStyle !== 'full' && !w.laneColorStyle ? { laneColorStyle: o.laneColorStyle } : {})
                     },

@@ -36,21 +36,21 @@ ok('...no battles when the setting is 0', !/gpl-b/.test(run('gapline', { battle:
 ok('...the names can be codes', /<b>[A-Z0-9]{1,3}<\/b>/.test(run('gapline', { code: true })));
 
 // ---- the Endurance Clock
-ok('the Endurance Clock of a race of three hours: HOUR n OF 3, the time left and the day-to-night bar', /<b>HOUR 1<\/b><small>OF 3<\/small>.*Time left.*[23]:\d\d:\d\d.*enc-bar/.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'time', duration: 180 })));
-ok('...an hour or less: the minute', /<b>MINUTE \d+<\/b><small>OF 60<\/small>/.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'time', duration: 60 })));
-ok('...without the bar when it is switched off', !/enc-bar/.test(run('enduroclock', { daynight: false }, { sessionType: 'race', raceBy: 'time', duration: 180 })));
-ok('...a race over laps: the lap of the race', /<b>LAP \d+<\/b><small>OF \d+<\/small>/.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'laps', laps: 40 })));
+ok('the Endurance Clock of a race of three hours: HOUR n OF 3, the time left and the day-to-night bar', />Time left<\/small><b>[23]:\d\d:\d\d<.*>Hour<\/small><b>1<i>\/ 3<.*aio-dn/.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'time', duration: 180 })));
+ok('...an hour or less: the minute', />Minute<\/small><b>\d+<i>\/ 60</.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'time', duration: 60 })));
+ok('...without the bar when it is switched off', !/aio-dn/.test(run('enduroclock', { daynight: false }, { sessionType: 'race', raceBy: 'time', duration: 180 })));
+ok('...a race over laps: the lap of the race', />Lap<\/small><b>\d+<i>\/ \d+</.test(run('enduroclock', {}, { sessionType: 'race', raceBy: 'laps', laps: 40 })));
 
 // ---- the Stint Timeline
 const st = run('stints');
-ok('the Stint Timeline shows each team, the driver at the wheel marked, and who is next', /class="stl-team">Team /.test(st) && /stl-now/.test(st) && /Next: /.test(st));
-ok('...without who is next when that is switched off', !/Next: /.test(run('stints', { next: false })));
+ok('the Stint Timeline shows each team, the driver at the wheel marked, and who is next', /<b>(<span>)?Team /.test(st) && /aio-tl-now/.test(st) && /aio-tl-rest[^>]*><b>\w/.test(st));
+ok('...without who is next when that is switched off', !/aio-tl-rest[^>]*><b>/.test(run('stints', { next: false })));
 
 // ---- the touches of the themes
 ok('Night Race (the neon HUD on glass): cut corners, the neon edge, the diamond, glow on a position', keys('position', 'nightrace').join() === 'cut,tubes,diamond,glow');
 ok('Heritage: the printed sheet and the typewriter figures on every widget, the pennant on the race info, the enamel lights (the stopwatch is gone)', keys('lastlap', 'heritage').join() === 'frame,sheet,typewriter' && keys('info', 'heritage').includes('pennant') && !keys('clock', 'heritage').includes('stopwatch') && keys('lights', 'heritage').includes('enamel'));
 ok('Endurance: the pit tags on a name; the door-number plate is off to begin with', keys('name', 'endurance').join() === 'italic,plate,tags' && keys('name', 'endurance', { themeExtras: { door: true } }).includes('door'));
-ok('...the class band on the position', keys('position', 'endurance').includes('classband'));
+ok('...the class band on the position, off to begin with', !keys('position', 'endurance').includes('classband') && keys('position', 'endurance', { themeExtras: { classband: true } }).includes('classband'));
 ok('Grand Prix TV: the logo tile, the banner wipe, the place flash and the glass blur', keys('logo', 'grandprix').includes('logo') && keys('rcbanner', 'grandprix').includes('wipe') && ['flash', 'blur'].every(k => keys('gap', 'grandprix').includes(k)));
 
 // ---- what decorate marks for the themes

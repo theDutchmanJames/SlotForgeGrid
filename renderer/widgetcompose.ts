@@ -371,7 +371,7 @@ const WidgetComposeLib = (function (root: any) {
       component:
         o.component ||
         ((n: SF.ComposeBlock) => {
-          const w = { ...W.newWidget(n.component, lane, 0, 0), opt: n.options };
+          const w = { ...W.newWidget(n.component, lane, 0, 0), rowCell: true, opt: n.options };
           return W.sampleOf(W.def(w.type), lane, { ...w, previewScenario: o.scenario });
         })
     });

@@ -22,14 +22,14 @@ const WidgetThemesLib = (function (root: any) {
   const esc = (v: unknown) =>
     String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
   // Slant: a slanted left side, right side or both, at an angle, for any widget (also Classic). A widget's own choice wins ('none' is no slant);
-  // without one, a theme can slant some kinds (Endurance: the position on the left, the gap on the right, the race info on both sides).
+  // without one, a theme can slant some kinds (Endurance: the position on the left, the gap on the right).
   const SLANTS: [string, string][] = [
     ['none', 'None'],
     ['left', 'Left side'],
     ['right', 'Right side'],
     ['both', 'Both sides']
   ];
-  const THEME_SLANTS: Record<string, Record<string, string>> = { endurance: { position: 'left', gap: 'right', info: 'both' } };
+  const THEME_SLANTS: Record<string, Record<string, string>> = { endurance: { position: 'left', gap: 'right' } };
   const ANGLE = { min: 3, max: 40, standard: 12 };
   const ownSlant = (w: { slant?: unknown } | null | undefined) => (SLANTS.some(x => x[0] === (w && w.slant)) ? (w!.slant as string) : '');
   // the theme's slant for a kind of widget, '' when it has none
@@ -157,7 +157,7 @@ const WidgetThemesLib = (function (root: any) {
       ['leader', 'LEADER in the gap of the leader', ['gap']],
       // (2026-12) the pit tags, the class band (Multi-Class) and the door-number plate (off to begin with: it changes the plate)
       ['tags', 'IN PIT and OUT LAP after the name', ['name', 'nickname', 'callsign']],
-      ['classband', 'Class colour band beside the position (Multi-Class)', ['position']],
+      ['classband', 'Class colour band beside the position (Multi-Class)', ['position'], false],
       ['door', 'Door-number plate (white, framed in the lane colour)', ['name', 'nickname'], false],
       // (2026-12) the position on the navy plate of the scoring board, gold for the leader: the theme's own position look, as a switch for a
       // Widget Studio part or a widget that borrows it (off to begin with: a placed Endurance position has it already)
@@ -205,8 +205,11 @@ const WidgetThemesLib = (function (root: any) {
   const extrasOf = (w: SF.Widget, l: SF.WidgetLayout | null | undefined, withBorrowed = true) => {
     const t = of(w, l),
       x = (w.themeExtras || {}) as Record<string, unknown>;
+    // (a placed Race Info is made of tiles: the plate and the italic text are only for one that is a part of a Widget Studio widget)
+    const tiles = w.type === 'info' && Number.isFinite(w.w),
+      shows = (key: string) => !(tiles && (key === 'plate' || key === 'italic'));
     const own = (EXTRAS[t] || [])
-      .filter(([, , kinds]) => fits(kinds, w.type))
+      .filter(([key, , kinds]) => fits(kinds, w.type) && shows(key))
       .map(([key, label, , std]) => {
         const v = x[key];
         return { key, label, std: std !== false, on: v === undefined ? std !== false : v !== false, from: '' };
@@ -216,7 +219,7 @@ const WidgetThemesLib = (function (root: any) {
       .filter(o => o !== t)
       .flatMap(o =>
         EXTRAS[o]
-          .filter(([, , kinds]) => fits(kinds, w.type))
+          .filter(([key, , kinds]) => fits(kinds, w.type) && shows(key))
           .map(([key, label]) => ({
             key: `${o}:${key}`,
             label: `${label} (${themeName(o)})`,
@@ -426,16 +429,30 @@ const WidgetThemesLib = (function (root: any) {
     }
     return !!root.Widgets?.colorsOf?.(w, l)?.bg || Number(F.solidity?.(w, l)) < 0.5;
   };
+  // a widget filled with its car colour (the marks in the car colour would not be seen on it)
+  const laneFilled = (w: SF.Widget, l: SF.WidgetLayout | null | undefined) => {
+    const lane = laneOf(w) === null ? '' : String(root.Frame?.laneColour?.(w, l) || '');
+    return (
+      !!lane &&
+      String(root.Widgets?.colorsOf?.(w, l)?.bg || '').toLowerCase() === lane.toLowerCase() &&
+      !(Number(root.Frame?.solidity?.(w, l)) < 0.5)
+    );
+  };
   // what the style sheet needs to know: the kind of widget, its car (1 to 39) and the car's colour
   function attrs(
     w: SF.Widget,
     l: SF.WidgetLayout | null | undefined
-  ): { data: { wtK?: string; wtLane?: string; wtOwn?: string }; lane: string } {
+  ): { data: { wtK?: string; wtLane?: string; wtOwn?: string; wtFill?: string }; lane: string } {
     if (!of(w, l) && !borrows(w, l)) return { data: {}, lane: '' };
     const lane = laneOf(w);
     const colour = lane === null ? '' : root.Frame?.laneColour?.(w, l) || '';
     return {
-      data: { wtK: w.type, ...(lane === null ? {} : { wtLane: String(lane + 1) }), ...(ownLook(w, l) ? { wtOwn: '1' } : {}) },
+      data: {
+        wtK: w.type,
+        ...(lane === null ? {} : { wtLane: String(lane + 1) }),
+        ...(ownLook(w, l) ? { wtOwn: '1' } : {}),
+        ...(laneFilled(w, l) ? { wtFill: '1' } : {})
+      },
       lane: colour
     };
   }
@@ -467,7 +484,7 @@ const WidgetThemesLib = (function (root: any) {
   }
   function attrText(w: SF.Widget, l: SF.WidgetLayout | null | undefined) {
     const a = attrs(w, l);
-    return `${a.data.wtK ? ` data-wt-k="${esc(a.data.wtK)}"` : ''}${a.data.wtLane ? ` data-wt-lane="${esc(a.data.wtLane)}"` : ''}${a.data.wtOwn ? ' data-wt-own="1"' : ''}`;
+    return `${a.data.wtK ? ` data-wt-k="${esc(a.data.wtK)}"` : ''}${a.data.wtLane ? ` data-wt-lane="${esc(a.data.wtLane)}"` : ''}${a.data.wtOwn ? ' data-wt-own="1"' : ''}${a.data.wtFill ? ' data-wt-fill="1"' : ''}`;
   }
   // (2.6.1) the text on a lane colour (the Endurance car-number plate): dark on a light lane (yellow, white), else white
   function laneInk(hex: string) {
@@ -504,6 +521,7 @@ const WidgetThemesLib = (function (root: any) {
     delete el.dataset.wtK;
     delete el.dataset.wtLane;
     delete el.dataset.wtOwn;
+    delete el.dataset.wtFill;
     Object.assign(el.dataset, a.data);
     // (?.: a stand-in page in the tests may lack them)
     const lane = a.lane || fxLane(w, l);

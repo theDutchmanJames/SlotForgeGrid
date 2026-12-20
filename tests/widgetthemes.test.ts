@@ -41,7 +41,11 @@ test('a themed widget has its class, kind, lane and lane colour; a Classic one h
   );
   assert.equal(WT.classOf({ ...name, themeExtras: { plate: false } }, l), ' wt wt-endurance wt-x-italic wt-x-tags', 'a touch switched off');
   assert.match(WT.classOf({ ...name, themeExtras: { door: true } }, l), / wt-x-door/, 'a touch that is off to begin with, switched on');
-  assert.equal(WT.attrText(name, l), ' data-wt-k="name" data-wt-lane="1" data-wt-own="1"', 'on its own lane colour: a look of its own');
+  assert.equal(
+    WT.attrText(name, l),
+    ' data-wt-k="name" data-wt-lane="1" data-wt-own="1" data-wt-fill="1"',
+    'on its own lane colour: a look of its own, and filled with that colour'
+  );
   assert.equal(WT.attrText(name, { widgetTheme: 'endurance' }), ' data-wt-k="name" data-wt-lane="1"');
   assert.match(WT.styleText(name, l), /^;--lanec:#123456;/);
   assert.match(
@@ -160,7 +164,7 @@ test('Slant: any widget can have a slanted side at an angle; without its own, a 
   assert.equal(WT.classOf({ ...plain, slant: 'right' }, {}), ' wt-slant-right');
   assert.equal(WT.slantOf({ type: 'position', w: 60, h: 43 }, endurance), 'left', "Endurance's position");
   assert.equal(WT.slantOf({ type: 'gap', w: 115, h: 43 }, endurance), 'right');
-  assert.equal(WT.slantOf({ type: 'info', w: 330, h: 60 }, endurance), 'both');
+  assert.equal(WT.slantOf({ type: 'info', w: 330, h: 60 }, endurance), '', 'the race info is made of tiles now: straight');
   assert.equal(WT.slantOf({ type: 'position', w: 60, h: 43, slant: 'none' }, endurance), '', 'None wins over the theme');
   assert.equal(WT.slantOf({ type: 'position', w: 60, h: 43, slant: 'oblique' }, endurance), 'left', 'an unknown slant takes the theme');
   assert.equal(WT.angleOf({}), 12);

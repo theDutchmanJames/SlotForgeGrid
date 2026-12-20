@@ -551,7 +551,18 @@ const AllInOneLib = (function (root: any) {
         ? ['pace']
         : Object.values(cellsOf(type, raw));
 
-  type Cell = { label?: string; why?: string; html: string; cls?: string; vars?: string; after?: string; own?: string };
+  // (n: the number of characters to size for, when it is not its own; group: the cells that share one text size)
+  type Cell = {
+    label?: string;
+    why?: string;
+    html: string;
+    cls?: string;
+    vars?: string;
+    after?: string;
+    own?: string;
+    n?: number;
+    group?: string;
+  };
   // The layout of a card as rows and columns in each other: ['h', [weight, part], ...] side by side, ['v', ...] above each other; a part is a
   // cell's name or a row or column again. A cell that is not there leaves its room to its neighbours; one with a ? is there only when one of
   // the two beside it is not.
@@ -706,37 +717,60 @@ const AllInOneLib = (function (root: any) {
   const percent = (n: number) => Math.round(n * 100) / 100 + '%';
   // (the spots are the same for every lap: they are worked out once for a card and the cells it has)
   const spotCache = new Map<string, Record<string, string>>();
+  function spotsFor(plans: Part[], ids: string[]) {
+    const has = (id: string) => ids.includes(id),
+      shapes = plans.map(p => place(p, has));
+    return Object.fromEntries(
+      ids.map(id => [
+        id,
+        shapes
+          .map((x, i) => {
+            const k = 'wsqt'[i];
+            return x[id] ? `--i${k}:${x[id].map(percent).join(' ')}` : `--d${k}:none`;
+          })
+          .join(';')
+      ])
+    );
+  }
   function spotsOf(type: string, ids: string[]) {
     const key = type + ':' + ids.join();
     let out = spotCache.get(key);
     if (!out) {
-      const has = (id: string) => ids.includes(id),
-        shapes = planOf(type, ids).map(p => place(p, has));
-      out = Object.fromEntries(
-        ids.map(id => [
-          id,
-          shapes
-            .map((s, i) => {
-              const k = 'wsqt'[i];
-              return s[id] ? `--i${k}:${s[id].map(percent).join(' ')}` : `--d${k}:none`;
-            })
-            .join(';')
-        ])
-      );
+      out = spotsFor(planOf(type, ids), ids);
       if (spotCache.size > 400) spotCache.clear();
       spotCache.set(key, out);
     }
     return out;
   }
-  function cellsHtml(type: string, cells: Record<string, Cell | null>) {
+  function cellsHtml(type: string, cells: Record<string, Cell | null>, made?: Record<string, string>) {
     const ids = Object.keys(cells).filter(id => cells[id]),
-      spots = spotsOf(type, ids);
+      spots = made || spotsOf(type, ids);
     return ids
       .map(id => {
         const c = cells[id]!;
-        return `<div class="aio-cell${c.cls ? ' ' + c.cls : ''}" style="${spots[id]};--n:${widthOf(c.html)}${c.vars ? ';' + c.vars : ''}">${c.label ? `<small>${c.why ? `<span class="aio-why">${esc(c.why)} · </span>` : ''}${esc(c.label)}</small>` : ''}${c.own ?? `<b>${c.html}</b>`}${c.after || ''}</div>`;
+        return `<div class="aio-cell${c.cls ? ' ' + c.cls : ''}"${c.group ? ` data-g="${c.group}"` : ''} style="${spots[id]};--n:${c.n ?? widthOf(c.html)}${c.vars ? ';' + c.vars : ''}">${c.label ? `<small>${c.why ? `<span class="aio-why">${esc(c.why)} · </span>` : ''}${esc(c.label)}</small>` : ''}${c.own ?? `<b>${c.html}</b>`}${c.after || ''}</div>`;
       })
       .join('');
+  }
+  // The same cells for a widget of its own (widgetcards.ts): its cells, a plan per shape and the widths at which the shape changes. title: the
+  // user's own title as a row above a list; without one the labels say what there is.
+  function cells(o: {
+    cells: Record<string, Cell | null>;
+    plans: Part[];
+    cut: [number, number, number];
+    cls?: string;
+    title?: string;
+    list?: boolean;
+  }) {
+    const ids = Object.keys(o.cells).filter(id => o.cells[id]);
+    if (!ids.length) return '';
+    const key = JSON.stringify([o.plans, ids]);
+    let spots = spotCache.get(key);
+    if (!spots) {
+      if (spotCache.size > 400) spotCache.clear();
+      spotCache.set(key, (spots = spotsFor(o.plans, ids)));
+    }
+    return `<div class="aio-box aio-auto${o.cls ? ' ' + o.cls : ''}" data-aio="card" data-cut="${o.cut.join()}"${o.title && o.list ? '' : ' data-notitle="1"'}><div class="aio-content aio-cells">${cellsHtml('', o.cells, spots)}</div></div>`;
   }
   const bar = (p: unknown, label: string) =>
     Number.isFinite(p)
@@ -1266,12 +1300,12 @@ const AllInOneLib = (function (root: any) {
   // Arrangement says (Wide, Stacked = tall, Compact = the small version). Every size in allinone.css comes from the card's own size (container
   // units); a card under 170 layout units high is small (the car line and the system details go, the bars stay): the layout's size, so the
   // editor at any zoom and every screen agree (layoutHeight; without one, 210 pixels).
-  function shapeOf(width: number, height: number, arrangement: string, layoutHeight?: number, type = '') {
+  function shapeOf(width: number, height: number, arrangement: string, layoutHeight?: number, type = '', cuts?: number[]) {
     const small = arrangement === 'compact' || (Number(layoutHeight) > 0 ? Number(layoutHeight) < 170 : height > 0 && height < 210);
     if (arrangement === 'wide') return { shape: 'wide', small: false };
     if (arrangement === 'stacked') return { shape: 'tall', small };
     const r = height > 0 ? width / height : 1.6,
-      cut = CUTS[type];
+      cut = cuts || CUTS[type];
     // (a card of cells has its own widths to change at)
     // (a small Strategy Card leaves the multipliers out, as a square one does)
     if (type === 'aiostrategy' && small && r >= cut[1] && r < cut[0]) return { shape: 'square', small };
@@ -1320,7 +1354,7 @@ const AllInOneLib = (function (root: any) {
   // text wider than that guess (capitals, a font of the user's own): it is made smaller to fit its cell (--aio-ck), and a manual text size
   // (--aio-k: the largest value at that size, the others in proportion). Measured once for a text of the same shape: a timer that only
   // changes its digits is not measured again.
-  const cellCache = new WeakMap<Element, { key: string; k: number; factors: number[]; ok: boolean }>();
+  const cellCache = new WeakMap<Element, { key: string; k: number; factors: number[]; ok: boolean; board: number }>();
   function fitCells(
     el: HTMLElement,
     content: HTMLElement,
@@ -1339,7 +1373,14 @@ const AllInOneLib = (function (root: any) {
     // (a text colour of the user's own: the cells follow it, not the theme's tiles)
     if (F.hex?.(w.textColor) && (t.textSource === 'custom' || !w.appearance)) el.dataset.own = '1';
     else delete el.dataset.own;
-    const texts = [...content.querySelectorAll('.aio-cell>b,.aio-id strong')] as HTMLElement[],
+    // (the widget's own text style; race-state colours switched off)
+    el.toggleAttribute('data-italic', w.valueItalic === true);
+    el.toggleAttribute('data-light', w.valueBold === false);
+    el.toggleAttribute('data-calm', w.appearance?.highlights === false);
+    const ts = Number(w.titleSize) || 0;
+    if (ts) el.style.setProperty('--cell-title', Math.max(6, ts * scale) + 'px');
+    else el.style.removeProperty('--cell-title');
+    const texts = [...content.querySelectorAll('.aio-cell>b,.aio-id strong,.aio-lb-v')] as HTMLElement[],
       widget = rootEl.closest?.('.lw') as HTMLElement | null,
       style = root.getComputedStyle(rootEl);
     if (manual) {
@@ -1374,13 +1415,17 @@ const AllInOneLib = (function (root: any) {
         else n.style.removeProperty('--aio-ck');
       });
     };
+    // (a leaderboard has one size for all its rows)
+    const boardSize = (x: number) => (x < 1 ? el.style.setProperty('--aio-lk', String(x)) : el.style.removeProperty('--aio-lk'));
     const cached = cellCache.get(rootEl);
     if (cached?.key === key) {
+      boardSize(cached.board);
       apply(cached.k, cached.factors);
       return cached.ok;
     }
     fitStats.measured++;
     const full = texts.map(() => 1);
+    boardSize(1);
     apply(1, full);
     const sizeOf = (n: HTMLElement) => parseFloat(root.getComputedStyle(n).fontSize) || 0,
       shown = (n: HTMLElement) => n.offsetParent !== null || n.getClientRects().length > 0;
@@ -1398,7 +1443,11 @@ const AllInOneLib = (function (root: any) {
       if (!shown(n)) return 1;
       const box = n.tagName === 'B' ? n.parentElement! : n,
         // (a bar or a coloured edge of the cell is no room for text)
-        room = n.tagName === 'B' ? box.clientWidth * (box.classList.contains('aio-tile') ? 0.9 : 0.96) : n.clientWidth,
+        room =
+          n.tagName === 'B'
+            ? box.clientWidth * (box.classList.contains('aio-tile') ? 0.9 : 0.96) -
+              ((box.querySelector(':scope > .aio-ln') as HTMLElement)?.offsetWidth || 0)
+            : n.clientWidth,
         wide = n.tagName === 'B' ? n.offsetWidth : n.scrollWidth,
         high = n.tagName === 'B' && manual ? (box.clientHeight * 0.96) / Math.max(1, n.offsetHeight) : 1,
         factor = Math.min(1, wide > room + 0.5 ? room / wide : 1, high);
@@ -1408,12 +1457,25 @@ const AllInOneLib = (function (root: any) {
       }
       return factor < 1 ? Math.floor(factor * 995) / 1000 : 1;
     });
+    // (cells of one group have one size: the smallest)
+    const groups = new Map<string, number>();
+    texts.forEach((n, i) => {
+      const g = n.parentElement!.dataset.g || (n.classList.contains('aio-lb-v') ? 'board' : '');
+      if (g) groups.set(g, Math.min(groups.get(g) ?? 1, factors[i]));
+    });
+    if (groups.size)
+      texts.forEach((n, i) => {
+        const g = n.parentElement!.dataset.g;
+        if (g) factors[i] = groups.get(g)!;
+      });
+    const board = groups.get('board') ?? 1;
+    boardSize(board);
     apply(k, factors);
     // (the largest value under the Minimum text size: the widget is too small for what it shows. A smaller one beside it is no reason to
     // take the whole card away in a race)
     const sizes = texts.filter(n => n.tagName === 'B' && shown(n)).map(sizeOf);
     if (sizes.length && Math.max(...sizes) < valueMin - 0.1) fits = false;
-    cellCache.set(rootEl, { key, k, factors, ok: fits });
+    cellCache.set(rootEl, { key, k, factors, ok: fits, board });
     return fits;
   }
   function fit(
@@ -1433,7 +1495,9 @@ const AllInOneLib = (function (root: any) {
       if (!content) continue;
       const arrangement = ['wide', 'stacked', 'compact'].find(a => el.classList.contains('aio-' + a)) || 'auto',
         kind = (el as HTMLElement).dataset.aio || '',
-        f = shapeOf(rootEl.clientWidth, rootEl.clientHeight, arrangement, Number(w.h), kind);
+        cuts = (el as HTMLElement).dataset.cut?.split(',').map(Number), // (a widget of its own made of cells: widgetcards.ts)
+        celled = !!cuts || CELL_CARDS.has(kind),
+        f = shapeOf(rootEl.clientWidth, rootEl.clientHeight, arrangement, Number(w.h), kind, cuts);
       // (how far the card sits in from the widget's own edges (its padding, the title above it): the wash behind it reaches them)
       // (Frame places the card with left, top, right and bottom in pixels, fractions too: those first, whole pixels from the layout else)
       // (not with padding of the widget's own, nor over a title: then the card keeps to its box)
@@ -1441,7 +1505,7 @@ const AllInOneLib = (function (root: any) {
         !!widget &&
         (widget.classList.contains('ws-spacing') ||
           widget.hasAttribute('data-wd-padding') ||
-          (!CELL_CARDS.has(kind) && !!widget.querySelector(':scope > .lw-title')));
+          (!celled && !!widget.querySelector(':scope > .lw-title')));
       if (widget && rootEl.offsetParent === widget && !ownRoom) {
         const side = (k: 'left' | 'top' | 'right' | 'bottom', measured: number) => {
           const v = parseFloat(rootEl.style[k]);
@@ -1449,7 +1513,10 @@ const AllInOneLib = (function (root: any) {
         };
         el.style.setProperty('--aio-bl', side('left', rootEl.offsetLeft) + 'px');
         // (a title has a row of its own above the cells)
-        el.style.setProperty('--aio-bt', (widget.querySelector(':scope > .lw-title') ? 0 : side('top', rootEl.offsetTop)) + 'px');
+        el.style.setProperty(
+          '--aio-bt',
+          (!(el as HTMLElement).dataset.notitle && widget.querySelector(':scope > .lw-title') ? 0 : side('top', rootEl.offsetTop)) + 'px'
+        );
         el.style.setProperty('--aio-br', side('right', widget.clientWidth - rootEl.offsetLeft - rootEl.offsetWidth) + 'px');
         el.style.setProperty('--aio-bb', side('bottom', widget.clientHeight - rootEl.offsetTop - rootEl.offsetHeight) + 'px');
       } else for (const k of ['--aio-bl', '--aio-bt', '--aio-br', '--aio-bb']) el.style.removeProperty(k);
@@ -1459,7 +1526,7 @@ const AllInOneLib = (function (root: any) {
       if (f.small) el.dataset.small = '1';
       else delete el.dataset.small;
       const manual = t.mode === 'manual';
-      if (CELL_CARDS.has(kind)) {
+      if (celled) {
         ok =
           fitCells(el as HTMLElement, content as HTMLElement, rootEl, w, {
             t,
@@ -1574,6 +1641,9 @@ const AllInOneLib = (function (root: any) {
     return ok;
   }
   const api = {
+    esc,
+    isWord,
+    cells,
     TYPES,
     DEFINITIONS,
     CELL_CARDS,

@@ -1382,7 +1382,8 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .slrow>.slpod{flex:0 1 auto;height:93%;max-width:18%;width:auto;display:block;overflow:visible}
 /* (2026-12) the theme clocks, flags and light boards are the widget itself, not a plate inside it: the widget takes the plate's surface */
 /* the Grand Prix TV clock and flag: the white plate with the red edge */
-.lw:has(>.lw-val>:is(.ck-gp,.fl3-chip)){background:#fff!important;box-shadow:inset .55cqw 0 0 #e10600!important;color:#15151e}
+.lw:has(>.lw-val>:is(.ck-gp,.fl3-chip)){background:#fff!important;color:#15151e}
+.lw:has(>.lw-val>.ck-gp){box-shadow:inset .55cqw 0 0 #e10600!important} /* (the flag has none: a red edge beside a green flag says two things) */
 .lw:has(>.lw-val>:is(.ck-gp,.fl3-chip))>.lw-title{color:#606066!important;padding-left:.8cqw}
 .lw:has(>.lw-val>.ck-gp) .ck-gp{background:none;box-shadow:none;padding:0}
 /* the Endurance clock and flag: the white scoring band with the gold edge; the flag's colour fills the left of the band */
@@ -7949,12 +7950,12 @@ html #settingsbox .sn.sn-fold.ss-nest:not(.sn-open)>.sn-tile,html .sn.sn-fold:no
 .lw>.lw-title~.lw-val .ck>small{max-width:50%;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em}
 .lw>.lw-title~.lw-val .ck>small{align-self:flex-end;text-align:right}
 /* the Grand Prix TV flag: the colour runs from top to bottom, the call beside it; the Fastest Lap Banner: its clock fills the left edge */
-.lw:not(.ws-spacing,[data-wd-padding]):has(>.lw-val>.fl3-chip)>.lw-val{inset:0 0 0 .55cqw!important}
+.lw:not(.ws-spacing,[data-wd-padding]):has(>.lw-val>.fl3-chip)>.lw-val{inset:0!important}
 .lw:not(.ws-spacing,[data-wd-padding]):has(>.lw-val>.flb)>.lw-val{inset:0!important}
 .lw-val:has(>.flb){container-type:size}
 .lw-val>:is(.fl3-chip,.flb){display:flex;width:100%;height:100%}
 .fl3-chip>b{border-radius:0;justify-content:center;min-width:42%}
-.fl3-chip>span{flex:1;justify-content:center;padding:.32em .7em;border-radius:0}
+.fl3-chip>span{flex:1;justify-content:center;padding:.32em .7em;border-radius:0;font-size:.68em}
 /* (a title on the left starts beside the block of colour, not on it) */
 .lw:not(.ta-c,.ta-r):has(>.lw-val>.fl3-chip)>.lw-title{padding-left:46%}
 .lw:not(.ta-c,.ta-r):has(>.lw-val>.flb)>.lw-title{padding-left:28%}

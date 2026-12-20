@@ -59,7 +59,7 @@ const WidgetsLib = (function (root: any) {
   // Last lap: newest first, top-left; fills a column from the top, then continues in the next column.
   const LAST_OPTIONS = [
     { key: 'lapsPerColumn', label: 'Laps per column', type: 'number', default: 1, min: 1, max: 30, step: 1 },
-    { key: 'columns', label: 'Columns (1 to 3)', type: 'number', default: 1, min: 1, max: 3, step: 1 },
+    { key: 'columns', label: 'Columns (1 to 6)', type: 'number', default: 1, min: 1, max: 6, step: 1 },
     { key: 'lapNumbers', label: 'Show lap numbers (when more than one lap is shown)', type: 'checkbox', default: true },
     { key: 'rowGap', label: 'Space between lap rows', type: 'number', default: 3, min: 0, max: 16, step: 1 },
     {
@@ -95,7 +95,7 @@ const WidgetsLib = (function (root: any) {
   function lapListHtml(items: any, perColumn: number | undefined, columns?: number, numbers = true, opt: any = {}) {
     // any: a lap's text, or { n, t }: read as either; any: the widget's options (latestLap is tested with includes, which wants a string)
     const per = clampInt(perColumn, 1, 30, 1),
-      cols = clampInt(columns, 1, 3, 1),
+      cols = clampInt(columns, 1, 6, 1),
       shown = items.slice(0, per * cols);
     if (!shown.length) return '–';
     if (per * cols === 1) return esc(shown[0]?.t !== undefined ? shown[0].t : shown[0]); // (a single lap's colour is the widget's text colour: timing.ts)
@@ -1124,6 +1124,7 @@ const WidgetsLib = (function (root: any) {
         ['callsign', 'Callsign']
       ]
     },
+    { key: 'colHead', classic: true, label: 'Names of the columns above them', type: 'checkbox', default: true },
     {
       key: 'colCar',
       classic: true,
@@ -1165,10 +1166,11 @@ const WidgetsLib = (function (root: any) {
     return o && o[key] !== undefined ? o[key] : d!.default;
   };
   // rows: [{ pos, flag, name, nickname, callsign, laps, best, last, current, gap, color, bg }] (already formatted text)
-  function leaderHtml(rows: SF.LeaderboardRow[], opt: SF.WidgetOptions) {
+  // the columns of the classic leaderboard (what shows, its heading, whether it is the driver) and what stands in them
+  const leaderColumns = (opt: SF.WidgetOptions, rows?: SF.LeaderboardRow[]): [string, string, unknown][] => {
     const on = (k: string) => optOf(opt, k),
       by = on('driverBy');
-    const carCol = on('colCar') !== false && rows.some(r => Number.isInteger(r.lane));
+    const carCol = on('colCar') !== false && !!rows?.some(r => Number.isInteger(r.lane));
     const cols = [
       ['Pos', 'pos', true],
       ['', 'car', carCol],
@@ -1184,19 +1186,25 @@ const WidgetsLib = (function (root: any) {
       ['Tyres', 'tyres', on('colTyres')],
       ['Pace', 'pace', on('colPace')],
       ['Gap', 'gap', on('colGap')]
-    ].filter(c => c[2]);
+    ].filter(c => c[2]) as [string, string, unknown][];
     // (SlotForge Grid) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
     // and the row keeps only the place, the car, the driver and the gap
     const dv = Array.isArray(opt.dvCols) ? (opt.dvCols as string[]) : [];
-    if (dv.length && opt.devMode === 'phone')
-      cols.splice(0, cols.length, ...cols.filter(c => ['pos', 'car', by, 'gap'].includes(c[1] as string)));
-    dv.forEach(k => cols.push(['', 'dv_' + k, true]));
-    const td = (r: SF.LeaderboardRow, k: string) =>
-      k.startsWith('dv_')
-        ? `<td class="lb-dv${k === 'dv_' + dv[0] ? ' dv-first' : ''}" data-th="${esc(String(opt['dvHead_' + k.slice(3)] ?? ''))}">${r[k] ?? ''}</td>`
-        : `<td class="lb-${k}"${k === 'pos' && r.special ? ' title="Not classified"' : ''}>${cell(r, k)}</td>`;
-    const cell = (r: SF.LeaderboardRow, k: string) =>
-      k === 'flag'
+    if (dv.length && opt.devMode === 'phone') cols.splice(0, cols.length, ...cols.filter(c => ['pos', 'car', by, 'gap'].includes(c[1])));
+    dv.forEach(k => cols.push([String(opt['dvHead_' + k] ?? ''), 'dv_' + k, true]));
+    return cols;
+  };
+  const leaderCols = (opt: SF.WidgetOptions, rows?: SF.LeaderboardRow[]) =>
+    leaderColumns(opt, rows).map(([head, key]) => ({
+      key,
+      head: key === 'pos' ? '' : head,
+      name: ['name', 'nickname', 'callsign'].includes(key)
+    }));
+  // (by: the column that names the driver; the ghost and pace car rows have their words there)
+  const leaderCell = (r: SF.LeaderboardRow, k: string, by = 'name') =>
+    k.startsWith('dv_')
+      ? String(r[k] ?? '')
+      : k === 'flag'
         ? r.flag
           ? `<span class="fi fi-${esc(String(r.flag).toLowerCase())}"></span>`
           : ''
@@ -1211,6 +1219,16 @@ const WidgetsLib = (function (root: any) {
               : k === 'pace'
                 ? r.pace || '–'
                 : esc(r[k]); // (tyres and pace: the cells that tyrewidgets.js and pacewidgets.js made, already safe)
+  function leaderHtml(rows: SF.LeaderboardRow[], opt: SF.WidgetOptions) {
+    const cols = leaderColumns(opt, rows),
+      by = String(optOf(opt, 'driverBy')),
+      cell = (r: SF.LeaderboardRow, k: string) => leaderCell(r, k, by),
+      carCol = cols.some(c => c[1] === 'car'),
+      dv = cols.filter(c => c[1].startsWith('dv_'));
+    const td = (r: SF.LeaderboardRow, k: string) =>
+      k.startsWith('dv_')
+        ? `<td class="lb-dv${k === dv[0][1] ? ' dv-first' : ''}" data-th="${esc(String(opt['dvHead_' + k.slice(3)] ?? ''))}">${cell(r, k)}</td>`
+        : `<td class="lb-${k}"${k === 'pos' && r.special ? ' title="Not classified"' : ''}>${cell(r, k)}</td>`;
     return `<table class="lb${dv.length ? ' lb-dv-on' : ''}">${rows
       .map((r: SF.LeaderboardRow) => {
         const F = frameModule(),
@@ -1222,8 +1240,8 @@ const WidgetsLib = (function (root: any) {
         // Keep the classic markup byte-for-byte when no stripe was requested.
         const rc = r.rowCls ? String(r.rowCls) : ''; // (the device columns: a retired car, a ghost or pace car row)
         if (!stripe.cls)
-          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${rc ? ` class="${rc}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
-        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${(stripe.cls.trim() + ' ' + rc).trim()}" style="${style}">${cols.map(c => td(r, c[1] as string)).join('')}</tr>`;
+          return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''}${rc ? ` class="${rc}"` : ''}${cssVal(r.bg) || cssVal(r.color) ? ` style="${cssVal(r.bg) ? 'background:' + cssVal(r.bg) + ';' : ''}${cssVal(r.color) ? 'color:' + cssVal(r.color) : ''}"` : ''}>${cols.map(c => td(r, c[1])).join('')}</tr>`;
+        return `<tr${Number.isInteger(r.lane) ? ` data-lap-lane="${r.lane}"` : ''} class="${(stripe.cls.trim() + ' ' + rc).trim()}" style="${style}">${cols.map(c => td(r, c[1])).join('')}</tr>`;
       })
       .join('')}</table>`;
   }
@@ -2411,7 +2429,7 @@ const WidgetsLib = (function (root: any) {
   // their static labels; they have no simulated hardware action.
   const sampleOf = (d: SF.WidgetKind, lane: number | null, widget: Partial<SF.Widget>) => {
     if (!d) return '';
-    if (d.button) return d.sample || d.label;
+    if (d.button) return (Number.isFinite(widget?.w) && root.WidgetCards?.button(d.type, d.sample || d.label)) || d.sample || d.label;
     return runtimeSample(d.type)(lane, widget);
   };
   const uid = () => Math.random().toString(36).slice(2, 10);
@@ -3105,6 +3123,12 @@ const WidgetsLib = (function (root: any) {
     prepareLights,
     picSites,
     heatListHtml,
+    hlOn,
+    hlFigure,
+    nhOn,
+    clockSecs,
+    leaderCols,
+    leaderCell,
     HEATLIST_OPTIONS,
     nextHeatHtml,
     NEXTHEAT_OPTIONS,

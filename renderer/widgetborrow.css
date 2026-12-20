@@ -10,10 +10,12 @@
 .lw.wtb-endurance[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-b-endurance-italic.wt-b-endurance-italic:is([data-wt-k=position],[data-wt-k=name],[data-wt-k=nickname]){--wt-style:italic}
 .lw.wt-b-endurance-leader.wt-b-endurance-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 1.9cqw/1 'SF Inter','Segoe UI',sans-serif;color:#d8a21a}
-.lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:4.2cqw;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
+.lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:min(4.2cqw,26%);top:0;bottom:0;display:flex;align-items:center;justify-content:center;
   font:italic 900 2.4cqw/1 'SF Inter','Segoe UI',sans-serif;color:var(--lanei,#fff);text-shadow:0 1px 0 color-mix(in srgb,var(--lanec,#8f98a3) 60%,transparent);z-index:1;
   background:var(--lanec,#8f98a3);border-radius:inherit}
-.lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 5.4cqw)!important}
+.lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + min(5.2cqw,29%))!important}
+.lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-title{padding-left:min(4.2cqw,26%)}
+.lw.wt-b-endurance-plate.wt-b-endurance-plate[data-wt-fill]:is([data-wt-k=name],[data-wt-k=nickname])::before{background:#16304f!important;color:#fff!important;text-shadow:none!important}
 .lw.wt-b-endurance-tags.wt-b-endurance-tags[data-wt-pit]>.lw-val::after,.lw.wt-b-grandprix-tags.wt-b-grandprix-tags[data-wt-pit]>.lw-val::after{flex:none;margin-left:.5em;padding:.15em .45em;font:900 .42em/1 'SF Inter','Segoe UI',sans-serif;letter-spacing:.12em;font-style:normal;border-radius:.15em;align-self:center}
 .lw.wt-b-endurance-tags.wt-b-endurance-tags[data-wt-pit=in]>.lw-val::after,.lw.wt-b-grandprix-tags.wt-b-grandprix-tags[data-wt-pit=in]>.lw-val::after{content:'IN PIT'}
 .lw.wt-b-endurance-tags.wt-b-endurance-tags[data-wt-pit=out]>.lw-val::after,.lw.wt-b-grandprix-tags.wt-b-grandprix-tags[data-wt-pit=out]>.lw-val::after{content:'OUT LAP'}
@@ -67,18 +69,23 @@
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=flag] .flagsvg{filter:drop-shadow(0 0 .5cqw rgba(255,255,255,.5))}
 .lw.wt-b-heritage-leader.wt-b-heritage-leader{--wt-leader:'WINNING'}
 .lw.wt-b-heritage-italic.wt-b-heritage-italic[data-wt-k=info]{--wt-style:italic}
+.lw.wt-b-heritage-frame.wt-b-heritage-frame[data-wt-k=lights]>.lw-val{padding:.9cqw 1.1cqw}
 .lw.wtb-heritage[data-wt-lane]:not([data-wt-own]){--tc-text-purple:#6d28d9;--tc-text-green:#15803d;--tc-text-yellow:#a16207}
 .lw.wt-b-heritage-leader.wt-b-heritage-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 2cqw/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.06em;color:#c8322b}
 .lw.wt-b-heritage-frame.wt-b-heritage-frame:not([data-wt-lane]):not([data-wt-k=textrace]):not([data-wt-own]):not(.clock-led):not(.rcell):not(.flat):not(.btnw){--wt-shadow:inset 0 0 0 .25cqw var(--panel),inset 0 0 0 .38cqw var(--line),inset 0 0 0 .5cqw var(--panel);box-shadow:var(--wt-shadow)}
+.lw.wt-b-heritage-frame.wt-b-heritage-frame:not([data-wt-lane])>.lw-title{margin:.35cqw 0 0 .45cqw}
 .lw.wt-b-heritage-roundel.wt-b-heritage-roundel[data-wt-k=position]{overflow:visible}
+.lw.wt-b-heritage-roundel.wt-b-heritage-roundel[data-wt-k=position]:not(.rcell,[data-wt-own],[data-ws-fill],[data-design-rule],.wg-border){background:none!important;border-color:transparent!important;box-shadow:none!important}
+.lw.wt-b-heritage-roundel.wt-b-heritage-roundel[data-wt-k=position]:not(.rcell)>.lw-title{display:none}
 .lw.wt-b-heritage-roundel.wt-b-heritage-roundel[data-wt-k=position]>.lw-val{background:#fbf7ee;border-radius:50%;aspect-ratio:1;height:78%!important;width:auto!important;inset:11% auto auto 50%!important;transform:translateX(-50%)!important;
-  box-shadow:0 0 0 .38cqw var(--lanec,#8f98a3),0 0 0 .5cqw #1d2a44,.2cqw .3cqw .5cqw rgba(60,40,10,.3);justify-content:center!important}
+  box-shadow:0 0 0 .45cqw var(--lanec,#8f98a3),0 0 0 .58cqw #1d2a44,.2cqw .3cqw .5cqw rgba(60,40,10,.3);justify-content:center!important}
 .lw.wt-b-heritage-mark.wt-b-heritage-mark:is([data-wt-k=name],[data-wt-k=nickname]):not(.lcstripe-top,.lcstripe-side,.lcstripe-right,.wfx-trail)::after{content:'';position:absolute;right:1cqw;top:50%;width:2.4cqw;height:.9cqw;transform:translateY(-50%) skewX(-20deg);
   background:linear-gradient(90deg,var(--lanec,#8f98a3) 0 40%,transparent 40% 60%,var(--lanec,#8f98a3) 60%)}
 .lw.wt-b-grandprix-leader.wt-b-grandprix-leader{--wt-leader:'LEADER'}
 .lw.wt-b-grandprix-leader.wt-b-grandprix-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:700 1.6cqw/1 'SF Titillium','Segoe UI',sans-serif;letter-spacing:.16em;color:#d0d0d8}
-.lw.wt-b-grandprix-bar.wt-b-grandprix-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign]):not(.widget-error,.wf-crowded)::before{content:'';position:absolute;left:1cqw;top:22%;bottom:22%;width:max(3px,.4cqw);border-radius:1px;background:var(--lanec,#8f98a3);z-index:1}
-.lw.wt-b-grandprix-bar.wt-b-grandprix-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 2.6cqw)!important}
+.lw.wt-b-grandprix-bar.wt-b-grandprix-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign]):not(.widget-error,.wf-crowded)::before{content:'';position:absolute;left:min(1cqw,5%);top:22%;bottom:22%;width:max(3px,.4cqw);border-radius:1px;background:var(--lanec,#8f98a3);z-index:1}
+.lw.wt-b-grandprix-bar.wt-b-grandprix-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{padding-left:calc(var(--ws-padding,0px) + min(2.6cqw,15%))!important}
+.lw.wt-b-grandprix-bar.wt-b-grandprix-bar[data-wt-fill]:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])::before{background:var(--lanei,#fff)!important}
 .lw.wt-b-grandprix-p1.wt-b-grandprix-p1[data-wt-k=position][data-wt-p="1"]:not([data-wt-own]){--panel:#ffffff!important;--ink:#15151e!important;--line:#ffffff!important}
 .lw.wt-b-grandprix-plate.wt-b-grandprix-plate[data-wt-k=info]:not([data-wt-own]){--panel:#ffffff!important;--ink:#15151e!important;--muted:#606066!important;--line:#ffffff!important}
 .lw.wt-b-grandprix-plate.wt-b-grandprix-plate[data-wt-k=info]:not([data-wt-own]):not(.rcell):not(.flat):not(.btnw){--wt-shadow:inset 1cqw 0 0 #e10600,0 .4cqw 1.4cqw rgba(0,0,0,.35);box-shadow:var(--wt-shadow)}
@@ -102,10 +109,10 @@
 .lw.wt-b-grandprix-logo.wt-b-grandprix-logo[data-wt-k=logo]:not([data-wt-own]):not(.rcell):not(.flat):not(.btnw){--wt-shadow:inset -.35cqw 0 0 #e10600,0 .4cqw 1.4cqw rgba(0,0,0,.35);box-shadow:var(--wt-shadow)}
 .lw.wt-b-grandprix-flash.wt-b-grandprix-flash[data-wt-flash=up]{animation:wt-flash-up 1.2s ease-out}
 .lw.wt-b-grandprix-flash.wt-b-grandprix-flash[data-wt-flash=down]{animation:wt-flash-down 1.2s ease-out}
-.lw.wt-b-grandprix-wipe.wt-b-grandprix-wipe:is([data-wt-k=rcbanner],[data-wt-k=fastlap]) :is(.rcb,.flb){animation:wt-wipe .35s cubic-bezier(.2,.8,.2,1)}
+.lw.wt-b-grandprix-wipe.wt-b-grandprix-wipe:is([data-wt-k=rcbanner],[data-wt-k=fastlap]) :is(.rcb,.flb,.aio-banner){animation:wt-wipe .35s cubic-bezier(.2,.8,.2,1)}
 .lw.wt-b-grandprix-blur.wt-b-grandprix-blur:not(.rcell):not(.flat):not(.btnw){backdrop-filter:blur(.7cqw)}
 @media (prefers-reduced-motion:reduce){
-.lw.wt-b-grandprix-flash.wt-b-grandprix-flash[data-wt-flash],.lw.wt-b-grandprix-wipe.wt-b-grandprix-wipe :is(.rcb,.flb){animation:none}
+.lw.wt-b-grandprix-flash.wt-b-grandprix-flash[data-wt-flash],.lw.wt-b-grandprix-wipe.wt-b-grandprix-wipe :is(.rcb,.flb,.aio-banner){animation:none}
 }
 /* ---- from allinone.css */
 .lw.wt-b-nightrace-diamond.wt-b-nightrace-diamond .aio-position{display:inline-grid;place-items:center;aspect-ratio:1;min-width:1.6em;height:1.6em;font-size:calc(var(--aio-pos) * .62);
@@ -117,3 +124,5 @@
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow .aio-id strong{text-shadow:0 0 .06em #fff,0 0 .35em rgba(255,255,255,.8);overflow:visible}
 .lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter .aio-cells{--num:'SF Courier Prime','Courier New',monospace;--nw:.62;--ty:12%}
 .lw.wt-b-heritage-sheet.wt-b-heritage-sheet .aio-cell:not(.aio-who-cell,.aio-hist,.aio-note-cell,.aio-place){box-shadow:inset 0 0 0 max(1px,.14cqw) #1d2a44,inset 0 0 0 max(3px,.4cqw) #fbf5e6,inset 0 0 0 max(4px,.5cqw) #1d2a44}
+.lw.wt-b-nightrace-glow.wt-b-nightrace-glow .aio-lbr>:is(.aio-lb-pos,.aio-lb-name,.aio-lb-v){text-shadow:0 0 .06em #fff,0 0 .4em color-mix(in srgb,var(--lc) 60%,#fff)}
+.lw.wt-b-heritage-pennant.wt-b-heritage-pennant.cell-card[data-wt-k=info]:not(.wfx-trail)::after{content:none!important}

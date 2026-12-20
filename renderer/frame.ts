@@ -800,6 +800,13 @@ const FrameLib = (function (root: any) {
       for (let c = 0; c < row.cells.length; c++) longest[c] = Math.max(longest[c] || 0, (row.cells[c].textContent || '').length);
     return table.rows.length + ':' + longest.join(',');
   };
+  // (the same for the board drawn as rows of cells, widgetcards.ts: its columns and rows, and its texts with every digit as a 0)
+  const boardShape = (box: HTMLElement) =>
+    (box.firstElementChild?.getAttribute('style') || '') +
+    '|' +
+    (box.textContent || '').replace(/\d/g, '0') +
+    '|' +
+    (box.dataset.notitle || '');
   // (speed, 39 cars) the last fit of a classic table still holds: the same table class, the same rows and longest text in each column, the
   // same fonts. LiveCanvas then skips the fit after a lap only changed texts (the box, the title and the size stay; a resize or a font that
   // loaded fits again): the fit's reads made the browser lay out the page again on every update, about 1.8 ms a table at 39 cars
@@ -808,6 +815,7 @@ const FrameLib = (function (root: any) {
   ) {
     const f = v?._sfTableFit,
       t = v?.firstElementChild as HTMLTableElement | null | undefined;
+    if (f && f.cls === 'board') return f.epoch === fontEpoch && t?.dataset?.aio === 'leaderboard' && boardShape(t) === f.shape;
     return !!(f && t && t.tagName === 'TABLE' && f.epoch === fontEpoch && t.className === f.cls && tableShape(t) === f.shape);
   }
   let fontEpoch = 0;
@@ -940,6 +948,11 @@ const FrameLib = (function (root: any) {
       ok = !el.classList.contains('wc-crowded');
     } else if (aio) {
       ok = root.AllInOne?.fit(v, w, { scale, valueMin, supportMin, t }) !== false;
+      const board = v.querySelector(':scope > .aio-box[data-aio=leaderboard]') as HTMLElement | null,
+        figure = board?.querySelector('.aio-lb-v');
+      // (in a font whose digits are equally wide only: else a new time may be wider)
+      if (board && figure && equalDigits(root.getComputedStyle(figure)))
+        v._sfTableFit = { epoch: fontEpoch, cls: 'board', shape: boardShape(board) };
     } else if (simple || richText || list || stock || strategy) {
       const numeric = /^[\d\s+−—:.,%×/-]+$/.test(v.textContent);
       // (a short phrase in a wide widget reads as one line: "14 laps to go"; a choice of the widget's own wins)

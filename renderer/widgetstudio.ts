@@ -50,6 +50,7 @@ const WidgetStudio = (() => {
     const s = previewShared(ed, ui),
       w = {
         ...Widgets.newWidget(node.component, ui.lane, 0, 0),
+        rowCell: true, // (a part of a widget: plain text, as in the race)
         opt: node.options
       };
     return node.component === 'racechart'

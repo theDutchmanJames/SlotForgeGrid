@@ -4,6 +4,7 @@ const TimingLib = (function (root: any) {
   // any: the page's window or Node's globalThis: its modules are read by name
   const Cw = typeof module !== 'undefined' ? require!('./chartwidgets.js') : root.ChartWidgets;
   const Aio = typeof module !== 'undefined' ? require!('./allinone.js') : root.AllInOne;
+  const Cards = () => (typeof module !== 'undefined' ? require!('./widgetcards.js') : root.WidgetCards); // (the widgets drawn as cells: a page without them draws plain text)
   const Stw = typeof module !== 'undefined' ? require!('./strategywidgets.js') : root.StrategyWidgets;
   const Pcw = typeof module !== 'undefined' ? require!('./pitwidgets.js') : root.PitWidgets;
   const E = typeof module !== 'undefined' ? require!('./engine.js') : root.RaceEngine;
@@ -1049,10 +1050,127 @@ const TimingLib = (function (root: any) {
     });
     return { html: Aio.html(w.type, model, opt) };
   }
+  // (a widget on a page: it has a width of its own; a cell of a row design, a part of a widget and the grids do not count)
+  const isPlaced = (w: SF.TimingWidget) => Number.isFinite((w as SF.Widget).w) && !(w as { rowCell?: boolean }).rowCell;
+  // (2026-12, the widget review) the widgets drawn as cells (widgetcards.ts): only a placed widget, which has a width of its own; a cell of a row
+  // design, a part of a Widget Studio widget and the grids keep the plain text. null: this widget is not one of them, or has nothing to lay out.
+  function cardContent(w: SF.TimingWidget, S: SF.TimingFrame, plain: SF.TimingContent): string | null {
+    const C = Cards();
+    if (!C || !isPlaced(w)) return null;
+    const type = w.type,
+      d = Wd.def(type),
+      opt = Wd.resolveOpt(w, S.imageSets, S.clubLogo),
+      c = d?.perLane ? S.carByLane(w.lane) : null;
+    if (d?.perLane && (!c || c.virtual || c.virtualRival)) return null;
+    const t = S.eng.endAt && S.eng.status === 'finished' ? S.eng.endAt : S.now,
+      off = (w as SF.Widget).showTitle === false,
+      title = off || d?.button ? '' : String((w as SF.Widget).title || '').trim(),
+      h = {
+        contrast,
+        mmss,
+        raceLaps,
+        timeLimit: timeLimitOf,
+        swapLook,
+        rosterName,
+        laneColour: (lane: number) => root.Frame?.laneColour?.({ lane }, S.layout) || F?.laneColour?.({ lane }, S.layout) || '',
+        figure: (r: SF.HeatLiteRow) => Wd.hlFigure(r, S.heat?.by || 'laps'),
+        clockSecs: Wd.clockSecs
+      };
+    return C.titled(title, off, () => {
+      switch (type) {
+        case 'start':
+        case 'pause':
+        case 'stop':
+        case 'yellow':
+        case 'red':
+          return C.button(type, plain.html, { on: !!plain.bg, resume: type === 'pause' && S.phase === 'paused' });
+        case 'racelaps': {
+          const { total, most, cur } = raceLaps(S);
+          if (Wd.lapCountOf(opt) === 'down') return total ? C.raceLaps(Math.max(0, total - most), 0, 'Laps to go') : null;
+          return C.raceLaps(total ? Math.min(cur, total) : cur, total && Wd.lapTotalOn(opt) ? total : 0, 'Race laps');
+        }
+        case 'info':
+          return C.info(S, t, h);
+        case 'enduroclock':
+          return C.enduro(S, opt, t, h);
+        case 'rcbanner': {
+          const m = /^<span class="rcb rcb-(\w+)"><b>(.*?)<\/b>(?:<span>(.*?)<\/span>)?<\/span>$/.exec(plain.html);
+          return m ? C.banner(m[1], m[2], m[3] || '') : null;
+        }
+        case 'safetycartarget':
+          return C.safetyTarget(Stw.read(type, c!, S), opt.details !== false);
+        case 'heatlist':
+          return S.heat
+            ? C.heatList(
+                S.heat,
+                S.phase,
+                {
+                  show: Wd.hlOn(opt, 'show'),
+                  detail: Wd.hlOn(opt, 'detail'),
+                  nums: Wd.hlOn(opt, 'lanes') !== false,
+                  figures: Wd.hlOn(opt, 'figures') !== false
+                },
+                h
+              )
+            : null;
+        case 'nextheat':
+          return S.heat
+            ? C.nextHeat(
+                S.heat,
+                S.phase,
+                {
+                  many: Math.max(1, Math.min(3, Math.floor(Number(Wd.nhOn(opt, 'howmany'))) || 1)),
+                  title: Wd.nhOn(opt, 'title') !== false,
+                  nums: Wd.nhOn(opt, 'lanes') !== false,
+                  line: Wd.nhOn(opt, 'layout') === 'line',
+                  countdown: Wd.nhOn(opt, 'countdown') !== false
+                },
+                h
+              )
+            : null;
+        case 'trackrecord': {
+          const r = S.trackRecord!();
+          return r && Number.isFinite(r.time)
+            ? C.record(E.fmtTime(r.time), opt.showName !== false ? r.name || '' : '', 'Track record')
+            : null;
+        }
+        case 'stints':
+          return C.stints(S, opt, t, h);
+        case 'damage': {
+          const x = damageLook(S, c!, t);
+          return C.damage(x, x ? damageName(x) : '', opt, h);
+        }
+        case 'repairtimer':
+          // (SlotForge Grid, race systems DP5: the device may hold the car in the pit lane for its work)
+          return C.repair(damageLook(S, c!, t), opt, h, typeof PenaltyRules !== 'undefined' ? PenaltyRules.holdView(c, t) : null);
+        case 'carfailure':
+          return C.failure(failureLook(S, c!, t), opt, h);
+        case 'bop':
+          return C.balance(c!.bop || 0, opt, h);
+        case 'pace':
+          return S.eng.pushSave && S.eng.psInfo ? C.pace(S.eng.psInfo(c!), S.eng.pushSave, opt, h) : null;
+        case 'classname':
+        case 'classposition':
+          return C.raceClass(type, S.rowOf(c!) || c, h);
+        case 'leaderboard':
+          return plain.rows
+            ? C.leaderboard(plain.rows, Wd.leaderCols(plain.boardOpt || opt, plain.rows), {
+                head: opt.colHead !== false,
+                cell: (r: SF.LeaderboardRow, k: string) => Wd.leaderCell(r, k, String(opt.driverBy || 'name')),
+                contrast
+              })
+            : null;
+      }
+      return null;
+    });
+  }
   const designValueFrames = new WeakMap();
   function content(w: SF.TimingWidget, S: SF.TimingFrame) {
     let out = widgetContent(w, S);
     const d = Wd.def(w.type);
+    const card = cardContent(w, S, out);
+    // (a card shows its state in its own cells: the widget keeps its own colour)
+    if (card !== null) out = { html: card, ...(out.button ? { button: true, disabled: out.disabled } : {}) };
     if (w.designRules?.length) {
       const design = typeof module !== 'undefined' ? require!('./widgetdesign.js') : root.WidgetDesign;
       const car = d?.perLane ? S.carByLane(w.lane) : null;
@@ -1181,7 +1299,7 @@ const TimingLib = (function (root: any) {
         return { html: Wd.totalTimeHtml({ heat, all: S.heat ? NaN : heat }, opt) };
       }
       if (type === 'lastlap') {
-        const count = Wd.clampInt(opt.lapsPerColumn, 1, 30, 1) * Wd.clampInt(opt.columns, 1, 3, 1),
+        const count = Wd.clampInt(opt.lapsPerColumn, 1, 30, 1) * Wd.clampInt(opt.columns, 1, 6, 1),
           start = Math.max(0, c.laps.length - count);
         return {
           html: Wd.lapListHtml(
@@ -1431,7 +1549,7 @@ const TimingLib = (function (root: any) {
         return { html: c!.done ? '–' : E.fmtTime(S.eng.lapElapsed(S.eng.cars.indexOf(c!), S.now)) };
       }
       case 'lastlap': {
-        const count = Wd.clampInt(opt.lapsPerColumn, 1, 30, 1) * Wd.clampInt(opt.columns, 1, 3, 1);
+        const count = Wd.clampInt(opt.lapsPerColumn, 1, 30, 1) * Wd.clampInt(opt.columns, 1, 6, 1);
         const start = Math.max(0, c!.laps.length - count);
         const fastest = opt.lapColours === true ? sessionBest(S) : Infinity;
         const shown = c!.laps
@@ -1501,6 +1619,9 @@ const TimingLib = (function (root: any) {
         const SS = opt.countOver === 'all' ? overallState(S) || S : S,
           ES = SS.eng; // (1.67.0: a board that counts over all heats lists every participant; what only the car on track has is read from that car)
         const dv = deviceColumns(SS, opt);
+        const fastest = Math.min(
+          ...SS.standings().map((x: SF.TimingRow) => (x.car.virtualRival || x.car.dq || x.car.best === null ? Infinity : x.car.best))
+        );
         const rows = RowsM.range(ordered(SS.standings(), opt, SS), opt).map((x: SF.TimingRow) => {
           // (orderBy: the board in the order of a value; from and to: only some of the places, for a board that shows part of the field)
           const car = x.car,
@@ -1518,6 +1639,7 @@ const TimingLib = (function (root: any) {
             callsign: car.callsign || '',
             laps: String(car.virtual ? car.lapsAll : car.laps.length),
             best: car.best === null ? '–' : E.fmtTime(car.best),
+            fastest: !car.virtualRival && car.best !== null && Number.isFinite(car.best) && car.best === fastest ? 1 : undefined,
             last: car.laps.length ? E.fmtTime(car.laps[car.laps.length - 1]) : '–',
             current: car.virtualRival
               ? car.done
@@ -1557,7 +1679,10 @@ const TimingLib = (function (root: any) {
           const first = rows.findIndex((r: SF.LeaderboardRow) => r.special);
           if (first >= 0) rows[first].rowCls = 'special firstspecial';
         }
-        return { html: Wd.leaderHtml(rows, dv.cols.length ? { ...opt, ...dv.opt } : opt) };
+        // (a placed board is drawn as rows of cells from its rows: widgetcards.ts, so its table is not made)
+        const boardOpt = dv.cols.length ? { ...opt, ...dv.opt } : opt,
+          card = rows.length > 0 && isPlaced(w) && !!Cards();
+        return { html: card ? '' : Wd.leaderHtml(rows, boardOpt), rows, boardOpt };
       }
       case 'fuel': {
         const F = S.eng.fuel,

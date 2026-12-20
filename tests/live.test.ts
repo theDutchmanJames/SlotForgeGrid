@@ -695,7 +695,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
   ctx.__fits = 0; run('(() => { const f = Rows.fitText; Rows.fitText = (r, m) => { __fits++; return f(r, m); }; })()');
   // This lightweight DOM has no measurable table geometry. Check that live widgets
   // enter the shared frame fitter; native Electron tests verify the resulting fit.
-  ctx.__boardFits = 0; run('(() => { const f = Frame.fit; Frame.fit = (el, w) => { if(w.layoutKind === "rows") __boardFits++; return f(el, w); }; })()');
+  ctx.__boardFits = 0; run('(() => { const f = Frame.fit; Frame.fit = (el, w) => { if(w.type === "leaderboard") __boardFits++; return f(el, w); }; })()');
   await openRace({ name: 'B', sessionType: 'practice', layout: 'B1' }, store.tracks[0], rows(1, 2));
   say('callsign reaches the page', nodeOf('callsign', 0).val.innerHTML === 'ALX');
   say('track record from earlier laps shows time and who set it', node('trackrecord').val.innerHTML.includes('4.500') && node('trackrecord').val.innerHTML.includes('Sam'));

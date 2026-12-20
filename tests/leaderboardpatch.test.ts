@@ -192,6 +192,30 @@ const box = (html: string) => {
   assert.deepEqual(val.querySelectorAll('[class]'), cells, 'the same elements');
   assert.deepEqual(moved, [], 'no node went in or out: ' + moved.join(','));
 }
+// (1.1.5) the board drawn as rows of cells: changed in place too, and its box keeps what the fitter set on it
+{
+  const line = (lane: number, pos: number, name: string, best: string, cls = 'aio-lb-v lb-best') =>
+    `<div class="aio-lbr" data-lap-lane="${lane}" style="--lc:#111"><span class="aio-lb-pos lb-pos">${pos}</span><span class="aio-lb-name lb-name"><b>${name}</b></span><span class="${cls}">${best}</span></div>`;
+  const board = (...rows: string[]) =>
+    `<div class="aio-box aio-auto" data-aio="leaderboard" data-cut="9,2,1" data-notitle="1"><div class="aio-content aio-cells aio-lb" style="--rows:${rows.length}">${rows.join('')}</div></div>`;
+  const val = box(board(line(0, 1, 'Ann', '8.402'), line(1, 2, 'Bob', '8.511'))),
+    at = val.childNodes[0] as FakeEl,
+    cells = val.querySelectorAll('[class]');
+  at.setAttribute('data-shape', 'wide');
+  at.setAttribute('style', '--aio-lk:.8');
+  mutations = [];
+  const next = board(line(1, 1, 'Bob', '8.390', 'aio-lb-v lb-best aio-lb-fast'), line(0, 2, 'Ann', '8.402'));
+  assert.equal(V.patchTable(val, next), true);
+  assert.deepEqual(val.querySelectorAll('[class]'), cells, 'the same elements');
+  assert.deepEqual(mutations, [], 'no node went in or out');
+  assert.equal(at.getAttribute('data-shape'), 'wide');
+  assert.equal(at.getAttribute('style'), '--aio-lk:.8');
+  assert.equal((at.childNodes[0] as FakeEl).innerHTML, ((box(next).childNodes[0] as FakeEl).childNodes[0] as FakeEl).innerHTML);
+  // another widget, or the table of before: set anew
+  assert.equal(V.patchTable(val, table(row(0, 1, 'Ann', ''))), false);
+  assert.equal(V.patchTable(box(table(row(0, 1, 'Ann', ''))), next), false);
+  assert.equal(V.patchTable(val, next.replace(' data-notitle="1"', '')), false, 'its title came or went');
+}
 // an emptied cell keeps its text node (empty); it fills again in place
 {
   const val = box(table(row(0, 1, 'Ann', '+1.0')));

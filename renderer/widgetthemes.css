@@ -101,10 +101,14 @@
 .lw.wt-endurance[data-wt-k=bestlap][data-wt-fast]:not([data-wt-own]){--panel:#7b3fe4!important;--ink:#ffffff!important;--line:#7b3fe4!important}
 .lw.wt-endurance.wt-x-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 1.9cqw/1 'SF Inter','Segoe UI',sans-serif;color:#d8a21a}
 /* touch: the car-number plate, the lane number on its lane colour before the name */
-.lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:4.2cqw;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
+.lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:min(4.2cqw,26%);top:0;bottom:0;display:flex;align-items:center;justify-content:center;
   font:italic 900 2.4cqw/1 'SF Inter','Segoe UI',sans-serif;color:var(--lanei,#fff);text-shadow:0 1px 0 color-mix(in srgb,var(--lanec,#8f98a3) 60%,transparent);z-index:1;
   background:var(--lanec,#8f98a3);border-radius:inherit}
-.lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 5.4cqw)!important}
+.lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + min(5.2cqw,29%))!important}
+/* (the title beside the plate, not across it) */
+.lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-title{padding-left:min(4.2cqw,26%)}
+/* (on a widget filled with the lane colour the plate is navy: in the lane colour it could not be seen) */
+.lw.wt-endurance.wt-x-plate[data-wt-fill]:is([data-wt-k=name],[data-wt-k=nickname])::before{background:#16304f!important;color:#fff!important;text-shadow:none!important}
 .lw.wt-endurance:is([data-wt-k=name],[data-wt-k=nickname]):not(.wt-x-plate,.wt-slant-left,.wt-slant-both)>.lw-val{padding-left:calc(var(--ws-padding,0px) + 1.4cqw)!important}
 
 /* (2026-12) Endurance: the pit tags after the name, the class band beside the position, the door-number plate */
@@ -210,6 +214,7 @@
 .lw.wt-heritage[data-wt-k=info]{--wt-weight:900}
 .lw.wt-heritage.wt-x-italic[data-wt-k=info]{--wt-style:italic}
 .lw.wt-heritage[data-wt-k=info]>.lw-val{text-transform:uppercase;letter-spacing:.03em;text-shadow:.15cqw .15cqw 0 rgba(0,0,0,.25)}
+.lw.wt-heritage.wt-x-frame[data-wt-k=lights]>.lw-val{padding:.9cqw 1.1cqw} /* (clear of the pin-stripe) */
 .lw.wt-heritage[data-wt-k=lights] .slsvg:not([class*='slsvg-']) circle{fill:#2c3c5c;stroke:#f3e9d2;stroke-width:3px}
 .lw.wt-heritage[data-wt-k=textrace]:not([data-wt-lane])>.lw-val{letter-spacing:.24em}
 /* a lane row: a printed line of the results sheet, numbers in Roboto Mono, names in tall condensed capitals */
@@ -225,10 +230,15 @@
 .lw.wt-heritage.wt-x-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 2cqw/1 'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.06em;color:#c8322b}
 /* touch: the pin-stripe frame of the header plates (it goes with the widget's own surface: gone when it is see-through) */
 .lw.wt-heritage.wt-x-frame:not([data-wt-lane]):not([data-wt-k=textrace]):not([data-wt-own]):not(.clock-led):not(.rcell):not(.flat):not(.btnw){--wt-shadow:inset 0 0 0 .25cqw var(--panel),inset 0 0 0 .38cqw var(--line),inset 0 0 0 .5cqw var(--panel);box-shadow:var(--wt-shadow)}
+/* (the title clear of the pin-stripe) */
+.lw.wt-heritage.wt-x-frame:not([data-wt-lane])>.lw-title{margin:.35cqw 0 0 .45cqw}
 /* touch: the number roundel, the position in a white roundel ringed in the lane colour */
 .lw.wt-heritage.wt-x-roundel[data-wt-k=position]{overflow:visible}
+/* (the roundel is the widget: its ring in the lane colour goes round it, with no square behind it and no title across it) */
+.lw.wt-heritage.wt-x-roundel[data-wt-k=position]:not(.rcell,[data-wt-own],[data-ws-fill],[data-design-rule],.wg-border){background:none!important;border-color:transparent!important;box-shadow:none!important}
+.lw.wt-heritage.wt-x-roundel[data-wt-k=position]:not(.rcell)>.lw-title{display:none}
 .lw.wt-heritage.wt-x-roundel[data-wt-k=position]>.lw-val{color:#111!important;background:#fbf7ee;border-radius:50%;aspect-ratio:1;height:78%!important;width:auto!important;inset:11% auto auto 50%!important;transform:translateX(-50%)!important;
-  box-shadow:0 0 0 .38cqw var(--lanec,#8f98a3),0 0 0 .5cqw #1d2a44,.2cqw .3cqw .5cqw rgba(60,40,10,.3);justify-content:center!important}
+  box-shadow:0 0 0 .45cqw var(--lanec,#8f98a3),0 0 0 .58cqw #1d2a44,.2cqw .3cqw .5cqw rgba(60,40,10,.3);justify-content:center!important}
 /* touch: the lane mark, a small double stripe in the lane colour after the name (a Light trail takes its place) */
 .lw.wt-heritage.wt-x-mark:is([data-wt-k=name],[data-wt-k=nickname]):not(.lcstripe-top,.lcstripe-side,.lcstripe-right,.wfx-trail)::after{content:'';position:absolute;right:1cqw;top:50%;width:2.4cqw;height:.9cqw;transform:translateY(-50%) skewX(-20deg);
   background:linear-gradient(90deg,var(--lanec,#8f98a3) 0 40%,transparent 40% 60%,var(--lanec,#8f98a3) 60%)}
@@ -253,8 +263,10 @@
 .lw.wt-grandprix[data-wt-k=bestlap][data-wt-fast]:not([data-wt-own]){--panel:#a44bf5!important;--ink:#ffffff!important;--line:#a44bf5!important}
 .lw.wt-grandprix.wt-x-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:700 1.6cqw/1 'SF Titillium','Segoe UI',sans-serif;letter-spacing:.16em;color:#d0d0d8}
 /* touch: the lane bar, a thin upright bar in the lane colour before the name */
-.lw.wt-grandprix.wt-x-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign]):not(.widget-error,.wf-crowded)::before{content:'';position:absolute;left:1cqw;top:22%;bottom:22%;width:max(3px,.4cqw);border-radius:1px;background:var(--lanec,#8f98a3);z-index:1}
-.lw.wt-grandprix.wt-x-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 2.6cqw)!important}
+.lw.wt-grandprix.wt-x-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign]):not(.widget-error,.wf-crowded)::before{content:'';position:absolute;left:min(1cqw,5%);top:22%;bottom:22%;width:max(3px,.4cqw);border-radius:1px;background:var(--lanec,#8f98a3);z-index:1}
+.lw.wt-grandprix.wt-x-bar:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{padding-left:calc(var(--ws-padding,0px) + min(2.6cqw,15%))!important}
+/* (on a widget filled with the lane colour the bar is white) */
+.lw.wt-grandprix.wt-x-bar[data-wt-fill]:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])::before{background:var(--lanei,#fff)!important}
 /* touch: the leader's position on white */
 .lw.wt-grandprix.wt-x-p1[data-wt-k=position][data-wt-p="1"]:not([data-wt-own]){--panel:#ffffff!important;--ink:#15151e!important;--line:#ffffff!important}
 /* touch: the race info on a white plate with a red edge */
@@ -329,10 +341,10 @@
 .lw.wt-grandprix.wt-x-flash[data-wt-flash=down]{animation:wt-flash-down 1.2s ease-out}
 @keyframes wt-flash-up{0%,25%{background-color:rgba(43,217,74,.55)}100%{background-color:var(--panel)}}
 @keyframes wt-flash-down{0%,25%{background-color:rgba(255,45,39,.5)}100%{background-color:var(--panel)}}
-.lw.wt-grandprix.wt-x-wipe:is([data-wt-k=rcbanner],[data-wt-k=fastlap]) :is(.rcb,.flb){animation:wt-wipe .35s cubic-bezier(.2,.8,.2,1)}
+.lw.wt-grandprix.wt-x-wipe:is([data-wt-k=rcbanner],[data-wt-k=fastlap]) :is(.rcb,.flb,.aio-banner){animation:wt-wipe .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes wt-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .lw.wt-grandprix.wt-x-blur:not(.rcell):not(.flat):not(.btnw){backdrop-filter:blur(.7cqw)}
-@media (prefers-reduced-motion:reduce){.lw.wt-x-flash[data-wt-flash],.lw.wt-x-wipe :is(.rcb,.flb){animation:none}}
+@media (prefers-reduced-motion:reduce){.lw.wt-x-flash[data-wt-flash],.lw.wt-x-wipe :is(.rcb,.flb,.aio-banner){animation:none}}
 
 /* ---------------------------------------------------------------- (2026-12) leaderboard rows in a widget theme (rows.ts): every cell on the
    theme's surface, as the lane widgets are; the row's own colour layer stands back. A state: out of the race faded, in the pits a little,

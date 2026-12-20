@@ -168,12 +168,20 @@ const WidgetViewLib = (function (root: any) {
     o: { cell?: boolean; refit?: unknown; note?: unknown } = {}
   ) {
     if (!n?.val?.style || !n.el?.classList) return;
+    // (2026-12, the widget review) a widget drawn as cells (widgetcards.ts) is laid out and sized as the All-in-One cards are
+    const box = n.val.querySelector?.(':scope > .aio-box') as HTMLElement | null,
+      card = !!box && !get('AllInOne')?.TYPES.has(n.w.type);
+    if (!get('AllInOne')?.TYPES.has(n.w.type)) {
+      n.el.classList.toggle?.('aio-widget', card);
+      n.el.classList.toggle?.('cell-card', card);
+      n.el.classList.toggle?.('card-notitle', card && !!box!.dataset.notitle);
+    }
     if (!o.cell) get('Frame').present(n.el, n.w, n.layout, out, o.refit);
     if (!o.cell) get('Frame').fitTitle?.(n.el, n.w);
     // (2026-12) a theme's flag (chip, plate, cloth, flooded glass) is words in a flag widget, which is otherwise a picture: fitted as text
     // (2.10.3: and so is the flag as plain text: "YELLOW FLAG" ran out of a small widget)
     const words = n.val.querySelector?.(':scope > .fl3') || (n.w.type === 'flag' && !n.val.firstElementChild && !!n.val.textContent);
-    const k = kind(n.w) === 'media' && words ? 'text' : kind(n.w);
+    const k = card ? 'aio' : kind(n.w) === 'media' && words ? 'text' : kind(n.w);
     const result = (adapters as Record<string, (n: SF.WidgetViewNode, o: { note?: unknown }) => unknown>)[k](n, o);
     updateComponents(n, out);
     return result;
@@ -274,7 +282,22 @@ const WidgetViewLib = (function (root: any) {
       if (have[i].nodeType === 3) (have[i] as Text).data = '';
       else a.removeChild(have[i]);
   }
+  // (1.1.5) the leaderboard drawn as rows of cells (widgetcards.ts): the same, below its box. The box keeps what the fitter set on it (its
+  // shape, its sizes: AllInOne.fit), so only its content is compared.
+  function patchBoard(val: HTMLElement, html: string) {
+    const now = val.firstElementChild as HTMLElement | null;
+    if (now?.getAttribute?.('data-aio') !== 'leaderboard' || val.childNodes.length !== 1) return false;
+    const t = root.document.createElement('template');
+    t.innerHTML = html;
+    const next = t.content.firstElementChild as HTMLElement | null,
+      a = now.firstElementChild,
+      b = next?.firstElementChild;
+    if (!next || !a || !b || t.content.childNodes.length !== 1 || now.getAttribute('data-notitle') !== next.getAttribute('data-notitle'))
+      return false;
+    return patchNode(a, b);
+  }
   function patchTable(val: HTMLElement, html: string) {
+    if (/^<div class="aio-box aio-auto" data-aio="leaderboard"/.test(html)) return patchBoard(val, html);
     const now = val.firstElementChild;
     if (
       !/^<table class="lb[ "]/.test(html) ||

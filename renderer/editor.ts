@@ -37,7 +37,9 @@ function fitEach(ed: SF.LayoutEditing, list: HTMLElement[]) {
         chartSize: { width: val.clientWidth, height: val.clientHeight }
       } as SF.Widget);
     if (ed.draft.kind === 'row') WidgetFonts.apply(el, w, ed.draft);
-    const preview = typeof WidgetPreview !== 'undefined' ? WidgetPreview.content({ ...w, previewContext: editorPreviewContext(ed) }) : null;
+    const cell = ed.draft.kind === 'row' ? { rowCell: true } : {}, // (a cell of a row design: plain text, as in the race)
+      preview =
+        typeof WidgetPreview !== 'undefined' ? WidgetPreview.content({ ...w, ...cell, previewContext: editorPreviewContext(ed) }) : null;
     WidgetView.fit({ el, val, w, layout: ed.draft }, preview || {}, { cell: ed.draft.kind === 'row' });
   }
 }
@@ -1593,7 +1595,11 @@ function editorPreviewContext(ed: SF.LayoutEditing) {
   };
 }
 function previewOf(def: SF.WidgetKind, w: SF.Widget) {
-  return Widgets.sampleOf(def, w.lane, { ...w, previewContext: editorPreviewContext(state.editing!) });
+  return Widgets.sampleOf(def, w.lane, {
+    ...w,
+    ...(state.editing?.draft?.kind === 'row' ? { rowCell: true } : {}),
+    previewContext: editorPreviewContext(state.editing!)
+  });
 }
 const TINY = 60; // a widget narrower or lower than this many units (6% of the width) is small on the screen
 function widgetHtml(w: SF.Widget, sel: boolean, single: boolean, d: SF.WidgetLayout) {

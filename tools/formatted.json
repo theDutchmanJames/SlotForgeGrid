@@ -309,6 +309,7 @@
     "renderer/weatherwidgets.ts",
     "renderer/webapi.ts",
     "renderer/widgetbuilder.ts",
+    "renderer/widgetcards.ts",
     "renderer/widgetcompose.ts",
     "renderer/widgetdesign.ts",
     "renderer/widgetfonts.ts",

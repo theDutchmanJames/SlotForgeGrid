@@ -17,6 +17,12 @@
 - **Pit & Service Card says what to do next** in large letters (pit for a penalty, repair, fuel or tyres, or stay out), and counts the stop down in the pits. **Strategy Card** sets the laps the fuel and tyres last against the laps to go.
 - **The "Live" badge is gone** from the cards: a state shows only when it says something (in pits, retired, finished).
 - **Sector Bar and Best Sectors** keep a line with the car's number and driver (*Car and driver*, can be switched off). A card that follows the race leader also takes the leader's colour when the lead changes.
+- **More widgets redesigned in the same way,** with large values on tiles in the look of each theme: Race Info, Endurance Clock, Race Control Banner, Leaderboard, Heat List, Next Heat, Safety Car Target, Damage, Repair Timer, Car Failure, Balance of Power, Push & Save, Class, Class Position, Track Record, Stint Timeline and Race Lap Counter. Each shows a short label with every value; a title you type yourself takes the place of the first label.
+- **Leaderboard:** the rows fill the widget, with the names of the columns above them (a switch), the place on its plate, the car's number and the fastest lap on purple. The device columns, the ghost car and the pace car keep their place. A row design of your own draws as before.
+- **Heat List** marks the winner in the heat itself and shows every driver on the car's colour; **Next Heat** does the same; the **Stint Timeline** shows who drove how many laps, who drives now and who is next.
+- **The Start, Pause, Stop, Yellow Flag and Red Flag buttons have an icon** in the colour of what they do, and fill with that colour while the flag is out.
+- **Lap Times List:** up to 6 columns (was 3).
+- **Endurance and Grand Prix TV names:** the number plate and the car-colour bar can be seen on a widget in its car colour, and the name starts right beside them at every size. **Endurance positions** no longer have the class-coloured stripe unless you switch it on. **Heritage positions** are a round plate with the car colour around it, no square behind it. **Grand Prix TV's Race Flag** has no red edge any more.
 - **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
 
 ## 1.1.4 — 2026-12-19

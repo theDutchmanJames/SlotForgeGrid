@@ -433,3 +433,113 @@
 .lw.wt-grandprix .aio-bar>u::after{-webkit-mask:repeating-linear-gradient(90deg,#000 0 4.2cqw,transparent 4.2cqw 5cqw);mask:repeating-linear-gradient(90deg,#000 0 4.2cqw,transparent 4.2cqw 5cqw)}
 /* (a text colour of the user's own, or a state that colours the widget (a design rule, a lane that is out of Time Tokens): every cell in the widget's own text colour, on a tint of it) */
 :is(.lw[data-ws-fill] .aio-box,.lw .aio-box[data-own]) .aio-cells.aio-cells.aio-cells{--lab-ink:currentColor;--disc:none;--cell:color-mix(in srgb,currentColor 10%,transparent);--cink:currentColor;--hero:color-mix(in srgb,currentColor 16%,transparent);--hink:currentColor;--place:color-mix(in srgb,currentColor 22%,transparent);--pink:currentColor;--gc:currentColor;--track:color-mix(in srgb,currentColor 18%,transparent)}
+
+/* ================================================================ (2026-12, the widget review) the widgets of their own made of cells
+   (widgetcards.ts): the race, the heats, the car, the buttons. The same cells and looks as above; here what only they have.
+   .cell-card: such a widget (WidgetView.fit); its labels say what there is, a title of the user's own is the label of its first cell. */
+.lw.card-notitle>.lw-title{display:none!important}
+.lw.cell-card.btnw>.lw-val{padding:0;cursor:pointer}
+/* a value on the widget's own surface, without a tile */
+.aio-cell.aio-bare{background:none;color:inherit;box-shadow:none!important}
+.aio-bare>b{--high:66cqh;--wide:84cqw}
+/* words on two lines */
+.aio-lines>b{--high:36cqh;--wide:86cqw;line-height:.98;text-align:center}
+.aio-lines>b>span{display:block}
+.aio-act.aio-lines>b{--high:37cqh}
+/* an icon */
+.aio-icon>svg{width:min(72cqh,88cqw);height:min(72cqh,88cqw);display:block}
+.aio-arrow{font-size:.62em!important;margin:0 .22em 0 0!important;opacity:1!important}
+.aio-quiet>b{opacity:.75}
+.aio-past{opacity:.72}
+/* (the winner of a heat) */
+.aio-cell.aio-won{background:#f2c230;color:#1a1500;opacity:1}
+.lw.wt-nightrace .aio-cell.aio-won{--nl:#ffd36b;background:color-mix(in srgb,#ffc83d 38%,rgba(8,8,24,.6));color:#fff}
+/* (a flat cell: the label keeps its size, so the value gives way to it) */
+@container (max-height:52px){.aio-cell>small~b{--high:54cqh;translate:0 13%}.aio-bar>small~b{--high:50cqh;translate:0 8%}.aio-lines>small~b{--high:33cqh;translate:0 10%}}
+/* the chequered flag */
+.aio-cell.aio-chq{background:repeating-conic-gradient(#fff 0 25%,#15151e 0 50%) 0 0/50cqmin 50cqmin}
+.aio-cell.aio-act.aio-chq{background:repeating-conic-gradient(#fff 0 25%,#15151e 0 50%) 0 0/9cqmin 9cqmin}
+/* (Night Race: kept as a pattern, darker) */
+.lw.wt-nightrace .aio-cell.aio-act.aio-chq{--nl:#fff;background:repeating-conic-gradient(rgba(255,255,255,.92) 0 25%,rgba(8,8,24,.7) 0 50%) 0 0/9cqmin 9cqmin}
+/* a driver with the number of the lane on its colour */
+.aio-cell.aio-driver{grid-template-columns:auto minmax(0,1fr);place-items:stretch}
+.aio-driver>.aio-ln{display:grid;place-items:center;width:min(100cqh,24cqw);background:var(--lc);color:var(--li);font-family:var(--word);font-style:normal;font-weight:900;font-size:min(58cqh,15cqw);line-height:1}
+.aio-driver>b{--high:56cqh;--wide:92cqw;place-self:center}
+.aio-driver.aio-lines>b{--high:36cqh}
+.aio-driver>small{left:calc(min(100cqh,24cqw) + 4px)}
+/* the race from day into night (Endurance Clock) */
+.aio-dn>span{position:relative;display:block;width:100%;height:100%;background:linear-gradient(90deg,#f6c453 0%,#9fc4ff 42%,#2b3f73 62%,#0b1430 100%)}
+.aio-dn i{position:absolute;top:0;bottom:0;width:max(4px,1cqw);background:#fff;box-shadow:0 0 0 max(1px,.25cqw) #0c1a2e;transform:translateX(-50%)}
+/* the stints of a car: who drove when, as long as it lasted; the one at the wheel in the lane colour, the rest of the race open */
+.aio-cell.aio-timeline{background:var(--track);place-items:stretch}
+.aio-timeline>span{display:flex;gap:max(2px,.5cqw);width:100%;height:100%}
+.aio-tls{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4cqh;padding:0 max(4px,1.2cqw);overflow:hidden;font-style:normal;line-height:1;white-space:nowrap;background:color-mix(in srgb,var(--lc) 45%,#fff);color:#14161c}
+.aio-tls:empty{padding:0}
+.aio-tls b{font-family:var(--word);font-weight:var(--heavy);font-style:var(--wslant);text-transform:uppercase;font-size:min(42cqh,5.2cqw);overflow:hidden;text-overflow:ellipsis}
+.aio-tls small{font-family:var(--small);font-weight:700;font-size:min(24cqh,3.2cqw);opacity:.8;overflow:hidden;text-overflow:ellipsis}
+.aio-tl-alt{background:color-mix(in srgb,var(--lc) 28%,#fff)}
+.aio-tl-now{background:var(--lc);color:var(--li);box-shadow:inset 0 0 0 max(2px,3cqh) #fff;min-width:24cqw}
+.aio-tl-rest{background:none;color:inherit;opacity:.8;min-width:0}
+.lw.wt-nightrace .aio-tls{background:color-mix(in srgb,var(--lc) 40%,rgba(8,8,24,.6));color:#fff}
+.lw.wt-nightrace .aio-tl-now{background:color-mix(in srgb,var(--lc) 75%,rgba(8,8,24,.6));box-shadow:inset 0 0 0 max(1px,2cqh) #fff,inset 0 0 12px rgba(255,255,255,.5)}
+.lw.wt-nightrace .aio-tl-rest{background:none}
+
+/* --- the leaderboard: every row fills its share of the widget (--rows), one text size for the whole board (--em: the width of a row in
+   characters), so the columns line up. A row in its lane colour with the place on its plate, the driver on the colour, the figures on tiles. */
+.aio-lb{--fs:calc(min(100cqh / var(--rows) * .56,97cqw / var(--em)) * var(--aio-k,1) * var(--aio-lk,1));display:flex!important;flex-direction:column;gap:var(--g);font-size:var(--fs)}
+.aio-lbr,.aio-lbh{display:grid;grid-template-columns:var(--tracks);min-width:0}
+.aio-lbr{position:relative;flex:1 1 0;min-height:0;border-radius:var(--r);overflow:hidden;background:var(--cell);color:var(--cink);line-height:1}
+.aio-lbh{flex:.5 1 0;min-height:0;align-items:end;font:700 .56em/1 var(--small);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.aio-lbh>span{text-align:center;white-space:nowrap}.aio-lbh>.aio-lb-name{text-align:left;padding-left:.8em}
+.aio-lbr>span:not(.lap-highlight){min-width:0;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.aio-lb-v{font-family:var(--num);font-weight:700;font-variant-numeric:tabular-nums;font-size:.94em}
+.aio-lb-pos{background:var(--place);color:var(--pink);font-family:var(--word);font-style:var(--slant);font-weight:var(--heavy);font-size:1.3em}
+.aio-lbr>.aio-lb-name{justify-content:flex-start;padding:0 .45em;font-family:var(--word);font-weight:var(--heavy);font-style:var(--slant);text-transform:uppercase;font-size:1.12em}
+.aio-lb-name>b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.aio-lb-flag .fi{width:1.25em;height:.94em;background-size:cover}
+/* (SlotForge Grid) the car's number on its colour, the marks of the device columns, a car that is out, and the ghost and pace car under the field */
+.aio-lb-car>.car-roundel{width:1.5em;height:1.5em;font-size:1.06em}
+.aio-lb-dv{font-size:.94em;gap:.3em;overflow:hidden}
+.aio-lb-out>:not(.lb-gap,.lap-highlight){opacity:.5}
+.aio-lb-special{opacity:.82}
+.aio-lb-special>.aio-lb-name{font-size:.95em;text-transform:none;font-style:normal}
+.aio-lb-full{background:var(--lc);color:var(--li)}
+.aio-lb-full>:is(.aio-lb-v,.aio-lb-flag,.aio-lb-car,.aio-lb-dv){background:var(--cell);color:var(--cink)}
+.aio-lb-v.lb-gap{color:var(--gc)}
+.aio-lb-lead{font-family:var(--word);font-weight:var(--heavy);text-transform:uppercase;font-size:.8em;color:var(--cink)!important}
+.aio-lbr>.aio-lb-fast{background:var(--tc-best,#a44bf5);color:var(--tc-best-ink,#fff)}
+.aio-lbr:is(.aio-lb-side,.aio-lb-top,.aio-lb-right)::after{content:'';position:absolute;pointer-events:none;background:var(--ls)} /* (its own lane's colour, also on a row filled for a state) */
+.aio-lb-side::after{left:0;top:0;bottom:0;width:max(4px,.3em)}.aio-lb-right::after{right:0;top:0;bottom:0;width:max(4px,.3em)}.aio-lb-top::after{left:0;right:0;top:0;height:max(3px,.16em)}
+.lw.wt-endurance .aio-lb-pos{clip-path:polygon(0 0,100% 0,86% 100%,0 100%);padding-right:.15em}
+.lw.wt-endurance .aio-lb-p1{background:#d8a21a;color:#0c1a2e}
+.lw.wt-endurance .aio-lbh{color:#c9d6e8;opacity:1}
+/* (Night Race: each row a slab of glass flooded with its lane colour, edged in its light, as the theme's Race Flag) */
+.lw.wt-nightrace .aio-lbr{color:#fff;box-shadow:inset 0 0 0 max(1px,.14cqw) color-mix(in srgb,#00f0ff 70%,transparent)}
+.lw.wt-nightrace .aio-lb-full{background:linear-gradient(115deg,rgba(255,255,255,.2),transparent 40%),color-mix(in srgb,var(--lc) 46%,rgba(8,8,24,.55));box-shadow:inset 0 0 0 max(1px,.14cqw) color-mix(in srgb,var(--lc) 70%,#fff),inset 0 0 1.2em color-mix(in srgb,var(--lc) 60%,transparent)}
+.lw.wt-nightrace .aio-lbr>:is(.aio-lb-v,.aio-lb-flag,.aio-lb-car,.aio-lb-dv){background:none;color:#fff}
+.lw.wt-nightrace .aio-lbr>.aio-lb-fast{background:color-mix(in srgb,var(--tc-best,#a44bf5) 70%,transparent)}
+.lw.wt-nightrace .aio-lb-pos{background:rgba(8,8,24,.55)}
+.lw.wt-nightrace.wt-x-glow .aio-lbr>:is(.aio-lb-pos,.aio-lb-name,.aio-lb-v){text-shadow:0 0 .06em #fff,0 0 .4em color-mix(in srgb,var(--lc) 60%,#fff)}
+.lw.wt-nightrace .aio-lbh{color:#9fefff;opacity:1;letter-spacing:.12em}
+.lw.wt-heritage .aio-lbr>:is(.aio-lb-v,.aio-lb-flag,.aio-lb-car,.aio-lb-dv){border-left:max(1px,.1cqw) solid color-mix(in srgb,#1d2a44 35%,transparent)}
+.lw.wt-heritage .aio-lbr{box-shadow:inset 0 0 0 max(1px,.14cqw) #1d2a44}
+.lw.wt-heritage .aio-lb-pos{background:radial-gradient(circle closest-side,#fbf5e6 88%,#1d2a44 89% 94%,transparent 95%)}
+.lw.wt-heritage .aio-lbh{color:#f3e9d2;opacity:1}
+
+/* --- the banner and the buttons */
+.aio-button .aio-cell>b{--high:54cqh}
+.aio-button .aio-lines>b{--high:38cqh}
+.lw.btnw:hover .aio-button .aio-cells{filter:brightness(1.12)}
+.lw.btnw:active .aio-button .aio-cells{filter:brightness(.9)}
+
+/* --- Race Info: the tiles take the place of the theme's own plate (the pennant, the red edge) */
+.lw.cell-card[data-wt-k=info]:not([class*=wt-slant]){clip-path:none!important}
+.lw.lw.lw.cell-card[data-wt-k=info]>.lw-val{padding:0!important;text-shadow:none!important}
+.lw.wt-x-pennant.cell-card[data-wt-k=info]:not(.wfx-trail)::after{content:none!important}
+.lw.wt-grandprix.cell-card[data-wt-k=info]:not([data-wt-own],[data-ws-fill]){background:#15151e!important;border-color:transparent!important;box-shadow:none!important}
+.lw.wt-endurance.cell-card[data-wt-k=info]:not([data-wt-own],[data-ws-fill]){background:#16304f!important}
+/* the widget's own text style and title size; race-state colours switched off: a state's cell looks as the others */
+.aio-box[data-italic] .aio-cell>b,.aio-box[data-italic] .aio-id strong{font-style:italic}
+.aio-box[data-light] .aio-cell>b,.aio-box[data-light] .aio-id strong{font-weight:500}
+.aio-box[data-cut] .aio-cell:first-child>small{font-size:var(--cell-title,var(--cell-label,var(--lab)))}
+.lw .aio-box[data-calm] .aio-cell.aio-act:not(.aio-icon){background:var(--cell);color:var(--cink)}

@@ -70,9 +70,9 @@ ok('...in the colour of the tyre', /^<svg class="tyring"[^>]*><circle [^>]*strok
 // ---- the new widgets
 for (const type of ['rcbanner', 'fastlap'])
   ok(`${type} is in the Race folder, for the whole race`, W.def(type) && W.def(type).group === 'Race' && !W.def(type).perLane);
-ok('the Race Control banner says the race state and a message', /^<span class="rcb rcb-(green|white)"><b>(GREEN FLAG|LAST LAP)<\/b>/.test(content('rcbanner', {}, undefined)));
+ok('the Race Control banner says the race state and a message', /aio-banner.*<b>(GREEN FLAG|LAST LAP)<\/b>.*<b>[^<]+<\/b>/.test(content('rcbanner', {}, undefined)));
 const quiet = content('rcbanner', { quiet: true }, undefined);
-ok('...and can be quiet under green (only the last lap still shows)', quiet === '' || /^<span class="rcb rcb-white"><b>LAST LAP<\/b>/.test(quiet));
+ok('...and can be quiet under green (only the last lap still shows)', quiet === '' || /<b>LAST LAP<\/b>/.test(quiet));
 const fl = content('fastlap', {}, undefined);
 ok('the Fastest Lap banner says who and the time, as a code', /<span class="flb">/.test(fl) && /<b>[A-Z0-9]{1,3} \d+\.\d{3}<\/b>/.test(fl));
 ok('...or the name', /<b>[A-Za-z]+ \d+\.\d{3}<\/b>/.test(content('fastlap', { code: false }, undefined)));
