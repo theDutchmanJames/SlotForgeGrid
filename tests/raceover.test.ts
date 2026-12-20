@@ -302,6 +302,7 @@ test('the second screen: the same screens without buttons on one 16:9 screen, th
     css.includes('html .ro-tv :is(.ro-bar,.ro-aw,.ro-notes,.ro-title,.ro-picks){display:none}'),
     'no buttons on the second screen'
   );
+  assert(css.includes('.lsketch,.ro-host) *)'), 'the headline keeps the font of its look on the second screen');
 });
 
 test('the race window sends the screen with the live messages; the Live Race window draws it, unless Race Results keeps the Results Wall', () => {

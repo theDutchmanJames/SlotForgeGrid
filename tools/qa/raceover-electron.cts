@@ -51,6 +51,7 @@ const CHECK = `window.roCheck = (rows) => {
       const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
       if (w > 2 && h > Math.min(x.height, y.height) * .25) bad.push(what + ' over each other: ' + name(b[i][0]) + ' and ' + name(b[k][0])); } };
   for (const r of view ? view.querySelectorAll('.ro-tower .ro-row,.ro-pfr .who') : []) apart([...r.children], 'in a row');
+  for (const r of view ? view.querySelectorAll('.ro-pfr') : []) { const c = r.querySelector('.ro-pfcar'), e = r.querySelector('.who em'); if (c && e && c.getBoundingClientRect().left < box(e).right + 8) bad.push('the car touches its distance: ' + name(e)); }
   for (const r of view ? view.querySelectorAll('.ro-st tr') : []) apart([...r.querySelectorAll('.ro-pos,.ro-car,td:nth-child(2) b,td.r,td.h,td.c,.ro-pts')], 'in a row');
   for (const r of view ? view.querySelectorAll('.ro-many .ro-lt') : []) apart([...r.children], 'in a tile');
   apart([...screen.querySelectorAll('.ro-hero .ro-big,.ro-hero .ro-chips,.ro-hero .ro-helm')], 'in the band');
@@ -108,11 +109,14 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       bad.forEach(b => console.log('       ' + b));
       fs.writeFileSync(path.join(out, name + '.png'), (await w.webContents.capturePage()).toPNG());
     };
-    const view = (id: string) => run(`const b = document.querySelector('.ro-host:not([hidden]) [data-ro="view:${id}"]'); if (b) b.click(); return !!b;`);
+    const view = (id: string) =>
+      run(`const b = document.querySelector('.ro-host:not([hidden]) [data-ro="view:${id}"]'); if (b) b.click(); return !!b;`);
     const look = (id: string, which = 'over') =>
       run(`state.settings = await api.setSettings({ resultsLook: '${id}' }); live.roDraw('${which}');`);
     const leave = () =>
-      run(`if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; } state.race = null; state.tab = 'home'; await render();`);
+      run(
+        `if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; } state.race = null; state.tab = 'home'; await render();`
+      );
     const startRace = (setup: object, cars: number, drivers: number, name: string) =>
       run(`
         if (typeof live !== 'undefined' && live) { live.leave(); live.alive = false; }
@@ -127,7 +131,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
     const finish = async () => {
       assert(await until(`return live.phase === 'review';`, 90000), 'the race ends: ' + (await run('return live.phase;')));
       await run(`live.actions.finalize();`);
-      assert(await until(`const r = document.getElementById('raceover'); return !!r && !r.hidden && !!r.firstChild;`, 15000), 'Race over is shown');
+      assert(
+        await until(`const r = document.getElementById('raceover'); return !!r && !r.hidden && !!r.firstChild;`, 15000),
+        'Race over is shown'
+      );
       // (the cars of the check are not in the Garage: their names are put on the rows)
       await run(`live.ro.f.rows.forEach((x, i) => (x.car = qaCarNames[i % qaCarNames.length])); live.roDraw('over');`);
       await wait(500);
@@ -199,6 +206,13 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
               }
           }
           await size(1920, 1080);
+          // (the Classic look in the app's light theme)
+          const dark = await run(`const d = document.documentElement.dataset, was = d.theme || ''; d.theme = 'light'; return was;`);
+          for (const id of ['result', 'photo', 'story']) {
+            await view(id);
+            await shot(`light-${id}-${n}`);
+          }
+          await run(`document.documentElement.dataset.theme = ${JSON.stringify(dark)};`);
           await leave();
         }
 
@@ -251,6 +265,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
               if (l === 'classic') {
                 await champ(n, false);
                 await shot(`title-${n}-waiting-${l}`, { rows: n });
+                await run(
+                  `window.qaTheme = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = 'light';`
+                );
+                await shot(`light-title-${n}`, { rows: n });
+                await run(`document.documentElement.dataset.theme = qaTheme;`);
                 await size(1366, 768);
                 await shot(`title-${n}-${l}-1366`, { rows: n });
                 await size(1920, 1080);
@@ -276,19 +295,31 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
           [8, 8],
           [20, 24]
         ]) {
-          await startRace({ sessionType: 'heats', heatBy: 'laps', laps: 3, heatCars: 'all', heatScore: 'points' }, cars, drivers, 'Club Heats');
+          await startRace(
+            { sessionType: 'heats', heatBy: 'laps', laps: 3, heatCars: 'all', heatScore: 'points' },
+            cars,
+            drivers,
+            'Club Heats'
+          );
           for (let i = 0; i < 2 && !(await until(`return ['between', 'review'].includes(live.phase);`, 60000)); i++);
           if (await run(`return live.phase === 'review';`)) await run(`live.actions.finalize();`);
-          assert(await until(`return live.phase === 'between' && !document.getElementById('racebreak').hidden;`, 20000), cars + ' cars: the break is shown');
+          assert(
+            await until(`return live.phase === 'between' && !document.getElementById('racebreak').hidden;`, 20000),
+            cars + ' cars: the break is shown'
+          );
           await wait(500);
           const n = await run(`return document.querySelectorAll('#racebreak .ro-lt').length;`);
           for (const l of LOOKS) {
             await look(l, 'break');
             await shot(`break-${n}-${l}`);
             if (l === 'classic' || cars === 20)
-              for (const id of ['last', 'standings', 'heats']) if (await view(id)) await shot(`break-${n}-${l}-${id}`, { rows: id === 'last' ? n : id === 'standings' ? drivers : 0 });
+              for (const id of ['last', 'standings', 'heats'])
+                if (await view(id)) await shot(`break-${n}-${l}-${id}`, { rows: id === 'last' ? n : id === 'standings' ? drivers : 0 });
           }
           await look('classic', 'break');
+          await run(`window.qaTheme = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = 'light';`);
+          await shot(`light-break-${n}`);
+          await run(`document.documentElement.dataset.theme = qaTheme;`);
           await size(1366, 768);
           await shot(`break-${n}-classic-1366`);
           await size(1920, 1080);
@@ -311,13 +342,17 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
               if (await run(`return live.phase === 'review';`)) await run(`live.actions.finalize();`);
               await wait(800);
             }
-            assert(await until(`const r = document.getElementById('raceover'); return !!r && !r.hidden && !!r.firstChild;`, 20000), cars + ' cars: Event over is shown');
+            assert(
+              await until(`const r = document.getElementById('raceover'); return !!r && !r.hidden && !!r.firstChild;`, 20000),
+              cars + ' cars: Event over is shown'
+            );
             for (const l of LOOKS) {
               await look(l);
               await shot(`event-${cars}-${l}`, { rows: drivers });
             }
             await look('classic');
-            for (const id of ['last', 'heats']) if (await view(id)) await shot(`event-${cars}-classic-${id}`, { rows: id === 'last' ? n : 0 });
+            for (const id of ['last', 'heats'])
+              if (await view(id)) await shot(`event-${cars}-classic-${id}`, { rows: id === 'last' ? n : 0 });
           }
           await leave();
           await wait(500);
@@ -327,7 +362,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await startRace({ sessionType: 'shootout', shootRounds: '0.2, 0.2' }, 12, 12, 'Qualy Shootout');
         await until(`return ['between', 'review'].includes(live.phase);`, 60000);
         if (await run(`return live.phase === 'review';`)) await run(`live.actions.finalize();`);
-        assert(await until(`return live.phase === 'between' && !document.getElementById('racebreak').hidden;`, 20000), 'the break of the shootout: ' + (await run('return live.phase;')));
+        assert(
+          await until(`return live.phase === 'between' && !document.getElementById('racebreak').hidden;`, 20000),
+          'the break of the shootout: ' + (await run('return live.phase;'))
+        );
         await look('classic', 'break');
         await shot('shootout-break-classic');
         for (const id of ['last', 'standings']) if (await view(id)) await shot(`shootout-break-classic-${id}`, { rows: 12 });
@@ -348,7 +386,8 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await run(`LiveView.go('results');`, liveWin!);
         await wait(1000);
         // (a subject of the second screen, put on by hand; that they take turns is checked after it)
-        const put = (id: string) => run(`document.querySelectorAll('.ro-view').forEach(v => v.classList.toggle('on', v.dataset.view === '${id}'));`, liveWin!);
+        const put = (id: string) =>
+          run(`document.querySelectorAll('.ro-view').forEach(v => v.classList.toggle('on', v.dataset.view === '${id}'));`, liveWin!);
         for (const l of ['classic', 'nightrace']) {
           await look(l);
           await wait(1200);
@@ -358,6 +397,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
             await shot(`screen-20-${l}-${id}`, { w: liveWin!, rows: id === 'result' ? 20 : id === 'photo' ? 12 : 0, scrolls: false });
           }
         }
+        assert.match(
+          await run(`return getComputedStyle(document.querySelector('.ro-big')).fontFamily;`, liveWin!),
+          /Chakra/,
+          'the headline has the font of its look'
+        );
         await size(1366, 768, liveWin!);
         await put('result');
         await shot('screen-20-1366', { w: liveWin!, rows: 20 });
@@ -372,6 +416,21 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await wait(26000);
         assert.notEqual(await which(), 'result', 'the subjects of the second screen take turns');
         await leave();
+      }
+      if (part('screen')) {
+        // the preview of Customization › Race Results Screen
+        await run(
+          `state.settings = await api.setSettings({ resultsLook: 'endurance' }); state.tab = 'custom'; state.customSub = 'resultscreen'; await render();`
+        );
+        await wait(1200);
+        assert.equal(
+          await run(`return document.querySelectorAll('.rlk-host .ro-tower .ro-row .car-roundel').length;`),
+          6,
+          'the preview shows its six cars'
+        );
+        await run(`document.querySelector('.rlk-prev').scrollIntoView({ block: 'end' });`);
+        await wait(400);
+        fs.writeFileSync(path.join(out, 'customization-preview.png'), (await win.webContents.capturePage()).toPNG());
       }
       await run(`state.settings = await api.setSettings({ resultsLook: 'follow' });`);
       const errors = await run('return qaErrors;');
