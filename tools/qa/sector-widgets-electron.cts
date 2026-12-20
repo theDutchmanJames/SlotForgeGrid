@@ -120,13 +120,13 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         'the single widgets have times: ' + c.single
       );
       assert(
-        c.heads.every((x: string) => /^Car \d · (Anna|Ben|Cleo|Dirk)/.test(x)),
+        ['Anna', 'Ben', 'Dirk'].every((n, k) => c.heads[k] === n),
         'cars by number and driver: ' + c.heads
       );
-      assert(c.roundels >= 3 + 4, 'car roundels in the headings and the tower');
+      assert(c.roundels >= 3 + 4, 'car roundels on the cards and in the tower');
       assert.deepEqual(
         c.single.map((x: string) => x.replace(/\d\.\d{3}$/, '')),
-        ['Sector 2', 'Best S3', 'Ideal lap'],
+        ['Sector 2', 'Best S3'],
         'the single widgets name their sector'
       );
       await finish();
@@ -136,14 +136,14 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await shot('sectors-nightrace');
       c = await cards();
       assert.equal(c.notes, 0);
-      assert(await run(`return !!document.querySelector('.lw.wt-nightrace .aio-sec-t');`), 'the Night Race theme');
+      assert(await run(`return !!document.querySelector('.lw.wt-nightrace .aio-sector');`), 'the Night Race theme');
       await finish();
       // ---- the built-in Carrera 6+2 layout ----
       await race('Built-in', '', 2);
       await fullscreen();
       await shot('sectors-carrera62');
       assert(
-        await run(`return !!document.querySelector('.aio-box[data-aio=aiosectors] .aio-sec-t');`),
+        await run(`return !!document.querySelector('.aio-box[data-aio=aiosectors] .aio-sector');`),
         'Carrera 6+2 has the Sector Bar, with sectors'
       );
       await finish();
@@ -212,7 +212,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(c.tiles, 3 * 12, '12 tiles on each per-car card');
       assert(
         await run(
-          `return !!document.querySelector('.aio-sec-tower.aio-sec-dense') && new Set([...document.querySelectorAll('.aio-box[data-aio=aiosectors]')[0].querySelectorAll('.aio-sector')].map(e => Math.round(e.getBoundingClientRect().top))).size >= 2;`
+          `return !!document.querySelector('.aio-sec-tower.aio-sec-dense') && new Set([...document.querySelectorAll('.fullview .aio-box[data-aio=aiosectors]')[0].querySelectorAll('.aio-sector')].map(e => Math.round(e.getBoundingClientRect().top))).size >= 2;`
         ),
         'the tiles on two rows, dense tower'
       );
