@@ -205,7 +205,7 @@ details .fields{margin:10px 0}
 :is(.lw,.rrow-bg,.lb tr).lcstripe-side::after{border-left:var(--lane-size) solid var(--lane-stripe)}
 :is(.lw,.rrow-bg,.lb tr).lcstripe-right::after{border-right:var(--lane-size) solid var(--lane-stripe)}
 .lw.btnw{border-radius:8px;font-weight:600}
-.lw-title{position:absolute;left:12px;right:12px;top:6px;z-index:1;font-size:1.2cqw;opacity:.7;margin:0;pointer-events:none;white-space:nowrap}
+.lw-title{position:absolute;left:12px;right:12px;top:6px;z-index:3;font-size:1.2cqw;opacity:.7;margin:0;pointer-events:none;white-space:nowrap}
 .lw-lane{position:absolute;font:11px/16px system-ui,sans-serif;color:var(--ink);background:var(--panel);padding:0 5px;border:1px solid var(--line);border-radius:3px;pointer-events:none;z-index:6;white-space:nowrap;transform:translate(-100%,-100%)}
 /* alignment of the title (ta-c centered, ta-r right; left is the standard) and of the text (va-l left, va-r right; centered is the standard), set per widget */
 .lw.ta-c .lw-title,.lw.ta-r .lw-title{left:12px;right:12px}
@@ -427,6 +427,7 @@ button.rspill:hover,button.rspill:focus-visible{border-color:var(--accent)}
 /* Fuel styles share the widget's surface, fonts and layout; only quantity colours
    belong to the gauge. No timer, blinking or perpetual animation is involved. */
 .lw-val:has(.fuel-gauge){container-type:size;min-height:0}
+.fuel-gauge:is([data-fuel-placement=before],[data-fuel-placement=after]):not(.fg-vertical){flex-direction:row;align-items:center}
 .fuel-gauge{display:flex;flex-direction:column;gap:clamp(3px,2cqmin,10px);width:100%;height:100%;min-width:0;min-height:0;line-height:1.2}
 .fg-meter-space{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:12px;container-type:size}
 .fg-meter{position:relative;display:block;width:100%;height:calc(var(--th,60) * 1cqmin);max-height:100%;min-height:3px}
@@ -1189,6 +1190,11 @@ body.app-shell:not(.lv-window):has(>#app-footer:not([hidden])){display:flex;flex
 .dlt-badge.dlt-outlined{box-shadow:none;border:.14em solid;box-sizing:border-box}
 .dlt-badge.dlt-none{background:rgba(128,128,128,.22);color:var(--muted);box-shadow:none;font-weight:600}
 .lw-val:has(.dlt){padding:0}
+.lw>.lw-val:has(>.dlt){padding:0;container-type:size}
+/* (--dv, --db: the figures of the value and of the badge) both fit beside each other, or one under the other, at any size */
+.lw>.lw-val>.dlt{--dfs:min(62cqh,calc(96cqw / (.6 * (var(--dv,6) + .95 * var(--db,8)) + 2.4)));font-size:var(--dfs)}
+.lw>.lw-val>.dlt.dlt-col{--dfs:min(42cqh,calc(94cqw / (.6 * max(var(--dv,6),var(--db,8)) + 1.6)))}
+.lw.dlt-own>.lw-val>.dlt{font-size:min(1em,var(--dfs))} /* (a size of your own: never larger than fits) */
 /* 1.18.0: the value on top and the badge below it (the setting "Value and badge": Top and bottom) */
 .dlt.dlt-col{flex-direction:column;justify-content:center;gap:.1em;padding:.1em .3em}
 .dlt-col .dlt-val{flex:1 1 0;min-height:0;width:100%;line-height:1.1}
@@ -1335,13 +1341,6 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .flb-t{display:flex;flex-direction:column;justify-content:center;gap:.15em;padding:.25em .6em}
 .flb-t small{font-size:.5em;letter-spacing:.16em;text-transform:uppercase;opacity:.75;font-weight:700}
 .flb-t b{font-weight:900;font-variant-numeric:tabular-nums}
-.sgrid{display:grid;grid-template-columns:1fr;gap:.3em;width:100%;line-height:1}
-.sgrid-two{grid-template-columns:1fr 1fr;column-gap:.8em}
-.sgrid-two .sg:nth-child(even){margin-top:1em}
-.sg{display:grid;grid-template-columns:1.6em .2em 1fr;align-items:center;height:1.9em;background:color-mix(in srgb,currentColor 8%,transparent);border-top:.12em solid currentColor;border-radius:.12em;overflow:hidden;white-space:nowrap}
-.sg>b{text-align:center;font-weight:900}
-.sg>i{height:70%;background:var(--sgc,#8f98a3)}
-.sg>span{justify-self:start;text-align:left;padding-left:.5em;overflow:hidden;text-overflow:ellipsis;font-weight:700;text-transform:uppercase}
 /* (2026-12) the race clocks of the widget themes: big plain figures first */
 .ck{display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1;white-space:nowrap;flex:none;max-width:100%}
 .ck small{font-size:.24em;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:.25em}
@@ -1410,17 +1409,18 @@ dialog:has(.vcard){width:min(640px,96vw)}
 /* (2026-12) the widget themes' fuel bars, drawn on the widget's own surface: the percentage large, the laps beside it, the bar across the
    bottom; everything a share of the widget (cqh/cqw), so it reads from across the room and grows with the widget (widgets.ts fuelThemed) */
 .lw-val:has(>.fz){container-type:size;min-height:0;padding:0}
-.fz{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:5cqh;padding:7cqh 7cqw;box-sizing:border-box;line-height:.85;white-space:nowrap}
+.fz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;padding:7cqh 5cqw;box-sizing:border-box;line-height:.85;white-space:nowrap}
 .fz-top{display:flex;align-items:center;justify-content:space-between;gap:3cqw;min-width:0}
-.fz-pct{font-size:min(42cqh,calc(56cqw / (.66 * var(--fz-d,2) + .4)));font-variant-numeric:tabular-nums} /* (--fz-d: its digits, so 100% still fits beside the laps) */
+.fz-above{flex-direction:column;align-items:stretch;gap:5cqh}
+.fz-above .fz-pct{font-size:min(42cqh,calc(56cqw / (.66 * var(--fz-d,2) + .4)))}
+.fz-pct{flex:none;font-size:min(46cqh,calc(30cqw / (.66 * var(--fz-d,2) + .4)));font-variant-numeric:tabular-nums} /* (--fz-d: its digits, so 100% still fits beside the laps) */
 .fz-pct small{font-size:.5em;margin-left:.04em}
-.fz-laps{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
-.fz-laps b{font-size:min(26cqh,calc(22cqw / (.66 * var(--fz-l,2))));line-height:.9;font-variant-numeric:tabular-nums}
-.fz-laps small{font-size:min(11cqh,7cqw);letter-spacing:.12em;margin-top:.25em}
-.fz-call{padding:.15em .45em;font-size:min(16cqh,11cqw)}
-.fz-bar{position:relative;display:flex;flex:none;gap:2.2cqw;height:26cqh}
+.fz-call{flex:none;padding:.15em .45em;font-size:min(16cqh,7cqw);font-weight:900}
+.fz-above .fz-call{font-size:min(16cqh,11cqw)}
+.fz-bar{position:relative;display:flex;flex:1;min-width:0;gap:1.6cqw;height:34cqh}
+.fz-above .fz-bar{flex:none;gap:2.2cqw;height:26cqh}
 .fz-bar i{flex:1;display:block}
-.fz-endurance .fz-pct,.fz-endurance .fz-laps{font-family:'SF Inter','Segoe UI',sans-serif;font-style:italic;font-weight:900;color:var(--ink,#0c1a2e)}
+.fz-endurance .fz-pct{font-family:'SF Inter','Segoe UI',sans-serif;font-style:italic;font-weight:900;color:var(--ink,#0c1a2e)}
 .fz-endurance .fz-bar i{background:#d5dbe3;transform:skewX(-14deg)}
 .fz-endurance .fz-bar i.on{background:#16304f}
 .fz-endurance.fz-low .fz-bar i.on{background:#f0a500}
@@ -1428,12 +1428,11 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .fz-nightrace{--fz:#00f0ff}
 .fz-nightrace.fz-low{--fz:#ff2bd6}
 .fz-nightrace .fz-pct{font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;color:#fff;text-shadow:0 0 .12em #fff,0 0 .35em var(--fz)}
-.fz-nightrace .fz-laps{font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;color:var(--fz);text-shadow:0 0 .5em var(--fz)}
 .fz-nightrace .fz-call{border:max(1px,.6cqh) solid var(--fz);color:#fff}
 .fz-nightrace .fz-bar{gap:1.4cqw;margin:0 2cqw;transform:skewX(-20deg)}
 .fz-nightrace .fz-bar i{background:rgba(255,255,255,.08)}
 .fz-nightrace .fz-bar i.on{background:var(--fz);box-shadow:0 0 .6em var(--fz)}
-.fz-heritage .fz-pct,.fz-heritage .fz-laps{font-family:'SF Courier Prime','Courier New',monospace;font-weight:700;color:var(--ink,#1d2a44)}
+.fz-heritage .fz-pct{font-family:'SF Courier Prime','Courier New',monospace;font-weight:700;color:var(--ink,#1d2a44)}
 .fz-heritage .fz-call{background:#c0392b;color:#fbf7ee;font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.08em}
 .fz-heritage .fz-bar{gap:0;margin:0 9cqw;border:max(2px,1.6cqh) solid #1d2a44;background:#f3e9d2}
 .fz-heritage .fz-fill{position:absolute;left:0;top:0;bottom:0;background:#e0a636}
@@ -1442,8 +1441,7 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .fz-heritage .fz-cap{position:absolute;top:-3cqh;bottom:-3cqh;width:9cqw;display:grid;place-items:center;background:#b08d4a;color:#1d2a44;font:900 min(14cqh,8cqw) 'SF Barlow Condensed','Bahnschrift',sans-serif}
 .fz-heritage .fz-e{left:-9cqw}
 .fz-heritage .fz-f{right:-9cqw}
-.fz-grandprix .fz-pct,.fz-grandprix .fz-laps{font-family:'SF Titillium','Segoe UI',sans-serif;font-weight:900;color:var(--ink,#fff)}
-.fz-grandprix .fz-laps{color:color-mix(in srgb,var(--ink,#fff) 80%,transparent)}
+.fz-grandprix .fz-pct{font-family:'SF Titillium','Segoe UI',sans-serif;font-weight:900;color:var(--ink,#fff)}
 .fz-grandprix.fz-low .fz-pct{color:#ff3b30}
 .fz-grandprix .fz-call{background:#e10600;color:#fff}
 .fz-grandprix .fz-bar{gap:1cqw}
@@ -1910,7 +1908,7 @@ dialog:has(.vcard){width:min(640px,96vw)}
 .psrules{margin:0 0 8px;color:var(--muted);font-size:.95em}
 .psbylap{margin-top:12px}.psbylap label{display:inline-flex;align-items:center;gap:8px;margin-bottom:6px}
 .pstable td,.pslaps td{vertical-align:middle}
-.strategy-widget{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.24em;width:100%;min-width:0;max-height:100%;padding:.65em .35em .25em;line-height:1.15;text-align:inherit;box-sizing:border-box}
+.strategy-widget{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.24em;width:100%;min-width:0;max-height:100%;padding:0;line-height:1.05;text-align:inherit;box-sizing:border-box}
 .strategy-value{display:block;font:inherit;font-weight:700;white-space:nowrap;max-width:100%}
 .strategy-note{display:block;max-width:100%;font-size:.48em;line-height:1.3;font-weight:500;white-space:normal;overflow-wrap:anywhere;opacity:.9}
 .strategy-good .strategy-value{color:color-mix(in srgb,#47c98b 75%,currentColor)}
@@ -7945,6 +7943,32 @@ html .sn.sn-fold.ss-nest>.sn-tile{grid-column:1;grid-row:1}
 html .sn.sn-fold.ss-nest>.sn-lead{grid-column:2;grid-row:1;margin:0;color:var(--ink);font-weight:500}
 html .sn.sn-fold.ss-nest>.sn-more{grid-column:2}
 html #settingsbox .sn.sn-fold.ss-nest:not(.sn-open)>.sn-tile,html .sn.sn-fold:not(.sn-open)>.sn-tile{align-self:center;width:30px;height:30px}
+/* a clock with a caption of its own shows it on the right, clear of the widget's title (the title stands before the value: no :has() that ends
+   in a tag, tests/hasinvalidation.test.ts) */
+.lw:has(>.lw-val>.ck>small)>.lw-title{max-width:46%!important}
+.lw>.lw-title~.lw-val .ck>small{max-width:50%;overflow:hidden;text-overflow:ellipsis;letter-spacing:.08em}
+.lw>.lw-title~.lw-val .ck>small{align-self:flex-end;text-align:right}
+/* the Grand Prix TV flag: the colour runs from top to bottom, the call beside it; the Fastest Lap Banner: its clock fills the left edge */
+.lw:not(.ws-spacing,[data-wd-padding]):has(>.lw-val>.fl3-chip)>.lw-val{inset:0 0 0 .55cqw!important}
+.lw:not(.ws-spacing,[data-wd-padding]):has(>.lw-val>.flb)>.lw-val{inset:0!important}
+.lw-val:has(>.flb){container-type:size}
+.lw-val>:is(.fl3-chip,.flb){display:flex;width:100%;height:100%}
+.fl3-chip>b{border-radius:0;justify-content:center;min-width:42%}
+.fl3-chip>span{flex:1;justify-content:center;padding:.32em .7em;border-radius:0}
+/* (a title on the left starts beside the block of colour, not on it) */
+.lw:not(.ta-c,.ta-r):has(>.lw-val>.fl3-chip)>.lw-title{padding-left:46%}
+.lw:not(.ta-c,.ta-r):has(>.lw-val>.flb)>.lw-title{padding-left:28%}
+.lw>.lw-title~.lw-val>.flb>.flb-t small{display:none} /* (the title says it) */
+.lw-val>.flb>.flb-ic{width:min(100cqh,26cqw);flex:none;border-radius:0}
+.lw-val>.flb>.flb-ic svg{width:62%;height:auto}
+.lw-val>.flb>.flb-t{flex:1;min-width:0;padding:0 2cqw;align-items:center}
+.lw-val>.flb>.flb-t b{font-size:min(1em,16cqw)}
+@container (max-aspect-ratio:3/1){.lw-val>.flb>.flb-t b{font-size:min(1em,13.5cqw)}}
+.wt-endurance .flb-ic{background:#5b21b6;clip-path:polygon(0 0,100% 0,80% 100%,0 100%)}
+.wt-nightrace .flb-ic{background:radial-gradient(circle at 50% 45%,rgba(200,120,255,.75),rgba(90,20,160,.85) 60%,rgba(40,6,80,.95));box-shadow:inset 0 0 0 max(1px,.12cqw) #c77dff,inset 0 0 1.2cqw rgba(214,150,255,.8)}
+.wt-nightrace .flb-ic svg{filter:drop-shadow(0 0 .25cqw #fff) drop-shadow(0 0 .7cqw #c77dff)}
+.wt-heritage .flb-ic{background:#5a3472;color:#f7eedb;box-shadow:inset 0 0 0 .18cqw #5a3472,inset 0 0 0 .34cqw #f7eedb}
+.wt-grandprix .flb-ic{background:#b138dd}
 /* (2.4.0, SlotForgeRestyle.md "Editor Panels") the two panels of the Layout Editor and the Leaderboard Editor: the widget list as a Paddock Rail
    (Barlow folders with a count and a chevron, the widgets as quiet rows with a + on hover), the settings as Folders with slim rows, a head with the
    kind, the name and the lane as eight buttons, the arrange tools as small pictures, explanations on one line with More */

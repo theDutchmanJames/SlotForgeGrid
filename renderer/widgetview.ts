@@ -117,6 +117,7 @@ const WidgetViewLib = (function (root: any) {
     },
     delta: (n: SF.WidgetViewNode, o: { note?: unknown } | undefined) => {
       const D = get('Delta');
+      n.el?.classList?.toggle?.('dlt-own', n.w?.typography?.mode === 'manual' || (!n.w?.typography?.mode && !!n.w?.textSize));
       if (D?.fitQuick) D.fitQuick(n.val, undefined, o?.note);
       else D?.fit(n.val);
     },

@@ -937,10 +937,7 @@ const WidgetsLib = (function (root: any) {
       requested = F?.typography(w).valueSize * (el.clientWidth / (w.w || 1000));
     if (clockStyleOf(w) === 'led') {
       // Roboto Mono: every character is .6 of the size wide
-      // (below the title when it is shown, so the two never overlap)
-      // (measured against the value box: with separate padding it already starts under the title)
-      const t = el.querySelector(':scope > .lw-title') as HTMLElement | null,
-        top = t && t.offsetHeight ? Math.max(0, t.offsetTop + t.offsetHeight - (v as HTMLElement).offsetTop) : 0;
+      const top = 0;
       el.style.setProperty('--rc-led-top', top + 'px');
       const chars = v.querySelector('.rc-led-time')?.textContent.length || 7;
       const available = Math.min((height - top) * 0.7, (width - 24) / (chars * 0.62));
@@ -984,7 +981,7 @@ const WidgetsLib = (function (root: any) {
     }
   ];
   // (2026-12) the broadcast widgets: the Race Control banner (the race state as a coloured block and a message), the Fastest Lap banner and the
-  // Starting Grid (the order the cars start in, two by two)
+  // Starting Grid (removed in 1.1.5)
   const RCB_OPTIONS = [
     {
       key: 'quiet',
@@ -1015,19 +1012,6 @@ const WidgetsLib = (function (root: any) {
   // night; the Stint Timeline: the stints of every team that swaps drivers (Endurance Race), the one at the wheel now and who is next
   const ENDURO_OPTIONS = [{ key: 'daynight', label: 'Bar from day into night', type: 'checkbox', default: true }];
   const STINTS_OPTIONS = [{ key: 'next', label: 'Show who is next', type: 'checkbox', default: true }];
-  const GRID_OPTIONS = [
-    { key: 'code', label: 'Show the drivers as three-letter codes (SVE)', type: 'checkbox', default: false },
-    {
-      key: 'columns',
-      label: 'Layout',
-      type: 'select',
-      default: '2',
-      choices: [
-        ['2', 'Two by two, staggered as on a grid'],
-        ['1', 'One line under the other']
-      ]
-    }
-  ];
   // (2026-12) Driver Name: the name, or a three-letter code as on a timing tower (the callsign, else the first three letters of the name)
   const NAME_OPTIONS = [{ key: 'code', label: 'Show as a three-letter code (SVE)', type: 'checkbox', default: false }];
   // (2026-12) Position: an arrow with the places gained or lost over the car's last lap
@@ -1777,11 +1761,13 @@ const WidgetsLib = (function (root: any) {
       type: 'select',
       default: 'overlay',
       choices: [
-        ['overlay', 'Over the bar'],
+        ['overlay', "Over the bar (a theme's own bar: before it)"],
+        ['before', 'Before the bar'],
+        ['after', 'After the bar'],
         ['above', 'Above the bar']
       ],
       show: (o: SF.WidgetOptions) => fuelOpt(o, 'mode') === 'both',
-      hint: 'Both positions keep the full bar width available. Above places the values in their own heading row.'
+      hint: 'Over and above keep the full bar width; before and after put the value beside it.'
     },
     {
       key: 'warningText',
@@ -1859,29 +1845,29 @@ const WidgetsLib = (function (root: any) {
   }
 
   // (2026-12) the fuel bars of the widget themes, drawn on the widget's own surface (no picture with a frame of its own inside the widget):
-  // the percentage large, the laps it lasts beside it, the bar across the bottom in the theme's manner. It grows with the widget
-  // (styles.css .fz). Low (below the widget's warning level): the theme's low colour and a short call (BOX, PIT, REFUEL) for the laps.
+  // the percentage before, after or above the bar (Fuel value placement), the bar in the theme's manner. It grows with the widget
+  // (styles.css .fz). Low (below the widget's warning level): the theme's low colour and a short call (BOX, PIT, REFUEL).
   // Classic keeps its own bars.
-  const FUEL_DRAW: Record<string, { segments: number; low: string; laps: string }> = {
-    grandprix: { segments: 20, low: 'BOX', laps: 'LAPS' }, // Grand Prix TV: twenty slim white segments; red when low
-    endurance: { segments: 10, low: 'PIT', laps: 'LAPS' }, // Endurance: the scoring band's ten slanted navy cells; amber when low
-    heritage: { segments: 0, low: 'REFUEL', laps: 'laps' }, // Heritage: a petrol sight glass with brass E and F ends; red when low
-    nightrace: { segments: 16, low: 'PIT', laps: 'LAPS' } // Night Race: sixteen neon segments, cyan; magenta when low
+  const FUEL_DRAW: Record<string, { segments: number; low: string }> = {
+    grandprix: { segments: 20, low: 'BOX' }, // Grand Prix TV: twenty slim white segments; red when low
+    endurance: { segments: 10, low: 'PIT' }, // Endurance: the scoring band's ten slanted navy cells; amber when low
+    heritage: { segments: 0, low: 'REFUEL' }, // Heritage: a petrol sight glass with brass E and F ends; red when low
+    nightrace: { segments: 16, low: 'PIT' } // Night Race: sixteen neon segments, cyan; magenta when low
   };
-  function fuelThemed(theme: string, pct: number, low: boolean, laps: string) {
+  function fuelThemed(theme: string, pct: number, low: boolean, place: string) {
     const d = FUEL_DRAW[theme],
       p = Math.round(pct);
     const bar = d.segments
       ? `<span class="fz-bar">${Array.from({ length: d.segments }, (_, i) => `<i${i < Math.round((pct / 100) * d.segments) ? ' class="on"' : ''}></i>`).join('')}</span>`
       : `<span class="fz-bar"><span class="fz-fill" style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></span>${[25, 50, 75].map(t => `<span class="fz-tick" style="left:${t}%"></span>`).join('')}<span class="fz-cap fz-e">E</span><span class="fz-cap fz-f">F</span></span>`;
-    const side = low
-      ? `<span class="fz-laps fz-call">${d.low}</span>`
-      : laps
-        ? `<span class="fz-laps"><b>${esc(laps)}</b><small>${d.laps}</small></span>`
-        : '';
-    return `<span class="fz fz-${theme}${low ? ' fz-low' : ''}" style="--fz-d:${String(p).length};--fz-l:${low ? 3 : Math.max(1, laps.length)}" role="img" aria-label="Fuel ${p}%${low ? ', low' : ''}"><span class="fz-top"><b class="fz-pct">${p}<small>%</small></b>${side}</span>${bar}</span>`;
+    // (one row: the percentage beside the bar; above: over it. Low: the theme's call in place of nothing, after it all)
+    const num = place === 'none' ? '' : `<b class="fz-pct">${p}<small>%</small></b>`,
+      call = low ? `<span class="fz-call">${d.low}</span>` : '';
+    const inner =
+      place === 'above' ? `<span class="fz-top">${num}${call}</span>${bar}` : place === 'after' ? call + bar + num : num + bar + call;
+    return `<span class="fz fz-${theme} fz-${place}${low ? ' fz-low' : ''}" style="--fz-d:${String(p).length}" role="img" aria-label="Fuel ${p}%${low ? ', low' : ''}">${inner}</span>`;
   }
-  function fuelHtml(litres: number, tank: number, opt: SF.WidgetOptions | null | undefined, more: { theme?: string; laps?: number } = {}) {
+  function fuelHtml(litres: number, tank: number, opt: SF.WidgetOptions | null | undefined, more: { theme?: string } = {}) {
     if (!Number.isFinite(litres) || !Number.isFinite(tank) || !(tank > 0)) return '–';
     const frac = Math.max(0, Math.min(1, litres / tank)),
       pct = frac * 100;
@@ -1889,8 +1875,8 @@ const WidgetsLib = (function (root: any) {
     const theme = more.theme || '';
     if (FUEL_DRAW[theme] && fuelIsBar(opt) && fuelOpt(opt, 'barStyle') === 'theme') {
       const low = pct <= 0 || pct < Number(fuelOpt(opt, 'lowAt')), // (an empty tank is always low)
-        laps = Number.isFinite(more.laps) ? String(more.laps) : '';
-      return fuelThemed(theme, pct, low, laps);
+        place = fuelOpt(opt, 'mode') === 'bar' ? 'none' : fuelOpt(opt, 'valuePlacement');
+      return fuelThemed(theme, pct, low, ['after', 'above', 'none'].includes(place) ? place : 'before');
     }
     const col = cssVal(
       pct < fuelOpt(opt, 'critAt') ? fuelOpt(opt, 'critColor') : pct < fuelOpt(opt, 'lowAt') ? fuelOpt(opt, 'lowColor') : ''
@@ -1917,7 +1903,8 @@ const WidgetsLib = (function (root: any) {
     if (fuelOpt(opt, 'barStyle') === 'strip') {
       const v = fuelOpt(opt, 'barValues'),
         shown = v === 'litres' ? txt : v === 'both' ? `${Math.round(size)}% · ${txt}` : `${Math.round(size)}%`;
-      return `<span class="fstrip${vert ? ' fv' : ''}" style="--th:${th}"><small>FUEL</small><span class="fstrack"><span class="fsfill" style="${vert ? 'height' : 'width'}:${size}%;--fc:${fuelBarColour(pct, opt)}"></span></span>${mode === 'both' ? `<b>${shown}</b>` : ''}</span>`;
+      const first = fuelOpt(opt, 'valuePlacement') === 'before';
+      return `<span class="fstrip${vert ? ' fv' : ''}" style="--th:${th}"><small>FUEL</small>${mode === 'both' && first ? `<b>${shown}</b>` : ''}<span class="fstrack"><span class="fsfill" style="${vert ? 'height' : 'width'}:${size}%;--fc:${fuelBarColour(pct, opt)}"></span></span>${mode === 'both' && !first ? `<b>${shown}</b>` : ''}</span>`;
     }
     const style = ['digital', 'scale'].includes(fuelOpt(opt, 'barStyle')) ? fuelOpt(opt, 'barStyle') : 'original';
     const chosen = fuelOpt(opt, 'barValues'),
@@ -1936,10 +1923,10 @@ const WidgetsLib = (function (root: any) {
     const message = warnings ? (pct <= 0 ? 'EMPTY' : pct <= critical ? 'CRITICAL' : pct <= warning ? 'LOW FUEL' : '') : '';
     const colour = fuelBarColour(pct, opt);
     // Preserve the original markup and dimensions for existing layouts.
-    if (style === 'original' && !warnings && format !== 'both' && fuelOpt(opt, 'valuePlacement') !== 'above')
+    if (style === 'original' && !warnings && format !== 'both' && fuelOpt(opt, 'valuePlacement') === 'overlay')
       return `<span class="fbar${vert ? ' fv' : ''}" style="--th:${th}"><span class="ffill" style="${vert ? 'height' : 'width'}:${size}%;background:${colour}"></span>${mode === 'both' ? `<span class="ftxt">${main}</span>` : ''}</span>`;
     return quantityBarHtml({
-      placement: fuelOpt(opt, 'valuePlacement') === 'above' ? 'above' : 'overlay',
+      placement: ['above', 'before', 'after'].includes(fuelOpt(opt, 'valuePlacement')) ? fuelOpt(opt, 'valuePlacement') : 'overlay',
       style,
       vert,
       th,
@@ -1992,7 +1979,7 @@ const WidgetsLib = (function (root: any) {
       ? `<span class="fg-values${detail ? '' : ' fg-single'}"><strong class="fg-value">${main}</strong>${detail ? `<span class="fg-detail">${detail}</span>` : ''}</span>`
       : '';
     if (placement === 'overlay') meter = meter.replace(/<\/span>$/, values + '</span>');
-    return `<span class="${tyre ? 'tyre-gauge ' : ''}fuel-gauge fg-${style}${vert ? ' fg-vertical' : ''}" ${placement ? `data-fuel-placement="${placement}"` : ''} style="--th:${th};--fuel:${colour};--amount:${size}%;--reserve:${warning}%" role="img" aria-label="${esc(label)}">${placement === 'above' ? values : ''}${header}${message ? `<span class="fg-warning">${message}</span>` : ''}<span class="fg-meter-space">${meter}${style === 'scale' ? `<span class="fg-scale-labels">${scaleLabels.map((x: string) => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span>${!placement ? values : ''}</span>`;
+    return `<span class="${tyre ? 'tyre-gauge ' : ''}fuel-gauge fg-${style}${vert ? ' fg-vertical' : ''}" ${placement ? `data-fuel-placement="${placement}"` : ''} style="--th:${th};--fuel:${colour};--amount:${size}%;--reserve:${warning}%" role="img" aria-label="${esc(label)}">${placement === 'above' || placement === 'before' ? values : ''}${header}${message ? `<span class="fg-warning">${message}</span>` : ''}<span class="fg-meter-space">${meter}${style === 'scale' ? `<span class="fg-scale-labels">${scaleLabels.map((x: string) => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span>${!placement || placement === 'after' ? values : ''}</span>`;
   }
 
   // Speed: average speed over a lap from the track length. Real = the car's actual speed; scaled = as if the car were full size (1:1).
@@ -2138,7 +2125,6 @@ const WidgetsLib = (function (root: any) {
     T('enduroclock', 'Endurance Clock', 'Race', { title: 'Race clock', w: 460, h: 200, options: ENDURO_OPTIONS }),
     T('rcbanner', 'Race Control Banner', 'Race', { title: 'Race control', w: 620, h: 70, options: RCB_OPTIONS }),
     T('fastlap', 'Fastest Lap Banner', 'Race', { title: 'Fastest lap', w: 340, h: 90, options: FLB_OPTIONS }),
-    T('startgrid', 'Starting Grid', 'Race', { title: 'Starting grid', w: 440, h: 280, textSize: 20, options: GRID_OPTIONS }),
     T('leaderboard', 'Leaderboard', 'Race', { w: 420, h: 220, textSize: 18, options: LEADER_OPTIONS }),
     T('heatlist', 'Heat List', 'Race', { title: 'Heat list', w: 460, h: 200, textSize: 18, options: HEATLIST_OPTIONS }),
     T('nextheat', 'Next Heat', 'Race', { title: 'Next heat', w: 300, h: 160, textSize: 22, options: NEXTHEAT_OPTIONS }),
@@ -2241,7 +2227,6 @@ const WidgetsLib = (function (root: any) {
     // ---- Sectors ---- (1.1.2, from SlotForge Timing 2.10.0: the sector times from the Carrera Check Lanes, sectortimes.ts; the title names the sector)
     T('sector', 'Sector', 'Sectors', { title: 'Sector', perLane: true, w: 150, options: SECTOR_OPTIONS }),
     T('bestsector', 'Best Sector', 'Sectors', { title: 'Best sector', perLane: true, w: 150, options: SECTOR_OPTIONS }),
-    T('ideallap', 'Ideal Lap', 'Sectors', { title: 'Ideal lap', perLane: true, w: 150 }),
     // ---- Ghost and Pace Car (phase 7: the ghost car, the Carrera pace car and the oXigen pace speed; ghostview.ts) ----
     T('ghostcar', 'Ghost Car', 'Ghost and Pace Car', { title: 'Ghost car', w: 270, h: 150, textSize: 10, options: GHOSTCAR_OPTIONS }),
     T('ghostfield', 'Ghost vs the Field', 'Ghost and Pace Car', {
@@ -2791,7 +2776,7 @@ const WidgetsLib = (function (root: any) {
   };
   const titleStyleOf = (w: SF.Widget) => {
     const a = titleAlignOf(w);
-    // The title is a row at the top; since 2.4.0 the value starts under it (Frame.fitTitle moves the value's top), so they never overlap.
+    // The title is a layer of its own in the corner (1.1.5): it never moves the value (Frame.fitTitle).
     // Kept titleSpace data from older layouts is still ignored.
     const pos = `left:12px;right:12px;top:6px;text-align:${a};`;
     return `font-size:${(w.titleSize || 12) / 10}cqw;${w.type === 'clock' ? 'color:var(--muted);' : ''}${w.titleBold ? 'font-weight:700;' : ''}${pos}`;

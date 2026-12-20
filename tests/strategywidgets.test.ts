@@ -16,7 +16,7 @@ const remote = (eng: SF.Race, now: number) => { const c = context(eng, now), v =
 
 test('all seven widgets have unique definitions, samples, per-lane rendering and missing-lane behavior', () => {
   const e = race();
-  assert.equal(W.REGISTRY.length, 125); // (1.1.2: the Sectors folder and the three sector cards, for Sector Times; the two Throttle widgets; the four Carrera Control Unit widgets; the two Speed Limit widgets; SlotForge Grid: Car Identity; the three ghost widgets; the three oXigen race rules widgets)
+  assert.equal(W.REGISTRY.length, 121); // (1.1.5: four widgets removed; 1.1.2: the Sectors folder and the three sector cards, for Sector Times; the two Throttle widgets; the four Carrera Control Unit widgets; the two Speed Limit widgets; SlotForge Grid: Car Identity; the three ghost widgets; the three oXigen race rules widgets)
   for (const [type, label, group] of St.DEFINITIONS) {
     const d = W.def(type); assert.equal(d.label, label); assert.equal(d.group, group); assert(d.perLane);
     assert(d.sample(0, {}).includes('strategy-value'));
@@ -79,23 +79,11 @@ test('penalty widget keeps outstanding penalties visible when the penalty system
   const e = held('manual', { penalty: E.penaltyConfig({ everyPoints: 5, everySeconds: 5 }) }); pit(e);
   e.cars[0].pending.push({ kind: 'stopgo', seconds: 5 }, { kind: 'drivethrough', seconds: 0 }); e.tick(12000);
   e.setSystem('penalty', false, 13000);
-  assert.equal(read(e, 'penaltyserve', 43000).value, '00:04.0');
+  assert.equal(read(e, 'penaltyserve', 43000).value, '2 × 00:04.0');
   assert.match(read(e, 'penaltyserve', 43000).note, /drive-through/);
   e.tick(47000); assert.equal(read(e, 'penaltyserve', 47000).value, 'CLEAR');
   e.cars[0].pending.push({ kind: 'drivethrough', seconds: 0 });
-  assert.equal(read(e, 'penaltyserve', 47000).value, 'PIT REQUIRED');
-});
-test('lap validity identifies current red-flag, completed red-flag, slow, reviewed and removed laps', () => {
-  const e = race({ maxLap: 20000 });
-  assert.equal(read(e, 'lapvalidity', 1000).value, 'VALID SO FAR');
-  e.setFlag('red', 5000); assert.equal(read(e, 'lapvalidity', 6000).value, 'INVALID');
-  const s = remote(e, 6000); assert.equal(St.read('lapvalidity', s.eng.cars[0], s).value, 'INVALID');
-  e.resume(10000); e.cross(0, 15000);
-  assert.match(read(e, 'lapvalidity', 15000, 0, { lap: 'last' }).note, /red flag/);
-  e.cross(0, 40000); assert.equal(read(e, 'lapvalidity', 40000, 0, { lap: 'last' }).value, 'EXCLUDED');
-  e.cross(0, 50000); e.setInvalid(0, 2, true);
-  assert.equal(read(e, 'lapvalidity', 50000, 0, { lap: 'last' }).value, 'INVALID');
-  e.removeLap(0, 2, false); assert.equal(read(e, 'lapvalidity', 50000, 0, { lap: 'last' }).value, 'REMOVED');
+  assert.equal(read(e, 'penaltyserve', 47000).value, 'PIT');
 });
 test('Safety Car target judges only complete yellow laps and matches on a receiving display', () => {
   const e = race({ safetycar: Sc.clean({ target: 12, points: 1 }) });

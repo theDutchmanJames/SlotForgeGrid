@@ -5,6 +5,14 @@
 - **Scalextric Pro: a pit-zone stop is 3 s, not 2 s.** The powerbase reports each car about every 1.8 s, so a 2 s stop sat on the edge of one report: a short stop could count as a pit stop, or a real one be missed.
 - **Delta Timers:** a long difference (+1:09.970) stays inside its badge on a race screen that is drawn smaller, as beside Race Control.
 - **Race Flag widget:** the warning that a random yellow flag is about to come flashes in the theme styles too; it looked like the yellow flag itself. As text, "YELLOW FLAG" no longer runs out of a small widget.
+- **Widget titles no longer push the value around.** A title is now a layer of its own: the value sits in the middle of the whole widget and is as large as the widget allows, with or without a title (often nearly twice as large in a small widget). A title without a size of its own grows and shrinks with its widget and stays in its corner. Only widgets that fill up with lines (Leaderboard, Heat List, Speed Limits, Held Cars and such) keep the title as their heading.
+- **Values are centred by their figures,** not by the line they are set on, so no font sits a little high or low; short phrases such as "14 laps to go" stay on one line.
+- **Delta Timers fit any widget:** the value and the badge are sized together, so neither is cut off in a small widget, and both fill a large one.
+- **Fuel Level:** the themes' bars no longer predict laps, and *Fuel value placement* puts the percentage before, after or above the bar.
+- **Available Tyres** are drawn as large as the widget allows, in as many rows as that takes.
+- **Fastest Lap Banner:** the clock fills the left edge, in the look of each theme. **Race Flag** in Grand Prix TV: the colour runs from top to bottom. **Endurance:** the slanted stripe beside the car number is gone.
+- **Service Stop, Penalty to Serve and Fuel Range** show their value alone, without a second line under it; several waiting penalties are counted before the time ("2 × 00:10.0").
+- **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
 
 ## 1.1.4 — 2026-12-19
 

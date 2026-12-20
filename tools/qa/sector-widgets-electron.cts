@@ -1,6 +1,6 @@
 // SlotForge Grid 1.1.2: the sector widgets and the Timing Colours in the real app (docs/previews/sector-widgets.html, 3A and 4A). Screenshots:
 //   sectors-classic       a Carrera race on the virtual Control Unit (two Check Lanes: three sectors): Sector Bar, Best Sectors, Sector Tower
-//                         and the Sectors folder (Sector 2, Best S3, Ideal Lap) in the Classic theme
+//                         and the Sectors folder (Sector 2, Best S3) in the Classic theme
 //   sectors-nightrace     the same race layout in Night Race
 //   sectors-carrera62     the built-in Carrera 6+2 layout (no layout of its own): the Sector Bar below the ghost and pace car rows
 //   timing-colours        the Layout Editor: Widget Settings › Timing Colours set to My colours, the cards in those colours (the editor's
@@ -72,7 +72,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         const q = s => [...document.querySelectorAll(s)].filter(top);
         return { tiles: q('.aio-sec-t').length, cells: q('.aio-sec-c').length, notes: q('.aio-sec-none').length, run: q('.aio-tc-run').length,
           kinds: [...new Set(q('.aio-sec-t,.aio-sec-c').map(e => [...e.classList].find(c => c.startsWith('aio-tc-'))))].sort(),
-          single: ['sector', 'bestsector', 'ideallap'].map(t => { const n = live.nodes.find(n => n.w.type === t && top(n.el)) || live.nodes.find(n => n.w.type === t); return n ? n.el.textContent.trim() : null; }),
+          single: ['sector', 'bestsector'].map(t => { const n = live.nodes.find(n => n.w.type === t && top(n.el)) || live.nodes.find(n => n.w.type === t); return n ? n.el.textContent.trim() : null; }),
           heads: q('.aio-box[data-aio=aiosectors] .aio-label,.aio-box[data-aio=aiobestsectors] .aio-label').map(e => e.textContent),
           roundels: q('.aio-box .car-roundel').length };`);
     try {
@@ -97,9 +97,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         const W = Widgets, w = (t, x, y, ww, h, lane, o = {}) => Object.assign(W.newWidget(t, lane, x, y), { w: ww, h, opt: o });
         const widgets = [
           w('aiosectors', 10, 10, 440, 170, 0), w('aiobestsectors', 10, 190, 440, 230, 1), w('aiosectortower', 460, 10, 530, 330, null),
-          w('sector', 460, 350, 170, 90, 0, { sector: 2 }), w('bestsector', 640, 350, 170, 90, 2, { sector: 3 }), w('ideallap', 820, 350, 170, 90, 0),
+          w('sector', 460, 350, 170, 90, 0, { sector: 2 }), w('bestsector', 640, 350, 170, 90, 2, { sector: 3 }),
           w('aiosectors', 10, 430, 440, 122, 3)];
-        widgets.filter(x => ['sector', 'bestsector', 'ideallap'].includes(x.type)).forEach(x => { x.showTitle = true; });
+        widgets.filter(x => ['sector', 'bestsector'].includes(x.type)).forEach(x => { x.showTitle = true; });
         const rec = await api.add('layouts', { name: 'QA sectors ${theme}', ratioW: 16, ratioH: 9, laneColors: [], widgets, widgetTheme: '${theme}' });
         return rec.id;`);
       // ---- a Carrera race, Classic ----

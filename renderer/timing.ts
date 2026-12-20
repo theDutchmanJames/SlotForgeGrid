@@ -993,7 +993,7 @@ const TimingLib = (function (root: any) {
       position: row?.pos,
       roundel: c && ['aiosectors', 'aiobestsectors'].includes(w.type) ? roundelOf(c) : '',
       limit: c ? limitFor(S, c) : 0,
-      avatarHtml: c && o.avatar && ['aiolane', 'aiodriver', 'aioresults'].includes(w.type) ? part('avatar') : '',
+      avatarHtml: c && o.avatar && ['aiolane', 'aiodriver'].includes(w.type) ? part('avatar') : '',
       current: c ? part('laptime') : '—',
       gap: c ? (row?.pos === 1 ? 'Leader' : esc(gapText(S, c, {})) || '—') : '—',
       ahead: c ? (row?.pos === 1 ? 'Leader' : esc(Stw.read('gapnext', c, S).value)) : '—',
@@ -1277,14 +1277,12 @@ const TimingLib = (function (root: any) {
         return { html: opt.noLogo === 'none' || !c!.carMake ? '' : `<span class="mkname">${esc(c!.carMake)}</span>` };
       }
       // (1.1.2) the Sectors folder: a sector's latest time (of the lap being driven once the car has passed it, else of the last lap), a
-      // sector's best, the ideal lap (the theoretical best: the best sectors added up); coloured with the Timing Colours
+      // sector's best; coloured with the Timing Colours
       case 'sector':
-      case 'bestsector':
-      case 'ideallap': {
+      case 'bestsector': {
         const Sec = (typeof module !== 'undefined' ? require!('./sectortimes.js') : root.SectorTimes) as typeof SectorTimesLib | undefined,
           v = Sec ? Sec.view(c!, S.eng.cars, t) : null;
         if (!v) return { html: '–' };
-        if (type === 'ideallap') return { html: v.ideal == null ? '–' : E.fmtTime(v.ideal) };
         const k = Wd.sectorOf(opt) - 1,
           now = v.now[k],
           x = type === 'bestsector' ? v.best[k] : now && now.ms != null && now.kind !== 'run' ? now : v.last?.[k];
@@ -1526,14 +1524,12 @@ const TimingLib = (function (root: any) {
       case 'fuel': {
         const F = S.eng.fuel,
           i = S.eng.cars.indexOf(c!);
-        // (a theme's own bar also says about how many laps the fuel lasts)
         const fuelNow = F && F.on ? S.eng.fuelOf(i, t) : 0;
         return {
           html:
             F && F.on
               ? Wd.fuelHtml(fuelNow, S.eng.tankOf ? S.eng.tankOf(i) : F.tank, opt, {
-                  theme: themeOfWidget(w, S),
-                  laps: F.perLap > 0 ? Math.floor(fuelNow / F.perLap + 1e-9) : undefined
+                  theme: themeOfWidget(w, S)
                 })
               : '–'
         };
@@ -1936,23 +1932,6 @@ const TimingLib = (function (root: any) {
           return `${mark}<span class="gpl-d${r.p === 1 ? ' gpl-lead' : ''}" style="left:${x}%;--c:${esc(col)}"></span><span class="gpl-l${k % 2 && !fight ? ' gpl-up' : ''}" style="left:${x}%"><b>${esc(name)}</b><small>${esc(tag)}</small></span>`;
         });
         return { html: `<span class="gpl"><i class="gpl-line"></i>${out.join('')}</span>` };
-      }
-      case 'startgrid': {
-        // (2026-12) the Starting Grid: the cars in the order they start (their place now, before the start the order of the lanes), two by two
-        const rows = S.eng.cars
-          .filter((x: SF.Car) => !x.virtual)
-          .map((x: SF.Car) => ({ c: x, p: (S.rowOf(x) || {}).pos || 99 }))
-          .sort((a: { p: number; c: SF.Car }, b: { p: number; c: SF.Car }) => a.p - b.p || a.c.lane - b.c.lane);
-        if (!rows.length) return { html: '\u2013' };
-        const two = opt.columns !== '1';
-        return {
-          html: `<span class="sgrid${two ? ' sgrid-two' : ''}">${rows
-            .map((r: { c: SF.Car }, k: number) => {
-              const col = root.Frame?.laneColour?.({ lane: r.c.lane }, S.layout) || '#8f98a3';
-              return `<span class="sg" style="--sgc:${esc(col)}"><b>${k + 1}</b><i></i><span>${esc(opt.code === true ? Wd.codeOf(r.c) : r.c.driverName || '')}</span></span>`;
-            })
-            .join('')}</span>`
-        };
       }
       case 'flag': {
         // the race state as a flag, an LED, text or a picture of a picture set (the widget's Flag style)

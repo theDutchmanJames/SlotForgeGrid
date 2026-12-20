@@ -56,12 +56,20 @@ test('live and shared displays use adjusted tank size, preserve options, and nev
 });
 console.log(`FUEL STYLES PASSED: ${groups} groups`);
 test("2026-12: a bar with no style of its own takes its widget theme's bar, drawn on the widget itself; Classic and a style of its own keep theirs",()=>{
- const th=(theme: string,o: Record<string,unknown>={})=>W.fuelHtml(12,100,{mode:'bar',...o},{theme,laps:2});
- for(const t of ['grandprix','endurance','heritage','nightrace']){const h=th(t);assert.match(h,new RegExp('class="fz fz-'+t+' fz-low"'));assert.doesNotMatch(h,/<svg/);assert.match(h,/<b class="fz-pct">12<small>%<\/small><\/b>/);}
+ const th=(theme: string,o: Record<string,unknown>={})=>W.fuelHtml(12,100,{mode:'both',...o},{theme});
+ for(const t of ['grandprix','endurance','heritage','nightrace']){const h=th(t);assert.match(h,new RegExp('class="fz fz-'+t+' fz-before fz-low"'));assert.doesNotMatch(h,/<svg/);assert.match(h,/<b class="fz-pct">12<small>%<\/small><\/b>/);}
  assert.match(th('grandprix'),/fz-call">BOX</);assert.match(th('endurance'),/fz-call">PIT</);assert.match(th('nightrace'),/fz-call">PIT</);assert.match(th('heritage'),/fz-call">REFUEL</);
  assert.doesNotMatch(th(''),/class="fz/);assert.doesNotMatch(th('endurance',{barStyle:'digital'}),/class="fz/);assert.doesNotMatch(th('endurance',{mode:'number'}),/class="fz/);
- const full=W.fuelHtml(72,100,{mode:'bar'},{theme:'grandprix',laps:14});
- assert.match(full,/<b>14<\/b><small>LAPS<\/small>/);assert.doesNotMatch(full,/fz-low|fz-call/);assert.equal((full.match(/<i class="on">/g)||[]).length,14);assert.equal((full.match(/<i/g)||[]).length,20);
- assert.match(W.fuelHtml(50,100,{mode:'bar'},{theme:'heritage',laps:9}),/fz-fill" style="width:50.0%".*fz-cap fz-e">E<.*fz-cap fz-f">F</);
+ const full=W.fuelHtml(72,100,{mode:'both'},{theme:'grandprix'});
+ assert.doesNotMatch(full,/fz-low|fz-call|LAPS/);assert(full.indexOf('fz-pct')<full.indexOf('fz-bar'));
+ const after=W.fuelHtml(72,100,{valuePlacement:'after'},{theme:'grandprix'});assert(after.indexOf('fz-pct')>after.indexOf('fz-bar'),'after the bar');assert.doesNotMatch(W.fuelHtml(72,100,{mode:'bar'},{theme:'grandprix'}),/fz-pct/);assert.equal((full.match(/<i class="on">/g)||[]).length,14);assert.equal((full.match(/<i/g)||[]).length,20);
+ assert.match(W.fuelHtml(50,100,{mode:'bar'},{theme:'heritage'}),/fz-fill" style="width:50.0%".*fz-cap fz-e">E<.*fz-cap fz-f">F</);
  assert.doesNotMatch(W.fuelHtml(50,100,{mode:'bar'},{theme:'endurance'}),/fz-laps/);
+});
+test('2.11.0: the fuel value stands before, after, above or over the bar in every bar style, and never goes missing',()=>{
+ for(const barStyle of ['original','digital','scale','strip'])for(const dir of ['horizontal','vertical'])for(const valuePlacement of ['overlay','before','after','above']){
+  const h=W.fuelHtml(72,100,{mode:'both',barStyle,dir,valuePlacement,barValues:'percent'},{});assert.match(h,/72%<\/(strong|b|span)>/,barStyle+' '+dir+' '+valuePlacement);
+  if(barStyle==='strip')continue;
+  const v=h.indexOf('fg-values'),m=h.indexOf('fg-meter-space');if(valuePlacement==='before')assert(v>0&&v<m,barStyle);if(valuePlacement==='after')assert(v>m,barStyle);
+ }
 });

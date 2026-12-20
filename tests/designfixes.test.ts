@@ -83,8 +83,7 @@ test('the look changes ("Quiet Pages")', () => {
   assert(has(code('renderer/database/manager.js'), "${d.ready.ok ? 'Ready' : 'Not ready'}</span>"));
   assert(has(code('renderer/editor.js'), '<div class="sslegend"><i class="ssuse" aria-hidden="true"></i>used by a race setup</div>'));
   const frame = code('renderer/frame.js');
-  assert(has(frame, "value.style.top = Math.round(title.offsetTop + title.offsetHeight + 2) + 'px';"));
-  assert(has(frame, 'title.offsetTop + title.offsetHeight + (pitcontrol || fuelGauge || list || aio || rows ? 6 : 2)'));
+  assert(has(frame, 'if (simple) centreInk(v, computed);'));
   assert(has(code('renderer/pluginsui.js'), '<div class="rr-empty plugin-empty ss-skip">'));
   const gp = code('renderer/generalpage.js');
   assert(has(gp, 's.hidden = shownTopics.length > 1 ? !shownTopics.includes(id) : id !== topic;'));

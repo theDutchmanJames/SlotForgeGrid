@@ -21,7 +21,6 @@ const StrategyWidgetsLib = (function (root: any) {
       'Fuel Range',
       'Slotcar',
       [
-        { ...detail },
         {
           key: 'sampleLaps',
           label: 'Recent clean laps for estimate (Calculations can override)',
@@ -34,30 +33,20 @@ const StrategyWidgetsLib = (function (root: any) {
       ]
     ],
     ['gapnext', 'Gap to Next Driver', 'Position and Progress', [{ ...detail }]],
-    ['penaltyserve', 'Penalty to Serve', 'Pit Stops', [{ ...detail }]],
-    [
-      'lapvalidity',
-      'Lap Validity',
-      'Lap Times and Records',
-      [
-        { ...detail },
-        {
-          key: 'lap',
-          label: 'Check',
-          type: 'select',
-          default: 'current',
-          choices: [
-            ['current', 'Current lap (last lap after finishing)'],
-            ['last', 'Last completed lap']
-          ]
-        }
-      ]
-    ],
+    ['penaltyserve', 'Penalty to Serve', 'Pit Stops', []],
     ['safetycartarget', 'Safety Car Target', 'Race', [{ ...detail }]],
     ['stinttime', 'Stint Time', 'Team and Swaps', [{ ...detail }]]
   ];
   const TYPES = new Set(DEFINITIONS.map(d => d[0]));
-  const model = (value: string, note = '', tone = '', progress: number | null = null) => ({ value, note, tone, progress });
+  const model = (value: string, note = '', tone = '', progress: number | null = null, bare = false) => ({
+    value,
+    note,
+    tone,
+    progress,
+    bare
+  });
+  // a value whose note is only for a widget made in the Widget Studio and the All-in-One cards: the widget itself shows the value alone, as large as it fits
+  const alone = (value: string, note: string, tone = '') => model(value, note, tone, null, true);
   const unavailable = (note: string) => model('—', note);
   const timeAt = (e: SF.Race, t: number) => (e.status === 'paused' ? e.pausedAt : e.status === 'finished' ? e.endAt : t);
   const out = (c: SF.Car) => (c.dq ? model('DQ', 'Driver disqualified', 'bad') : c.retired ? model('OUT', 'Driver retired') : null);
@@ -69,13 +58,13 @@ const StrategyWidgetsLib = (function (root: any) {
       i = e.cars.indexOf(c),
       t = timeAt(e, S.now),
       terminal = out(c);
-    if (terminal && type !== 'lapvalidity' && type !== 'stinttime') return terminal;
+    if (terminal && type !== 'stinttime') return terminal;
     if (type === 'servicestop') {
       const ph = e.pitControl;
       if (!ph || !['auto', 'manual'].includes(ph.mode)) return unavailable('Service Stop off');
       if (c.done || e.status === 'finished') return model('FINISHED', 'Stop timing has ended');
       const h = e.pitHoldOf(i, t);
-      if (!h || !c.pitHold) return model('—', c.blockAt != null ? 'Waiting for pit entry' : 'Not in pits');
+      if (!h || !c.pitHold) return c.blockAt != null ? model('—', 'Waiting for pit entry') : alone('—', 'Not in pits');
       const total = ph.seconds * 1000 + (c.pitHold.extraMs || 0);
       const progress = total > 0 ? Math.max(0, Math.min(1, 1 - h.remaining / total)) : 0;
       const extra = c.pitHold.extraMs > 0 ? ` · +${c.pitHold.extraMs / 1000} s penalty` : '';
@@ -116,7 +105,7 @@ const StrategyWidgetsLib = (function (root: any) {
             : samples.reduce((n: number, x: { used: number; lap: number }) => n + x.used, 0) / samples.length;
       if (!Number.isFinite(remaining)) return unavailable('Fuel unavailable');
       const laps = Math.max(0, remaining) / used;
-      return model(`≈ ${laps.toFixed(1)} laps`, `Estimated · last ${samples.length} laps`, laps < 2 ? 'warn' : '');
+      return alone(`≈ ${laps.toFixed(1)} laps`, `Estimated · last ${samples.length} laps`, laps < 2 ? 'warn' : '');
     }
     if (type === 'gapnext') {
       const T = typeof Timing !== 'undefined' ? Timing : typeof module !== 'undefined' ? null : globalThis.Timing,
@@ -132,7 +121,7 @@ const StrategyWidgetsLib = (function (root: any) {
     if (type === 'penaltyserve') {
       const queue = c.pending || [],
         ms = pendingMs(c);
-      if (!queue.length) return model('CLEAR', 'No pit penalties outstanding', 'good');
+      if (!queue.length) return alone('CLEAR', 'No pit penalties outstanding', 'good');
       const h = e.pitHoldOf(i, t);
       let left = ms;
       if (c.blockAt != null && e.status !== 'ready') {
@@ -144,27 +133,8 @@ const StrategyWidgetsLib = (function (root: any) {
       }
       const drive = queue.filter((p: SF.PendingPenalty) => p.kind === 'drivethrough').length;
       const note = `${queue.length} pit ${queue.length === 1 ? 'penalty' : 'penalties'}${drive ? ` · ${drive} drive-through` : ''}${e.status === 'paused' ? ' · paused' : ''}`;
-      return model(ms ? clock(left) : 'PIT REQUIRED', note, 'warn');
-    }
-    if (type === 'lapvalidity') {
-      if (c.dq) return model('DQ', 'Driver disqualified', 'bad');
-      const last = opt.lap === 'last' || c.done || e.status === 'finished';
-      if (!last) {
-        if (!c.started || e.status === 'ready') return unavailable('Lap timing not started');
-        if (c.redInterrupted) return model('INVALID', 'Current lap · red flag interruption', 'bad');
-        if (c.resumed) return model('EXCLUDED', 'Current lap · interrupted timing', 'warn');
-        if (Number(e.cfg.maxLap) > 0 && e.lapElapsed(i, t) > Number(e.cfg.maxLap))
-          return model('EXCLUDED', 'Current lap · over maximum lap time', 'warn');
-        return model('VALID SO FAR', 'Current lap · provisional', 'good');
-      }
-      const n = c.laps.length - 1;
-      if (n < 0) return unavailable('No completed lap');
-      const tag = `Lap ${n + 1}`;
-      if ((c.removed || []).includes(n)) return model('REMOVED', `${tag} · removed from result`, 'bad');
-      if ((c.invalid || []).includes(n))
-        return model('INVALID', `${tag} · ${(c.redLaps || []).includes(n) ? 'red flag interruption' : 'director invalidated'}`, 'bad');
-      if ((c.bad || [])[n]) return model('EXCLUDED', `${tag} · slow or interrupted timing`, 'warn');
-      return model('VALID', `${tag} · eligible for lap records`, 'good');
+      // (how many there are stands before the time when there is more than one: no line of its own)
+      return alone((queue.length > 1 ? queue.length + ' × ' : '') + (ms ? clock(left) : 'PIT'), note, 'warn');
     }
     if (type === 'safetycartarget') {
       if (!e.safetyCar) return unavailable('Safety Car system off');
@@ -200,7 +170,7 @@ const StrategyWidgetsLib = (function (root: any) {
   }
   function html(m: ReturnType<typeof model>, opt: SF.WidgetOptions = {}) {
     const tone = ['good', 'warn', 'bad'].includes(m.tone) ? m.tone : '';
-    const note = opt.details !== false && m.note ? `<span class="strategy-note">${esc(m.note)}</span>` : '';
+    const note = opt.details !== false && m.note && !m.bare ? `<span class="strategy-note">${esc(m.note)}</span>` : '';
     const bar =
       opt.progress !== false && Number.isFinite(m.progress)
         ? `<span class="strategy-track" role="progressbar" aria-label="Stop progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(m.progress! * 100)}"><span style="width:${Math.max(0, Math.min(100, m.progress! * 100))}%"></span></span>`
@@ -209,10 +179,9 @@ const StrategyWidgetsLib = (function (root: any) {
   }
   const SAMPLES = {
     servicestop: model('00:15.0', 'Service in progress · +5 s penalty', 'warn', 0.57),
-    fuelrange: model('≈ 18.4 laps', 'Estimated · last 5 laps'),
+    fuelrange: model('≈ 18.4 laps', ''),
     gapnext: model('+0.825', 'To Bjornie · P2'),
-    penaltyserve: model('00:05.0', '1 pit penalty', 'warn'),
-    lapvalidity: model('INVALID', 'Current lap · red flag interruption', 'bad'),
+    penaltyserve: model('00:05.0', '', 'warn'),
     safetycartarget: model('12.000 s', 'Last lap −0.250 s · too fast', 'bad'),
     stinttime: model('04:32.1', 'Current driver · James')
   };

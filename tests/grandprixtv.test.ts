@@ -68,7 +68,7 @@ ok('Current Tyres can be a ring with the letter', W.def('tyre').options[1].choic
 ok('...in the colour of the tyre', /^<svg class="tyring"[^>]*><circle [^>]*stroke="#[0-9a-f]{6}"[^>]*\/><text [^>]*>[A-Z]{1,2}<\/text><\/svg>$/i.test(content('tyre', { tyreShow: 'ring' })));
 
 // ---- the new widgets
-for (const type of ['rcbanner', 'fastlap', 'startgrid'])
+for (const type of ['rcbanner', 'fastlap'])
   ok(`${type} is in the Race folder, for the whole race`, W.def(type) && W.def(type).group === 'Race' && !W.def(type).perLane);
 ok('the Race Control banner says the race state and a message', /^<span class="rcb rcb-(green|white)"><b>(GREEN FLAG|LAST LAP)<\/b>/.test(content('rcbanner', {}, undefined)));
 const quiet = content('rcbanner', { quiet: true }, undefined);
@@ -76,9 +76,6 @@ ok('...and can be quiet under green (only the last lap still shows)', quiet === 
 const fl = content('fastlap', {}, undefined);
 ok('the Fastest Lap banner says who and the time, as a code', /<span class="flb">/.test(fl) && /<b>[A-Z0-9]{1,3} \d+\.\d{3}<\/b>/.test(fl));
 ok('...or the name', /<b>[A-Za-z]+ \d+\.\d{3}<\/b>/.test(content('fastlap', { code: false }, undefined)));
-const grid = content('startgrid', {}, undefined);
-ok('the Starting Grid shows every car in order, two by two', /sgrid sgrid-two/.test(grid) && (grid.match(/class="sg"/g) || []).length === 8 && /<b>1<\/b>/.test(grid) && /<b>8<\/b>/.test(grid));
-ok('...or one under the other, with codes', !/sgrid-two/.test(content('startgrid', { columns: '1', code: true }, undefined)));
 
 // ---- the All-in-One cards
 ok('the Driver Dashboard can show the last five laps as coloured bars, off to begin with', /aio-hist/.test(content('aiodriver', { history: true })) && !/aio-hist/.test(content('aiodriver')));

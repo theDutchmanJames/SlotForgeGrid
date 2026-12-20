@@ -12,7 +12,7 @@
 .lw.wt-b-endurance-leader.wt-b-endurance-leader[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{font:italic 900 1.9cqw/1 'SF Inter','Segoe UI',sans-serif;color:#d8a21a}
 .lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:4.2cqw;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
   font:italic 900 2.4cqw/1 'SF Inter','Segoe UI',sans-serif;color:var(--lanei,#fff);text-shadow:0 1px 0 color-mix(in srgb,var(--lanec,#8f98a3) 60%,transparent);z-index:1;
-  background:linear-gradient(105deg,transparent 78%,rgba(255,255,255,.35) 78% 84%,transparent 84%),var(--lanec,#8f98a3);border-radius:inherit}
+  background:var(--lanec,#8f98a3);border-radius:inherit}
 .lw.wt-b-endurance-plate.wt-b-endurance-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 5.4cqw)!important}
 .lw.wt-b-endurance-tags.wt-b-endurance-tags[data-wt-pit]>.lw-val::after,.lw.wt-b-grandprix-tags.wt-b-grandprix-tags[data-wt-pit]>.lw-val::after{flex:none;margin-left:.5em;padding:.15em .45em;font:900 .42em/1 'SF Inter','Segoe UI',sans-serif;letter-spacing:.12em;font-style:normal;border-radius:.15em;align-self:center}
 .lw.wt-b-endurance-tags.wt-b-endurance-tags[data-wt-pit=in]>.lw-val::after,.lw.wt-b-grandprix-tags.wt-b-grandprix-tags[data-wt-pit=in]>.lw-val::after{content:'IN PIT'}
@@ -110,7 +110,7 @@
 /* ---- from allinone.css */
 .lw.wt-b-nightrace-diamond.wt-b-nightrace-diamond .aio-position{display:inline-grid;place-items:center;aspect-ratio:1;min-width:1.6em;height:1.6em;font-size:calc(var(--aio-pos) * .62);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--aio-lane) 30%,transparent),color-mix(in srgb,var(--aio-lane) 70%,transparent) 88%,var(--aio-lane) 90%)}
-.lw.wt-b-nightrace-tubes.wt-b-nightrace-tubes .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]){border-radius:inherit;
+.lw.wt-b-nightrace-tubes.wt-b-nightrace-tubes .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]){border-radius:inherit;
   box-shadow:inset 0 0 0 max(1.5px,calc(var(--u) * .3)) var(--aio-lane),inset 0 0 calc(var(--u) * 2) color-mix(in srgb,var(--aio-lane) 35%,transparent)}
 .lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter :is(.aio-fact b,.aio-laprow strong,.aio-system strong,.aio-foot b){font-family:'SF Courier Prime','Courier New',monospace;font-weight:700}
 .lw.wt-b-heritage-sheet.wt-b-heritage-sheet .aio-box[data-aio=aiolane]{background:#fbf7ee;border-top:3px double #1d2a44;border-bottom:3px double #1d2a44;border-radius:0}

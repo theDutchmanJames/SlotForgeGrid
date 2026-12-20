@@ -385,10 +385,21 @@ const DeltaLib = (function (root: any) {
         : [];
     return `<span class="dlt-badge dlt-${f.dir}${outlined ? ' dlt-outlined' : ''}" style="${[look, ...edge, ...size].join(';')}" title="${esc(title)}">${arrow}${(SIGN as Record<string, string>)[f.dir]}${f.text}</span>`;
   }
+  // how many figures wide a piece of the widget is (a name in small letters beside a record counts for half)
+  const figuresOf = (h: string) => {
+    const all = h.replace(/<small[^>]*>[\s\S]*?<\/small>/g, m => '.'.repeat(Math.ceil(m.replace(/<[^>]*>/g, '').length * 0.55)));
+    return Math.max(
+      1,
+      all
+        .replace(/<[^>]*>/g, '')
+        .replace(/&[a-z0-9#]+;/gi, '.')
+        .trim().length
+    );
+  };
   // the widget: the ordinary widget's content on the left, the badge on the right (or the content on top and the badge below it)
   // from: whose value the left side shows when it is not the lane's own (a tooltip)
   const wrap = (baseHtml: string, res: SF.DeltaResult | null | undefined, opt: SF.DeltaOptions | null | undefined, from?: string) =>
-    `<span class="dlt${layoutOf(opt) === 'column' ? ' dlt-col' : ''}"><span class="dlt-val"${from ? ` title="${esc('Shows ' + from)}"` : ''}>${baseHtml}</span>${badge(res, opt)}</span>`;
+    `<span class="dlt${layoutOf(opt) === 'column' ? ' dlt-col' : ''}" style="--dv:${figuresOf(baseHtml)};--db:${figuresOf(badge(res, opt))}"><span class="dlt-val"${from ? ` title="${esc('Shows ' + from)}"` : ''}>${baseHtml}</span>${badge(res, opt)}</span>`;
   // the palette and the editor: lane 1 is faster, lane 2 slower, and so on
   const SAMPLE_MS = [-45, 321, -12, 87, 0, -230, 1204, -8];
   const sample = (baseHtml: string, lane: number, opt: SF.DeltaOptions | null | undefined) =>

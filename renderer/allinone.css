@@ -71,11 +71,11 @@
 
 /* ---------------------------------------------------------------- Driver Dashboard: identity, the lap time, the timing facts, the systems */
 .aio-box[data-aio=aiodriver] .aio-content{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"head head" "id lap" "facts facts" "foot foot" "sys sys"}
-.aio-box:is([data-aio=aiodriver],[data-aio=aiolane],[data-aio=aiotiming],[data-aio=aiorace],[data-aio=aiopit],[data-aio=aioresults][data-shape=wide]) .aio-heading{grid-area:head}
+.aio-box:is([data-aio=aiodriver],[data-aio=aiolane],[data-aio=aiotiming],[data-aio=aiorace],[data-aio=aiopit]) .aio-heading{grid-area:head}
 .aio-box[data-aio=aiodriver] .aio-identity{grid-area:id}
 .aio-box[data-aio=aiodriver] .aio-laprow{grid-area:lap;align-self:start}
 .aio-box[data-aio=aiodriver] .aio-facts{grid-area:facts;align-self:center;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"p g" "p b";column-gap:calc(var(--u) * 3 * var(--aio-k))}
-.aio-box[data-aio=aiodriver] .aio-facts>:nth-child(1),.aio-box[data-aio=aioresults] .aio-facts>:nth-child(1){grid-area:p;align-self:end}
+.aio-box[data-aio=aiodriver] .aio-facts>:nth-child(1){grid-area:p;align-self:end}
 .aio-box[data-aio=aiodriver] .aio-facts>:nth-child(2){grid-area:g}
 .aio-box[data-aio=aiodriver] .aio-facts>:nth-child(3){grid-area:b}
 .aio-box[data-aio=aiodriver] .aio-foot{grid-area:foot}
@@ -222,15 +222,6 @@
 .aio-box[data-aio=aiostrategy] .aio-range .aio-fact b{font-size:max(var(--aio-fl,0px),min(calc(var(--u) * 9.5 * var(--aio-k)),30cqh))}
 .aio-box[data-aio=aiostrategy] .aio-line strong{font-weight:800}
 
-/* ---------------------------------------------------------------- Driver Results: the driver, the result */
-.aio-box[data-aio=aioresults] .aio-content{grid-template-rows:auto minmax(0,1fr) auto auto}
-.aio-box[data-aio=aioresults] .aio-identity{align-self:center}
-.aio-box[data-aio=aioresults] .aio-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
-.aio-box[data-aio=aioresults] .aio-fact.aio-primary b{font-size:max(var(--aio-fl,0px),calc(var(--u) * 9 * var(--aio-k)))}
-.aio-box[data-aio=aioresults][data-shape=wide]{--u:min(.7cqw,2.4cqh)}
-.aio-box[data-aio=aioresults][data-shape=wide] .aio-content{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "id facts" "id foot"}
-.aio-box[data-aio=aioresults][data-shape=wide] .aio-identity{grid-area:id}.aio-box[data-aio=aioresults][data-shape=wide] .aio-facts{grid-area:facts;align-self:center}.aio-box[data-aio=aioresults][data-shape=wide] .aio-foot{grid-area:foot}
-
 /* ---------------------------------------------------------------- Head to Head: two drivers, the gap between them, a tug-of-war bar */
 .aio-box[data-aio=aiohead]{--u:min(.62cqw,3.1cqh)}
 .aio-box[data-aio=aiohead] .aio-content{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head head" "a mid b" "rope rope rope";align-items:center;column-gap:calc(var(--u) * 3 * var(--aio-k))}
@@ -260,10 +251,10 @@
    below widgetfonts.css) */
 /* --- Classic (no theme): the lane colour along the left edge and washing in; the place in the lane colour; names in Barlow italic capitals;
    numbers in Roboto Mono */
-.lw.aio-widget:not(.wt) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]):not([data-medal]){--aio-wash:linear-gradient(90deg,color-mix(in srgb,var(--aio-lane) 24%,transparent),transparent 38%)}
-.lw.aio-widget:not(.wt):not(.lcstripe-side,.lcstripe-top,.lcstripe-right) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]){--aio-edge:linear-gradient(var(--aio-lane),var(--aio-lane)) 0 0/max(4px,calc(var(--u) * .9)) 100% no-repeat}
+.lw.aio-widget:not(.wt) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]):not([data-medal]){--aio-wash:linear-gradient(90deg,color-mix(in srgb,var(--aio-lane) 24%,transparent),transparent 38%)}
+.lw.aio-widget:not(.wt):not(.lcstripe-side,.lcstripe-top,.lcstripe-right) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]){--aio-edge:linear-gradient(var(--aio-lane),var(--aio-lane)) 0 0/max(4px,calc(var(--u) * .9)) 100% no-repeat}
 /* (the fields keep clear of the edge, whatever padding the widget has of its own) */
-.lw.aio-widget:not(.wt):not(.lcstripe-side,.lcstripe-top,.lcstripe-right) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]) .aio-content{padding-left:max(10px,calc(var(--u) * 1.8))}
+.lw.aio-widget:not(.wt):not(.lcstripe-side,.lcstripe-top,.lcstripe-right) .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]) .aio-content{padding-left:max(10px,calc(var(--u) * 1.8))}
 :where(.lw.aio-widget:not(.wt)) :is(.aio-who>strong,.aio-session strong,.aio-position,.aio-fact.aio-lead b,.aio-pace>strong){font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;font-style:italic;text-transform:uppercase}
 :where(.lw.aio-widget:not(.wt)) :is(.aio-fact b,.aio-laprow strong,.aio-system strong){font-family:'SF Roboto Mono',Consolas,monospace;font-weight:600}
 :where(.lw.aio-widget:not(.wt)) :is(.aio-heading,.aio-fact small,.aio-laprow small,.aio-system small){font-family:'SF Barlow Condensed','Bahnschrift',sans-serif;letter-spacing:.1em}
@@ -295,7 +286,7 @@
 /* (2026-12) Head to Head: the two lane colours shine towards each other as beams and meet at the gap */
 .lw.wt-nightrace .aio-box[data-aio=aiohead] .aio-rope{border-radius:9px;filter:drop-shadow(0 0 calc(var(--u) * 1) var(--aio-l1,#e5484d)) drop-shadow(0 0 calc(var(--u) * 1) var(--aio-l2,#3b82f6))}
 .lw.wt-nightrace .aio-box[data-aio=aiohead] .aio-mid .aio-fact b{font-weight:600;background:linear-gradient(180deg,#fff 35%,#9fe9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lw.wt-nightrace .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]):not([data-medal]){--aio-wash:linear-gradient(90deg,color-mix(in srgb,var(--aio-lane) 40%,transparent),color-mix(in srgb,var(--aio-lane) 12%,transparent) 36%,transparent 70%);border-radius:inherit}
+.lw.wt-nightrace .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]):not([data-medal]){--aio-wash:linear-gradient(90deg,color-mix(in srgb,var(--aio-lane) 40%,transparent),color-mix(in srgb,var(--aio-lane) 12%,transparent) 36%,transparent 70%);border-radius:inherit}
 :where(.lw.wt-nightrace) :is(.aio-who>strong,.aio-session strong){font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:700;letter-spacing:-.02em}
 :where(.lw.wt-nightrace) :is(.aio-fact b,.aio-laprow strong){font-family:'SF Chakra Petch','Segoe UI',sans-serif;font-weight:600}
 :where(.lw.wt-nightrace) .aio-fact.aio-gap b{font-weight:500}
@@ -306,7 +297,7 @@
 /* (2026-12, the neon HUD on glass) the place in a neon diamond of its lane colour; the card edged by a neon tube in its lane colour; the meters thin neon tubes */
 .lw.wt-nightrace.wt-x-diamond .aio-position{display:inline-grid;place-items:center;aspect-ratio:1;min-width:1.6em;height:1.6em;font-size:calc(var(--aio-pos) * .62);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--aio-lane) 30%,transparent),color-mix(in srgb,var(--aio-lane) 70%,transparent) 88%,var(--aio-lane) 90%)}
-.lw.wt-nightrace.wt-x-tubes .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy],[data-aio=aioresults]){border-radius:inherit;
+.lw.wt-nightrace.wt-x-tubes .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]){border-radius:inherit;
   box-shadow:inset 0 0 0 max(1.5px,calc(var(--u) * .3)) var(--aio-lane),inset 0 0 calc(var(--u) * 2) color-mix(in srgb,var(--aio-lane) 35%,transparent)}
 .lw.wt-nightrace .aio-meter{border-radius:9px}.lw.wt-nightrace .aio-meter i{border-radius:9px}
 :where(.lw.wt-nightrace .aio-fact.aio-primary b){font-weight:600}

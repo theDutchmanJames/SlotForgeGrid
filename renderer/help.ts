@@ -1015,7 +1015,7 @@ const Help = (() => {
         {
           id: 'strategywidgets',
           title: 'Race information widgets',
-          note: 'Pit stops, fuel range, gaps and lap validity',
+          note: 'Pit stops, fuel range, gaps and the Safety Car target',
           body: `
         <ul>
           <li>Add these per-car widgets in the <b>Layout Editor</b> or <b>Leaderboard Editor</b>. Switch off <b>Show supporting detail</b> for compact layouts.</li>
@@ -1023,7 +1023,6 @@ const Help = (() => {
           <li><b>Pit Stops → Penalty to Serve</b> shows outstanding pit penalties, including drive-throughs. It is separate from time already added to the result.</li>
           <li><b>Slotcar → Fuel Range</b> estimates laps left from actual consumption over 3–20 recent clean laps. It needs three samples; refuelling changes the range. Red-flag, pit and excluded laps are ignored. Changed conditions take new samples to settle.</li>
           <li><b>Position and Progress → Gap to Next Driver</b> compares the driver immediately ahead using the race's scoring rules.</li>
-          <li><b>Lap Times and Records → Lap Validity</b> checks the current or last lap. Current laps are provisional; red-flag laps are invalid for records.</li>
           <li><b>Race → Safety Car Target</b> shows the minimum lap time and last full yellow lap's difference. <b>Team and Swaps → Stint Time</b> shows time at the wheel in driver-rotation races.</li>
         </ul>`
         },
@@ -1086,7 +1085,7 @@ const Help = (() => {
         <ul>
           <li>Open <b>Customization → Layout Editor → All-in-One</b>. Car Card combines driver, position and completed laps. Timing Bar combines current lap, gap and best legal lap. Driver Dashboard combines both, with optional fuel, tyres and Push &amp; Save.</li>
           <li>Pit &amp; Service Card follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
-          <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows estimated fuel/tyre range and pace multipliers. Driver Results Card follows the current race or heat, including review changes; championship/heat points are optional and unavailable points stay blank. Results remain provisional until finalized.</li>
+          <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows estimated fuel/tyre range and pace multipliers.</li>
           <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme.</li>
         </ul>`
         },
@@ -1574,7 +1573,7 @@ const Help = (() => {
           body: `<ul>
           <li>A <b>Check Lane</b> (30356) times every car that drives over it. With one or two, a lap has <b>2 or 3 sectors</b>: sector 1 from the finish line to the first Check Lane, the last back to the line. Their number: Database, Tracks, <b>Sectors</b>, or empty and the app counts what it sees.</li>
           <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven dashed; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
-          <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings) and <b>Ideal Lap</b>.</li>
+          <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings).</li>
           <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Widget Settings → Timing Colours</b>: the theme's shades or <b>My colours</b>.</li>
           <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen has no sector times; the virtual Control Unit has two Check Lanes.</li>
         </ul>`

@@ -53,7 +53,7 @@ test('snapshot and remote viewer reconstruct replay from frozen settings, withou
 });
 test('leaderboards, reusable row widgets and results render rivals without hardware lookups',()=>{
  const r=mk({virtualRivals:[entry(profile({mode:'competitor'})),{...entry(),driverId:'comparison'}]});r.cross(0,10100);const S=Live.makeShared(context(r,10100));assert.equal(S.standings().length,3);assert(S.carByLane(-1).virtualRival);
- for(const type of ['name','avatar','carname','position','laptime','gap','bestlap','avglap','medlap','fuel','pace','tyrelife','totaltime','textlane','aiolane','aiotiming','aiodriver','aioresults'])assert.equal(typeof Timing.content({type,lane:-1,opt:{}},S).html,'string',type);
+ for(const type of ['name','avatar','carname','position','laptime','gap','bestlap','avglap','medlap','fuel','pace','tyrelife','totaltime','textlane','aiolane','aiotiming','aiodriver'])assert.equal(typeof Timing.content({type,lane:-1,opt:{}},S).html,'string',type);
  assert(Timing.content({type:'aiolane',lane:-1,opt:{}},S).html.includes('Virtual rival'));
  const composition={root:{kind:'column',children:[{kind:'value',key:'laps'},{kind:'component',component:'aiotiming'}]}};
  assert(Timing.content({type:'textlane',lane:-1,opt:{composition}},S).html.includes('1'));

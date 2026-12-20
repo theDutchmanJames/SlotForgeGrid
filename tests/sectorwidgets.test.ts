@@ -187,7 +187,7 @@ test('without sector times (oXigen, no Check Lanes): a one-line note', () => {
   assert.match(String(Wd.sampleOf(Wd.def('aiosectors'), 0, {})), /aio-sec-t/, 'the editor sample has sectors');
 });
 
-test('the Sectors folder: one Sector widget with a sector setting, Best Sector, Ideal Lap', () => {
+test('the Sectors folder: one Sector widget with a sector setting, Best Sector', () => {
   const { e, now } = race(4);
   assert.deepEqual(
     Wd.def('sector').options.map((o: Rec) => [o.key, o.min, o.max, o.default]),
@@ -207,7 +207,6 @@ test('the Sectors folder: one Sector widget with a sector setting, Best Sector, 
     'green: the own best (the theme shade, through --tc-text-green)'
   );
   assert.equal(one('bestsector', { sector: 2 }, 1).color, 'var(--tc-text-purple,#b36bff)', 'purple: the session best');
-  assert.equal(one('ideallap', {}).html, E.fmtTime(e.cars[0].splits.theo));
   assert.equal(one('sector', { sector: 9 }).html, '–', 'a sector the track does not have');
   // My colours colour the single widgets too
   const own = Tm.content(
@@ -225,7 +224,7 @@ test('the second screen gets the splits (and the sector being driven): the cards
   v.feedDynamic(JSON.parse(JSON.stringify(Share.packDynamic(ctx))), now);
   const remote = v.shared(now);
   assert.deepEqual(remote.eng.cars[0].splits.run, e.cars[0].splits.run);
-  for (const type of ['aiosectors', 'aiobestsectors', 'aiosectortower', 'sector', 'ideallap']) {
+  for (const type of ['aiosectors', 'aiobestsectors', 'aiosectortower', 'sector', 'bestsector']) {
     const w = { ...Wd.newWidget(type, 0, 0, 0), opt: { sector: 2 } };
     const here = Tm.content(w, Share.makeShared(ctx)).html;
     assert.equal(Tm.content(w, remote).html, here, type);
@@ -258,7 +257,7 @@ test('the folder after Lap Times and Records; Sector Times is gone; the Carrera 
   assert.equal(groups[groups.indexOf('Lap Times and Records') + 1], 'Sectors');
   assert.deepEqual(
     Wd.REGISTRY.filter((d: SF.WidgetKind) => d.group === 'Sectors').map((d: SF.WidgetKind) => d.label),
-    ['Sector', 'Best Sector', 'Ideal Lap']
+    ['Sector', 'Best Sector']
   );
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'renderer', 'editor.js'), 'utf8');
   const order = (src.match(/const GROUP_ORDER = \[([^\]]*)\]/) || [, ''])[1].split(',').map((x: string) => x.trim().replace(/^'|'$/g, ''));

@@ -699,87 +699,87 @@ const FrameLib = (function (root: any) {
     const title = el?.querySelector?.(':scope > .lw-title');
     // Title is a bounded independent top row, including left-aligned titles.
     if (title) {
-      if (!w.titleSize && !w.typography?.titleSize) title.style.fontSize = 'max(11px, 1.2cqw)';
+      // a title without a size of its own grows and shrinks with the height of its widget, so it stays in its corner, clear of a centred value
+      if (!w.titleSize && !w.typography?.titleSize)
+        title.style.fontSize = `max(9px, min(1.2cqw, ${((el!.clientHeight || 100) * 0.16).toFixed(1)}px))`;
+      const edge = Math.max(4, Math.min(12, Math.round((el!.clientHeight || 100) * 0.08)));
       Object.assign(title.style, {
-        left: '12px',
-        right: '12px',
-        top: '6px',
-        maxWidth: 'calc(100% - 24px)',
+        left: edge + 'px',
+        right: edge + 'px',
+        top: Math.round(edge / 2) + 'px',
+        lineHeight: '1.1',
+        maxWidth: `calc(100% - ${edge * 2}px)`,
         transform: '',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap'
       });
     }
-    // (2.4.0, design pass: "Quiet Pages") the value starts under the title, so a big value never sits on it ("Race clock" over the time); it is fitted
-    // in the room that is left. Without a title the value has the whole frame, as before.
-    const value = el?.querySelector?.(':scope > .lw-val');
-    if (!value || !value.style) return;
-    if (title && title.offsetHeight) {
-      value.style.top = Math.round(title.offsetTop + title.offsetHeight + 2) + 'px';
-      value.dataset.underTitle = '1';
-    } else if (value.dataset && value.dataset.underTitle) {
+    // The title is a layer of its own: the value sits where it would without one. Only a widget that fills up with lines (a list, a chart) keeps its
+    // title as the heading above them: over them it would cover the first one.
+    const value = el?.querySelector?.(':scope > .lw-val') as HTMLElement | null;
+    if (!value?.style) return;
+    if (title && fillsUp(w, value) && title.offsetHeight) {
+      value.style.top = headingRoom(title) + 'px';
+      value.dataset.heading = '1';
+    } else if (value.dataset?.heading) {
+      // (only a top that was set here: the widget's own padding stays)
       value.style.top = '';
-      delete value.dataset.underTitle;
+      delete value.dataset.heading;
     }
   }
-  // (2.5.4) a value under a title sits on the middle line of the widget, not in the middle of the room under the title (it sat lower by half the
-  // title's height): once its size is fitted, the room at the bottom grows to match the title's, as far as the text still clears the title.
-  // A value that needs the room stays where it was. Only a value centred from top to bottom (the standard) moves.
-  function centreUnderTitle(el: HTMLElement, v: HTMLElement) {
-    if (!v.dataset.underTitle || !root.getComputedStyle || !v.firstChild) return;
-    const cs = root.getComputedStyle(v);
+  const TITLE_ROW = new Set([
+    'leaderboard',
+    'heatlist',
+    'nextheat',
+    'needsattention',
+    'recentevents',
+    'stints',
+    'lastlap',
+    'racechart',
+    'aiosectortower',
+    // (SlotForge Grid) the widgets of the timing hardware and the ghost with a line for each car or rule
+    'speedlimits',
+    'throttles',
+    'ghostfield',
+    'oxrules',
+    'cufuel',
+    'cuhold'
+  ]);
+  // (the Lap Times List with one lap is a value, not a list)
+  // (a widget made in the Widget Studio and a plugin's widget are laid out in blocks from the top: those keep the heading too)
+  const fillsUp = (w: SF.FrameWidget, v: HTMLElement) =>
+    !!w.opt?.composition || w.type === 'pluginlane' || w.type === 'pluginrace'
+      ? true
+      : TITLE_ROW.has(w.type || '') && (w.type !== 'lastlap' || !!v.querySelector(':scope > .ll'));
+  const headingRoom = (title: HTMLElement) => Math.round(title.offsetTop + title.offsetHeight + 4);
+  // A line of text has room above and below its figures, and not the same in every font: the figures themselves go on the middle line of the widget.
+  // Measured on a 0, once per font, so the values of one row of lanes keep one baseline whatever their letters are.
+  const inkShift = new Map<string, number>(); // (font: how far to move, as a share of the text size)
+  let inkCanvas: CanvasRenderingContext2D | null | undefined;
+  function centreInk(v: HTMLElement, cs: CSSStyleDeclaration) {
+    const font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`,
+      key = fontEpoch + font;
+    let share = inkShift.get(key);
+    if (share === undefined) {
+      share = 0;
+      try {
+        if (inkCanvas === undefined) inkCanvas = v.ownerDocument.createElement('canvas').getContext('2d');
+        if (inkCanvas) {
+          inkCanvas.font = font;
+          const m = inkCanvas.measureText('0'),
+            off = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)) / 200;
+          if (Number.isFinite(off)) share = Math.max(-0.2, Math.min(0.2, -off));
+        }
+      } catch {
+        /* no canvas: as the font has it */
+      }
+      inkShift.set(key, share);
+    }
+    // (only a value that is centred from top to bottom)
     if (cs.display === 'flex' ? cs.alignItems !== 'center' : cs.alignContent !== 'center') return;
-    const range = v.ownerDocument.createRange();
-    range.selectNodeContents(v);
-    // measured against the value's own box (it has no border; the widget's border would put the numbers out), in the widget's own pixels when the
-    // editor or the live view is zoomed
-    const box = range.getBoundingClientRect(),
-      own = v.getBoundingClientRect(),
-      scale = own.height / (v.offsetHeight || 1) || 1,
-      top = parseFloat(v.style.top) || 0,
-      bottom = parseFloat(v.style.bottom) || 0;
-    // one line of plain text: the letters themselves (not the line, which has room above and below them) go on the middle line, clear of the title
-    const ink = !v.children.length && range.getClientRects().length === 1 ? inkOf(v, cs) : null;
-    if (ink) {
-      const lineTop = top + (box.top - own.top) / scale,
-        lineH = box.height / scale,
-        baseline = lineTop + (lineH - (ink.fontAscent + ink.fontDescent)) / 2 + ink.fontAscent,
-        inkTop = baseline - ink.ascent,
-        inkBottom = baseline + ink.descent,
-        mid = el.clientHeight / 2,
-        lift = (inkTop + inkBottom) / 2 - mid, // (down is positive: how far the letters sit below the middle line)
-        clear = inkTop - top; // (the room between the title's row and the letters)
-      const move = Math.max(-clear, Math.min(0, -lift));
-      if (move < -0.5) v.style.transform = `translateY(${Math.ceil(move)}px)`; // (rounded towards no move: never onto the title)
-      return;
-    }
-    const h = box.height / scale,
-      room = el.clientHeight - top - h;
-    const want = Math.max(bottom, Math.min(top, room));
-    if (want > bottom + 0.5) v.style.bottom = Math.floor(want) + 'px';
-  }
-  // how far the letters of a value reach above and below their baseline, and the font's own ascent and descent (for where the baseline sits in the line)
-  let inkCanvas: any = null; // any: a canvas, made once: its 2D context is used inside a try
-  function inkOf(v: HTMLElement, cs: CSSStyleDeclaration) {
-    try {
-      inkCanvas = inkCanvas || v.ownerDocument.createElement('canvas');
-      const c = inkCanvas.getContext('2d');
-      c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const m = c.measureText(v.textContent);
-      if (
-        ![m.actualBoundingBoxAscent, m.actualBoundingBoxDescent, m.fontBoundingBoxAscent, m.fontBoundingBoxDescent].every(Number.isFinite)
-      )
-        return null;
-      return {
-        ascent: m.actualBoundingBoxAscent,
-        descent: m.actualBoundingBoxDescent,
-        fontAscent: m.fontBoundingBoxAscent,
-        fontDescent: m.fontBoundingBoxDescent
-      };
-    } catch {
-      return null;
-    }
+    const px = share * (parseFloat(v.style.fontSize) || parseFloat(cs.fontSize) || 0);
+    if (Math.abs(px) >= 0.5) v.style.transform = `translateY(${px.toFixed(1)}px)`;
   }
   const fitCache = new WeakMap();
   // (performance review) the classic leaderboard table: its size is fitted again only when what decides it changes (the box, the type size, the
@@ -866,18 +866,11 @@ const FrameLib = (function (root: any) {
     });
     if (el.hasAttribute?.('data-wd-padding'))
       for (const side of ['top', 'right', 'bottom', 'left']) v.style[side] = el.style.getPropertyValue('--wd-pad-' + side);
-    // Every widget with a title reserves its actual height, including manual sizing (2.4.0: not only the list-style overviews, so a value never sits
-    // on its title); the overviews keep a little more room.
-    const fuelGauge = v.querySelector(':scope > .fuel-gauge');
-    {
-      const title = el.querySelector(':scope > .lw-title');
-      if (title && title.offsetHeight)
-        v.style.top =
-          Math.max(
-            parseFloat(v.style.top) || pad,
-            title.offsetTop + title.offsetHeight + (pitcontrol || fuelGauge || list || aio || rows ? 6 : 2)
-          ) + 'px';
+    if (fillsUp(w, v)) {
+      const title = el.querySelector(':scope > .lw-title') as HTMLElement | null;
+      if (title && title.offsetHeight) v.style.top = Math.max(parseFloat(v.style.top) || 0, headingRoom(title)) + 'px';
     }
+    const fuelGauge = v.querySelector(':scope > .fuel-gauge');
     if (fuelGauge) {
       const compact = v.clientHeight < 68 || (fuelGauge.classList.contains('fg-vertical') && v.clientWidth < 90);
       fuelGauge.classList.toggle('fg-compact', compact);
@@ -920,7 +913,15 @@ const FrameLib = (function (root: any) {
       ok = root.AllInOne?.fit(v, w, { scale, valueMin, supportMin, t }) !== false;
     } else if (simple || richText || list || stock || strategy) {
       const numeric = /^[\d\s+−—:.,%×/-]+$/.test(v.textContent);
-      v.style.whiteSpace = !rowHeader && (simple || richText) && t.longText === 'wrap' && !numeric ? 'normal' : 'nowrap';
+      // (a short phrase in a wide widget reads as one line: "14 laps to go"; a choice of the widget's own wins)
+      const phrase =
+        simple &&
+        !numeric &&
+        t.mode !== 'manual' &&
+        !w.typography?.longText &&
+        v.textContent.length <= 28 &&
+        v.clientWidth > v.clientHeight * 1.8;
+      v.style.whiteSpace = !rowHeader && !phrase && (simple || richText) && t.longText === 'wrap' && !numeric ? 'normal' : 'nowrap';
       v.style.overflowWrap = 'normal';
       let initial = t.mode === 'manual' ? (rowSize ?? t.valueSize * scale) : Math.min(512, Math.max(v.clientWidth, v.clientHeight));
       if (pitcontrol && t.mode !== 'manual') initial = Math.min(initial, 24);
@@ -937,16 +938,27 @@ const FrameLib = (function (root: any) {
       }
       if (stock) {
         // Tyre pictures are flexible; stock counts keep their readable size.
+        // As large as the widget allows: in as many rows as give the largest tyres.
         const icons = [...stock.querySelectorAll('.twav-c')],
-          size = Math.max(8, Math.min(38, v.clientHeight * 0.38, (v.clientWidth / (icons.length + 2)) * 0.7));
+          lines = stock.querySelector('.twav-list') ? [icons.length || 1] : [1, 2, 3],
+          sizeIn = (r: number) =>
+            Math.min(
+              (v.clientHeight / r) * 0.52,
+              (v.clientWidth / Math.max(1, Math.ceil(icons.length / r))) * (lines.length > 1 ? 0.8 : 0.3)
+            ),
+          size = Math.max(8, ...lines.map(sizeIn));
         icons.forEach(n => {
           n.style.width = size + 'px';
           n.style.height = size + 'px';
         });
-        stock.style.gap = '5px';
-        stock.querySelectorAll('.twav-row2,.twav-row').forEach((n: HTMLElement) => (n.style.gap = '5px'));
-        stock.querySelectorAll('.twav-team,.twav-next').forEach((n: HTMLElement) => (n.style.fontSize = '11px'));
-        if (t.mode === 'auto') initial = Math.min(initial, 28, Math.max(t.minSize, v.clientWidth / (icons.length + 2)));
+        const gap = Math.max(3, size * 0.14) + 'px';
+        stock.style.gap = gap;
+        stock.querySelectorAll('.twav-row2,.twav-row').forEach((n: HTMLElement) => (n.style.gap = gap));
+        stock
+          .querySelectorAll('.twav-row2')
+          .forEach((n: HTMLElement) => Object.assign(n.style, { flexWrap: 'wrap', justifyContent: 'center' }));
+        stock.querySelectorAll('.twav-team,.twav-next').forEach((n: HTMLElement) => (n.style.fontSize = Math.max(9, size * 0.2) + 'px'));
+        if (t.mode === 'auto') initial = Math.min(initial, Math.max(t.minSize, size * 0.5));
       }
       const min = list
         ? valueMin / 0.8
@@ -989,7 +1001,9 @@ const FrameLib = (function (root: any) {
       } else if (cached?.key === key) {
         v.style.fontSize = cached.size;
         ok = cached.ok;
+        if (cached.wrap) v.style.whiteSpace = 'normal';
       } else {
+        let wrap = false;
         if (v.querySelector(':scope > .plugin-view')) {
           // A metric must fit its own column, not merely the outer widget.
           const fits = () => textFits(v) && [...v.querySelectorAll('.pd-metric>span')].every(n => textFits(n, n.parentElement, false));
@@ -1024,9 +1038,15 @@ const FrameLib = (function (root: any) {
             ok = fits();
           }
         } else ok = fitText(v, { min, max: initial, shrink: t.mode === 'auto' || t.shrink });
-        fitCache.set(v, { key, size: v.style.fontSize, ok });
+        // (a long name does not fit on one line at a readable size: on two, as before)
+        if (!ok && phrase && t.longText === 'wrap') {
+          wrap = true;
+          v.style.whiteSpace = 'normal';
+          ok = fitText(v, { min, max: initial, shrink: t.mode === 'auto' || t.shrink });
+        }
+        fitCache.set(v, { key, size: v.style.fontSize, ok, wrap });
       }
-      if (simple || richText) centreUnderTitle(el, v);
+      if (simple) centreInk(v, computed);
     } else {
       if (gauge && t.mode === 'auto') {
         const hasPicture = !!v.querySelector('.twbox2,.psbox-gauge');

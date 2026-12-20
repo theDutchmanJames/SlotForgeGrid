@@ -381,6 +381,7 @@ module.exports = [
   ['sectortimes.test.js', 'node-test'],
   ['sectorwidgets.test.js', 'node-test'],
   ['placerows.test.js', 'node-test'],
+  ['removedwidgets.test.js', 'node-test'],
   ['devicefields.test.js', 'node-test'],
   ['carfilter.test.js', 'node-test'],
   ['ghostview.test.js', 'node-test'],

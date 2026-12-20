@@ -20,7 +20,6 @@ const AllInOneLib = (function (root: any) {
     ['aiopit', 'Pit & Service Card', 360, 310, ['repairs', 'penalties', 'mandatory']],
     ['aiorace', 'Race Overview', 620, 185, ['tags', 'track', 'weather', 'leader', 'fastest', 'progress']],
     ['aiostrategy', 'Strategy Card', 380, 260, ['multipliers']],
-    ['aioresults', 'Driver Results Card', 400, 285, ['avatar', 'car', 'total', 'points']],
     // (2026-12) two drivers and the gap between them: who is closing, a tug-of-war bar in their lane colours
     ['aiohead', 'Head to Head', 620, 130, ['avatar', 'trend', 'catch']],
     // (1.1.2, from SlotForge Timing 2.10.0) sector times from the Carrera Check Lanes: the lap a car drives, its best sectors, every car
@@ -141,7 +140,7 @@ const AllInOneLib = (function (root: any) {
           ['compact', 'Compact']
         ]
       },
-      ...(['aiolane', 'aiodriver', 'aioresults'].includes(type)
+      ...(['aiolane', 'aiodriver'].includes(type)
         ? [
             {
               key: 'iconLayout',
@@ -616,29 +615,18 @@ const AllInOneLib = (function (root: any) {
     }
     if (type === 'aiostrategy')
       body = `<div class="aio-facts aio-range">${fact('Fuel range', m.range.value, true)}${fact('Tyre life', m.tyres.left)}</div><p class="aio-note">${esc(m.range.note)} · ${esc(m.tyres.name)}</p><div class="aio-rule"></div>${line('Push & Save', m.pace.value)}<p class="aio-note">${esc(m.pace.note)}</p>${o.multipliers ? `<div class="aio-foot">${line('Fuel use', Number.isFinite(m.pace.fuel) ? '×' + m.pace.fuel.toFixed(2) : 'Off')}${line('Tyre wear', Number.isFinite(m.pace.tyres) ? '×' + m.pace.tyres.toFixed(2) : 'Off')}</div>` : ''}`;
-    if (type === 'aioresults')
-      body =
-        identity() +
-        '<div class="aio-rule"></div>' +
-        `<div class="aio-facts">${fact('Laps driven', m.laps, true)}${fact('Best legal lap', m.best, false, false, m.fast ? 'fast' : '')}${fact('Gap to leader', m.gap, false, true, leads(m.gap))}</div><div class="aio-foot">${o.total ? `<span>Total time <b>${m.total || '—'}</b></span>` : ''}${o.points ? `<span>Championship / heat points <b>${esc(m.points ?? '—')}</b></span>` : ''}</div>`;
     const label =
-      type === 'aioresults'
-        ? m.final
-          ? m.position === 1 && !['Disqualified', 'Retired'].includes(m.status)
-            ? 'Winner'
-            : 'Results'
-          : 'Provisional results'
-        : type === 'aiorace'
-          ? 'Race Overview'
-          : m.virtualRival
-            ? 'Virtual rival'
-            : SECTOR_CAR.includes(type)
-              ? `Car ${m.lane} · ${m.name}${type === 'aiobestsectors' ? ' · best sectors' : ''}`
-              : `Car ${m.lane}`;
+      type === 'aiorace'
+        ? 'Race Overview'
+        : m.virtualRival
+          ? 'Virtual rival'
+          : SECTOR_CAR.includes(type)
+            ? `Car ${m.lane} · ${m.name}${type === 'aiobestsectors' ? ' · best sectors' : ''}`
+            : `Car ${m.lane}`;
     // (the heading: the lane's number plate (a theme shows it), the label and the state as a pill; the box carries the place, for the leader's look)
     const live = m.status === 'On track',
       place = Number.isInteger(m.position) && m.position >= 1 ? ` data-aio-p="${m.position}"` : '';
-    return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}${type === 'aioresults' && m.final && !['Disqualified', 'Retired'].includes(m.status) && m.position >= 1 && m.position <= 3 ? ` data-medal="${['gold', 'silver', 'bronze'][m.position - 1]}"` : ''}><div class="aio-content"><div class="aio-heading">${SECTOR_CAR.includes(type) && m.roundel ? `<span class="aio-sec-ro">${m.roundel}</span>` : type !== 'aiorace' && Number.isInteger(m.lane) ? `<span class="aio-plate" aria-hidden="true">${esc(m.lane)}</span>` : ''}<span class="aio-label">${esc(label)}</span>${type !== 'aiorace' ? `<span class="aio-pill${live ? ' aio-live' : ''}">${esc(live ? 'Live' : m.status)}</span>` : ''}</div>${body}</div></div>`;
+    return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}><div class="aio-content"><div class="aio-heading">${SECTOR_CAR.includes(type) && m.roundel ? `<span class="aio-sec-ro">${m.roundel}</span>` : type !== 'aiorace' && Number.isInteger(m.lane) ? `<span class="aio-plate" aria-hidden="true">${esc(m.lane)}</span>` : ''}<span class="aio-label">${esc(label)}</span>${type !== 'aiorace' ? `<span class="aio-pill${live ? ' aio-live' : ''}">${esc(live ? 'Live' : m.status)}</span>` : ''}</div>${body}</div></div>`;
   }
   function sample(type: string, lane: number, opt: SF.WidgetOptions, avatarHtml = '') {
     const n = lane % 8;
@@ -667,8 +655,7 @@ const AllInOneLib = (function (root: any) {
         name: ['James', 'Bjornie', 'Maria', 'Sam'][n % 4],
         car: ['NSR Mosler MT900R', 'NSR Corvette C7.R'][n % 2],
         position: n + 1,
-        status: type === 'aioresults' ? 'Finished' : 'On track',
-        final: type === 'aioresults',
+        status: 'On track',
         avatarHtml,
         laps: 24,
         limit: 65,

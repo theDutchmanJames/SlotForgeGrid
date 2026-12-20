@@ -103,7 +103,7 @@
 /* touch: the car-number plate, the lane number on its lane colour before the name */
 .lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname]):not(.widget-error,.wf-crowded)::before{content:attr(data-wt-lane);position:absolute;left:0;width:4.2cqw;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
   font:italic 900 2.4cqw/1 'SF Inter','Segoe UI',sans-serif;color:var(--lanei,#fff);text-shadow:0 1px 0 color-mix(in srgb,var(--lanec,#8f98a3) 60%,transparent);z-index:1;
-  background:linear-gradient(105deg,transparent 78%,rgba(255,255,255,.35) 78% 84%,transparent 84%),var(--lanec,#8f98a3);border-radius:inherit}
+  background:var(--lanec,#8f98a3);border-radius:inherit}
 .lw.wt-endurance.wt-x-plate:is([data-wt-k=name],[data-wt-k=nickname])>.lw-val{padding-left:calc(var(--ws-padding,0px) + 5.4cqw)!important}
 .lw.wt-endurance:is([data-wt-k=name],[data-wt-k=nickname]):not(.wt-x-plate,.wt-slant-left,.wt-slant-both)>.lw-val{padding-left:calc(var(--ws-padding,0px) + 1.4cqw)!important}
 
