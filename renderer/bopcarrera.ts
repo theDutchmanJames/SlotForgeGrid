@@ -90,6 +90,7 @@ const BopCarreraLib = (function (root: any) {
   }
   type Row = ReturnType<typeof plan>[number];
   /** the card of the break: the table and the buttons (data-cubop="go" programs the field, "keep" leaves the levels) */
+  // (the number is the car of the next heat: the one that is programmed, as in the line-up above the card; – for a driver who sits out)
   function cardHtml(rows: Row[], o: { heat?: string; status?: string; busy?: boolean; C?: typeof CarsLib | null } = {}) {
     if (!rows.length) return '';
     const n = rows.filter(r => r.to !== r.at && r.address >= 1 && r.address <= 6).length;
@@ -98,7 +99,7 @@ const BopCarreraLib = (function (root: any) {
 <table class="mini"><thead><tr><th>Car</th><th>Driver</th><th class="n">Clean pace</th><th class="n">Level now</th><th class="n">Suggested</th></tr></thead><tbody>${rows
       .map(
         r =>
-          `<tr><td>${o.C ? o.C.roundel(r.lane, null) : esc(r.lane + 1)}</td><td>${esc(r.name)}</td><td class="n">${s3(r.pace)}</td><td class="n">${r.now}</td><td class="n"><b>${r.to}</b>${r.to !== r.now ? ` <span class="hint">${r.to > r.now ? '+' : ''}${r.to - r.now}${r.why === 'rookie' ? ' · rookie, clean heat' : ''}</span>` : ''}</td></tr>`
+          `<tr><td>${r.address < 1 ? '–' : o.C ? o.C.roundel(r.address - 1, null) : esc(r.address)}</td><td>${esc(r.name)}</td><td class="n">${s3(r.pace)}</td><td class="n">${r.now}</td><td class="n"><b>${r.to}</b>${r.to !== r.now ? ` <span class="hint">${r.to > r.now ? '+' : ''}${r.to - r.now}${r.why === 'rookie' ? ' · rookie, clean heat' : ''}</span>` : ''}</td></tr>`
       )
       .join(
         ''

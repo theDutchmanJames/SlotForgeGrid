@@ -774,10 +774,11 @@ async function renderResultsScreen(box: HTMLElement) {
   const preview = RaceOver.overHtml({
     f: resultsSample(),
     look: shown,
-    kicker: 'Chequered flag · Club Sprint · Kingswood Raceway',
+    kicker: 'Race over · Club Sprint · Kingswood Raceway',
     again: true,
     laneColor: (l: number) => colours[l % colours.length],
-    saved: '✓ Saved · 72 laps'
+    saved: '✓ Saved · 72 laps',
+    photo: { lens: [20], unit: 'm' }
   });
   box.innerHTML = `<div class="rlk-page"><div class="rlk-picks" role="group" aria-label="The look of the race results screen">${picks}</div>
     <p class="muted rlk-note">${cur === 'follow' ? 'A race on a Night Race layout ends on the Night Race results screen, a Classic layout on the Classic one. The preview shows Classic.' : 'Every race ends on this look, whatever its layout.'} The second screen shows the same.</p>

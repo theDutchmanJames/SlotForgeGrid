@@ -332,6 +332,7 @@ const Help = (() => {
           <li>An invalid, removed or out-of-range lap stays visible with a strike-through. It never counts for results records, a Personal Best or a Track Record. This includes the lap interrupted by a red flag.</li>
           <li><b>View settings</b> chooses table columns. <b>Export to PDF</b> chooses the results, heats, laps and columns to print.</li>
           <li>A trophy marks a race winner (not in practice or qualifying); an adjusted result says so beside the driver. <i>Total time</i> is also available as a Leaderboard sort.</li>
+          <li><b>The screen after a race:</b> the buttons at the bottom right show the result, the title fight, the photo finish or the race story, each as large as the screen. The second screen shows them in turn. From 12 cars on the result stands in two columns. More actions are under <b>More</b>.</li>
         </ul>`
         },
         {

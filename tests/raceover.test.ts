@@ -74,19 +74,25 @@ test('Race over: the winner big with the helmet of the lane, the highlights, the
   const { session, laps } = race();
   const f = RO.figures(session, laps, { recordBefore: 4950 });
   const html = RO.overHtml({ f, kicker: 'Chequered flag · Check race', again: true, announce: true, saved: '✓ Saved · 36 laps' });
-  assert.match(html, /<h2 class="ro-big">Anna wins<\/h2>/);
+  assert.match(html, /<h2 class="ro-big" style="--bf:\d+">Anna <em>wins<\/em><\/h2>/);
   assert.match(html, /<img src="avatars\/Lane1\.png"/, 'the helmet of lane 1');
-  assert.match(html, /ro-place p1">1</);
-  assert.match(html, /ro-chip fl"><small>Fastest lap<\/small><b>4.850 · Anna/);
-  assert.match(html, /ro-chip rec"><small>Track record<\/small><b>4.850 · new/);
-  assert.match(html, /Lead changes<\/small><b>2/);
+  assert.match(html, /ro-chip fl"><small>Fastest lap · Anna<\/small><b>4.850</);
+  assert.match(html, /ro-chip rec"><small>New track record<\/small><b>4.850</);
+  assert.match(html, /<small>Won by<\/small><b>0\.\d{3}</);
+  // one subject at a time, with a button for each; the seldom used actions under More
+  const ids = (h: string) => [...h.matchAll(/<section class="ro-view( on)?" data-view="(\w+)"/g)].map(m => m[2] + (m[1] || ''));
+  assert.deepEqual(ids(html), ['result on', 'story'], 'no photo finish without the length of the lanes');
+  assert.deepEqual(ids(RO.overHtml({ f, kicker: '', photo: { lens: [12] }, view: 'photo' })), ['result', 'photo on', 'story'], 'the one that was chosen stays');
+  assert.deepEqual(ids(RO.overHtml({ f, kicker: '', view: 'gone' })), ['result on', 'story']);
+  assert.match(html, /data-ro="view:story" aria-pressed="false">Race story/);
+  assert.match(html, /<details class="ro-menu">[\s\S]*data-ro="results"[\s\S]*<\/details>/);
   for (const act of ['home', 'again', 'print', 'results', 'announce']) assert(html.includes(`data-ro="${act}"`), act);
   assert.match(html, /class="btn primary" data-ro="home">Back to Home/, 'Back to Home is the main action');
   assert.equal((html.match(/class="btn primary"/g) || []).length, 1, 'one main action');
   assert.match(html, /<h3>Classification<\/h3>/);
   assert.equal((html.match(/class="ro-row" role="row"/g) || []).length, 3);
-  assert.match(html, /ro-best fl" role="cell">4.850/, 'the fastest lap of all in purple');
-  assert.match(html, /<h3>Race story<\/h3>/);
+  assert.match(html, /ro-best fl" role="cell"><i>4.850/, 'the fastest lap of all in purple');
+  assert.match(html, /aria-label="Race story"/);
   assert.equal((html.match(/<polyline class="ro-ln/g) || []).length, 3, 'a line for every driver');
   assert.match(html, /ro-saved" role="status">✓ Saved · 36 laps/);
   // without audio no Announce; nobody in the standings: Race over with the actions only
@@ -133,10 +139,10 @@ test('a race of a championship: the title fight as big as the race, the points a
     goLabel: 'Go to round 3'
   };
   const html = RO.overHtml({ f, kicker: 'Check race', again: true, champ: { view: champView(), awarded: true, next, name: 'Winter Cup' } });
-  assert.match(html, /<h2 class="ro-big">Anna wins <em>&amp; leads<\/em><\/h2>/, 'the winner who leads the championship after it');
+  assert.match(html, />Anna <em>wins &amp; leads<\/em><\/h2>/, 'the winner who leads the championship after it');
   assert.match(html, /ro-chk">Winter Cup · Round 2 of 6/);
   assert.match(html, /ro-chip ch"><small>Winter Cup<\/small><b>P1 · 44 pts/);
-  assert.match(html, /class="ro-main eq"/, 'the race and the championship side by side, as big as each other');
+  assert.match(html, /data-view="result"[\s\S]*data-view="title"/, 'the race and the championship each fill the screen');
   assert.match(html, /<h3>This race<\/h3>/);
   assert.match(html, /<h3>Title fight<\/h3>/);
   assert.match(html, /class="btn primary" data-ro="champ-next">Go to round 3/, 'the main action goes on to the next round');
@@ -148,7 +154,6 @@ test('a race of a championship: the title fight as big as the race, the points a
   assert.match(html, /data-ro="champ-off">Do not count this race/);
   assert.match(html, /ro-nh">Round 3 · Wizard Oval/);
   assert.match(html, /<span>Qualifying<\/span><i aria-hidden="true">→<\/i><span>Race<\/span>/);
-  assert.equal((html.match(/ro-trk ch[\s\S]*?<\/ul>/)[0].match(/class="done"/g) || []).length, 2, 'rounds 1 and 2 driven');
   // not awarded (Undo): the points wait, Award these points; no "& leads"; the season complete
   const wait = RO.overHtml({ f, kicker: '', champ: { view: champView(), awarded: false, next: null, name: 'Winter Cup' } });
   assert.match(wait, /These points are not in the standings yet/);
@@ -167,10 +172,10 @@ test('a race of a championship: the title fight as big as the race, the points a
   assert.match(level, /Level/);
   assert(!level.includes('−0'));
   // a qualifying and a practice are not won
-  assert.match(RO.overHtml({ f, kicker: '', kind: 'qualifying' }), /ro-big">Anna takes pole</);
-  assert.match(RO.overHtml({ f, kicker: '', kind: 'practice' }), /ro-big">Anna is fastest</);
+  assert.match(RO.overHtml({ f, kicker: '', kind: 'qualifying' }), />Anna <em>takes pole</);
+  assert.match(RO.overHtml({ f, kicker: '', kind: 'practice' }), />Anna <em>is fastest</);
   assert.match(RO.overHtml({ f, kicker: '', kind: 'qualifying' }), /class="ro-screen ro-kind-qualifying"/);
-  assert.match(RO.overHtml({ f, kicker: '', kind: 'race' }), /ro-big">Anna wins</);
+  assert.match(RO.overHtml({ f, kicker: '', kind: 'race' }), />Anna <em>wins</);
 });
 
 test('the break between two heats: the next heat big with its line-up and Start, the heats, the standings with a column per heat', () => {
@@ -215,8 +220,8 @@ test('the break between two heats: the next heat big with its line-up and Start,
     byPoints: true,
     picks: true
   });
-  assert.match(html, /<h2 class="ro-big">Heat 2 <em>next up<\/em><\/h2>/);
-  assert.match(html, /class="btn primary ro-start" data-ro="start">Start heat 2/);
+  assert.match(html, />Heat 2 <em>next up<\/em><\/h2>/);
+  assert.match(html, /class="btn primary ro-start" data-ro="start"[^>]*>Start heat 2/);
   assert.equal((html.match(/class="btn primary/g) || []).length, 1, 'one Start, not two');
   assert.equal((html.match(/class="ro-lt/g) || []).length, 2, 'a lane tile for every driver of the next heat');
   assert.match(html, /<span class="n">2<\/span><span class="pt">8 pts<\/span><img src="avatars\/Lane2\.png"/);
@@ -225,8 +230,8 @@ test('the break between two heats: the next heat big with its line-up and Start,
   assert.match(html, /id="ro-picks"/, 'the lane picks of a final come on the break screen');
   assert.match(html, /aria-current="step"><b>Heat 2<\/b><span>next/);
   assert.match(html, /<b>Heat 1<\/b><span>Bjorn won/);
-  assert.match(html, /ro-wb"><div class="w"/, 'the heat that was just driven as a result board');
-  assert.match(html, /ro-gap">\+0\.410 s/);
+  assert.match(html, /data-view="last"[\s\S]*ro-best pts" role="cell">\+10</, 'the heat that was just driven, with its points');
+  assert.match(html, /ro-gap" role="cell">\+0\.410</);
   // a final whose lanes are not chosen yet: no Start, what to do instead
   const pick = RO.breakHtml({
     next: { name: 'Final A', drivers: [] },
@@ -294,7 +299,7 @@ test('the second screen: the same screens without buttons on one 16:9 screen, th
   assert(!brk.includes('id="ro-picks"'), 'the lane picks of a final stay on the race window');
   const css = code('renderer/styles.css');
   assert(
-    css.includes('html .ro-tv :is(.ro-bar,.ro-aw,.ro-notes,.ro-next,.ro-heats,.ro-more,.ro-picks){display:none}'),
+    css.includes('html .ro-tv :is(.ro-bar,.ro-aw,.ro-notes,.ro-title,.ro-picks){display:none}'),
     'no buttons on the second screen'
   );
 });
@@ -344,7 +349,9 @@ test('2026-12: every theme of the results screen sets the colours the screen rea
     for (const v of ['--bg', '--panel', '--ink', '--muted', '--line', '--accent', '--ro-ch', '--ro-cht', '--ro-rec', '--ro-green', '--ro-down', '--rv-amber-text', '--accent-fill', '--on-accent'])
       assert.ok(block.includes(v + ':'), `${t} sets ${v}`);
   }
-  assert.match(css, /\.ro-host\.ro-tv \.ro-screen\.rot \.ro-big\{font-size:132px\}/);
+  // a theme never sets the size of a text: every look reads from as far away (--f is the size of the screen)
+  const looks = css.slice(0, css.indexOf('.rlk-picks'));
+  assert.doesNotMatch(looks, /font(-size)?:[^;}]*\d(px|vw|rem)/, 'no size in pixels in a look');
   const src = code('renderer/raceover.js');
   for (const cls of new Set([...css.matchAll(/\.(ro-[a-z]+)/g)].map(m => m[1]).filter((c: string) => !['ro-host', 'ro-tv', 'ro-screen'].includes(c))))
     assert.ok(src.includes(cls), `${cls} is a part of the screen`);
@@ -367,24 +374,115 @@ test('Race over shows the car roundel in the classification, not the word lane',
   assert.ok(!/· lane \d/.test(html), 'no "· lane n" under the name');
 });
 
-test('up to 20 cars: one column; more than 8 rows are compact', () => {
-  const f = RO.figures(field(20).session, field(20).laps, {}),
-    html = RO.overHtml({ f, kicker: '' });
-  assert.equal((html.match(/class="ro-tower/g) || []).length, 1);
-  assert.match(html, /class="ro-tower ro-many"/);
-  assert.ok(!html.includes('ro-towers') && !html.includes('ro-wide'));
-  assert.doesNotMatch(RO.overHtml({ f: RO.figures(race().session, race().laps, {}), kicker: '' }), /ro-many/, 'three cars: the rows as before');
+test('up to 11 cars: one column, with the number of the car, the helmet and the slot car on every row', () => {
+  const html = RO.overHtml({ f: RO.figures(field(11).session, field(11).laps, {}), kicker: '' });
+  assert.match(html, /<div class="ro-tower" role="table" aria-label="Classification" style="--n:11;/);
+  assert.equal((html.match(/class="ro-av"/g) || []).length, 11);
+  assert.match(html, /<small>Car 1<\/small>/);
+  assert.ok(!html.includes('ro-two') && !html.includes('ro-heads'));
 });
 
-test('more than 20 cars: the classification in two columns (places 1-20 and 21 on), across the width, the pattern from car 21', () => {
-  const { session, laps } = field(39),
-    f = RO.figures(session, laps, {}),
-    html = RO.overHtml({ f, kicker: '' });
-  assert.match(html, /<div class="ro-towers"><div class="ro-tower ro-many" role="table" aria-label="Classification, places 1 to 20">/);
-  assert.match(html, /aria-label="Classification, places 21 to 39"/);
-  assert.equal((html.match(/class="ro-row" role="row"/g) || []).length, 39, 'every car has its row');
-  assert.match(html, /class="ro-main ro-wide"/);
-  assert.equal((html.match(/data-ring="1"/g) || []).length >= 19, true, 'cars 21-39 have the pattern');
+test('from 12 cars: two columns, the left one first, half the rows high; every row keeps the number of its car', () => {
+  const rows = (html: string) => html.match(/<div class="ro-row" role="row".*?<\/div>/g) || [];
+  for (const [n, high] of [
+    [12, 6],
+    [13, 7],
+    [20, 10],
+    [24, 12],
+    [39, 20]
+  ]) {
+    const { session, laps } = field(n),
+      html = RO.overHtml({ f: RO.figures(session, laps, {}), kicker: '' }),
+      list = rows(html);
+    assert.match(html, new RegExp(`<div class="ro-tower ro-two" role="table" aria-label="Classification" style="--n:${high};`), n + ' cars');
+    assert.equal(list.length, n, 'every car has its row');
+    list.forEach((r, i) => {
+      assert.ok(r.includes(`>${i + 1}</span><span class="ro-car" role="cell"><span class="car-roundel" data-car="${n - i}"`), `${n} cars, row ${i + 1}: its place and the number of its car`);
+      assert.ok(!r.includes('ro-av'), 'no helmet: the room is for the name');
+    });
+    assert.equal((html.match(/class="ro-row hd"/g) || []).length, 2, 'each column says what its figures are');
+  }
+  const big = field(39);
+  assert.equal((rows(RO.overHtml({ f: RO.figures(big.session, big.laps, {}), kicker: '' })).join('').match(/data-ring="1"/g) || []).length, 19, 'cars 21-39 have the pattern');
+});
+
+test('two columns go down the left one first, and only a list with more rows than fit (beyond about 22 cars) scrolls, not the page', () => {
+  const css = code('renderer/styles.css'),
+    two = (css.match(/html \.ro-tower\.ro-two\{[^}]*\}/) || [''])[0];
+  assert.match(two, /grid-auto-flow:column/);
+  assert.match(two, /grid-template-rows:repeat\(var\(--n\),auto\)/);
+  assert.match(two, /--ro-h:clamp\(calc\(48\*var\(--ro-u\)\)/, 'a row is never lower than can be read');
+  assert.match(css, /html \.ro-list\{[^}]*overflow:auto/);
+  // the screen is 1020 u high: the band 256, the bar about 80, the room around the list 24, its head 42; what is left for the rows of 22 and of 24 cars
+  const room = 1020 - 256 - 80 - 24 - 42,
+    high = (cars: number) => (cars / 2) * 48 + (cars / 2 - 1) * 7;
+  assert.ok(high(20) < room && high(22) < room, '20 and 22 cars fit');
+  assert.ok(high(24) > room, '24 cars: the list scrolls');
+});
+
+test('the standings of an event and the title fight of 12 or more drivers stand in two columns too, each driver with the number of the car', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ pos: i + 1, name: 'Driver ' + (i + 1), lane: i, heats: [20 - i, null], add: 20 - i, move: 0, total: 20 - i }));
+  const html = RO.heatStandings(rows, { heatNames: ['Heat 1', 'Heat 2'], byPoints: true, showAdd: true, showMove: true });
+  assert.equal((html.match(/<table class="ro-st"/g) || []).length, 2);
+  assert.equal((html.match(/<tr><td><span class="ro-pos sm/g) || []).length, 20);
+  assert.equal((html.match(/class="car-roundel" data-car=/g) || []).length, 20);
+  assert.equal((RO.heatStandings(rows, { heatNames: ['a', 'b'], limit: 4 }).match(/<table/g) || []).length, 1, 'the first four under the line-up: one table');
+  const many = RO.heatStandings(rows.map(x => ({ ...x, heats: Array(8).fill(1) })), { heatNames: Array(8).fill('Heat 1') });
+  assert.equal((many.match(/<table/g) || []).length, 1, 'many heats need the width: one list');
+  const view = champView(),
+    { session, laps } = race();
+  view.after.drivers = [...view.after.drivers, ...Array.from({ length: 12 }, (_, i) => ({ id: 'y' + i, name: 'Late ' + i, pos: 4 + i, total: 20 - i }))];
+  const title = RO.overHtml({ f: RO.figures(session, laps, {}), champ: { view, awarded: true, name: 'Winter Cup' } }).split('data-view="title"')[1].split('<section')[0];
+  assert.equal((title.match(/<table class="ro-st"/g) || []).length, 2);
+  assert.match(title, /data-car="1"[^>]*><\/span><\/span><b>Anna</, 'who raced has the number of the car');
+  assert.match(title, /<span class="ro-str" aria-hidden="true"><\/span><b>Late 0</, 'who did not race has none');
+});
+
+test('the next heat: big driver tiles up to 8 cars, above that small ones with the number of the car', () => {
+  const lineUp = (n: number) =>
+    RO.breakHtml({ next: { name: 'Heat 2', drivers: Array.from({ length: n }, (_, i) => ({ name: 'Driver ' + (i + 1), lane: i, total: i })) }, byPoints: true, startable: true, track: [], standings: '' });
+  const eight = lineUp(8),
+    twenty = lineUp(20);
+  assert.match(eight, /class="ro-lu" [^>]*--ln:8;--lr:1;/);
+  assert.match(eight, /<span class="n">8<\/span><span class="pt">7 pts<\/span><img src="avatars\/Lane8\.png"/);
+  assert.match(lineUp(9), /class="ro-lu ro-many" [^>]*--ln:4;--lr:3;/);
+  assert.match(twenty, /class="ro-lu ro-many" [^>]*--ln:4;--lr:5;/);
+  assert.equal((twenty.match(/class="ro-lt"/g) || []).length, 20);
+  assert.equal((twenty.match(/<span class="ro-car" role="cell"><span class="car-roundel" data-car="\d+"/g) || []).length, 20);
+  assert.ok(!/class="ro-lt[^>]*><span class="n"/.test(twenty));
+});
+
+test('a break on Carrera: Program the field names the car of the next heat, as the line-up does', () => {
+  const BC = require('../renderer/bopcarrera.js'),
+    C = require('../renderer/cars.js');
+  const row = { i: 0, lane: 2, name: 'Anna', pace: 5000, now: 6, at: 6, to: 7, why: 'bop' };
+  const html = BC.cardHtml([{ ...row, address: 4 }, { ...row, name: 'Bjorn', address: 0 }], { C });
+  assert.match(html, /data-car="4"[^>]*><\/span><\/td><td>Anna/);
+  assert.match(html, /<td>–<\/td><td>Bjorn/, 'who sits out has no car');
+  assert.ok(has(code('renderer/race.js'), "(box.querySelector('#ro-picks') || box).insertAdjacentHTML("), 'the card is under the line-up, not under the screen');
+});
+
+test('long names are shortened where the room is small, never in the result', () => {
+  assert.equal(RO.brief('Christopher Montgomery'), 'C. Montgomery');
+  assert.equal(RO.brief('Anna-Sophie van den Berg'), 'A. van den Berg');
+  assert.equal(RO.brief('Joanne'), 'Joanne');
+  const { session, laps } = race();
+  session.standings.forEach(x => (x.driverName = x.driverName === 'Anna' ? 'Christopher Montgomery' : x.driverName));
+  const html = RO.overHtml({ f: RO.figures(session, laps, {}), photo: { lens: [12] } });
+  assert.match(html, /class="ro-nm" role="cell"><b>Christopher Montgomery</);
+  assert.match(html, /Fastest lap · C\. Montgomery</);
+  assert.match(html, />C\. Montgomery beat Bjorn by /);
+});
+
+test('the winner, the photo finish and the race story show the number of the car; a big field: the lines of the first 12', () => {
+  const { session, laps } = field(20),
+    html = RO.overHtml({ f: RO.figures(session, laps, {}), kicker: '', photo: { lens: Array(20).fill(12) } });
+  assert.match(html, /class="ro-helm" aria-hidden="true"><img [^>]*><span class="car-roundel" data-car="20"/);
+  const part = (id: string) => html.split(`data-view="${id}"`)[1].split('<section')[0];
+  assert.equal((part('photo').match(/class="car-roundel" data-car=/g) || []).length, 12);
+  assert.equal((part('story').match(/<polyline/g) || []).length, 12);
+  assert.equal((part('story').match(/<circle class="ro-sc/g) || []).length, 12);
+  assert.match(part('story'), /and 8 more cars</);
 });
 
 test('the photo finish of a big field shows the first 12 cars and says how many more', () => {
@@ -393,6 +491,7 @@ test('the photo finish of a big field shows the first 12 cars and says how many 
   const html = RO.overHtml({ f, kicker: '', photo: { lens: Array(39).fill(12), unit: 'm' } });
   assert.equal((html.match(/class="ro-pfr/g) || []).length, 12);
   assert.match(html, /and 18 more cars \(in the classification\)/);
+  assert.match(html, /class="ro-pfs"[^>]*--n:12;/, 'rows of a height that 12 of them fit');
 });
 
 test('the result card (share picture): the top 10, then "and N more"; each car with its number, the pattern past 20', () => {
@@ -411,4 +510,35 @@ test('helmets past 8: car 9 on takes the helmets again (car 9 the one of car 1)'
   assert.equal(RO.pictureOf(null, 38), 'avatars/Lane7.png');
   assert.equal(RO.pictureOf(null, 39), '');
   assert.equal(RO.pictureOf({ avatar: 'x.png' }, 20), 'x.png');
+});
+
+test('2026-12: the gaps of the result count penalties; a round of a shootout, a retired car, an event for a championship', () => {
+  const { session, laps } = race();
+  const row = (k: number) => session.standings[k] as any; // any: a penalty is put on a row
+  const clean = RO.figures(session, laps, {}).rows[1].gap;
+  row(1).penalty = 5000;
+  assert.equal(RO.figures(session, laps, {}).rows[1].gap, `+${((row(1).total + 5000 - row(0).total) / 1000).toFixed(3)} s`, 'the classified time, not the time on the track');
+  assert.notEqual(RO.figures(session, laps, {}).rows[1].gap, clean);
+  // the car that was first on the track is second after its penalty: a gap all the same
+  const turned = { ...session, standings: [{ ...row(0), total: 101000, penalty: 0 }, { ...row(1), total: 100000, penalty: 5000 }] };
+  assert.equal(RO.figures(turned, laps, {}).rows[1].gap, '+4.000 s');
+  // a car that is out says how far it came
+  const out = { ...session, standings: [row(0), { ...row(1), retired: true, laps: 6 }] };
+  assert.match(RO.overHtml({ f: RO.figures(out, laps, {}) }), /<small>NSR Mosler · 6 laps<\/small><\/span><span class="ro-gap out" role="cell">Retired</);
+  // a round of a Qualy Shootout is ranked by its best laps
+  const last = { name: 'Round 1', rows: [{ pos: 1, name: 'Anna', lane: 0, laps: 8, best: 4850 }, { pos: 2, name: 'Bjorn', lane: 1, laps: 11, best: 4950, gap: '+0.100 s' }], fastest: { time: 4850, name: 'Anna' } };
+  const round = RO.breakHtml({ rounds: true, next: { name: 'Round 2', drivers: [] }, track: [], standings: '', last });
+  assert.match(round, /<span>Gap<\/span><span>Best lap<\/span>/);
+  assert.match(round, /lead" role="cell">Fastest<[\s\S]*fl" role="cell"><i>4\.850</);
+  // in a break: who won the heat and who drove its fastest lap
+  const brk = RO.breakHtml({ next: { name: 'Heat 2', drivers: [] }, track: [], standings: '', last: { ...last, name: 'Heat 1' } });
+  assert.match(brk, /Heat 1 won by<\/small><b>Anna<[\s\S]*Fastest lap · Anna<\/small><b>4\.850</);
+  // at most three facts in the band: an event that counts for a championship shows two of its own
+  const f = RO.figures(session, laps, {}),
+    chips = ['a', 'b', 'c'].map(x => RO.chip(x, x));
+  const band = (o: object) => (RO.overHtml({ f, event: true, standings: '<table></table>', eventChips: chips, ...o }).split('ro-views')[0].match(/class="ro-chip[ "]/g) || []).length;
+  assert.equal(band({}), 3);
+  assert.equal(band({ champ: { view: champView(), awarded: true, name: 'Winter Cup' } }), 3);
+  // the sizes have names of their own: --h and --u are used by other parts of the app
+  assert.doesNotMatch(code('renderer/styles.css'), /@property --[hu]\{/);
 });

@@ -351,6 +351,7 @@ const LiveView = (() => {
       body.dataset.tvk = d.after.key;
       body.classList.add('ro-tvbody');
       body.innerHTML = d.after.html;
+      turnAfter(body);
     }
     fitAfter(body);
     const left = body.querySelector('[data-tv-left]');
@@ -359,6 +360,23 @@ const LiveView = (() => {
       left.hidden = !s;
       if (s && left.querySelector('b')) left.querySelector('b').textContent = s;
     }
+  }
+  // (2026-12) the subjects of the screen take turns, each long enough to read: the result, the title fight, the photo finish, the story ...
+  function turnAfter(body: HTMLElement) {
+    const t = turnAfter as typeof turnAfter & { timer?: ReturnType<typeof setInterval> };
+    clearInterval(t.timer);
+    const views = [...body.querySelectorAll('.ro-view')] as HTMLElement[];
+    if (views.length < 2 || typeof setInterval !== 'function') return;
+    let at = 0,
+      n = 0;
+    t.timer = setInterval(() => {
+      if (!views[0].isConnected) return clearInterval(t.timer);
+      // (the first one, the result or the next heat, stays twice as long)
+      if (at === 0 && ++n < 2) return;
+      n = 0;
+      at = (at + 1) % views.length;
+      views.forEach((v, i) => v.classList.toggle('on', i === at));
+    }, 12000);
   }
   // the screen fills the window: drawn for 1920 px, zoomed to the width, as high as what is left under the page bar (again when the window changes size)
   function fitAfter(body: HTMLElement) {

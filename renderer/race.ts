@@ -2350,7 +2350,10 @@ async function renderRace() {
     ph('share');
   };
   // (how long a screen update takes is measured for the Performance line, only while it is shown: 1.60.0)
-  live.repaintNow = () => update(); // (audit 2026-11: app.js, when the Race tab is shown again)
+  live.repaintNow = () => {
+    for (const ms of [0, 300]) setTimeout(roFit, ms); // (the window can have changed its size behind another tab; after the page of that tab is gone)
+    update();
+  }; // (audit 2026-11: app.js, when the Race tab is shown again)
   let updateDue = false; // (an update asked for the next frame: updateSoon)
   const update = () => {
     updateDue = false;
@@ -2918,6 +2921,7 @@ async function renderRace() {
         live.breakLeft = l;
         const go = l === 0 && brk.auto;
         ui('msg').textContent = go ? `${heat.raceName(heat.idx)} is starting.` : betweenMsg();
+        roCount();
         update();
         if (l === 0) {
           clearInterval(live.breakTimer);
@@ -3766,6 +3770,36 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     if (!live.reviewShown) ui('raceactive').hidden = !!which;
     if (ui('robackbreak')) ui('robackbreak').hidden = !(live.phase === 'between' && !which);
     if (which && typeof scrollTo === 'function') scrollTo(0, 0);
+    roFit();
+  }
+  // (2026-12) the screens after a race fill the window under the app's bar, whatever its height
+  function roFit() {
+    const el = live.roShown && ui(live.roShown === 'break' ? 'racebreak' : 'raceover');
+    // (a race that goes on behind another tab is parked at the top of the window: measured when it is back)
+    if (!el || !el.isConnected || el.closest?.('.parked') || typeof el.getBoundingClientRect !== 'function' || !el.style?.setProperty)
+      return;
+    const top = el.getBoundingClientRect().top + (typeof scrollY === 'number' ? scrollY : 0);
+    const px = Math.max(0, Math.round(top)) + 'px';
+    if (el.style.getPropertyValue?.('--ro-top') !== px) el.style.setProperty('--ro-top', px);
+  }
+  // the time left of the break, in the band
+  function roCount() {
+    const el = ui('racebreak')?.querySelector?.('[data-tv-left]');
+    if (!el) return;
+    el.hidden = !(live.breakLeft > 0);
+    const b = el.querySelector('b');
+    if (b && live.breakLeft > 0) b.textContent = Heats.clock(live.breakLeft);
+  }
+  if (typeof addEventListener === 'function') {
+    // (also when something above the screen comes or goes: the page of another tab, a message, a header on two lines)
+    const seen = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => setTimeout(again)) : null,
+      again = () => {
+        if (ui('raceover')?.isConnected) return roFit();
+        removeEventListener('resize', again);
+        seen?.disconnect();
+      };
+    addEventListener('resize', again);
+    if (seen && document.body) seen.observe(document.body);
   }
   // who drives (teams) is a card of the race page: during the break it is shown on the break screen, and goes back after
   const roPark = () => {
@@ -3845,7 +3879,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       lane: Number.isInteger(y.lane) ? y.lane : null,
       laps: y.laps,
       points: y.points,
-      gap: RaceReport.gapText({}, all, i)
+      best: Number(y.best) > 0 ? y.best : null,
+      gap: RaceReport.gapText(shootout ? { sessionType: 'qualifying' } : {}, all, i)
     }));
     let fastest: { time: number; name: string } | null = null; // (the fastest lap of the heat, or null)
     h.rows.forEach((y: any) => {
@@ -3890,7 +3925,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const rows = BopCarrera.plan(live.prevEng.cars, { bop: setup.bop === 'on', rookie: rk, known: st.known, seat: cuNextSeat });
     const old = box.querySelector('[data-cubop-card]');
     if (old) old.remove();
-    box.insertAdjacentHTML(
+    // (2026-12) on the break screen, under the line-up, in place of the first rows of the standings
+    (box.querySelector('#ro-picks') || box).insertAdjacentHTML(
       'beforeend',
       BopCarrera.cardHtml(rows, { heat: nx ? nx.name.toLowerCase() : '', status: st.status, busy: st.busy, C: Cars })
     );
@@ -3948,10 +3984,25 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       key = JSON.stringify([heat.idx, live.rerunAt, (live.reruns[heat.idx] || []).length, nx ? nx.drivers.map(d => [d.p, d.lane]) : 0]);
     if (!force && key === live.roBreakKey) return;
     live.roBreakKey = key;
+    if (force) live.roView = ''; // (a new break begins with the next heat)
     const done = list.filter(x => x.state === 'done'),
       last = done[done.length - 1],
       totals = new Map(heat.overall().map((o: SF.HeatOverallRow) => [o.participant, byPts ? o.points : o.laps]));
     roPark();
+    const rows = roHeatRows(list),
+      // (under the line-up a driver has the number of the car of the next heat, as in the line-up; who sits out has none)
+      now = new Map(nx ? nx.drivers.map(d => [d.name, d.lane]) : []),
+      nextRows = rows.map((x: ReturnType<typeof roHeatRows>[number]) => ({ ...x, lane: now.get(x.name) ?? null })),
+      table = {
+        title: last ? 'After ' + last.name.toLowerCase() : 'Standings',
+        heatNames: shootout ? shootout.minutes.map((_m, k) => `Round ${k + 1}`) : list.filter(x => !x.final).map(x => x.name),
+        byBest: !!shootout, // (2.7.1: the best lap of every round, and the fastest of all)
+        byPoints: byPts,
+        finals: finalsOn,
+        showAdd: byPts,
+        showMove: !!live.roBefore,
+        laneColor: roColor
+      };
     const bo: any = {
       rounds: !!shootout, // (2.7.1: the break between the rounds of a Qualy Shootout)
       // any: the break screen's options, filled in below (RaceOver.breakHtml)
@@ -3971,18 +4022,9 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       startNote: betweenMsg(),
       picks: true,
       track: list,
-      standings: RaceOver.heatStandings(roHeatRows(list), {
-        heatNames: shootout ? shootout.minutes.map((_m, k) => `Round ${k + 1}`) : list.filter(x => !x.final).map(x => x.name),
-        byBest: !!shootout, // (2.7.1: the best lap of every round, and the fastest of all)
-        byPoints: byPts,
-        finals: finalsOn,
-        showAdd: byPts,
-        showMove: !!live.roBefore,
-        laneColor: roColor
-      }),
-      standingsNote: shootout
-        ? `after ${last ? last.name.toLowerCase() : 'the first round'} · the fastest lap of all rounds counts`
-        : `after ${last ? last.name.toLowerCase() : 'the first heat'} of ${list.length}${scoreNote ? ' · ' + scoreNote : ''}`,
+      standings: RaceOver.heatStandings(rows.length > 4 ? rows : nextRows, table),
+      top: rows.length > 4 ? RaceOver.heatStandings(nextRows, { ...table, limit: 4 }) : '', // (under the line-up: the first four)
+      view: live.roView,
       last: last ? { ...roHeatOf(last), checked: roChecked(list.indexOf(last)) } : null,
       byPoints: byPts,
       saved: last
@@ -4000,7 +4042,6 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         name: nx.name,
         runs: runs.map((x: { result: string; at: string; changes: number }) => ({ result: x.result, at: x.at, changes: x.changes }))
       };
-      if (!last) bo.standingsNote = 'no race saved yet';
     }
     bo.look = RaceOver.lookOf(state.settings.resultsLook, layout?.widgetTheme); // (2026-12: Customization › Race Results Screen)
     ui('racebreak').innerHTML = RaceOver.breakHtml(bo);
@@ -4019,6 +4060,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         }
       })
     );
+    roCount();
     const picksBox = ui('ro-picks');
     if (picksBox) ['teampick'].forEach(id => ui(id) && picksBox.appendChild(ui(id)));
   }
@@ -4050,7 +4092,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         short: at.round + 1 === view.round ? 'the next session' : 'round ' + (at.round + 1),
         track: tr ? tr.name : '',
         date: round.date ? Champ.dateText(round.date) : '',
-        lanes: tr ? ((tr.lanes as any) || []).length || tr.laneCount || 0 : 0, // any: an older track whose lanes are a list
+        cars: tr ? Number(tr.cars) || 0 : 0, // (how many cars race at once on that track, when it says so)
         sessions: later.map((x: { setup?: string }) => (D.setups.find((y: SF.RaceSetup) => y.id === x.setup) || {}).name || 'Session')
       };
       next.goLabel = `Go to ${next.short}`;
@@ -4075,35 +4117,27 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       extra = {
         event: true,
         shootout: true,
-        eventLine:
+        eventChips: [
           pole && Number.isFinite(pole.best)
-            ? [
-                RaceEngine.fmtTime(pole.best),
-                k >= 0 ? `round ${k + 1}${at && Number.isInteger(at.lane) ? ', lane ' + (at.lane! + 1) : ''}` : '',
-                second && Number.isFinite(second.best)
-                  ? `${((second.best - pole.best) / 1000).toFixed(3)} ahead of ${second.driverName}`
-                  : ''
-              ]
-                .filter(Boolean)
-                .map(esc)
-                .join(' · ')
+            ? RaceOver.chip(
+                `Pole lap${k >= 0 ? ` · round ${k + 1}${at && Number.isInteger(at.lane) ? ', car ' + (at.lane! + 1) : ''}` : ''}`,
+                esc(RaceEngine.fmtTime(pole.best)),
+                'fl'
+              )
             : '',
-        eventChips:
-          `<span class="ro-chip"><small>Rounds</small><b>${shootout.minutes.length} · ${esc(shootout.minutes.join(', '))} min</b></span>` +
-          (o.f.record
-            ? `<span class="ro-chip rec"><small>Track record</small><b>${esc((o.f.record.now / 1000).toFixed(3))} · ${o.f.record.before ? 'new' : 'first'}</b></span>`
-            : '') +
-          `<span class="ro-chip"><small>Laps</small><b>${esc(o.f.laps)}</b></span>`,
-        trackCard: RaceOver.heatTrack(list, true),
-        standingsCard: RaceOver.card(
-          'The rounds',
-          'the fastest lap of each round lit · the fastest of all counts',
-          RaceOver.heatStandings(rows, {
-            heatNames: shootout.minutes.map((m, j) => `Round ${j + 1} · ${m} min`),
-            byBest: true,
-            laneColor: roColor
-          })
-        )
+          pole && second && Number.isFinite(pole.best) && Number.isFinite(second.best)
+            ? RaceOver.chip('Pole by', esc(((second.best - pole.best) / 1000).toFixed(3)))
+            : '',
+          o.f.record
+            ? RaceOver.chip(o.f.record.before ? 'New track record' : 'First track record', esc((o.f.record.now / 1000).toFixed(3)), 'rec')
+            : ''
+        ].filter(Boolean),
+        track: list,
+        standings: RaceOver.heatStandings(rows, {
+          heatNames: shootout.minutes.map((_m, j) => `Round ${j + 1}`),
+          byBest: true,
+          laneColor: roColor
+        })
       };
     } else if (heats) {
       const list = heatListOf(),
@@ -4112,51 +4146,34 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         wonN = w ? list.filter(h => h.winner && h.winner.name === w.name).length : 0;
       extra = {
         event: true,
-        eventLine: w
-          ? [
-              w.car,
-              byPts ? `${w.points ?? 0} points` : `${w.laps} laps`,
-              `won ${wonN} of ${list.length} ${list.length === 1 ? 'race' : 'races'}`
-            ]
-              .filter(Boolean)
-              .map(esc)
-              .join(' · ')
-          : '',
-        eventChips:
-          `<span class="ro-chip"><small>Won</small><b>${wonN} of ${list.length}</b></span>` +
-          (o.f.fastest
-            ? `<span class="ro-chip fl"><small>Fastest lap</small><b>${esc((o.f.fastest.time / 1000).toFixed(3))} · ${esc(o.f.fastest.name)}</b></span>`
-            : '') +
-          (o.f.record
-            ? `<span class="ro-chip rec"><small>Track record</small><b>${esc((o.f.record.now / 1000).toFixed(3))} · ${o.f.record.before ? 'new' : 'first'}</b></span>`
-            : '') +
-          `<span class="ro-chip"><small>Laps</small><b>${esc(o.f.laps)}</b></span>`,
-        trackCard: RaceOver.heatTrack(list),
-        standingsCard: RaceOver.card(
-          'Final standings',
-          byPts ? 'the best score of every heat lit' : '',
-          RaceOver.heatStandings(roHeatRows(list), {
-            heatNames: list.filter(x => !x.final).map(x => x.name),
-            byPoints: byPts,
-            finals: finalsOn,
-            laneColor: roColor
-          })
-        ),
-        finalCard: finalH
-          ? RaceOver.card(
-              finalH.name,
-              esc(roHeatOf(finalH).note),
-              RaceOver.heatResult(roHeatOf(finalH), { byPoints: byPts && !finalH.final, laneColor: roColor }) +
-                RaceOver.checkedHtml(roChecked(list.indexOf(finalH)))
-            )
-          : ''
+        eventChips: [
+          w ? RaceOver.chip(byPts ? 'Points' : 'Laps', esc(byPts ? (w.points ?? 0) : w.laps)) : '',
+          RaceOver.chip(list.length === 1 ? 'Race won' : 'Races won', `${wonN} of ${list.length}`),
+          o.f.record
+            ? RaceOver.chip(o.f.record.before ? 'New track record' : 'First track record', esc((o.f.record.now / 1000).toFixed(3)), 'rec')
+            : o.f.fastest
+              ? RaceOver.chip('Fastest lap · ' + RaceOver.brief(o.f.fastest.name), esc((o.f.fastest.time / 1000).toFixed(3)), 'fl')
+              : ''
+        ].filter(Boolean),
+        track: list,
+        standings: RaceOver.heatStandings(roHeatRows(list), {
+          title: 'Final standings',
+          heatNames: list.filter(x => !x.final).map(x => x.name),
+          byPoints: byPts,
+          finals: finalsOn,
+          laneColor: roColor
+        }),
+        last: finalH ? roHeatOf(finalH) : null,
+        byPoints: byPts && !(finalH && finalH.final),
+        checked: finalH ? roChecked(list.indexOf(finalH)) : null
       };
     }
     const opts = {
       f: o.f,
       kind: shootout ? 'qualifying' : setup.ofType || setup.sessionType,
-      kicker: `${shootout ? 'Qualy Shootout over' : heats ? 'Event over' : 'Chequered flag'} · ${setup.name} · ${r!.track.name} · ${new Date(o.session.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}`,
-      note: limit,
+      kicker: `${shootout ? 'Qualy Shootout over' : heats ? 'Event over' : ({ qualifying: 'Qualifying over', practice: 'Practice over' } as Record<string, string>)[setup.ofType || setup.sessionType] || 'Race over'} · ${setup.name} · ${r!.track.name}`,
+      lead: setup.sessionType === 'race' ? 'time' : 'laps', // (what the winner's row says: its time, or its laps in a race by time)
+      view: live.roView,
       champ,
       again: true,
       announce: !!audioSet && !tokens,
@@ -4244,6 +4261,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       list.forEach(h => h.rows.forEach(y => Number.isInteger(y.lane) && lastLane.set(y.participant, y.lane)));
       s.standings.forEach((x: SF.Standing) => (x.lane = lastLane.has(x.participant) ? lastLane.get(x.participant) : null));
     }
+    live.roView = '';
     live.ro = {
       session: s,
       laps: laps.length,
@@ -4264,6 +4282,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       roOver();
     }
   }
+  live.roDraw = (which: string) => (which === 'break' ? roBreak(true) : roOver()); // for automated tests
   async function roPrint() {
     const s = live.ro && live.ro.session;
     if (!s) return;
@@ -4400,8 +4419,14 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
   ['raceover', 'racebreak'].forEach(id => {
     if (ui(id))
       ui(id).onclick = (ev: MouseEvent & { target: Element }) => {
-        const b = ev.target.closest && ev.target.closest('[data-ro]');
-        if (b) roAct(b.dataset.ro);
+        const b = ev.target.closest && ev.target.closest('[data-ro]'),
+          menu = ui(id).querySelector?.('.ro-menu[open]');
+        // (the More menu closes after a choice and after a click beside it)
+        if (menu && (b || !menu.contains(ev.target))) menu.open = false;
+        if (b && /^view:/.test(b.dataset.ro)) {
+          const view = b.dataset.ro.slice(5);
+          if (RaceOver.show(ui(id), view)) live.roView = view;
+        } else if (b) roAct(b.dataset.ro);
       };
   });
   if (ui('robackbreak')) ui('robackbreak').onclick = () => roShow('break');
