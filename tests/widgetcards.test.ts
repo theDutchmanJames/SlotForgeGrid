@@ -179,3 +179,10 @@ test('the lap times list has up to six columns', () => {
   assert.equal(W.def('lastlap').options.find((o: SF.WidgetOptionSpec) => o.key === 'columns').max, 6);
   assert.equal((h.match(/10\.000/g) || []).length, 5, 'all five laps, each in a column of its own');
 });
+
+test('the Class widget is the class in its colour, without an icon', () => {
+  const h = C.raceClass('classname', { className: 'GT', classColor: '#d8a21a', classIcon: 'car' }, { contrast: () => '#000' });
+  assert.match(h, /--st:#d8a21a.*<small>Class<\/small><b>GT</);
+  assert.equal((h.match(/class="aio-cell/g) || []).length, 1);
+  assert.doesNotMatch(h, /<svg/);
+});

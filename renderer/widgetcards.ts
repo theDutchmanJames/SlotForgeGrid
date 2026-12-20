@@ -586,18 +586,7 @@ const WidgetCardsLib = (function (root: any) {
     if (!x?.className) return null;
     const bg = hex(x.classColor) || '#5b6675',
       name = (o: Partial<Cell>) => act(esc(x.className), bg, contrastOf(h, bg), { ...o, cls: 'aio-word' });
-    if (type === 'classname') {
-      const svg = x.classIcon && x.classIcon !== 'none' && root.Icons ? root.Icons.svg(x.classIcon, { size: 24 }) : '',
-        row = ['h', [1, 'a'], [0.3, 'b']];
-      return box({
-        cells: {
-          a: name({ label: 'Class' }),
-          b: svg ? { html: '', cls: 'aio-act aio-icon', vars: `--st:${bg};--on-st:${contrastOf(h, bg)}`, own: svg } : null
-        },
-        plans: [row, row, row, 'a'],
-        cut: [9, 2, 1]
-      });
-    }
+    if (type === 'classname') return box({ cells: { a: name({ label: 'Class' }) }, plans: ['a', 'a', 'a', 'a'], cut: [9, 2, 1] });
     return pair(
       { a: { label: 'Class position', html: esc(x.classPos ?? '—'), cls: 'aio-hero' }, b: name({}) },
       1.9,
