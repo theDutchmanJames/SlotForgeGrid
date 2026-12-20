@@ -466,6 +466,9 @@ const WidgetSettings = (() => {
       'design fill daynight flash'
     ).split(' ')
   );
+  // what a saved style leaves to the widget: the size of the picture, and the choice of a picture set or a row design (a link to something else of this
+  // computer: it would point at nothing after an import)
+  const NOT_IN_STYLE = new Set(['gaugeScale', 'pictureScale', 'imageSet', 'design']);
   const plain = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
   // what a layout gives a widget that has no setting of its own
   const layoutLook = (l: any) => ({
@@ -478,10 +481,14 @@ const WidgetSettings = (() => {
     fonts: plain(l?.widgetFonts) || {}
   });
   type Look = Record<string, unknown>;
-  let clipboard: { look: Look; type: string; opt: Look; rules: unknown[]; from: ReturnType<typeof layoutLook>; full: Look } | null = null;
-  const optsOf = (type: string): { key: string; type: string }[] => (typeof Widgets !== 'undefined' && Widgets.def(type)?.options) || [];
+  /** the whole look of a widget: what it has set itself (look, and opt: the look options of its kind), its colour rules, what its layout gave it
+   *  (from), and its appearance worked out in full */
+  type WholeLook = { look: Look; type: string; opt: Look; rules: unknown[]; from: ReturnType<typeof layoutLook>; full: Look };
+  let clipboard: WholeLook | null = null;
+  const optsOf = (type: string): { key: string; type: string; choices?: [unknown, string][] }[] =>
+    (typeof Widgets !== 'undefined' && Widgets.def(type)?.options) || [];
   const lookOpt = (o: { key: string; type: string }) => o.type === 'color' || o.type === 'range' || LOOK_OPTS.has(o.key);
-  function copy(w: any, layout: SF.FrameLayout) {
+  function lookOf(w: any, layout: SF.FrameLayout): WholeLook {
     // any: dynamic key (a widget's look settings, by name)
     const look: Look = {};
     for (const k of LOOK_KEYS) if (w[k] !== undefined) look[k] = plain(w[k]);
@@ -494,7 +501,7 @@ const WidgetSettings = (() => {
     }
     const opt: Look = {};
     for (const o of optsOf(w.type)) if (lookOpt(o) && w.opt?.[o.key] !== undefined) opt[o.key] = plain(w.opt[o.key]);
-    clipboard = {
+    return {
       look,
       type: w.type,
       opt,
@@ -502,6 +509,9 @@ const WidgetSettings = (() => {
       from: layoutLook(layout),
       full: Frame.cleanAppearance(Frame.appearance(w, layout)) as Look
     };
+  }
+  function copy(w: SF.Widget, layout: SF.FrameLayout) {
+    clipboard = lookOf(w, layout);
     return true;
   }
   // Back to standard, for the whole look: the widget as a new one has it (its lane, place, title text and content stay)
@@ -519,10 +529,15 @@ const WidgetSettings = (() => {
     delete w.designRules;
     delete w.appearanceStyle;
   }
-  function paste(w: any, layout: SF.FrameLayout) {
-    // any: dynamic key (a widget's look settings, by name)
+  function paste(w: SF.Widget, layout: SF.FrameLayout) {
     if (!clipboard) return false;
-    const { look, type, opt, rules, from, full } = clipboard,
+    applyLook(w, clipboard, layout);
+    return true;
+  }
+  // a look on a widget. style: from a saved style (widgetdesign.ts), which never changes the colour rules, the number format or the picture size
+  function applyLook(w: any, from0: WholeLook, layout: SF.FrameLayout, style = false) {
+    // any: dynamic key (a widget's look settings, by name)
+    const { look, type, opt, rules, from, full } = from0,
       same = w.type === type,
       next = plain(look),
       to = layoutLook(layout),
@@ -547,6 +562,7 @@ const WidgetSettings = (() => {
     const W = typeof Widgets !== 'undefined' ? Widgets : null,
       own = w.typography?.iconSize;
     for (const k of LOOK_KEYS) {
+      if (style && k === 'numberFormat') continue;
       // a widget that never has a title keeps it so; the decimals are for a widget that shows a number; the lane colours of the Leaderboard are
       // those of its rows
       if (k === 'showTitle' && W && (W.def(type)?.noTitle || W.def(w.type)?.noTitle)) continue;
@@ -562,24 +578,27 @@ const WidgetSettings = (() => {
       w.themeExtras = Object.fromEntries(Object.entries(w.themeExtras).filter(([k]) => has.has(k)));
       if (!Object.keys(w.themeExtras).length) delete w.themeExtras;
     }
-    if (!same) {
+    if (!same || style) {
       // (the size of the picture belongs to the kind of widget)
       if (w.typography) delete w.typography.iconSize;
       if (own !== undefined) w.typography = { ...w.typography, iconSize: own };
       if (w.typography && !Object.keys(w.typography).length) delete w.typography;
-    } else
+    }
+    if (same)
       for (const o of optsOf(type)) {
-        if (!lookOpt(o)) continue;
+        if (!lookOpt(o) || (style && NOT_IN_STYLE.has(o.key))) continue;
+        // (a style from a file: only a choice this option has)
+        if (opt[o.key] !== undefined && o.type === 'select' && o.choices && !o.choices.some(c => String(c[0]) === String(opt[o.key])))
+          continue;
         w.opt = w.opt || {};
         if (opt[o.key] === undefined) delete w.opt[o.key];
         else w.opt[o.key] = plain(opt[o.key]);
       }
     // (its own rules stay when the copied widget has none)
-    if (rules.length) w.designRules = plain(rules);
+    if (rules.length && !style) w.designRules = plain(rules);
     // (it no longer follows a saved style: an update of that style would take the pasted look away)
     delete w.appearanceStyle;
-    return true;
   }
-  return { panel, tools, change, copy, paste, resetLook, directions, section, folderHeading, resetGroup };
+  return { panel, tools, change, copy, paste, lookOf, applyLook, NOT_IN_STYLE, resetLook, directions, section, folderHeading, resetGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WidgetSettings;

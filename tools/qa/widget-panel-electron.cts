@@ -1,6 +1,6 @@
 // The settings panel of the Layout Editor and Copy / Paste the look in the real app: a Sector Bar that follows the leader, a Leaderboard, the
 // Fuel Level and Speed Limits. Every folder opens, every option of the widget is in the panel, a change is drawn at once, and the look of one
-// widget goes to another. A layout that still has removed widgets keeps them. Screenshots in SF_QA_OUT (else .tmp-test/widget-panel).
+// widget goes to another, also as a saved style: copied, linked, updated, exported and imported in another layout. A layout that still has removed widgets keeps them. Screenshots in SF_QA_OUT (else .tmp-test/widget-panel).
 // Off-screen only: NODE_OPTIONS="--require <repo>/tools/qa/offscreen.cjs" SF_NO_AUTO_BACKUP=1 node tools/node-ts.cts --electron
 // tools/qa/widget-panel-electron.cts
 const { app } = require('electron'),
@@ -128,6 +128,87 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       );
       await shot('6-paste-the-look');
 
+      // saved styles: the whole look of a themed widget, for one of its kind (a copy) and for another kind (linked)
+      const style = async (label: string) => {
+        const list = await run(
+          `const s = document.querySelector('#side [data-wd-style]'); if (s && qaStyle) s.value = qaStyle; return !!s;`
+        );
+        assert(list, 'the list of styles is in the panel');
+        await press(label);
+        await wait(500);
+        return run(`return document.getElementById('e-msg').textContent;`);
+      };
+      const pick = (which: string) =>
+        run(
+          `const l = state.editing.draft.widgets; state.editing.sel = ${which}; await render(); await new Promise(r => setTimeout(r, 300)); document.querySelector('#side .sidegroup[data-side="advanced"]').open = true; await new Promise(r => setTimeout(r, 200));`
+        );
+      const looks = (which: string) =>
+        run(
+          `const l = state.editing.draft.widgets; return ${which}.map(w => ({ theme: w.theme || '', glow: w.glow || null, effects: w.effects || null, slant: w.slant || '', link: w.appearanceStyle || '', lane: w.lane, w: w.w, show: w.opt.mode || '', place: w.opt.valuePlacement || '', rules: (w.designRules || []).length }));`
+        );
+      const fuel = `l.filter(w => w.type === 'fuel')`,
+        others = `[l.find(w => w.type === 'fuel' && w.lane === 1), l.find(w => w.type === 'speedlimits')]`;
+      await run(`window.qaStyle = ''; const l = state.editing.draft.widgets; for (const w of l) WidgetSettings.resetLook(w);
+        Object.assign(${fuel}[0], { theme: 'nightrace', glow: { text: true, textStrength: 80 }, effects: { trail: true, trailStrength: 70 }, slant: 'left', slantAngle: 20 });
+        ${fuel}[0].opt = { ...${fuel}[0].opt, mode: 'litres', valuePlacement: 'after' };
+        ${fuel}[1].designRules = [{ field: 'fuelpct', op: 'lt', value: '20', target: 'border', color: '#ffbd45', enabled: true }];`);
+      await pick(`[${fuel}[0]]`);
+      await run(
+        `document.querySelector('#side button[data-wd-action="save-style"]').closest('.sub-b').querySelector('[data-wd-name]').value = 'Club night';`
+      );
+      assert.match(await style('Save'), /Saved style: Club night/);
+      await run(`qaStyle = state.editing.draft.widgetStyles.find(s => s.name === 'Club night').id;`);
+      const before = await looks(others);
+      await pick(others);
+      await style('Use it');
+      const want = {
+        theme: 'nightrace',
+        glow: { text: true, textStrength: 80 },
+        effects: { trail: true, trailStrength: 70 },
+        slant: 'left'
+      };
+      const copied = await looks(others);
+      for (const [i, w] of copied.entries()) {
+        assert.deepEqual({ theme: w.theme, glow: w.glow, effects: w.effects, slant: w.slant }, want, 'the whole look went along');
+        assert.deepEqual([w.lane, w.w, w.show, w.rules, w.link], [before[i].lane, before[i].w, before[i].show, before[i].rules, '']);
+      }
+      assert.equal(copied[0].place, 'after', 'of the same kind: its own look options too');
+      await shot('7-style-used');
+      const drawn = () =>
+        run(
+          `return [...document.querySelectorAll('#e-canvas .lw[data-i], .canvas .lw[data-i]')].filter((e, i, a) => a.indexOf(e) === i).map(e => [state.editing.draft.widgets[+e.dataset.i]?.type, e.className]).filter(([t]) => t === 'fuel' || t === 'speedlimits');`
+        );
+      assert.equal((await drawn()).length, 3, 'both fuel levels and the speed limits are on the page');
+      for (const [t, c] of await drawn()) assert.match(c, /wt-nightrace/, t + ' is drawn in the theme of the style');
+      // linked: an update of the style changes them
+      await style('Use it and follow its changes');
+      await run(
+        `const l = state.editing.draft.widgets; Object.assign(${fuel}[0], { theme: 'grandprix', glow: { border: true }, slant: 'right' }); delete ${fuel}[0].effects;`
+      );
+      await pick(`[${fuel}[0]]`);
+      await style('Update linked widgets');
+      for (const w of await looks(others))
+        assert.deepEqual(
+          [w.theme, w.glow, w.effects, w.slant, !!w.link],
+          ['grandprix', { border: true }, null, 'right', true],
+          'the linked widgets follow'
+        );
+      assert.equal((await drawn()).length, 3, 'both fuel levels and the speed limits are on the page');
+      for (const [t, c] of await drawn()) assert.match(c, /wt-grandprix/, t + ' is drawn in the new theme');
+      // (the right side slants in: the last row of the list ends before the cut)
+      const cut =
+        await run(`const e = [...document.querySelectorAll('.canvas .lw[data-i]')].find(e => state.editing.draft.widgets[+e.dataset.i]?.type === 'speedlimits'), b = e.getBoundingClientRect(),
+        share = parseFloat(getComputedStyle(e).getPropertyValue('--wt-slant')) / 100;
+        return [...e.querySelectorAll('.ccw-w')].map(n => { const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect(); return b.right - b.width * share * ((q.bottom - b.top) / b.height) - q.right; });`);
+      assert(cut.length > 5 && cut.every((x: number) => x >= 0), 'the list is clear of the slanted side: ' + cut);
+      await shot('8-style-updated');
+      // exported: the file as it would be saved
+      await run(`window.qaFile = ''; const real = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => (qaFile = t)); return real.call(URL, b); };
+        document.addEventListener('click', e => { if (e.target.download) e.preventDefault(); }, true);
+        HTMLAnchorElement.prototype.click = function () {};`);
+      await style('Export style');
+      assert.equal(await run(`return JSON.parse(qaFile).kind;`), 'slotforge-widget-style');
+
       // saving writes the removed widgets back
       await run(`document.getElementById('e-save').click();`);
       await wait(1200);
@@ -136,6 +217,34 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       );
       for (const t of ['aioresults', 'startgrid', 'lapvalidity', 'ideallap']) assert(kept.includes(t), t + ' is still in the saved layout');
       assert.equal(kept.length, 10);
+      // the style file in another layout, which has another theme and a transparency of its own
+      await run(`const g = Widgets.newWidget('bestlap', 2, 20, 20);
+        const rec = await api.add('layouts', { name: 'QA other', ratioW: 16, ratioH: 9, laneColors: [], widgetTheme: 'heritage', widgetTransparency: 40, widgets: [Object.assign(g, { w: 400, h: 150 }), Object.assign(Widgets.newWidget('fuel', 1, 20, 220), { w: 400, h: 150 })] });
+        state.editing = null; state.tab = 'custom'; state.customSub = 'layouts'; await render(); window.qaOther = rec.id;`);
+      await wait(800);
+      await run(`document.querySelector('[data-edit="' + qaOther + '"]').click();`);
+      await wait(1500);
+      await pick('[l[0]]');
+      await run(
+        `qaStyle = ''; const i = document.querySelector('#side [data-wd-import]'), d = new DataTransfer(); d.items.add(new File([qaFile], 'style.json', { type: 'application/json' })); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true }));`
+      );
+      await wait(700);
+      assert.match(await run(`return document.getElementById('e-msg').textContent;`), /Imported style: Club night/);
+      await run(`qaStyle = state.editing.draft.widgetStyles[0].id;`);
+      await pick('l');
+      await style('Use it');
+      const there = await run(
+        `return state.editing.draft.widgets.map(w => [w.theme, w.glow, w.slant, w.transparency, w.opt.valuePlacement || '']);`
+      );
+      assert.deepEqual(
+        there.map((x: unknown[]) => x.slice(0, 4)),
+        [0, 1].map(() => ['grandprix', { border: true }, 'right', 0]),
+        'the look as it was in the first layout'
+      );
+      assert.equal(there[1][4], 'after');
+      for (const c of await run(`return [...document.querySelectorAll('.canvas .lw[data-i]')].map(e => e.className);`))
+        assert.match(c, /wt-grandprix/);
+      await shot('9-style-in-another-layout');
       assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
       console.log('WIDGET PANEL PASSED');
       app.exit(0);

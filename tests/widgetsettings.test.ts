@@ -83,3 +83,46 @@ console.log('WIDGET SETTINGS PASSED: legacy, directions, sanitization, inheritan
   assert.deepEqual(back.opt,{mode:'pct'});assert.equal(back.designRules,undefined);assert.equal(back.theme,undefined);assert.equal(back.textSize,'');
   const av=make('avatar',0,{opt:{avatarMirror:true}}),av2=make('avatar',1);W.copy(av,lay);W.paste(av2,lay);assert.equal(av2.opt.avatarMirror,true);
 }
+// (2026-12) A saved style holds the whole look too, but never the colour rules, the decimals or the size of the picture.
+{
+  const g=globalThis as any,D=g.WidgetDesign,L=(o={})=>({widgets:[],laneColors:[],...o}) as any;
+  const make=(type: string,lane: number|null,more={}): any=>({...g.Widgets.newWidget(type,lane,0,0),...structuredClone(more)});
+  const rule={field:'fuelpct',op:'lt',value:'20',target:'border',color:'#ffbd45',enabled:true};
+  const look={theme:'endurance',themeExtras:{'nightrace:glow':true},glow:{text:true,textStrength:70},effects:{trail:true,outline:false,washFrom:'right'},slant:'left',slantAngle:20,
+    appearance:{source:'custom',baseColor:'#102030'},typography:{mode:'manual',valueSize:44,iconSize:90},fonts:{value:'inter'},textColor:'#ffee00',bgColor:'#102030',textSize:33,
+    titleSize:18,showTitle:false,borderMode:'custom',borderColor:'#abcdef',borderWidth:3,radius:8,transparency:15,laneColorStyle:'top'};
+  const src=make('fuel',0,{...look,numberFormat:{digits:1},designRules:[rule],opt:{mode:'litres',barStyle:'digital',lowColor:'#123456'}}),lay=L({widgetTheme:'heritage'});
+  const st=D.saveStyle(lay,src,'Club');
+  assert.deepEqual(D.cleanStyles(lay.widgetStyles),lay.widgetStyles,'reading a style again changes nothing');
+  assert.deepEqual(F.pickLayout(lay).widgetStyles,lay.widgetStyles,'and it travels with the layout');
+  const a=make('fuel',2,{opt:{mode:'pct'},typography:{iconSize:50},numberFormat:{digits:3},designRules:[{...rule,value:'5'}]});
+  D.applyStyle(a,st,false,lay);
+  for(const k of ['theme','themeExtras','glow','effects','slant','slantAngle','fonts','textColor','bgColor','textSize','titleSize','showTitle','borderMode','borderColor','borderWidth','radius','transparency','laneColorStyle'])
+    assert.deepEqual(a[k],(src as any)[k],k+' is in the style');
+  assert.deepEqual(a.opt,{mode:'pct',barStyle:'digital',lowColor:'#123456'},'the look of its own options, not what it shows');
+  assert.deepEqual([a.numberFormat.digits,a.designRules[0].value,a.typography.iconSize,a.lane],[3,'5',50,2],'never the decimals, the rules, the picture size, the lane');
+  // a widget that leaves everything to its layout: the same in its own layout, and as it was in another one
+  const lay2=L({widgetTheme:'heritage'}),plainStyle=D.saveStyle(lay2,make('lap',0),'Plain'),here=make('lap',1,{theme:'nightrace'}),there=make('lap',1);
+  D.applyStyle(here,plainStyle,false,lay2);assert.equal(here.theme,undefined);assert.equal(here.appearance,undefined,'no colours are fixed');
+  D.applyStyle(there,plainStyle,false,L({widgetTheme:'nightrace'}));assert.equal(there.theme,'heritage');
+  // linked widgets follow an update of the whole look
+  const linked=make('fuel',3);lay.widgets=[src,linked];D.applyStyle(linked,st,true,lay);assert.equal(linked.appearanceStyle,st.id);
+  src.theme='grandprix';src.glow={border:true};D.updateStyle(lay,src,st.id);
+  assert.deepEqual([linked.theme,linked.glow,linked.appearanceStyle],['grandprix',{border:true},st.id]);
+  // a style saved before: the theme, the glow, the effects and the slant of the widget stay
+  const old=D.cleanStyles([{id:'old',name:'Old',style:{appearance:{source:'custom',baseColor:'#ff0000'},valueBold:false}}])[0],w2=make('lap',0,{theme:'endurance',glow:{text:true},slant:'left'});
+  D.applyStyle(w2,old,false,lay);
+  assert.deepEqual([w2.theme,w2.glow,w2.slant,w2.appearance.baseColor,w2.valueBold],['endurance',{text:true},'left','#ff0000',false]);
+  // a style from a file: nothing that is not a look gets in
+  const bad=D.cleanStyles([{id:'x',style:{from:{theme:'<b>',appearance:'x',radius:'1px'},theme:'url(x)',glow:{text:1,textStrength:9999},effects:{trail:true,washFrom:'"><i>'},slant:'up',slantAngle:'a',
+    textSize:1e9,bgColor:'red;',borderMode:'zzz',type:'fuel',opt:{barStyle:'nonsense',lowColor:'"onerror=1',mode:'litres',__proto__x:{a:1},lowAt:{}},lane:5,designRules:[rule],title:'x'}}])[0].style;
+  assert.deepEqual([bad.theme,bad.slant,bad.slantAngle,bad.bgColor,bad.borderMode,bad.textSize,bad.glow,bad.effects,bad.lane,bad.designRules,bad.title],
+    [undefined,undefined,undefined,undefined,undefined,200,{textStrength:100},{trail:true},undefined,undefined,undefined]);
+  assert.deepEqual(bad.from,{theme:'classic',laneColorStyle:'full',transparency:0,radius:'',appearance:{},fonts:{}});
+  const into=make('fuel',0);D.applyStyle(into,{id:'x',style:bad},false,L());assert.deepEqual(into.opt,{},'a choice the widget does not have is left out');
+  // a picture set, a row design and the size of the picture stay the widget's own; an older shared glow strength goes along
+  const P1=make('pace',0,{opt:{look:'gauge',gaugeScale:80},glow:{text:true,strength:95}}),P2=make('pace',1,{opt:{gaugeScale:30}}),ps=D.saveStyle(L(),P1,'P');
+  D.applyStyle(P2,ps,false,L());assert.deepEqual([P2.opt.look,P2.opt.gaugeScale,P2.glow.strength],['gauge',30,95]);
+  const b1=make('leaderboard',null,{opt:{design:'D1'}}),b2=make('leaderboard',null,{opt:{design:'D2'}}),bs=D.saveStyle(L(),b1,'B');
+  D.applyStyle(b2,bs,false,L());assert.equal(b2.opt.design,'D2');assert.ok(!JSON.stringify(bs).includes('D1'));
+}

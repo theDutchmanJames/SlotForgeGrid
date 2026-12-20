@@ -21,7 +21,7 @@ interface ReviewWidgetsTestWidget {
 test('F1: a saved style does not pin a picture size or sizes the widget never set', () => {
   const l: { widgets: unknown[]; widgetStyles?: unknown } = { widgets: [] };
   const s = WD.saveStyle(l, { type: 'bestlap', w: 150, h: 60, textSize: '', opt: {} }, 'x');
-  assert.deepEqual(s.style.typography, {});
+  assert.equal(s.style.typography, undefined, 'no sizes in the style');
   const pace: ReviewWidgetsTestWidget = { type: 'pace', w: 300, h: 300, opt: { gaugeScale: 55 } };
   WD.applyStyle(pace, WD.cleanStyles(l.widgetStyles)[0]);
   assert.equal(Frame.typography(pace).iconSize, 165, 'the gauge keeps the size of its own widget');

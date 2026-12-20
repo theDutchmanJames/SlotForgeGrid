@@ -1003,7 +1003,7 @@ const WidgetPanel = (() => {
       },
       {
         name: 'Save this look',
-        main: `<label class="ws-control ws-line"><span>Name</span><input type="text" data-wd-name maxlength="80" placeholder="My style"></label><div class="row">${button('save-style', 'Save', 'wd')}</div>`,
+        main: `<label class="ws-control ws-line"><span>Name</span><input type="text" data-wd-name maxlength="80" placeholder="My style"></label><div class="row">${button('save-style', 'Save', 'wd')}</div>${hint('Keeps the whole look, as Copy the look does, without the colour rules and the decimals.')}`,
         find: 'save new style style name'
       },
       {

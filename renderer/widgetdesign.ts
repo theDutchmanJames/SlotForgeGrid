@@ -264,27 +264,97 @@ const WidgetDesignLib = (function (root: any) {
     'valueItalic'
   ];
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  function snapshot(w: any, l: any) {
-    // any: dynamic key (a widget's style fields, by name); any: the layout (its radius and fonts, read with a check)
-    const a = frame().appearance(w, l);
-    if (a.radiusPixels === null) {
-      const r = frame().cornerPct(w.radius) ?? frame().cornerPct(l?.radius);
-      if (r !== null) a.radiusPixels = (r * Math.min(w.w, w.h)) / 100;
-    }
-    return {
-      ...Object.fromEntries(STYLE_KEYS.filter(k => k !== 'appearance' && w[k] !== undefined).map(k => [k, clone(w[k])])),
-      appearance: frame().cleanAppearance(a),
-      // (2.4.0 review) only the sizes the widget set itself: a full computed set pinned iconSize 44 and manual sizes on every widget it was applied to
-      typography: Object.fromEntries(
-        Object.entries(frame().typography(w)).filter(([k]) => k !== 'iconSize' && Object.hasOwn(w.typography || {}, k))
-      ),
-      fonts:
-        (root.WidgetFonts || (typeof require === 'function' ? require('./widgetfonts.js') : null))?.clean({
-          ...l?.widgetFonts,
-          ...w.fonts
-        }) || {}
-    };
+  // (a script's own const is not on the window: looked up by name; in Node it is loaded when it is needed)
+  const settings = () =>
+    typeof WidgetSettings !== 'undefined' ? WidgetSettings : (require!('./widgetsettings.js') as typeof WidgetSettings);
+  // (2026-12) a saved style holds the whole look, as Copy the look does (widgetsettings.ts lookOf): what the widget has set itself, the look options
+  // of its kind (type, opt), and what its layout gave it (from, full), so it looks the same in another layout. Before, it held STYLE_KEYS with the
+  // appearance worked out in full: the theme, its touches, the glow, the effects and the slant stayed behind. A style without `from` is an old one.
+  // Never in it: the colour rules, the number format, the size of the picture, a picture set or a row design.
+  function snapshot(w: SF.Widget, l: any) {
+    // any: the layout (its defaults, read with a check)
+    const { look, type, opt, from, full } = settings().lookOf(w, l),
+      { numberFormat: _n, typography, ...rest } = look as Record<string, any>, // any: a widget's look settings, by name
+      { iconSize: _i, ...sizes } = typography || {},
+      own = Object.fromEntries(Object.entries(opt).filter(([k]) => !settings().NOT_IN_STYLE.has(k)));
+    return cleanStyle({ ...rest, ...(Object.keys(sizes).length ? { typography: sizes } : {}), type, opt: own, from, full });
   }
+  const plainObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v); // any: parsed JSON, each value checked
+  // a number within its bounds, or undefined ('' stays: it follows the layout)
+  const within = (v: unknown, lo: number, hi: number) =>
+    v === '' ? '' : v !== null && typeof v !== 'boolean' && Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : undefined;
+  const STRENGTH = [10, 100] as const;
+  // the parts a style has since 2026-12
+  function cleanLook(raw: Record<string, any>, out: Record<string, unknown>) {
+    // any: parsed JSON, each value checked
+    const F = frame(),
+      put = (k: string, v: unknown) => v !== undefined && (out[k] = v),
+      word = (v: unknown) => (typeof v === 'string' && /^[a-z]{0,20}$/.test(v) ? v : undefined);
+    put('theme', word(raw.theme));
+    if (plainObject(raw.themeExtras))
+      out.themeExtras = Object.fromEntries(
+        Object.entries(raw.themeExtras)
+          .filter(([k, v]) => /^[\w:-]{1,40}$/.test(k) && typeof v === 'boolean')
+          .slice(0, 60)
+      );
+    for (const [key, parts, words] of [
+      ['glow', ['text', 'border', 'stripe'], []],
+      ['effects', ['trail', 'wash', 'outline'], ['trailLength', 'washFrom', 'washReach']]
+    ] as const) {
+      if (!plainObject(raw[key])) continue;
+      const v: Record<string, unknown> = {};
+      for (const part of parts) {
+        if (typeof raw[key][part] === 'boolean') v[part] = raw[key][part];
+        const n = within(raw[key][part + 'Strength'], ...STRENGTH);
+        if (typeof n === 'number') v[part + 'Strength'] = n;
+      }
+      for (const k of words) if (word(raw[key][k])) v[k] = raw[key][k];
+      // (a glow from before each part had a strength of its own)
+      const all = key === 'glow' ? within(raw[key].strength, ...STRENGTH) : undefined;
+      if (typeof all === 'number') v.strength = all;
+      if (Object.keys(v).length) out[key] = v;
+    }
+    if (['none', 'left', 'right', 'both'].includes(raw.slant)) out.slant = raw.slant;
+    for (const [k, lo, hi] of [
+      ['slantAngle', 3, 40],
+      ['textSize', 5, 200],
+      ['titleSize', 3, 60],
+      ['borderShade', 0, 100],
+      ['borderWidth', 0, 40],
+      ['radius', 0, 50],
+      ['transparency', 0, 100]
+    ] as const)
+      if (raw[k] !== undefined) put(k, within(raw[k], lo, hi));
+    for (const k of ['bgColor', 'borderColor']) if (F.hex(raw[k]) || raw[k] === '') out[k] = F.hex(raw[k]) || '';
+    if (typeof raw.showTitle === 'boolean') out.showTitle = raw.showTitle;
+    if (F.MODES.includes(raw.borderMode)) put('borderMode', raw.borderMode);
+    put('laneColorStyle', word(raw.laneColorStyle));
+    out.type = typeof raw.type === 'string' && /^\w{1,40}$/.test(raw.type) ? raw.type : '';
+    // (only plain values; applyLook takes the options the kind of widget has, and of a list only its own choices)
+    out.opt = Object.fromEntries(
+      Object.entries(plainObject(raw.opt) ? raw.opt : {})
+        .filter(
+          ([k, v]) =>
+            /^\w{1,40}$/.test(k) &&
+            (typeof v === 'boolean' ||
+              (typeof v === 'number' && Number.isFinite(v)) ||
+              (typeof v === 'string' && /^[\w #.:-]{0,100}$/.test(v)))
+        )
+        .slice(0, 60)
+    );
+    const f = raw.from;
+    out.from = {
+      theme: word(f.theme) || 'classic',
+      laneColorStyle: word(f.laneColorStyle) || 'full',
+      transparency: Number(within(f.transparency, 0, 100)) || 0,
+      radius: within(f.radius, 0, 50) ?? '',
+      appearance: F.cleanAppearance(f.appearance),
+      fonts: fontsOf(f.fonts)
+    };
+    out.full = F.cleanAppearance(raw.full);
+  }
+  const fontsOf = (v: unknown): Record<string, unknown> =>
+    (plainObject(v) && (root.WidgetFonts || (typeof require === 'function' ? require('./widgetfonts.js') : null))?.clean(v)) || {};
   function cleanStyle(raw: any) {
     // any: parsed JSON, checked below (a style as stored or imported)
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -305,6 +375,7 @@ const WidgetDesignLib = (function (root: any) {
     if (F.hex(raw.textColor) || raw.textColor === '') out.textColor = F.hex(raw.textColor) || '';
     for (const k of ['titleAlign', 'valueAlign']) if (['left', 'center', 'right'].includes(raw[k])) out[k] = raw[k];
     for (const k of ['titleBold', 'valueBold', 'valueItalic']) if (typeof raw[k] === 'boolean') out[k] = raw[k];
+    if (plainObject(raw.from)) cleanLook(raw, out);
     return out;
   }
   function cleanStyles(raw: unknown) {
@@ -317,8 +388,15 @@ const WidgetDesignLib = (function (root: any) {
       return [{ id: s.id, name: String(s.name || 'Untitled style').slice(0, 80), style }];
     });
   }
-  function applyStyle(w: any, s: { id: string; style: Record<string, unknown> }, linked = false) {
+  function applyStyle(w: any, s: { id: string; style: Record<string, unknown> }, linked = false, l?: SF.StyledLayout | null) {
     // any: dynamic key (a widget's style fields, by name)
+    if (s.style.from) {
+      const { type, opt, from, full, ...look } = s.style as any; // any: the parts of a style, checked by cleanStyle
+      settings().applyLook(w, { look, type, opt, from, full, rules: [] }, (l || {}) as SF.FrameLayout, true);
+      if (linked) w.appearanceStyle = s.id;
+      return;
+    }
+    // (a style saved before 2026-12: only what it holds; the theme, the glow, the effects and the slant of the widget stay)
     const own = w.typography;
     for (const key of STYLE_KEYS) {
       if (Object.hasOwn(s.style, key)) w[key] = clone(s.style[key]);
@@ -352,7 +430,7 @@ const WidgetDesignLib = (function (root: any) {
     if (!s) return false;
     s.style = snapshot(w, l);
     l.widgetStyles = styles;
-    for (const widget of l.widgets || []) if (widget.appearanceStyle === id) applyStyle(widget, s, true);
+    for (const widget of l.widgets || []) if (widget.appearanceStyle === id) applyStyle(widget, s, true, l);
     return true;
   }
   function deleteStyle(l: SF.StyledLayout, id: string) {
@@ -400,7 +478,7 @@ const WidgetDesignLib = (function (root: any) {
         ) +
         field('Style name (save or rename)', '<input data-wd-name maxlength="80" placeholder="Club timing">') +
         '<div class="row"><button class="btn" data-wd-action="save-style">Save new style</button><button class="btn" data-wd-action="apply-style">Apply copy</button><button class="btn" data-wd-action="link-style">Apply & link</button></div><details class="wd-style-tools"><summary>Manage saved styles</summary><div class="row"><button class="btn" data-wd-action="rename-style">Rename selected style</button><button class="btn" data-wd-action="update-style">Update linked widgets</button><button class="btn" data-wd-action="detach-style">Unlink selection</button><button class="btn danger" data-wd-action="delete-style">Delete style</button><button class="btn" data-wd-action="export-style">Export style</button><label class="btn">Import style<input type="file" data-wd-import accept=".json" hidden></label></div></details>' +
-        `<p class="muted hint">${w.appearanceStyle ? 'Linked to a saved style. Updating that style replaces the appearance of every linked widget in this layout.' : 'Apply a copy for independent editing, or link for shared updates.'} Styles include fonts, text effects and spacing, but never content, number formats, rules, cars or position. They travel with this layout when exported. Export a style separately to reuse it in another layout. Deleting a style keeps its widgets looking the same.</p>`,
+        `<p class="muted hint">${w.appearanceStyle ? 'Linked to a saved style. Updating that style replaces the appearance of every linked widget in this layout.' : 'Apply a copy for independent editing, or link for shared updates.'} A style holds the whole look: theme, background, border, stripe, shape, fonts and text, glow, effects and slant, and for a widget of the same kind its own colours and style. Never content, picture sets, row designs, number formats, rules, cars or position. They travel with this layout when exported. Export a style separately to reuse it in another layout. Deleting a style keeps its widgets looking the same.</p>`,
       rules:
         '<p class="muted hint">First matching enabled rule wins, from top to bottom. Put urgent thresholds first. These override ongoing state colours; Lap Highlights still pulse above them. Missing values never match. Fuel and tyre rules need their system enabled; recorded points remain available.</p>' +
         r
@@ -471,7 +549,7 @@ const WidgetDesignLib = (function (root: any) {
     }
     if (['apply-style', 'link-style', 'update-style', 'delete-style', 'rename-style'].includes(name) && !s)
       return 'Choose a saved style first.';
-    if (name === 'apply-style' || name === 'link-style') sel.forEach((w: SF.Widget) => applyStyle(w, s!, name === 'link-style'));
+    if (name === 'apply-style' || name === 'link-style') sel.forEach((w: SF.Widget) => applyStyle(w, s!, name === 'link-style', l));
     if (name === 'rename-style') {
       const name = box.querySelector('[data-wd-name]')?.value?.trim();
       if (!name) return 'Enter a style name first.';
