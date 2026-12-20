@@ -88,6 +88,8 @@ const pic = qaG.pic;
     host.appendChild(canvas);
     const widgets = list.map(x => {
       const d = Widgets.def(x.type), w = { ...Widgets.newWidget(x.type, d.perLane ? x.lane : undefined, x.x, x.y), w: x.w, h: x.h };
+      if (x.opt) w.opt = { ...w.opt, ...x.opt };
+      if (x.slant) w.slant = x.slant;
       if (x.type === 'racechart') w.opt = { ...w.opt, chartDesign: 'qa-chart' };
       if (['imagelane', 'imagerace', 'logo'].includes(x.type)) w.opt = { ...w.opt, image: qaG.pic('#14161c', '#2fb86a', 'CLUB') };
       return w;
@@ -178,7 +180,8 @@ const pic = qaG.pic;
       if (surface && k < need - 0.1) issues.push('"' + e.textContent.slice(0, 20) + '" has ' + k.toFixed(1) + ':1');
     }
     if (el.classList.contains('widget-error')) issues.push('widget error');
-    if (el.classList.contains('wf-crowded')) issues.push('asks to be enlarged');
+    // (the fit's own result: the live page does not show the warning, the editor hides the content with it)
+    if (el.dataset.fitStatus === 'too-small' || el.classList.contains('wf-crowded')) issues.push('asks to be enlarged');
     return { type: n.w.type, rect: [box.left, box.top, box.width, box.height], text: val.textContent.trim().replace(/\\s+/g, ' ').slice(0, 160), issues: [...new Set(issues)] };
   }
 };`;
@@ -330,6 +333,27 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         }
         console.log(`  ${theme}: ${shots.filter(s => s.theme === theme).length} pictures`);
       }
+      // the Fuel Level with its value in every place, without and with slanted sides
+      if (!only.length || only.includes('fuel'))
+        for (const [theme, , key] of THEMES) {
+          const list = ['none', 'left', 'right', 'both'].flatMap((slant, i) =>
+            ['overlay', 'before', 'after', 'above'].map((valuePlacement, k) => ({
+              type: 'fuel',
+              lane: k,
+              x: 10 + k * 240,
+              y: 10 + i * 120,
+              w: 225,
+              h: 105,
+              slant,
+              opt: { valuePlacement }
+            }))
+          );
+          const seen = await run(`return await qaG.draw(${JSON.stringify(list)}, ${JSON.stringify(key)}, ${theme === 'colours'});`);
+          seen.forEach((n: { issues: string[] }, i: number) => {
+            for (const x of n.issues) errors.push(`fuel ${list[i].opt.valuePlacement}, slant ${list[i].slant} [${theme}]: ${x}`);
+          });
+          fs.writeFileSync(path.join(out, `fuel-places-${theme}.png`), (await win.webContents.capturePage()).toPNG());
+        }
       // more rows than there is room for, even in the smallest text: whole rows only, and how many more there are
       if (!only.length || only.includes('speedlimits')) {
         const seen = await run(

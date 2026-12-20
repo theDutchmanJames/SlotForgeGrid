@@ -13,7 +13,7 @@ app.setPath('appData', path.resolve(__dirname, '../../.tmp-test/widget-panel-app
 app.disableHardwareAcceleration();
 let done = false;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-setTimeout(() => app.exit(2), 180000).unref();
+setTimeout(() => app.exit(2), 300000).unref();
 app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow) =>
   win.webContents.on('did-finish-load', async () => {
     if (done || !win.webContents.getURL().endsWith('index.html')) return;
@@ -32,6 +32,64 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         const s = document.querySelector('[data-sub="${folder}|${sub}"]'); if (s) s.open = true;`);
       await wait(500);
       assert(await run(`return !!document.querySelector('[data-sub="${folder}|${sub}"][open]');`), `${type}: ${folder}, ${sub} is open`);
+    };
+    // Fuel Level and Tyre Life in every combination, drawn by the editor: no warning at a size with room, the value on its side of the bar, the bar
+    // thick enough to read, nothing over the slanted side; and the warning where it really is too small
+    let drawnGauges = 0;
+    const gauges = async () => {
+      const faults: string[] = [];
+      for (const theme of ['classic', 'endurance', 'nightrace', 'heritage', 'grandprix'])
+        for (const [size, w, h] of [
+          ['large', 230, 110],
+          ['small', 160, 58],
+          ['tiny', 34, 16]
+        ] as const) {
+          const list: string[] = await run(`
+            const ed = state.editing, keep = [ed.draft.widgets, ed.sel], made = [];
+            const add = (type, name, opt, slant) => { const g = Widgets.newWidget(type, made.length % 4, 0, 0), k = made.length, cols = Math.floor(1000 / ${w + 8});
+              made.push(Object.assign(g, { x: (k % cols) * ${w + 8}, y: (Math.floor(k / cols) * ${h + 6}) % 450, w: ${w}, h: ${h}, theme: '${theme}', slant, opt: { ...g.opt, ...opt }, qa: name + ' ' + slant })); };
+            for (const slant of ['none', 'left', 'right', 'both'])
+              for (const place of ['overlay', 'before', 'after', 'above']) {
+                add('fuel', 'fuel ' + place, { valuePlacement: place }, slant);
+                if ('${theme}' === 'classic') for (const barStyle of ['digital', 'scale']) add('fuel', 'fuel ' + barStyle + ' ' + place, { valuePlacement: place, barStyle, barValues: 'litres' }, slant);
+              }
+            for (const slant of ['none', 'left', 'right', 'both']) add('tyrelife', 'tyre', { look: 'bar' }, slant);
+            ed.draft.widgets = made; ed.sel = []; await render(); await new Promise(r => setTimeout(r, 400));
+            const out = [];
+            for (const el of document.querySelectorAll('.canvas .lw[data-i]')) {
+              const g = made[+el.dataset.i], v = el.querySelector('.lw-val'), b = el.getBoundingClientRect(), bad = [];
+              if (!g) continue;
+              const says = el.classList.contains('wf-crowded'), tiny = '${size}' === 'tiny';
+              if (says !== (el.dataset.fitStatus === 'too-small')) bad.push('the mark and the fit differ');
+              if (tiny) { if (!says) bad.push('too small, but does not say so'); }
+              else {
+                const num = v.querySelector('.fz-pct,.fg-value,.ftxt'), bar = v.querySelector('.fz-bar,.fg-meter,.fbar');
+                if (!num || !bar) { if (says) bad.push('says it is too small'); if (g.type === 'fuel') bad.push('no value or no bar'); }
+                else {
+                  const range = document.createRange(); range.selectNodeContents(num);
+                  const q = range.getBoundingClientRect(), m = bar.getBoundingClientRect(), share = (parseFloat(getComputedStyle(el).getPropertyValue('--wt-slant')) || 10) / 100 * b.width;
+                  if (says) bad.push('says it is too small');
+                  if (m.height < Math.max(6, g.type === 'fuel' ? b.height * .12 : 0) || m.width < b.width * .25) bad.push('bar only ' + m.width.toFixed() + ' x ' + m.height.toFixed(1) + ' px');
+                  const place = /before|after|above/.exec(g.qa)?.[0] || ('${theme}' !== 'classic' && g.type === 'fuel' ? 'before' : '');
+                  if (place === 'before' && q.right > m.left + 1) bad.push('the value is not before the bar');
+                  if (place === 'after' && q.left < m.right - 1) bad.push('the value is not after the bar');
+                  if (place === 'above' && num.getBoundingClientRect().bottom > m.top + 1) bad.push('the value is not above the bar');
+                  const y = t => (t - b.top) / b.height;
+                  if (/left|both/.test(g.slant) && q.left < b.left + share * (1 - y(q.top)) - 1) bad.push('the value runs over the left slant');
+                  if (/right|both/.test(g.slant) && q.right > b.right - share * y(q.bottom) + 1) bad.push('the value runs over the right slant');
+                  if (q.left < b.left || q.right > b.right || q.top < b.top - 2 || q.bottom > b.bottom + 2) bad.push('the value leaves the widget');
+                }
+              }
+              for (const x of bad) out.push('${theme} ${size} ' + g.qa + ': ' + x);
+            }
+            window.qaGauges = made.length; window.qaKeep = keep;
+            return out;`);
+          faults.push(...list);
+          drawnGauges += await run('return qaGauges;');
+          await shot('gauges-' + theme + '-' + size);
+          await run('[state.editing.draft.widgets, state.editing.sel] = qaKeep; await render();');
+        }
+      return faults;
     };
     try {
       win.setMinimumSize(0, 0);
@@ -208,6 +266,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         HTMLAnchorElement.prototype.click = function () {};`);
       await style('Export style');
       assert.equal(await run(`return JSON.parse(qaFile).kind;`), 'slotforge-widget-style');
+
+      // the gauges of Fuel Level and Tyre Life: every place of the value, slant, theme and size
+      const faults = await gauges();
+      console.log('GAUGES', faults.length, 'of', drawnGauges);
+      assert.deepEqual(faults, [], 'the gauges fit, with the value where it was asked for');
 
       // saving writes the removed widgets back
       await run(`document.getElementById('e-save').click();`);

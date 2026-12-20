@@ -1386,6 +1386,9 @@ const FrameLib = (function (root: any) {
             shrink: t.mode === 'auto' || t.shrink
           }) && ok;
       ok = layoutFits() && (fuelGauge ? targets.every(n => textFits(n, n, false)) : ok);
+      // (a theme's own fuel bar is sized by its widget, so it always fits: it is too small when its figure cannot be read)
+      const own = v.querySelector(':scope > .fz > .fz-pct,:scope > .fz > .fz-top > .fz-pct');
+      if (own) ok = ok && parseFloat(root.getComputedStyle(own).fontSize) >= supportMin;
     }
     el.classList.toggle('wf-crowded', !ok);
     el.dataset.fitStatus = ok ? 'fits' : 'too-small';

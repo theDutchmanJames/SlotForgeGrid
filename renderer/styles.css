@@ -430,7 +430,9 @@ button.rspill:hover,button.rspill:focus-visible{border-color:var(--accent)}
 /* Fuel styles share the widget's surface, fonts and layout; only quantity colours
    belong to the gauge. No timer, blinking or perpetual animation is involved. */
 .lw-val:has(.fuel-gauge){container-type:size;min-height:0}
-.fuel-gauge:is([data-fuel-placement=before],[data-fuel-placement=after]):not(.fg-vertical){flex-direction:row;align-items:center}
+.fuel-gauge:is([data-fuel-placement=before],[data-fuel-placement=after]):not(.fg-vertical){flex-direction:row;align-items:center;gap:clamp(4px,2.5cqw,12px)}
+/* (the value is centred beside the bar, but the bar's room is the whole height: its thickness is a share of that) */
+.fuel-gauge:is([data-fuel-placement=before],[data-fuel-placement=after]):not(.fg-vertical)>.fg-meter-space{align-self:stretch}
 .fuel-gauge{display:flex;flex-direction:column;gap:clamp(3px,2cqmin,10px);width:100%;height:100%;min-width:0;min-height:0;line-height:1.2}
 .fg-meter-space{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:12px;container-type:size}
 .fg-meter{position:relative;display:block;width:100%;height:calc(var(--th,60) * 1cqmin);max-height:100%;min-height:3px}
@@ -1413,7 +1415,7 @@ dialog:has(.vcard){width:min(640px,96vw)}
 /* (2026-12) the widget themes' fuel bars, drawn on the widget's own surface: the percentage large, the laps beside it, the bar across the
    bottom; everything a share of the widget (cqh/cqw), so it reads from across the room and grows with the widget (widgets.ts fuelThemed) */
 .lw-val:has(>.fz){container-type:size;min-height:0;padding:0}
-.fz{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4cqw;padding:7cqh 5cqw;box-sizing:border-box;line-height:.85;white-space:nowrap}
+.fz{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:4cqw;padding:7cqh 5cqw;box-sizing:border-box;line-height:.85;white-space:nowrap}
 .fz-top{display:flex;align-items:center;justify-content:space-between;gap:3cqw;min-width:0}
 .fz-above{flex-direction:column;align-items:stretch;gap:5cqh}
 .fz-above .fz-pct{font-size:min(42cqh,calc(56cqw / (.66 * var(--fz-d,2) + .4)))}

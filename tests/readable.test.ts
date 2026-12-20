@@ -124,3 +124,14 @@ test('a delta widget: the title ends before the badge beside the value, not befo
     g.Delta = before;
   }
 });
+
+test('Fuel Level beside its value: the bar has the whole height, a theme bar keeps clear of a slant, and a figure too small to read is too small', () => {
+  const s = css('styles.css');
+  assert.match(
+    s,
+    /\.fuel-gauge:is\(\[data-fuel-placement=before\],\[data-fuel-placement=after\]\):not\(\.fg-vertical\)>\.fg-meter-space\{align-self:stretch\}/
+  );
+  // (laid over the widget it did not see the padding that keeps a value clear of a slanted side)
+  assert.match(s, /\n\.fz\{position:relative;width:100%;height:100%;/);
+  assert.match(css('frame.ts'), /:scope > \.fz > \.fz-pct[\s\S]{0,160}>= supportMin/);
+});
