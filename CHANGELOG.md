@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.5 — unreleased
+## 1.1.5 — 2026-12-20
 
 - **Scalextric Pro: a pit-zone stop is 3 s, not 2 s.** The powerbase reports each car about every 1.8 s, so a 2 s stop sat on the edge of one report: a short stop could count as a pit stop, or a real one be missed.
 - **Delta Timers:** a long difference (+1:09.970) stays inside its badge on a race screen that is drawn smaller, as beside Race Control.
