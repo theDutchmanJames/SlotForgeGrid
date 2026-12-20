@@ -196,7 +196,7 @@
 /* touch: the glow (figures that glow like a sign: the place, gaps, the fastest lap, the clock, the race info, the names in their lane colour) */
 .lw.wt-nightrace.wt-x-glow[data-wt-k=position]:not([data-wt-own])>.lw-val{color:#fff;text-shadow:0 0 .15cqw #fff,0 0 .6cqw var(--lanec,#00f0ff)}
 .lw.wt-nightrace.wt-x-glow:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{text-shadow:0 0 1cqw color-mix(in srgb,var(--lanec,#00f0ff) 55%,transparent)}
-.lw.wt-nightrace.wt-x-glow[data-wt-k=gap]:not([data-wt-tint],[data-wt-own])>.lw-val{color:#00f0ff;text-shadow:0 0 .7cqw rgba(0,240,255,.5)}
+.lw.wt-nightrace.wt-x-glow[data-wt-k=gap]:not([data-wt-tint],[data-wt-own],[data-wt-fill])>.lw-val{color:#00f0ff;text-shadow:0 0 .7cqw rgba(0,240,255,.5)}
 .lw.wt-nightrace.wt-x-glow[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{text-shadow:0 0 .8cqw rgba(255,190,60,.7)}
 .lw.wt-nightrace[data-wt-k=bestlap][data-wt-fast]:not([data-wt-own])>.lw-val{color:#fff}
 .lw.wt-nightrace.wt-x-glow[data-wt-k=bestlap][data-wt-fast]>.lw-val{text-shadow:0 0 .5cqw #ff2bd6,0 0 1.4cqw rgba(255,43,214,.6)}
@@ -286,7 +286,7 @@
 /* (the figures only: lap times, gaps, laps, distances, points, the delta timers) */
 .lw.wt-heritage.wt-x-typewriter[data-wt-lane]:is([data-wt-k=lap],[data-wt-k=laps],[data-wt-k=laptime],[data-wt-k=totaltime],[data-wt-k=lastlap],[data-wt-k=bestlap],[data-wt-k=avglap],[data-wt-k=medlap],[data-wt-k=pitstop],[data-wt-k=recordlap],[data-wt-k=gap],[data-wt-k=gapnext],[data-wt-k=speed],[data-wt-k=distance],[data-wt-k=distleft],[data-wt-k=champpoints],[data-wt-k=penalty],[data-wt-k^=d]:not([data-wt-k=damage],[data-wt-k=driverflag],[data-wt-k=distance],[data-wt-k=distleft])){--wt-font:'SF Courier Prime','Courier New',monospace;--wt-weight:700}
 .lw.wt-heritage.wt-x-typewriter[data-wt-lane]:is([data-wt-k=lap],[data-wt-k=laps],[data-wt-k=laptime],[data-wt-k=totaltime],[data-wt-k=lastlap],[data-wt-k=bestlap],[data-wt-k=avglap],[data-wt-k=medlap],[data-wt-k=pitstop],[data-wt-k=recordlap],[data-wt-k=gap],[data-wt-k=gapnext],[data-wt-k=speed],[data-wt-k=distance],[data-wt-k=distleft],[data-wt-k=champpoints],[data-wt-k=penalty],[data-wt-k^=d]:not([data-wt-k=damage],[data-wt-k=driverflag],[data-wt-k=distance],[data-wt-k=distleft])):not([data-wt-k=gap],[data-wt-tint])>.lw-val{color:#24314d}
-.lw.wt-heritage.wt-x-typewriter[data-wt-k=gap]>.lw-val{color:#c8322b}
+.lw.wt-heritage.wt-x-typewriter[data-wt-k=gap]:not([data-wt-fill])>.lw-val{color:#c8322b}
 .lw.wt-heritage.wt-x-typewriter[data-wt-k=clock]:not(.clock-digital,.clock-pitwall,.clock-led){--wt-font:'SF Courier Prime','Courier New',monospace;--wt-weight:700}
 /* the pennant: the info plate cut with forked ends and an inner rule */
 .lw.wt-heritage.wt-x-pennant[data-wt-k=info]:not(.flat){clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%)}
@@ -345,6 +345,9 @@
 @keyframes wt-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .lw.wt-grandprix.wt-x-blur:not(.rcell):not(.flat):not(.btnw){backdrop-filter:blur(.7cqw)}
 @media (prefers-reduced-motion:reduce){.lw.wt-x-flash[data-wt-flash],.lw.wt-x-wipe :is(.rcb,.flb,.aio-banner){animation:none}}
+
+/* LEADER on a widget filled with its lane colour: in the widget's own text colour (gold on a yellow lane, red on a red one, cannot be read) */
+.lw.lw.wt.wt-x-leader[data-wt-k=gap][data-wt-lead][data-wt-fill]>.lw-val:empty::after{color:inherit}
 
 /* ---------------------------------------------------------------- (2026-12) leaderboard rows in a widget theme (rows.ts): every cell on the
    theme's surface, as the lane widgets are; the row's own colour layer stands back. A state: out of the race faded, in the pits a little,

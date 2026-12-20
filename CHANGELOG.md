@@ -22,7 +22,7 @@
 - **Heat List** marks the winner in the heat itself and shows every driver on the car's colour; **Next Heat** does the same; the **Stint Timeline** shows who drove how many laps, who drives now and who is next.
 - **The Start, Pause, Stop, Yellow Flag and Red Flag buttons have an icon** in the colour of what they do, and fill with that colour while the flag is out.
 - **Lap Times List:** up to 6 columns (was 3).
-- **Endurance and Grand Prix TV names:** the number plate and the car-colour bar can be seen on a widget in its car colour, and the name starts right beside them at every size. **Endurance positions** no longer have the class-coloured stripe unless you switch it on. **Heritage positions** are a round plate with the car colour around it, no square behind it. **Grand Prix TV's Race Flag** has no red edge any more.
+- **Endurance and Grand Prix TV names:** the number plate and the car-colour bar can be seen on a widget in its car colour, and the name starts right beside them at every size. **Endurance positions** no longer have the class-coloured stripe unless you switch it on. **Heritage positions** are a round plate with the car colour around it, no square behind it. **Grand Prix TV's Race Flag** has no red edge any more. **Gap to Leader** and **Lap Number** can be read on every car colour (the gap was red on a red car in Endurance and Heritage, the lap number grey).
 - **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
 
 ## 1.1.4 — 2026-12-19

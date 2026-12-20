@@ -61,7 +61,7 @@
 .lw.wt-b-nightrace-diamond.wt-b-nightrace-diamond[data-wt-k=position][data-wt-p="1"]>.lw-val{--d:#ffc83d}
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=position]:not([data-wt-own])>.lw-val{text-shadow:0 0 .15cqw #fff,0 0 .6cqw var(--lanec,#00f0ff)}
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow:is([data-wt-k=name],[data-wt-k=nickname],[data-wt-k=callsign])>.lw-val{text-shadow:0 0 1cqw color-mix(in srgb,var(--lanec,#00f0ff) 55%,transparent)}
-.lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=gap]:not([data-wt-tint],[data-wt-own])>.lw-val{text-shadow:0 0 .7cqw rgba(0,240,255,.5)}
+.lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=gap]:not([data-wt-tint],[data-wt-own],[data-wt-fill])>.lw-val{text-shadow:0 0 .7cqw rgba(0,240,255,.5)}
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=gap][data-wt-lead]>.lw-val:empty::after{text-shadow:0 0 .8cqw rgba(255,190,60,.7)}
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=bestlap][data-wt-fast]>.lw-val{text-shadow:0 0 .5cqw #ff2bd6,0 0 1.4cqw rgba(255,43,214,.6)}
 .lw.wt-b-nightrace-glow.wt-b-nightrace-glow[data-wt-k=clock]:not(.clock-digital,.clock-pitwall,.clock-led,[data-wt-tint])>.lw-val{text-shadow:0 0 .15cqw #fff,0 0 .7cqw rgba(0,240,255,.6),0 0 1.6cqw rgba(0,240,255,.3)}
@@ -114,6 +114,7 @@
 @media (prefers-reduced-motion:reduce){
 .lw.wt-b-grandprix-flash.wt-b-grandprix-flash[data-wt-flash],.lw.wt-b-grandprix-wipe.wt-b-grandprix-wipe :is(.rcb,.flb,.aio-banner){animation:none}
 }
+.lw.lw.wt-b-endurance-leader.wt-b-endurance-leader[data-wt-k=gap][data-wt-lead][data-wt-fill]>.lw-val:empty::after,.lw.lw.wt-b-nightrace-leader.wt-b-nightrace-leader[data-wt-k=gap][data-wt-lead][data-wt-fill]>.lw-val:empty::after,.lw.lw.wt-b-heritage-leader.wt-b-heritage-leader[data-wt-k=gap][data-wt-lead][data-wt-fill]>.lw-val:empty::after,.lw.lw.wt-b-grandprix-leader.wt-b-grandprix-leader[data-wt-k=gap][data-wt-lead][data-wt-fill]>.lw-val:empty::after{color:inherit}
 /* ---- from allinone.css */
 .lw.wt-b-nightrace-diamond.wt-b-nightrace-diamond .aio-position{display:inline-grid;place-items:center;aspect-ratio:1;min-width:1.6em;height:1.6em;font-size:calc(var(--aio-pos) * .62);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--aio-lane) 30%,transparent),color-mix(in srgb,var(--aio-lane) 70%,transparent) 88%,var(--aio-lane) 90%)}

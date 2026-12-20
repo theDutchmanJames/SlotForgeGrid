@@ -203,6 +203,23 @@ test("a theme's colours are tokens per part; the dropped Lane Colour widget (it 
   assert.equal(WT.tokens({ type: 'textrace' }, e).panel, '#0c1a2e', 'a column name');
   assert.equal(WT.tokens({ type: 'textrace', lane: 0 }, e).panel, '#f3f5f8', 'a text in a lane row');
   assert.equal(WT.tokens({ type: 'gap', lane: 0 }, e).ink, '#c0262d');
+  const red = { laneColors: [{ bg: '#e5484d' }] };
+  for (const [theme, ink] of [
+    ['endurance', '#1d2b40'],
+    ['nightrace', '#e9f6ff'],
+    ['heritage', '#1d2a44']
+  ])
+    for (const type of ['gap', 'lap'])
+      assert.equal(
+        WT.tokens({ type, lane: 0 }, { widgetTheme: theme, ...red }).ink,
+        ink,
+        `${theme}: a ${type} on its lane colour is readable`
+      );
+  assert.equal(
+    WT.tokens({ type: 'gap', lane: 0 }, { ...e, ...red, laneColorStyle: 'side' }).ink,
+    '#c0262d',
+    'on the surface of the theme it keeps its red'
+  );
   assert.equal(WT.tokens({ type: 'lanecolor', lane: 0 }, { ...e, laneColors: [{ bg: '#00ff00' }] }).panel, '#f3f5f8');
   assert.equal(WT.tokens({ type: 'clock' }, {}), null, 'Classic has none');
   const night = WT.tokens({ type: 'laptime', lane: 1 }, { widgetTheme: 'nightrace' });

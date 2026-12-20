@@ -146,6 +146,9 @@ const WidgetThemesLib = (function (root: any) {
     const F = root.Frame;
     if (F && !F.modern?.(w, l) && Number(F.solidity?.(w, l)) < 0.5)
       Object.assign(out, { ink: t.parts.base.ink, muted: t.parts.base.muted });
+    // (a gap or a lap number on a widget filled with its car colour has the text colour of the other per-car widgets: the theme's own, a red,
+    // a bright blue or a grey made for the theme's surface, cannot be read on every car colour)
+    if ((w.type === 'gap' || w.type === 'lap') && laneFilled(w, l)) out.ink = (t.parts.row || t.parts.base).ink ?? t.parts.base.ink;
     // (SlotForge Grid: the Lane Colour widget is dropped; an older layout's one shows the car roundel on the theme's panel, as Car Identity does)
     return { ...out, panelHex: out.panelHex || (/^#/.test(out.panel || '') ? out.panel : undefined), page: t.page };
   }
