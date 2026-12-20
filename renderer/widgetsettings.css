@@ -98,13 +98,79 @@
 .fuel-gauge[data-fuel-placement=above]>.fg-values{position:static;flex:none;width:100%;align-self:stretch}
 .fuel-gauge[data-fuel-placement].fg-vertical .fg-values{flex-direction:column}
 .fuel-gauge[data-fuel-placement].fg-compact .fg-meter-space{grid-column:auto;grid-row:auto}
-/* (2026-12) the settings by task: a closed folder sums up what is set in it (chips; a dot and a warm chip for a setting of the widget's own) */
-html #side .sidegroup>summary{flex-wrap:wrap}
-html #side .sidegroup>summary .sg-dot{width:7px;height:7px;border-radius:50%;background:#ffb000;flex:none}
-html #side .sidegroup>summary .sg-sum{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;padding-left:26px;margin-top:1px;font:600 11px/1.3 'SF Inter','Segoe UI',sans-serif;text-transform:none;letter-spacing:0;font-style:normal}
-html #side .sidegroup[open]>summary .sg-sum{display:none}
-html #side .sg-chip{padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,var(--panel));color:var(--muted);white-space:nowrap}
-html #side .sg-chip.sg-own{background:color-mix(in srgb,#ffb000 18%,var(--panel));color:color-mix(in srgb,#ffb000 70%,var(--ink))}
+/* (2026-12) the folders with subfolders (widgetpanel.ts, SlotForgeRestyle.md "Setting Lines"): a folder says in a few words how it is set, and so does
+   each subfolder, one line high; an amber dot is a setting of the widget's own */
+html #side .sg-subs>summary>span:not(.sg-state){flex:none}
+html #side .sg-state{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/1.3 'SF Inter','Segoe UI',sans-serif;text-transform:none;letter-spacing:0;color:var(--muted)}
+html #side .sg-subs[open]>summary>.sg-state{visibility:hidden}
+html #side .sub-dot{width:7px;height:7px;border-radius:50%;background:#ffb000;flex:none}
+html #side .ws-sub{border-top:1px solid var(--line)}
+html #side .sg-subs>summary+.ws-sub{border-top:0}
+html #side .ws-sub>summary{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;box-sizing:border-box;padding:6px 34px 6px 12px;list-style:none;cursor:pointer;font-size:13px}
+html #side .ws-sub>summary::-webkit-details-marker{display:none}
+html #side .ws-sub>summary>b{flex:none;font-weight:600;color:var(--ink)}
+html #side .ws-sub>summary::after{content:'';position:absolute;right:15px;top:50%;width:6px;height:6px;margin-top:-6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+html #side .ws-sub[open]>summary::after{transform:rotate(-135deg);margin-top:-1px}
+html #side .ws-sub>summary:hover{background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
+html #side .ws-sub>summary:focus-visible,html #side .sub-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html #side .ws-sub[open]{background:color-mix(in srgb,var(--bg) 34%,var(--panel))}
+html #side .sub-s{flex:1 1 0;min-width:0;text-align:right;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #side .sub-b{padding:0 12px 10px}
+html #side .ws-quick{padding:2px 12px 6px}
+/* one setting, one line: its name on the left, its control on the right */
+html #side :is(.sub-b,.ws-quick) :is(.ws-line,.field){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;min-height:38px;box-sizing:border-box;margin:0;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:12.5px}
+html #side :is(.sub-b,.ws-quick)>:is(.ws-line,.field):first-child{border-top:0}
+html #side .ws-line>span:first-child,html #side :is(.sub-b,.ws-quick) .field>label:first-child:not(.inline){font-size:12.5px;font-weight:500;color:var(--ink);min-width:0;overflow-wrap:break-word}
+html #side .ws-line>:is(select,input:not([type=checkbox],[type=color],[type=range])),html #side :is(.sub-b,.ws-quick) .field>label:first-child+:is(select,input[type=text]){grid-column:2;width:132px;max-width:132px;min-width:0;box-sizing:border-box}
+html #side :is(.sub-b,.ws-quick) :is(.ws-line,.field:not(:has(>.geo,>.arrsize))) input[type=number]:not(#x){width:74px;max-width:74px;justify-self:end}
+html #side :is(.sub-b,.ws-quick) :is(.field,.ws-line,.wd-rule) input[type=color]:not(#x){width:40px;max-width:40px;height:26px;padding:0;justify-self:end}
+html #side .ws-line>.seg-btns,html #side :is(.sub-b,.ws-quick) .field>.seg-btns{grid-column:1/-1;justify-self:stretch;display:flex;flex-wrap:nowrap}
+html #side :is(.sub-b,.ws-quick) .seg-btns>button{flex:1 1 auto;padding:6px 6px;white-space:nowrap}
+html #side .ws-line>output{display:none}
+html #side .ws-line>input[type=range]{grid-column:3;width:100%;min-width:0}
+html #side .ws-line:has(>input[type=range]){grid-template-columns:minmax(0,1fr) auto 96px}
+html #side :is(.sub-b,.ws-quick) input[type=range]{accent-color:var(--accent)}
+html #side .ws-line>output:has(+input[type=range]){display:block;grid-column:2;grid-row:1;justify-self:end;font:600 11px 'SF Inter','Segoe UI',sans-serif;color:var(--muted)}
+html #side .ws-line:has(>input[type=range])>span:first-child{grid-column:1;grid-row:1}
+html #side .ws-line.ws-bare>span:first-child{display:none}
+html #side .ws-line.ws-bare>select{grid-column:1/-1;width:100%;max-width:none}
+html #side :is(.sub-b,.ws-quick) .field>input[type=range]{grid-column:1/-1;width:100%}
+html #side :is(.sub-b,.ws-quick) .field>label:first-child>output{float:right;color:var(--muted);font-size:11.5px}
+/* a switch: its name on the left as well */
+html #side :is(.sub-b,.ws-quick) .field:not(.fx-row)>label.inline{grid-column:1/-1;display:flex;flex-flow:row-reverse nowrap;justify-content:space-between;align-items:center;gap:10px;min-height:28px;font-size:12.5px;font-weight:500;color:var(--ink)}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]{appearance:none;width:34px;height:19px;margin:0;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 26%,var(--panel));position:relative;flex:none;cursor:pointer;justify-self:end;transition:background .12s}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .12s}
+html #side .sub-b .field.fx-row>.fx-on>input{width:34px;margin:0}
+html #side .sub-b .field.fx-row>.fx-on{font-weight:500;overflow:visible}
+html #side .sub-b .field.fx-row{grid-template-columns:max-content minmax(30px,1fr) 32px 20px}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]:checked{background:var(--accent)}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]:checked::after{left:18px}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]:indeterminate::after{left:10px}
+html #side :is(.sub-b,.ws-quick) input[type=checkbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html #side :is(.sub-b,.ws-quick) input[type=file]{width:100%;max-width:100%;min-width:0;font-size:11.5px}
+html #side .field.touches{display:block;min-height:0}
+html #side .field.touches>.lbl{display:block;color:var(--muted);font-size:12px;margin:4px 0}
+html #side .field.touches>.lbl:empty{display:none}
+/* (a subfolder that is one row of tools already has its name) */
+html #side :is([data-sub^='arrange|Align'],[data-sub='arrange|Layer']) .field.arrf>label:first-child{display:none}
+html #side .insp-lanes>button.insp-follow{flex:0 0 auto;max-width:none;padding:0 5px;font-size:11px}
+/* the lights of one race state */
+html #side .field.sub-state{grid-template-columns:minmax(0,1fr) 92px 40px}
+html #side .field.sub-state>:is(.lbl,select,input){grid-column:auto;width:auto;max-width:100%}
+/* the settings you seldom need, and the way back */
+html #side .sub-more{border-top:1px dashed var(--line);margin-top:4px}
+html #side .sub-more>summary{list-style:none;cursor:pointer;padding:9px 0 5px;color:var(--accent-text);font-size:12px;font-weight:600}
+html #side .sub-more>summary::-webkit-details-marker{display:none}
+html #side .sub-more>summary::before{content:'+';display:inline-block;width:12px}
+html #side .sub-more[open]>summary::before{content:'–'}
+html #side .sub-reset{margin:8px 0 0;padding:2px 0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html #side .sub-reset:hover{color:var(--ink)}
+html #side :is(.sub-b,.ws-quick) .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+html #side :is(.sub-b,.ws-quick) .row>.btn{padding:6px 10px;font-size:12px}
+html #side :is(.sub-b,.ws-quick) .ws-control:not(.ws-line){margin:8px 0}
+html #side .sub-b .lap-settings-preview{position:relative;isolation:isolate;margin:8px 0 0;border-radius:12px;padding:12px;background:var(--panel);border:1px solid var(--line)}
+@media(pointer:coarse){html #side :is(.ws-sub,.sub-more)>summary,html #side .sub-reset{min-height:44px}}
+@media(prefers-reduced-motion:reduce){html #side :is(.sub-b,.ws-quick) input[type=checkbox],html #side :is(.sub-b,.ws-quick) input[type=checkbox]::after{transition:none}}
 /* Find a setting */
 html #side .side-find{margin:8px 0 0}
 html #side .side-find input{width:100%;box-sizing:border-box;padding:7px 10px 7px 30px;border-radius:8px;border:1px solid var(--line);background:var(--bg) no-repeat 10px 50%/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a0' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");color:var(--ink);font:500 12.5px 'SF Inter','Segoe UI',sans-serif}

@@ -39,6 +39,8 @@ declare namespace SF {
     drawer?: boolean;
     /** the open groups of the side panel */
     sideOpen?: Set<string>;
+    /** (2026-12) the open subfolder of each group, and the opened "More settings" ('group|subfolder') */
+    sideSubs?: { open: Record<string, string>; more: Set<string> };
     articleOpened?: boolean;
     homeCustom?: { open: boolean; sel: number; latest?: unknown; timer?: ReturnType<typeof setTimeout>; typing?: boolean };
     palOpen?: Set<string>;

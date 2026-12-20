@@ -13,7 +13,7 @@ Settings.change(w,'fonts','value','inter');assert.deepEqual(w.fonts,{value:'inte
 Settings.change(w,'fonts','value','');assert.equal(w.fonts,undefined);assert.deepEqual(w.opt,{a:1});
 Fonts.highVisibility(w);assert.equal(Fonts.resolve(w).valueWeight,900);assert.equal(Fonts.resolve(w).supportWeight,700);assert.equal(w.typography,undefined);
 const saved=JSON.parse(JSON.stringify({...Frame.pickLayout(defaults),widgets:[w]}));assert.deepEqual(saved.widgetFonts,defaults.widgetFonts);assert.deepEqual(saved.widgets[0].fonts,w.fonts);
-const original=JSON.stringify(w);Settings.copy(w,{});const other={type:'pace',fonts:{value:'condensed'}};Settings.paste(other);assert.equal(other.fonts.value,'condensed');assert.equal(JSON.stringify(w),original);
+const original=JSON.stringify(w);Settings.copy(w,{});const other={type:'pace',fonts:{value:'condensed'}};Settings.paste(other,{});assert.deepEqual(other.fonts,w.fonts,'the fonts are part of the look');assert.equal(JSON.stringify(w),original);
 assert.match(Fonts.panel({},defaults),/Follow layout/);assert.match(Fonts.panel(w,{}),/High Visibility/);assert.match(Fonts.panel({fonts:{value:'local:Missing Font'}},{}),/saved font/);
 assert.match(Fonts.rowStyle({fonts:{value:'local:A & B'}},{}),/&amp;/);assert.doesNotMatch(Fonts.rowStyle({fonts:{value:'local:A & B'}},{}),/"/);
 // Every bundled binary has an independently recorded hash and a packaged license.

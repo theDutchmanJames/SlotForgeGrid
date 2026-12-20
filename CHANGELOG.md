@@ -23,6 +23,9 @@
 - **The Start, Pause, Stop, Yellow Flag and Red Flag buttons have an icon** in the colour of what they do, and fill with that colour while the flag is out.
 - **Lap Times List:** up to 6 columns (was 3).
 - **Endurance and Grand Prix TV names:** the number plate and the car-colour bar can be seen on a widget in its car colour, and the name starts right beside them at every size. **Endurance positions** no longer have the class-coloured stripe unless you switch it on. **Heritage positions** are a round plate with the car colour around it, no square behind it. **Grand Prix TV's Race Flag** has no red edge any more. **Gap to Leader** and **Lap Number** can be read on every car colour (the gap was red on a red car in Endurance and Heritage, the lap number grey).
+- **The widget settings are reorganised.** The folders stay, but inside each are now subjects of one line that say how they are set ("Border: As the theme", "Columns: 4 shown"); one is open at a time. Seldom-used settings wait under *More settings*, a setting that depends on another appears when that one is on, and what does nothing for a widget is not shown. An amber dot marks what you changed, with *Back to standard* beside it. *Find a setting* knows the older names too.
+- **Type the exact place and size of a widget** under *Arrange, Position and size*.
+- **Copy and Paste the look take everything along.** They only copied the background, border, stripe, shape and spacing. Now the widget theme and its touches, fonts and text, glow, effects, slant, lap flash, number format and colour rules go too, and between two widgets of the same kind their colours and style. A copied widget theme's colours are no longer fixed on the other widget. The car, place, size, title text and what a widget shows stay.
 - **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
 
 ## 1.1.4 — 2026-12-19

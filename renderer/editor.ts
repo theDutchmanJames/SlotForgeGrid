@@ -1686,23 +1686,38 @@ function findSetting(side: HTMLElement, query: string) {
   const q = String(query || '')
     .trim()
     .toLowerCase();
+  const sub = state.sideSubs;
   side.querySelectorAll('details.sidegroup').forEach(gEl => {
     const g = gEl as HTMLDetailsElement,
-      sections = [...g.querySelectorAll('.ws-section')] as HTMLElement[];
+      folder = g.dataset.side || '',
+      parts = [...g.querySelectorAll('.ws-sub,.ws-quick')] as HTMLElement[];
     if (!q) {
       g.hidden = false;
-      sections.forEach(x => (x.hidden = false));
-      g.open = !!state.sideOpen?.has(g.dataset.side || '');
+      g.open = !!state.sideOpen?.has(folder);
+      parts.forEach(x => {
+        x.hidden = false;
+        if (x.dataset.sub) (x as HTMLDetailsElement).open = sub?.open[folder] === x.dataset.sub.split('|')[1];
+      });
+      g.querySelectorAll('.sub-more').forEach(
+        m => ((m as HTMLDetailsElement).open = !!sub?.more.has((m as HTMLElement).dataset.submore || ''))
+      );
       return;
     }
-    let any = false;
-    if (sections.length)
-      sections.forEach(x => {
-        const hit = words(x).includes(q);
-        x.hidden = !hit;
-        any = any || hit;
-      });
-    else any = words(g).includes(q);
+    // (the name of a folder shows all of it, still closed inside)
+    const all = !parts.length
+      ? words(g).includes(q)
+      : (g.querySelector(':scope>summary>span')?.textContent || '').toLowerCase().includes(q);
+    let any = all;
+    for (const x of parts) {
+      const hit = words(x).includes(q) || (x.dataset.find || '').includes(q);
+      x.hidden = !hit && !all;
+      any = any || hit;
+      if (x.dataset.sub) {
+        (x as HTMLDetailsElement).open = hit;
+        const more = x.querySelector('.sub-more') as HTMLDetailsElement | null;
+        if (more) more.open = hit && words(more).includes(q);
+      }
+    }
     g.hidden = !any;
     if (any) g.open = true;
   });
@@ -1710,10 +1725,11 @@ function findSetting(side: HTMLElement, query: string) {
 // (2026-12) A short choice (up to four, each a word or two) as a row of buttons in place of its drop-down; the drop-down stays (hidden), so
 // every handler works as before
 function segmentSelects(root: ParentNode | null) {
-  root?.querySelectorAll?.('select:not([data-seg])').forEach(selEl => {
+  root?.querySelectorAll?.('select:not([data-seg],[data-noseg])').forEach(selEl => {
     const sel = selEl as HTMLSelectElement,
       opts = [...sel.options].filter(o => !o.disabled && !/^\(/.test(o.text.trim())); // (not the "(different)" of a mixed selection)
-    if (opts.length < 2 || opts.length > 4 || opts.some(o => o.text.trim().length > 12) || sel.multiple) return;
+    if (opts.length < 2 || opts.length > 4 || opts.some(o => o.text.trim().length > (opts.length === 2 ? 15 : 12)) || sel.multiple) return;
+    if (opts.length > 2 && opts.reduce((n, o) => n + o.text.trim().length, 0) > 28) return;
     sel.dataset.seg = '1';
     const box = document.createElement('div');
     box.className = 'seg-btns';
@@ -1806,7 +1822,77 @@ function sideHtml() {
       w0.type === 'flag'
         ? Widgets.flagStyleIn(w0.opt, typeof WidgetThemes !== 'undefined' ? WidgetThemes.of(w0, themedDraft(state.editing!)) : '')
         : '';
-  const opts = w0.opt?.composition
+  const optHtml = (o: any): string => {
+    // any: an option spec of the kind, or of a plugin's view (PluginDisplayClient.options)
+    // (show: a setting that only appears when it is of use, for instance the lane to compare with)
+    const v =
+        o.key === 'flagStyle'
+          ? flagChoice
+          : (common((w: SF.Widget) => (w.opt || {})[o.key]) ?? (o.defaultOf ? o.defaultOf(w0.opt || {}) : o.default)),
+      id = `o-${o.key}`;
+    if (o.type === 'imageset')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">${ownPictures(w0) ? 'None: pictures of this widget' : d0.type === 'flag' ? 'None (shows the flag name as text)' : d0.type === 'lights' ? 'None (the Light style)' : d0.type === 'avatar' ? 'Standard avatars (built in)' : o.noneLabel || 'None'}</option>${d0.type === 'avatar' ? `<option value="none"${v === 'none' ? ' selected' : ''}>No avatars (the first letter of the name)</option>` : ''}${(
+        state.editing!.imageSets || []
+      )
+        .filter((r: SF.ImageSet) => r.kind === o.kind)
+        .map((r: SF.ImageSet) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`)
+        .join(
+          ''
+        )}</select>${d0.type === 'avatar' || (state.editing!.imageSets || []).some((r: SF.ImageSet) => r.kind === o.kind) ? '' : '<p class="muted">No sets yet. Make one under Customization > Picture sets.</p>'}${!setIn(v, d0) && sameType && ownPictures(w0) ? '<button class="btn" type="button" data-saveset="1">Save this widget\'s pictures as a set</button>' : ''}</div>`;
+    if (o.type === 'team')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the car</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">The team of the car is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
+    if (o.type === 'chartdesign')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Choose a chart design</option>${v && !(state.editing!.chartDesigns || []).some((r: SF.ChartDesign) => r.id === v) ? `<option value="${esc(v)}" selected>Missing design — choose another</option>` : ''}${(state.editing!.chartDesigns || []).map((r: SF.ChartDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><p class="muted">Create and edit designs under Customization → Chart Editor. Shared designs update every widget using them.</p>${(state.editing!.chartDesigns || []).find((c: SF.ChartDesign) => c.id === v)?.style === 'track' ? `<label for="chart-preview-track">Preview track (editor only)</label><select id="chart-preview-track" data-chart-preview><option value="">Sample oval</option>${(state.editing!.previewTracks || []).map((t: SF.Track) => `<option value="${esc(t.id)}"${t.id === state.editing!.previewTrackId ? ' selected' : ''}>${esc(t.name)}${t.hasTrackDesign || t.trackDesign ? '' : ' · no imported design'}</option>`).join('')}</select><p class="muted">Racing uses the track selected in Race Setup. This choice only previews the layout; it is not saved with the widget.</p>` : ''}</div>`;
+    if (o.type === 'rowdesign')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Classic table (columns below)</option>${(state.editing!.rowDesigns || []).map((r: SF.RowDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>`;
+    if (o.type === 'checkbox')
+      return `<div class="field"><label class="inline"><input id="${id}" type="checkbox" data-opt="${o.key}" ${v ? 'checked' : ''}> ${esc(o.label)}</label></div>`;
+    if (o.type === 'range')
+      return `<div class="field"><label for="${id}">${esc(o.label)} <output id="${id}-v">${esc(v)}${o.unit || ''}</output></label><input id="${id}" type="range" min="${o.min ?? 0}" max="${o.max ?? 100}" step="${o.step ?? 1}" data-opt="${o.key}" data-unit="${esc(o.unit || '')}" value="${esc(v)}">${o.hint ? `<span class="muted hint">${esc(o.hint)}</span>` : ''}</div>`;
+    if (o.type === 'select')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}">${o.choices.map(([k, t]: [string | number, string]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${(o.hintOf ? o.hintOf(v, w0.opt || {}) : o.hint) ? `<span class="muted hint">${esc(o.hintOf ? o.hintOf(v, w0.opt || {}) : o.hint)}</span>` : ''}</div>`;
+    if (o.type === 'imagelist') {
+      // one picture per step, from full (first) to empty (last)
+      const cnt = Widgets.clampInt(
+          (w0.opt || {})[o.count] ?? d0.options.find((x: SF.WidgetOptionSpec) => x.key === o.count).default,
+          2,
+          20,
+          10
+        ),
+        list = (w0.opt || {})[o.key] || [];
+      return `<div class="field"><label>${esc(o.label)}</label><div class="optlist">${Array.from(
+        { length: cnt },
+        (_, i) =>
+          `<div class="inline"><span>${i + 1}${i === 0 ? ' (full)' : i === cnt - 1 ? ' (empty)' : ''}</span>${list[i] ? `<img class="optimg" src="${esc(list[i])}" alt=""> ` : ''}` +
+          `<input type="file" accept="image/*" aria-label="Picture ${i + 1}" data-optimglist="${o.key}" data-idx="${i}">${list[i] ? ` <button class="btn" type="button" data-clearopt="${o.key}" data-idx="${i}">Remove</button>` : ''}</div>`
+      ).join('')}</div></div>`;
+    }
+    if (o.type === 'frame') {
+      const car = o.from === 'car',
+        team = o.from === 'team',
+        pk = car || team ? 'picture' : 'avatar',
+        pic = ((car ? state.editing!.cars || [] : team ? state.editing!.teams || [] : state.editing!.drivers || []).find(
+          (x: SF.Slotcar | SF.Team | SF.Driver) => x[pk]
+        ) || {})[pk] as string | undefined, // (a picture or an avatar: a data URL)
+        f = Widgets.frameOf(common((w: SF.Widget) => (w.opt || {})[o.key]) ?? null);
+      return `<div class="field frame" data-frame="${o.key}"><label>${esc(o.label)}</label>${pic ? '' : `<p class="muted">Add ${car ? 'a slotcar' : team ? 'a team' : 'a driver'} with a picture to see a preview. The setting still applies.</p>`}${frameInner(pic, f, `${w0.w} / ${w0.h}`, false)}</div>`;
+    }
+    if (o.type === 'image') {
+      // `fallback`: the App Settings picture that shows while this widget has none of its own
+      const fb = o.fallback ? (state.settings || {})[o.fallback] || '' : '';
+      return (
+        `<div class="field"><label for="${id}">${esc(o.label)}</label><div class="inline">${v ? `<img class="optimg" src="${esc(v)}" alt=""> ` : fb ? `<img class="optimg" src="${esc(fb)}" alt=""> <span class="muted">your club logo, from App Settings</span> ` : `<span class="muted">${o.fallback ? 'none: set your club logo in App Settings, or choose a picture here' : 'none (shows text)'}</span> `}` +
+        `<input id="${id}" type="file" accept="image/*" data-optimg="${o.key}">${v ? ` <button class="btn" type="button" data-clearopt="${o.key}">${fb ? 'Use the club logo' : 'Remove'}</button>` : ''}</div></div>`
+      );
+    }
+    if (o.type === 'note') return `<p class="muted">${esc(o.label)}</p>`;
+    if (o.type === 'text')
+      return `<div class="field"><label for="${id}">${esc(o.label)}</label><input id="${id}" type="text" maxlength="200" data-opt="${o.key}" value="${esc(v)}"></div>`;
+    const num = o.type === 'number';
+    return `<div class="field"><label for="${id}">${esc(o.label)}</label><input id="${id}" type="${num ? 'number' : 'color'}" ${num ? `min="${o.min ?? 0}" ${o.max ? `max="${o.max}" ` : ''}step="${o.step ?? 0.5}"` : ''} data-opt="${o.key}" value="${esc(v)}"></div>`;
+  };
+  type PanelItem = { key: string; type: string; label: string; html: string };
+  const optItems: PanelItem[] | string = w0.opt?.composition
     ? '<p class="muted">Composed widget · content is an independent copy from Widget Builder. The appearance controls below apply to this copy.</p>'
     : !sameType
       ? ''
@@ -1834,76 +1920,8 @@ function sideHtml() {
               !(o.when && !o.when.includes(flagStyle)) &&
               !(o.show && !o.show(w0.opt || {}))
           )
-          .map((o: any) => {
-            // any: an option spec of the kind, or of a plugin's view (PluginDisplayClient.options)
-            // (show: a setting that only appears when it is of use, for instance the lane to compare with)
-            const v =
-                o.key === 'flagStyle'
-                  ? flagChoice
-                  : (common((w: SF.Widget) => (w.opt || {})[o.key]) ?? (o.defaultOf ? o.defaultOf(w0.opt || {}) : o.default)),
-              id = `o-${o.key}`;
-            if (o.type === 'imageset')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">${ownPictures(w0) ? 'None: pictures of this widget' : d0.type === 'flag' ? 'None (shows the flag name as text)' : d0.type === 'lights' ? 'None (the Light style)' : d0.type === 'avatar' ? 'Standard avatars (built in)' : o.noneLabel || 'None'}</option>${d0.type === 'avatar' ? `<option value="none"${v === 'none' ? ' selected' : ''}>No avatars (the first letter of the name)</option>` : ''}${(
-                state.editing!.imageSets || []
-              )
-                .filter((r: SF.ImageSet) => r.kind === o.kind)
-                .map((r: SF.ImageSet) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`)
-                .join(
-                  ''
-                )}</select>${d0.type === 'avatar' || (state.editing!.imageSets || []).some((r: SF.ImageSet) => r.kind === o.kind) ? '' : '<p class="muted">No sets yet. Make one under Customization > Picture sets.</p>'}${!setIn(v, d0) && sameType && ownPictures(w0) ? '<button class="btn" type="button" data-saveset="1">Save this widget\'s pictures as a set</button>' : ''}</div>`;
-            if (o.type === 'team')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">The team of the car</option>${(state.editing!.teams || []).map((t: SF.Team) => `<option value="${esc(t.id)}"${t.id === v ? ' selected' : ''}>${esc(t.name || '(unnamed)')}</option>`).join('')}</select><span class="muted hint">The team of the car is the team you chose on the Home tab. Choose a team from the database to always show that team.</span></div>`;
-            if (o.type === 'chartdesign')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Choose a chart design</option>${v && !(state.editing!.chartDesigns || []).some((r: SF.ChartDesign) => r.id === v) ? `<option value="${esc(v)}" selected>Missing design — choose another</option>` : ''}${(state.editing!.chartDesigns || []).map((r: SF.ChartDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><p class="muted">Create and edit designs under Customization → Chart Editor. Shared designs update every widget using them.</p>${(state.editing!.chartDesigns || []).find((c: SF.ChartDesign) => c.id === v)?.style === 'track' ? `<label for="chart-preview-track">Preview track (editor only)</label><select id="chart-preview-track" data-chart-preview><option value="">Sample oval</option>${(state.editing!.previewTracks || []).map((t: SF.Track) => `<option value="${esc(t.id)}"${t.id === state.editing!.previewTrackId ? ' selected' : ''}>${esc(t.name)}${t.hasTrackDesign || t.trackDesign ? '' : ' · no imported design'}</option>`).join('')}</select><p class="muted">Racing uses the track selected in Race Setup. This choice only previews the layout; it is not saved with the widget.</p>` : ''}</div>`;
-            if (o.type === 'rowdesign')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}"><option value="">Classic table (columns below)</option>${(state.editing!.rowDesigns || []).map((r: SF.RowDesign) => `<option value="${esc(r.id)}"${r.id === v ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>`;
-            if (o.type === 'checkbox')
-              return `<div class="field"><label class="inline"><input id="${id}" type="checkbox" data-opt="${o.key}" ${v ? 'checked' : ''}> ${esc(o.label)}</label></div>`;
-            if (o.type === 'range')
-              return `<div class="field"><label for="${id}">${esc(o.label)} <output id="${id}-v">${esc(v)}${o.unit || ''}</output></label><input id="${id}" type="range" min="${o.min ?? 0}" max="${o.max ?? 100}" step="${o.step ?? 1}" data-opt="${o.key}" data-unit="${esc(o.unit || '')}" value="${esc(v)}">${o.hint ? `<span class="muted hint">${esc(o.hint)}</span>` : ''}</div>`;
-            if (o.type === 'select')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><select id="${id}" data-opt="${o.key}">${o.choices.map(([k, t]: [string | number, string]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${(o.hintOf ? o.hintOf(v, w0.opt || {}) : o.hint) ? `<span class="muted hint">${esc(o.hintOf ? o.hintOf(v, w0.opt || {}) : o.hint)}</span>` : ''}</div>`;
-            if (o.type === 'imagelist') {
-              // one picture per step, from full (first) to empty (last)
-              const cnt = Widgets.clampInt(
-                  (w0.opt || {})[o.count] ?? d0.options.find((x: SF.WidgetOptionSpec) => x.key === o.count).default,
-                  2,
-                  20,
-                  10
-                ),
-                list = (w0.opt || {})[o.key] || [];
-              return `<div class="field"><label>${esc(o.label)}</label><div class="optlist">${Array.from(
-                { length: cnt },
-                (_, i) =>
-                  `<div class="inline"><span>${i + 1}${i === 0 ? ' (full)' : i === cnt - 1 ? ' (empty)' : ''}</span>${list[i] ? `<img class="optimg" src="${esc(list[i])}" alt=""> ` : ''}` +
-                  `<input type="file" accept="image/*" aria-label="Picture ${i + 1}" data-optimglist="${o.key}" data-idx="${i}">${list[i] ? ` <button class="btn" type="button" data-clearopt="${o.key}" data-idx="${i}">Remove</button>` : ''}</div>`
-              ).join('')}</div></div>`;
-            }
-            if (o.type === 'frame') {
-              const car = o.from === 'car',
-                team = o.from === 'team',
-                pk = car || team ? 'picture' : 'avatar',
-                pic = ((car ? state.editing!.cars || [] : team ? state.editing!.teams || [] : state.editing!.drivers || []).find(
-                  (x: SF.Slotcar | SF.Team | SF.Driver) => x[pk]
-                ) || {})[pk] as string | undefined, // (a picture or an avatar: a data URL)
-                f = Widgets.frameOf(common((w: SF.Widget) => (w.opt || {})[o.key]) ?? null);
-              return `<div class="field frame" data-frame="${o.key}"><label>${esc(o.label)}</label>${pic ? '' : `<p class="muted">Add ${car ? 'a slotcar' : team ? 'a team' : 'a driver'} with a picture to see a preview. The setting still applies.</p>`}${frameInner(pic, f, `${w0.w} / ${w0.h}`, false)}</div>`;
-            }
-            if (o.type === 'image') {
-              // `fallback`: the App Settings picture that shows while this widget has none of its own
-              const fb = o.fallback ? (state.settings || {})[o.fallback] || '' : '';
-              return (
-                `<div class="field"><label for="${id}">${esc(o.label)}</label><div class="inline">${v ? `<img class="optimg" src="${esc(v)}" alt=""> ` : fb ? `<img class="optimg" src="${esc(fb)}" alt=""> <span class="muted">your club logo, from App Settings</span> ` : `<span class="muted">${o.fallback ? 'none: set your club logo in App Settings, or choose a picture here' : 'none (shows text)'}</span> `}` +
-                `<input id="${id}" type="file" accept="image/*" data-optimg="${o.key}">${v ? ` <button class="btn" type="button" data-clearopt="${o.key}">${fb ? 'Use the club logo' : 'Remove'}</button>` : ''}</div></div>`
-              );
-            }
-            if (o.type === 'note') return `<p class="muted">${esc(o.label)}</p>`;
-            if (o.type === 'text')
-              return `<div class="field"><label for="${id}">${esc(o.label)}</label><input id="${id}" type="text" maxlength="200" data-opt="${o.key}" value="${esc(v)}"></div>`;
-            const num = o.type === 'number';
-            return `<div class="field"><label for="${id}">${esc(o.label)}</label><input id="${id}" type="${num ? 'number' : 'color'}" ${num ? `min="${o.min ?? 0}" ${o.max ? `max="${o.max}" ` : ''}step="${o.step ?? 0.5}"` : ''} data-opt="${o.key}" value="${esc(v)}"></div>`;
-          })
-          .join('');
+          .map((o: any) => ({ key: o.key, type: o.type, label: String(o.label || ''), html: optHtml(o) }));
+  const opts = typeof optItems === 'string' ? optItems : optItems.map(i => i.html).join('');
   const slider = (
     id: string,
     label: string,
@@ -1962,7 +1980,7 @@ function sideHtml() {
   const ownLaneStyle = common((w: SF.Widget) => Frame.ownLaneStyle(w));
   const laneStyleBox =
     !row && defs.some((d: SF.WidgetKind) => d.perLane || d.type === 'leaderboard')
-      ? `<div class="field"><label for="s-lanestyle">Car colour style</label><select id="s-lanestyle">${ownLaneStyle === undefined ? '<option value="mixed" selected disabled>(different)</option>' : ''}${[['', 'Follow layout (' + Frame.LANE_STYLES.find(x => x[0] === Frame.layoutLaneStyle(state.editing!.draft))![1] + ')'], ...Frame.LANE_STYLES, ['none', 'No lane colour']].map(([key, label]) => `<option value="${key}"${key === ownLaneStyle ? ' selected' : ''}>${label}</option>`).join('')}</select><span class="muted hint">Only the lane treatment changes. Custom backgrounds and race status colours keep their roles. Leaderboards apply it per row.</span></div>`
+      ? `<div class="field"><label for="s-lanestyle">${typeof WidgetPanel !== 'undefined' ? 'Where' : 'Car colour style'}</label><select id="s-lanestyle">${ownLaneStyle === undefined ? '<option value="mixed" selected disabled>(different)</option>' : ''}${[['', 'Follow layout (' + Frame.LANE_STYLES.find(x => x[0] === Frame.layoutLaneStyle(state.editing!.draft))![1] + ')'], ...Frame.LANE_STYLES, ['none', 'No car colour']].map(([key, label]) => `<option value="${key}"${key === ownLaneStyle ? ' selected' : ''}>${label}</option>`).join('')}</select><span class="muted hint">Only the car colour changes. Custom backgrounds and race status colours keep their roles. Leaderboards apply it per row.</span></div>`
       : '';
   const frameBox =
     laneStyleBox +
@@ -2002,9 +2020,9 @@ function sideHtml() {
         `<div class="field"><label class="inline"><input type="checkbox" id="s-transfollow" ${followsLayout ? 'checked' : ''}> Same as the layout (Background button in the top bar)</label></div>` +
         `<div class="field"><label for="s-radius">Rounded corners</label><input id="s-radius" type="number" min="0" max="50" step="0.5" value="${esc(rad === undefined ? '' : rad)}" placeholder="${rad === undefined ? 'different' : 'as the layout'}"><span class="muted hint">Empty follows the layout. 0 is square, 50 is fully round (on a square widget, a circle).</span></div>`);
   // Arrange (1.47.0): line up, spread out, one size, mirror. Several widgets line up with the box that holds them; one widget with the page.
-  const settings = !row && typeof WidgetSettings !== 'undefined' ? WidgetSettings.panel(w0, state.editing!.draft, sel) : null;
   // (Neon glow, any widget: the parts that glow in their own colour, and how strongly)
   const TD = themedDraft(state.editing!);
+  const glowParts: Record<string, string> = {};
   const glowBox = (() => {
     if (typeof WidgetThemes === 'undefined') return '';
     // a switch and its own strength for each part (the strength shows while the part glows)
@@ -2015,7 +2033,8 @@ function sideHtml() {
           some = !on && sel.some((w: SF.Widget) => of(w)[k] === true),
           n = of(w0)[k + 'Strength'] as number,
           same = sel.every((w: SF.Widget) => of(w)[k + 'Strength'] === n);
-        return `<div class="field fx-row"><label class="inline fx-on"><input type="checkbox" id="s-glow-${k}" data-glow="${k}"${on ? ' checked' : ''}${some ? ' data-mixed="1"' : ''}> ${k === 'stripe' ? 'Stripe' : t}</label>${on ? `<input id="s-glow-${k}-strength" class="fx-strength" type="range" data-glow="${k}Strength" min="${WidgetThemes.GLOW.min}" max="${WidgetThemes.GLOW.max}" step="5" value="${n}" aria-label="${t} glow strength"><output id="s-glow-${k}-strength-v" class="fx-pct">${same ? n + '%' : '–'}</output><span class="fx-gap" aria-hidden="true"></span>` : ''}</div>`;
+        return (glowParts[k] =
+          `<div class="field fx-row"><label class="inline fx-on"><input type="checkbox" id="s-glow-${k}" data-glow="${k}"${on ? ' checked' : ''}${some ? ' data-mixed="1"' : ''}> ${k === 'stripe' ? 'Stripe' : t}</label>${on ? `<input id="s-glow-${k}-strength" class="fx-strength" type="range" data-glow="${k}Strength" min="${WidgetThemes.GLOW.min}" max="${WidgetThemes.GLOW.max}" step="5" value="${n}" aria-label="${t} glow strength"><output id="s-glow-${k}-strength-v" class="fx-pct">${same ? n + '%' : '–'}</output><span class="fx-gap" aria-hidden="true"></span>` : ''}</div>`);
       }).join('') +
       '<span class="muted hint">Each part glows in its own colour (the text, the border, the stripe), in every widget theme. A border glow takes the place of the depth shadow; a text glow takes the place of a text shadow; the stripe glows only where the widget has one.</span>'
     );
@@ -2054,172 +2073,190 @@ function sideHtml() {
     );
   })();
   // (the theme's own touches for this kind of widget, each a switch: on unless it is switched off)
-  const extrasBox = (() => {
+  // (2026-12: the touches of the widget's theme, and the ones it can borrow from the other themes, off to begin with)
+  // (the name without its explanation, which is the tooltip; a borrowed one keeps the theme it comes from)
+  const touchName = (label: string, from: string) => {
+    const all = label.match(/\([^)]*\)/g) || [],
+      theme = from && all.length ? ' ' + all[all.length - 1] : '';
+    return label.replace(/\s*\([^)]*\)/g, '') + theme;
+  };
+  const touchBox = (borrowed: boolean, title = '') => {
     if (typeof WidgetThemes === 'undefined') return '';
-    const list = WidgetThemes.extrasOf(w0, TD);
-    // (2026-12: the touches of the widget's theme first, then the ones it can borrow from the other themes, off to begin with)
-    const box = (title: string, xs: typeof list) =>
-      xs.length
-        ? `<div class="field"><span class="lbl">${title}</span>${xs.map(x => `<label class="inline"><input type="checkbox" id="s-wtx-${esc(x.key)}" data-wtx="${esc(x.key)}"${sel.every((w: SF.Widget) => WidgetThemes.extrasOf(w, TD).find(e => e.key === x.key)?.on !== false) ? ' checked' : ''}> ${esc(x.label)}</label>`).join('')}</div>`
-        : '';
-    return (
-      box(
-        'Theme touches',
-        list.filter(x => !x.from)
-      ) +
-      box(
-        'Touches from the other themes',
-        list.filter(x => x.from)
-      )
-    );
-  })();
+    const xs = WidgetThemes.extrasOf(w0, TD).filter(x => !!x.from === borrowed);
+    return xs.length
+      ? `<div class="field touches"><span class="lbl">${title}</span>${xs.map(x => `<label class="inline"><input type="checkbox" id="s-wtx-${esc(x.key)}" data-wtx="${esc(x.key)}"${sel.every((w: SF.Widget) => WidgetThemes.extrasOf(w, TD).find(e => e.key === x.key)?.on !== false) ? ' checked' : ''}> <span title="${esc(x.label)}">${esc(touchName(x.label, x.from))}</span></label>`).join('')}</div>`
+      : '';
+  };
   // (a slanted side and its angle, for any widget: the widget's own choice, or empty for the theme's)
-  const slantBox = (() => {
-    if (typeof WidgetThemes === 'undefined') return '';
+  const [slantSide, slantAngle] = (() => {
+    if (typeof WidgetThemes === 'undefined') return ['', ''];
     const same = (k: 'slant' | 'slantAngle') => sel.every((w: SF.Widget) => (w[k] ?? '') === (w0[k] ?? ''));
     const own = same('slant') ? WidgetThemes.ownSlant(w0) : null,
       kinds = new Set(sel.map((w: SF.Widget) => WidgetThemes.themeSlant(w, TD) || 'none')),
       theirs = kinds.size > 1 ? 'different' : WidgetThemes.SLANTS.find(x => x[0] === [...kinds][0])![1];
-    return `<div class="field"><label for="s-slant">Slant</label><select id="s-slant">${own === null ? '<option value="" selected>(different)</option>' : ''}<option value=""${own === '' ? ' selected' : ''}>As the theme (${esc(theirs)})</option>${WidgetThemes.SLANTS.map(([k, t]) => `<option value="${k}"${own === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div><div class="field"><label for="s-slantangle">Slant angle (degrees)</label><input id="s-slantangle" type="number" min="${WidgetThemes.ANGLE.min}" max="${WidgetThemes.ANGLE.max}" step="1" value="${same('slantAngle') ? esc(w0.slantAngle ?? '') : ''}" placeholder="${same('slantAngle') ? WidgetThemes.ANGLE.standard : 'different'}"><span class="muted hint">A slanted side, like a broadcast name plate (it cuts off a side stripe and an outer shadow on that side). Empty is ${WidgetThemes.ANGLE.standard}°.</span></div>`;
+    return [
+      `<div class="field"><label for="s-slant">Slanted side</label><select id="s-slant">${own === null ? '<option value="" selected>(different)</option>' : ''}<option value=""${own === '' ? ' selected' : ''}>As the theme (${esc(theirs)})</option>${WidgetThemes.SLANTS.map(([k, t]) => `<option value="${k}"${own === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`,
+      `<div class="field"><label for="s-slantangle">Angle (degrees)</label><input id="s-slantangle" type="number" min="${WidgetThemes.ANGLE.min}" max="${WidgetThemes.ANGLE.max}" step="1" value="${same('slantAngle') ? esc(w0.slantAngle ?? '') : ''}" placeholder="${same('slantAngle') ? WidgetThemes.ANGLE.standard : 'different'}"><span class="muted hint">A slanted side, like a broadcast name plate (it cuts off a side stripe and an outer shadow on that side). Empty is ${WidgetThemes.ANGLE.standard}°.</span></div>`
+    ];
   })();
   // (the widget's own theme: '' follows the layout's, 'classic' is Classic on a themed layout)
   const ownTheme = sel.every((w: SF.Widget) => (w.theme || '') === (w0.theme || '')) ? w0.theme || '' : null;
   const themeBox =
     !row && typeof WidgetThemes !== 'undefined'
-      ? `<div class="field"><label for="s-wtheme">Theme</label><select id="s-wtheme">${ownTheme === null ? '<option value="" selected>(different)</option>' : ''}<option value=""${ownTheme === '' ? ' selected' : ''}>Same as the layout (${esc(WidgetThemes.THEMES.find(t => t[0] === WidgetThemes.layoutTheme(state.editing!.draft))![1])})</option>${WidgetThemes.THEMES.map(([k, t]) => `<option value="${k || 'classic'}"${ownTheme === (k || 'classic') ? ' selected' : ''}>${t}</option>`).join('')}</select><p class="muted hint">The layout's theme is under Widget appearance in the top bar. Every setting below changes the theme's look, as it changes Classic.</p></div>` +
-        extrasBox +
-        slantBox
+      ? `<div class="field"><label for="s-wtheme">Theme</label><select id="s-wtheme">${ownTheme === null ? '<option value="" selected>(different)</option>' : ''}<option value=""${ownTheme === '' ? ' selected' : ''}>Same as the layout (${esc(WidgetThemes.THEMES.find(t => t[0] === WidgetThemes.layoutTheme(state.editing!.draft))![1])})</option>${WidgetThemes.THEMES.map(([k, t]) => `<option value="${k || 'classic'}"${ownTheme === (k || 'classic') ? ' selected' : ''}>${t}</option>`).join('')}</select><p class="muted hint">The layout's theme is under Widget appearance in the top bar. Every setting below changes the theme's look, as it changes Classic.</p></div>`
       : '';
   const clockStyleBox =
     sameType && d0.type === 'clock'
       ? `<div class="field"><label for="o-style">Clock style</label><select id="o-style" data-opt="style">${Widgets.CLOCK_STYLES.map(([key, label]) => `<option value="${key}"${key === (w0.opt?.style && w0.opt.style !== 'theme' ? Widgets.clockStyleOf(w0) : 'theme') ? ' selected' : ''}>${label}</option>`).join('')}</select><p class="muted hint">Pit Wall hides secondary labels in small widgets. Follow flags controls the digits, preserving your background (an LED board has its own black board).</p></div>`
       : '';
-  // (2026-12) The settings in seven folders by task: Content (the widget's own style first, then what it shows), Text, Look, Effects, Race
-  // states and Saved styles, after Arrange. The sections are the same as before (WidgetSettings and the boxes above); only where they sit
-  // changed. A folder's summary says what is set in it (WidgetSettings.folderSummary).
+  // (2026-12) The settings in seven folders with subfolders of one line (widgetpanel.ts): Arrange, Content, Text, Look, Effects, Race states and
+  // Saved styles. The controls are the same as before; widgetpanel.ts says where each one sits, how it is called and when it shows.
+  const subs = state.sideSubs || (state.sideSubs = { open: {}, more: new Set() });
+  const open = {
+    folder: (name: string) => opened.has(name),
+    sub: (folder: string, name: string) => subs.open[folder] === name,
+    more: (id: string) => subs.more.has(id)
+  };
+  type PanelParts = Parameters<typeof WidgetPanel.folder>[2];
+  const panelFolder = (name: string, label: string, parts: PanelParts) =>
+    WidgetPanel.folder(name, WidgetSettings.folderHeading(name, label), parts, sel, state.editing!.draft, open);
+  const alignBox = (title: boolean) =>
+    alignSelect(
+      title ? 's-talign' : 's-valign',
+      'Place',
+      common((w: SF.Widget) => (title ? Widgets.titleAlignOf(w) : Widgets.valueAlignOf(w)))
+    );
+  const tickBox = (id: string, label: string, on: boolean) =>
+    `<div class="field"><label class="inline"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label></div>`;
+  const contentFolder = () => {
+    if (typeof optItems === 'string') return opts ? panelFolder('opts', 'Content', { quick: opts, subs: [] }) : '';
+    const items = [...optItems];
+    if (clockStyleBox) items.unshift({ key: 'style', type: 'select', label: 'Clock style', html: clockStyleBox });
+    if (lightStyleBox) items.unshift({ key: 'lightStyle', type: 'select', label: 'Light style', html: lightStyleBox });
+    const icon =
+      (['pace', 'tyrelife'].includes(d0.type) && !Object.hasOwn(w0.typography || {}, 'iconSize')) || row
+        ? ''
+        : WidgetSettings.tools(w0, state.editing!.draft, sel, undefined, undefined, true).ty('iconSize', 'Size of the picture');
+    // (the size set with the older setting wins over the widget's own slider, which then does nothing)
+    const shown = Object.hasOwn(w0.typography || {}, 'iconSize')
+      ? items.filter(i => !['pictureScale', 'gaugeScale'].includes(i.key))
+      : items;
+    const parts = WidgetPanel.content(d0.type, shown, (w0.opt || {}) as Record<string, unknown>, { '@iconSize': icon });
+    return panelFolder('opts', 'Content', { ...parts, state: parts.subs.length ? `${parts.subs.length} subjects` : '' });
+  };
   const taskFolders = () => {
-    const S = WidgetSettings,
-      st = settings!;
-    // every section of the shared settings by its name (data-ws-group), and what is between them (a hint), kept with the section before it
-    const parts: Record<string, string> = {};
-    let lead = 0;
-    for (const html of [st.text, st.fonts, st.appearance, st.advanced, st.status]) {
-      const re = /<section class="ws-section" data-ws-group="([^"]+)"[\s\S]*?<\/section>/g;
-      let m: RegExpExecArray | null,
-        last = '';
-      let at = 0;
-      while ((m = re.exec(html || ''))) {
-        if (m.index > at && html.slice(at, m.index).trim()) {
-          // (what comes before the first section of a part has no section: it is kept as a part of its own)
-          if (last) parts[last] += html.slice(at, m.index);
-          else parts['lead' + lead++] = html.slice(at, m.index);
-        }
-        parts[m[1]] = (parts[m[1]] || '') + m[0];
-        last = m[1];
-        at = re.lastIndex;
-      }
-      if (last && at < (html || '').length) parts[last] += html.slice(at);
-    }
-    const take = (...names: string[]) => names.map(n => parts[n] || '').join('');
-    const styleBox =
-      S.section('clock', 'Clock style', clockStyleBox, 'clock') + S.section('lightstyle', 'Light style', lightStyleBox, 'lights');
-    const sum = (name: string) => S.folderSummary(name, sel, state.editing!.draft);
+    const aio = defs.every((d: SF.WidgetKind) => AllInOne.TYPES.has(d.type)),
+      buttons = defs.every((d: SF.WidgetKind) => d.button);
+    const s = WidgetPanel.shared(sel, state.editing!.draft, {
+      showTitle: tickBox('s-showtitle', 'Show a title', showT !== false),
+      title: single
+        ? `<div class="field"><label for="s-title">Text</label><input id="s-title" type="text" maxlength="40" value="${esc(w0.title || '')}" placeholder="${esc(d0.title || d0.label)}"></div>`
+        : '',
+      titleAlign: alignBox(true),
+      italic: aio || buttons ? '' : tickBox('s-vital', 'Italic', !!common((w: SF.Widget) => !!w.valueItalic)),
+      align: aio || defs.every((d: SF.WidgetKind) => d.button || d.type === 'leaderboard') ? '' : alignBox(false),
+      theme: themeBox,
+      touches: touchBox(false),
+      borrowed: touchBox(true, 'Details from the other themes'),
+      slant: slantSide,
+      angle: slantAngle,
+      slanted: typeof WidgetThemes !== 'undefined' && sel.some((w: SF.Widget) => !!WidgetThemes.slantOf(w, TD)),
+      laneStyle: d0.type === 'leaderboard' ? laneStyleBox : '',
+      fx: fxBox,
+      glow: glowParts
+    });
     return (
-      group('opts', 'Content', styleBox + S.section('content', 'What to show', opts, 'lines') + take('pictures'), sum('opts')) +
-      group(
-        'title',
-        'Text',
-        S.section(
-          'title',
-          'Widget title',
-          titleBox.replace(/<div class="field"><label for="s-tsize">[\s\S]*?<\/div>/, '') + st.titleSize,
-          'text'
-        ) +
-          take('sizing', 'textcolour', 'fonts') +
-          S.section(
-            'alignment',
-            'Value styling and alignment',
-            textBox.replace(/<div class="field"><label for="s-size">[\s\S]*$/, ''),
-            'alignleft'
-          ) +
-          take('format'),
-        sum('title')
-      ) +
-      group(
-        'frame',
-        'Look',
-        S.section('theme', 'Widget theme', themeBox, 'sliders') +
-          take('background', 'border', 'accent', 'shape', 'spacing') +
-          (d0.type === 'leaderboard' ? S.section('rows', 'Leaderboard row car colours', laneStyleBox, 'lines') : ''),
-        sum('frame')
-      ) +
-      group(
-        'effects',
-        'Effects',
-        S.section('fx', 'Car light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders') + take('effects'),
-        sum('effects')
-      ) +
-      group('status', 'Race states', take('rules', 'lap-highlights', 'timing-colours', 'warnings'), sum('status')) + // (1.1.2: Timing Colours after Lap Highlights)
-      group('advanced', 'Saved styles', take('styles', 'reuse'), sum('advanced')) +
-      // (anything a later section adds that has no folder yet: shown, never lost)
-      (rest => (rest ? group('more', 'More', rest) : ''))(
-        Object.keys(parts)
-          .filter(
-            n =>
-              ![
-                'pictures',
-                'sizing',
-                'textcolour',
-                'fonts',
-                'format',
-                'background',
-                'border',
-                'accent',
-                'shape',
-                'spacing',
-                'effects',
-                'warnings',
-                'lap-highlights',
-                'timing-colours',
-                'rules',
-                'styles',
-                'reuse',
-                'title'
-              ].includes(n)
-          )
-          .map(n => parts[n])
-          .join('')
-      )
+      contentFolder() +
+      panelFolder('title', 'Text', s.text) +
+      panelFolder('frame', 'Look', s.look) +
+      panelFolder('effects', 'Effects', s.effects) +
+      panelFolder('status', 'Race states', s.states) +
+      panelFolder('advanced', 'Saved styles', s.styles)
     );
   };
-  // (2026-12) A cell of a leaderboard row: the same folders by task, with what a cell has (its header text, its text, its colours, the
-  // theme's touches and slant, Effects and Neon glow), summaries and Find
+  // A cell of a leaderboard row: the same folders with what a cell has (its header, its text, its colours, the theme's touches and slant,
+  // Effects and Glow)
   const rowFolders = () => {
-    const S = WidgetSettings,
-      sum = (name: string) => S.folderSummary(name, sel, TD);
+    const font = (role: string, a: string, b: string) =>
+        typeof WidgetFonts !== 'undefined'
+          ? WidgetFonts.controls(w0, state.editing!.draft, sel, role, { line: { font: a, weight: b } })
+          : { font: '', weight: '', note: '' },
+      hf = font('title', 'Font', 'Weight'),
+      vf = font('value', 'Font', 'Weight'),
+      sf = font('support', 'Small text', 'Its weight'),
+      slanted = typeof WidgetThemes !== 'undefined' && sel.some((w: SF.Widget) => !!WidgetThemes.slantOf(w, TD)),
+      fonts = (...roles: string[]) => roles.flatMap(r => ['fonts.' + r, `fonts.${r}Weight`]),
+      colour = (key: string, label: string) => color(key, label);
     return (
-      (opts ? group('opts', 'Content', S.section('content', 'What to show', opts, 'lines'), sum('opts')) : '') +
-      group(
-        'title',
-        'Text',
-        S.section('title', 'Header', titleBox, 'text') +
-          S.section('alignment', 'Text', textBox, 'alignleft') +
-          (typeof WidgetFonts !== 'undefined' ? S.section('fonts', 'Fonts', WidgetFonts.panel(w0, state.editing!.draft, sel), 'text') : ''),
-        sum('title')
-      ) +
-      group(
-        'frame',
-        'Look',
-        S.section('background', 'Colour', frameBox, 'paint') +
-          (extrasBox || slantBox ? S.section('theme', 'Theme touches and slant', extrasBox + slantBox, 'sliders') : ''),
-        sum('frame')
-      ) +
-      group(
-        'effects',
-        'Effects',
-        S.section('fx', 'Car light', fxBox, 'sliders') + S.section('glow', 'Neon glow', glowBox, 'sliders'),
-        sum('effects')
-      )
+      contentFolder() +
+      panelFolder('title', 'Text', {
+        state: `Size ${size === undefined ? 'different' : size || d0.textSize}`,
+        subs: [
+          {
+            name: 'Header',
+            main: titleBox,
+            more: hf.font + hf.weight + hf.note,
+            state: w0.title || 'Standard',
+            keys: ['title', ...fonts('title')],
+            find: 'header text title font'
+          },
+          {
+            name: 'Text',
+            main: textBox,
+            more: vf.font + vf.weight + sf.font + sf.weight + vf.note,
+            state: `Size ${size === undefined ? 'different' : size || d0.textSize}`,
+            keys: ['textSize', 'textColor', 'valueBold', 'valueItalic', 'valueAlign', ...fonts('value', 'support')],
+            find: 'value in bold value in italic text alignment text size text colour fonts'
+          }
+        ]
+      }) +
+      panelFolder('frame', 'Look', {
+        state: w0.bgColor ? 'My own colour' : '',
+        subs: [
+          {
+            name: 'Background',
+            main: colour('bgColor', 'Background colour'),
+            state: w0.bgColor ? 'My own' : 'As the theme',
+            keys: ['bgColor'],
+            find: 'colour'
+          },
+          {
+            name: 'Theme details',
+            main: touchBox(false),
+            more: touchBox(true, 'Details from the other themes'),
+            keys: ['themeExtras'],
+            find: 'theme touches'
+          },
+          {
+            name: 'Slanted side',
+            main: slantSide + (slanted ? slantAngle : ''),
+            state: slanted ? 'Slanted' : 'None',
+            keys: ['slant', 'slantAngle'],
+            find: 'slant angle'
+          }
+        ]
+      }) +
+      panelFolder('effects', 'Effects', {
+        subs: [
+          {
+            name: 'Light in the car colour',
+            main: fxBox,
+            keys: [
+              'trail',
+              'trailStrength',
+              'trailLength',
+              'wash',
+              'washStrength',
+              'washFrom',
+              'washReach',
+              'outline',
+              'outlineStrength'
+            ].map(k => 'effects.' + k),
+            find: 'car light lane light light trail car wash lane wash outlined text'
+          },
+          { name: 'Glow', main: glowBox, keys: ['glow'], find: 'neon glow' }
+        ]
+      })
     );
   };
   // (the Start Lights' Light style, beside the clock's)
@@ -2236,8 +2273,7 @@ function sideHtml() {
     const v = common((w: any) => w[k]); // any: dynamic key
     return `<label>${label} <input type="number" data-size="${k}" min="${Widgets.MIN}" step="1" value="${v === undefined ? '' : esc(v)}" placeholder="${v === undefined ? 'different' : ''}"></label>`;
   };
-  const arrangeTools =
-    `<div class="field arrf"><label>Align ${many ? 'with the selection' : 'with the page'}</label>
+  const alignTools = `<div class="field arrf"><label>Align ${many ? 'with the selection' : 'with the page'}</label>
       <div class="arr">${[
         ['left', 'Left'],
         ['center', 'Center'],
@@ -2250,18 +2286,52 @@ function sideHtml() {
         ['bottom', 'Bottom']
       ]
         .map(([k, t]) => abtn('align-' + k, t))
-        .join('')}</div></div>` +
-    (sel.length > 2
-      ? `<div class="field arrf"><label>Spread out evenly (the outer two stay)</label><div class="arr">${abtn('dist-x', 'Across')}${abtn('dist-y', 'Down')}</div></div>`
-      : '') +
-    (many
+        .join('')}</div></div>`,
+    spreadTools =
+      sel.length > 2
+        ? `<div class="field arrf"><label>Spread out evenly (the outer two stay)</label><div class="arr">${abtn('dist-x', 'Across')}${abtn('dist-y', 'Down')}</div></div>`
+        : '',
+    sizeTools = many
       ? `<div class="field"><label>Same size for all</label><div class="arrsize">${sizeIn('w', 'Width')}${sizeIn('h', 'Height')}</div><span class="muted hint">A widget stops at the edge of the page. Drag a corner of the frame round the selection to resize them all together.</span></div>`
-      : '') +
-    `<div class="field arrf"><label>Mirror</label><div class="arr">${many ? abtn('mirror-sel', 'In the selection', 'Left to right inside the box that holds the selection') : ''}${abtn('mirror-page', 'Across the page', 'To the other side of the middle of the page')}${many ? abtn('flip-sel', 'Flip top to bottom', 'Top to bottom inside the box that holds the selection') : ''}</div>
-      <span class="muted hint">Mirroring left to right also swaps left and right text alignment and flips the pictures that have a Mirror setting. Made copies for the next car with Duplicate? Mirror them across the page.</span></div>` +
-    (row
+      : '',
+    mirrorTools = `<div class="field arrf"><label>Mirror</label><div class="arr">${many ? abtn('mirror-sel', 'In the selection', 'Left to right inside the box that holds the selection') : ''}${abtn('mirror-page', 'Across the page', 'To the other side of the middle of the page')}${many ? abtn('flip-sel', 'Flip top to bottom', 'Top to bottom inside the box that holds the selection') : ''}</div>
+      <span class="muted hint">Mirroring left to right also swaps left and right text alignment and flips the pictures that have a Mirror setting. Made copies for the next car with Duplicate? Mirror them across the page.</span></div>`,
+    layerTools = row
       ? ''
-      : `<div class="field arrf"><label>Layer</label><div class="arr">${abtn('layer-front', 'Bring to front', 'Place over every other widget')}${abtn('layer-forward', 'Bring forward', 'Move one layer closer to the front')}${abtn('layer-backward', 'Send backward', 'Move one layer closer to the back')}${abtn('layer-back', 'Send to back', 'Place behind every other widget')}</div><span class="muted hint">Layers decide which widget and shadow is on top where widgets overlap. The same order is used on every live race screen.</span></div>`);
+      : `<div class="field arrf"><label>Layer</label><div class="arr">${abtn('layer-front', 'Bring to front', 'Place over every other widget')}${abtn('layer-forward', 'Bring forward', 'Move one layer closer to the front')}${abtn('layer-backward', 'Send backward', 'Move one layer closer to the back')}${abtn('layer-back', 'Send to back', 'Place behind every other widget')}</div><span class="muted hint">Layers decide which widget and shadow is on top where widgets overlap. The same order is used on every live race screen.</span></div>`;
+  const geoBox = `<div class="field"><label>0 to ${Widgets.U} across, 0 to ${Math.round(Widgets.heightOf(state.editing!.draft))} down</label><div class="inline geo">${[
+    ['x', 'Left'],
+    ['y', 'Top'],
+    ['w', 'Width'],
+    ['h', 'Height']
+  ]
+    .map(
+      ([k, t]) =>
+        `<label>${t} <input type="number" data-geo="${k}" value="${Math.round(Number(w0[k as 'x' | 'y' | 'w' | 'h']) || 0)}" style="width:5em"></label>`
+    )
+    .join(' ')}</div></div>`;
+  const tidyTools = `<div class="row"><button class="btn" id="s-tidy">Tidy to grid</button></div>${tidyHint}`;
+  const n0 = (k: 'x' | 'y' | 'w' | 'h') => Math.round(Number(w0[k]) || 0);
+  const arrangeFolder = () =>
+    panelFolder('arrange', 'Arrange', {
+      state: single ? `${n0('w')} × ${n0('h')}` : '',
+      subs: [
+        {
+          name: 'Position and size',
+          main: single ? geoBox : '',
+          state: `${n0('w')} × ${n0('h')}`,
+          find: 'place in the row left top width height'
+        },
+        {
+          name: many ? 'Align with each other' : 'Align with the page',
+          main: alignTools + snapHint,
+          find: 'align left center right top middle bottom'
+        },
+        { name: 'Spread and same size', main: spreadTools + sizeTools, find: 'spread out evenly same size for all' },
+        { name: 'Layer', main: layerTools, find: 'bring to front send to back' },
+        { name: 'Mirror and tidy', main: mirrorTools + tidyTools, find: 'mirror flip tidy to grid' }
+      ]
+    });
   // (2.4.0, SlotForgeRestyle.md "Editor Panels") the head: what kind of widget, its name, and its lane as eight buttons (the Lane list stays, hidden, and does the work)
   const kindLine = single ? `${row ? 'Row cell' : d0.perLane ? 'Per car' : 'Once on screen'} · ${esc(d0.group || '')}` : 'Selection';
   const laneBtns = allLane
@@ -2276,27 +2346,16 @@ function sideHtml() {
   return `<header class="ed-insp"><span class="insp-k">${kindLine}</span><h3>${single ? esc(d0.label) : sel.length + ' widgets selected'}</h3>${laneBtns}</header>
     ${allLane ? `<div class="field insp-lanefield" hidden><label for="s-lane">Car</label><select id="s-lane">${lane === undefined || follow === undefined ? '<option value="" selected>(different)</option>' : ''}${Array.from({ length: Widgets.LANES }, (_, l) => `<option value="${l}"${l === lane && follow === false ? ' selected' : ''}>${esc(Cars.label(l))}</option>`).join('')}<option value="follow"${follow === true ? ' selected' : ''}>Followed (Solo)</option></select></div>` : ''}
     ${typeof WidgetSettings !== 'undefined' ? '<div class="side-find"><input type="search" id="s-find" placeholder="Find a setting…" aria-label="Find a setting" autocomplete="off"></div>' : ''}
-    ${group('arrange', 'Arrange', `${arrangeTools}${snapHint}<div class="row"><button class="btn" id="s-tidy">Tidy to grid</button></div>${tidyHint}`, typeof WidgetSettings !== 'undefined' ? WidgetSettings.folderSummary('arrange', sel, state.editing!.draft) : '')}
     ${
-      row && single
-        ? group(
-            'place',
-            'Place in the row',
-            `<div class="field"><label>0 to ${Widgets.U} across, 0 to ${Widgets.heightOf(state.editing!.draft)} down</label><div class="inline geo">${[
-              ['x', 'Left'],
-              ['y', 'Top'],
-              ['w', 'Width'],
-              ['h', 'Height']
-            ]
-              .map(
-                ([k, t]) =>
-                  `<label>${t} <input type="number" data-geo="${k}" value="${Math.round(w0[k as 'x' | 'y' | 'w' | 'h']!)}" style="width:5em"></label>`
-              )
-              .join(' ')}</div></div>`
-          )
-        : ''
+      typeof WidgetPanel !== 'undefined'
+        ? arrangeFolder() + (row ? rowFolders() : taskFolders())
+        : group('arrange', 'Arrange', alignTools + spreadTools + sizeTools + mirrorTools + layerTools + snapHint + tidyTools) +
+          (row && single ? group('place', 'Place in the row', geoBox) : '') +
+          group('title', row ? 'Header' : 'Title', titleBox) +
+          group('text', 'Text', textBox + (typeof WidgetFonts !== 'undefined' ? WidgetFonts.panel(w0, state.editing!.draft, sel) : '')) +
+          group('frame', row ? 'Colour' : 'Background and border', frameBox) +
+          group('opts', d0.optsLabel || d0.label + ' settings', opts)
     }
-    ${settings ? taskFolders() : row && typeof WidgetSettings !== 'undefined' ? rowFolders() : group('title', row ? 'Header' : 'Title', titleBox) + group('text', 'Text', textBox + (typeof WidgetFonts !== 'undefined' ? WidgetFonts.panel(w0, state.editing!.draft, sel) : '')) + group('frame', row ? 'Colour' : 'Background and border', frameBox) + group('opts', d0.optsLabel || d0.label + ' settings', opts)}
     <div class="row"><button class="btn" id="s-dup">Duplicate${allLane ? ' (next car)' : ''}</button><button class="btn danger" id="s-del">Remove</button></div>`;
 }
 
@@ -2398,8 +2457,43 @@ function edDrawing({
     if ($('e-guides')) $('e-guides').setAttribute('aria-pressed', String(hasGuides()));
     drawRows();
   };
+  // which control of the panel has the focus (it keeps it when the panel is drawn again): its id or its data attributes
+  const sideFocus = () => {
+    const side = $('side'),
+      now = document.activeElement as HTMLElement | null;
+    if (!now || !side.contains?.(now) || now === side) return null;
+    const seg = now.closest('.seg-btns')?.previousElementSibling as HTMLElement | null,
+      el = seg || now,
+      data = Object.entries(el.dataset).filter(([k]) => k !== 'seg' && k !== 'fold');
+    const at = el.id
+      ? '#' + CSS.escape(el.id)
+      : data.length
+        ? el.tagName.toLowerCase() +
+          data.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v || '')}"]`).join('')
+        : '';
+    const sub = now.tagName === 'SUMMARY' ? (now.parentElement as HTMLElement).dataset.sub : '';
+    return sub ? `[data-sub="${CSS.escape(sub)}"]>summary` : at && at + (seg ? '+.seg-btns>[aria-pressed=true]' : '');
+  };
   const drawSide = () => {
+    const focus = typeof WidgetPanel !== 'undefined' ? sideFocus() : null,
+      // what was opened by hand and is not remembered elsewhere: the details of an effect, and any subfolder while Find shows its matches
+      fxOpen = [...($('side').querySelectorAll?.('.fx-more[open]') || [])].map(
+        (x: Element) => (x.parentElement?.querySelector('input[data-fx]') as HTMLElement | null)?.id || ''
+      ),
+      idOf = (x: HTMLElement) => x.dataset.sub || 'more:' + x.dataset.submore,
+      was = new Map<string, boolean>(
+        sideFind
+          ? [...($('side').querySelectorAll?.('.ws-sub,.sub-more') || [])].map((x: HTMLDetailsElement): [string, boolean] => [
+              idOf(x),
+              x.open
+            ])
+          : []
+      );
     $('side').innerHTML = sideHtml();
+    fxOpen.forEach(id => {
+      const more = id && $(id)?.closest('.fx-row')?.querySelector('.fx-more');
+      if (more) more.open = true;
+    });
     $('side')
       .querySelectorAll('[data-mixed]')
       .forEach((el: HTMLInputElement) => (el.indeterminate = true)); // (on for some of the selected widgets)
@@ -2410,6 +2504,11 @@ function edDrawing({
     if (find && sideFind) {
       find.value = sideFind;
       findSetting($('side'), sideFind);
+      $('side')
+        .querySelectorAll('.ws-sub,.sub-more')
+        .forEach((x: HTMLDetailsElement) => {
+          if (was.has(idOf(x))) x.open = !!was.get(idOf(x));
+        });
     } else sideFind = '';
     if (!row && typeof LayoutTry !== 'undefined') LayoutTry.refreshWarn(ed, $('side'));
     fitPanels();
@@ -2430,6 +2529,7 @@ function edDrawing({
         }
       }
 
+    if (focus) ($('side').querySelector(focus) as HTMLElement | null)?.focus({ preventScroll: true });
     attachFrames(
       $('side'),
       (key: string) => (ed.sel[0].opt || {})[key],
@@ -2468,7 +2568,46 @@ function edDrawing({
     window.addEventListener('resize', fitPanels);
     window.addEventListener('scroll', fitPanels, { passive: true });
   }
-  return { drawCanvas, drawGeometry, drawRows, drawSide, redraw, refreshAssets };
+  // only the lines that say how things are set (and Back to standard, when a setting became the widget's own): the fields stay as they are
+  const refreshLines = (typed: Node | null = null) => {
+    const now = document.createElement('div');
+    now.innerHTML = sideHtml();
+    const swap = (from: Element | null | undefined, to: Element | null) => {
+      if (from && to && from.innerHTML !== to.innerHTML) to.innerHTML = from.innerHTML;
+    };
+    $('side')
+      .querySelectorAll('.sg-subs')
+      .forEach((g: HTMLElement) =>
+        swap(now.querySelector(`.sg-subs[data-side="${CSS.escape(g.dataset.side || '')}"]>summary`), g.querySelector(':scope>summary'))
+      );
+    $('side')
+      .querySelectorAll('.ws-sub')
+      .forEach((x: HTMLElement) => {
+        const n = now.querySelector(`.ws-sub[data-sub="${CSS.escape(x.dataset.sub || '')}"]`);
+        swap(n?.querySelector(':scope>summary'), x.querySelector(':scope>summary'));
+      });
+    // a setting that came or went with the one that was changed (not in the part that is being typed in), and Back to standard
+    const part = (root: ParentNode) => [...root.querySelectorAll('.ws-quick,.ws-sub>.sub-b')] as HTMLElement[],
+      key = (x: HTMLElement) => x.parentElement?.dataset.sub || 'quick|' + x.parentElement?.dataset.side,
+      holds = (x: HTMLElement) =>
+        [...x.querySelectorAll('select,input,textarea')].map(c => c.id || JSON.stringify({ ...(c as HTMLElement).dataset, seg: 0 })).join();
+    const fresh = new Map(part(now).map(x => [key(x), x]));
+    part($('side')).forEach(x => {
+      const n = fresh.get(key(x));
+      if (!n) return;
+      if (holds(n) !== holds(x) && !x.contains(document.activeElement) && !x.contains(typed)) {
+        x.innerHTML = n.innerHTML;
+        segmentSelects(x);
+        foldSideHints(x);
+        return;
+      }
+      const had = x.querySelector('.sub-reset'),
+        has = n.querySelector('.sub-reset');
+      if (has && !had) x.append(has);
+      else if (had && !has) had.remove();
+    });
+  };
+  return { drawCanvas, drawGeometry, drawRows, drawSide, redraw, refreshAssets, refreshLines };
 }
 // adding widgets; saving, going back, removing and duplicating
 function edAddAndSave({
@@ -3459,16 +3598,38 @@ function edSideInput({
   U,
   d,
   drawCanvas,
+  drawSide,
   ed,
   hist,
   mark,
+  refreshLines,
   side
-}: Pick<SF.LayoutEditorParts, '$' | 'Hh' | 'U' | 'd' | 'drawCanvas' | 'ed' | 'hist' | 'mark' | 'side'>) {
+}: Pick<SF.LayoutEditorParts, '$' | 'Hh' | 'U' | 'd' | 'drawCanvas' | 'drawSide' | 'ed' | 'hist' | 'mark' | 'refreshLines' | 'side'>) {
   if (side.addEventListener)
     side.addEventListener(
       'toggle',
       (ev: SF.DomEventOn<HTMLDetailsElement>) => {
         const g = ev.target;
+        // (2026-12: a subfolder: one open at a time in its folder; it and its More settings stay open for the next widget)
+        if (g && g.dataset && (g.dataset.sub || g.dataset.submore)) {
+          if ((side.querySelector('#s-find') as HTMLInputElement | null)?.value.trim()) return;
+          const s = state.sideSubs || (state.sideSubs = { open: {}, more: new Set() });
+          if (g.dataset.submore) {
+            if (g.open) s.more.add(g.dataset.submore);
+            else s.more.delete(g.dataset.submore);
+          } else {
+            const [folder, name] = g.dataset.sub!.split('|');
+            if (g.open) {
+              s.open[folder] = name;
+              g.parentElement?.querySelectorAll(':scope > .ws-sub[open]').forEach((o: Element) => {
+                if (o !== g) (o as HTMLDetailsElement).open = false;
+              });
+            } else if (s.open[folder] === name) delete s.open[folder];
+          }
+          if (g.open) foldSideHints(g);
+          fitPanels();
+          return;
+        }
         if (g && g.dataset && g.dataset.side) {
           // (2026-12: one folder open at a time, so the panel stays short; not while Find a setting shows its matches)
           const finding = !!(side.querySelector('#s-find') as HTMLInputElement | null)?.value.trim();
@@ -3488,6 +3649,20 @@ function edSideInput({
       },
       true
     );
+  // (2026-12) after a change: the settings that depend on it, and the lines that say how things are set. A field that is typed in is not drawn
+  // again (the click that ends the typing would land on nothing): only the lines are.
+  side.addEventListener?.('change', (e: Event) => {
+    const t = e.target as HTMLInputElement;
+    if (typeof WidgetPanel === 'undefined' || !ed.sel.length || t.id === 's-find' || !side.contains(t)) return;
+    if (t.type === 'file' || t.dataset.chartPreview !== undefined || t.dataset.wdStyle !== undefined || t.dataset.wdName !== undefined)
+      return;
+    // (after the handlers of this change, which set the widget)
+    setTimeout(() => {
+      if (state.editing !== ed || !side.contains(t)) return;
+      if (['number', 'text', 'color', 'range'].includes(t.type)) refreshLines(t);
+      else drawSide();
+    });
+  });
   side.oninput = (e: SF.DomEventOn<SF.FormControl>) => {
     if (e.target && e.target.id === 's-find') return findSetting(side, e.target.value);
     const sel = ed.sel,
@@ -3945,7 +4120,8 @@ function edSideClick({
         }
         return;
       }
-      const message = WidgetDesign.action(action, ed.sel, d, side, index);
+      // (a name is typed in the same subfolder as its button)
+      const message = WidgetDesign.action(action, ed.sel, d, b.closest('.sub-b') || side, index);
       step();
       redraw();
       $('e-msg').textContent = message;
@@ -3982,12 +4158,12 @@ function edSideClick({
         });
       if (action === 'copy') {
         WidgetSettings.copy(ed.sel[0], d);
-        $('e-msg').textContent = 'Appearance copied. Select other widgets and choose Paste appearance.';
+        $('e-msg').textContent = 'Look copied. Select the other widgets and choose Paste the look.';
         return;
       }
       if (action === 'paste') {
-        if (!ed.sel.map((w: SF.Widget) => WidgetSettings.paste(w)).some(Boolean)) {
-          $('e-msg').textContent = 'Copy an appearance first.';
+        if (!ed.sel.map((w: SF.Widget) => WidgetSettings.paste(w, d)).some(Boolean)) {
+          $('e-msg').textContent = 'Copy the look of a widget first.';
           return;
         }
       }
@@ -4003,10 +4179,8 @@ function edSideClick({
         ed.sel.forEach((w: SF.Widget) => {
           if (w.typography) delete w.typography.iconSize;
         });
-      if (action === 'reset')
-        ed.sel.forEach((w: SF.Widget) => {
-          delete w.appearance;
-        });
+      if (action === 'reset') ed.sel.forEach((w: SF.Widget) => WidgetSettings.resetLook(w));
+      if (action === 'sub-reset') ed.sel.forEach((w: SF.Widget) => WidgetPanel.reset(w, (b.dataset.keys || '').split(' ').filter(Boolean)));
       step();
       redraw();
       return;
@@ -4330,7 +4504,7 @@ function renderEditor() {
           themeLayout: () => themedDraft(ed)
         })
       : null;
-  const { drawCanvas, drawGeometry, drawRows, drawSide, redraw, refreshAssets } = edDrawing({
+  const { drawCanvas, drawGeometry, drawRows, drawSide, redraw, refreshAssets, refreshLines } = edDrawing({
     $,
     Hh,
     U,
@@ -4385,7 +4559,7 @@ function renderEditor() {
     marquee,
     redraw
   });
-  edSideInput({ $, Hh, U, d, drawCanvas, ed, hist, mark, side });
+  edSideInput({ $, Hh, U, d, drawCanvas, drawSide, ed, hist, mark, refreshLines, side });
   edSideChange({ $, d, drawCanvas, ed, redraw, refreshAssets, side, step });
   edSideClick({ $, arrange, d, duplicateSel, ed, redraw, removeSel, side, step, tidySel });
   edKeys({ d, ed, redraw, removeSel });

@@ -241,58 +241,77 @@ const WidgetFontsLib = (function (root: any) {
     }
     return local.size;
   }
-  function panel(w: SF.WidgetFontOwner, l: SF.WidgetFontLayout, selection = [w], defaults = false) {
+  // One kind of lettering (title, value, support): its font and its weight, each a control; note: is the font on this computer. line: as one line
+  // each under these names (the subfolders of the Layout Editor), with the weight the older Bold switches stand for
+  function controls(
+    w: SF.WidgetFontOwner,
+    l: SF.WidgetFontLayout,
+    selection = [w],
+    role: string,
+    { defaults = false, line = null as { font: string; weight: string; bold?: number | null } | null } = {}
+  ) {
     const own = clean(w.fonts),
-      resolved = resolve(w, l);
-    if (enabled(w, l)) roles.forEach(role => load(resolved[role], resolved[role + 'Weight'] || 400));
-    const controls = roles
-      .map(role => {
-        const mixed = selection.some(
-          x => (clean(x.fonts) as Record<string, string | number>)[role] !== (own as Record<string, string | number>)[role]
-        );
-        const selected = (own as Record<string, string>)[role] || '';
-        const opts = [
-          ['', defaults ? 'Original / default' : 'Follow layout'],
-          ...(role === 'support' ? [['same', 'Same as value']] : []),
-          ...Object.entries(FAMILIES).map(([id, f]) => [id, f.label]),
-          ...Array.from(local, ([id, f]) => [id, f.label]).sort((a, b) => a[1].localeCompare(b[1]))
-        ];
-        if (selected.startsWith('local:') && !local.has(selected)) opts.push([selected, selected.slice(6) + ' (saved font)']);
-        const option = ([id, label]: string[]) =>
-          `<option value="${esc(id)}"${!mixed && selected === id ? ' selected' : ''}>${esc(label)}</option>`;
-        const installed = opts.filter(([id]) => id.startsWith('local:'));
-        const menu =
-          opts
-            .filter(([id]) => !id || id === 'same')
-            .map(option)
-            .join('') +
-          '<optgroup label="Bundled / original">' +
-          opts
-            .filter(([id]) => Object.hasOwn(FAMILIES, id))
-            .map(option)
-            .join('') +
-          '</optgroup>' +
-          (installed.length
-            ? '<optgroup label="Installed on this computer / saved selection">' + installed.map(option).join('') + '</optgroup>'
-            : '');
-        const name = { title: 'Title', value: 'Value', support: 'Supporting text' }[role];
-        const weightKey = role + 'Weight',
-          weightMixed = selection.some(
-            x => (clean(x.fonts) as Record<string, string | number>)[weightKey] !== (own as Record<string, string | number>)[weightKey]
-          );
-        return `<label class="ws-control"><span>${name} font</span><select data-ws="fonts" data-key="${role}" aria-label="${name} font">${mixed ? '<option selected disabled value="">Different values</option>' : ''}${menu}</select></label><label class="ws-control"><span>${name} weight</span><select data-ws="fonts" data-key="${weightKey}">${weightMixed ? '<option selected disabled value="">Different values</option>' : ''}<option value=""${!weightMixed && !(own as Record<string, string | number>)[weightKey] ? ' selected' : ''}>${resolved[role] === 'highvis' ? 'Black (900)' : 'Follow layout / original'}</option>${weights(
-          resolved[role]
+      resolved = resolve(w, l),
+      ownWeight =
+        (own as Record<string, string | number>)[role + 'Weight'] || (resolved[role + 'Weight'] ? undefined : line?.bold || undefined);
+    if (line && enabled(w, l)) load(resolved[role], resolved[role + 'Weight'] || 400);
+    const mixed = selection.some(
+      x => (clean(x.fonts) as Record<string, string | number>)[role] !== (own as Record<string, string | number>)[role]
+    );
+    const selected = (own as Record<string, string>)[role] || '';
+    const opts = [
+      ['', defaults ? 'Original / default' : line ? 'As the theme' : 'Follow layout'],
+      ...(role === 'support' ? [['same', 'Same as value']] : []),
+      ...Object.entries(FAMILIES).map(([id, f]) => [id, f.label]),
+      ...Array.from(local, ([id, f]) => [id, f.label]).sort((a, b) => a[1].localeCompare(b[1]))
+    ];
+    if (selected.startsWith('local:') && !local.has(selected)) opts.push([selected, selected.slice(6) + ' (saved font)']);
+    const option = ([id, label]: string[]) =>
+      `<option value="${esc(id)}"${!mixed && selected === id ? ' selected' : ''}>${esc(label)}</option>`;
+    const installed = opts.filter(([id]) => id.startsWith('local:'));
+    const menu =
+      opts
+        .filter(([id]) => !id || id === 'same')
+        .map(option)
+        .join('') +
+      '<optgroup label="Bundled / original">' +
+      opts
+        .filter(([id]) => Object.hasOwn(FAMILIES, id))
+        .map(option)
+        .join('') +
+      '</optgroup>' +
+      (installed.length
+        ? '<optgroup label="Installed on this computer / saved selection">' + installed.map(option).join('') + '</optgroup>'
+        : '');
+    const name = { title: 'Title', value: 'Value', support: 'Supporting text' }[role];
+    const weightKey = role + 'Weight',
+      weightMixed = selection.some(
+        x => (clean(x.fonts) as Record<string, string | number>)[weightKey] !== (own as Record<string, string | number>)[weightKey]
+      );
+    const font = `<label class="ws-control${line ? ' ws-line' : ''}"><span>${line ? line.font : name + ' font'}</span><select data-ws="fonts" data-key="${role}" aria-label="${name} font">${mixed ? '<option selected disabled value="">Different values</option>' : ''}${menu}</select></label>`,
+      weight = `<label class="ws-control${line ? ' ws-line' : ''}"><span>${line ? line.weight : name + ' weight'}</span><select data-ws="fonts" data-key="${weightKey}">${weightMixed ? '<option selected disabled value="">Different values</option>' : ''}<option value=""${!weightMixed && !ownWeight ? ' selected' : ''}>${resolved[role] === 'highvis' ? 'Black (900)' : line ? 'As the theme' : 'Follow layout / original'}</option>${weights(
+        resolved[role]
+      )
+        .map(
+          (n: number) =>
+            `<option value="${n}"${!weightMixed && ownWeight === n ? ' selected' : ''}>${({ 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' } as Record<number, string>)[n] || 'Light'} (${n})</option>`
         )
-          .map(
-            (n: number) =>
-              `<option value="${n}"${!weightMixed && (own as Record<string, string | number>)[weightKey] === n ? ' selected' : ''}>${({ 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' } as Record<number, string>)[n] || 'Light'} (${n})</option>`
-          )
-          .join(
-            ''
-          )}</select></label>${resolved[role].startsWith('local:') ? `<small class="wf-status" data-wf-status="${esc(resolved[role])}">${esc(status(resolved[role]))}</small>` : ''}`;
+        .join('')}</select></label>`;
+    const note = resolved[role].startsWith('local:')
+      ? `<small class="wf-status" data-wf-status="${esc(resolved[role])}">${esc(status(resolved[role]))}</small>`
+      : '';
+    return { font, weight, note };
+  }
+  function panel(w: SF.WidgetFontOwner, l: SF.WidgetFontLayout, selection = [w], defaults = false) {
+    const resolved = resolve(w, l);
+    if (enabled(w, l)) roles.forEach(role => load(resolved[role], resolved[role + 'Weight'] || 400));
+    const html = roles
+      .map(role => {
+        const c = controls(w, l, selection, role, { defaults });
+        return c.font + c.weight + c.note;
       })
       .join('');
-    return `<section class="ws-section" data-ws-group="fonts"><h4>Fonts</h4><div class="ws-fields">${controls}</div><div class="wf-preview" style="${esc(declarations(w, l))}" data-wf><small>BEST LAP · James</small><strong>01:23.456</strong><span>Tyres 75% · +0.250</span></div><div class="row"><button type="button" class="btn" data-ws-action="font-scan">Browse installed fonts</button><button type="button" class="btn" data-ws-action="font-highvis">High Visibility fonts</button><button type="button" class="btn" data-ws-action="font-reset">Use ${defaults ? 'original' : 'layout'} fonts</button></div><p class="muted hint">Bundled fonts work offline on every display. Installed fonts stay on this computer; other devices use Inter if missing. Fonts change lettering, not widget size. Text sizing and Shrink to fit still apply. Digital clock segments and icon artwork keep their design.</p></section>`;
+    return `<section class="ws-section" data-ws-group="fonts"><h4>Fonts</h4><div class="ws-fields">${html}</div><div class="wf-preview" style="${esc(declarations(w, l))}" data-wf><small>BEST LAP · James</small><strong>01:23.456</strong><span>Tyres 75% · +0.250</span></div><div class="row"><button type="button" class="btn" data-ws-action="font-scan">Browse installed fonts</button><button type="button" class="btn" data-ws-action="font-highvis">High Visibility fonts</button><button type="button" class="btn" data-ws-action="font-reset">Use ${defaults ? 'original' : 'layout'} fonts</button></div><p class="muted hint">Bundled fonts work offline on every display. Installed fonts stay on this computer; other devices use Inter if missing. Fonts change lettering, not widget size. Text sizing and Shrink to fit still apply. Digital clock segments and icon artwork keep their design.</p></section>`;
   }
   function change(w: SF.WidgetFontOwner, key: string, value: string | number) {
     const next = clean(w.fonts);
@@ -316,6 +335,7 @@ const WidgetFontsLib = (function (root: any) {
     rowStyle,
     attributes,
     panel,
+    controls,
     change,
     scan,
     load,

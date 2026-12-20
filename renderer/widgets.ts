@@ -2271,7 +2271,7 @@ const WidgetsLib = (function (root: any) {
       textSize: 10,
       options: [
         { key: 'rows', label: 'Cars shown', type: 'number', default: 8, min: 1, max: 39, step: 1 },
-        { key: 'only', label: 'Only cars that are limited', type: 'check', default: false }
+        { key: 'only', label: 'Only cars that are limited', type: 'checkbox', default: false }
       ]
     }),
     T('speedlimit', 'Speed Limit', 'Car Control', { title: 'Top speed', perLane: true, w: 200, h: 110, textSize: 10 }),

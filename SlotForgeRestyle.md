@@ -46,6 +46,7 @@ or add these class names to its markup. Keep the [Rules of the look](#rules-of-t
 | [Safety Nets](#safety-nets) | The race night safety nets: Stop asks End this heat or End the event, Retire car on the lane cards, the recovery pill and Reconnect in the race bar, Save results to a file, the Live / Reconnecting pill and answering buttons on phones | Race tab, Race Director on a phone, the second screen |
 | [Fight Night](#fight-night) | Head to head with two drivers: the card split in their lane colours, a helmet each, the score badge, a tale of the tape | Home |
 | [Timing Screen](#timing-screen) | Personal Bests with two drivers: two tall columns in the lane colours (dark, or into white in a light theme), the best lap large, the gap badge | Home |
+| [Setting Lines](#setting-lines) | Settings in folders with subjects of one line: the name left, how it is set right, one open at a time | Layout Editor, the settings of a widget |
 | [Photo Finish](#photo-finish) | Race over: a track strip with the finish line, every car where it was when the winner crossed it, the gap in time and metres | Race tab after a race |
 | [Driver Page](#driver-page) | A driver's results and records: a hero in the driver's colour, tabs, the figures, the form, highlights, the cars as cards, tracks, head to head, every race | Database → Results and Records → a driver |
 | [Home Cards](#home-cards) | Every card under Start a race with an idea of its own, and seven new cards | Home |
@@ -3002,6 +3003,17 @@ Read from a few metres away: no heading, no small second lines, no empty room.
   Dashboards in a two-by-two grid; both in Night Race, without race controls (the race window and the second screen leave them out). Five
   to eight lanes keep the timing rows.
 
+### Setting Lines
+
+The settings panel of the Layout Editor (`renderer/widgetpanel.ts`, CSS in `widgetsettings.css`).
+
+- **Folder** (`.sidegroup.sg-subs`): its icon, its name in Barlow, its state in a few words on the right (`.sg-state`, hidden while it is open).
+- **Subject** (`details.ws-sub`, `data-sub="folder|name"`): one line of 40 px: the name on the left, how it is set on the right in the muted colour (`.sub-s`), an amber dot (`.sub-dot`, `#ffb000`) when the widget has a setting of its own there. One open at a time.
+- **Setting** (`.ws-line` or `.field`): one line, name left, control right (a list 132 px, a number 74 px, a colour 40 by 26 px, a switch 34 by 19 px in the accent). Two to four short choices are a row of buttons over the full width. A main choice has no name of its own (`.ws-bare`): the subject says it.
+- **More settings (n)** (`.sub-more`): under a dashed line, for what you seldom need. **Back to standard** (`.sub-reset`): underlined text, only when something was changed.
+- **Words:** the plain name of what you see ("Round corners", "Never smaller than"), never the name of the system behind it. The full explanation is the tooltip. *As the theme*, *My own*, *Standard*, *None* mean the same everywhere.
+- **Rules:** a kind with a few options of its own shows them directly, without subjects. What does nothing for the widget is left out; what depends on another setting shows when that one is on.
+
 ## Widget Themes
 
 A whole look for the widgets of a layout, or for one widget of its own: the frame, the type, the numbers, the position and the lane colour
@@ -3315,3 +3327,4 @@ Add a line here for every style change, so the other apps can follow.
 | 2026-12 | Sector cards, Timing Colours (Grid 1.1.2) | From Timing 2.10.0: Sector Bar, Best Sectors and Sector Tower (All-in-One) on Grid's Check Lane sectors, a tile or column per sector (1-12: narrow tiles from 8, smaller tower times from 7), the car roundel and driver in the heading; the Sectors widgets (Sector, Best Sector); Timing Colours (theme or your own four, grey for no time) in Widget Settings, also for the last-laps bars; the Sector Times widget and its .sectimes styles are gone |
 | 2026-12 | Race Cards | Changed: seven All-in-One cards made of cells (*Cell cards*), the user chooses their values. Grid: the Sector Bar and Best Sectors have a cell per sector (1-12, on more rows as there are more) and a slim cell with the car's roundel and driver |
 | 2026-12 | Race Cards | New: widgets of their own made of cells (`widgetcards.ts`): race, heats, car, class, stints, leaderboard, buttons. Grid: the leaderboard keeps the car roundel, the device columns and the ghost and pace car rows, and is patched in place |
+| 2026-12 | Setting Lines | New: the widget settings in folders with subjects of one line that say how they are set, More settings, the amber dot with Back to standard |

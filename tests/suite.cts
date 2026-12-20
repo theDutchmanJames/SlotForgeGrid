@@ -121,6 +121,7 @@ module.exports = [
   ['widgetfonts.test.js', 'plain'],
   ['widgetcompose.test.js', 'plain'],
   ['audioredesign.test.js', 'plain'],
+  ['widgetpanel.test.js', 'plain'],
   ['widgetsettings.test.js', 'plain'],
   ['allinone.test.js', 'plain'],
   ['widgetcards.test.js', 'node-test'],

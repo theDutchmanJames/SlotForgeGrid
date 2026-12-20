@@ -134,6 +134,8 @@ declare namespace SF {
     drawGeometry: (group: Widget[]) => void;
     drawRows: () => void;
     drawSide: () => void;
+    /** (2026-12) the lines of the side panel that say how things are set, without drawing its fields again */
+    refreshLines: (typed?: Node | null) => void;
     refreshAssets: () => void;
     toUnits: (ev: { clientX: number; clientY: number }, rect: DOMRect) => { x: number; y: number };
     gesture: (start: PointerEvent, apply: (ev: PointerEvent) => void, finish: (draw: boolean) => void) => void;

@@ -316,6 +316,7 @@
     "renderer/widgetfree.ts",
     "renderer/widgetpreview.ts",
     "renderer/widgets.ts",
+    "renderer/widgetpanel.ts",
     "renderer/widgetsettings.ts",
     "renderer/widgetstudio.ts",
     "renderer/widgetview.ts",

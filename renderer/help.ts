@@ -1084,7 +1084,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>Open <b>Customization → Layout Editor → All-in-One</b>. Car Card: driver, position, laps and gap. Timing Bar: current lap, gap and best legal lap. Driver Dashboard: both, with fuel, tyres and Push &amp; Save. A state (<b>In pits</b>, <b>Retired</b>, <b>Finished</b>) shows only while it applies.</li>
-          <li><b>Choose what a card shows:</b> on Car Card, Timing Bar, Driver Dashboard and Best Sectors every value has its own list under <b>What to show</b>. <b>Nothing</b> gives its room to the others.</li>
+          <li><b>Choose what a card shows:</b> on Car Card, Timing Bar, Driver Dashboard and Best Sectors every value has its own list under <b>Content → Values</b>. <b>Nothing</b> gives its room to the others.</li>
           <li>Pit &amp; Service Card says what to do next: pit (for a penalty, repair, fuel or tyres) or stay out. In the pits it follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
           <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows how many laps the fuel and the tyres last against the laps to go: a full green bar lasts to the finish.</li>
           <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme.</li>
@@ -1136,11 +1136,9 @@ const Help = (() => {
           title: 'Widget appearance',
           note: 'Backgrounds, gradients, borders, accents and depth',
           body: `<ul>
-          <li>Select a widget in the Layout Editor. <b>Content</b> chooses what it shows; <b>Appearance</b> controls its surface. Choose Solid, Gradient or None, then Theme, Car colour or Custom. Choose the background colour first. Gradient colour is separate: it fades to transparent over that background, including a custom white background in a dark theme. Gradient opacity sets its strength; Background opacity fades the whole surface.</li>
-          <li>Titles stay at the top without shifting values. Car labels sit outside cards in the editor and never affect fitting.</li>
+          <li>Select a widget in the Layout Editor. <b>Content</b> chooses what it shows; <b>Look</b> controls its surface. Choose Solid, Gradient or None, then Theme, Car colour or Custom. Choose the background colour first. The second colour of a gradient fades over that background. Opacity fades the whole surface; the text stays.</li>
           <li>Choose one of eight gradient directions, type an angle from 0 to 359 degrees, or reverse it. Zero points up, 90 right, 180 down and 270 left. Border and accent colours are independent: use a shade of the background, car colour, custom colour or none. Accents can follow the top, left or right edge.</li>
-          <li><b>Appearance</b> separates Background, Border and Accent stripe into softly coloured groups. Each includes its own opacity and a reset for that group. Folder headings use matching icons and quiet accents; these colours organise settings and do not change car colours.</li>
-          <li><b>Advanced</b> contains shape, depth, spacing and appearance copying. Depth can follow App Settings or have a widget override. Text stays visible when the background fades. Accents follow the widget's corners.</li>
+          <li>The settings are in folders: <b>Arrange</b>, <b>Content</b>, <b>Text</b>, <b>Look</b>, <b>Effects</b>, <b>Race states</b> and <b>Saved styles</b>. Inside are subjects of one line that say how they are set; click one to change it. Seldom-used settings are under <b>More settings</b>. An amber dot marks what you changed; <b>Back to standard</b> undoes it for that subject. <b>Find a setting</b> searches them all, also by their older names.</li>
         </ul>`
         },
         {
@@ -1169,7 +1167,7 @@ const Help = (() => {
           title: 'Lap Highlights',
           note: 'A short inward glow when a lap registers',
           body: `<ul>
-          <li>In the Layout Editor, open <b>Widget appearance → Race states &amp; Lap Highlights</b> to set layout defaults. Select a widget and open the same folder in its options to override them. <b>Use layout / original Lap Highlights</b> clears just this group of overrides.</li>
+          <li>In the Layout Editor, open <b>Widget appearance → Race states &amp; Lap Highlights</b> to set layout defaults. Select a widget and open <b>Race states → Flash at every lap</b> to override them. <b>Back to standard</b> clears just this subject.</li>
           <li>Enabled by default: white for a recorded lap, green for a personal best, purple for a track record. A track record wins over a personal best, so one lap gives one pulse. Personal bests use the driver's earlier eligible laps on this track, including saved records; virtual replays receive ordinary confirmation only.</li>
           <li>Choose surface illumination, inward border glow, or both; adjust intensity and duration. Car colour can replace the ordinary pulse while retaining special colours for best laps and records. Preview buttons demonstrate the effect without creating a lap.</li>
         </ul>`
@@ -1188,7 +1186,7 @@ const Help = (() => {
           title: 'Widget race-state colours',
           note: 'Choose where ongoing warnings appear',
           body: `<ul>
-          <li>Open <b>Race states &amp; Lap Highlights → Apply state colours to</b>. Choose <b>Background</b>, <b>Text</b> or <b>Text + Border</b>. Background keeps the original behaviour.</li>
+          <li>Open <b>Race states → Warnings → What is coloured</b>. Choose <b>Background</b>, <b>Text</b> or <b>Text + Border</b>. Background keeps the original behaviour.</li>
           <li>The text choices preserve your background and gradient. The event colour temporarily overrides your custom text colour, with a lightness adjustment where needed for contrast. Text + Border also shows a visible state border, even if the normal border is off. Normal text and border styling return when the event ends.</li>
           <li>These choices use each widget's ongoing states, such as Time Token expiry; they do not create new alerts. Lap Highlights are controlled separately above. Tyre icons, gauges, badges and chart series keep their own meaning.</li>
           <li>Turn <b>Show race-state colours</b> off to disable these highlights. State badges, warning symbols and values remain visible. The Race Clock's separate Follow flags option still controls its digits. Set layout defaults in the toolbar's Widget appearance dialog or override individual widgets.</li>
@@ -1210,8 +1208,8 @@ const Help = (() => {
           title: 'Layout defaults and copying',
           note: 'Shared appearance with individual overrides',
           body: `<ul>
-          <li>The toolbar's <b>Widget appearance</b> button sets defaults for this layout, including future widgets. Save defaults to apply them; Cancel discards the dialog changes. A widget's own setting wins. <b>Use layout / original background</b>, <b>border</b> or <b>accent</b> clears only that group's overrides, including opacity, and restores its layout defaults or original settings. Other groups stay unchanged. Depth and spacing still offer individual resets.</li>
-          <li><b>Copy appearance</b> and <b>Paste appearance</b> transfer the surface, border, accent, depth and spacing. They do not change car, content, position or typography. Select several widgets to apply a change together. Undo and Redo restore settings.</li>
+          <li>The toolbar's <b>Widget appearance</b> button sets defaults for this layout, including future widgets. Save defaults to apply them; Cancel discards the dialog changes. A widget's own setting wins. <b>Back to standard</b> in a widget's subject (Background, Border, Stripe…) clears only that subject's settings, so it follows the layout again.</li>
+          <li><b>Copy the look</b> and <b>Paste the look</b> (Saved styles) transfer the whole look: theme, background, border, stripe, shape, fonts and text, glow, effects, slant, lap flash and colour rules. Between two widgets of the same kind their own colours and style go along too. Car, place, size, title text and what is shown stay. Select several widgets to paste on all of them. Undo and Redo restore settings.</li>
           <li>Existing layouts retain their original styling until you change it. New Car colour controls use the standard car colours if no colour is saved. A global widget has no car accent. Leaderboard row designs keep their own row controls; outer widget appearance is separate.</li>
         </ul>`
         },
@@ -1219,19 +1217,19 @@ const Help = (() => {
           id: 'widgetstyles',
           title: 'Saved widget styles',
           note: 'Reusable looks with independent copies or linked updates',
-          body: `<ul>          <li><b>Saved appearance styles</b> (Advanced) save colours, fonts, spacing and text effects. Apply a copy for independent editing, or Apply &amp; link to update several widgets together. <b>Update linked widgets</b> replaces their appearance with the selected widget's appearance. Unlink keeps the current look. Styles belong to the layout and travel with its export; export/import a style separately to reuse it in another layout. Content, car, position, number formatting and rules are never changed by a style.</li></ul>`
+          body: `<ul>          <li><b>Saved styles</b> save colours, fonts, spacing and text effects. <b>Use it</b> applies a copy; <b>Use it and follow its changes</b> links, to update several widgets together. <b>Update linked widgets</b> replaces their appearance with the selected widget's appearance. Unlink keeps the current look. Styles belong to the layout and travel with its export; export/import a style separately to reuse it in another layout. Content, car, position, number formatting and rules are never changed by a style.</li></ul>`
         },
         {
           id: 'widgetformat',
           title: 'Number formatting and spacing',
           note: 'Visible precision, text effects and content arrangements',
-          body: `<ul>          <li><b>Number formatting</b> (Title &amp; text) changes visible decimal places, fractional digit size, signs and unit placement. Original clocks also offer leading minutes. Numeric fields in All-in-One cards and lists can use it; driver names and chart axes are untouched. Digital and Pit Wall clocks retain their own formatting. Recorded timing precision and race calculations never change.</li>          <li><b>Text outline &amp; shadow</b> adds a thin outline or soft shadow to help lettering stand out. Choose its colour to suit the background. Advanced spacing can set each edge separately and adjust the gaps within All-in-One cards. Their Content options include compact arrangements and avatar beside/above the name or text only.</li></ul>`
+          body: `<ul>          <li><b>Numbers</b> (under Text) changes visible decimal places, fractional digit size, signs and unit placement. Original clocks also offer leading minutes. Numeric fields in All-in-One cards and lists can use it; driver names and chart axes are untouched. Digital and Pit Wall clocks retain their own formatting. Recorded timing precision and race calculations never change.</li>          <li><b>Text outline &amp; shadow</b> adds a thin outline or soft shadow to help lettering stand out. Choose its colour to suit the background. Advanced spacing can set each edge separately and adjust the gaps within All-in-One cards. Their Content options include compact arrangements and avatar beside/above the name or text only.</li></ul>`
         },
         {
           id: 'widgetrules',
           title: 'Custom appearance rules',
           note: 'Conditional colours and their priority',
-          body: `<ul>          <li><b>Custom appearance rules</b> (Race states &amp; Lap Highlights) apply a colour to text, border, both, accent or background when a value matches. The first enabled matching rule wins: put critical fuel below 10% above the warning below 20%. Missing values do not match. A rule overrides ongoing state styling; Lap Highlights still pulse above it. Preview colour shows the selected effect without changing race data. Removing a rule restores the saved appearance. An expired Time Token retains its mandatory out colour.</li></ul>`
+          body: `<ul>          <li><b>My own rules</b> (under Race states) apply a colour to text, border, both, accent or background when a value matches. The first enabled matching rule wins: put critical fuel below 10% above the warning below 20%. Missing values do not match. A rule overrides ongoing state styling; Lap Highlights still pulse above it. Preview colour shows the selected effect without changing race data. Removing a rule restores the saved appearance. An expired Time Token retains its mandatory out colour.</li></ul>`
         },
         {
           id: 'layouteditor',
@@ -1241,7 +1239,7 @@ const Help = (() => {
         <ul>
           <li>A widget you drag <b>snaps</b> to the grid (5 units), to the edges of other widgets and to your guidelines. The magnet is small: it pulls from 3 units away. A <b>pink line</b> shows where an edge lines up exactly.</li>
           <li>Hold <b>Ctrl</b> (Cmd on a Mac) while you drag or resize to snap to the grid only, without the magnets. Untick <b>Snap to grid, widgets and guidelines</b> to move freely.</li>
-          <li><b>Arrange</b> (side panel): <b>Tidy to grid</b> moves every edge of the selected widgets to the nearest grid line, so widgets that touch keep touching. With nothing selected the button is <b>Tidy all widgets to the grid</b>. Undo puts them back.</li>
+          <li><b>Arrange</b> (side panel): type the exact place and size under <b>Position and size</b>. <b>Tidy to grid</b> moves every edge of the selected widgets to the nearest grid line, so widgets that touch keep touching. With nothing selected the button is <b>Tidy all widgets to the grid</b>. Undo puts them back.</li>
           <li>Select several widgets with Shift-click or a rectangle, or all with Ctrl+A. <b>Duplicate</b> makes copies for the next car.</li>
           <li><b>Try it</b> (above the canvas, or on a layout's card) plays a sample race: the lights, laps, a yellow or red flag, a pit stop, the finish, with 2 to 8 cars, at 1× or 4×. Cars the race does not have fade. Nothing is saved.</li>
           <li>A custom text with a word it does not know (<b>{lapsleft}</b> on a car) is ringed in amber; the side panel says which word to use. The chip beside <b>Saved</b> lists the race setups that use the layout, and <b>Delete</b> asks what they use instead.</li>
@@ -1575,7 +1573,7 @@ const Help = (() => {
           <li>A <b>Check Lane</b> (30356) times every car that drives over it. With one or two, a lap has <b>2 or 3 sectors</b>: sector 1 from the finish line to the first Check Lane, the last back to the line. Their number: Database, Tracks, <b>Sectors</b>, or empty and the app counts what it sees.</li>
           <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven outlined; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
           <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings).</li>
-          <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Widget Settings → Timing Colours</b>: the theme's shades or <b>My colours</b>.</li>
+          <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Race states → Lap time colours</b> (the whole layout: <b>Widget appearance</b>, <b>Timing Colours</b>): the theme's shades or your own.</li>
           <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen has no sector times; the virtual Control Unit has two Check Lanes.</li>
         </ul>`
         },

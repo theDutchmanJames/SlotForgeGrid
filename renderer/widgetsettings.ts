@@ -1,4 +1,4 @@
-// Presentation controls only. Racing data, lane bindings and widget options are never copied.
+// Presentation controls only. Racing data, lane bindings and what a widget shows are never copied.
 const WidgetSettings = (() => {
   const esc = (v: string | number) =>
     String(v ?? '').replace(
@@ -85,95 +85,6 @@ const WidgetSettings = (() => {
   };
   const folderHeading = (name: string, label: string) =>
     icon((folderIcons as Record<string, string>)[name] || 'sliders') + `<span>${esc(label)}</span>`;
-  // (2026-12) What is set in a folder, as chips under its heading, so a closed folder tells it; a chip of a setting of the widget's own (not
-  // the layout's) is marked, and so is the folder (a dot). Several widgets: their shared values only.
-  function folderSummary(name: string, sel: SF.Widget[], layout: SF.WidgetLayout) {
-    if (!sel?.length) return '';
-    const G = globalThis as any; // any: the page's modules (Widgets, WidgetThemes, AllInOne), each looked at before it is used
-    const w = sel[0],
-      W = G.Widgets,
-      T = G.WidgetThemes;
-    const same = (f: (x: SF.Widget) => unknown) => sel.every(x => JSON.stringify(f(x)) === JSON.stringify(f(w)));
-    const chips: [string, boolean][] = [];
-    const add = (text: string, own = false, f?: (x: SF.Widget) => unknown) => {
-      if (text && (!f || same(f))) chips.push([text, own]);
-    };
-    if (name === 'arrange' && sel.length === 1) {
-      add(`x ${Math.round(Number(w.x) || 0)} · y ${Math.round(Number(w.y) || 0)}`);
-      add(`${Math.round(Number(w.w) || 0)} × ${Math.round(Number(w.h) || 0)}`);
-    }
-    if (name === 'opts' && W) {
-      if (w.type === 'clock')
-        add(W.CLOCK_STYLES.find((x: string[]) => x[0] === W.clockStyleOf(w))?.[1] || '', false, x => W.clockStyleOf(x));
-      if (w.type === 'lights')
-        add(W.LIGHT_STYLES.find((x: string[]) => x[0] === W.lightStyleOf(w.opt))?.[1] || '', false, x => W.lightStyleOf(x.opt));
-      if (G.AllInOne?.TYPES?.has(w.type))
-        add(
-          ({ compact: 'Compact', standard: 'Standard', detailed: 'Detailed' } as Record<string, string>)[G.AllInOne.clean(w.opt).preset] ||
-            '',
-          false,
-          x => G.AllInOne.clean(x.opt).preset
-        );
-    }
-    // (a cell of a leaderboard row: it has a header text, not a title, and a text size; its theme is the one it is previewed in, not its own)
-    const row = layout?.kind === 'row';
-    if (name === 'title') {
-      if (row) add(`Text size ${w.textSize || W?.def(w.type)?.textSize || ''}`, false, x => x.textSize);
-      else {
-        add(w.showTitle ? 'Title' : 'No title', false, x => !!x.showTitle);
-        add(Frame.typography(w).mode === 'manual' ? 'Manual size' : 'Automatic size', !!w.typography?.mode, x => Frame.typography(x).mode);
-      }
-      if (w.fonts && Object.keys(w.fonts).length) add('Own fonts', true, x => x.fonts);
-    }
-    if (name === 'frame' && row) {
-      if (w.bgColor) add('Own colour', true, x => x.bgColor);
-      const slant = T?.slantOf(w, layout);
-      if (slant) add('Slant ' + slant, !!w.slant, x => T.slantOf(x, layout));
-    }
-    if (name === 'frame' && T && !row) {
-      const theme = T.of(w, layout);
-      add(T.THEMES.find((x: string[]) => x[0] === theme)?.[1] || 'Classic', !!w.theme, x => T.of(x, layout));
-      if (Frame.modern?.(w, layout)) {
-        const a = Frame.appearance(w, layout);
-        add(
-          ({ theme: 'Theme surface', lane: 'Car colour', custom: 'Own colour' } as Record<string, string>)[a.source] || '',
-          a.source !== 'theme',
-          x => Frame.appearance(x, layout).source
-        );
-      }
-      const slant = T.slantOf(w, layout);
-      if (slant)
-        add('Slant: ' + (T.SLANTS.find((x: string[]) => x[0] === slant)?.[1] || slant).toLowerCase(), !!w.slant, x => T.slantOf(x, layout));
-    }
-    if (name === 'effects' && T) {
-      const f = T.effectsOf(w, layout),
-        g = T.glowOf(w);
-      const own = (k: string) => typeof (w.effects as Record<string, unknown> | undefined)?.[k] === 'boolean';
-      const fx = (x: SF.Widget) => T.effectsOf(x, layout);
-      if (f.trail) add('Light trail ' + f.trailStrength, own('trail'), x => [fx(x).trail, fx(x).trailStrength]);
-      if (f.wash) add('Lane wash ' + f.washStrength, own('wash'), x => [fx(x).wash, fx(x).washStrength]);
-      if (f.outline) add('Outlined ' + f.outlineStrength, own('outline'), x => [fx(x).outline, fx(x).outlineStrength]);
-      for (const [k, label] of [
-        ['text', 'Text glow'],
-        ['border', 'Border glow'],
-        ['stripe', 'Stripe glow']
-      ] as const)
-        if (g[k]) add(label + ' ' + g[`${k}Strength`], true, x => [T.glowOf(x)[k], T.glowOf(x)[`${k}Strength`]]);
-      if (!chips.length) add(sel.length > 1 && !same(x => [T.effectsOf(x, layout), T.glowOf(x)]) ? 'Different' : 'None');
-    }
-    if (name === 'status')
-      add(
-        Frame.appearance(w, layout).lapEnabled ? 'Lap Highlights on' : 'Lap Highlights off',
-        false,
-        x => Frame.appearance(x, layout).lapEnabled
-      );
-    // (1.1.2) Timing Colours of your own
-    if (name === 'status' && Frame.appearance(w, layout).tcSource === 'custom')
-      add('My timing colours', Object.hasOwn(w.appearance || {}, 'tcSource'), x => Frame.appearance(x, layout).tcSource);
-    if (!chips.length) return '';
-    const dot = chips.some(c => c[1]) ? '<span class="sg-dot" title="This widget has settings of its own here"></span>' : '';
-    return `${dot}<span class="sg-sum">${chips.map(([t, own]) => `<span class="sg-chip${own ? ' sg-own' : ''}">${esc(t)}</span>`).join('')}</span>`;
-  }
   function section(name: string, label: string, body: string, iconName = 'sliders', footer = '') {
     return body.trim()
       ? `<section class="ws-section" data-ws-group="${name}" aria-label="${esc(label)}"><h4>${icon(iconName)}<span>${esc(label)}</span></h4><div class="ws-fields">${body}</div>${footer}</section>`
@@ -192,19 +103,16 @@ const WidgetSettings = (() => {
     if (Object.keys(next).length) w.appearance = next;
     else delete w.appearance;
   }
-  function panel(
-    w: any, // any: a widget, or the editor's draft of a layout's defaults (editor.ts), which WidgetDesign.panels reads as a widget
+  // The controls of the shared settings: ap for `appearance`, ty for `typography`. a and t are the values in force. bare: one line each, for the
+  // subfolders of the Layout Editor (widgetpanel.ts)
+  function tools(
+    w: any, // any: a widget, or the draft of a layout's defaults
     layout: Partial<SF.WidgetLayout> & SF.WidgetFontLayout,
     selection = [w],
-    { defaults = false } = {}
+    a: any = typeof LapHighlights !== 'undefined' ? LapHighlights.settings(w, layout) : Frame.appearance(w, layout), // any: read by key
+    t: any = Frame.typography(w), // any: read by key
+    bare = false
   ) {
-    const design: { format?: string; styles?: string; rules?: string } =
-      typeof WidgetDesign !== 'undefined' ? WidgetDesign.panels(w, layout) : {};
-    const a = typeof LapHighlights !== 'undefined' ? LapHighlights.settings(w, layout) : Frame.appearance(w, layout),
-      t = Frame.typography(w);
-    const composite = /^aio/.test(w.type),
-      picture = composite || ['pace', 'tyrelife', 'avatar', 'carpicture', 'teampicture', 'image'].includes(w.type),
-      special = ['racechart', 'leaderboard'].includes(w.type);
     const control = (scope: string, key: string, label: string, choices?: string[] | string[][] | null, hint = '') => {
       const source = scope === 'appearance' ? a : t,
         values = selection.map(x => (scope === 'appearance' ? Frame.appearance(x, layout) : Frame.typography(x))[key]),
@@ -219,6 +127,8 @@ const WidgetSettings = (() => {
             return `<option value="${esc(value)}"${!mixed && String(value) === String(v) ? ' selected' : ''}>${esc(name)}</option>`;
           })
           .join('')}</select>`;
+      else if (bare && scope === 'appearance' && key.endsWith('Opacity'))
+        field = `<output>${mixed ? '–' : v + '%'}</output><input type="range" ${data} min="0" max="100" step="5" value="${v}">`;
       else if (typeof v === 'boolean') field = `<input type="checkbox" ${data} ${v ? 'checked' : ''}>`;
       else if (key.endsWith('Color')) field = `<input type="color" ${data} value="${esc(v)}">`;
       else if (['lapIntensity', 'lapDuration'].includes(key)) {
@@ -226,7 +136,7 @@ const WidgetSettings = (() => {
         field = `<output>${v}${key === 'lapDuration' ? ' ms' : '%'}</output><input type="range" ${data} min="${min}" max="${max}" step="${step}" value="${v}">`;
       } else {
         const [min, max, step = 1] = ((scope === 'appearance' ? Frame.APP_NUMBERS : Frame.TYPE_NUMBERS) as Record<string, number[]>)[key];
-        field = `<input type="number" ${data} min="${min}" max="${max}" step="${step}" value="${mixed || v == null ? '' : esc(v)}" placeholder="${mixed ? 'Different values' : 'Original'}">`;
+        field = `<input type="number" ${data} min="${min}" max="${max}" step="${step}" value="${mixed || v == null ? '' : esc(v)}" placeholder="${mixed ? (bare ? 'differ' : 'Different values') : bare ? 'auto' : 'Original'}">`;
       }
       const compact =
         [
@@ -244,12 +154,31 @@ const WidgetSettings = (() => {
           'depth',
           'radiusPixels'
         ].includes(key) && !hint;
+      if (bare)
+        // (2026-12, the subfolders: one line each; Back to standard is per subfolder; a control without a name is a choice over the full width)
+        return `<label class="ws-control ws-line${label ? '' : ' ws-bare'}"${hint ? ` title="${esc(hint)}"` : ''}><span>${esc(label)}</span>${field}</label>`;
       return `<label class="ws-control${compact ? ' ws-compact' : ''}"><span>${esc(label)}</span>${field}${hint ? `<small>${esc(hint)}</small>` : ''}</label>${scope === 'appearance' && !Object.values(resetKeys).some(keys => keys.includes(key)) && selection.some(x => Object.hasOwn(x.appearance || {}, key)) ? `<button class="btn ws-inherit" data-ws-action="inherit" data-key="${key}">Use layout / original</button>` : ''}${key === 'iconSize' && selection.some(x => Object.hasOwn(x.typography || {}, key)) ? '<button class="btn ws-inherit" data-ws-action="icon-reset">Use original picture sizing</button>' : ''}`;
     };
     const ap = (k: string, label: string, choices?: string[] | string[][] | null, hint?: string) =>
         control('appearance', k, label, choices, hint),
       ty = (k: string, label: string, choices?: string[] | string[][] | null, hint?: string) =>
         control('typography', k, label, choices, hint);
+    return { ap, ty, a, t };
+  }
+  function panel(
+    w: any, // any: a widget, or the editor's draft of a layout's defaults (editor.ts), which WidgetDesign.panels reads as a widget
+    layout: Partial<SF.WidgetLayout> & SF.WidgetFontLayout,
+    selection = [w],
+    { defaults = false } = {}
+  ) {
+    const design: { format?: string; styles?: string; rules?: string } =
+      typeof WidgetDesign !== 'undefined' ? WidgetDesign.panels(w, layout) : {};
+    const a = typeof LapHighlights !== 'undefined' ? LapHighlights.settings(w, layout) : Frame.appearance(w, layout),
+      t = Frame.typography(w);
+    const composite = /^aio/.test(w.type),
+      picture = composite || ['pace', 'tyrelife', 'avatar', 'carpicture', 'teampicture', 'image'].includes(w.type),
+      special = ['racechart', 'leaderboard'].includes(w.type);
+    const { ap, ty } = tools(w, layout, selection, a, t);
     const colours = (key: string, label: string) =>
       ap(key, label, (Frame.APP_CHOICES as Record<string, string[]>)[key]) +
       (a[key] === 'custom'
@@ -389,7 +318,7 @@ const WidgetSettings = (() => {
           : section(
               'reuse',
               'Reuse appearance',
-              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copy includes colours, border, accent, depth and spacing. Car, content and text settings stay unchanged.</p>',
+              '<div class="row"><button type="button" class="btn" data-ws-action="copy">Copy appearance</button><button type="button" class="btn" data-ws-action="paste">Paste appearance</button><button type="button" class="btn" data-ws-action="reset">Reset appearance overrides</button></div><p class="muted hint">Copies everything under Text, Look, Effects and Race states, and between two widgets of the same kind also its colours and style. The car, the place and size, the title text and what the widget shows stay as they are.</p>',
               'layers'
             )),
       status:
@@ -476,6 +405,10 @@ const WidgetSettings = (() => {
   function change(w: SF.FrameWidget & SF.WidgetFontOwner, scope: string, key: string, value: string | number) {
     if (scope === 'fonts' && typeof WidgetFonts !== 'undefined') {
       WidgetFonts.change(w, key, value);
+      // (2026-12) the weight is the one setting for bold too: the older Bold switches give way to what is chosen here
+      const old = w as { titleBold?: boolean; valueBold?: boolean };
+      if (key === 'titleWeight' && old.titleBold) old.titleBold = false;
+      if (key === 'valueWeight' && old.valueBold === false) old.valueBold = true;
     } else if (scope === 'appearance') {
       const next: Record<string, unknown> = { ...w.appearance };
       if (value === '') delete next[key];
@@ -492,22 +425,161 @@ const WidgetSettings = (() => {
       if (key === 'textSource' && value === 'custom' && !Frame.hex(w.textColor)) w.textColor = '#ffffff';
     }
   }
-  // Whitelist legacy fields as well so copying an original widget is useful.
-  let clipboard: { appearance: SF.WidgetAppearance } | null = null;
-  function copy(w: SF.SizedFrameWidget, layout: SF.FrameLayout) {
-    const a: SF.WidgetAppearance = Frame.appearance(w, layout);
-    if (a.radiusPixels === null) {
-      const r = Frame.cornerPct(w.radius) ?? Frame.cornerPct(layout?.radius);
-      if (r !== null) a.radiusPixels = (r * Math.min(w.w, w.h)) / 100;
+  // ---- Copy and paste the look ----
+  // (2026-12) Everything that makes a widget look as it does, as the widget has it set: a setting it leaves to the theme or the layout stays left
+  // to it. (Before, only `appearance` went along, worked out in full: the fonts, the text, the theme, the effects and the slant stayed behind, and
+  // the colours of a theme were fixed on the pasted widget.) Never copied: its lane, place, size, title text and what it shows.
+  const LOOK_KEYS = [
+    'theme',
+    'themeExtras',
+    'glow',
+    'effects',
+    'slant',
+    'slantAngle',
+    'appearance',
+    'typography',
+    'fonts',
+    'textColor',
+    'bgColor',
+    'textSize',
+    'titleSize',
+    'titleAlign',
+    'titleBold',
+    'showTitle',
+    'valueAlign',
+    'valueBold',
+    'valueItalic',
+    'borderMode',
+    'borderColor',
+    'borderShade',
+    'borderWidth',
+    'radius',
+    'transparency',
+    'laneColorStyle',
+    'numberFormat'
+  ];
+  // the widget's own options that are look, not content (besides every colour and every size slider); only from a widget of the same kind
+  const LOOK_OPTS = new Set(
+    (
+      'style lightStyle flagStyle barStyle look tyreLook wxLook imageSet flagMirror imageMirror avatarMirror carMirror dir thick segments valuePlacement direction arrow ' +
+      'badgeBold badgeItalic lapColours columnDivider rowGap columnGap latestLap flagColour warnColour arrangement iconLayout layout tone fit glow dim ' +
+      'design fill daynight flash'
+    ).split(' ')
+  );
+  const plain = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+  // what a layout gives a widget that has no setting of its own
+  const layoutLook = (l: any) => ({
+    // any: a layout, or nothing (its defaults, by name)
+    theme: (typeof WidgetThemes !== 'undefined' ? WidgetThemes.layoutTheme(l) : l?.widgetTheme) || 'classic',
+    laneColorStyle: Frame.layoutLaneStyle(l),
+    transparency: Frame.layoutTransparency(l),
+    radius: l?.radius ?? '',
+    appearance: Frame.cleanAppearance(l?.widgetAppearance),
+    fonts: plain(l?.widgetFonts) || {}
+  });
+  type Look = Record<string, unknown>;
+  let clipboard: { look: Look; type: string; opt: Look; rules: unknown[]; from: ReturnType<typeof layoutLook>; full: Look } | null = null;
+  const optsOf = (type: string): { key: string; type: string }[] => (typeof Widgets !== 'undefined' && Widgets.def(type)?.options) || [];
+  const lookOpt = (o: { key: string; type: string }) => o.type === 'color' || o.type === 'range' || LOOK_OPTS.has(o.key);
+  function copy(w: any, layout: SF.FrameLayout) {
+    // any: dynamic key (a widget's look settings, by name)
+    const look: Look = {};
+    for (const k of LOOK_KEYS) if (w[k] !== undefined) look[k] = plain(w[k]);
+    if (look.appearance) {
+      // (a corner in percent is of the widget's own size: in pixels it is the same corner on a widget of another size)
+      const a = Frame.cleanAppearance(look.appearance),
+        r = Frame.cornerPct(w.radius);
+      if (!Object.hasOwn(a, 'radiusPixels') && r !== null) a.radiusPixels = (r * Math.min(w.w, w.h)) / 100;
+      look.appearance = Frame.cleanAppearance(a);
     }
-    clipboard = { appearance: Frame.cleanAppearance(a) };
+    const opt: Look = {};
+    for (const o of optsOf(w.type)) if (lookOpt(o) && w.opt?.[o.key] !== undefined) opt[o.key] = plain(w.opt[o.key]);
+    clipboard = {
+      look,
+      type: w.type,
+      opt,
+      rules: plain(w.designRules) || [],
+      from: layoutLook(layout),
+      full: Frame.cleanAppearance(Frame.appearance(w, layout)) as Look
+    };
     return true;
   }
-  function paste(w: SF.FrameWidget) {
+  // Back to standard, for the whole look: the widget as a new one has it (its lane, place, title text and content stay)
+  function resetLook(w: any) {
+    // any: dynamic key
+    const fresh = typeof Widgets !== 'undefined' ? Widgets.newWidget(w.type, w.lane) : {};
+    for (const k of LOOK_KEYS)
+      if (fresh[k] === undefined) delete w[k];
+      else w[k] = plain(fresh[k]);
+    for (const o of optsOf(w.type)) {
+      if (!lookOpt(o) || w.opt?.[o.key] === undefined) continue;
+      if (fresh.opt?.[o.key] === undefined) delete w.opt[o.key];
+      else w.opt[o.key] = plain(fresh.opt[o.key]);
+    }
+    delete w.designRules;
+    delete w.appearanceStyle;
+  }
+  function paste(w: any, layout: SF.FrameLayout) {
+    // any: dynamic key (a widget's look settings, by name)
     if (!clipboard) return false;
-    w.appearance = JSON.parse(JSON.stringify(clipboard.appearance));
+    const { look, type, opt, rules, from, full } = clipboard,
+      same = w.type === type,
+      next = plain(look),
+      to = layoutLook(layout),
+      differs = (k: keyof typeof from) => JSON.stringify(from[k]) !== JSON.stringify(to[k]);
+    // pasted in another layout: what the widget took from its own layout, and this layout gives otherwise, is set on the widget itself
+    if (!next.theme && differs('theme')) next.theme = from.theme;
+    if (!next.laneColorStyle && differs('laneColorStyle')) next.laneColorStyle = from.laneColorStyle;
+    if ((next.transparency ?? '') === '' && differs('transparency')) next.transparency = from.transparency;
+    if ((next.radius ?? '') === '' && from.radius !== '' && differs('radius')) next.radius = from.radius;
+    if (differs('fonts')) {
+      const f: Look = { ...from.fonts, ...(next.fonts as Look) };
+      // (a font this layout gives and the first one did not: the theme's own)
+      for (const role of ['title', 'value', 'support'])
+        if ((to.fonts as Look)[role] && !f[role]) f[role] = role === 'support' ? 'same' : 'theme';
+      next.fonts = f;
+    }
+    if (differs('appearance')) {
+      const a: Look = { ...from.appearance, ...(next.appearance as Look) };
+      for (const k of Object.keys(to.appearance)) if (!Object.hasOwn(a, k) && Object.hasOwn(full, k)) a[k] = full[k];
+      next.appearance = a;
+    }
+    const W = typeof Widgets !== 'undefined' ? Widgets : null,
+      own = w.typography?.iconSize;
+    for (const k of LOOK_KEYS) {
+      // a widget that never has a title keeps it so; the decimals are for a widget that shows a number; the lane colours of the Leaderboard are
+      // those of its rows
+      if (k === 'showTitle' && W && (W.def(type)?.noTitle || W.def(w.type)?.noTitle)) continue;
+      if (k === 'numberFormat' && typeof WidgetDesign !== 'undefined' && !WidgetDesign.FORMAT_TYPES.has(w.type)) continue;
+      if (k === 'numberFormat' && typeof WidgetDesign !== 'undefined' && !WidgetDesign.FORMAT_TYPES.has(type)) continue;
+      if (k === 'laneColorStyle' && (type === 'leaderboard') !== (w.type === 'leaderboard')) continue;
+      if (next[k] === undefined) delete w[k];
+      else w[k] = plain(next[k]);
+    }
+    // (the touches of a theme are per kind of widget: only those this one has)
+    if (w.themeExtras && !same && typeof WidgetThemes !== 'undefined') {
+      const has = new Set(WidgetThemes.extrasOf(w, layout as SF.WidgetLayout).map((e: { key: string }) => e.key));
+      w.themeExtras = Object.fromEntries(Object.entries(w.themeExtras).filter(([k]) => has.has(k)));
+      if (!Object.keys(w.themeExtras).length) delete w.themeExtras;
+    }
+    if (!same) {
+      // (the size of the picture belongs to the kind of widget)
+      if (w.typography) delete w.typography.iconSize;
+      if (own !== undefined) w.typography = { ...w.typography, iconSize: own };
+      if (w.typography && !Object.keys(w.typography).length) delete w.typography;
+    } else
+      for (const o of optsOf(type)) {
+        if (!lookOpt(o)) continue;
+        w.opt = w.opt || {};
+        if (opt[o.key] === undefined) delete w.opt[o.key];
+        else w.opt[o.key] = plain(opt[o.key]);
+      }
+    // (its own rules stay when the copied widget has none)
+    if (rules.length) w.designRules = plain(rules);
+    // (it no longer follows a saved style: an update of that style would take the pasted look away)
+    delete w.appearanceStyle;
     return true;
   }
-  return { panel, change, copy, paste, directions, section, folderHeading, folderSummary, resetGroup };
+  return { panel, tools, change, copy, paste, resetLook, directions, section, folderHeading, resetGroup };
 })();
 if (typeof module !== 'undefined') module.exports = WidgetSettings;
