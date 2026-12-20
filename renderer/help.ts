@@ -1083,9 +1083,10 @@ const Help = (() => {
           note: 'Ready-made car, timing, service, strategy and results cards',
           body: `
         <ul>
-          <li>Open <b>Customization → Layout Editor → All-in-One</b>. Car Card combines driver, position and completed laps. Timing Bar combines current lap, gap and best legal lap. Driver Dashboard combines both, with optional fuel, tyres and Push &amp; Save.</li>
-          <li>Pit &amp; Service Card follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
-          <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows estimated fuel/tyre range and pace multipliers.</li>
+          <li>Open <b>Customization → Layout Editor → All-in-One</b>. Car Card: driver, position, laps and gap. Timing Bar: current lap, gap and best legal lap. Driver Dashboard: both, with fuel, tyres and Push &amp; Save. A state (<b>In pits</b>, <b>Retired</b>, <b>Finished</b>) shows only while it applies.</li>
+          <li><b>Choose what a card shows:</b> on Car Card, Timing Bar, Driver Dashboard and Best Sectors every value has its own list under <b>What to show</b>. <b>Nothing</b> gives its room to the others.</li>
+          <li>Pit &amp; Service Card says what to do next: pit (for a penalty, repair, fuel or tyres) or stay out. In the pits it follows the actual stop timer, release state, repairs, pit penalties and mandatory stops. Its countdown already includes penalties when the engine includes them; do not add the penalty line to it again. Without a held Service Stop, it shows elapsed pit time instead.</li>
+          <li>Race Overview is the race board: the flag (and the final lap and the finish), the laps or time to go, the leader and the fastest lap, every car on a progress line. Strategy Card shows how many laps the fuel and the tyres last against the laps to go: a full green bar lasts to the finish.</li>
           <li><b>Head to Head</b>: two drivers, the gap and who is closing. Cards follow the widget theme.</li>
         </ul>`
         },
@@ -1094,9 +1095,9 @@ const Help = (() => {
           title: 'All-in-One settings',
           note: 'Readable sizes, optional fields and system availability',
           body: `<ul>
-          <li>Choose <b>Compact, Standard or Detailed</b>, then adjust optional fields individually. Selecting a preset resets those field choices. Avatar uses the driver's picture or the car's standard avatar; car description comes from the car raced.</li>
-          <li><b>Automatic</b> arrangement follows the card's shape: side by side in a strip, stacked when square or tall. Wide, Stacked and Compact are optional. Text and spacing fit together as the card resizes, preserving the hierarchy and selected fields. The card requests more room only when it cannot fit at your minimum size. These cards use the existing car colours, stripes, rounded corners and border settings.</li>
-          <li>Fuel, tyres and pace can be shown separately. A disabled system displays <b>Off</b> in its existing place. Estimates need usable lap history; they do not predict future weather or strategy. The cards are read-only and do not change race rules or hardware behavior.</li>
+          <li>Choose <b>Compact, Standard or Detailed</b>, then adjust optional fields individually. Selecting a preset resets those field choices and the values of the card. Avatar uses the driver's picture or the car's standard avatar; car description comes from the car raced.</li>
+          <li><b>Automatic</b> arrangement follows the card's shape: side by side in a strip, stacked when square or tall. Wide, Stacked and Compact are optional. Every value is as large as its part of the card allows, so fewer values are larger values; a narrow Driver Dashboard leaves the picture out, a small Strategy Card the multipliers. The card requests more room only when it cannot fit at your minimum size. These cards use the existing car colours, stripes, rounded corners and border settings.</li>
+          <li>A disabled system displays <b>Off</b> in its existing place. Estimates need usable lap history; they do not predict future weather or strategy. The cards are read-only and do not change race rules or hardware behavior.</li>
         </ul>`
         },
         {
@@ -1572,7 +1573,7 @@ const Help = (() => {
           note: 'Split times from the Carrera Check Lanes, the sector widgets and their colours',
           body: `<ul>
           <li>A <b>Check Lane</b> (30356) times every car that drives over it. With one or two, a lap has <b>2 or 3 sectors</b>: sector 1 from the finish line to the first Check Lane, the last back to the line. Their number: Database, Tracks, <b>Sectors</b>, or empty and the app counts what it sees.</li>
-          <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven dashed; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
+          <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven outlined; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
           <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings).</li>
           <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Widget Settings → Timing Colours</b>: the theme's shades or <b>My colours</b>.</li>
           <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen has no sector times; the virtual Control Unit has two Check Lanes.</li>

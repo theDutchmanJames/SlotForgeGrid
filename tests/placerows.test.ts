@@ -80,6 +80,28 @@ test('the Sector Bar and Best Sectors follow their car, or the leader', () => {
     );
     assert.equal(f.default, 'lane');
   }
+  // (1.1.5) the card takes the leader's colours too, and gives them back when its own car leads
+  const g = globalThis as unknown as Rec,
+    before = { AllInOne: g.AllInOne, Widgets: g.Widgets, Frame: g.Frame };
+  try {
+    Object.assign(g, { AllInOne: Aio, Widgets: Wd, Frame: require('../renderer/frame.js') });
+    const w = { ...Wd.newWidget('aiosectors', 0, 0, 0), opt: { follow: 'leader' } },
+      layout = { laneColors: Array.from({ length: 6 }, (_, i) => ({ bg: '#00000' + i, text: '#ffffff' })) },
+      n: Rec = { w, layout, base: Wd.colorsOf(w, layout), last: ['x'], el: { classList: { add() {} }, style: { setProperty() {} } } };
+    assert.equal(n.base.bg, '#000000');
+    LC.follow(n, S);
+    assert.deepEqual([n.w.lane, n.base.bg, n.last], [4, '#000004', null], "car 5's colours");
+    n.last = ['y'];
+    LC.follow(n, S);
+    assert.deepEqual(n.last, ['y'], 'the same leader: nothing drawn again');
+    LC.follow(n, frame('running', [0, 4, 2]));
+    assert.deepEqual([n.w.lane, n.base.bg], [0, '#000000'], 'the lead changes');
+    const fixed: Rec = { w: { ...w, opt: {} }, layout };
+    LC.follow(fixed, S);
+    assert.equal(fixed.w.lane, 0, 'a card of one car stays with its car');
+  } finally {
+    Object.assign(g, before);
+  }
   const bar = Wd.carreraLayout([0, 1, 2]).widgets.find((w: Rec) => w.type === 'aiosectors');
   assert.equal(bar.opt.follow, 'leader', "Carrera 6+2 shows the leader's sectors");
   assert.equal(LC.emptySlot({ ...bar, lane: 3 }, { carByLane: () => null }), false, 'drawn even when its own slot has no car');

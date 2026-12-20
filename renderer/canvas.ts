@@ -236,6 +236,28 @@ const LiveCanvas = (() => {
     n.inputKey = inputKey;
     n.themeKey = themeKey;
   }
+  // (1.1.5) a sector card that follows the race leader (AllInOne.followLane) is the leader's card: the car's colour of the layout, the theme's
+  // and the stripe, and the lap highlight change with the lead, as what it shows does. n.own: the widget as the layout has it
+  function follow(n: any, S: any) {
+    // any: a mounted widget node; any: the live race state
+    const own: SF.Widget = n.own || n.w;
+    if (own.opt?.follow !== 'leader' || typeof AllInOne === 'undefined') return;
+    const led = AllInOne.followLane(own, S),
+      lane = led === null ? own.lane : led;
+    if (lane === n.w.lane) return;
+    n.own = own;
+    n.w = { ...own, lane };
+    n.base = Widgets.colorsOf(n.w, n.layout);
+    if (typeof WidgetThemes !== 'undefined') WidgetThemes.apply(n.el, n.w, n.layout);
+    const stripe = Frame.laneStripe(n.w, n.layout, Widgets.laneBackgroundOf(n.w, n.layout), Widgets.U);
+    if (stripe.cls) {
+      n.el.classList.add(stripe.cls.trim());
+      n.el.style.setProperty('--lane-stripe', stripe.color);
+      n.el.style.setProperty('--lane-size', stripe.size);
+    }
+    n.last = null; // (drawn and coloured anew)
+    n.inputKey = undefined;
+  }
   // (2026-12) a font loads when it is first used (a widget theme's: Titillium Web, Courier Prime): every canvas then draws and fits its
   // widgets again on its next paint, also the ones whose value did not change (a flag, a header), so none keeps a size measured before
   let fontLoads = 0;
@@ -260,6 +282,7 @@ const LiveCanvas = (() => {
           n.el.style.visibility = off ? 'hidden' : '';
         }
         if (off) return;
+        follow(n, frame);
         const fit = drawNode(n, frame, tm, theme);
         if (fit) fits.push([n, fit]);
       })
@@ -323,6 +346,6 @@ const LiveCanvas = (() => {
     show();
     return view;
   }
-  return { build, paint, fullView, fitValue, dispose, emptySlot, placeShift, inRows };
+  return { build, paint, fullView, fitValue, dispose, emptySlot, placeShift, inRows, follow };
 })();
 if (typeof module !== 'undefined') module.exports = LiveCanvas;

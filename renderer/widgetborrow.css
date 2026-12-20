@@ -110,9 +110,10 @@
 /* ---- from allinone.css */
 .lw.wt-b-nightrace-diamond.wt-b-nightrace-diamond .aio-position{display:inline-grid;place-items:center;aspect-ratio:1;min-width:1.6em;height:1.6em;font-size:calc(var(--aio-pos) * .62);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--aio-lane) 30%,transparent),color-mix(in srgb,var(--aio-lane) 70%,transparent) 88%,var(--aio-lane) 90%)}
-.lw.wt-b-nightrace-tubes.wt-b-nightrace-tubes .aio-box:is([data-aio=aiolane],[data-aio=aiodriver],[data-aio=aiotiming],[data-aio=aiopit],[data-aio=aiostrategy]){border-radius:inherit;
-  box-shadow:inset 0 0 0 max(1.5px,calc(var(--u) * .3)) var(--aio-lane),inset 0 0 calc(var(--u) * 2) color-mix(in srgb,var(--aio-lane) 35%,transparent)}
-.lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter :is(.aio-fact b,.aio-laprow strong,.aio-system strong,.aio-foot b){font-family:'SF Courier Prime','Courier New',monospace;font-weight:700}
-.lw.wt-b-heritage-sheet.wt-b-heritage-sheet .aio-box[data-aio=aiolane]{background:#fbf7ee;border-top:3px double #1d2a44;border-bottom:3px double #1d2a44;border-radius:0}
-.lw.wt-b-endurance-door.wt-b-endurance-door .aio-plate{background:#fff;color:#0c1a2e;clip-path:none;border-radius:.35em;margin:calc(var(--u) * -.4 * var(--aio-k)) .4em calc(var(--u) * -.4 * var(--aio-k)) 0;box-shadow:inset 0 0 0 .18em var(--aio-lane,var(--lanec,#8f98a3));font-style:normal}
+.lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter :is(.aio-fact b){font-family:'SF Courier Prime','Courier New',monospace;font-weight:700}
 .lw.wtb-heritage{--tc-slow:#e0a800}
+.lw.wt-b-nightrace-tubes.wt-b-nightrace-tubes .aio-cell:not(.aio-who-cell,.aio-hist,.aio-note-cell){box-shadow:inset 0 0 0 max(1px,.14cqw) color-mix(in srgb,var(--nl,#00f0ff) 70%,transparent)}
+.lw.wt-b-nightrace-glow.wt-b-nightrace-glow .aio-cell>b{text-shadow:0 0 .06em #fff,0 0 .3em var(--nl,#00f0ff)}
+.lw.wt-b-nightrace-glow.wt-b-nightrace-glow .aio-id strong{text-shadow:0 0 .06em #fff,0 0 .35em rgba(255,255,255,.8);overflow:visible}
+.lw.wt-b-heritage-typewriter.wt-b-heritage-typewriter .aio-cells{--num:'SF Courier Prime','Courier New',monospace;--nw:.62;--ty:12%}
+.lw.wt-b-heritage-sheet.wt-b-heritage-sheet .aio-cell:not(.aio-who-cell,.aio-hist,.aio-note-cell,.aio-place){box-shadow:inset 0 0 0 max(1px,.14cqw) #1d2a44,inset 0 0 0 max(3px,.4cqw) #fbf5e6,inset 0 0 0 max(4px,.5cqw) #1d2a44}

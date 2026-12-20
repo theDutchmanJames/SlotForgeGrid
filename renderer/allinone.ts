@@ -14,23 +14,23 @@ const AllInOneLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
   const DEFINITIONS: [string, string, number, number, string[]][] = [
-    ['aiolane', 'Car Card', 340, 175, ['avatar', 'car', 'gap']],
+    ['aiolane', 'Car Card', 340, 175, ['avatar', 'car']],
     ['aiotiming', 'Timing Bar', 440, 145, ['last']],
-    ['aiodriver', 'Driver Dashboard', 450, 360, ['avatar', 'car', 'fuel', 'tyres', 'pace', 'last', 'history', 'stint']],
+    ['aiodriver', 'Driver Dashboard', 450, 360, ['avatar', 'car', 'last', 'history', 'stint']],
     ['aiopit', 'Pit & Service Card', 360, 310, ['repairs', 'penalties', 'mandatory']],
     ['aiorace', 'Race Overview', 620, 185, ['tags', 'track', 'weather', 'leader', 'fastest', 'progress']],
     ['aiostrategy', 'Strategy Card', 380, 260, ['multipliers']],
     // (2026-12) two drivers and the gap between them: who is closing, a tug-of-war bar in their lane colours
     ['aiohead', 'Head to Head', 620, 130, ['avatar', 'trend', 'catch']],
     // (1.1.2, from SlotForge Timing 2.10.0) sector times from the Carrera Check Lanes: the lap a car drives, its best sectors, every car
-    ['aiosectors', 'Sector Bar', 440, 170, ['sectorlast']],
-    ['aiobestsectors', 'Best Sectors', 420, 230, ['ideal']],
+    ['aiosectors', 'Sector Bar', 440, 170, ['sectorwho', 'sectorlast']],
+    ['aiobestsectors', 'Best Sectors', 420, 230, ['sectorwho']],
     ['aiosectortower', 'Sector Tower', 560, 400, ['sectorlap']]
   ];
   // (the cards about one car that show sector times; the Sector Tower is about every car)
   const SECTOR_CAR = ['aiosectors', 'aiobestsectors'];
   // (1.1.3) the car slot a card about one car shows: its own, or for a sector card set to follow the leader, the leader's (null: its own)
-  function followLane(w: { type: string; lane?: number | null; opt?: { follow?: unknown } | null }, S: any): number | null {
+  function followLane(w: { type: string; lane?: number | null; opt?: SF.WidgetOptions | null }, S: any): number | null {
     // any: the widgets' drawing state (its standings, best first)
     if (!SECTOR_CAR.includes(w.type) || w.opt?.follow !== 'leader' || !S || typeof S.standings !== 'function') return null;
     const lead = (S.standings() || [])[0]?.car;
@@ -51,7 +51,7 @@ const AllInOneLib = (function (root: any) {
     track: 'Track name',
     weather: 'Weather',
     leader: 'Race leader',
-    multipliers: 'Consumption multipliers',
+    multipliers: 'Consumption multipliers (not on a small or narrow card)',
     total: 'Total time (including penalties)',
     points: 'Championship / heat points',
     trend: 'Who is closing, and how fast',
@@ -59,8 +59,9 @@ const AllInOneLib = (function (root: any) {
     fastest: 'Fastest lap of the race',
     progress: 'Race progress (every car)',
     history: 'Last 5 laps as coloured bars (purple fastest, green personal best, yellow slower)',
-    stint: 'The stint and the next driver swap (Endurance Race)',
+    stint: 'The next driver swap (Endurance Race)',
     catch: 'Laps until the car behind catches up (while it is closing)',
+    sectorwho: 'Car and driver',
     sectorlast: 'Last lap and its gap to the best lap',
     ideal: 'Ideal lap (the best sectors added up) and the time still to find',
     sectorlap: 'Last lap of every car'
@@ -107,7 +108,8 @@ const AllInOneLib = (function (root: any) {
       follow: opt.follow === 'leader' ? 'leader' : 'lane'
     };
   }
-  const MAX_CARS = ((typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib).MAX_CARS;
+  const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib,
+    MAX_CARS = CarsM.MAX_CARS;
   const lane = (v: unknown, fallback: number) => {
     const n = Number(v);
     return Number.isInteger(n) && n >= 1 && n <= MAX_CARS ? n : fallback;
@@ -189,20 +191,14 @@ const AllInOneLib = (function (root: any) {
             }
           ]
         : []),
-      ...(['aiotiming', 'aiodriver'].includes(type)
-        ? [
-            {
-              key: 'gapTo',
-              label: 'Gap compares with',
-              type: 'select',
-              default: 'leader',
-              choices: [
-                ['leader', 'Leader'],
-                ['ahead', 'Car ahead']
-              ]
-            }
-          ]
-        : []),
+      ...(SLOTS[type] || []).map(([key, label, own]) => ({
+        key,
+        label,
+        type: 'select',
+        default: own,
+        defaultOf: (raw: SF.WidgetOptions) => cellsOf(type, raw)[key],
+        choices: CHOICES
+      })),
       ...d![4].map((key: string) => ({
         key,
         label: (LABELS as Record<string, string>)[key],
@@ -214,19 +210,23 @@ const AllInOneLib = (function (root: any) {
         key: 'sizeNote',
         type: 'note',
         label:
-          'Content reflows without tiny text. Enlarge the widget if its selected fields cannot fit. Car colour, stripe, radius and border use the normal widget controls.'
+          'Every value is as large as its part of the card allows: fewer values are larger values. Car colour, stripe, radius and border use the normal widget controls.'
       }
     ];
   }
   function applyPreset(opt: SF.WidgetOptions, preset: string) {
-    return { ...opt, preset, ...defaults(preset) };
+    // (the values too: the preset says which the card shows, until one is chosen again)
+    const kept = Object.fromEntries(Object.entries(opt || {}).filter(([k]) => !/^cell\d$/.test(k)));
+    return { ...kept, preset, ...defaults(preset) };
   }
   const available = (e: SF.Race, k: string, fallback: unknown) => (e.systemEnabled ? e.systemEnabled(k) : !!fallback);
   const fmt = (n: unknown) => (Number.isFinite(n) ? E.fmtTime(n) : '—');
   function read(type: string, c: SF.Car | null | undefined, S: any, helpers: any) {
     // any: the widgets' drawing state (widgets.ts S: the race and when it is); any: the values the widget worked out already, which the card's values are built on field by field
     const e = S.eng,
-      t = e.status === 'paused' ? e.pausedAt : e.status === 'finished' ? e.endAt : S.now;
+      t = e.status === 'paused' ? e.pausedAt : e.status === 'finished' ? e.endAt : S.now,
+      keys: string[] = helpers?.keys || [],
+      asks = (...k: string[]) => k.some(x => keys.includes(x));
     if (type === 'aiohead') return head(e, S, helpers || {});
     if (type === 'aiosectortower') return tower(e, t, helpers || {});
     const m = {
@@ -238,7 +238,7 @@ const AllInOneLib = (function (root: any) {
         ? 'Disqualified'
         : c?.retired
           ? 'Retired'
-          : c?.done
+          : c?.done || (c && (e.status === 'finished' || helpers?.final))
             ? 'Finished'
             : e.status === 'ready'
               ? 'Ready'
@@ -251,7 +251,9 @@ const AllInOneLib = (function (root: any) {
     if (!c) return m;
     const i = e.cars.indexOf(c),
       physical = i >= 0 && !c.virtual;
+    m.inPits = c.blockAt != null && e.status !== 'ready';
     m.laps = c.virtual ? c.lapsAll : e.lapsOf ? e.lapsOf(c) : c.laps.length;
+    m.togo = m.limit > 0 ? Math.max(0, m.limit - m.laps) : null;
     m.best = fmt(c.best);
     // (the fastest legal lap of the race: the theme marks it)
     // (a virtual rival and a disqualified car do not count)
@@ -277,20 +279,28 @@ const AllInOneLib = (function (root: any) {
               ? 'green'
               : 'yellow'
       );
-    if (SECTOR_CAR.includes(type)) {
+    if (SECTOR_CAR.includes(type) || asks('ideal', 'tofind')) {
       m.sec = Sec()?.view(c, e.cars, t) || null;
-      m.any = !!Sec()?.any(e.cars);
+      // (a car that has not crossed the line yet, in a race that has sector times: its sectors are there, without a time)
+      const n = m.sec ? 0 : Math.max(0, ...e.cars.map((x: SF.Car) => x.splits?.n || 0));
+      if (n > 0) {
+        const none = Array.from({ length: n }, () => ({ ms: null, kind: 'none' }));
+        m.sec = { n, now: none, best: none, last: null, ideal: null, bestLap: null };
+      }
       m.lastKind = !c.laps.length || !Number.isFinite(c.laps[c.laps.length - 1]) ? 'none' : m.history[m.history.length - 1] || 'none';
       const last = c.laps.length ? c.laps[c.laps.length - 1] : NaN;
       m.lastGap = Number.isFinite(last) && c.best != null && Number.isFinite(c.best) ? last - c.best : null;
     }
-    if (!['aiodriver', 'aiopit', 'aiostrategy'].includes(type)) return m;
+    if (
+      !['aiodriver', 'aiopit', 'aiostrategy'].includes(type) &&
+      !asks('fuel', 'fuellaps', 'tyres', 'tyrelaps', 'pace', 'penalty', 'stint')
+    )
+      return m;
     // (2026-12) the stint at the wheel and the next swap, in an Endurance Race
-    if (type === 'aiodriver' && physical && c.en && e.endurance && e.enLook) {
+    if ((type === 'aiodriver' || asks('stint')) && physical && c.en && e.endurance && e.enLook) {
       const l = e.enLook(i, t),
-        En = root.Endurance || (typeof module !== 'undefined' ? require!('./endurance.js') : null),
-        who = (id: string) => ((c.roster || []).find((x: SF.RosterDriver) => x.id === id) || {}).name || '';
-      if (l && En) m.stintInfo = { time: En.clock(l.stintMs), laps: l.stintLaps, next: who(l.next), chip: En.chipOf(e.endurance, l).text };
+        En = root.Endurance || (typeof module !== 'undefined' ? require!('./endurance.js') : null);
+      if (l && En) m.stintInfo = { time: En.clock(l.stintMs), chip: En.chipOf(e.endurance, l).text };
     }
     const tw = physical && available(e, 'tyrewear', e.tyrewear) ? Tw.view(e, [c.lane], t).rows[0] : null;
     m.fuel = { value: 'Off', percent: null };
@@ -307,6 +317,9 @@ const AllInOneLib = (function (root: any) {
           color: tw.color,
           name: tw.tyre,
           left: tw.leftText,
+          lapsLeft: tw.lapsLeft,
+          level: tw.level,
+          none: tw.setsTotal === 0, // (no tyres left to fit)
           fitting: tw.fitting,
           note: Tw.withTyres(e.cfg.tyrewear?.tyres || e.tyrewear.tyres).stateOf(tw).text
         }
@@ -323,17 +336,23 @@ const AllInOneLib = (function (root: any) {
       : { value: 'Off', kind: 'off', note: '' };
     m.range =
       physical && available(e, 'fuel', e.fuel?.on) ? Sw.read('fuelrange', c, { ...S, now: t }) : { value: 'Off', note: 'Fuel system off' };
+    // (the range in laps, as a number: what the bars and the advice are worked out with)
+    const range = /^≈\s*([\d.]+)/.exec(m.range.value);
+    m.range = { ...m.range, laps: range ? Number(range[1]) : null };
+    if (type === 'aiopit' || asks('penalty'))
+      m.penalty = physical ? Sw.read('penaltyserve', c, { ...S, now: t }) : { value: '—', note: '' };
     if (type === 'aiopit') {
       const held = physical && e.pitControl && ['auto', 'manual'].includes(e.pitControl.mode);
       const elapsed = physical ? e.pitTime(i, t) : null;
       m.service = held
         ? Sw.read('servicestop', c, { ...S, now: t })
         : {
-            value: elapsed ? Sw.clock(elapsed.ms) : '—',
+            // (a stop that has just begun has no time of its own yet: not the last stop's)
+            value: elapsed && (elapsed.live || c.blockAt == null) ? Sw.clock(elapsed.ms) : '—',
             note: c.blockAt != null ? 'Pit time elapsed · ends when the car leaves the pit lane' : 'Not in pits'
           };
       m.serviceLabel = held ? 'Service stop' : 'Pit time elapsed';
-      m.penalty = physical ? Sw.read('penaltyserve', c, { ...S, now: t }) : { value: '—', note: '' };
+      m.serving = !!(held && c.pitHold && !c.done);
       m.mandatory = tw?.mand ? Tw.withTyres(e.tyrewear.tyres).mandStateText(tw.mand) : 'Off';
     }
     return m;
@@ -439,45 +458,625 @@ const AllInOneLib = (function (root: any) {
       })
     };
   }
+  // (a car without sector times: what they need)
+  const NO_SECTORS = '<p class="aio-note aio-sec-none">Sector times need Carrera Check Lanes on the track (Tracks › Sectors).</p>';
   // a sector time as the cards show it: done ones to the thousandth, the one being driven to the tenth
   const secText = (x: { ms: number | null; kind: string } | null | undefined) =>
-    !x || x.ms == null ? '—' : x.kind === 'run' ? (Math.floor(x.ms / 100) / 10).toFixed(1) + '…' : E.fmtTime(x.ms);
-  const secTile = (x: any, label: string) =>
-    // any: a sector of SectorTimes.view (ms, kind, progress)
-    `<div class="aio-sec-t aio-tc-${esc(x?.kind || 'none')}"${x?.kind === 'run' && Number.isFinite(x.progress) ? ` style="--aio-sec-p:${Math.round(x.progress * 1000) / 10}%"` : ''}><small>${esc(label)}</small><b>${esc(secText(x))}</b></div>`;
-  // the tiles' row: one tile per sector (1-12); from 8 sectors they get narrow
-  const secRow = (cells: any[] | null | undefined, n: number, label: (k: number) => string) => {
-    // any: the sectors of SectorTimes.view
-    const count = Math.max(1, Math.min(12, cells?.length || n || 3));
-    return `<div class="aio-sec-row${count >= 8 ? ' aio-sec-many' : count >= 5 ? ' aio-sec-mid' : ''}" style="--aio-sec-n:${count}">${Array.from(
-      { length: count },
-      (_, k) => secTile(cells?.[k] ?? null, label(k))
-    ).join('')}</div>`;
+    !x || x.ms == null ? '—' : x.kind === 'run' ? (Math.floor(x.ms / 100) / 10).toFixed(1) : E.fmtTime(x.ms);
+  // ---------------------------------------------------------------- (2026-12, the widget review) the cards made of cells
+  // Car Card, Timing Bar, Driver Dashboard, Pit & Service, Strategy, Sector Bar and Best Sectors: the card is divided into cells that always
+  // fill it, and every value is as large as its own cell allows (container units in allinone.css). What a value cell shows is the user's
+  // choice (cell0 to cell6); a cell with nothing leaves its room to the others. Where each cell stands is worked out here once for every
+  // shape (plan), as percentages the style sheet picks by the shape the fitter sets.
+  const CELL_CARDS = new Set(['aiolane', 'aiotiming', 'aiodriver', 'aiopit', 'aiostrategy', 'aiosectors', 'aiobestsectors']);
+  // (from which width ÷ height a card is wide, standard and square; below the last: tall)
+  const CUTS: Record<string, [number, number, number]> = {
+    aiolane: [3.6, 2.2, 1],
+    aiotiming: [3, 2, 1.4],
+    aiodriver: [2.7, 1.25, 0.6],
+    aiopit: [2.9, 1.25, 0.6],
+    aiostrategy: [2.9, 1.4, 0.75],
+    aiosectors: [3, 2, 0.8],
+    aiobestsectors: [4.2, 1.8, 0.8]
   };
-  // (mark: 'lead' for the leader's gap, 'fast' for the fastest lap of the race; a theme shows them)
-  const fact = (label: string, value: string | number | null | undefined, primary = false, raw = false, mark = '') =>
-    `<div class="aio-fact${primary ? ' aio-primary' : ''}${mark ? ' aio-' + mark : ''}"><small>${esc(label)}</small><b>${raw ? value : esc(value ?? '—')}</b></div>`;
-  // (a gap: the leader's says so, the others are marked as gaps, for the theme's gap colour)
-  const leads = (v: unknown) => (v === 'Leader' ? 'lead' : 'gap');
-  const line = (label: string, value: string | null | undefined, numeric = false) =>
-    `<div class="aio-line"><span>${esc(label)}</span><strong${numeric ? ' data-wd-numeric' : ''}>${esc(value ?? '—')}</strong></div>`;
-  const meter = (p: any) =>
-    // any: a percentage that may be missing: Number.isFinite checks it before the arithmetic
+  const CHOICES: [string, string][] = [
+    ['current', 'Current lap'],
+    ['last', 'Last lap'],
+    ['best', 'Best lap'],
+    ['average', 'Average lap'],
+    ['gap', 'Gap to leader'],
+    ['ahead', 'Gap to the car ahead'],
+    ['laps', 'Laps driven'],
+    ['togo', 'Laps or time to go'],
+    ['total', 'Total time'],
+    ['points', 'Points'],
+    ['fuel', 'Fuel (percentage)'],
+    ['fuellaps', 'Laps the fuel lasts'],
+    ['tyres', 'Tyres (percentage)'],
+    ['tyrelaps', 'Laps the tyres last'],
+    ['pace', 'Push & Save'],
+    ['repair', 'Repair to do'],
+    ['penalty', 'Penalty to serve'],
+    ['stint', 'Stint time (Endurance Race)'],
+    ['ideal', 'Ideal lap (the best sectors added up)'],
+    ['tofind', 'Time to find (ideal against best lap)'],
+    ['none', 'Nothing (the others take its room)']
+  ];
+  // (the cells of a card the user can change: key, its name in the settings, what it shows to begin with)
+  const SLOTS: Record<string, [string, string, string][]> = {
+    aiolane: [
+      ['cell1', 'First value', 'laps'],
+      ['cell2', 'Second value', 'gap']
+    ],
+    aiotiming: [
+      ['cell0', 'Large value', 'current'],
+      ['cell1', 'Second value', 'gap'],
+      ['cell2', 'Third value', 'best']
+    ],
+    aiodriver: [
+      ['cell0', 'Large value', 'current'],
+      ['cell1', 'Second value', 'laps'],
+      ['cell2', 'Third value', 'gap'],
+      ['cell3', 'Fourth value', 'best'],
+      ['cell4', 'Fifth value', 'fuel'],
+      ['cell5', 'Sixth value', 'tyres'],
+      ['cell6', 'Seventh value', 'pace']
+    ],
+    aiobestsectors: [
+      ['cell0', 'First value', 'ideal'],
+      ['cell1', 'Second value', 'tofind'],
+      ['cell2', 'Third value (a narrow card shows two)', 'best']
+    ]
+  };
+  // What each changeable cell of a card shows: the user's choice, else its own, as the switches of before say (a card made before 1.1.5 with
+  // Fuel off, or its gap to the car ahead, keeps that; so does the Detail preset, whose fields these are)
+  function cellsOf(type: string, raw?: SF.WidgetOptions): Record<string, string> {
+    const opt: Record<string, unknown> = raw || {},
+      o: Record<string, unknown> = clean(raw);
+    return Object.fromEntries(
+      (SLOTS[type] || []).map(([key, , own]) => {
+        if (CHOICES.some(x => x[0] === opt[key])) return [key, opt[key] as string];
+        if (own === 'gap' && type !== 'aiolane') return [key, o.gapTo === 'ahead' ? 'ahead' : 'gap'];
+        if (['gap', 'fuel', 'tyres', 'pace', 'ideal'].includes(own) && !o[own]) return [key, 'none'];
+        if (own === 'tofind' && !o.ideal) return [key, 'none'];
+        return [key, own];
+      })
+    );
+  }
+  // (what the timing screen has to work out for a card, beyond what every card has)
+  const keysOf = (type: string, raw?: SF.WidgetOptions) =>
+    type === 'aiopit'
+      ? ['fuel', 'tyres', 'fuellaps', 'repair', 'penalty']
+      : type === 'aiostrategy'
+        ? ['pace']
+        : Object.values(cellsOf(type, raw));
+
+  type Cell = { label?: string; why?: string; html: string; cls?: string; vars?: string; after?: string; own?: string };
+  // The layout of a card as rows and columns in each other: ['h', [weight, part], ...] side by side, ['v', ...] above each other; a part is a
+  // cell's name or a row or column again. A cell that is not there leaves its room to its neighbours; one with a ? is there only when one of
+  // the two beside it is not.
+  type Part = string | Split;
+  interface Split extends Array<string | [number, Part]> {}
+  function place(part: Part, has: (id: string) => boolean): Record<string, [number, number, number, number]> {
+    const spots: Record<string, [number, number, number, number]> = {};
+    const filled = (p: Part): boolean =>
+      typeof p === 'string' ? has(p.replace('?', '')) : (p.slice(1) as [number, Part][]).some(x => filled(x[1]));
+    const put = (p: Part, x: number, y: number, w: number, h: number) => {
+      if (typeof p === 'string') {
+        spots[p.replace('?', '')] = [y, 100 - x - w, 100 - y - h, x]; // (as CSS inset has them: top, right, bottom, left)
+        return;
+      }
+      const kids = (p.slice(1) as [number, Part][]).filter(
+          (k, _i, all) =>
+            filled(k[1]) && (typeof k[1] !== 'string' || !k[1].endsWith('?') || all.filter(x => x !== k && filled(x[1])).length < 2)
+        ),
+        sum = kids.reduce((n, k) => n + k[0], 0);
+      let at = 0;
+      for (const [weight, kid] of kids) {
+        const share = weight / sum;
+        if (p[0] === 'h') put(kid, x + w * at, y, w * share, h);
+        else put(kid, x, y + h * at, w, h * share);
+        at += share;
+      }
+    };
+    if (filled(part)) put(part, 0, 0, 100, 100);
+    return spots;
+  }
+  // (per card: its parts in the shapes wide, standard, square and tall)
+  type Plan = [Part, Part, Part, Part];
+  const PLANS: Record<string, Plan> = {
+    aiolane: [
+      ['h', [0.75, 'pos'], [2, 'who'], [1.15, 'cell1'], [1.15, 'cell2']],
+      ['h', [0.27, 'pos'], [0.42, 'who'], [0.31, ['v', [1, 'cell1'], [1, 'cell2']]]],
+      ['v', [1, ['h', [1, 'pos'], [3, 'who']]], [1, ['h', [1, 'cell1'], [1, 'cell2']]]],
+      ['v', [1.3, 'pos'], [0.8, 'who'], [1, 'cell1'], [1, 'cell2']]
+    ],
+    aiotiming: [
+      ['h', [1.25, 'cell0'], [1, 'cell1'], [1, 'cell2'], [0.8, ['v', [1, 'last'], [1, 'average']]]],
+      ['v', [1.45, 'cell0'], [1, ['h', [1, 'cell1'], [1, 'cell2']]], [0.8, ['h', [1, 'last'], [1, 'average']]]],
+      ['v', [1.45, 'cell0'], [1, ['h', [1, 'cell1'], [1, 'cell2']]], [0.8, ['h', [1, 'last'], [1, 'average']]]],
+      ['v', [1.4, 'cell0'], [1, 'cell1'], [1, 'cell2'], [0.8, 'last'], [0.8, 'average']]
+    ],
+    aiodriver: [
+      [
+        'h',
+        [1.5, ['v', [1, ['h', [1, 'pos'], [2.6, 'who']]], [0.22, 'history'], [1, ['h', [1, 'cell1'], [1, 'cell6']]]]],
+        [1.7, 'cell0'],
+        [1, ['v', [1, 'cell2'], [1, 'cell3']]],
+        [1, ['v', [1, 'cell4'], [1, 'cell5']]],
+        [0.8, ['v', [1, 'last'], [1, 'average']]]
+      ],
+      [
+        'v',
+        [1, ['h', [1, 'pos'], [3, 'who'], [2, 'cell1']]],
+        [1.9, ['h', [4, 'cell0'], [2, ['v', [1, 'cell2'], [1, 'cell3']]]]],
+        [0.22, 'history'],
+        [0.8, ['h', [1, 'last'], [1, 'average']]],
+        [1, ['h', [1, 'cell4'], [1, 'cell5'], [1, 'cell6']]]
+      ],
+      [
+        'v',
+        [1, ['h', [1, 'pos'], [3, 'who']]],
+        [1.4, 'cell0'],
+        [0.22, 'history'],
+        [0.85, ['h', [1, 'cell2'], [1, 'cell3']]],
+        [0.85, ['h', [1, 'cell1'], [1, 'cell6']]],
+        [0.8, ['h', [1, 'last'], [1, 'average']]],
+        [1.15, ['h', [1, 'cell4'], [1, 'cell5']]]
+      ],
+      [
+        'v',
+        [1, ['h', [1, 'pos'], [2.2, 'who']]],
+        [1, 'cell0'],
+        [0.22, 'history'],
+        [0.85, 'cell1'],
+        [0.85, 'cell2'],
+        [0.85, 'cell3'],
+        [0.8, 'last'],
+        [0.8, 'average'],
+        [1, 'cell4'],
+        [1, 'cell5'],
+        [0.85, 'cell6']
+      ]
+    ],
+    aiopit: [
+      ['h', [1.4, 'hero'], [2, ['h', [1, 'fuel'], [1, 'tyres'], [1, 'repair'], [1, 'penalty'], [1, 'mandatory']]]],
+      ['v', [1.15, 'hero'], [1, ['h', [1, 'fuel'], [1, 'tyres'], [1, 'repair'], [1, 'penalty'], [1, 'mandatory']]]],
+      ['v', [1.1, 'hero'], [1, ['h', [1, 'fuel'], [1, 'tyres']]], [1, ['h', [1, 'repair'], [1, 'penalty']]], [0.8, 'mandatory']],
+      ['v', [1.2, 'hero'], [1, 'fuel'], [1, 'tyres'], [1, 'repair'], [1, 'penalty'], [1, 'mandatory']]
+    ],
+    aiostrategy: [
+      ['h', [1.5, 'fuellaps'], [1.5, 'tyrelaps'], [2, ['v', [1, ['h', [1, 'togo'], [1.4, 'pace']]], [1, ['h', [1, 'use'], [1, 'wear']]]]]],
+      ['v', [1.6, ['h', [1, 'fuellaps'], [1, 'tyrelaps']]], [1, ['h', [1, 'togo'], [1, 'pace'], [0.5, 'use'], [0.5, 'wear']]]],
+      ['v', [1.2, 'fuellaps'], [1.2, 'tyrelaps'], [1, ['h', [1, 'togo'], [1, 'pace']]]],
+      ['v', [1.2, 'fuellaps'], [1.2, 'tyrelaps'], [1, 'togo'], [1, 'pace']]
+    ]
+  };
+  // (SlotForge Grid) the sector cards have a cell for every sector of the track (Carrera: up to 3, a track can say up to 12): on one row while the
+  // times stay large, else on two or three. who: the car's roundel and driver, the car that leads when the card follows the leader.
+  const MAX_SECTORS = 12;
+  function sectorRows(n: number, perRow: number): [number, Part] {
+    const rows: [number, Part][] = [];
+    for (let k = 0; k < n; k += perRow)
+      rows.push([1, ['h', ...Array.from({ length: Math.min(perRow, n - k) }, (_, x): [number, Part] => [1, 's' + (k + x + 1)])]]);
+    return [rows.length, ['v', ...rows]];
+  }
+  const sectorPlans = new Map<string, Plan>();
+  function planOf(type: string, ids: string[]): Plan {
+    if (!SECTOR_CAR.includes(type)) return PLANS[type];
+    const n = ids.filter(id => /^s\d+$/.test(id)).length,
+      known = sectorPlans.get(type + n);
+    if (known) return known;
+    // (more rows take more of the card, but never all of it)
+    const strip = (perRow: number, weight: number): [number, Part] => {
+      const [rows, part] = sectorRows(n, Math.max(1, perRow));
+      return [weight * (1 + 0.6 * (Math.max(1, rows) - 1)), part];
+    };
+    const half = Math.ceil(n / 2),
+      wide = strip(n <= 6 ? n : half, 1)[1],
+      row = n <= 4 ? n : half,
+      square = n <= 3 ? n : n <= 8 ? half : Math.ceil(n / 3),
+      tall = n <= 4 ? 1 : n <= 8 ? 2 : 3;
+    const plan: Plan =
+      type === 'aiosectors'
+        ? [
+            ['v', [1, ['h', [0.95, 'who'], [3, wide], [0.8, ['v', [1, 'last'], [1, 'lastgap']]]]], [0.4, 'note']],
+            ['v', [0.6, 'who'], strip(row, 1.5), [1, ['h', [1, 'last'], [1, 'lastgap']]], [0.6, 'note']],
+            ['v', [0.6, 'who'], strip(square, 1.5), [1, ['h', [1, 'last'], [1, 'lastgap']]], [0.6, 'note']],
+            ['v', [0.7, 'who'], strip(tall, n <= 4 ? n / 1.8 : 1.5), [1, 'last'], [0.8, 'lastgap'], [1, 'note']]
+          ]
+        : [
+            ['v', [1, ['h', [1, 'who'], [3, wide], [1, 'cell0'], [1, 'cell1'], [1, 'cell2']]], [0.4, 'note']],
+            ['v', [0.5, 'who'], strip(row, 1.15), [1, ['h', [1, 'cell0'], [1, 'cell1'], [1, 'cell2']]], [0.5, 'note']],
+            ['v', [0.5, 'who'], strip(square, 1.15), [1, ['h', [1, 'cell0'], [1, 'cell1'], [1, 'cell2?']]], [0.6, 'note']],
+            ['v', [0.7, 'who'], strip(tall, n <= 4 ? n / 1.8 : 1.5), [2, ['v', [1, 'cell0'], [1, 'cell1'], [1, 'cell2?']]], [1, 'note']]
+          ];
+    sectorPlans.set(type + n, plan);
+    return plan;
+  }
+  // (how many characters wide a value is, for its size: its markup left out, a unit counted at its smaller size)
+  const widthOf = (html: string) => {
+    const small = [...html.matchAll(/<i[^>]*>(.*?)<\/i>/g)].reduce((n, x) => n + x[1].length * 0.42 + 0.3, 0),
+      plain = html
+        .replace(/<i[^>]*>.*?<\/i>/g, '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&[#\w]+;/g, '0').length;
+    return Math.max(1, Math.round((plain + small) * 10) / 10);
+  };
+  const percent = (n: number) => Math.round(n * 100) / 100 + '%';
+  // (the spots are the same for every lap: they are worked out once for a card and the cells it has)
+  const spotCache = new Map<string, Record<string, string>>();
+  function spotsOf(type: string, ids: string[]) {
+    const key = type + ':' + ids.join();
+    let out = spotCache.get(key);
+    if (!out) {
+      const has = (id: string) => ids.includes(id),
+        shapes = planOf(type, ids).map(p => place(p, has));
+      out = Object.fromEntries(
+        ids.map(id => [
+          id,
+          shapes
+            .map((s, i) => {
+              const k = 'wsqt'[i];
+              return s[id] ? `--i${k}:${s[id].map(percent).join(' ')}` : `--d${k}:none`;
+            })
+            .join(';')
+        ])
+      );
+      if (spotCache.size > 400) spotCache.clear();
+      spotCache.set(key, out);
+    }
+    return out;
+  }
+  function cellsHtml(type: string, cells: Record<string, Cell | null>) {
+    const ids = Object.keys(cells).filter(id => cells[id]),
+      spots = spotsOf(type, ids);
+    return ids
+      .map(id => {
+        const c = cells[id]!;
+        return `<div class="aio-cell${c.cls ? ' ' + c.cls : ''}" style="${spots[id]};--n:${widthOf(c.html)}${c.vars ? ';' + c.vars : ''}">${c.label ? `<small>${esc(c.label)}${c.why ? `<span class="aio-why"> · ${esc(c.why)}</span>` : ''}</small>` : ''}${c.own ?? `<b>${c.html}</b>`}${c.after || ''}</div>`;
+      })
+      .join('');
+  }
+  const bar = (p: unknown, label: string) =>
     Number.isFinite(p)
-      ? `<span class="aio-meter" role="meter" aria-label="Remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`
+      ? `<u class="aio-meter" role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Number(p))}"></u>`
       : '';
+  const hexOf = (c: unknown) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? String(c) : '');
+  const GREEN = '#2fb86a',
+    AMBER = '#ffb020',
+    RED = '#e5202e';
+  // (a value with its unit small behind it: "23 laps", "205 m")
+  const withUnit = (v: string) => {
+    const x = /^(?:≈\s*)?([\d.,]+)\s*(\D+)$/.exec(String(v));
+    return x ? `${esc(x[1])}<i class="aio-unit">${esc(x[2].trim())}</i>` : esc(v);
+  };
+  const isWord = (v: string) => !/\d/.test(v) && /[a-z]/i.test(v);
+  // (a time to wait as minutes and seconds: "00:10.0" reads "0:10")
+  const short = (v: string) =>
+    String(v)
+      .replace(/\b0(\d:)/, '$1')
+      .replace(/\.\d$/, '');
+  const barCell = (label: string, html: string, p: unknown, colour: string): Cell => ({
+    label,
+    html,
+    cls: Number.isFinite(p) ? 'aio-bar' : html === 'Off' ? 'aio-word aio-off' : '',
+    vars: Number.isFinite(p) ? `--p:${Math.max(0, Math.min(100, Math.round(Number(p) * 10) / 10))}%;--b:${colour}` : '',
+    after: bar(p, label)
+  });
+  // (how full a bar is, in green, amber and red)
+  const level = (p: unknown) => (!Number.isFinite(p) || Number(p) > 25 ? GREEN : Number(p) > 10 ? AMBER : RED);
+  // (how long fuel or tyres last, as the share of what is still to drive; without a number of laps to go: how much is left)
+  const lasts = (label: string, value: string, laps: unknown, left: unknown, togo: unknown): Cell => {
+    const known = Number.isFinite(laps) && Number.isFinite(togo),
+      share = known ? (Number(togo) > 0 ? (Number(laps) / Number(togo)) * 100 : 100) : left;
+    return barCell(
+      label,
+      value === 'Off' ? 'Off' : withUnit(value),
+      share,
+      known ? (Number(share) >= 100 ? GREEN : Number(laps) <= 2 ? RED : AMBER) : level(left)
+    );
+  };
+  const toGo = (m: any): Cell =>
+    // any: the values of a card (read() or sample())
+    Number.isFinite(m.togo)
+      ? { label: 'Laps to go', html: String(m.togo) }
+      : { label: 'Time to go', html: m.timeLeft ? esc(m.timeLeft) : '—' };
+  function cellOf(key: string, m: any, large = false): Cell | null {
+    // any: the values of a card (read() or sample()), read field by field
+    const val = (label: string, v: unknown, cls = ''): Cell => {
+      const s = String(v ?? '—');
+      return { label, html: s, cls: (isWord(s) ? 'aio-word ' : '') + cls };
+    };
+    const cell = ((): Cell | null => {
+      switch (key) {
+        case 'current':
+          return val('Current lap', m.current); // (markup from the timing screen)
+        case 'last':
+          return val('Last lap', esc(m.last ?? '—'));
+        case 'average':
+          return val('Average lap', esc(m.average ?? '—'));
+        case 'best':
+          return val('Best lap', esc(m.best ?? '—'), m.fast ? 'aio-fast' : '');
+        case 'gap':
+        case 'ahead': {
+          const v = key === 'gap' ? m.gap : m.ahead; // (escaped by the timing screen)
+          return val(
+            key === 'gap' ? 'Gap to leader' : 'Gap ahead',
+            /^leader$/i.test(v || '') ? 'Leader' : v || '—',
+            /^leader$/i.test(v || '') ? 'aio-lead' : 'aio-gap'
+          );
+        }
+        case 'laps':
+          return { label: 'Laps', html: `${esc(m.laps ?? '—')}${m.limit > 0 ? `<i>/ ${esc(m.limit)}</i>` : ''}` };
+        case 'togo':
+          return toGo(m);
+        case 'total':
+          return val('Total time', String(m.total ?? '—').replace(/<[^>]*>/g, ''));
+        case 'points':
+          return val('Points', m.points == null ? '—' : String(m.points).replace(/<[^>]*>/g, ''));
+        case 'fuel':
+          return barCell(
+            'Fuel',
+            m.fuel?.percent == null ? esc(m.fuel?.value ?? 'Off') : `${Math.round(m.fuel.percent)}<i class="aio-unit">%</i>`,
+            m.fuel?.percent,
+            level(m.fuel?.percent)
+          );
+        case 'tyres':
+          return barCell(
+            m.tyres?.name && m.tyres.name !== 'Tyres' ? 'Tyres · ' + m.tyres.name : 'Tyres',
+            m.tyres?.percent == null ? esc(m.tyres?.value ?? 'Off') : `${Math.round(m.tyres.percent)}<i class="aio-unit">%</i>`,
+            m.tyres?.percent,
+            hexOf(m.tyres?.color) || level(m.tyres?.percent)
+          );
+        case 'fuellaps': {
+          const learning = /^Learning · (\S+)/.exec(m.range?.note || '');
+          return lasts(
+            learning ? `Fuel: learning ${learning[1]}` : 'Fuel lasts',
+            m.range?.value ?? 'Off',
+            m.range?.laps,
+            m.fuel?.percent,
+            m.togo
+          );
+        }
+        case 'tyrelaps':
+          return lasts(
+            'Tyres last',
+            m.tyres?.left === 'no wear' ? 'No wear' : (m.tyres?.left ?? 'Off'),
+            m.tyres?.lapsLeft,
+            m.tyres?.percent,
+            m.togo
+          );
+        case 'pace': {
+          const kind = ['push', 'normal', 'save'].includes(m.pace?.kind) ? m.pace.kind : '';
+          return { label: 'Push & Save', html: esc(m.pace?.value ?? 'Off'), cls: `aio-word ${kind ? 'aio-chip aio-' + kind : 'aio-off'}` };
+        }
+        case 'repair': {
+          const tone = m.repair?.tone || '',
+            text = m.repair ? (tone ? esc(m.repair.clock || 'Pit') : 'None') : 'Off';
+          return {
+            label: 'Repair',
+            html: text,
+            cls: `aio-tile aio-st-${m.repair ? tone || 'ok' : 'idle'}${isWord(text) ? ' aio-word' : ''}${m.repair ? '' : ' aio-off'}`
+          };
+        }
+        case 'penalty': {
+          const v = String(m.penalty?.value ?? '—'),
+            due = !['CLEAR', '—', 'DQ', 'OUT', ''].includes(v),
+            text = due ? esc(v === 'PIT' ? 'Pit' : short(v)) : 'None';
+          return { label: 'Penalty', html: text, cls: `aio-tile aio-st-${due ? 'bad' : 'ok'}${isWord(text) ? ' aio-word' : ''}` };
+        }
+        case 'stint':
+          return val('Stint', m.stintInfo ? esc(m.stintInfo.time) : '—');
+        case 'ideal':
+          return val('Ideal lap', Number.isFinite(m.sec?.ideal) ? E.fmtTime(m.sec.ideal) : '—');
+        case 'tofind': {
+          const d = Number.isFinite(m.sec?.ideal) && Number.isFinite(m.sec?.bestLap) ? m.sec.ideal - m.sec.bestLap : null;
+          return val('To find', d === null ? '—' : (d < 0 ? '−' : '') + (Math.abs(d) / 1000).toFixed(3));
+        }
+      }
+      return null;
+    })();
+    if (cell && large) cell.cls = ((cell.cls || '') + ' aio-hero').trim();
+    return cell;
+  }
+  // (the car's state, only when it says something: a car that is simply racing has none)
+  const stateOf = (m: any): string =>
+    // any: the values of a card
+    ['Disqualified', 'Retired', 'Finished'].includes(m.status) ? m.status : m.inPits ? 'In pits' : '';
+  // Pit & Service: what to do next, most urgent first
+  function advice(m: any): { label: string; text: string; why?: string; tone: string } {
+    // any: the values of the card (read() or sample())
+    const fuelLaps = m.range?.laps,
+      tyreLaps = m.tyres?.lapsLeft,
+      // (what lasts to the finish asks for no stop)
+      lastsOut = (laps: unknown) => Number.isFinite(m.togo) && Number.isFinite(laps) && Number(laps) >= m.togo;
+    const pit = (why: string, tone: string, label = 'Next') => ({ label, text: 'Pit', why, tone });
+    if (['Disqualified', 'Retired', 'Finished', 'Ready'].includes(m.status)) return { label: 'Status', text: m.status, tone: 'idle' };
+    const fuel = lastsOut(fuelLaps)
+      ? ''
+      : Number.isFinite(fuelLaps)
+        ? fuelLaps < 1
+          ? 'bad'
+          : fuelLaps < 2
+            ? 'warn'
+            : ''
+        : m.fuel?.percent == null || m.fuel.percent > 10
+          ? ''
+          : m.fuel.percent <= 5
+            ? 'bad'
+            : 'warn';
+    const tyres = m.tyres?.none ? '' : m.tyres?.level === 'out' ? 'bad' : m.tyres?.level === 'crit' && !lastsOut(tyreLaps) ? 'warn' : '';
+    // (what cannot wait first, whatever it is for; then what can)
+    const reasons: [string, string, string?][] = [
+      ['penalty', !['CLEAR', '—', 'DQ', 'OUT', '', undefined].includes(m.penalty?.value) ? 'bad' : ''],
+      [m.repair?.why || 'repair', m.repair?.tone === 'ok' ? '' : m.repair?.tone || '', m.repair?.when],
+      ['fuel', fuel],
+      ['tyres', tyres]
+    ];
+    const first = reasons.find(r => r[1] === 'bad') || reasons.find(r => r[1] === 'warn');
+    if (first) return pit(first[0], first[1], first[2] || 'Next');
+    return { label: 'Next', text: 'Stay out', tone: 'ok' };
+  }
+  // (a long first and last name on two lines, split at the space nearest the middle: twice as large as on one)
+  function nameLines(name: string): string[] {
+    const spaces = [...name].map((ch, i) => (ch === ' ' ? i : -1)).filter(i => i > 0);
+    if (name.length <= 12 || !spaces.length) return [name];
+    const at = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a));
+    return [name.slice(0, at), name.slice(at + 1)];
+  }
+  function cardOf(type: string, m: any, raw: SF.WidgetOptions): Record<string, Cell | null> {
+    // any: the values of the card (read() or sample())
+    const o: ReturnType<typeof clean> & Record<string, unknown> = clean(raw),
+      chosen = cellsOf(type, raw),
+      state = stateOf(m),
+      out: Record<string, Cell | null> = {};
+    const fill = (large = '') => {
+      for (const [key] of SLOTS[type]) out[key] = cellOf(chosen[key], m, key === large);
+    };
+    const who = (chip: string) => {
+      const lines = nameLines(String(m.name ?? '—')),
+        picture = o.avatar && o.iconLayout !== 'none',
+        line = chip
+          ? `<em class="aio-due" style="--cn:${chip.length + 1}">${esc(chip)}</em>`
+          : m.virtualRival
+            ? '<em>Virtual rival</em>'
+            : o.car && m.car
+              ? `<em class="aio-car" style="--cn:${m.car.length}">${esc(m.car)}</em>`
+              : '';
+      out.pos = { html: esc(m.position || '—'), cls: 'aio-place' };
+      out.who = {
+        html: lines.reduce((a, b) => (b.length > a.length ? b : a)),
+        cls: `aio-who-cell${line ? ' aio-two' : ''}${lines.length > 1 ? ' aio-long' : ''}`,
+        own: `<div class="aio-id aio-icon-${o.iconLayout}${picture ? ' aio-pic' : ''}">${picture ? `<span class="aio-avatar">${m.avatarHtml || esc((m.name || '?')[0])}</span>` : ''}<div><strong>${lines.length > 1 ? lines.map((x, i) => `<span>${esc(x)}${i ? '' : ' '}</span>`).join('') : esc(m.name)}</strong>${line}</div></div>`
+      };
+    };
+    if (type === 'aiolane') {
+      fill();
+      // (the state takes the place of the last value while it lasts; Finished, and on a card with no values any state, stands under the name)
+      const spot = state === 'Finished' ? '' : out.cell2 ? 'cell2' : out.cell1 ? 'cell1' : '';
+      if (state && spot) out[spot] = { html: esc(state), cls: 'aio-word aio-state' };
+      who(spot ? '' : state);
+    }
+    if (type === 'aiotiming') {
+      fill('cell0');
+      const first = out.cell0 || out.cell1 || out.cell2;
+      if (state && first) first.label = state;
+    }
+    if (type === 'aiodriver') {
+      fill('cell0');
+      who(state || (o.stint && m.stintInfo ? m.stintInfo.chip : ''));
+      if (o.history && m.history?.length)
+        out.history = {
+          html: '',
+          cls: 'aio-hist',
+          own: `<span role="img" aria-label="Last ${m.history.length} ${m.history.length === 1 ? 'lap' : 'laps'}">${m.history.map((k: string) => `<i class="aio-h-${esc(k)}"></i>`).join('')}</span>`
+        };
+    }
+    if ((type === 'aiotiming' || type === 'aiodriver') && o.last) {
+      out.last = cellOf('last', m);
+      out.average = cellOf('average', m);
+    }
+    if (type === 'aiopit') {
+      const sv = m.service?.value;
+      if (m.inPits && sv === '—') out.hero = { label: m.serviceLabel, html: 'In pits', cls: 'aio-word aio-act aio-st-warn' };
+      else if (m.serving || (m.inPits && sv)) {
+        const word = isWord(sv),
+          more = /\+[\d.]+ s penalty/.exec(m.service.note || '');
+        out.hero = {
+          label: m.serviceLabel + (more ? ' · ' + more[0] : ''),
+          html: esc(String(sv).replace(/^0(\d:)/, '$1')),
+          cls: word ? `aio-word aio-act aio-st-${m.service.tone === 'good' ? 'ok' : 'warn'}` : 'aio-hero',
+          ...(Number.isFinite(m.service.progress) && !word
+            ? {
+                cls: 'aio-hero aio-bar',
+                vars: `--p:${Math.round(m.service.progress * 1000) / 10}%;--b:${GREEN}`,
+                after: bar(m.service.progress * 100, 'Stop progress')
+              }
+            : {})
+        };
+      } else {
+        const a = advice(m);
+        out.hero = {
+          label: a.label,
+          why: a.why,
+          html: esc(a.text) + (a.why ? `<span class="aio-why">: ${esc(a.why)}</span>` : ''),
+          cls: `aio-word aio-act aio-st-${a.tone}${a.why ? ' aio-for' : ''}`
+        };
+      }
+      out.fuel = cellOf('fuel', m);
+      out.tyres = cellOf('tyres', m);
+      if (o.repairs) out.repair = cellOf('repair', m);
+      if (o.penalties) out.penalty = cellOf('penalty', m);
+      if (o.mandatory && m.mandatory && m.mandatory !== 'Off') {
+        const stops = /stops (\d+) of (\d+)/.exec(m.mandatory),
+          dry = /dry tyres (\d+) of (\d+)/.exec(m.mandatory),
+          open = stops || dry,
+          kept = /^(done|kept the rule)$/.test(m.mandatory);
+        out.mandatory = open
+          ? {
+              label: stops ? (dry ? `Stops · dry tyres ${dry[1]}/${dry[2]}` : 'Mandatory stops') : 'Dry tyres used',
+              html: `${open[1]}<i>/ ${open[2]}</i>`,
+              cls: 'aio-tile aio-st-warn'
+            }
+          : { label: 'Mandatory stops', html: kept ? 'Done' : 'Not kept', cls: `aio-word aio-tile aio-st-${kept ? 'ok' : 'bad'}` };
+      }
+    }
+    if (type === 'aiostrategy') {
+      for (const k of ['fuellaps', 'tyrelaps', 'togo', 'pace']) out[k] = cellOf(k, m);
+      if (o.multipliers) {
+        const times = (n: unknown) => (Number.isFinite(n) ? '×' + Number(n).toFixed(2) : '—');
+        out.use = { label: 'Fuel use', html: times(m.pace?.fuel) };
+        out.wear = { label: 'Tyre wear', html: times(m.pace?.tyres) };
+      }
+    }
+    if (type === 'aiosectors' || type === 'aiobestsectors') {
+      const live = type === 'aiosectors',
+        // (no sector times, no tiles: the note says what they need)
+        list = ((live ? m.sec?.now : m.sec?.best) || []).slice(0, MAX_SECTORS);
+      if (o.sectorwho)
+        out.who = {
+          html: esc(m.name || '—'),
+          cls: 'aio-who-cell aio-ro',
+          own: `<div class="aio-id aio-pic"><span class="aio-sec-ro">${m.roundel || ''}</span><div><strong>${esc(m.name || '—')}</strong></div></div>`
+        };
+      list.forEach((x: any, k: number) => {
+        // any: a sector of SectorTimes.view (ms, kind, progress)
+        const kind = x?.kind || 'none';
+        out['s' + (k + 1)] = {
+          label: `${live ? '' : 'Best '}S${k + 1}`,
+          html: esc(secText(x)),
+          cls: `aio-sector aio-tc-${esc(kind)}`,
+          ...(kind === 'run' && Number.isFinite(x.progress) ? { vars: `--p:${Math.round(x.progress * 1000) / 10}%`, after: '<u></u>' } : {})
+        };
+      });
+      if (live && o.sectorlast) {
+        out.last = cellOf('last', m);
+        const g = m.lastGap;
+        out.lastgap = Number.isFinite(g)
+          ? {
+              label: 'To best',
+              html: (g > 0 ? '+' : g < 0 ? '−' : '') + (Math.abs(g) / 1000).toFixed(3),
+              cls: `aio-sector aio-tc-${g > 0 ? 'slow' : m.lastKind === 'purple' ? 'best' : 'pb'}`
+            }
+          : { label: 'To best', html: '—' };
+      }
+      if (!live) fill('cell0');
+      if (!m.sec)
+        out.note = {
+          html: '',
+          cls: 'aio-note-cell',
+          own: NO_SECTORS
+        };
+    }
+    return out;
+  }
   function html(type: string, m: any, raw: SF.WidgetOptions = {}) {
     // any: the values of a card (read() or sample()), read field by field for its type
     const o: ReturnType<typeof clean> & Record<string, unknown> = clean(raw),
-      identity = () =>
-        `<div class="aio-identity aio-icon-${o.iconLayout}"><span class="aio-position" aria-label="Position">${esc(m.position || '—')}</span>${o.avatar && o.iconLayout !== 'none' ? `<span class="aio-avatar">${m.avatarHtml || esc((m.name || '?')[0])}</span>` : ''}<div class="aio-who"><strong>${esc(m.name)}</strong>${o.car && m.car ? `<span>${esc(m.car)}</span>` : ''}</div></div>`;
-    const lap = () =>
-      `<div class="aio-laprow"><div><small>Laps driven</small><strong>${esc(m.laps)}${m.limit > 0 ? ` <em>/ ${esc(m.limit)}</em>` : ''}</strong></div><span class="aio-status">${esc(m.status)}</span></div>`;
-    const timing = () =>
-      `<div class="aio-facts">${fact('Current lap', m.current, true, true)}${fact(o.gapTo === 'ahead' ? 'Gap ahead' : 'Gap to leader', o.gapTo === 'ahead' ? m.ahead : m.gap, false, true, leads(o.gapTo === 'ahead' ? m.ahead : m.gap))}${fact('Best legal lap', m.best, false, false, m.fast ? 'fast' : '')}</div>${o.last ? `<div class="aio-foot">${line('Last lap', m.last)}${line('Average lap', m.average)}</div>` : ''}`;
-    const sys = (label: string, v: string, pct: number | null, note: string, kind = '', color = '') =>
-      `<div class="aio-system ${kind}"${/^#[0-9a-f]{3,8}$/i.test(color) ? ` style="--aio-meter:${color}"` : ''}><small>${esc(label)}</small><strong>${esc(v)}</strong>${meter(pct)}${note ? `<span>${esc(note)}</span>` : ''}</div>`;
-    let body = '';
+      place = Number.isInteger(m.position) && m.position >= 1 ? ` data-aio-p="${m.position}"` : '';
+    if (CELL_CARDS.has(type))
+      return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}><div class="aio-content aio-cells">${cellsHtml(type, cardOf(type, m, raw))}</div></div>`;
     if (type === 'aiohead') {
       const colour = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '');
       const side = (x: any, i: number) =>
@@ -488,7 +1087,6 @@ const AllInOneLib = (function (root: any) {
       return `<div class="aio-box aio-${o.arrangement}" data-aio="aiohead" style="--aio-at:${Math.max(10, Math.min(90, Number(m.at) || 50))}%${colour(a.colour) ? `;--aio-l1:${a.colour}` : ''}${colour(b.colour) ? `;--aio-l2:${b.colour}` : ''}"><div class="aio-content"><div class="aio-heading"><span class="aio-label">${esc(m.label)}</span>${lap ? `<span class="aio-pill">${lap}</span>` : ''}</div>${side(a, 0)}<div class="aio-mid"><div class="aio-fact aio-primary aio-gap"><small>Gap</small><b>${esc(m.gap)}</b></div>${o.trend && m.trend ? `<span class="aio-trend${m.closing ? ' aio-closing' : ''}">${esc(m.trend)}</span>` : ''}${o.catch && m.catchIn ? `<span class="aio-catch">Catch in ${esc(m.catchIn)} ${m.catchIn === 1 ? 'lap' : 'laps'}</span>` : ''}</div>${side(b, 1)}<div class="aio-rope" aria-hidden="true"></div></div></div>`;
     }
     // (1.1.2) the sector cards. No sector times: a line says what they need
-    const noSectors = '<p class="aio-note aio-sec-none">Sector times need Carrera Check Lanes on the track (Tracks › Sectors).</p>';
     if (type === 'aiosectortower') {
       const n = Math.max(1, Math.min(12, Number(m.n) || 3)),
         dense = n >= 7,
@@ -509,56 +1107,8 @@ const AllInOneLib = (function (root: any) {
         )
         .join('');
       const head = Array.from({ length: n }, (_, k) => `<span>S${k + 1}</span>`).join('');
-      return `<div class="aio-box aio-${o.arrangement}" data-aio="aiosectortower"><div class="aio-content"><div class="aio-heading"><span class="aio-label">Sectors</span><span class="aio-pill${m.status === 'On track' ? ' aio-live' : ''}">${esc(m.status === 'On track' ? 'Live' : m.status)}</span></div><div class="aio-sec aio-sec-tower${dense ? ' aio-sec-dense' : ''}" style="--aio-sec-cols:${cols};--aio-sec-w:${Math.round(width * 10) / 10}"><div class="aio-sec-tr aio-sec-th"><span>P</span><span></span><span class="aio-sec-n">Driver</span>${head}${o.sectorlap ? '<span class="aio-sec-lap">Last</span>' : ''}</div>${m.any ? rows : noSectors}</div></div></div>`;
+      return `<div class="aio-box aio-${o.arrangement}" data-aio="aiosectortower"><div class="aio-content"><div class="aio-heading"><span class="aio-label">Sectors</span>${m.status === 'On track' ? '' : `<span class="aio-pill">${esc(m.status)}</span>`}</div><div class="aio-sec aio-sec-tower${dense ? ' aio-sec-dense' : ''}" style="--aio-sec-cols:${cols};--aio-sec-w:${Math.round(width * 10) / 10}"><div class="aio-sec-tr aio-sec-th"><span>P</span><span></span><span class="aio-sec-n">Driver</span>${head}${o.sectorlap ? '<span class="aio-sec-lap">Last</span>' : ''}</div>${m.any ? rows : NO_SECTORS}</div></div></div>`;
     }
-    if (type === 'aiosectors') {
-      const gap = Number.isFinite(m.lastGap)
-        ? (m.lastGap > 0 ? '+' : m.lastGap < 0 ? '−' : '') + (Math.abs(m.lastGap) / 1000).toFixed(3)
-        : '';
-      body = m.sec
-        ? `<div class="aio-sec">${secRow(m.sec.now, m.sec.n, k => `S${k + 1}`)}` +
-          (o.sectorlast
-            ? `<div class="aio-sec-foot"><span>Last lap</span><b>${esc(m.last || '—')}${gap ? `<i class="aio-sec-gap aio-tc-${esc(m.lastGap > 0 ? 'slow' : m.lastKind === 'purple' ? 'best' : 'pb')}">${esc(gap)}</i>` : ''}</b></div>`
-            : '') +
-          '</div>'
-        : `<div class="aio-sec">${noSectors}</div>`;
-    }
-    if (type === 'aiobestsectors') {
-      const toFind = Number.isFinite(m.sec?.ideal) && Number.isFinite(m.sec?.bestLap) ? m.sec.ideal - m.sec.bestLap : null;
-      body = m.sec
-        ? `<div class="aio-sec">${secRow(m.sec.best, m.sec.n, k => `Best S${k + 1}`)}` +
-          (o.ideal
-            ? `<div class="aio-sec-ideal"><small>Ideal lap</small><small>To find</small><b>${esc(Number.isFinite(m.sec.ideal) ? E.fmtTime(m.sec.ideal) : '—')}</b><em>${esc(toFind == null ? '—' : (toFind < 0 ? '−' : '') + (Math.abs(toFind) / 1000).toFixed(3))}</em></div>`
-            : '') +
-          `<div class="aio-sec-foot"><span>Best lap</span><b>${esc(m.best || '—')}</b></div>` +
-          '</div>'
-        : `<div class="aio-sec">${noSectors}</div>`;
-    }
-    if (type === 'aiolane')
-      body =
-        identity() +
-        lap() +
-        (o.gap
-          ? `<div class="aio-foot${m.gap === 'Leader' ? ' aio-lead' : ''}"><span>Gap to leader</span><b>${m.gap || '—'}</b></div>`
-          : '');
-    if (type === 'aiotiming') body = timing();
-    if (type === 'aiodriver')
-      body =
-        identity() +
-        lap() +
-        '<div class="aio-rule"></div>' +
-        timing() +
-        (o.stint && m.stintInfo
-          ? `<div class="aio-stint"><span><small>Stint</small><b>${esc(m.stintInfo.time)} · ${esc(m.stintInfo.laps)} ${m.stintInfo.laps === 1 ? 'lap' : 'laps'}</b></span>${m.stintInfo.next ? `<span><small>Next</small><b>${esc(m.stintInfo.next)}</b></span>` : ''}<span class="aio-stint-chip">${esc(m.stintInfo.chip)}</span></div>`
-          : '') +
-        (o.history && m.history?.length
-          ? `<div class="aio-hist"><small>Last ${m.history.length} ${m.history.length === 1 ? 'lap' : 'laps'}</small><span>${m.history.map((k: string) => `<i class="aio-h-${esc(k)}"></i>`).join('')}</span></div>`
-          : '') +
-        (o.fuel || o.tyres || o.pace
-          ? `<div class="aio-systems" style="--aio-system-count:${[o.fuel, o.tyres, o.pace].filter(Boolean).length}">${o.fuel ? sys('Fuel', m.fuel.value, m.fuel.percent, '', 'aio-fuel') : ''}${o.tyres ? sys(m.tyres.name === 'Tyres' ? 'Tyres' : 'Tyres · ' + m.tyres.name, m.tyres.value, m.tyres.percent, '', 'aio-tyres', m.tyres.color) : ''}${o.pace ? sys('Push & Save', m.pace.value, null, m.pace.note, 'aio-pace aio-' + (['push', 'normal', 'save'].includes(m.pace.kind) ? m.pace.kind : 'off')) : ''}</div>`
-          : '');
-    if (type === 'aiopit')
-      body = `<div class="aio-service">${fact(m.serviceLabel, m.service.value, true)}<p>${esc(m.service.note)}</p>${Number.isFinite(m.service.progress) ? meter(m.service.progress * 100) : ''}</div><div class="aio-lines">${line('Fuel', m.fuel.value, true)}${line('Tyres', m.tyres.note || m.tyres.value)}${o.repairs ? `<div class="aio-line"><span>Repairs</span><strong>${m.repairs || 'Off'}</strong></div>` : ''}${o.penalties ? line('Pit penalties', m.penalty.value, true) + `<p class="aio-note">${esc(m.penalty.note)}</p>` : ''}${o.mandatory ? line('Mandatory stops', m.mandatory) : ''}</div>`;
     if (type === 'aiorace') {
       // (2026-12) the race board: the flag block (the race's moment), the race, the countdown and the clock, the leader and the fastest lap,
       // every car on the progress line. session, track, type, heat, weather and clock come escaped from the timing screen (raceVars).
@@ -613,20 +1163,7 @@ const AllInOneLib = (function (root: any) {
         ${leader || fastest ? `<div class="aio-rx-people">${leader}${fastest}</div>` : ''}${line}
       </div></div>`;
     }
-    if (type === 'aiostrategy')
-      body = `<div class="aio-facts aio-range">${fact('Fuel range', m.range.value, true)}${fact('Tyre life', m.tyres.left)}</div><p class="aio-note">${esc(m.range.note)} · ${esc(m.tyres.name)}</p><div class="aio-rule"></div>${line('Push & Save', m.pace.value)}<p class="aio-note">${esc(m.pace.note)}</p>${o.multipliers ? `<div class="aio-foot">${line('Fuel use', Number.isFinite(m.pace.fuel) ? '×' + m.pace.fuel.toFixed(2) : 'Off')}${line('Tyre wear', Number.isFinite(m.pace.tyres) ? '×' + m.pace.tyres.toFixed(2) : 'Off')}</div>` : ''}`;
-    const label =
-      type === 'aiorace'
-        ? 'Race Overview'
-        : m.virtualRival
-          ? 'Virtual rival'
-          : SECTOR_CAR.includes(type)
-            ? `Car ${m.lane} · ${m.name}${type === 'aiobestsectors' ? ' · best sectors' : ''}`
-            : `Car ${m.lane}`;
-    // (the heading: the lane's number plate (a theme shows it), the label and the state as a pill; the box carries the place, for the leader's look)
-    const live = m.status === 'On track',
-      place = Number.isInteger(m.position) && m.position >= 1 ? ` data-aio-p="${m.position}"` : '';
-    return `<div class="aio-box aio-${o.arrangement}" data-aio="${type}"${place}><div class="aio-content"><div class="aio-heading">${SECTOR_CAR.includes(type) && m.roundel ? `<span class="aio-sec-ro">${m.roundel}</span>` : type !== 'aiorace' && Number.isInteger(m.lane) ? `<span class="aio-plate" aria-hidden="true">${esc(m.lane)}</span>` : ''}<span class="aio-label">${esc(label)}</span>${type !== 'aiorace' ? `<span class="aio-pill${live ? ' aio-live' : ''}">${esc(live ? 'Live' : m.status)}</span>` : ''}</div>${body}</div></div>`;
+    return '';
   }
   function sample(type: string, lane: number, opt: SF.WidgetOptions, avatarHtml = '') {
     const n = lane % 8;
@@ -666,15 +1203,35 @@ const AllInOneLib = (function (root: any) {
         fast: n === 0,
         last: '9.208',
         average: '9.364',
+        togo: 41,
         fuel: { value: '62%', percent: 62 },
-        tyres: { value: '74%', percent: 74, name: 'Soft', left: '23 laps', note: 'Fitting Medium · 8.0 s' },
+        tyres: { value: '74%', percent: 74, name: 'Soft', left: '23 laps', lapsLeft: 23, level: 'ok' },
         pace: { value: 'PUSH', kind: 'push', note: '−2.4% pace', fuel: 1.22, tyres: 1.35 },
-        range: { value: '≈ 18.4 laps', note: 'Estimated · last 5 clean laps' },
+        range: { value: '≈ 18.4 laps', note: '', laps: 18.4 },
         service: { value: '00:18.0', note: 'Service in progress · includes 5 s penalty', progress: 0.4 },
         serviceLabel: 'Service stop',
-        penalty: { value: '00:05.0', note: '1 pit penalty' },
-        repairs: 'No damage',
-        mandatory: '1 stop remaining',
+        penalty: { value: 'CLEAR', note: '' },
+        repair: { tone: 'warn', clock: '0:15', when: 'Pit whenever you can' },
+        mandatory: 'stops 0 of 1',
+        stintInfo: { time: '12:40', chip: 'Swap in 6 laps' },
+        roundel: CarsM.roundel(n, ''),
+        sec: {
+          now: [
+            { ms: 2712, kind: 'pb' },
+            { ms: 2950, kind: 'slow' },
+            { ms: 1900, kind: 'run', progress: 0.68 }
+          ],
+          best: [
+            { ms: 2698, kind: 'best' },
+            { ms: 2880, kind: 'pb' },
+            { ms: 2790, kind: 'pb' }
+          ],
+          n: 3,
+          ideal: 8368,
+          bestLap: 8402
+        },
+        lastGap: 806,
+        lastKind: 'yellow',
         session: 'Slotrace Circuit Grand Prix',
         track: 'Slotrace Circuit',
         clock: '03:52.4',
@@ -699,7 +1256,8 @@ const AllInOneLib = (function (root: any) {
           ]
         },
         total: '10:08.660',
-        points: 25
+        points: 25,
+        history: ['yellow', 'green', 'yellow', 'yellow', 'purple']
       },
       opt
     );
@@ -708,11 +1266,16 @@ const AllInOneLib = (function (root: any) {
   // Arrangement says (Wide, Stacked = tall, Compact = the small version). Every size in allinone.css comes from the card's own size (container
   // units); a card under 170 layout units high is small (the car line and the system details go, the bars stay): the layout's size, so the
   // editor at any zoom and every screen agree (layoutHeight; without one, 210 pixels).
-  function shapeOf(width: number, height: number, arrangement: string, layoutHeight?: number) {
+  function shapeOf(width: number, height: number, arrangement: string, layoutHeight?: number, type = '') {
     const small = arrangement === 'compact' || (Number(layoutHeight) > 0 ? Number(layoutHeight) < 170 : height > 0 && height < 210);
     if (arrangement === 'wide') return { shape: 'wide', small: false };
     if (arrangement === 'stacked') return { shape: 'tall', small };
-    const r = height > 0 ? width / height : 1.6;
+    const r = height > 0 ? width / height : 1.6,
+      cut = CUTS[type];
+    // (a card of cells has its own widths to change at)
+    // (a small Strategy Card leaves the multipliers out, as a square one does)
+    if (type === 'aiostrategy' && small && r >= cut[1] && r < cut[0]) return { shape: 'square', small };
+    if (cut) return { shape: r >= cut[0] ? 'wide' : r >= cut[1] ? 'standard' : r >= cut[2] ? 'square' : 'tall', small };
     return {
       shape: r > 2.7 ? 'wide' : r >= 1.55 ? 'standard' : r >= 0.95 ? 'square' : 'tall',
       small: small && (r <= 2.7 || arrangement === 'compact')
@@ -753,6 +1316,106 @@ const AllInOneLib = (function (root: any) {
     }
     return true;
   }
+  // A card of cells: every value is sized by its own cell in the style sheet, from how many characters it has. What is left to do here is a
+  // text wider than that guess (capitals, a font of the user's own): it is made smaller to fit its cell (--aio-ck), and a manual text size
+  // (--aio-k: the largest value at that size, the others in proportion). Measured once for a text of the same shape: a timer that only
+  // changes its digits is not measured again.
+  const cellCache = new WeakMap<Element, { key: string; k: number; factors: number[]; ok: boolean }>();
+  function fitCells(
+    el: HTMLElement,
+    content: HTMLElement,
+    rootEl: HTMLElement,
+    w: Partial<SF.Widget>,
+    context: {
+      t: ReturnType<typeof Frame.typography>;
+      scale: number;
+      valueMin: number;
+      f: { shape: string; small: boolean };
+    }
+  ) {
+    const { t, scale, valueMin, f } = context,
+      manual = t.mode === 'manual',
+      F = root.Frame;
+    // (a text colour of the user's own: the cells follow it, not the theme's tiles)
+    if (F.hex?.(w.textColor) && (t.textSource === 'custom' || !w.appearance)) el.dataset.own = '1';
+    else delete el.dataset.own;
+    const texts = [...content.querySelectorAll('.aio-cell>b,.aio-id strong')] as HTMLElement[],
+      widget = rootEl.closest?.('.lw') as HTMLElement | null,
+      style = root.getComputedStyle(rootEl);
+    if (manual) {
+      el.style.setProperty('--cell-label', Math.max(1, t.labelSize * scale) + 'px');
+      el.style.setProperty('--cell-support', Math.max(1, t.supportSize * scale) + 'px');
+    } else for (const k of ['--cell-label', '--cell-support']) el.style.removeProperty(k);
+    const evenDigits = !texts[0] || F.equalDigits?.(root.getComputedStyle(texts[0])) !== false,
+      text = texts.map(n => n.textContent).join('|');
+    const key = JSON.stringify([
+      rootEl.clientWidth,
+      rootEl.clientHeight,
+      t,
+      scale,
+      valueMin,
+      f,
+      evenDigits ? text.replace(/\d/g, '0') : text,
+      [...content.children].map(n => n.className).join(), // (a line under the name that comes or goes changes its size)
+      w.opt,
+      w.fonts,
+      w.numberFormat,
+      style.fontWeight,
+      (widget?.className || '').split(' ').filter((c: string) => /^(wt|wfx|wg|aio|lcstripe)/.test(c)),
+      widget?.getAttribute('data-wf-value-font') || '',
+      widget?.style.getPropertyValue('--wf-value-font') || '',
+      fontEpoch
+    ]);
+    const apply = (k: number, factors: number[]) => {
+      if (k === 1) el.style.removeProperty('--aio-k');
+      else el.style.setProperty('--aio-k', String(k));
+      texts.forEach((n, i) => {
+        if (factors[i] < 1) n.style.setProperty('--aio-ck', String(factors[i]));
+        else n.style.removeProperty('--aio-ck');
+      });
+    };
+    const cached = cellCache.get(rootEl);
+    if (cached?.key === key) {
+      apply(cached.k, cached.factors);
+      return cached.ok;
+    }
+    fitStats.measured++;
+    const full = texts.map(() => 1);
+    apply(1, full);
+    const sizeOf = (n: HTMLElement) => parseFloat(root.getComputedStyle(n).fontSize) || 0,
+      shown = (n: HTMLElement) => n.offsetParent !== null || n.getClientRects().length > 0;
+    let k = 1;
+    if (manual) {
+      const largest = Math.max(
+        0,
+        ...texts.filter(n => n.tagName === 'B' && shown(n) && !n.parentElement!.classList.contains('aio-place')).map(sizeOf)
+      );
+      k = largest > 0 ? Math.round(Math.max(0.05, Math.min(6, (t.valueSize * scale) / largest)) * 1000) / 1000 : 1;
+      apply(k, full);
+    }
+    let fits = true;
+    const factors = texts.map(n => {
+      if (!shown(n)) return 1;
+      const box = n.tagName === 'B' ? n.parentElement! : n,
+        // (a bar or a coloured edge of the cell is no room for text)
+        room = n.tagName === 'B' ? box.clientWidth * (box.classList.contains('aio-tile') ? 0.9 : 0.96) : n.clientWidth,
+        wide = n.tagName === 'B' ? n.offsetWidth : n.scrollWidth,
+        high = n.tagName === 'B' && manual ? (box.clientHeight * 0.96) / Math.max(1, n.offsetHeight) : 1,
+        factor = Math.min(1, wide > room + 0.5 ? room / wide : 1, high);
+      if (factor < 1 && manual && !t.shrink) {
+        fits = false;
+        return 1;
+      }
+      return factor < 1 ? Math.floor(factor * 995) / 1000 : 1;
+    });
+    apply(k, factors);
+    // (the largest value under the Minimum text size: the widget is too small for what it shows. A smaller one beside it is no reason to
+    // take the whole card away in a race)
+    const sizes = texts.filter(n => n.tagName === 'B' && shown(n)).map(sizeOf);
+    if (sizes.length && Math.max(...sizes) < valueMin - 0.1) fits = false;
+    cellCache.set(rootEl, { key, k, factors, ok: fits });
+    return fits;
+  }
   function fit(
     rootEl: HTMLElement | null | undefined,
     w: Partial<SF.Widget> = {},
@@ -769,20 +1432,24 @@ const AllInOneLib = (function (root: any) {
       const content = el.querySelector('.aio-content');
       if (!content) continue;
       const arrangement = ['wide', 'stacked', 'compact'].find(a => el.classList.contains('aio-' + a)) || 'auto',
-        f = shapeOf(rootEl.clientWidth, rootEl.clientHeight, arrangement, Number(w.h));
+        kind = (el as HTMLElement).dataset.aio || '',
+        f = shapeOf(rootEl.clientWidth, rootEl.clientHeight, arrangement, Number(w.h), kind);
       // (how far the card sits in from the widget's own edges (its padding, the title above it): the wash behind it reaches them)
       // (Frame places the card with left, top, right and bottom in pixels, fractions too: those first, whole pixels from the layout else)
       // (not with padding of the widget's own, nor over a title: then the card keeps to its box)
       const ownRoom =
         !!widget &&
-        (widget.classList.contains('ws-spacing') || widget.hasAttribute('data-wd-padding') || !!widget.querySelector(':scope > .lw-title'));
+        (widget.classList.contains('ws-spacing') ||
+          widget.hasAttribute('data-wd-padding') ||
+          (!CELL_CARDS.has(kind) && !!widget.querySelector(':scope > .lw-title')));
       if (widget && rootEl.offsetParent === widget && !ownRoom) {
         const side = (k: 'left' | 'top' | 'right' | 'bottom', measured: number) => {
           const v = parseFloat(rootEl.style[k]);
           return Math.max(0, Number.isFinite(v) ? v : measured);
         };
         el.style.setProperty('--aio-bl', side('left', rootEl.offsetLeft) + 'px');
-        el.style.setProperty('--aio-bt', side('top', rootEl.offsetTop) + 'px');
+        // (a title has a row of its own above the cells)
+        el.style.setProperty('--aio-bt', (widget.querySelector(':scope > .lw-title') ? 0 : side('top', rootEl.offsetTop)) + 'px');
         el.style.setProperty('--aio-br', side('right', widget.clientWidth - rootEl.offsetLeft - rootEl.offsetWidth) + 'px');
         el.style.setProperty('--aio-bb', side('bottom', widget.clientHeight - rootEl.offsetTop - rootEl.offsetHeight) + 'px');
       } else for (const k of ['--aio-bl', '--aio-bt', '--aio-br', '--aio-bb']) el.style.removeProperty(k);
@@ -792,6 +1459,16 @@ const AllInOneLib = (function (root: any) {
       if (f.small) el.dataset.small = '1';
       else delete el.dataset.small;
       const manual = t.mode === 'manual';
+      if (CELL_CARDS.has(kind)) {
+        ok =
+          fitCells(el as HTMLElement, content as HTMLElement, rootEl, w, {
+            t,
+            scale,
+            valueMin: Number(valueMin) || 0,
+            f
+          }) && ok;
+        continue;
+      }
       const apply = (factor: number) => el.style.setProperty('--aio-k', String(Math.round(factor * 100000) / 100000));
       // (no two rows of the card may run into each other: a row that ran out of room spills over its neighbours, inside the card, where
       // neither the card's edge nor its own size shows it)
@@ -812,7 +1489,7 @@ const AllInOneLib = (function (root: any) {
         content.scrollHeight <= content.clientHeight + 1 &&
         !overlaps() &&
         content.getBoundingClientRect().bottom <= bounds.getBoundingClientRect().bottom + 0.5 &&
-        [...content.querySelectorAll('.aio-fact b,.aio-system strong,.aio-who>strong,.aio-rx-flag b,.aio-rx-big b,.aio-rx-clock b')].every(
+        [...content.querySelectorAll('.aio-fact b,.aio-who>strong,.aio-rx-flag b,.aio-rx-big b,.aio-rx-clock b')].every(
           n => n.scrollWidth <= n.clientWidth + 1
         );
       // (a manual text size: the support and label sizes as chosen at the chosen lap time size, shrinking with it when Shrink is on)
@@ -867,10 +1544,7 @@ const AllInOneLib = (function (root: any) {
         el.style.setProperty('--aio-fl', '0px');
         apply(1);
         const main =
-            content.querySelector('.aio-rx-big b') ||
-            content.querySelector('.aio-fact.aio-primary b') ||
-            content.querySelector('.aio-fact b') ||
-            content.querySelector('.aio-who>strong'),
+            content.querySelector('.aio-rx-big b') || content.querySelector('.aio-fact b') || content.querySelector('.aio-who>strong'),
           at1 = main ? parseFloat(root.getComputedStyle(main).fontSize) : 0;
         wanted = at1 > 0 ? Math.max(0.05, Math.min(6, (t.valueSize * scale) / at1)) : 1;
         el.style.setProperty('--aio-fl', Math.max(0, Number(valueMin) || 0) + 'px');
@@ -899,7 +1573,25 @@ const AllInOneLib = (function (root: any) {
     }
     return ok;
   }
-  const api = { TYPES, DEFINITIONS, options, clean, applyPreset, read, html, sample, fit, shapeOf, fitStats, textInside, followLane };
+  const api = {
+    TYPES,
+    DEFINITIONS,
+    CELL_CARDS,
+    CHOICES,
+    cellsOf,
+    keysOf,
+    options,
+    clean,
+    applyPreset,
+    read,
+    html,
+    sample,
+    fit,
+    shapeOf,
+    fitStats,
+    textInside,
+    followLane
+  };
   root.AllInOne = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

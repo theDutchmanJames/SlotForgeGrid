@@ -140,10 +140,19 @@ test('N sectors: 4 and 12 Check Lane sectors, the sector being driven runs again
     assert.ok(v.now.slice(2).every((x: Rec) => x.kind === 'none'));
     assert.equal(v.ideal, e.cars[0].splits.theo);
     const bar = draw(e, now, 'aiosectors');
-    assert.equal((bar.match(/class="aio-sec-t /g) || []).length, n, n + ' tiles');
-    assert.match(bar, new RegExp(`--aio-sec-n:${n}`));
-    if (n >= 8) assert.match(bar, /aio-sec-row aio-sec-many/, 'narrow tiles from 8');
-    else assert.doesNotMatch(bar, /aio-sec-many/);
+    const tiles = (h: string) => [...h.matchAll(/<div class="aio-cell aio-sector [^"]*" style="([^"]*)"><small>(?:Best )?S(\d+)</g)];
+    for (const type of ['aiosectors', 'aiobestsectors']) {
+      const t = tiles(draw(e, now, type));
+      assert.deepEqual(
+        t.map(x => Number(x[2])),
+        Array.from({ length: n }, (_, k) => k + 1),
+        type + ': a cell for every sector'
+      );
+      // (a standard card: one row for up to 4 sectors, two for 12)
+      const tops = new Set(t.map(x => /--is:([\d.]+)%/.exec(x[1])![1]));
+      assert.equal(tops.size, n > 4 ? 2 : 1, type + ' rows');
+    }
+    assert.match(bar, /<small>S1</);
     const tower = draw(e, now, 'aiosectortower');
     assert.equal((tower.match(/class="aio-sec-c /g) || []).length, n * 2, n + ' columns for each car');
     assert.match(tower, new RegExp(`<span>S${n}</span>`));
@@ -158,15 +167,17 @@ test('the cards: tiles in the Timing Colours, cars by roundel and name, the towe
   assert.ok(Wd.def('aiosectors').perLane && Wd.def('aiobestsectors').perLane);
   const { e, now } = race(4);
   const bar = draw(e, now, 'aiosectors');
-  assert.match(bar, /class="car-roundel[^"]*" data-car="1"/, "the car's roundel in the heading");
-  assert.match(bar, /Car 1 · Anna/);
-  assert.match(bar, /aio-sec-t aio-tc-best"><small>S1<\/small><b>1\.000/, 'S1 of the lap being driven: the session best');
-  assert.match(bar, /aio-tc-run" style="--aio-sec-p:\d+(\.\d)?%"><small>S2<\/small><b>0\.4…</);
-  assert.match(bar, /<span>Last lap<\/span>/);
+  assert.match(bar, /class="car-roundel[^"]*" data-car="1"/, "the car's roundel");
+  assert.match(bar, /<strong>Anna<\/strong>/);
+  assert.match(bar, /aio-sector aio-tc-best"[^>]*><small>S1<\/small><b>1\.000/, 'S1 of the lap being driven: the session best');
+  assert.match(bar, /aio-tc-run" style="[^"]*;--p:\d+(\.\d)?%"><small>S2<\/small><b>0\.4</);
+  assert.match(bar, /<small>Last lap<\/small>/);
+  const alone = draw(e, now, 'aiosectors', { sectorwho: false });
+  assert.doesNotMatch(alone, /car-roundel|Anna/, 'Car and driver switched off');
   const best = draw(e, now, 'aiobestsectors', {}, 1);
-  assert.match(best, /Car 2 · Ben · best sectors/);
-  assert.match(best, /aio-tc-pb"><small>Best S1<\/small><b>1\.005/, "Ben's own best");
-  assert.match(best, /aio-tc-best"><small>Best S2<\/small><b>0\.995/, 'the session best');
+  assert.match(best, /data-car="2"[\s\S]*<strong>Ben<\/strong>/);
+  assert.match(best, /aio-tc-pb"[^>]*><small>Best S1<\/small><b>1\.005/, "Ben's own best");
+  assert.match(best, /aio-tc-best"[^>]*><small>Best S2<\/small><b>0\.995/, 'the session best');
   assert.match(best, /<small>Ideal lap<\/small>/);
   const tower = draw(e, now, 'aiosectortower');
   assert.ok(tower.indexOf('Anna') > 0 && tower.indexOf('Ben') > 0);
@@ -182,9 +193,15 @@ test('without sector times (oXigen, no Check Lanes): a one-line note', () => {
   for (const type of ['aiosectors', 'aiobestsectors', 'aiosectortower']) {
     const h = draw(e, now, type);
     assert.match(h, note, type);
-    assert.doesNotMatch(h, /aio-sec-t /, type + ': no empty tiles');
+    assert.doesNotMatch(h, /<small>(Best )?S1<|aio-sec-c /, type + ': no empty tiles');
   }
-  assert.match(String(Wd.sampleOf(Wd.def('aiosectors'), 0, {})), /aio-sec-t/, 'the editor sample has sectors');
+  assert.match(String(Wd.sampleOf(Wd.def('aiosectors'), 0, {})), /<small>S3</, 'the editor sample has sectors');
+  // a car that has not crossed the line yet, in a race with sector times: its sectors without a time, not the note
+  const r = race(3);
+  delete r.e.cars[1].splits;
+  const waits = draw(r.e, r.now, 'aiosectors', {}, 1);
+  assert.doesNotMatch(waits, note);
+  assert.equal((waits.match(/aio-sector aio-tc-none"[^>]*><small>S\d<\/small><b>—</g) || []).length, 3);
 });
 
 test('the Sectors folder: one Sector widget with a sector setting, Best Sector', () => {

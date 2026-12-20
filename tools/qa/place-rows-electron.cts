@@ -88,7 +88,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       );
       assert(
         await run(
-          `const n = live.nodes.find(n => n.w.type === 'aiosectors'); return !!n && n.el.style.visibility !== 'hidden' && /Car 5 · Cleo/.test(n.el.textContent);`
+          `const n = live.nodes.find(n => n.w.type === 'aiosectors'); return !!n && n.el.style.visibility !== 'hidden' && /Cleo/.test(n.el.textContent) && !!n.el.querySelector('.car-roundel[data-car="5"]');`
         ),
         "the Sector Bar shows the leader's sectors (car 5, Cleo)"
       );

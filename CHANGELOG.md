@@ -12,6 +12,11 @@
 - **Available Tyres** are drawn as large as the widget allows, in as many rows as that takes.
 - **Fastest Lap Banner:** the clock fills the left edge, in the look of each theme. **Race Flag** in Grand Prix TV: the colour runs from top to bottom. **Endurance:** the slanted stripe beside the car number is gone.
 - **Service Stop, Penalty to Serve and Fuel Range** show their value alone, without a second line under it; several waiting penalties are counted before the time ("2 × 00:10.0").
+- **The All-in-One cards are redesigned to be read from a distance:** Car Card, Timing Bar, Driver Dashboard, Pit & Service Card, Strategy Card, Sector Bar and Best Sectors. Each card is divided into tiles that fill it completely, every value as large as its tile allows, with a layout of its own for a small, a normal, a wide and a tall card, in the look of each widget theme.
+- **You choose what the cards show.** On Car Card, Timing Bar, Driver Dashboard and Best Sectors every value is a list in *What to show*: lap times, gaps, laps or time to go, fuel, tyres, Push & Save, penalties, repairs, stint time, or nothing, which gives its room to the others. Cards in your layouts keep what they showed.
+- **Pit & Service Card says what to do next** in large letters (pit for a penalty, repair, fuel or tyres, or stay out), and counts the stop down in the pits. **Strategy Card** sets the laps the fuel and tyres last against the laps to go.
+- **The "Live" badge is gone** from the cards: a state shows only when it says something (in pits, retired, finished).
+- **Sector Bar and Best Sectors** keep a line with the car's number and driver (*Car and driver*, can be switched off). A card that follows the race leader also takes the leader's colour when the lead changes.
 - **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
 
 ## 1.1.4 — 2026-12-19

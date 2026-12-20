@@ -105,7 +105,7 @@ const WidgetDesignLib = (function (root: any) {
     const val = el.querySelector(':scope > .lw-val');
     if (!val) return;
     if (w.numberFormat)
-      for (const node of [val, ...val.querySelectorAll('.lli,.aio-laprow strong')]) {
+      for (const node of [val, ...val.querySelectorAll('.lli,.aio-cell:not(.aio-place)>b')]) {
         if (!node.children.length) continue;
         for (const child of [...node.childNodes])
           if (child.nodeType === 3 && formatValue(child.textContent, w.numberFormat) !== null) {
@@ -118,9 +118,13 @@ const WidgetDesignLib = (function (root: any) {
     const targets = [
       val,
       ...val.querySelectorAll(
-        '.wd-reading,.record-value,.lli,.llt,.aio-fact b,.aio-laprow strong,.aio-system strong,.aio-foot b:not([data-wd-identity]),.aio-foot .aio-line strong,.aio-line [data-wd-numeric],.ftxt,.fnum,.fg-value,.twpct,.twvalue,.psp'
+        '.wd-reading,.record-value,.lli,.llt,.aio-fact b,.aio-cell:not(.aio-place)>b,.ftxt,.fnum,.fg-value,.twpct,.twvalue,.psp'
       )
     ];
+    // (the unit of a cell is an element of its own: hidden or below the number as the format says)
+    if (w.numberFormat)
+      for (const unit of val.querySelectorAll('.aio-unit'))
+        unit.style.display = w.numberFormat.units === 'hidden' ? 'none' : w.numberFormat.units === 'below' ? 'block' : '';
     for (const node of targets) {
       const old = formatted.get(node),
         unchanged = old && node.innerHTML === old.html;
@@ -200,7 +204,7 @@ const WidgetDesignLib = (function (root: any) {
   function decorate(
     el: any, // any: a widget's element, or a test's stand-in (checked for style and querySelector)
     w: SF.Widget,
-    out: { designRule?: { index: number; target: string; color: string } | null } = {},
+    out: { bg?: string; designRule?: { index: number; target: string; color: string } | null } = {},
     layout: Partial<SF.WidgetLayout> = {}
   ) {
     if (!el?.style || !el.querySelector) return;
@@ -216,6 +220,9 @@ const WidgetDesignLib = (function (root: any) {
       }
     formatDOM(el, w);
     const rule = out.designRule;
+    // (a state that colours the whole widget or its text: a card made of cells follows it, not its theme's tiles (allinone.css))
+    if (out.bg || (rule && rule.target !== 'border' && rule.target !== 'accent')) el.dataset.wsFill = '1';
+    else delete el.dataset.wsFill;
     if (!rule) {
       delete el.dataset.designRule;
       return;

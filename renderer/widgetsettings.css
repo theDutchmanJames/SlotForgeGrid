@@ -73,9 +73,8 @@
 .wd-style-tools{border-top:1px solid var(--line);padding-top:10px}.wd-style-tools>summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:10px}.wd-style-tools .row{display:flex;flex-wrap:wrap;gap:8px}
 .lw[data-wd-padding].aio-widget .aio-content{padding:0}
 .lw[data-wd-padding].aio-widget .aio-heading{line-height:1.5}
-.lw[data-wd-gap] :is(.aio-content,.aio-identity,.aio-facts,.aio-foot,.aio-lines,.aio-line){gap:var(--wd-gap)}
-.aio-icon-above{flex-wrap:wrap;justify-content:center;text-align:center}
-.aio-icon-above>.aio-who{flex-basis:100%}
+.lw[data-wd-gap] :is(.aio-content){gap:var(--wd-gap)}
+.lw[data-wd-gap] .aio-cells{--g:var(--wd-gap)}
 
 /* Last Laps keeps column order, with a separate bounded title row in Frame. */
 .lw.wf-fitted .ll.ll-layout{display:flex;flex-direction:column;gap:calc(var(--ll-gap,3)*var(--ll-space,1px));line-height:1.14;font-size:.8em;text-align:left;max-width:100%;min-width:0}

@@ -738,6 +738,14 @@ const FrameLib = (function (root: any) {
     'lastlap',
     'racechart',
     'aiosectortower',
+    // (the cards made of cells fill the whole widget: allinone.ts)
+    'aiolane',
+    'aiotiming',
+    'aiodriver',
+    'aiopit',
+    'aiostrategy',
+    'aiosectors',
+    'aiobestsectors',
     // (SlotForge Grid) the widgets of the timing hardware and the ghost with a line for each car or rule
     'speedlimits',
     'throttles',
@@ -806,6 +814,27 @@ const FrameLib = (function (root: any) {
   root.document?.fonts?.addEventListener('loadingdone', () => {
     fontEpoch++;
   });
+  // (from SlotForge Timing) does this font draw every digit equally wide? Then a card made of cells (allinone.ts) whose times only change
+  // digits keeps its fitted size. Measured once per font (and again when a font has loaded); proportional figures say no.
+  const digitWidths = new Map<string, boolean>();
+  let digitCanvas: CanvasRenderingContext2D | null | undefined;
+  function equalDigits(cs: CSSStyleDeclaration) {
+    if (/proportional-nums/.test(cs.fontVariantNumeric || '') || /["']pnum["'](?!\s*(?:0|off))/.test(cs.fontFeatureSettings || ''))
+      return false;
+    if (/tabular-nums/.test(cs.fontVariantNumeric || '')) return true;
+    const font = `${cs.fontStyle || 'normal'} ${cs.fontWeight || '400'} 100px ${cs.fontFamily}`,
+      key = font + '|' + fontEpoch;
+    let same = digitWidths.get(key);
+    if (same === undefined) {
+      if (digitCanvas === undefined) digitCanvas = root.document?.createElement?.('canvas')?.getContext?.('2d') || null;
+      if (!digitCanvas) return false;
+      digitCanvas.font = font;
+      const zero = digitCanvas.measureText('0').width;
+      same = zero > 0 && [...'123456789'].every(d => Math.abs(digitCanvas!.measureText(d).width - zero) < 0.01);
+      digitWidths.set(key, same);
+    }
+    return same;
+  }
   function fit(el: SF.FrameElement, w: SF.FrameWidget = {}) {
     if (!el?.querySelector || !root.getComputedStyle || !el.getBoundingClientRect) return false;
     const v = el.querySelector(':scope > .lw-val');
@@ -1185,6 +1214,7 @@ const FrameLib = (function (root: any) {
     fitSize,
     fitText,
     textFits,
+    equalDigits,
     inkFor,
     stateText,
     themeKey,

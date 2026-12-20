@@ -2941,26 +2941,36 @@ Sessions are left out (Token Records keeps them).
 
 ## Race Cards
 
-The All-in-One widgets (`renderer/allinone.ts`, `allinone.css`): Driver Dashboard, Lane Card, Timing Bar, Race Overview, Pit & Service,
-Strategy, Driver Results and Head to Head, each a broadcast card in its widget theme.
+The All-in-One widgets (`renderer/allinone.ts`, `allinone.css`), each a broadcast card in its widget theme. Seven are made of cells (*Cell
+cards*, below): Car Card, Timing Bar, Driver Dashboard, Pit & Service, Strategy, Sector Bar and Best Sectors. The Race Overview, Head to Head
+and the Sector Tower have a layout of their own, sized with `--u` times `--aio-k`, by shape (`data-shape`).
 
-- **By shape, from its size:** `AllInOne.fit` sets `data-shape` from the widget's width ÷ height: *wide* (over 2.7, a strip: identity, the
-  lap time with the gap and best lap, the systems beside), *standard*, *square* (0.95–1.55: the lap time takes the room, gap and best under
-  it) or *tall* (under 0.95: everything stacked); `data-small` under 210 px high (the car line and the systems' details go, the bars stay).
-  *Arrangement* Wide, Stacked (tall) and Compact (small) choose it.
-- **Sized from the card:** every size is a multiple of `--u`, a container unit of the card for its shape, times `--aio-k`, one factor the
-  fitter lowers only when the fields would not fit (a manual text size sets it). No empty band: the lap time grows into the room left.
-- **The parts:** a heading (the label, a *Live* pill with a green dot or the state, an Endurance number plate), the place, the avatar ringed
-  in the lane colour, the name and car, *Laps driven*, the lap time large, the gap (*Leader* in italics: `.aio-lead`), the best lap (the
-  fastest of the race marked: `.aio-fast`), fuel and tyre bars, the Push & Save chip.
-- **Classic:** the lane colour along the left edge and washing in; the place in the lane colour, slanted; names Barlow Condensed italic
-  capitals; numbers Roboto Mono; the fastest lap on purple, the leader amber.
-- **Endurance:** a navy header with the car-number plate; the place on a navy plate (gold for the leader); Inter Black italic names; the gap
-  red; the Race Overview navy with a blue edge.
-- **Night Race:** the lane colour washing in from the left, a light trail under the name, the place as a glowing outline; the lap time in
-  thin light fading to ice blue; gaps cyan, the leader gold in spaced capitals, the fastest lap violet; glowing bars and an outlined chip.
-- **Heritage:** a rule under the heading, the place in a white roundel ringed in the lane colour, a lane mark after the name, condensed
-  capitals, the gap red, the fastest lap underlined in purple ink.
+### Cell cards
+
+Read from a few metres away: no heading, no small second lines, no empty room.
+
+- **Cells** (`.aio-cell`): the card is divided into tiles that fill it out to the widget's edges. A cell is a container of its own: its value
+  (`b`) is as large as its height and its number of characters (`--n`) allow; its label (`small`) sits in the corner and never moves the value.
+- **A layout per shape** (`PLANS`: wide, standard, square, tall, from the widths in `CUTS`), as rows and columns with weights. A cell that is
+  not there leaves its room to its neighbours, so any choice of values fills the card.
+- **The user chooses the values** (`SLOTS`, `CHOICES`: *Large value*, *Second value*...). The large one is `.aio-hero`.
+- **Kinds of cell:** a figure; a word (`.aio-word`); with a thick bar along the bottom (`.aio-bar`); a tile with its urgency as a coloured
+  edge (`.aio-tile`, `.aio-st-ok`, `-warn`, `-bad`); what to do next filled with that colour (`.aio-act`); the place (`.aio-place`); the
+  driver (`.aio-who-cell`, a long first and last name on two lines); a sector in its Timing Colour; a state (`.aio-state`, black and amber).
+- **A state only when it says something:** In pits, Retired, Finished, Disqualified. No *Live* badge.
+- **Grid, the sector cards:** a cell for each sector of the track (1-12: one row, two from 5, three from 9 on a square card) and a slim cell with
+  the car's roundel and driver (*Car and driver*, `.aio-ro`): it changes with the lead when the card follows the leader.
+- **Looks are properties:** `--cell`, `--cink`, `--hero`, `--place`, `--gc` (a gap), `--num`, `--word`, `--small` and the width per character
+  `--nw`, `--ww`. A text colour of the user's own (`data-own`) replaces the theme's tiles by tints of it.
+- **Classic:** darker tiles on the lane colour or the panel, Roboto Mono figures, Barlow Condensed names in italics, words upright.
+- **Endurance:** white tiles with navy figures, the place on a navy plate (gold for the leader), a gold edge under the large value, the gap
+  red, bars in blocks, Inter Black italic words.
+- **Night Race:** dark glass edged in neon (*Neon edge*), figures as light (*Glow*), the large value magenta, the gap ice blue, Chakra Petch.
+- **Heritage:** cream boxes ruled in navy ink (double with *Printed results sheet*), the place in a roundel, typed figures (*Typewriter*).
+- **Grand Prix TV:** dark blocks, the place and the large value on white, the large value with the red edge, the gap yellow, Titillium Web.
+
+### The other cards
+
 - **Race Overview** (remade): the race board. A flag block in the flag's colour (green; yellow or *Safety car*; red; *Final lap* white;
   *On the grid* blue; *Paused* grey; *Finish* chequered with the winner): slanted on the left of a strip, a band across a stacked card.
   The race (its name large, tags for the session type, the heat and the weather, the track), the countdown large (laps to go, time left,
@@ -3289,3 +3299,4 @@ Add a line here for every style change, so the other apps can follow.
 | 2026-12 | Widget titles | Changed: the title is a layer of its own in the corner (16 % of the widget's height, 1.2cqw at most, 9 px at least); the value is centred in the whole widget, by its figures. Lists keep the title as a heading row (frame.ts TITLE_ROW) |
 | 2026-12 | Delta Timers, Fuel Level, Fastest Lap Banner, Race Flag | Changed: the delta value and badge sized together with container units (--dv, --db); the themes' fuel bar in one row with the percentage before, after or above; the fastest lap clock and the Grand Prix TV flag colour run the full height; no stripe on the Endurance number plate |
 | 2026-12 | Sector cards, Timing Colours (Grid 1.1.2) | From Timing 2.10.0: Sector Bar, Best Sectors and Sector Tower (All-in-One) on Grid's Check Lane sectors, a tile or column per sector (1-12: narrow tiles from 8, smaller tower times from 7), the car roundel and driver in the heading; the Sectors widgets (Sector, Best Sector); Timing Colours (theme or your own four, grey for no time) in Widget Settings, also for the last-laps bars; the Sector Times widget and its .sectimes styles are gone |
+| 2026-12 | Race Cards | Changed: seven All-in-One cards made of cells (*Cell cards*), the user chooses their values. Grid: the Sector Bar and Best Sectors have a cell per sector (1-12, on more rows as there are more) and a slim cell with the car's roundel and driver |

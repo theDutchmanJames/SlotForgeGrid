@@ -855,6 +855,40 @@ const TimingLib = (function (root: any) {
   // S: { eng, now, phase, lights, setup, heat: {idx, count} | null, carByLane(lane), rowOf(car), flashOf(car), personalBest(driverId) }
   // The Token Clock turns amber in its warning; and when a lane's time is up, everything on that lane turns the "time is up" colour (it wins over the widget's own
   // background and the lane colours), with text that can be read on it. S.tokens: the token clocks (see tokens.js), only in a Time Token Session.
+  // What a car has to have repaired, for the All-in-One cards: its damage (as the Repair Timer says it, the urgency by the colour it gives) or
+  // its failure, the more urgent of the two. null: neither system is on; no tone: nothing to repair.
+  function repairOf(w: SF.TimingWidget, S: SF.TimingFrame, c: SF.Car, t: number) {
+    const found: { tone: string; clock: string; when: string; why: string }[] = [],
+      damage = !!S.eng.systemEnabled?.('damage'),
+      f = failureLook(S, c, t);
+    if (!damage && !f) return null;
+    if (damage) {
+      const part = (show: string) =>
+          widgetContent({ ...w, type: 'repairtimer', opt: { show, standColor: '#00aa01', soonColor: '#00aa02', dueColor: '#00aa03' } }, S),
+        now = part('text'),
+        tone = ({ '#00aa01': 'ok', '#00aa02': 'warn', '#00aa03': 'bad' } as Record<string, string>)[now.bg || ''] || '';
+      // (SlotForge Grid: the device holds the car until its work is done: no clock)
+      if (tone)
+        found.push({
+          tone,
+          clock: part('clock').html || (tone === 'ok' ? 'Held' : ''),
+          when: String(now.html).split(' · ')[0],
+          why: 'repair'
+        });
+    }
+    if (f && f.active && !f.out) {
+      const standing = f.standLeft !== null,
+        late = f.lapsLeft !== null && f.lapsLeft < 0;
+      found.push({
+        tone: standing ? 'ok' : late || f.tone === 'red' || f.tone === 'out' ? 'bad' : 'warn',
+        clock: standing ? Dm.secClock(f.standLeft) : f.action === 'repair' && f.seconds > 0 ? Dm.secClock(f.seconds * 1000) : '',
+        when: Fl.whenText(f, f.lapsLeft),
+        why: f.action === 'repair' ? 'repair' : 'failure'
+      });
+    }
+    const rank = ['ok', 'warn', 'bad'];
+    return found.sort((a, b) => rank.indexOf(b.tone) - rank.indexOf(a.tone))[0] || { tone: '', clock: '', when: '', why: '' };
+  }
   function allInOneContent(w: SF.TimingWidget, S: SF.TimingFrame, c: SF.Car | null, opt: SF.WidgetOptions, t: number): SF.TimingContent {
     const part = (type: string, options: SF.WidgetOptions = {}) => widgetContent({ ...w, type, opt: options }, S).html;
     const vars = raceVars(S, t),
@@ -989,18 +1023,21 @@ const TimingLib = (function (root: any) {
       });
       return { html: Aio.html(w.type, model, opt) };
     }
+    const keys: string[] = Aio.keysOf(w.type, opt);
     const model = Aio.read(w.type, c, S, {
+      keys,
       position: row?.pos,
       roundel: c && ['aiosectors', 'aiobestsectors'].includes(w.type) ? roundelOf(c) : '',
       limit: c ? limitFor(S, c) : 0,
+      timeLeft: max ? vars.timeleft : '',
+      repair: c && keys.includes('repair') ? repairOf(w, S, c, t) : null,
       avatarHtml: c && o.avatar && ['aiolane', 'aiodriver'].includes(w.type) ? part('avatar') : '',
       current: c ? part('laptime') : '—',
       gap: c ? (row?.pos === 1 ? 'Leader' : esc(gapText(S, c, {})) || '—') : '—',
       ahead: c ? (row?.pos === 1 ? 'Leader' : esc(Stw.read('gapnext', c, S).value)) : '—',
-      total: c ? part('totaltime', { scope: 'heat', penalties: true }) : '—',
+      total: c && keys.includes('total') ? part('totaltime', { scope: 'heat', penalties: true }) : '—',
       points,
       final: finished,
-      repairs: c && S.eng.systemEnabled?.('damage') ? part('repairtimer') : 'Off',
       session: vars.session,
       track: vars.track,
       clock: vars.clock,
@@ -1129,7 +1166,8 @@ const TimingLib = (function (root: any) {
           ahead: '–',
           total: values.totaltime,
           points: null,
-          repairs: 'Not applied',
+          keys: Aio.keysOf(type, opt),
+          timeLeft: timeLimitOf(S.setup) ? raceVars(S, t).timeleft : '',
           final: S.phase === 'finished'
         });
         model.virtualRival = true;
