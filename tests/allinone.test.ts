@@ -168,7 +168,7 @@ test('(2026-12) a state shows only when it says something; Pit & Service says wh
  // what cannot wait comes first; a failure counts as a repair; no tyres left is no reason to stop; a race that is over asks nothing
  const base={...low,fuel:{percent:60},range:{laps:30},togo:20};
  assert(A.html('aiopit',{...low,togo:10,range:{laps:.3},repair:{tone:'warn',when:'Pit in 5 laps'}}).includes(': fuel'));
- assert(A.html('aiopit',{...base,repair:{tone:'bad',when:'Pit now',why:'repair'}}).includes('<small>Pit now<'));
+ assert(A.html('aiopit',{...base,repair:{tone:'bad',when:'Pit now',why:'repair'}}).includes('repair · </span>Pit now<'));
  assert(A.html('aiopit',{...base,tyres:{percent:0,value:'0%',level:'out'}}).includes(': tyres'));
  assert(A.html('aiopit',{...base,tyres:{percent:0,value:'0%',level:'out',none:true}}).includes('Stay out'));
  const Fl=require('../renderer/failures'),F=Fl.defaults(),fr=race({damage:require('../renderer/damage').clean({name:'d',failuresOn:'on',failures:F.list},0)});

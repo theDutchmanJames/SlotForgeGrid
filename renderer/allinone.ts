@@ -734,7 +734,7 @@ const AllInOneLib = (function (root: any) {
     return ids
       .map(id => {
         const c = cells[id]!;
-        return `<div class="aio-cell${c.cls ? ' ' + c.cls : ''}" style="${spots[id]};--n:${widthOf(c.html)}${c.vars ? ';' + c.vars : ''}">${c.label ? `<small>${esc(c.label)}${c.why ? `<span class="aio-why"> · ${esc(c.why)}</span>` : ''}</small>` : ''}${c.own ?? `<b>${c.html}</b>`}${c.after || ''}</div>`;
+        return `<div class="aio-cell${c.cls ? ' ' + c.cls : ''}" style="${spots[id]};--n:${widthOf(c.html)}${c.vars ? ';' + c.vars : ''}">${c.label ? `<small>${c.why ? `<span class="aio-why">${esc(c.why)} · </span>` : ''}${esc(c.label)}</small>` : ''}${c.own ?? `<b>${c.html}</b>`}${c.after || ''}</div>`;
       })
       .join('');
   }
