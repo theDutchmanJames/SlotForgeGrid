@@ -118,6 +118,18 @@ ok('the neon gate: five glass prisms, three flooded with light, only the lights'
 ok('...and a big GO for 3 s after the start', /slsvg-go/.test(W.lightsGoHtml('neongate')) && />GO</.test(W.lightsGoHtml('neongate')));
 const flood = (st: string, sc = false, last = false) => W.themeFlagHtml('flood', st, sc, last);
 ok('the flooded glass flag: one big word for each state, its call under it', /fl3-nr" data-st="running"><b>GREEN<\/b><small>Track clear/.test(flood('running')) && /data-st="sc"><b>SAFETY CAR/.test(flood('yellow', true)) && /data-st="yellow"><b>YELLOW/.test(flood('yellow')) && /data-st="red"><b>RED FLAG/.test(flood('red')) && /data-st="last"><b>LAST LAP/.test(flood('running', false, true)) && /data-st="fin"><b>FINISH<\/b><\/span>/.test(flood('finished')) && /data-st="ready"/.test(flood('nonsense')));
+{
+  // (from SlotForge Timing 2.10.3) the warning of a random yellow flag flashes, twice a second, in the theme styles too
+  const at = (now: number, soon: boolean) => {
+    const w = { ...W.newWidget('flag', 0, 0, 0), opt: {}, theme: 'nightrace' },
+      S = P.state(w);
+    S.phase = 'running';
+    S.now = now;
+    S.eng = Object.assign(Object.create(S.eng), { rndSoon: soon, yellow: null, status: 'running' });
+    return T.content(w, S).html as string;
+  };
+  ok('the warning of a random yellow flag flashes in the theme flags too', /data-st="(?:yellow|sc)"/.test(at(1000, true)) && !/opacity:\.25/.test(at(1000, true)) && /^<span style="opacity:\.25" [^>]*data-st="(?:yellow|sc)"/.test(at(1500, true)) && !/opacity|data-st="(?:yellow|sc)"/.test(at(1500, false)));
+}
 const nr = (more: Record<string, unknown>, remaining = true) => W.clockHtml({ type: 'clock', opt: { style: 'trail' } }, '04:51.2', 'running', remaining, more);
 ok('the light trail clock: big figures and the race as a trail; the laps without a time limit; magenta at the very end', /ck-nr"/.test(nr({ share: 0.25 })) && /width:25%/.test(nr({ share: 0.25 })) && /Time left/.test(nr({})) && !/ck-nr-bar/.test(nr({})) && /Lap 3 \/ 10/.test(nr({ lap: 3, laps: 10 }, false)) && /width:20%/.test(nr({ lap: 3, laps: 10 }, false)) && /ck-nr ck-final/.test(nr({ final: true })) && /width:100%/.test(W.clockHtml({ type: 'clock', opt: { style: 'trail' } }, '04:51.2', 'finished', false, { lap: 10, laps: 10 })));
 
