@@ -408,6 +408,9 @@ ok('each reason has its own words for the badge', Object.keys(D.WHY).sort().join
         D.measureBadge(mk({ ...rowP, display: 'block' }, own, [59, 97], 40)).row === undefined && D.measureBadge(mk(rowP, { ...own, flexGrow: '1' }, [59, 97], 40)).row === undefined &&
         D.measureBadge(mk({ ...rowP, flexDirection: 'row-reverse' }, own, [59, 97], 40)).row === true && D.measureBadge(mk({ ...colP, flexDirection: 'column-reverse' }, own, [59, 97], 40)).row === false &&
         D.measureBadge({ ...mk(rowP, own, [59, 97], 40), parentNode: null }).row === undefined);
+      const scaled = { ...mk(colP, own, [300, 29], 0.44 * 342), offsetWidth: 300, getBoundingClientRect: () => ({ width: 0.44 * 300 }) };
+      const sm = D.measureBadge(scaled);
+      ok('(2.10.3) measureBadge on a race screen drawn smaller (scaled to 0.44): the text is measured at its real size, so a long difference that does not fit is seen not to fit', Math.abs(sm.w - 358) < 1e-6 && sm.boxW === 300 && D.fitFactor(sm) < 1, JSON.stringify(sm));
     } finally { (global as DeltaTestPageGlobals).document = realDoc; (global as DeltaTestPageGlobals).getComputedStyle = realCs; } }
   { const cssAll = src('styles.css');
     ok('what this relies on is in the style sheet: the badge does not grow or shrink (flex:0 0 auto) and is as high as the widget (stretch), the widget is a row, the "value on top" widget a column', /\.dlt-badge\{flex:0 0 auto;[^}]*align-self:stretch/.test(cssAll) && /\.dlt\{display:flex;/.test(cssAll) && !/\.dlt\{[^}]*flex-direction/.test(cssAll) && /\.dlt\.dlt-col\{flex-direction:column/.test(cssAll)); }

@@ -410,6 +410,10 @@ const DeltaLib = (function (root: any) {
     const r = document.createRange();
     r.selectNodeContents(b);
     const t = r.getBoundingClientRect(),
+      // (2.10.3) the text's width on the screen, in the badge's own pixels: a race screen drawn smaller (the preview beside the race controls is scaled down) gives a
+      // smaller width on the screen than the badge's clientWidth, and a long difference ("+1:09.970") was taken to fit while it ran out of the badge on both sides
+      br = typeof b.getBoundingClientRect === 'function' ? b.getBoundingClientRect() : null,
+      sx = br && b.offsetWidth > 0 && br.width > 0 ? br.width / b.offsetWidth : 1,
       cs = getComputedStyle(b),
       px = (k: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'paddingBottom' | 'fontSize') => parseFloat(cs[k]) || 0,
       pcs = b.parentNode ? getComputedStyle(b.parentNode as Element) : null,
@@ -421,7 +425,7 @@ const DeltaLib = (function (root: any) {
     return {
       boxW: b.clientWidth,
       boxH: b.clientHeight,
-      w: t.width + px('paddingLeft') + px('paddingRight'),
+      w: t.width / sx + px('paddingLeft') + px('paddingRight'),
       h: px('fontSize') * 1.1 + px('paddingTop') + px('paddingBottom'),
       em: up > 0 ? px('fontSize') / up : 0,
       row: /^row/.test(dir) ? true : /^column/.test(dir) ? false : undefined
