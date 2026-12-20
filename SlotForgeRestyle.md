@@ -94,7 +94,7 @@ or add these class names to its markup. Keep the [Rules of the look](#rules-of-t
 | [Light Styles](#light-styles) | The Start Lights drawn seven ways: Original, Gantry, LED cluster, Light bar, Neon rings, Classic bulbs, Tower | Start Lights widget, Appearance › *Light style* |
 | [Widget Themes](#widget-themes) | A whole look for the widgets of a layout (or one widget): Endurance, Night Race, Heritage, Grand Prix TV | Layout Editor › Widget appearance › Widget theme; a widget's Appearance › Widget theme, Effects and Slant |
 | [Race Cards](#race-cards) | The All-in-One widgets as broadcast cards in their theme, laid out by shape (strip, standard, square, tall) and sized from the widget | Layout Editor › All-in-One |
-| [Chequered Flag](#chequered-flag) | The screens after a race as broadcast graphics: the winner big with the lane's helmet, a timing tower, the race story, the title fight as big as the race, the break between heats | Race tab, after Finalize |
+| [Chequered Flag](#chequered-flag) | The screens after a race as broadcast graphics: the winner big with the lane's helmet, one subject at a time that fills the screen (result, title fight, photo finish, race story, the next heat), to be read from a few metres away | Race tab, after Finalize |
 | [Statistics](#statistics) | Drivers, Cars and Tracks: the club at a glance, a card for each, a car's page and a track's page (its record as it fell, its lanes compared) | Database › Statistics |
 | [Record Card](#record-card) | The card of a slotcar, a driver or a track: the picture beside the name, the statistics as tiles, the service with a meter, the progress of a driver as track cards | Database (a click on a row or card) |
 | [Token Desk](#token-desk) | The time tokens of a Time Token Session: a card for every lane with the clock large, the buttons as a grid, the state as the edge | Race tab and Live Race › Tokens (Time Token Sessions) |
@@ -2547,41 +2547,41 @@ html .rc-tr{display:grid;grid-template-columns:34px 5px minmax(0,1fr) auto 50px 
 
 ## Chequered Flag
 
-The screens after a race (`renderer/raceover.js`, wired in `race.js`: roStart, roBreak, roOver; styles under `.ro-`). The race page is hidden while one is
-shown. Built on the [Broadcast Hero](#broadcast-hero), the [Timing Tower](#timing-tower), [Title Fight](#title-fight) and the [Race Report](#race-report).
+The screens after a race (`renderer/raceover.ts`, wired in `race.ts`: roStart, roBreak, roOver; styles under `.ro-`). Remade in December 2026 to be
+**read from a few metres away**. The race page is hidden while one is shown.
 
-- **The band** (`.ro-hero`): a chequered strip on top, the kicker (what, where, when; a championship and its round in pink first), the headline in big
-  Barlow that says what happened (*Anna wins*, *Anna wins & leads* with the second part grey, *Heat 2 next up*, *Iris T. wins the event*), one line of
-  what the winner did, the **highlights as chips** (fastest lap purple, a new or first track record gold, the championship pink, lead changes, laps),
-  the **helmet of the winner's lane** (`avatars/LaneN.png`, or the driver's own avatar) with a gold *1*, and the **actions as one bar** along the bottom
-  (one primary: Back to Home, or Go to round N in a championship; Race again, Print the race report, Open in Results, Announce the result).
-- **Race over**: the classification as a timing tower (place tile in gold, silver, bronze; the lane stripe and helmet; laps, time, the gap as a red chip,
-  the best lap, purple for the fastest of all) and the **race story**: the place of every driver on every lap in lane colours, the moments under it
-  (lead changes, who led the last laps, the record).
-- **A championship race**: *This race* and *Title fight* side by side, **as big as each other**. The title fight has the rounds as a pink strip, the first
-  three as podium cards (points, move, gap, this race's points as a green chip), the standings with a pink bar under every total (drivers without points
-  are one line), and *The points of this race are in the standings* with Undo and Do not count this race. Under both, the **next round** as a band with an edge
-  in pink: its name and track in Barlow, the date, its sessions as pills.
-- **The break between two heats**: the next heat as the headline with one big *Start heat 2* (Space too), its **line-up as lane tiles** (the lane colour on
-  top, the number, points so far, the helmet, name and car; a final before its lanes are chosen: grey helmets and the lane picks under the band), the
-  heats as a strip, the **standings with a column per heat** (the best score of every heat lit gold, this heat's points, the move) and the heat that was
-  just driven as a result board (the winner as a gold lower third). *Show the race screen* and *End the event…* (red text) in the bar.
-- **Event over**: the band for the winner of the event, the heats as a strip, the final standings, the result of the final.
-- **Delete all data** in the review goes back to Home, which says *The race was deleted* for half a minute.
-- **On the second screen** (`.ro-tv`, `RaceOver.tvHtml`, drawn by `liveview.js` drawAfter): the same screens for the audience, without buttons (the bar,
-  Undo, the lane picks and the next-round band are hidden), made for 1920 × 1080 and zoomed to fit the window whole, never scrolling: the headline at
-  132 px, names at 24 px, times at 21 px. A **line along the bottom** (`.ro-tvfoot`) says what comes next: the next round of a championship in pink, the
-  heats in a break, otherwise *Thank you for racing* and the club name. In a break the time left shows as *Starts in 1:45*. On the title fight the table
-  starts at 4th place (the first three are the podium cards). Customization › Race Results › *After the race* chooses the broadcast or the Results Wall.
+- **One screen, nothing scrolls**: three rows, the band, one subject, the bar. Only a list with more rows than fit scrolls (Grid: more than about 22 cars).
+- **Sizes in one unit.** `--ro-u` is a 1920th of the width of the screen (less when the window is low); every size is so many `--ro-u`, never pixels, so it
+  looks the same at 1280 and at 4K. A list works out the height of a row itself (`--ro-h`: the room divided by the rows, 46 to 150 u); names are 0.72 of
+  it, gaps and times 0.6. On a 1080p screen a name is about 73 px high with 6 cars and 43 px with 20.
+- **A full grid** (Grid, `TWO_COLUMNS`): from 12 cars on a list stands in two columns (`.ro-two`, `.ro-sts`), down the left one first, rows of 48 u or more,
+  without the helmet and the slot car. 20 cars fit; beyond about 22 the list scrolls, the page never. The standings of an event with more than five columns
+  between the name and the total stay one list that scrolls.
+- **The car is its number on its colour** (Grid, `Cars.roundel`, with the pattern from car 21): on every row, on the winner's helmet, in the photo finish, the
+  race story and the line-up. The eight helmets come again from car 9, so a helmet never stands without the number.
+- **The band** (`.ro-hero`, 256 u): a chequered strip, one line of what and where (24 u), the headline up to 168 u with the name in ink and what it did
+  in grey (*Kim wins*, *Kim wins & leads*, *Heat 2 next up*), **at most three facts** (`.ro-chip`: a small name over a figure of 60 u, with a thick edge:
+  purple the fastest lap, gold a record, pink the championship), the helmet and number of the winner's car. The band is in the winner's car colour. A
+  championship has a line of its own above what and where. A name longer than 14 letters is shortened in a fact (*C. Montgomery*), never in the result.
+- **A row says what you need from a distance**: the place (gold, silver, bronze), the car's number, the helmet, the name with the slot car in small type, the gap
+  (the winner: the time, or the laps in a race by time), the best lap (purple: the fastest of all). No laps and no total time of the others.
+- **The subjects** (`.ro-view`, one at a time; buttons `.ro-tabs` on the right of the bar): *Result*, *Title fight*, *Photo finish*, *Race story*; in a
+  break *Next heat* (the line-up and the first four of the standings, with the number of the car they race next; up to eight cars
+  large tiles with number and helmet, above that small ones, four on a line; on Carrera *Program the field* takes the place of the standings until it is done), the last heat, *Standings*, *The heats*; *Changes* when the review
+  changed something.
+- **The bar**: the actions you need at once, the seldom used ones under *More*, what was saved, the subjects. These are for the person at the desk: 18 u.
+- **The race story**: the lines 10 u thick (the winner's 17), every car and name at the end of its line in place of a legend, the moments beside it. A big
+  field: the lines of the first 12.
+- **The second screen** (`.ro-tv`): the same without buttons, on 1920 × 1080 zoomed to the window, with the line along the bottom. The subjects take turns:
+  12 seconds each, the first one 24. A list with more rows than fit goes up and down by itself.
+- **The looks** (`raceoverthemes.css`): a theme sets colours, fonts and the shape of a plate, **never a size** (`--f` is the size the screen gives a text;
+  `--nk` makes names a little smaller in a wide font). Endurance: white plates on navy. Heritage: navy and paper places (the round plate is the car's), typewriter figures. Night
+  Race: neon outlines. Grand Prix TV: black plates, the winner's place white.
 
 ```css
-html .ro-hero{margin:-20px -20px 0;border-bottom:1px solid var(--line);background:radial-gradient(55% 140% at 0% 100%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),linear-gradient(110deg,color-mix(in srgb,var(--accent) 10%,var(--panel)) 0%,var(--bg) 62%)}
-html .ro-chq{height:10px;background:repeating-conic-gradient(color-mix(in srgb,var(--ink) 85%,transparent) 0 25%,transparent 0 50%) 0 0/10px 10px;opacity:.35}
-html .ro-host .ro-big{font:italic 700 clamp(52px,6vw,92px)/.88 'SF Barlow Condensed';text-transform:uppercase}
-html .ro-row{display:grid;grid-template-columns:40px 5px 40px minmax(0,1fr) 50px 90px 84px 72px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
-html .ro-main.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-html .ro-lt{border-top:4px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,var(--panel)),var(--panel))}
-html .ro-st td.h.top{background:color-mix(in srgb,#d4a400 16%,var(--panel))}
+html .ro-screen{--ro-u:min(calc(100cqw/1920),calc(100cqh/1020));display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+html .ro-tower{--ro-h:clamp(calc(46*var(--ro-u)),calc((100cqh - (var(--n) - 1)*var(--g))/var(--n)),calc(150*var(--ro-u)))}
+html .ro-nm b{--f:calc(var(--ro-h)*.72*var(--nk));font:italic 800 var(--f)/1.1 var(--ro-hb)}
 ```
 
 ---
@@ -2782,19 +2782,12 @@ html .hm-tsg{position:absolute;left:50%;top:22px;transform:translateX(-50%);bord
 
 ## Photo Finish
 
-On the **Race over** screen ([Chequered Flag](#chequered-flag)), between the hero and the classification, for a race by laps or time (not
-by points, not Time Tokens or Solo, not the second screen or Event over). A card with a **track strip**: alternating light bands of 64 px over
-`--bg`, a chequered **finish line** (a 10 px conic checker) 84 px from the right with *FINISH* in small mono beside it, and one 40 px row per car in
-finishing order. A row has the place badge (the tower's, a little smaller), the name in the condensed italic, the gap in mono and, in amber, *4.1 m
-behind*; on the strip, a small car in the lane colour (a rounded block with a dark window) at its place, with a dashed line in the lane colour to the
-finish. The distance is the gap in time at the car's own speed on its best lap, from the length of its lane (metres, or feet and inches on a screen in
-feet). A car more than a lap away, a lap or more down, or out of the race is dimmed, without a car (*2.3 laps back*, *+1 lap*, *Retired*). A
-line under the strip says who beat whom by how much. A track without a length shows the time only. In a light theme the amber is darker (#9a6700).
-
-```css
-html .ro-pfline{position:absolute;top:0;bottom:0;right:84px;width:10px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/10px 10px}
-html .ro-pfcar{position:absolute;top:11px;right:calc(94px + var(--p) * (100% - 140px));width:40px;height:18px;border-radius:5px 11px 11px 5px;background:var(--c)}
-```
+A subject of the **Race over** screen ([Chequered Flag](#chequered-flag)), also on the second screen, for a race by laps or time (not by points, not
+Time Tokens or Solo, not Event over). One row per car in finishing order, as high as the rows of the result (Grid: the first 12 cars, then *and N more*): the place, the car's number, the name, the gap in seconds
+small and the distance large in amber, then the track with the car as a block in its colour with its number, and a dashed line to the
+chequered **finish line** that runs through all rows. The distance is the gap in time at the car's own speed on its best lap, from the length of the
+lap (metres, or feet and inches). A car more than a lap away, a lap or more down, or out of the race is dimmed, without a car. Beside the title: who
+beat whom by how much, and the length of a lap. A track without a length shows the time only.
 
 ## Driver Page
 
@@ -3330,3 +3323,4 @@ Add a line here for every style change, so the other apps can follow.
 | 2026-12 | Setting Lines | New: the widget settings in folders with subjects of one line that say how they are set, More settings, the amber dot with Back to standard |
 | 2026-12 | Grid's own widgets (Grid 1.1.5) | Changed: the ghost, car control, throttle, oXigen rule and Control Unit widgets are blocks in em whose text is as large as fits the widget (Frame.fitBlock), the title a row above them; the car roundel in the car's own colour |
 | 2026-12 | Widget titles, state colours (Grid 1.1.5) | Changed: a title that has less than 3:1 on the background really drawn gets the nearest shade that has (Frame.readable); on a picture it is white with a dark edge. The timing hardware's widgets take --st-good, -warn, -bad, -info, -vio (4.5:1, also on their chips) and their -l forms for large figures (3:1). Race Overview up to 6:1: the race on a line of its own |
+| 2026-12 | Chequered Flag, Photo Finish | Remade to be read from a few metres away: one subject at a time that fills the screen, sizes in one unit (--ro-u), rows as high as fit, at most three facts in the band, the bar along the bottom; the subjects take turns on the second screen; themes set no sizes. Grid (1.1.5): two columns from 12 cars, the car's number on every row, small line-up tiles above eight cars |
