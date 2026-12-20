@@ -65,7 +65,7 @@ for (const d of g.Widgets.REGISTRY) {
       lead = make(type, { follow: 'leader' }),
       led = P.content(type, items(lead), lead.opt).subs.find((x: any) => x.name === 'Which car');
     assert.ok(own.main.includes('data-opt="follow"') && own.main.includes('data-opt="sectorwho"'), type);
-    assert.deepEqual([own.state, led.state], ['Its own car', 'The race leader']);
+    assert.deepEqual([own.state, led.state], ['Its own car', 'Race leader']);
     assert.ok(own.keys.includes('opt.follow'));
     assert.equal(P.isOwn(lead, 'opt.follow', layout()), true);
     P.reset(lead, ['opt.follow']);
@@ -74,7 +74,7 @@ for (const d of g.Widgets.REGISTRY) {
   const b = make('leaderboard', {}, null),
     subs = P.content('leaderboard', items(b), b.opt).subs;
   assert.ok(subs.find((x: any) => x.name === 'Driver').main.includes('data-opt="colCar"'));
-  const hw = subs.find((x: any) => x.name === 'From the timing hardware');
+  const hw = subs.find((x: any) => x.name === 'Timing hardware');
   assert.equal(hw.state, 'None');
   assert.equal((hw.main.match(/data-opt="dev/g) || []).length, 8, 'every device column');
   // every kind of Grid's own has its settings in the folder, named as what you see

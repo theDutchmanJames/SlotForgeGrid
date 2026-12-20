@@ -185,9 +185,10 @@ const AllInOneLib = (function (root: any) {
               type: 'select',
               default: 'lane',
               choices: [
-                ['lane', 'The car it is set to'],
-                ['leader', 'The race leader (changes car when the lead changes)']
-              ]
+                ['lane', 'Its own car'],
+                ['leader', 'Race leader']
+              ],
+              hint: 'Race leader: the card changes car when the lead changes.'
             }
           ]
         : []),

@@ -27,6 +27,7 @@
 - **Type the exact place and size of a widget** under *Arrange, Position and size*.
 - **Copy and Paste the look take everything along.** They only copied the background, border, stripe, shape and spacing. Now the widget theme and its touches, fonts and text, glow, effects, slant, lap flash, number format and colour rules go too, and between two widgets of the same kind their colours and style. A copied widget theme's colours are no longer fixed on the other widget. The car, place, size, title text and what a widget shows stay.
 - **Removed widgets:** Driver Results Card, Starting Grid, Lap Validity and Ideal Lap. A layout that has one keeps working without it.
+- **Grid's own widgets fill their widget too:** Speed Limits, Speed Limit, the Throttle widgets, the ghost car widgets, the oXigen rules and the Control Unit widgets had one fixed text size, so they ran out of a small widget and stayed tiny in a large one. Their text is now as large as fits, and the Control Unit widgets show each car in its own colour.
 
 ## 1.1.4 — 2026-12-19
 

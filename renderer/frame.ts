@@ -695,6 +695,45 @@ const FrameLib = (function (root: any) {
       () => textFits(node, box, vertical)
     ).fits;
   }
+  // (SlotForge Grid 1.1.5) the widgets of the timing hardware and the ghost are blocks laid out in em: their text is as large as lets the whole
+  // block fit its widget, names and all (a text size of the user's own stays). The size found holds while only figures change; it is checked
+  // again (one look at the page, no new layout) and only made smaller when a longer figure needs it.
+  const blockFits = new WeakMap<HTMLElement, { key: string; size: number }>();
+  function fitBlock(v: HTMLElement, w: SF.FrameWidget = {}) {
+    if (!v?.style || !v.clientWidth || !v.clientHeight || !root.getComputedStyle || typography(w).mode !== 'auto') return;
+    // (a tall font's letters reach out of their line: that is no overflow)
+    const em = (n: Element) => parseFloat(root.getComputedStyle(n).fontSize) || 0,
+      whole = () =>
+        textFits(v) &&
+        v.scrollHeight <= v.clientHeight + 1 + em(v) * 0.3 &&
+        ([...v.querySelectorAll('*')] as HTMLElement[]).every(
+          n =>
+            n.closest('svg') ||
+            (!n.clientWidth && !n.scrollWidth) || // (an inline element has no box of its own)
+            (n.scrollWidth <= n.clientWidth + 1 && (n.scrollHeight <= n.clientHeight + 1 || n.scrollHeight <= n.clientHeight + em(n) * 0.6))
+        );
+    // (clear of the widget's lower edge, where a theme has its frame; a padding of the user's own stays)
+    const own = v.parentElement?.matches?.('.ws-spacing,[data-wd-padding]'),
+      gap = Math.max(3, Math.min(8, Math.round(v.clientWidth * 0.016))) + 'px';
+    if (!own && v.style.bottom !== gap) v.style.bottom = gap;
+    const set = (px: number) => {
+      const s = px + 'px';
+      if (v.style.fontSize !== s) v.style.fontSize = s;
+    };
+    const key = [v.clientWidth, v.clientHeight, fontEpoch, v.className, (v.textContent || '').replace(/\d+/g, '0')].join('|'),
+      was = blockFits.get(v);
+    let max = Math.min(v.clientHeight * 0.5, v.clientWidth * 0.2);
+    if (was?.key === key) {
+      set(was.size);
+      if (whole()) return;
+      max = was.size;
+    }
+    const r = fitSize(4, max, set, whole);
+    // (a hair smaller: a text that just fits ends in an ellipsis all the same)
+    const size = Math.floor(r.size * 9.8) / 10;
+    set(size);
+    blockFits.set(v, { key, size });
+  }
   function fitTitle(el: HTMLElement | null | undefined, w: SF.FrameWidget = {}) {
     const title = el?.querySelector?.(':scope > .lw-title');
     // Title is a bounded independent top row, including left-aligned titles.
@@ -746,13 +785,20 @@ const FrameLib = (function (root: any) {
     'aiostrategy',
     'aiosectors',
     'aiobestsectors',
-    // (SlotForge Grid) the widgets of the timing hardware and the ghost with a line for each car or rule
+    // (SlotForge Grid) the widgets of the timing hardware and the ghost: rows or blocks that fill the widget (fitBlock)
     'speedlimits',
     'throttles',
     'ghostfield',
     'oxrules',
     'cufuel',
-    'cuhold'
+    'cuhold',
+    'ghostcar',
+    'speedlimit',
+    'throttle',
+    'oxpush',
+    'oxcar',
+    'cubox',
+    'cujump'
   ]);
   // (the Lap Times List with one lap is a value, not a list)
   // (a widget made in the Widget Studio and a plugin's widget are laid out in blocks from the top: those keep the heading too)
@@ -1226,6 +1272,7 @@ const FrameLib = (function (root: any) {
     tableHolds,
     fitSize,
     fitText,
+    fitBlock,
     textFits,
     equalDigits,
     inkFor,

@@ -159,6 +159,25 @@ test('(Grid) a Safety Car the device holds says who holds the field; a car held 
   assert.equal(C.repair(d, { show: 'clock' }, h, { left: null }), '');
 });
 
+test('(Grid) the widgets of the timing hardware and the ghost are fitted to their widget, each car in its own colour', () => {
+  const seen: unknown[] = [],
+    g = globalThis as unknown as Record<string, unknown>,
+    before = g.Frame;
+  try {
+    g.Frame = { fitBlock: (v: unknown) => seen.push(v) };
+    const V = require('../renderer/widgetview');
+    const types = ['ghostcar', 'ghostfield', 'ghostdelta', 'speedlimits', 'speedlimit', 'throttles', 'throttle', 'oxrules', 'oxpush', 'oxcar', 'cufuel', 'cubox', 'cujump', 'cuhold'];
+    for (const type of types) V.adapters[V.kind({ type })]({ val: type, w: { type } });
+    assert.deepEqual(seen, types);
+  } finally {
+    g.Frame = before;
+  }
+  const held = require('../renderer/carreraview').holdHtml({
+    cars: [0, 1].map(lane => ({ lane, driverName: 'D' + lane, dev: { kind: 'carrera', held: 'penalty' } }))
+  });
+  assert.equal(new Set([...held.matchAll(/--car:(#[0-9a-f]+)/g)].map(m => m[1])).size, 2);
+});
+
 test('the buttons: an icon and the word, resume is green, an active flag fills the button; they stay buttons', () => {
   const S = state(race());
   const pause = draw(S, 'pause');

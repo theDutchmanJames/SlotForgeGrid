@@ -123,9 +123,11 @@ const WidgetViewLib = (function (root: any) {
     },
     // Media and SVG charts already size their own content with CSS/viewBox.
     media: () => {},
-    oxrules: () => {}, // (the oXigen race rules widgets: blocks laid out in em at the widget's text size; oxigenrules.ts)
-    ghost: () => {}, // (the ghost and pace car widgets: blocks laid out in em, at the widget's text size; ghostview.ts)
-    carcontrol: () => {}, // (the Speed Limit widgets: blocks laid out in em, at the widget's text size; carcontrolui.ts)
+    // (SlotForge Grid) blocks laid out in em, sized as one (Frame.fitBlock): the oXigen race rules (oxigenrules.ts), the ghost, the pace car and
+    // the Control Unit (ghostview.ts, carreraview.ts), the speed limits and the throttle (carcontrolui.ts, devicestats.ts)
+    oxrules: (n: SF.WidgetViewNode) => get('Frame').fitBlock?.(n.val, n.w),
+    ghost: (n: SF.WidgetViewNode) => get('Frame').fitBlock?.(n.val, n.w),
+    carcontrol: (n: SF.WidgetViewNode) => get('Frame').fitBlock?.(n.val, n.w),
     chart: () => {},
     flow: (n: SF.WidgetViewNode) => get('Frame').fit(n.el, { ...n.w, layoutKind: 'text' })
   };

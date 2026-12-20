@@ -8340,7 +8340,7 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .car-roundel[data-ring]{background:repeating-linear-gradient(135deg,var(--car) 0 .22em,color-mix(in srgb,var(--car) 62%,#000) .22em .38em);box-shadow:inset 0 0 0 .14em #fff,0 0 0 1.5px color-mix(in srgb,var(--car) 55%,#000);color:#fff;text-shadow:0 0 .18em #000,0 0 .1em #000}
 .car-roundel-sm{width:22px;height:22px;font-size:13px}
 /* (SlotForge Grid, phase 7) the Ghost and Pace Car widgets (ghostview.ts): blocks laid out in em at the widget's text size (layout kind
-   'ghost': not fitted). 1 em is the widget's text; the title sits on top, so the blocks start under it */
+   'ghost': Frame.fitBlock). 1 em is the widget's text */
 .lw-val>:is(.gc,.gt,.yd){--gw-faster:#3ecf8e;--gw-slower:#ff6b6b;width:100%;height:100%;font-weight:400;white-space:normal;line-height:1.1;text-align:left;font-family:'SF Inter','Segoe UI',sans-serif}
 .gw-pill{--gw-ok:#3ecf8e;--gw-amber:#f0b04a;--gw-red:#ff6b70;display:inline-flex;align-items:center;gap:.45em;padding:.15em .75em;border-radius:999px;border:1px solid var(--line);font:700 .8em 'Segoe UI',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .gw-pill::before{content:'';width:.6em;height:.6em;border-radius:50%;background:currentColor}
@@ -8356,8 +8356,12 @@ html .gx-body>h3 .cm-badge{height:.95em}
 .gw-d.down{background:color-mix(in srgb,var(--gw-slower) 18%,transparent);color:var(--gw-slower)}
 .gw-d.best{background:color-mix(in srgb,#b57aff 20%,transparent);color:var(--gw-purple)}
 html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:#17804f;--gw-amber:#9a5b00;--gw-red:#b4232a;--gw-faster:#17804f;--gw-slower:#c0262d;--gw-purple:#7c4dff}
+/* (1.1.5: the title is a row above the blocks, which are as wide as their widget: Frame.fitBlock sizes their text to fit) */
+.lw-val>:is(.ccw-t,.ccw-c,.thw-t,.thw-c,.cuw-fuel,.cuw-hold,.cuw-jump,.cuw-call,.oxw){width:100%;box-sizing:border-box;padding-left:max(.6em,1.1cqw);padding-right:max(.6em,1.1cqw)}
+.lw-val>.ccw-c{max-width:13em}.lw-val>.thw-c{max-width:17em}
+.thw-n,.cuw-name,.cuw-hold .cuw-row>b{text-align:left}
 /* 1 · the Ghost car card (also the pace car) */
-.gc{display:flex;flex-direction:column;gap:.7em;padding:2.2em 1em .85em;box-sizing:border-box}
+.gc{display:flex;flex-direction:column;gap:.7em;padding:.7em max(1em,1.1cqw);box-sizing:border-box}
 .gc-head{display:flex;align-items:center;gap:.7em;min-width:0}
 .gc-head .car-roundel{font-size:1.6em}
 .gc-name{min-width:0;flex:1}
@@ -8380,7 +8384,7 @@ html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:#17804f;--gw-amber:
 html[data-theme="light"] .gc-hint{color:#9a5b00}
 .gc.gc-none{display:grid;place-items:center;color:var(--muted);font-size:.95em;text-align:center}
 /* 2 · Ghost vs the field: a timing tower */
-.gt{display:flex;flex-direction:column;gap:.22em;padding:2.05em .75em .75em;box-sizing:border-box;overflow:hidden}
+.gt{display:flex;flex-direction:column;gap:.22em;padding:.5em max(.75em,1.1cqw);box-sizing:border-box;overflow:hidden}
 .gt-row{display:grid;grid-template-columns:1.5em 1.9em minmax(0,1fr) 4.6em 4.9em 3.5em;align-items:center;gap:.6em;padding:.3em .6em;border-radius:.5em;background:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 .gt-row.hd{background:none;padding-top:0;padding-bottom:0}
 .gt-row.hd>span{font:600 .7em 'Segoe UI',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}

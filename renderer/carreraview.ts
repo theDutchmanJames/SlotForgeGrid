@@ -21,7 +21,8 @@ const CarreraViewLib = (function (root: any) {
       .map((c, i) => ({ c, i }))
       .filter((x): x is { c: SF.Car; i: number } => !!x.c && !!x.c.dev && x.c.dev.kind === 'carrera');
   const nameOf = (c: SF.Car) => String(c.driverName || 'Car ' + (c.lane + 1));
-  const roundel = (c: SF.Car) => `<span class="car-roundel" data-car="${c.lane + 1}"></span>`;
+  const CarsM = (typeof module !== 'undefined' ? require!('./cars.js') : root.Cars) as typeof CarsLib;
+  const roundel = (c: SF.Car) => CarsM.roundel(c.lane); // (in the car's own colour: without it every car was blue)
   // 14 cells: the Control Unit's fuel scale
   const cells = (f: number) =>
     `<span class="cuw-cells${f === 0 ? ' crit' : f <= 3 ? ' low' : ''}">${Array.from({ length: 14 }, (_, k) => `<i class="${k < f ? 'f' : ''}"></i>`).join('')}</span>`;

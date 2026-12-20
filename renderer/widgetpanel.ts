@@ -45,7 +45,7 @@ const WidgetPanel = (() => {
     leaderboard: [
       ['Columns', 'colLaps colBest colGap colLast colCurrent colFuel colTyres colPace colHead'],
       ['Driver', 'driverBy colCar colFlag', 'colCallsign colNickname'],
-      ['From the timing hardware', 'devId devPit devLimit devThrottle devLink devInfo devFuel devSpecial'],
+      ['Timing hardware', 'devId devPit devLimit devThrottle devLink devInfo devFuel devSpecial'],
       ['Which cars', 'from to orderBy orderDir countOver'],
       ['Row design', 'design scale gaps fill']
     ],
@@ -451,8 +451,8 @@ const WidgetPanel = (() => {
     }
     if (name === 'Lights per race state') return '7 states';
     if (name === 'Row design') return word(items, 'design', opt) || 'Standard table';
-    if (name === 'From the timing hardware') return checks.filter(on).length ? checks.filter(on).length + ' shown' : 'None';
-    if (name === 'Which car' && keys.includes('follow')) return opt.follow === 'leader' ? 'The race leader' : 'Its own car';
+    if (name === 'Timing hardware') return checks.filter(on).length ? checks.filter(on).length + ' shown' : 'None';
+    if (name === 'Which car' && keys.includes('follow')) return opt.follow === 'leader' ? 'Race leader' : 'Its own car';
     if (name === 'Extra lines') return String(checks.filter(on).length || 'None');
     if (name === 'Layout' && keys.includes('preset')) return word(items, 'preset', opt);
     if (name === 'Compare') return word(items, items.some(i => i.key === 'compare') ? 'compare' : 'measure', opt);

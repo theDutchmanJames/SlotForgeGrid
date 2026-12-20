@@ -70,10 +70,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       run(`const top = e => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return false;
           const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && at.closest('.lw') === e.closest('.lw'); };
         const q = s => [...document.querySelectorAll(s)].filter(top);
-        return { tiles: q('.aio-sec-t').length, cells: q('.aio-sec-c').length, notes: q('.aio-sec-none').length, run: q('.aio-tc-run').length,
-          kinds: [...new Set(q('.aio-sec-t,.aio-sec-c').map(e => [...e.classList].find(c => c.startsWith('aio-tc-'))))].sort(),
+        return { tiles: q('.aio-sector').filter(e => /S\\d+$/.test(e.querySelector('small').textContent)).length, cells: q('.aio-sec-c').length, notes: q('.aio-sec-none').length, run: q('.aio-tc-run').length,
+          kinds: [...new Set(q('.aio-sector,.aio-sec-c').map(e => [...e.classList].find(c => c.startsWith('aio-tc-'))))].sort(),
           single: ['sector', 'bestsector'].map(t => { const n = live.nodes.find(n => n.w.type === t && top(n.el)) || live.nodes.find(n => n.w.type === t); return n ? n.el.textContent.trim() : null; }),
-          heads: q('.aio-box[data-aio=aiosectors] .aio-label,.aio-box[data-aio=aiobestsectors] .aio-label').map(e => e.textContent),
+          heads: q('.aio-ro strong').map(e => e.textContent),
           roundels: q('.aio-box .car-roundel').length };`);
     try {
       win.setMinimumSize(0, 0);
@@ -151,19 +151,19 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`
         const L = (await api.list('layouts')).find(l => l.name === 'QA sectors ');
         const draft = JSON.parse(JSON.stringify(L)); delete draft.id; draft.name = 'QA My colours'; draft.guides = draft.guides || { v: [], h: [] };
-        state.tab = 'custom'; state.customSub = 'layouts'; state.sideOpen = new Set(['status']);
+        state.tab = 'custom'; state.customSub = 'layouts'; state.sideOpen = new Set(['status']); state.sideSubs = { open: { status: 'Lap time colours' }, more: new Set() };
         state.editing = { id: null, draft, sel: [draft.widgets[0]], snap: false, dirty: true, drivers: [], cars: [], teams: [], customWidgets: [], imageSets: [], rowDesigns: [], chartDesigns: [] };
         await render();`);
       await wait(800);
       const set = (key: string, value: string) =>
         run(`const el = document.querySelector('#side [data-key="${key}"]'); if (!el) throw Error('no setting ${key}');
           el.value = '${value}'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));`);
-      assert(await run(`return !!document.querySelector('[data-ws-group="timing-colours"]');`), 'the Timing Colours section');
+      assert(await run(`return !!document.querySelector('[data-sub="status|Lap time colours"]');`), 'the Lap time colours subject');
       assert(
         await run(
-          `const g = [...document.querySelectorAll('.ws-section')].map(s => s.dataset.wsGroup); return g.indexOf('timing-colours') === g.indexOf('lap-highlights') + 1;`
+          `const g = [...document.querySelectorAll('.ws-sub')].map(s => s.dataset.sub); return g.indexOf('status|Lap time colours') === g.indexOf('status|Flash at every lap') + 1;`
         ),
-        'after Lap Highlights'
+        'after Flash at every lap'
       );
       // the whole layout's colours: select every widget first
       await run(`state.editing.sel = state.editing.draft.widgets.slice(); await render();`);
@@ -171,7 +171,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await set('tcSource', 'custom');
       await wait(500);
       assert.equal(
-        await run(`return document.querySelectorAll('[data-ws-group="timing-colours"] input[type=color]').length;`),
+        await run(`return document.querySelectorAll('[data-sub="status|Lap time colours"] input[type=color]').length;`),
         4,
         'four pickers'
       );
@@ -179,7 +179,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await set('tcPbColor', '#00c2ff');
       await set('tcSlowColor', '#ff8a1f');
       await wait(400);
-      await run(`const s = document.querySelector('[data-ws-group="timing-colours"]'); if (s) s.scrollIntoView({ block: 'start' });`);
+      await run(`const s = document.querySelector('[data-sub="status|Lap time colours"]'); if (s) s.scrollIntoView({ block: 'start' });`);
       await wait(800);
       await shot('timing-colours');
       const own = await run(
@@ -212,9 +212,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(c.tiles, 3 * 12, '12 tiles on each per-car card');
       assert(
         await run(
-          `return !!document.querySelector('.aio-sec-row.aio-sec-many') && !!document.querySelector('.aio-sec-tower.aio-sec-dense');`
+          `return !!document.querySelector('.aio-sec-tower.aio-sec-dense') && new Set([...document.querySelectorAll('.aio-box[data-aio=aiosectors]')[0].querySelectorAll('.aio-sector')].map(e => Math.round(e.getBoundingClientRect().top))).size >= 2;`
         ),
-        'narrow tiles, dense tower'
+        'the tiles on two rows, dense tower'
       );
       await finish();
       await run(`await Devices.get('oxigen').close(); await setTimingHw('none');`);

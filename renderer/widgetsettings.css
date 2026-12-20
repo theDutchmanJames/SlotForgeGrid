@@ -131,7 +131,7 @@ html #side .ws-line>input[type=range]{grid-column:3;width:100%;min-width:0}
 html #side .ws-line:has(>input[type=range]){grid-template-columns:minmax(0,1fr) auto 96px}
 html #side :is(.sub-b,.ws-quick) input[type=range]{accent-color:var(--accent)}
 html #side .ws-line>output:has(+input[type=range]){display:block;grid-column:2;grid-row:1;justify-self:end;font:600 11px 'SF Inter','Segoe UI',sans-serif;color:var(--muted)}
-html #side .ws-line:has(>input[type=range])>span:first-child{grid-column:1;grid-row:1}
+html #side .ws-line>span:first-child{grid-column:1;grid-row:1}
 html #side .ws-line.ws-bare>span:first-child{display:none}
 html #side .ws-line.ws-bare>select{grid-column:1/-1;width:100%;max-width:none}
 html #side :is(.sub-b,.ws-quick) .field>input[type=range]{grid-column:1/-1;width:100%}
