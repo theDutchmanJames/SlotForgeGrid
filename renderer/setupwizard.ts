@@ -87,13 +87,17 @@ const SetupWizardLib = (function (root: any) {
         : {})
     };
   };
-  // the 3-lap test race: every setting at the value a new race setup starts with, a race over 3 laps on the track
-  function setupRecord(schema: any, trackId: string): any {
+  // the 3-lap test race: every setting at the value a new race setup starts with, a race over 3 laps on the track. device: the timing hardware,
+  // which some of those values depend on (schema.ts per: Car control, what the Control Unit does under red); missing: the one in use
+  function setupRecord(schema: any, trackId: string, device?: string): any {
     // any: the field lists of schema.ts (state.schema is untyped); any: a race setup record made from them (their defaults, by key)
     const fields = (schema && schema.racesetups && schema.racesetups.fields) || [],
+      DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js'),
+      dev = device ?? DF.chosen(),
       r: Record<string, unknown> = {};
-    fields.forEach((f: any) => {
+    fields.forEach((x: any) => {
       // any: a field of schema.ts
+      const f = DF.forDevice(x, dev) as typeof x;
       if (f && f.key && !f.custom && f.default !== undefined) r[f.key] = Array.isArray(f.default) ? f.default.slice() : f.default;
     });
     return Object.assign(r, {

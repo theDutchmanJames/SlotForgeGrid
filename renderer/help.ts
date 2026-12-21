@@ -1515,7 +1515,8 @@ const Help = (() => {
           title: 'oXigen speed and car control',
           note: "Each car's top speed, brake and minimum speed, and why",
           body: `<ul>
-          <li>Race setup, <b>Car control</b>: damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's own top speed, with or without fuel. The lowest wins.</li>
+          <li>Race setup, <b>Car control</b>: on in a race setup you make with oXigen or Scalextric Pro as the timing hardware, the test race of the setup guide too. A plain race changes nothing: every car keeps full speed. As soon as the race has a Fuel, Damage, Tyre Wear or Weather System, classes or Balance of Power, the cars feel it: an empty tank drives on at 30 %, a full one is up to 4 % slower, damage takes 15 % per level. Switch it off to change lap times and fuel only. On Carrera it is off.</li>
+          <li>Damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's own top speed, with or without fuel. The lowest wins.</li>
           <li>A car out of the race (retired, disqualified, out by damage or a failure) is stopped, also with Car control off; so is a held Service Stop and a Time Token car without time. Scalextric Pro does the same.</li>
           <li><b>BoP through the top speed</b>: the field runs at 94 %, a helped car rises up to 100 %.</li>
           <li><b>Driver levels</b>: Kid 50 % (min 8 %), Rookie 75 %, Club 90 %, Pro 100 %; on the driver's record, changed per race on Home. Also <b>fuel weight</b> and <b>fuel use follows the trigger</b>.</li>

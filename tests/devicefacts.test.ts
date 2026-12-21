@@ -203,6 +203,12 @@ test('no label names one device where others do it too; a field has its own word
   const cc = field('racesetups', 'carControl');
   assert.doesNotMatch(cc.label, /oXigen/);
   assert.match(F.forDevice(cc, 'carrera').label, /damage levels/);
+  // on by default where the device slows a car while it drives; on Carrera it is the damage steps, off
+  assert.deepEqual(
+    IDS.map(d => F.forDevice(cc, d).default),
+    ['off', 'on', 'off', 'on']
+  );
+  assert.match(F.forDevice(cc, 'oxigen').hint, /^On: each car gets the lowest speed of its sources/);
   // a car that joins: a controller that is switched on where they report themselves, a car that crosses the line on Carrera
   const join = field('racesetups', 'cuJoin');
   for (const d of ['oxigen', 'arcpro']) assert.match(F.forDevice(join, d).hint, /^Anyone can hop in: a controller switched on/, d);
@@ -350,9 +356,12 @@ test('the race check: a setup made for other hardware says in one line what does
   assert.deepEqual(DW.raceNotes(F.of('arcpro', ox), ox), [
     'Not on this timing hardware, so without effect in this race: the lane-change buttons off, stopping the cars under yellow, push-to-pass and the speed limit in the pit lane. The setup keeps the settings.'
   ]);
-  const cu = DW.raceNotes(F.of('carrera', ox), ox);
+  const cu = DW.raceNotes(F.of('carrera', ox), { ...ox, damageSystem: 'd' });
   assert.equal(cu.length, 1);
   assert.match(cu[0], /the race systems slowing the cars, /);
+  // (Car control is on in every new setup made on oXigen: not named in a race without a system that would slow a car)
+  assert.doesNotMatch(DW.raceNotes(F.of('carrera', ox), ox)[0], /race systems/);
+  assert.deepEqual(DW.raceNotes(F.of('carrera'), { sessionType: 'race', carControl: 'on' }), []);
   assert.deepEqual(DW.raceNotes(F.of('carrera', { sessionType: 'race' }), { sessionType: 'race' }), [], 'a plain race: nothing to say');
   assert.match(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on' })[0], /Balance of Power does nothing in this race/);
   assert.deepEqual(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on', fuelRules: 'f', pitHold: 3 }), []);

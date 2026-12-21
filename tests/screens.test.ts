@@ -7044,11 +7044,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'the fields are grouped as designed: Basics (name, lanes, the cars that race at once, scale, surface), Length (the track length; Grid has no lane lengths), Lap time limits, Picture and notes',
       sch.fields.map(f => f.group + ':' + f.key).join() ===
-        'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
+        'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,laps:oxPitLaps,extras:picture,extras:notes'
     );
     say(
-      'every field is in its own group, once, and nowhere else (the 14 fields of a track; 2.4.0: the name is in the header of the sheet)',
-      sch.fields.length === 14 &&
+      'every field is in its own group, once, and nowhere else (the 15 fields of a track, the oXigen pit-lane rule hidden without that hardware; 2.4.0: the name is in the header of the sheet)',
+      sch.fields.length === 15 &&
+        run<boolean>("isShown(state.schema.tracks.fields.find(x => x.key === 'oxPitLaps'), () => '')") === false &&
         sch.fields.every(k => {
           if (k.key === 'name')
             return (f.match(/id="f-name"/g) || []).length === 1 && f.indexOf('id="f-name"') < f.indexOf('class="rsbody"');

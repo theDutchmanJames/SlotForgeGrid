@@ -2616,8 +2616,10 @@ module.exports = {
         ],
         // (Carrera: the damage levels only, as speed words, so with "Reprogram the speed during a race" on)
         showIf: [...CAN(LIVE_SPEED), ...CAN({ topSpeed: ['program'] }, [{ cuSlow: ['on'] }])],
-        hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.',
+        hint: "On: each car gets the lowest speed of its sources (an empty tank, damage, a failure, its class, a rookie's level, Balance of Power); the Race Director sees why. Off: they change the lap times and the fuel only; the car keeps its full speed.",
         per: [
+          // (docs/previews/race-review-controls.html 12a B) a new race setup starts with it on where the device slows a car while it drives
+          { if: CAN(LIVE_SPEED), set: { default: 'on' } },
           {
             if: CAN({ topSpeed: ['program'] }),
             set: {

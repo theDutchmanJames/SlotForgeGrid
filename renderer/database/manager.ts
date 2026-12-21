@@ -39,6 +39,8 @@ async function mountManagerPage(box: any, e: SF.Entity) {
   if (direct && !s.fields.some((f: any) => f.key === 'name'))
     // any: a schema field (state.schema is untyped)
     s = { ...s, fields: [{ key: 'name', label: 'Car name', type: 'text' }, ...s.fields] };
+  // (SlotForge Grid) a track's setting for the timing hardware is a column only where that hardware has it (schema.ts showIf)
+  if (e === 'tracks') s = { ...s, fields: s.fields.filter((f: any) => isShown(f, () => undefined)) }; // any: a schema field (state.schema is untyped)
   const shared = !direct && e === 'slotcars' && api.paddockStatus ? (await api.paddockStatus()).connection?.mode === 'local' : false;
   if (run !== subRun || box.isConnected === false) return;
   const remoteView = () =>

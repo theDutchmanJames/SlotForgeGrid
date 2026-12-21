@@ -212,8 +212,10 @@ const DeviceWordsLib = (function (root: any) {
       );
     if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
     const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
+      // (Car control is on in a new setup made on hardware that slows a car: named only when the race has something that would slow one)
+      slowed = fuel || !!(s.tyreWear || s.damageSystem || s.weather || s.multiClass) || [s.bop, s.rookie, s.ccLevels].includes('on'),
       dead = [
-        ...(s.carControl === 'on' && f.topSpeed !== 'live' && !programs ? ['the race systems slowing the cars'] : []),
+        ...(s.carControl === 'on' && slowed && f.topSpeed !== 'live' && !programs ? ['the race systems slowing the cars'] : []),
         ...(s.oxLaneButtons === 'off' && !f.lockLanes ? ['the lane-change buttons off'] : []),
         ...(s.oxLanes === 'locked' && !f.lockLanes ? ['lane changes locked under yellow'] : []),
         ...(s.safetyCar && x.safetyCar && x.safetyCar.lanes === 'locked' && !f.lockLanes
