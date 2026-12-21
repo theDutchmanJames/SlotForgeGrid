@@ -1015,6 +1015,8 @@ const CarreraUiLib = (function (root: any) {
     autoConnect,
     onStatus,
     renderPage,
+    // (a pit lane; no minimum lap time of its own; the Control Unit's fuel, when chosen, runs the race instead of Grid's Fuel system)
+    facts: () => ({ pit: 'lane', minLap: false, fuel: options().fuelSource === 'slotforge' ? 'grid' : 'device' }),
     cars: () => 8,
     grid: () => 6, // (the six driver addresses: whoever drives; the track's lanes only draw it)
     // (pairing.ts) the car addresses 1-6 drive; 7 is the ghost car and 8 the pace car, as the Control Unit defines them

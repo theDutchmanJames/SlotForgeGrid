@@ -2193,6 +2193,16 @@ module.exports = {
         tone: 'fuel',
         showIf: RACING
       },
+      // (SlotForge Grid, Carrera) whose fuel runs the race: the Control Unit's own, or this Fuel System
+      {
+        key: 'cuFuelNote',
+        group: 'rules',
+        label: 'Fuel on a Carrera track',
+        type: 'devicenote',
+        deviceNote: 'cufuel',
+        transient: true,
+        showIf: ON_DEVICE(CU, RACING)
+      },
       {
         key: 'penaltySystem',
         group: 'rules',

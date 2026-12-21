@@ -985,6 +985,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       }
     state.raceCheckInput = {
       missing,
+      device:
+        setup && !tokens && !solo && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
+          ? DeviceWords.raceNotes(Devices.factsOf(state.settings), setup)
+          : [],
       hasSetup: !!setup,
       setupName: setup ? setup.name || '' : '',
       issues: issues.slice(),

@@ -151,7 +151,12 @@ function raceEntrants({
           ? 'timed'
           : 'race'
         : setup.sessionType;
-  const fuelCfg = RaceEngine.fuelConfig(setup, find(fuelRules, setup.fuelRules), r.track),
+  const fuel0 = RaceEngine.fuelConfig(setup, find(fuelRules, setup.fuelRules), r.track),
+    // (Carrera with the Control Unit's fuel, devices.ts facts) the device's fuel runs the race: Grid's Fuel system does not run beside it
+    fuelCfg =
+      fuel0.on && typeof Devices !== 'undefined' && Devices.factsOf && Devices.factsOf(state.settings).fuel === 'device'
+        ? { ...fuel0, on: false }
+        : fuel0,
     pitMs = fuelCfg.pitHold; // fuel on/off, tank, use per lap, refuel speed and the resolved pace reference; pit stop hold time
   // Balance of Power: only for a race or a timed race with a Fuel System, when the race setup has it on (the settings are those of Race Setup > Balance of Power)
   // (SlotForge Grid, oXigen speed effects O1) on oXigen with car control on it also works through the cars' top speed, with or without fuel

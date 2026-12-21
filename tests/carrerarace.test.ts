@@ -1049,6 +1049,24 @@ test('C2, C15: the fuel strategy on the car: drop per lap, laps left, the box ca
   b.off();
 });
 
+test('SlotForge fuel with the fuel mode of the Control Unit on: a car it ran dry is still named (its laps are dropped); off: nothing', () => {
+  for (const mode of [5, 4]) {
+    const link = fakeLink(),
+      r = fakeCtx();
+    link.status.mode = mode;
+    const b = bind(link, r.ctx, { fuelSource: () => 'slotforge' });
+    r.phase = 'running';
+    b.sync();
+    for (let k = 0; k < 2; k++) link.emit({ type: 'fuel', fuel: [0, 9, 9, 9, 9, 9, 0, 0] });
+    assert.equal(
+      r.notices.filter((t: string) => /car 1 ran dry on the Control Unit's own fuel.*does not count its laps/.test(t)).length,
+      mode & 1,
+      'mode ' + mode
+    );
+    b.off();
+  }
+});
+
 test('C27: a fuel-switch flicker is not a warning; a mode that stays 250 ms is', async () => {
   const link = fakeLink(),
     r = fakeCtx();

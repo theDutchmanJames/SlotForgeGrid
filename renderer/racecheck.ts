@@ -85,6 +85,10 @@ const RaceCheckLib = (function (root: any) {
       (o.missing || []).forEach((m: string) =>
         race.push({ level: 'warn', title: 'About the race setup', sub: m, fix: { go: 'setup', label: 'Open the setup' } })
       );
+      // what the timing hardware does not do for this setup, and what Grid does instead (DeviceWords.raceNotes)
+      (o.device || []).forEach((m: string) =>
+        race.push({ level: 'warn', title: 'On this timing hardware', sub: m, fix: { go: 'hardware', label: 'Timing Hardware' } })
+      );
       if (!(o.missing || []).some((m: string) => /audio set was deleted/.test(m)))
         // (review: said once)
         race.push(

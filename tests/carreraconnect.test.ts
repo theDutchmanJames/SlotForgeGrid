@@ -91,3 +91,12 @@ test('Bluetooth: the question is kept, Connect scans for AppConnect and connects
   assert.match(html, /Bluetooth is on for this computer\./);
   await ui.setLink('cable');
 });
+
+test("what the Control Unit does for a race (facts): its own fuel by default, Grid's when chosen; the race drops a short lap", () => {
+  const was = g.state.settings;
+  g.state.settings = { ...was, cuOptions: undefined };
+  assert.deepEqual(ui.def.facts(), { pit: 'lane', minLap: false, fuel: 'device' });
+  g.state.settings = { ...was, cuOptions: { fuelSource: 'slotforge' } };
+  assert.equal(ui.def.facts().fuel, 'grid');
+  g.state.settings = was;
+});

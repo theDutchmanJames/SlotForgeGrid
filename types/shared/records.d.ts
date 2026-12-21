@@ -366,6 +366,8 @@ declare namespace SF {
     oxP2pNotLast?: Num;
     /** Fuel System */
     fuelRules?: string;
+    /** Fuel on a Carrera track */
+    cuFuelNote?: unknown;
     /** Penalty System */
     penaltySystem?: string;
     /** Damage System */

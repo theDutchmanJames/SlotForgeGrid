@@ -649,19 +649,25 @@ const CarreraRaceLib = (function (root: any) {
       emptySaid = new Set<number>(),
       boxSaid = new Map<number, string>();
     function readFuel(fuel?: number[]) {
-      const st = link.status;
-      if (!st || fuelSource() !== 'cu') return;
+      const st = link.status,
+        cu = fuelSource() === 'cu';
+      // (with SlotForge fuel the CU's own fuel still runs when its fuel mode is on: an empty car is said all the same)
+      if (!st || (!cu && !(Number(st.mode) & 1))) return;
       for (let a = 1; a <= 6; a++) {
         const f = (fuel || st.fuel)[a - 1];
         if (f === undefined) continue;
-        strat.reading(a, f, !!((st.pitMask >> (a - 1)) & 1), st.start === 1);
+        if (cu) strat.reading(a, f, !!((st.pitMask >> (a - 1)) & 1), st.start === 1);
         const i = carOf(a);
         if (i < 0) continue;
         // an empty tank: the CU slows the car and drops its crossings until it refuels [FW §4.3]
         if (f === 0 && !emptySaid.has(a) && ctx.phase() === 'running') {
           emptySaid.add(a);
-          log('empty', i, { address: a });
-          say(`car ${a} ran dry: the Control Unit slows it and does not count its laps until it refuels in the pit lane.`);
+          log('empty', i, { address: a, source: cu ? 'cu' : 'slotforge' });
+          say(
+            cu
+              ? `car ${a} ran dry: the Control Unit slows it and does not count its laps until it refuels in the pit lane.`
+              : `car ${a} ran dry on the Control Unit's own fuel (its fuel mode is on): it slows the car and does not count its laps until it refuels in the pit lane. Switch fuel mode off at the Control Unit: this race uses SlotForge fuel.`
+          );
         } else if (f > 0) emptySaid.delete(a);
       }
     }
@@ -804,8 +810,8 @@ const CarreraRaceLib = (function (root: any) {
           return;
         case 'fuel':
           // the fuel of the CU (0-15 per address), when the race uses it: a change of a car's fuel is logged (the fuel calls, audiocalls.ts)
-          if (fuelSource() !== 'cu') return;
           readFuel(e.fuel);
+          if (fuelSource() !== 'cu') return;
           e.fuel.forEach((f, k) => {
             const was = fuelSeen.get(k + 1),
               i = carOf(k + 1);

@@ -121,6 +121,13 @@ const DeviceWordsLib = (function (root: any) {
         span = lo === hi ? `${lo}` : `${Math.min(lo, hi)}–${Math.max(lo, hi)}`;
       return `<div class="cu-lights">${GANTRY}<b>The Control Unit runs its own lights.</b><ul class="facts"><li><span>Start</span><span>${start}</span></li><li><span>The lights</span><span>Five lights about a second apart, then out. The Control Unit sets the timing; SlotForge starts the race at its GO.</span></li><li><span>A jump start</span><span>The Control Unit says it, not which car. Start again (START twice).</span></li></ul></div><p class="dv-keep">The times set for SlotForge's own lights (${esc(span)} s) are kept for a race on another device.</p>`;
     }
+    if (k === 'cufuel') {
+      // (FF2) one fuel in a race: the Control Unit's own by default, or Grid's Fuel System
+      if (!o.get('fuelRules')) return '';
+      return (((o.settings || {}).cuOptions || {}) as { fuelSource?: string }).fuelSource === 'slotforge'
+        ? `<div class="dvnote"><span class="dvt">CU</span><b>This Fuel System runs the race.</b><p>Switch fuel mode off at the Control Unit: with it on, the Control Unit slows an empty car and drops its laps.</p></div>`
+        : `<div class="dvnote warn"><span class="dvt">CU</span><b>Not used: the Control Unit's own fuel runs the race.</b><p>Tank, refuelling and box call come from the Control Unit. To use this Fuel System, choose SlotForge fuel in <button type="button" class="linkish" data-hw-open="carrera">Timing Hardware › Carrera</button>.</p></div>`;
+    }
     if (k === 'cured') {
       // (C1, C11) with the cars held (host throttle, or START held at all red) red does stop a Carrera track
       const how = o.get('cuRed');
@@ -140,6 +147,49 @@ const DeviceWordsLib = (function (root: any) {
   function speedNote(k: string) {
     const w = HW_WAIT[k];
     return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
+  }
+  /** what the timing hardware does not do for this race setup, and what Grid does instead, one line each for the race check: f: the device
+   * (Devices.factsOf); s: the race setup; sessionType without race systems (Time Tokens, Solo): nothing */
+  function raceNotes(f: SF.DeviceRaceFacts, s: Record<string, unknown> | null | undefined): string[] {
+    if (!s || s.sessionType === 'tokens' || s.sessionType === 'solo') return [];
+    const out: string[] = [],
+      fuel = !!s.fuelRules && f.fuel === 'grid',
+      swaps = s.sessionType === 'endurance';
+    if (f.fuel === 'device' && s.fuelRules)
+      out.push(
+        "The Control Unit's own fuel runs this race, so the Fuel System of the setup does not. Choose the fuel in Timing Hardware › Carrera."
+      );
+    const work = [
+      ...(fuel ? ['refuelling'] : []),
+      ...(s.tyreWear ? ['tyre changes'] : []),
+      ...(s.damageSystem ? ['repairs'] : []),
+      ...(s.serviceStop === 'on' ? ['the Service Stop'] : []),
+      ...(swaps ? ['driver swaps in the pits'] : [])
+    ];
+    const list = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    if (f.pit === 'none') {
+      if (work.length) out.push(`This track has no pit lane, so these cannot happen: ${list(work)}.`);
+      const stays = [
+        ...(fuel ? ['a tank is never filled again'] : []),
+        ...(s.tyreWear ? ['worn tyres stay on, and mandatory stops are not asked for'] : []),
+        ...(s.damageSystem ? ['damage stays until the end'] : []),
+        ...(swaps ? ['the Race Director confirms each driver swap with the button'] : [])
+      ];
+      if (stays.length) out.push(`Without a pit lane ${list(stays)}. Nobody gets penalty points for a stop that cannot be made.`);
+      if (s.penaltySystem)
+        out.push(
+          'Without a pit lane a stop-and-go adds its seconds to the race time, and so does a drive-through (the seconds of its stop-and-go).'
+        );
+    } else if (f.pit === 'through') {
+      const w = work.filter(x => x !== 'the Service Stop');
+      if (w.length || s.penaltySystem)
+        out.push(
+          `Pit lane around the powerbase: a lap through it is a whole pit stop${w.length ? ` (${list(w)})` : ''}. The time that work takes is added to the race time${s.penaltySystem ? '; it also serves a stop-and-go, with its seconds, or a drive-through' : ''}.`
+        );
+      if (s.serviceStop === 'on')
+        out.push('The Service Stop does not hold a car on a pit lane around the powerbase: it is off in this race.');
+    }
+    return out;
   }
   // (C20, docs/previews/carrera-apps-comparison.html "False starter" option A) the jump-start card of Race Control: the Control Unit's lamps
   // (the false starter's blinks in phase 9: L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6) and a button per car of the race
@@ -172,6 +222,7 @@ const DeviceWordsLib = (function (root: any) {
     paceSpeed,
     yellowEffect,
     note,
+    raceNotes,
     GANTRY_SM,
     esc,
     jumpCardHtml,

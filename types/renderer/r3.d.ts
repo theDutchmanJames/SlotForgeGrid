@@ -646,7 +646,6 @@ declare namespace SF {
     suggest: string;
   }
 
-
   /** what the editor's canvas is made with (editorcanvas.ts create): the canvas, the layout being edited, the html of a widget and how widgets are fitted */
   interface EditorCanvasOptions {
     canvas: HTMLElement;
@@ -672,6 +671,8 @@ declare namespace SF {
     setupName?: string;
     issues?: string[];
     missing?: string[];
+    /** what the timing hardware does not do for this setup, and what happens instead (DeviceWords.raceNotes) */
+    device?: string[];
     raceOn?: boolean;
     stale?: boolean;
     entries?: number;
@@ -758,7 +759,6 @@ declare namespace SF {
     note?: string;
     ok?: string;
   }
-
 
   /** the sample race that moves (widgetpreview.ts context, play: "Try It"): how many cars, how far into the race (ms) and the moment shown */
   interface PreviewPlay {
