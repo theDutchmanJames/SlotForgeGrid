@@ -529,7 +529,8 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
         });
       const lapCell = (l: SF.Lap | undefined, i: number) => {
         if (!l) return '<td class="rr-none">–</td>';
-        const t = esc(RaceEngine.fmtTime(l.time));
+        const trap = Stats.lapTrapText(l, tracks, cars, Speed.unitOf(state.settings)),
+          t = esc(RaceEngine.fmtTime(l.time)) + (trap ? `<small class="rr-trap">${esc(trap)}</small>` : '');
         if (l.invalid || l.tooSlow)
           return `<td><s class="lapbad" title="${l.invalid ? 'Invalid lap' : 'Too slow: not counted for records'}">${t}</s></td>`;
         if (l.pit) return `<td><em title="Lap with a pit stop">${t}</em></td>`;
@@ -545,7 +546,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
             )
             .join(
               ''
-            )}</tbody></table></div><p class="rr-legend"><span class="rr-lg-best">Best lap of a driver</span><span class="rr-lg-pit">Pit stop</span><span class="rr-lg-bad">Invalid or too slow</span></p>`
+            )}</tbody></table></div><p class="rr-legend"><span class="rr-lg-best">Best lap of a driver</span><span class="rr-lg-pit">Pit stop</span><span class="rr-lg-bad">Invalid or too slow</span>${rowsOf.length && per.some((x: SF.Lap[]) => x.some(l => Number(l.trap) > 0)) ? '<span>Under a time: the speed at the line</span>' : ''}</p>`
         : '<p class="muted">No laps</p>';
       const actions = `<div class="rr-actions">${pdfButton(`data-pdf="${esc(s.id)}"`)}${shareButtons(s.id)}${typeof RecordBook !== 'undefined' && RecordBook.canCorrect(s) && typeof rbCorrect === 'function' ? `<button class="btn" data-correct="${esc(s.id)}">Correct the result…</button>` : ''}${!s.readOnly && api.paddockHistoricalReview ? `<button class="btn" data-historical-session="${esc(s.id)}">Historical Review…</button>` : ''}${s.readOnly ? '' : `<button class="btn danger" data-delsession="${esc(s.id)}">Delete this session</button>`}<span class="muted" id="pdfmsg-${esc(s.id)}" role="status"></span></div>`;
       const body =

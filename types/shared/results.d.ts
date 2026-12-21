@@ -56,6 +56,8 @@ declare namespace SF {
     ledger?: LedgerSummary;
     /** (SlotForge Grid) the car's best sector times from the Check Lanes */
     sectors?: StandingSectors;
+    /** (Scalextric Pro) the highest speed at the line of the race (the speed trap, metres per second: the car itself) */
+    topSpeed?: number;
     /** the place (1 = first); a number, or the text of one in an older result */
     pos?: Num | null;
     driverId?: string;
@@ -227,6 +229,8 @@ declare namespace SF {
     date?: string;
     pit?: boolean;
     redFlag?: boolean;
+    /** (Scalextric Pro) the car's speed at the line in this lap (metres per second: the car itself) */
+    trap?: number;
     invalid?: boolean;
     tooSlow?: boolean;
     /** not counted for the track records, or for the personal bests */

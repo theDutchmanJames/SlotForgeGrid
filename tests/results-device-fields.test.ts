@@ -47,7 +47,8 @@ const device = (i: number) => ({
   incidents: { deslots: i + 1, resets: 1 },
   sectors: { best: [3000 + i, 3500 + i, null], theoretical: null },
   trigger: { mean: 70 + i, full: 40, lifts: 6, laps: 2, n: 50 },
-  lanes: { up: 2, down: 1 + i, most: 2 }
+  lanes: { up: 2, down: 1 + i, most: 2 },
+  topSpeed: 2.5 + i / 10
 });
 
 /** a finished race of three cars, run through the real race engine and its Paddock journal, with device data on each result, saved and sent */
@@ -116,7 +117,8 @@ async function gridRace(g: Awaited<ReturnType<typeof openGrid>>, withDevice = tr
         time: l.time,
         valid: true,
         pit: false,
-        date: SAVED
+        date: SAVED,
+        ...(withDevice ? { trap: 2 + l.number / 10 } : {})
       }))
   );
   const sid = await records.saveSession(session, laps);
@@ -131,7 +133,13 @@ function rebuildFromClassification(client: any) {
   const read = client.handle.extensionRead.bind(client.handle);
   client.handle.extensionRead = (q: { namespace?: string }) => (q?.namespace === 'timing.historyOriginals' ? null : read(q));
 }
-const parts = (row: SF.Standing) => ({ incidents: row.incidents, sectors: row.sectors, trigger: row.trigger, lanes: row.lanes });
+const parts = (row: SF.Standing) => ({
+  incidents: row.incidents,
+  sectors: row.sectors,
+  trigger: row.trigger,
+  lanes: row.lanes,
+  topSpeed: row.topSpeed
+});
 
 test('a race opened from Results in shared-library mode keeps its device data, and so does its PDF', async (t: import('node:test').TestContext) => {
   const p = place(t);
@@ -152,6 +160,8 @@ test('a race opened from Results in shared-library mode keeps its device data, a
   const full = await g.records.historySession('racing', sid, { revision: page.revision, exportAll: true });
   for (let i = 0; i < CARS; i++)
     assert.deepEqual(parts(full.session.standings.find((r: SF.Standing) => r.pos === i + 1)), device(i), 'PDF: car ' + (i + 1));
+  // (Scalextric Pro) the speed at the line of each lap
+  assert.deepEqual([...new Set(full.laps.map((l: SF.Lap) => `${l.lapNumber}: ${l.trap}`))].sort(), ['1: 2.1', '2: 2.2']);
   const Report = require('../renderer/report');
   const html = Report.sessionHtml({
     session: full.session,

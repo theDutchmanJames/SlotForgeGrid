@@ -2009,7 +2009,9 @@ const WidgetsLib = (function (root: any) {
       default: 'scaled',
       choices: [
         ['scaled', 'Scaled speed (as a real car)'],
-        ['real', 'Real speed (the slotcar itself)']
+        ['real', 'Real speed (the slotcar itself)'],
+        ['trap', 'Speed trap at the line (scaled)'],
+        ['trapreal', 'Speed trap at the line (real)']
       ]
     },
     {
@@ -2817,6 +2819,7 @@ const WidgetsLib = (function (root: any) {
   const titleOf = (w: SF.Widget) =>
     (w.title && w.title.trim()) ||
     (w.type === 'ghostcar' && String(w.opt?.car ?? '') === 'pace' ? 'Pace car' : '') ||
+    (w.type === 'speed' && ['trap', 'trapreal'].includes(String(w.opt?.mode ?? '')) ? 'Speed trap' : '') ||
     (w.type === 'ghostdelta' && Number.isInteger(w.lane) ? `Car ${w.lane! + 1} vs ghost` : '') ||
     (w.type === 'sector' ? 'Sector ' + sectorOf(w.opt) : w.type === 'bestsector' ? 'Best S' + sectorOf(w.opt) : '') ||
     def(w.type).title ||

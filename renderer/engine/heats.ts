@@ -368,6 +368,7 @@ const RaceEngineHeatsLib = (function (root: any) {
             : {}),
           ...(incidents ? { incidents } : {}),
           ...(sectors ? { sectors } : {}),
+          ...(Number(r.car.trap?.best) > 0 ? { topSpeed: r.car.trap!.best } : {}),
           ...(trigger ? { trigger } : {}),
           ...(lanes ? { lanes } : {}),
           ...(ledger ? { ledger } : {})
@@ -539,6 +540,7 @@ const RaceEngineHeatsLib = (function (root: any) {
           // (review) the incidents of all its heats and the final added up, and the best of each sector over them
           const incidents = Inc() ? Inc()!.sum(attempts.map((h: { incidents?: SF.CarIncidents }) => h.incidents)) : null,
             sectors = sectorsOf(attempts.map((h: { sectors?: SF.StandingSectors }) => h.sectors)),
+            topSpeed = Math.max(0, ...attempts.map((h: { topSpeed?: number }) => Number(h.topSpeed) || 0)),
             trigger = DSt() ? DSt()!.sumUse(attempts.map((h: { trigger?: SF.TriggerUse }) => h.trigger)) : null,
             lanes = DSt() ? DSt()!.sumLanes(attempts.map((h: { lanes?: SF.LaneUse }) => h.lanes)) : null,
             ledger = Led() ? Led()!.sum(attempts.map((h: { ledger?: SF.LedgerSummary }) => h.ledger)) : null;
@@ -581,6 +583,7 @@ const RaceEngineHeatsLib = (function (root: any) {
               : {}),
             ...(incidents ? { incidents } : {}),
             ...(sectors ? { sectors } : {}),
+            ...(topSpeed > 0 ? { topSpeed } : {}),
             ...(trigger ? { trigger } : {}),
             ...(lanes ? { lanes } : {}),
             ...(ledger ? { ledger } : {}),

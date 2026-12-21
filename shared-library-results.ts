@@ -325,6 +325,9 @@ async function detail(
   await read(client, { kind: 'resultSessions', limit: 1, token: revision.shared });
   const privateCheck = await base.historyPage(pool);
   if (privateCheck.revision !== revision.private) throw C.stale();
+  // (Scalextric Pro) the speed at the line of each lap, from the same copy
+  if (own && local?.session?.standings?.some((r: SF.Standing) => given(r.topSpeed)))
+    withTraps(laps, await allLocalLaps(base, pool, sessionId, revision.private));
   return {
     revision: JSON.stringify(revision),
     session,
@@ -336,12 +339,13 @@ async function detail(
   };
 }
 // (SlotForge Grid) the parts of a car's result that only the timing device gives (renderer/incidents.ts, sectortimes.ts, devicestats.ts)
-const DEVICE = ['incidents', 'sectors', 'trigger', 'lanes'] as const;
+const DEVICE = ['incidents', 'sectors', 'trigger', 'lanes', 'topSpeed'] as const;
+const given = (v: unknown) => (!!v && typeof v === 'object') || (typeof v === 'number' && v > 0);
 /** adds to a race rebuilt from the shared library the device parts its results had in this app's own copy of the race (rows: changed in
  * place). A row is matched by its car and driver, else by its car or its driver alone when only one result has it; a part the row already
  * has is kept. A race without them (another installation's, an older one) gets nothing. */
 function withDevice(rows: SF.Standing[], saved: SF.Standing[] | undefined) {
-  const left = (Array.isArray(saved) ? saved : []).filter(r => r && !r.virtual && DEVICE.some(k => r[k] && typeof r[k] === 'object'));
+  const left = (Array.isArray(saved) ? saved : []).filter(r => r && !r.virtual && DEVICE.some(k => given(r[k])));
   if (!left.length) return;
   const one = (list: SF.Standing[]) => (list.length === 1 ? list[0] : null),
     find = (row: SF.Standing) =>
@@ -352,8 +356,22 @@ function withDevice(rows: SF.Standing[], saved: SF.Standing[] | undefined) {
     const from = row && find(row);
     if (!from) continue;
     left.splice(left.indexOf(from), 1);
-    for (const k of DEVICE)
-      if (row[k] === undefined && from[k] && typeof from[k] === 'object') (row as Record<string, unknown>)[k] = structuredClone(from[k]);
+    for (const k of DEVICE) if (row[k] === undefined && given(from[k])) (row as Record<string, unknown>)[k] = structuredClone(from[k]);
+  }
+}
+/** the speed at the line (Lap.trap) of the laps this app saved, on the same laps of the race rebuilt from the library: a lap is the same by its
+ * heat, its number and its car, else its driver */
+function withTraps(laps: SF.Lap[], saved: SF.Lap[]) {
+  const key = (l: SF.Lap, who: string | undefined) => [l.heat || 0, l.final || 0, l.lapNumber, who || ''].join('|'),
+    by = new Map<string, number>();
+  for (const l of saved)
+    if (Number(l.trap) > 0) {
+      if (l.carId) by.set('c' + key(l, l.carId), Number(l.trap));
+      if (l.driverId) by.set('d' + key(l, l.driverId), Number(l.trap));
+    }
+  for (const l of laps) {
+    const v = (l.carId && by.get('c' + key(l, l.carId))) || (l.driverId && by.get('d' + key(l, l.driverId)));
+    if (v && l.trap === undefined) l.trap = v;
   }
 }
 async function allLocalLaps(base: any, pool: string, id: string, revision: string) {

@@ -208,6 +208,10 @@ const WidgetPreviewLib = (function (root: any) {
         if (sp) car.splits = { ...sp, run: sp.run ? { k: sp.run.k, at: at - 1500 - lane * 140 } : null };
       });
     }
+    // (Scalextric Pro) the speed trap of the Slotcar Speed widget
+    eng.cars.forEach((car: SF.Car, lane: number) => {
+      if (car.laps.length) car.trap = { last: 2 - lane * 0.04, best: 2.1 - lane * 0.04, sum: 2 - lane * 0.04, n: 1 };
+    });
     const now = playing ? T : history ? 950000 : scenario === 'swap-soon' ? 1770000 : scenario === 'swap-due' ? 1812000 : 83000;
     if (playing) {
       if (moment === 'yellow') eng.setFlag('yellow', Math.max(0, T - 1));

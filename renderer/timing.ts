@@ -1419,12 +1419,19 @@ const TimingLib = (function (root: any) {
                   ? lapStats(S, c!).mean
                   : null
                 : c!.laps[c!.laps.length - 1];
-        const base = Sp.kmh(Sp.laneLength(track, c!.lane), ms),
-          scaled = opt.mode !== 'real',
+        // (Scalextric Pro) the speed trap: the car's speed at the line, of the last lap, its fastest pass or the mean of them
+        const trap = c!.trap,
+          atLine = opt.mode === 'trap' || opt.mode === 'trapreal';
+        const base = atLine
+            ? trap && trap.n > 0
+              ? (opt.source === 'best' ? trap.best : opt.source === 'average' ? trap.sum / trap.n : trap.last) * 3.6
+              : null
+            : Sp.kmh(Sp.laneLength(track, c!.lane), ms),
+          scaled = opt.mode !== 'real' && opt.mode !== 'trapreal',
           f = scaled ? Sp.scaleFactor(c!.carScale) || Sp.scaleFactor(track.scale) : 1;
         if (base === null || !f) return { html: '–' };
         const v = Sp.toUnit(base * f, opt.unit);
-        return { html: v.toFixed(scaled ? 0 : 1) + (opt.showUnit === false ? '' : opt.unit === 'mph' ? ' mph' : ' km/h') };
+        return { html: v.toFixed(scaled || atLine ? 0 : 1) + (opt.showUnit === false ? '' : opt.unit === 'mph' ? ' mph' : ' km/h') };
       }
       case 'carpicture':
         return { html: c!.carPicture ? Wd.avatarHtml(c!.carPicture, { frame: opt.frame, avatarMirror: !!opt.carMirror }) : '' }; // (the picture in its frame; 1.30.1: mirror flips it left to right inside the frame, as for the Avatar)

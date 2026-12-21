@@ -36,6 +36,12 @@ const StatsLib = (function (root: any) {
     { key: 'spread', label: 'Consistency', on: true },
     { key: 'speed', label: 'Average speed', on: true },
     { key: 'scalespeed', label: 'Average scale speed', on: false },
+    {
+      key: 'topspeed',
+      label: 'Top speed',
+      on: true,
+      note: 'only with a speed trap (Scalextric Pro, the track’s Lap timing): the highest speed at the line, as a real car'
+    },
     { key: 'distance', label: 'Distance', on: false },
     { key: 'pits', label: 'Pit stops', on: true, note: 'only when the race had fuel or pit stops' },
     { key: 'pittime', label: 'Pit time', on: true, note: 'only when the race had fuel or pit stops' },
@@ -96,6 +102,7 @@ const StatsLib = (function (root: any) {
     'spread',
     'speed',
     'scalespeed',
+    'topspeed',
     'distance',
     'pits',
     'pittime',
@@ -308,12 +315,32 @@ const StatsLib = (function (root: any) {
         tyres: x.tyres && x.tyres.last ? x.tyres.last : undefined,
         ...(x.incidents ? { incidents: x.incidents } : {}),
         ...(sectorsOf(x) ? { sectors: sectorsOf(x) } : {}),
+        ...(Number(x.topSpeed) > 0 ? { topspeed: trapSpeed(x.topSpeed, track, scale) } : {}),
         ...(x.trigger ? { trigger: x.trigger } : {}),
         ...(x.lanes ? { lanes: x.lanes, rowLaps: x.laps } : {}),
         ...(tyre?.custom ? { tyreName: tyre.name } : {})
       };
     });
   }
+  /** (the speed trap) a speed at the line (metres per second) in km/h, as a real car would drive; real: the slotcar's own, where no scale is known */
+  function trapSpeed(mps: number, track: Partial<SF.Track> | null | undefined, carScale?: string) {
+    const f = factorOf(track, carScale);
+    return { kmh: mps * 3.6 * (f || 1), real: !f };
+  }
+  const trapText = (v: { kmh: number; real: boolean }, unit?: string) =>
+    v.real ? fmtSpeed(v.kmh, unit) + ' (real)' : fmtScale(v.kmh, unit);
+  /** the speed at the line of one saved lap, in words ('' when it has none) */
+  const lapTrapText = (l: SF.LapFields, tracks: SF.Track[] | null | undefined, cars: SF.Slotcar[] | null | undefined, unit?: string) =>
+    Number(l.trap) > 0
+      ? trapText(
+          trapSpeed(
+            Number(l.trap),
+            (tracks || []).find((t: SF.Track) => t.id === l.trackId),
+            (cars || []).find((c: SF.Slotcar) => c.id === l.carId)?.scale
+          ),
+          unit
+        )
+      : '';
   // speed of a single lap (a record), real and at scale
   function lapSpeed(lap: SF.LapFields, tracks: SF.Track[] | null | undefined, cars: SF.Slotcar[] | null | undefined) {
     const track = (tracks || []).find((t: SF.Track) => t.id === lap.trackId) || {},
@@ -358,6 +385,8 @@ const StatsLib = (function (root: any) {
       case 'scalespeed':
       case 'distance':
         return fig[key] === null ? undefined : fig[key];
+      case 'topspeed':
+        return fig.topspeed;
       case 'pits':
         return fig.pits;
       case 'pittime':
@@ -395,6 +424,8 @@ const StatsLib = (function (root: any) {
         return fmtSpeed(v, unit);
       case 'scalespeed':
         return fmtScale(v, unit);
+      case 'topspeed':
+        return trapText(v, unit);
       case 'distance':
         return fmtDist(v, distUnit);
       case 'pittime':
@@ -671,6 +702,7 @@ const StatsLib = (function (root: any) {
     figures,
     forSession,
     lapSpeed,
+    lapTrapText,
     lapLength,
     valueOf,
     text,

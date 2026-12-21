@@ -39,6 +39,8 @@ async function mountManagerPage(box: any, e: SF.Entity) {
   if (direct && !s.fields.some((f: any) => f.key === 'name'))
     // any: a schema field (state.schema is untyped)
     s = { ...s, fields: [{ key: 'name', label: 'Car name', type: 'text' }, ...s.fields] };
+  // (a track's setting that only some timing hardware uses is no column on the others: the speed trap of Scalextric Pro)
+  if (e === 'tracks') s = { ...s, fields: s.fields.filter((f: SF.DbField) => isShown(f as Parameters<typeof isShown>[0], () => '')) };
   const shared = !direct && e === 'slotcars' && api.paddockStatus ? (await api.paddockStatus()).connection?.mode === 'local' : false;
   if (run !== subRun || box.isConnected === false) return;
   const remoteView = () =>
