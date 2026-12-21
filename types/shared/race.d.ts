@@ -241,7 +241,10 @@ declare namespace SF {
   }
   /** (SlotForge Grid) everything car control sends one car (carcontrol.ts settingsOf), kept on the car as car.ccLimit by the oXigen binding */
   interface CarControlState {
+    /** what the car really gets, in % of full speed (its own limit × the track power) */
     pct: number;
+    /** its own limit alone */
+    cap?: number;
     why: CarControlSource[];
     brake: number;
     brakeWhy: CarControlSource[];

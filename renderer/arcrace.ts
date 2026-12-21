@@ -65,6 +65,7 @@ const ArcRaceLib = (function (root: any) {
     const held: { n: number; i: number; ms: number | null; doubt: boolean }[] = [],
       missed: Missed[] = [],
       unknownSaid = new Set<number>(),
+      outsideSaid = new Set<number>(),
       jumpSaid = new Set<number>();
     const log = (kind: string, i: number, data: Record<string, unknown>) => ctx.log('arc-' + kind, i, data);
     const say = (text: string) => ctx.notice(name + ': ' + text);
@@ -357,7 +358,17 @@ const ArcRaceLib = (function (root: any) {
         if (ghost && n === ghost.address) continue;
         const i = carOf(n),
           c = i >= 0 ? e.cars[i] : null;
-        if (!c) continue;
+        if (!c) {
+          // (a session that takes no car that joins: a car ID outside it stands while it runs, so the next heat's drivers cannot drive in this one)
+          if (ctx.joins && !ctx.joins() && RACING.includes(ctx.phase())) {
+            want[n - 1]!.held = true;
+            if (!outsideSaid.has(n) && link.throttle && link.throttle.controllerVersions[n - 1] !== null) {
+              outsideSaid.add(n);
+              log('outside', -1, { car: n });
+            }
+          }
+          continue;
+        }
         const st = cc.settingsOf(c, opts, ctx.tokenState ? ctx.tokenState(i) : null, {
           tank: typeof e.tankOf === 'function' ? e.tankOf(i) : null,
           wet

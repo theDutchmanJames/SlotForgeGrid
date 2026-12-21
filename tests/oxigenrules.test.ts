@@ -283,14 +283,16 @@ test('R12: a start under yellow is a plain Run at the pace speed (Start after St
   );
 });
 
-test('R4: the live track power changes byte 1 and is logged with the lap; back to the setting', () => {
+test("R4: the live track power goes into every car's own value and is logged with the lap; back to the setting", () => {
   const { link, b, go, logs } = rig({}, { maxSpeed: 200 });
+  const speeds = () => [1, 2, 3].map(id => link.cmds.filter(c => c[0] === id && c[1] === 'maxSpeed').pop()![2]);
   go('running');
   b.act('power', 80);
-  assert.equal(link.tx.maxSpeed, 160);
+  assert.deepEqual([link.tx.maxSpeed, ...speeds()], [255, 160, 160, 160]);
   assert.equal(logs('oxigen-power')[0][2].pct, 80);
+  assert.equal(logs('carcontrol-limit').length, 0, 'no car has a limit of its own');
   b.act('power', null);
-  assert.equal(link.tx.maxSpeed, 200);
+  assert.deepEqual([link.tx.maxSpeed, ...speeds()], [255, 200, 200, 200]);
   assert.equal(b.rules().power, 100);
 });
 

@@ -144,6 +144,9 @@ declare namespace SF {
     /** (SlotForge Grid) a car on a device address that is not in the race crossed the line: it hops in (the race adds it at once). Its index,
      * or -1 when this race takes no car now (heats, Time Tokens, a finished race) */
     joinCar?(address: number, at: number): number;
+    /** does this session take a car that joins? Where it does not (heats, a Qualy Shootout, Solo, Time Tokens, endurance, classes, teams), a car
+     * outside it is stopped while the session runs. Missing: it does */
+    joins?(): boolean;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
     crossCar(
       i: number,

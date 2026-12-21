@@ -37,6 +37,8 @@ declare namespace SF {
     carCommand?(id: number, code: OxigenCommandName, value: number): boolean;
     /** (race rules) a command for every car (pit-lane speed, a global minimum speed, the radio power); absent on a link that cannot send them */
     globalCommand?(code: OxigenCommandName, value: number): boolean;
+    /** a car's top speed (command 2) still waits to go out for the first time; absent on a link that sends at once */
+    speedWaits?(): boolean;
     /** a line for the capture log */
     note?(text: string): void;
     /** the dongle's firmware, once it answered the version question (4.15: major 4, minor 15) */

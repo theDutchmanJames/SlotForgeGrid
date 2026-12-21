@@ -5677,6 +5677,7 @@ Undo puts it back while the race runs.`,
         },
         crossCar: (i: number, at?: number, _held?: boolean, o?: { measuredMs?: number }) => crossCar(i, at, o, true), // (held: a word of the analogue sensors, always false from a device)
         joinCar, // (SlotForge Grid, Carrera 3A: a car that hops in)
+        joins: () => joinable, // (else a controller outside the session is stopped while it runs)
         // (phase 7) the sector times (sectortimes.ts): a tracker per race or heat, its splits on the cars (c.splits) for the widget and the result
         sectorCross: (i: number, sector: number, at: number, o?: { fresh?: boolean }) => {
           if (typeof SectorTimes === 'undefined' || !eng.cars[i] || tokens) return;

@@ -262,14 +262,18 @@ const CarControlLib = (function (root: any) {
     Math.max(0, Math.min(255, Math.round((Math.max(0, Math.min(255, Number(top) || 0)) * pctOf(pct)) / 100)));
   /** command 3's speed (0–127, the scale the dongle halves) for a minimum speed in % of full speed */
   const minSpeedOf = (pct: number) => Math.max(0, Math.min(127, Math.round((127 * pctOf(pct)) / 100)));
-  /** everything one car is sent, as device values (255 / 0 = neutral) and the percentages they come from. more: tank (fuel weight), wet (brakes) */
+  /** everything one car is sent, as device values (255 / 0 = neutral) and the percentages they come from. more: tank (fuel weight), wet (brakes);
+   * top: the track's own top speed (0-255: "Maximum speed while racing", the live track power), of which the car gets its share: pct is what the
+   * car really gets, cap its own limit without the track power */
   function settingsOf(
     car: Partial<SF.Car> | null | undefined,
     o: Opts,
     token?: string | null,
-    more: { tank?: number | null; wet?: boolean; pushing?: boolean } = {}
+    more: { tank?: number | null; wet?: boolean; pushing?: boolean; top?: number } = {}
   ): SF.CarControlState {
     const limit = limitOf(car, o, token, more),
+      top = more.top === undefined ? 255 : Math.max(0, Math.min(255, more.top)),
+      power = pctOf((top / 255) * 100),
       brake = brakeOf(car, o, more),
       min = minOf(car, o),
       cls = car && o.on ? (car.classCap as SF.ClassCap | null | undefined) : null,
@@ -280,8 +284,9 @@ const CarControlLib = (function (root: any) {
     // (a car that must stand never drives itself)
     const minPct = limit.pct === 0 ? 0 : min.pct;
     return {
-      pct: limit.pct,
-      why: limit.why,
+      pct: pctOf((limit.pct * top) / 255),
+      why: power < 100 && limit.pct > 0 ? [...limit.why, { src: 'power', pct: power }].sort((a, b) => a.pct - b.pct) : limit.why,
+      cap: limit.pct,
       brake: brake.pct,
       brakeWhy: brake.why,
       min: minPct,
@@ -289,7 +294,7 @@ const CarControlLib = (function (root: any) {
       lane: minPct ? min.lane : '',
       pit: pit === null ? 100 : pit,
       values: {
-        maxSpeed: speedValue(limit.pct),
+        maxSpeed: speedValue(limit.pct, top),
         minSpeed: minPct ? minSpeedOf(minPct) : 0,
         brake: speedValue(brake.pct),
         pitSpeed: speedValue(pit === null ? 100 : pit)
@@ -342,7 +347,8 @@ const CarControlLib = (function (root: any) {
     push: 'push-to-pass',
     rookie: 'rookie protection',
     class: 'class',
-    engine: 'engine used up'
+    engine: 'engine used up',
+    power: 'track power'
   };
   /** for a person: "70 % (damage, failure)", or "" at full speed */
   const words = (l: { pct: number; why: Source[] }) =>
@@ -382,6 +388,8 @@ const CarControlLib = (function (root: any) {
         return `${w.name || 'Class'} ${w.pct} %`;
       case 'engine':
         return `Engine used up ${w.pct} %`;
+      case 'power':
+        return `Track power ${w.pct} %`;
       case 'retired':
         return 'Retired';
       case 'pithold':

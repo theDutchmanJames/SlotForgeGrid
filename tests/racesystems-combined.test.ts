@@ -384,6 +384,7 @@ test('oXigen, every system on: one hold for the whole stop, a wet rookie deslot,
   R.scDown(x.t); // ("Only a yellow")
   assert.equal(R.scOut(), false);
   const sc1 = ev(R, 'scpass').length;
+  x.sim.car(3).lapMs = 9000; // (the Club car now crawls: the others pass it by far more than the 0.3 s the dongle can tell apart)
   for (let n = 0; n < 160 && !ev(R, 'yellowpass').length; n++) x.run(500);
   assert.ok(ev(R, 'yellowpass').length >= 1, 'a place gained under a plain yellow: the yellow rule');
   assert.equal(ev(R, 'scpass').length, sc1, 'and not the Safety Car');

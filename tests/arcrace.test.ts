@@ -13,7 +13,7 @@ const R = require('../renderer/arcrace.js');
 
 type Car = { lane: number; address?: number; laps: number[]; driverName: string; started?: boolean; [k: string]: unknown };
 
-function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any } = {}) {
+function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any; joins?: boolean } = {}) {
   // any: the sim's cars and the ghost hook (tests)
   const clock = fakeClock();
   const sim = createSim({ clock, cars: o.cars || [{ lapMs: 6000 }, { lapMs: 6400, lane: 2 }] });
@@ -53,7 +53,9 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any } = {}) 
     setup: {},
     slotIndex: (slot: number) => cars.findIndex(c => c.lane === slot),
     addressIndex: (a: number) => cars.findIndex(c => c.address === a),
+    ...(o.joins === undefined ? {} : { joins: () => o.joins }),
     joinCar: (a: number) => {
+      if (o.joins === false) return -1;
       r.joins.push(a);
       cars.push({ lane: a - 1, address: a, laps: [], driverName: 'Car ID ' + a });
       return cars.length - 1;
@@ -369,4 +371,28 @@ test('a lap that may hold a missed crossing is no estimated deslot: no damage an
   assert.equal(R.cars[0].dmg, plain.cars[0].dmg);
   assert.equal(R.cars[0].points, plain.cars[0].points);
   assert.equal(R.slowLap(0, 3, 31000), false, 'once');
+});
+
+test('a session that takes no car that joins: the other car IDs stand while it runs, said once in the race log', async () => {
+  const cars = [{ lapMs: 6000 }, { lapMs: 6400, lane: 2 }, { lapMs: 6200 }];
+  const t = rig({ cars, joins: false });
+  await t.connect();
+  await t.start();
+  const powers = () => Array.from(t.sim.writes[t.sim.writes.length - 1].slice(1, 7)).map((v: unknown) => Number(v) & 63);
+  assert.deepEqual(powers().slice(0, 3), [63, 63, 0], 'car ID 3 stands');
+  await t.clock.advance(10000);
+  assert.deepEqual(
+    t.r.logs.filter(l => l[0] === 'arc-outside').map(l => l[2].car),
+    [3]
+  );
+  assert.equal(t.r.notices.length, 0, 'no alarm');
+  // the next heat has car ID 3
+  t.set('between');
+  t.cars[0]!.lane = 2;
+  await t.start();
+  assert.deepEqual(powers().slice(0, 3), [0, 63, 63]);
+  const j = rig({ cars, joins: true });
+  await j.connect();
+  await j.start();
+  assert.equal(Number(j.sim.writes[j.sim.writes.length - 1][3]) & 63, 63, 'a session with joining cars: it drives');
 });
