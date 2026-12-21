@@ -157,13 +157,14 @@ const CarControlLib = (function (root: any) {
     if (man.max !== null && man.max < 100) why.push({ src: 'manual', pct: man.max });
     // (oXigen race rules, oxigenrules.ts) a slow-down penalty or the push-to-pass field cap (car.ruleSlow), also with car control off
     if (car && car.ruleSlow && car.ruleSlow.pct < 100 && !car.done) why.push({ src: car.ruleSlow.src, pct: pctOf(car.ruleSlow.pct) });
-    // (car control off: only these act, a held Service Stop, a Time Token car without time, the Race Director's own value and the race rules'
-    // slow-downs; the car gets the lowest of them)
+    // a car out of the race (retired, disqualified, put out by damage or a failure) stops, also with car control off
+    if (car && (car.retired || car.dmgOut || car.failOut === 'retire')) why.push({ src: 'retired', pct: 0 });
+    // (car control off: only these act, a held Service Stop, a Time Token car without time, a car out of the race, the Race Director's own
+    // value and the race rules' slow-downs; the car gets the lowest of them)
     if (!car || !o.on) {
       why.sort((a, b) => a.pct - b.pct);
       return { pct: why.length ? why[0].pct : 100, why };
     }
-    if (car.retired || car.dmgOut || car.failOut === 'retire') why.push({ src: 'retired', pct: 0 });
     if (car.outOfFuel) why.push({ src: 'fuel', pct: pctOf(o.empty) });
     const cap = car.dmgCap && car.dmgCap.level === car.dmgLvl ? car.dmgCap : null;
     if (cap && cap.speed !== null) {

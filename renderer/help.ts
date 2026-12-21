@@ -1515,6 +1515,7 @@ const Help = (() => {
           note: "Each car's top speed, brake and minimum speed, and why",
           body: `<ul>
           <li>Race setup, <b>Car control</b>: damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's own top speed, with or without fuel. The lowest wins.</li>
+          <li>A car out of the race (retired, disqualified, out by damage or a failure) is stopped, also with Car control off; so is a held Service Stop and a Time Token car without time. Scalextric Pro does the same.</li>
           <li><b>BoP through the top speed</b>: the field runs at 94 %, a helped car rises up to 100 %.</li>
           <li><b>Driver levels</b>: Kid 50 % (min 8 %), Rookie 75 %, Club 90 %, Pro 100 %; on the driver's record, changed per race on Home. Also <b>fuel weight</b> and <b>fuel use follows the trigger</b>.</li>
           <li><b>Race Control › Car control</b>: every car's speed and why. Choose a car to set its top speed, minimum speed, brake, pit speed and lane by hand; <b>Back to the driver</b> clears them.</li>

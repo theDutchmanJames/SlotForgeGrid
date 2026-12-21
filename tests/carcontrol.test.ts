@@ -16,6 +16,13 @@ test('off (the default): every car keeps full speed, whatever happens to it', ()
   assert.deepEqual(CC.limitOf({ outOfFuel: true, dmgLvl: 2, fail: { k: 1, name: 'Brakes', lap: 3, due: null } }, o), { pct: 100, why: [] });
 });
 
+test('off: a car out of the race (retired, disqualified, out by damage or a failure) still stops', () => {
+  const o = CC.options({});
+  for (const c of [{ retired: true }, { retired: true, dq: true }, { dmgOut: 'retire' }, { failOut: 'retire' }])
+    assert.deepEqual(CC.limitOf(c, o), { pct: 0, why: [{ src: 'retired', pct: 0 }] }, JSON.stringify(c));
+  assert.equal(CC.settingsOf({ retired: true }, o).values.maxSpeed, 0, 'the device value: stopped');
+});
+
 test('the settings: the defaults, and numbers out of range kept in range', () => {
   const more = {
     fuelWeight: 4, // (race systems rework FF4: on by default)
