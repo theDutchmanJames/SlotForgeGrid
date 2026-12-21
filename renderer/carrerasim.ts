@@ -611,9 +611,14 @@ const CarreraSimLib = (function (root: any) {
         if (sector === 1 && cuFuel() && c.address <= 6) st.fuel[c.address - 1] = Math.max(0, st.fuel[c.address - 1]! - (o.fuelPerLap ?? 1));
         c.next = now + legMs();
       }
-      // (refuelling in the pit lane: a point every half second)
+      // (refuelling in the pit lane: a point every half second, while the car stands with its lane button pressed: its driver, or under host throttle
+      // the frame, which the CU reads instead of the controller [FW §4.2, §4.3b])
+      const button = (c: Car) => {
+        const h = st.host[c.address - 1];
+        return !h || h.value === null || now >= h.until || (h.value === 0 && h.lane);
+      };
       for (const c of st.cars)
-        if (c.pitUntil && cuFuel() && c.address <= 6 && now >= c.refuelAt) {
+        if (c.pitUntil && cuFuel() && c.address <= 6 && now >= c.refuelAt && button(c)) {
           st.fuel[c.address - 1] = Math.min(FULL, st.fuel[c.address - 1]! + 1);
           c.refuelAt = now + 500;
         }

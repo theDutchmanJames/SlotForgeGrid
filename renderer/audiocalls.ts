@@ -830,7 +830,8 @@ const AudioCallsLib = (function (root: any) {
             }
             return;
           case 'cu-pace-car':
-            if (live) emit(x.out ? 'paceout' : 'pacein', {});
+            // (a save of the Control Unit takes it in for a moment: SlotForge sends it out again, no news)
+            if (live && x.why !== 'save' && x.why !== 'again') emit(x.out ? 'paceout' : 'pacein', {});
             return;
           // (phase 7) the ghost car (virtualrival.ts)
           case 'ghost-out':

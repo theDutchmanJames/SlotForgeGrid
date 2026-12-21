@@ -491,6 +491,7 @@
     "tools/qa/perf/lib/racectx.js",
     "tools/qa/perf/lib/vclock.js",
     "renderer/carcontrolui.ts",
+    "tests/carreraclash.test.ts",
     "tests/oxigenpower.test.ts",
     "tests/oxigenspeed.test.ts",
     "tests/oxigenmerged.test.ts",

@@ -284,10 +284,12 @@ const PenaltyRulesLib = (function (root: any) {
       c = R.cars[i];
     if (!P || !c || P.jump.rule === 'none') return false;
     const st = stateOf(c);
-    if (st.jump) return false;
+    const restart = R.status === 'paused'; // (Carrera: the restart lights after a pause or a red flag run on its own lights, which catch a jump start)
+    if (st.jump && !(restart && st.jumpDone)) return false;
     st.jump = true;
+    if (restart) delete st.jumpDone;
     R.logEvent('jumpstart', i, t, { rule: P.jump.rule, ...(P.jump.rule === 'time' ? { secs: P.jump.secs } : {}) });
-    if (R.status === 'running') applyJump(R, i, t);
+    if (R.status === 'running' || restart) applyJump(R, i, t);
     return true;
   }
   function applyJump(R: Eng, i: number, t: number) {
