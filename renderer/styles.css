@@ -2708,7 +2708,6 @@ dialog.ss-choose{width:min(620px,94vw)}
 #hmc-start{--hm-cond:'SF Barlow Condensed','Bahnschrift',sans-serif;position:relative;z-index:2;display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr) minmax(190px,max-content);grid-template-rows:auto 1fr;grid-template-areas:"head sub go" "head lanes go";gap:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:clip;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #hmc-start>*{grid-column:1/-1;margin:14px 20px 0}
 #hmc-start:has(>:not(.hs-head,.hs-sub,.hs-lanes,.hm-go)){padding-bottom:14px}
-#hmc-start>.hs-rowbtns{display:flex;flex-wrap:wrap;gap:8px}
 #hmc-start>.hs-head{grid-area:head;margin:0;position:relative;display:flex;align-items:center;padding:22px 46px 22px 26px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--panel)),color-mix(in srgb,var(--ink) 4%,var(--panel)));clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%)}
 #hmc-start>.hs-head::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
 #hmc-start .hs-tile{display:none}
@@ -2737,6 +2736,62 @@ dialog.ss-choose{width:min(620px,94vw)}
 #hmc-start .hs-seat{font-size:12px;letter-spacing:.02em}
 #hmc-start .hs-cars .hs-seat{text-transform:uppercase;letter-spacing:.12em;font-size:10.5px}
 @media (max-width:1000px){#hmc-start.seats,#hmc-start.seats:has(>.hs-lanes>.lane:nth-child(5)){grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "csub" "cars" "sub" "lanes" "go"}}
+/* Home for a heat race and a Qualy Shootout (heatpage.ts, docs/previews/heat-page.html A): who races once, the heats as cards; a name opens its card */
+#hmc-start.hpage{grid-template-columns:minmax(0,1fr) minmax(230px,330px);grid-template-areas:"head go"}
+#hmc-start.hpage.seats{grid-template-areas:"head go" "csub csub" "cars cars"}
+#hmc-start.hpage>.hs-head{clip-path:none;padding-right:26px}
+#hmc-start>.hp{margin:0;padding:16px 20px 6px;border-top:1px solid var(--line);display:grid;gap:12px;min-width:0}
+.hp-head{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.hp-head>b{font:italic 700 22px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+.hp-head>.muted{font-size:13px}
+.hp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.hp-empty{margin:4px 0 10px;font-size:15px}
+.hp ol{list-style:none;margin:0;padding:0}
+.hp-row{display:flex;flex-wrap:wrap;gap:8px}
+.hp-who{position:relative;min-width:0}
+.hp-name,.hp .hpcell{display:flex;align-items:center;gap:10px;width:100%;min-width:0;border:1px solid transparent;border-radius:10px;padding:4px 12px 4px 4px;font:inherit;text-align:left;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 17%,var(--panel)),var(--panel) 75%);cursor:pointer}
+span.hp-name{cursor:default}
+.hp-row .hp-name{border-color:color-mix(in srgb,var(--c) 40%,var(--line));padding:6px 14px 6px 6px;font-weight:600;font-size:14.5px}
+button.hp-name:hover,.hp-who.open>.hp-name,.hp .hpcell:hover{border-color:var(--c)}
+.hp-n{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--c);color:var(--on,#fff);font:italic 700 18px/1 'SF Barlow Condensed','Bahnschrift',sans-serif}
+.hp-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-t small{color:var(--muted);font:400 11.5px/1.2 "Segoe UI",system-ui,sans-serif;text-transform:none}
+.hp-row .hp-t small{display:block}
+.hp-heat .hp-t small{margin-left:8px}
+.hp-need{display:grid;place-items:center;flex:none;margin-left:auto;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--hs-warn) 26%,var(--panel));color:var(--hs-warn);font:800 13px/1 "Segoe UI",system-ui,sans-serif}
+.hp-who.need>.hp-name{border-color:color-mix(in srgb,var(--hs-warn) 60%,var(--line))}
+.hp-heats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}
+.hp-heat{border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--bg) 50%,var(--panel));min-width:0}
+.hp-heat>h4{display:flex;align-items:baseline;gap:9px;margin:0;padding:10px 14px;border-radius:12px 12px 0 0;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,var(--panel));font:italic 700 21px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+.hp-heat>h4 em{margin-left:auto;font:400 12px "Segoe UI",system-ui,sans-serif;text-transform:none;color:var(--muted)}
+.hp-heat.first>h4{background:var(--accent-fill,var(--accent));color:#fff}
+.hp-heat.first>h4 em{color:inherit}
+.hp-label{font:600 12px "Segoe UI",system-ui,sans-serif;text-transform:none;opacity:.85}
+.hp-heat>ol{display:grid;gap:5px;padding:8px}
+.hp-heat .hp-name,.hp .hpcell{font:italic 700 18px/1.1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+.hp-heats.edit .hpcell[draggable="true"]{cursor:grab}
+.hp-heats.edit .empty .hpcell{background:none;border:1px dashed var(--line)}
+.hp-heats.edit .empty .hp-n{opacity:.45}
+.hp .hpcell.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.hp-all{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.hp-all>div{display:flex;align-items:baseline;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 50%,var(--panel))}
+.hp-all b{font:italic 700 22px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;white-space:nowrap}
+.hp-all span{font-size:13px;color:var(--muted)}
+.hp-all .first{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.hp-hint{margin:0;font-size:13.5px;color:var(--muted)}
+.hp-hint.hpwarn,.hp-lines .hpwarn{color:var(--accent-text,var(--accent));font-weight:600}
+.hp-lines{margin:0;padding:0 0 0 18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+.hp-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(340px,86vw);display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 14px 36px rgba(0,0,0,.4);font-size:14px;white-space:normal}
+.hp-heat:last-child:not(:first-child) .hp-pop{left:auto;right:0}
+.hp-pop>b{font:italic 700 20px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
+.hp-pop p{margin:0;font-size:13px}
+.hp-pop label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.hp-pop .row{margin:2px 0 0;gap:8px;flex-wrap:wrap;align-items:center}
+.hp-pop .row .btn{margin:0}
+.hp-pop .hp-ctlrow select{max-width:180px}
+.hp-ctl{font-size:14px}
+.hp-ctl>summary{cursor:pointer;color:var(--muted)}
+@media (max-width:1000px){#hmc-start.hpage{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "go"}#hmc-start.hpage.seats{grid-template-areas:"head" "csub" "cars" "go"}.hp-acts{margin-left:0}}
 /* the lanes: driver cards, side by side with a thin line between them */
 #hmc-start .hs-lanes{container:hs-lanes/inline-size;grid-area:lanes;margin:0;display:grid;grid-template-columns:repeat(var(--hs-cols,1),minmax(0,1fr));gap:1px;background:var(--line);border-top:0}
 #hmc-start>.hs-sub{border-bottom:1px solid var(--line)}
@@ -4681,6 +4736,8 @@ html dialog.appdlg-many{width:min(720px,94vw)}
 html dialog.appdlg-many .appdlg-mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 html dialog.appdlg-many .appdlg-mhead h3{margin:0 auto 0 0}
 html dialog.appdlg-many .appdlg-mhead .muted{font-size:13px}
+html dialog.appdlg-many .appdlg-mhead .over{color:var(--accent-text,var(--accent));font-weight:600}
+.hs-sub>.hs-choose{margin-left:auto}
 html dialog.appdlg-many .appdlg-find{width:100%;margin-bottom:8px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 html dialog.appdlg-many .appdlg-tick input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:0}
 html dialog.appdlg-many .appdlg-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 10px;max-height:min(420px,52vh);overflow:auto;align-content:start}
@@ -8092,7 +8149,7 @@ html body.app-shell>header>#tabs .mb-lights.mb-lights-one{padding:0;background:n
 /* 2.5.0 Second-screen Home (SlotForgeRestyle.md "Audience Home"): the race computer's Home read-only on the second screen until a race starts */
 .lv-clean .lv-head.lv-homehead{justify-content:flex-end;gap:8px}
 .lv-body.lv-home{padding:0}
-.hm-display :is(.hm-customize-btn,.hs-chev,.hs-more,.hs-tick,.hs-note,.hs-rowbtns,.hint2,.issues,.mc-home,.resumecard,#hm-detect,.hm-customize,.heatplan,.hs-cside .btn,#champpick){display:none!important}
+.hm-display :is(.hs-choose,.hm-customize-btn,.hs-chev,.hs-more,.hs-tick,.hs-note,.hint2,.issues,.mc-home,.resumecard,#hm-detect,.hm-customize,.heatplan,.hs-cside .btn,#champpick){display:none!important}
 .hm-display select{pointer-events:none;-webkit-appearance:none;appearance:none;background:none!important;border-color:transparent!important;padding-right:0!important;cursor:default}
 .hm-display :is(button,a,input){pointer-events:none}
 .hm-display #hmc-start>.hm-go>:not(.hm-wait){display:none!important}

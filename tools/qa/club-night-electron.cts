@@ -87,13 +87,97 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`[...document.querySelectorAll('.appdlg-mhead button')].find(b => b.textContent === 'All').click();`);
       assert.equal(await run(`return ${ok}.textContent;`), 'Use these 30 drivers');
       await run(`${ok}.click();`);
-      assert(await until(`return document.querySelectorAll('[data-row]').length === 30;`, 8000), '30 rows');
-      assert.equal(await run(`return document.querySelectorAll('.lane.need').length;`), 0);
+      assert(await until(`return document.querySelectorAll('.hp-heat .hp-name').length === 30;`, 8000), '30 names, each once');
+      assert.equal(await run(`return document.querySelectorAll('.hp-heat').length;`), 4);
+      assert.equal(await run(`return document.querySelectorAll('.hp-row').length;`), 0, 'no name twice');
       assert.equal(await run(`return document.getElementById('start').disabled;`), false, 'ready without a car');
       await both('heats');
-      await run(`document.getElementById('chooserows').scrollIntoView({ block: 'center' });`);
-      assert((await run(`return document.getElementById('chooserows').offsetWidth;`)) < 220, 'a button, not a bar');
-      await both('buttons');
+      await run(`document.querySelectorAll('.hp-heat')[1].querySelectorAll('.hp-name')[2].click();`);
+      assert(await until(`return !!document.querySelector('.hp-pop select[data-k="carId"]');`, 5000), 'the card of a driver');
+      await both('heats-card');
+      await run(`document.querySelector('[data-hp-close]').click();`);
+      await until(`return !document.querySelector('.hp-pop');`, 5000);
+      await run(`document.getElementById('heatedit').click();`);
+      assert(await until(`return document.querySelectorAll('.hpcell').length === 32;`, 5000), 'every place of the four heats');
+      const at = (hp: string) => run(`return document.querySelector('[data-hp="${hp}"] .hp-t').textContent;`);
+      const was = [await at('0:0'), await at('1:0')];
+      await run(`document.querySelector('[data-hp="0:0"]').click();`);
+      await until(`return !!document.querySelector('.hpcell.sel');`, 5000);
+      await run(`document.querySelector('[data-hp="1:0"]').click();`);
+      assert(
+        await until(`return document.querySelector('[data-hp="0:0"] .hp-t').textContent === ${JSON.stringify(was[1])};`, 5000),
+        'the two swap'
+      );
+      // the same by dragging, back again
+      await run(`const d = new DataTransfer(), a = document.querySelector('[data-hp="0:0"]'), b = document.querySelector('[data-hp="1:0"]');
+        a.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: d })); b.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: d })); b.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d }));`);
+      assert(
+        await until(`return document.querySelector('[data-hp="0:0"] .hp-t').textContent === ${JSON.stringify(was[0])};`, 5000),
+        'dragged back'
+      );
+      await both('heats-by-hand');
+      await run(`document.getElementById('heatedit').click();`);
+      await until(`return !document.querySelector('.hpcell');`, 5000);
+      // five drivers, three heats, room for eight: everyone races every heat on their own number
+      await run(`const five = (state.settings.assignments['${ids.heats}'] || []).slice(0, 5);
+        const s = await api.add('racesetups', { ...SetupWizard.setupRecord(state.schema, qaTrack.id), name: 'Five in three', sessionType: 'heats', heatBy: 'laps', laps: 10, heatPlan: 'manual', heats: 3 });
+        await api.setSettings({ lastSetupId: s.id, assignments: { ...state.settings.assignments, [s.id]: five } }); state.settings = await api.getSettings(); homeLists = null; await render();`);
+      assert(await until(`return document.querySelectorAll('.hp-row .hp-name').length === 5;`, 8000), 'the row of drivers');
+      assert.deepEqual(await run(`return [...document.querySelectorAll('.hp-row .hp-n')].map(x => x.textContent);`), [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5'
+      ]);
+      assert.equal(await run(`return document.querySelectorAll('.hp-all > div').length;`), 3);
+      await both('five');
+      await home(ids.heats);
+      // ---- one race with oXigen, the dongle not connected: the controller list
+      await run(`await setTimingHw('oxigen');
+        await api.setSettings({ oxControllers: Object.fromEntries(Array.from({ length: 30 }, (_, k) => [k + 1, { prepared: true, driverId: '', carId: '', level: 'club' }])) });
+        const s = await api.add('racesetups', { ...SetupWizard.setupRecord(state.schema, qaTrack.id), name: 'Club night', laps: 12 });
+        await api.setSettings({ lastSetupId: s.id }); state.settings = await api.getSettings(); homeLists = null; state.tab = 'home'; await render();`);
+      assert(await until(`return !!document.getElementById('cu-choose');`, 8000), 'the button on the controller list');
+      await run(`document.getElementById('cu-choose').click();`);
+      assert(await until(`return !!document.querySelector('dialog.appdlg-many[open]');`, 5000), 'the window opens');
+      await run(`[...document.querySelectorAll('.appdlg-mhead button')].find(b => b.textContent === 'All').click();`);
+      assert.equal(await run(`return ${ok}.disabled;`), true, '30 is more than oXigen races');
+      await both('oxigen-too-many');
+      await run(`[...document.querySelectorAll('.appdlg-tick input')].slice(12).forEach(c => c.click());`);
+      await run(`${ok}.click();`);
+      assert(await until(`return document.querySelectorAll('[data-cu-row]').length === 12;`, 8000), '12 controllers');
+      const list = await run(`return document.getElementById('hmc-start').innerText;`);
+      assert(/0 controllers on · 12 waiting/.test(list), 'they wait: ' + list.slice(0, 300));
+      await both('oxigen-list');
+      // the other kinds on the same page, with oXigen: a card with its controller, a Qualy Shootout, Swap Seats, teams
+      const kind = async (name: string, over: string, teams = false) => {
+        await run(`const s = await api.add('racesetups', { ...SetupWizard.setupRecord(state.schema, qaTrack.id), name: '${name}', heatBy: 'laps', laps: 10, heatPlan: 'perdriver', heatsEach: 2, ${over} });
+          const rows = ${teams ? `(await api.list('teams')).map(t => ({ driverId: '', carId: '', teamId: t.id }))` : `(state.settings.assignments['${ids.heats}'] || []).slice(0, 12)`};
+          await api.setSettings({ lastSetupId: s.id, assignments: { ...state.settings.assignments, [s.id]: rows } }); state.settings = await api.getSettings(); homeLists = null; await render();`);
+        assert(
+          await until(
+            `return !!document.querySelector('.hp') && document.getElementById('hmc-start').innerText.toUpperCase().includes(${JSON.stringify(name.toUpperCase())});`,
+            8000
+          ),
+          name
+        );
+      };
+      await kind('Two each', `sessionType: 'heats'`);
+      await run(`document.querySelectorAll('.hp-heat .hp-name')[1].click();`);
+      assert(await until(`return !!document.querySelector('.hp-pop .hp-ctlrow select');`, 5000), 'the controller on the card');
+      await both('two-each-card');
+      await run(`document.querySelector('[data-hp-close]').click();`);
+      await kind('Shootout', `sessionType: 'shootout'`);
+      await both('shootout');
+      await kind('Swap Seats', `sessionType: 'heats', heatCars: 'lanes'`);
+      await both('seats');
+      await run(
+        `const d = await api.list('drivers'); for (let k = 0; k < 3; k++) await api.add('teams', { name: 'Team ' + (k + 1), drivers: [d[k * 2].id, d[k * 2 + 1].id] });`
+      );
+      await kind('Team heats', `sessionType: 'heats', participants: 'teams'`, true);
+      await both('teams');
+      await run(`await setTimingHw('none'); state.settings = await api.getSettings();`);
       // ---- a practice that ends by itself (6 seconds)
       await run(`await api.update('racesetups', '${ids.practice}', { duration: 0.1 });
         await api.setSettings({ assignments: { ...(state.settings.assignments || {}), ['${ids.practice}']: (state.settings.assignments['${ids.heats}'] || []).slice(0, 8) } });`);

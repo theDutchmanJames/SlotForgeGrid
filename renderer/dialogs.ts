@@ -189,7 +189,7 @@ const DialogLib = (function (root: any) {
   /** a list to tick: "Who is racing?" on Home. Answers the values chosen, in the order of the list; null: cancelled */
   function pickMany(
     list: { value: string; label: string }[],
-    o: { title: string; chosen?: string[]; noun: string; min?: number }
+    o: { title: string; chosen?: string[]; noun: string; min?: number; max?: number }
   ): Promise<string[] | null> {
     const run = (): Promise<string[] | null> =>
       new Promise(resolve => {
@@ -246,10 +246,12 @@ const DialogLib = (function (root: any) {
             t.c.checked = on.has(t.x.value);
             t.l.classList.toggle('on', t.c.checked);
           });
-          count.textContent = `${on.size} of ${list.length} chosen`;
+          const over = !!o.max && on.size > o.max;
+          count.textContent = over ? `${on.size} chosen · ${o.max} is the most at once` : `${on.size} of ${list.length} chosen`;
+          count.classList.toggle('over', over);
           ok.textContent = `Use ${on.size === 1 ? 'this' : 'these'} ${on.size} ${o.noun}${on.size === 1 ? '' : 's'}`;
-          ok.disabled = on.size < (o.min || 0);
-          ok.title = ok.disabled ? `Choose ${o.min} or more` : '';
+          ok.disabled = over || on.size < (o.min || 0);
+          ok.title = over ? `Choose ${o.max} at most` : ok.disabled ? `Choose ${o.min} or more` : '';
           nobody.textContent = list.length ? 'Nothing found.' : `There are no ${o.noun}s yet. Add them in the Database.`;
           nobody.hidden = shown().length > 0;
         };

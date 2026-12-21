@@ -225,6 +225,44 @@ const OnTrackLib = (function (root: any) {
     else delete all[String(address)];
     return all;
   }
+  /** the most cars this device races at once (oXigen: 20, of its 39 controller numbers) */
+  const most = (dev: Dev) =>
+    Math.min(PROFILE[dev].max, Number((root.DeviceFacts || require!('./devicefacts.js')).of(dev).cars) || PROFILE[dev].max);
+  /** "Choose drivers…": the memory with exactly these drivers on the numbers. A driver who is on a card stays there; the others go to the
+   * controllers that are on and have no driver, then to the lowest free numbers, whose cards wait. A waiting card without one of them goes */
+  function withDrivers(memory: Memory, list: Card[], ids: string[], dev: Dev, ghost = 0): Memory {
+    const all: Memory = {},
+      want = new Set(ids),
+      placed = new Set<string>(),
+      used = new Set<number>(ghost ? [ghost] : []);
+    Object.keys(memory).forEach(k => {
+      const { prepared: _p, ...rest } = memory[k]!;
+      if (rest.driverId && want.has(rest.driverId)) delete rest.driverId; // (given again below, on one number)
+      all[k] = rest;
+    });
+    const give = (a: number, driverId: string, prepared: boolean) => {
+      all[String(a)] = { ...all[String(a)], driverId, ...(prepared ? { prepared } : {}) };
+      placed.add(driverId);
+      used.add(a);
+    };
+    const racing = list.filter(c => c.state === 'on' || c.state === 'waiting');
+    racing.forEach(c => {
+      if (c.driverId && want.has(c.driverId) && !placed.has(c.driverId)) give(c.address, c.driverId, c.state === 'waiting');
+      else if (c.state === 'on') delete (all[String(c.address)] || {}).driverId;
+    });
+    const rest = ids.filter(id => !placed.has(id)),
+      on = racing.filter(c => c.state === 'on' && !used.has(c.address)).map(c => c.address);
+    on.forEach(a => {
+      const id = rest.shift();
+      if (id) give(a, id, false);
+      used.add(a);
+    });
+    for (let a = 1; a <= PROFILE[dev].max && rest.length; a++) if (!used.has(a)) give(a, rest.shift()!, true);
+    Object.keys(all).forEach(k => {
+      if (!all[k]!.driverId && !all[k]!.carId && !all[k]!.level) delete all[k];
+    });
+    return all;
+  }
   /** a race started with these entries: who drove each number is kept, and the prepared cards are done */
   function afterStart(memory: Memory, rows: { address?: number; driverId?: string; carId?: string; level?: string }[]): Memory {
     const all: Memory = {};
@@ -372,9 +410,12 @@ const OnTrackLib = (function (root: any) {
             );
           const taken = new Set(shown.map(c => c.address).concat(o.ghostId ? [o.ghostId] : [])),
             free = Array.from({ length: PROFILE[dev].max }, (_, k) => k + 1).filter(a => !taken.has(a));
-          const prep = free.length
-            ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
-            : '';
+          const full = shown.filter(c => c.state !== 'idle').length >= most(dev);
+          const prep = full
+            ? `<span class="cu-chip special">${most(dev)} cars is the most at once</span>`
+            : free.length
+              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
+              : '';
           const ghost = o.ghostId
             ? [`<span class="cu-chip special">Ghost car · ${W.toLowerCase()} ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
             : [];
@@ -382,7 +423,7 @@ const OnTrackLib = (function (root: any) {
         })();
     const head = `<div class="hs-sub cu-ot-head"><span class="hs-label">On the track</span><span class="cu-ot-dev${o.connected ? ' on' : ''}"><i aria-hidden="true"></i>${esc(o.device)}</span><span class="muted">${
       P.head[o.connected ? 0 : 1]
-    }</span></div>`;
+    }</span><button type="button" class="btn sm hs-choose" id="cu-choose"${dis}>Choose drivers…</button></div>`;
     const table = P.many && shown.length >= TABLE_FROM;
     const body = !shown.length
       ? `<p class="cu-empty muted">${o.connected ? P.empty : live(dev) ? 'No controller seen yet.' : 'No car seen yet.'}</p>`
@@ -505,6 +546,18 @@ const OnTrackLib = (function (root: any) {
         ? { ...c, state: 'waiting' as const }
         : c
     );
+  /** (Home) the drivers chosen in one go: who is on the cards now, and the cards made from a new choice */
+  const chosenDrivers = () =>
+    homeCards(settingsNow())
+      .filter(c => (c.state === 'on' || c.state === 'waiting') && c.driverId)
+      .map(c => c.driverId);
+  async function chooseDrivers(ids: string[]) {
+    const dev = devNow(),
+      s = settingsNow();
+    const next = withDrivers(memoryOf(s, dev), homeCards(s), ids, dev, live(dev) ? ghostId : 0);
+    prepOpen.clear();
+    await save(next, dev);
+  }
   /** a race starts: who drove each number is kept */
   async function started(rows: { address?: number; driverId?: string; carId?: string; level?: string }[]) {
     prepOpen.clear();
@@ -600,6 +653,10 @@ const OnTrackLib = (function (root: any) {
     cards,
     raceRows,
     withPick,
+    withDrivers,
+    most,
+    chosenDrivers,
+    chooseDrivers,
     afterStart,
     ago,
     seenText,

@@ -308,6 +308,71 @@ const HeatsLib = (function (root: any) {
     return groups.map((g: number[], h: number) => g.map((p: number) => ({ p, lane: lane.get(h + ':' + p) })));
   }
 
+  // The car slot of every driver in every heat when every driver brings a car: on a digital track a car belongs to its controller, so everyone gets a
+  // number and keeps it. Drivers who meet in a heat get different numbers, the lowest first. With more drivers than cars the numbers are shared; when
+  // that cannot work out for everyone, as few drivers as can be take another number for a heat.
+  function keepNumbers(groups: number[][], lanes: number, rnd: () => number) {
+    const people = [...new Set(groups.flat())].sort((a, b) => a - b),
+      met = new Map<number, Map<number, number>>(people.map(p => [p, new Map()]));
+    groups.forEach(g => g.forEach(a => g.forEach(b => a !== b && met.get(a)!.set(b, (met.get(a)!.get(b) || 0) + 1))));
+    const attempt = (order: number[]) => {
+      const num = new Map<number, number>();
+      let clashes = 0;
+      order.forEach(p => {
+        const use = Array(lanes).fill(0);
+        met.get(p)!.forEach((n, q) => num.has(q) && (use[num.get(q)!] += n));
+        const least = Math.min(...use);
+        clashes += least;
+        num.set(p, use.indexOf(least));
+      });
+      return { num, clashes };
+    };
+    let best = attempt(people);
+    if (best.clashes) {
+      const busy = attempt([...people].sort((a, b) => met.get(b)!.size - met.get(a)!.size || a - b));
+      if (busy.clashes < best.clashes) best = busy;
+    }
+    for (let k = 0; k < (people.length > 100 ? 5 : 60) && best.clashes; k++) {
+      const next = attempt(shuffle(people, rnd));
+      if (next.clashes < best.clashes) best = next;
+    }
+    const moved = new Map<number, number>();
+    return groups.map(g => seat(g, p => best.num.get(p)!, lanes, moved));
+  }
+  /** the places of one heat: everyone on their own number; of two with one number who had to move most keeps it, the other takes the lowest free one */
+  function seat(g: number[], own: (p: number) => number, lanes: number, moved: Map<number, number> = new Map()) {
+    const at = new Map<number, number>(),
+      taken = new Set<number>();
+    [...g]
+      .sort((a, b) => (moved.get(b) || 0) - (moved.get(a) || 0) || g.indexOf(a) - g.indexOf(b))
+      .forEach(p => {
+        const n = own(p);
+        if (n >= 0 && n < lanes && !taken.has(n)) {
+          at.set(p, n);
+          taken.add(n);
+        }
+      });
+    g.forEach(p => {
+      if (at.has(p)) return;
+      let n = 0;
+      while (taken.has(n)) n++;
+      at.set(p, n);
+      taken.add(n);
+      moved.set(p, (moved.get(p) || 0) + 1);
+    });
+    return g.map(p => ({ p, lane: at.get(p)! })).sort((a, b) => a.lane - b.lane);
+  }
+  /** the number every participant has in most of the heats (-1: races in none) */
+  function numbersOf(schedule: { p: number; lane: number }[][], count: number) {
+    const use = Array.from({ length: count }, () => new Map<number, number>());
+    schedule.forEach(g => g.forEach(e => use[e.p] && use[e.p].set(e.lane, (use[e.p].get(e.lane) || 0) + 1)));
+    return use.map(m => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(x => x[0])[0] ?? -1);
+  }
+  const seatsOf = (setup: unknown) =>
+    ((root.SwapSeats || (typeof module !== 'undefined' ? require!('./heats/swapseats.js') : null)) as typeof SwapSeatsLib | null)?.on(
+      setup as Partial<SF.RaceSetup>
+    ) || false;
+
   // The schedule of a setup for this many participants and cars in a heat (lanes): one array per heat, each with { p: participant number, lane: car slot } entries.
   // ranks[p]: how well participant p did in the latest qualifying (0 is best, null or missing when unknown); it is used when the setup asks for seeding.
   function plan({
@@ -340,7 +405,7 @@ const HeatsLib = (function (root: any) {
           : groupsManual({ count, lanes, heats: o.heats, mode, ranks, rnd });
     if (!groups) return E.buildSchedule({ count, lanes, plan: 'manual', heats: o.heats, rnd }); // (cannot happen with sensible numbers: the plan of the engine is the safety net)
     if (mode === 'speed' && (o.plan === 'manual' || o.plan === 'perdriver')) groups.reverse(); // the heat of the best drivers comes last
-    return assignLanes(groups, lanes, rnd);
+    return seatsOf(setup) ? assignLanes(groups, lanes, rnd) : keepNumbers(groups, lanes, rnd);
   }
 
   // Is this a schedule that can be raced with these participants and cars in a heat? (a saved plan that no longer fits is thrown away)
@@ -375,7 +440,19 @@ const HeatsLib = (function (root: any) {
     extra?: unknown;
   }) {
     const o = optionsOf(setup);
-    return JSON.stringify([count, lanes, o.plan, o.heats, o.each, o.even, o.seeding, seed, ranks || null, ...(extra ? [extra] : [])]); // (extra: what else the plan is made from)
+    return JSON.stringify([
+      count,
+      lanes,
+      o.plan,
+      o.heats,
+      o.each,
+      o.even,
+      o.seeding,
+      seed,
+      ranks || null,
+      seatsOf(setup) ? 'seats' : 'keep',
+      ...(extra ? [extra] : [])
+    ]); // (extra: what else the plan is made from)
   }
 
   // Swaps two places of a plan: a and b are { heat, lane: car slot } (both counted from 0). A place can be empty: then the driver of the other place moves there.
@@ -455,6 +532,15 @@ const HeatsLib = (function (root: any) {
     };
   }
 
+  /** how long a heat is: '10 laps', '4 minutes', '100 m' */
+  const eachText = (setup: unknown, unit?: string) => {
+    const o = optionsOf(setup);
+    return o.by === 'time'
+      ? `${o.minutes} ${o.minutes === 1 ? 'minute' : 'minutes'}`
+      : o.by === 'distance'
+        ? distText(o.distance, unit)
+        : `${o.laps} ${o.laps === 1 ? 'lap' : 'laps'}`;
+  };
   // Seconds as minutes and seconds: 65 is 1:05.
   const clock = (sec?: string | number) => {
     const n = Math.max(0, Math.ceil(Number(sec) || 0));
@@ -579,7 +665,12 @@ const HeatsLib = (function (root: any) {
     else if (f.finals === 'ab')
       first +=
         st.count <= sizes[0] ? ' (all the drivers, so there is no final B)' : ' (only one driver is left over, so there is no final B)';
-    lines.push(first + '. In a final the best-placed driver takes Car 1, the next one Car 2, and so on.');
+    lines.push(
+      first +
+        (seatsOf(setup)
+          ? '. In a final the best-placed driver takes Car 1, the next one Car 2, and so on.'
+          : '. Everyone keeps their controller in a final.')
+    );
     lines.push(
       f.finalMode === 'added'
         ? 'What a driver scores in a final is added to the heat result.'
@@ -614,7 +705,7 @@ const HeatsLib = (function (root: any) {
       sc = E.scoringOf(setup),
       lines = [];
     const heatWord = (n: number) => (n === 1 ? '1 heat' : n + ' heats');
-    const each = o.by === 'time' ? `${o.minutes} minutes` : o.by === 'distance' ? distText(o.distance, unit) : `${o.laps} laps`;
+    const each = eachText(setup, unit);
     let head = `${heatWord(st.heats)}, each ${each}`;
     if (o.by === 'time' && o.minutes) head += ` (${Math.round(st.heats * o.minutes * 1000) / 1000} minutes of racing in total)`;
     lines.push(head + '.');
@@ -647,7 +738,13 @@ const HeatsLib = (function (root: any) {
         `The drivers do not race the same number of heats: ${st.minHeats} to ${st.maxHeats} (${few} race${few === 1 ? 's' : ''} ${st.minHeats}, ${most.length} race${most.length === 1 ? 's' : ''} ${st.maxHeats}). ${sc.byTime ? 'The overall result adds the heat times up, and a driver with more heats that count ranks above those with fewer (a total of fewer heats is not a faster time), so a driver with an extra heat has an advantage.' : 'The overall result adds the heats up, so a driver with an extra heat has an advantage.'}${fix}${fair}`
       );
     }
-    if (st.everyLaneOnce) lines.push('Every driver drives every car once.');
+    const changes = (st.per || []).filter(x => x.lanes.filter((n: number) => n > 0).length > 1).length;
+    if (!seatsOf(setup)) {
+      if (changes)
+        lines.push(
+          `${changes === 1 ? '1 driver takes' : changes + ' drivers take'} another controller in a heat or more: the heat shows it.`
+        );
+    } else if (st.everyLaneOnce) lines.push('Every driver drives every car once.');
     else if (st.laneSpread >= 2)
       lines.push('The cars are not shared evenly: some drivers drive one car more often than another (see the table below).');
     else if (st.maxHeats >= 2 && st.lanes > 1) lines.push('The cars are shared evenly.');
@@ -689,9 +786,10 @@ const HeatsLib = (function (root: any) {
           .sort((a: { lane: number }, b: { lane: number }) => a.lane - b.lane)
           .map((e: { p: number; lane: number }) => ({ p: e.p, lane: e.lane, name: nameOf(e.p) }));
       else if (h.finalPlan && h.finalPlan[i - h.count]) {
-        // (phase 6) the drivers of a final take the cars in the order of the heat result: the best Car 1 (engine/heats.ts entries)
+        // (engine/heats.ts finalLanes) in the order of the heat result
         const f = h.finalPlan[i - h.count];
-        drivers = f.drivers.map((p: number, k: number) => ({ p, lane: k, name: nameOf(p) }));
+        const lanes: number[] = h.finalLanes ? h.finalLanes(f.drivers) : f.drivers.map((_: number, k: number) => k);
+        drivers = f.drivers.map((p: number, k: number) => ({ p, lane: lanes[k], name: nameOf(p) }));
       }
       const res = h.results[i] || null,
         rows = res
@@ -847,6 +945,10 @@ const HeatsLib = (function (root: any) {
     summary,
     PLANS,
     assignLanes,
+    keepNumbers,
+    seat,
+    numbersOf,
+    eachText,
     colourEdges,
     evenOut,
     groupsByNeed,

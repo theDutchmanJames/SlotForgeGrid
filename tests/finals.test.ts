@@ -66,8 +66,14 @@ ok('a, ab and added are taken over; anything else is mended', E.finalsOf({ final
 }
 
 // ---- the car slots of a final (phase 6): the drivers take the cars in the order of the heat result ----
-{ const a = heatsDone({ finals: 'ab' }, 6, 4);
-  ok('the final B: the best-placed driver (5) has Car 1, the next (3) Car 2, with their names', JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant, e.driverName])) === '[[0,5,"D5"],[1,3,"D3"]]');
+{ // everyone keeps the number of the heats; of two with one number the better placed keeps it, the other takes the lowest free one
+  const k = heatsDone({ finals: 'ab' }, 6, 4), own = (p: number) => { const n = HEATS.map(h => h.indexOf(p)).filter(x => x >= 0), c = (x: number) => n.filter(y => y === x).length; return [...new Set(n)].sort((x, y) => c(y) - c(x) || x - y)[0]; };
+  const right = (e: FinalsEntry[]) => new Set(e.map(x => x.lane)).size === e.length && e.every(x => x.lane === own(x.participant) || e.some(y => y !== x && own(y.participant) === own(x.participant) && y.lane === own(x.participant)));
+  const b = right(k.entries()); k.record(fake([{ p: 5 }, { p: 3 }]));
+  ok('a final: everyone keeps the number of the heats, unless a better placed driver has it', b && right(k.entries()));
+}
+{ const a = heatsDone({ finals: 'ab', swapSeats: true }, 6, 4);
+  ok('Swap Seats, the final B: the best-placed driver (5) has Car 1, the next (3) Car 2, with their names', JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant, e.driverName])) === '[[0,5,"D5"],[1,3,"D3"]]');
   a.record(fake([{ p: 5 }, { p: 3 }]));
   ok('then the final A: 0, 2, 4, 1 on car slots 0 to 3', a.finalNow().name === 'A' && JSON.stringify(a.entries().map((e: FinalsEntry) => [e.lane, e.participant])) === '[[0,0],[1,2],[2,4],[3,1]]');
   const w = heatsDone({ finals: 'a' }, 3, 6, [[0, 1, 2]]);

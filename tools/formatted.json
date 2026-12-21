@@ -176,6 +176,7 @@
     "renderer/carrerable.ts",
     "tests/carrerable.test.ts",
     "types/renderer/carrerable.d.ts",
+    "renderer/heatpage.ts",
     "renderer/heats.ts",
     "renderer/help.ts",
     "renderer/helpview.ts",

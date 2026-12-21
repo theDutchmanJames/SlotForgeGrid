@@ -240,8 +240,8 @@ const pressSwap = (lane: number, over: Record<string, unknown> = {}) => E('enpan
     run('state.rand = null'); run('state.race = null; live = null');
     // heat-based: the teams are the participants, as in a heat race with teams
     hh = await home({ enduranceBy: 'heats', heatBy: 'laps', heatPlan: 'manual', heats: 2 }, [{ driverId: '', carId: 'c1', teamId: 'T1' }, { driverId: '', carId: 'c2', teamId: 'T2' }]);
-    say('heat-based: the participants are teams without any further setting (a team and a car each; no starting driver, the heats choose)', hh.includes('Team 1') && hh.includes('Heat plan') && options(rowsOf(hh)[0], 'teamId') && !hh.includes('data-k="driverId"') && !hh.includes('needs a team and a car'));
-    hh = await change(0, 'teamId', 'T3');
+    say('heat-based: the participants are teams without any further setting (a team and a car each; no starting driver, the heats choose)', hh.includes('Choose teams…') && hh.includes('<b>2 teams</b>') && hh.includes('class="hp-t">Red Bulls') && !hh.includes('data-k="driverId"') && !hh.includes('needs a team'));
+    hh = await home({ enduranceBy: 'heats', heatBy: 'laps', heatPlan: 'manual', heats: 2 }, [{ driverId: '', carId: 'c1', teamId: 'T3' }, { driverId: '', carId: 'c2', teamId: 'T2' }]);
     say('...a team with one driver is refused there too', hh.includes('The team Solo has one driver only'));
     run('state.race = null; live = null');
     store.racesetups = []; store.teams.length = 0; store.teams.push({ id: 'T1', name: 'Red Bulls', drivers: ['d1', 'd2'], picture: 'data:image/jpeg;base64,RED' }, { id: 'T2', name: 'Blue Moons', drivers: ['d3', 'd4'] }, { id: 'T3', name: 'Solo', drivers: ['d1'] }, { id: 'T4', name: 'Trio', drivers: ['d2', 'd3', 'd4'] });

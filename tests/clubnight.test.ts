@@ -128,3 +128,59 @@ test('a setting saved after Home read its lists (the draw of the heats, a row ju
   assert.equal(ask(false).code, 'CATALOGUE_CHANGED');
   assert.deepEqual(ask(true).seen[0], ['drivers', 'slotcars', 'tracks', 'teams', 'racesetups']);
 });
+
+test('Choose drivers on the controller list: who is on a card stays, the others take the controllers that are on, then the lowest free numbers', () => {
+  const O = require('../renderer/ontrack.js'),
+    seen = (address: number) => ({ address, online: true, lastSeenAt: 900, firstSeenAt: 100, laps: 0 }),
+    memory = {
+      1: { prepared: true, driverId: '' },
+      2: { driverId: 'ben', carId: 'c2' },
+      5: { driverId: 'old', level: 'kid' },
+      7: { driverId: 'dan', prepared: true },
+      9: { driverId: 'cleo' }
+    },
+    out = new Map(),
+    list = O.cards([seen(2), seen(5)], memory, 1000, out, 'oxigen'),
+    next = O.withDrivers(memory, list, ['anna', 'ben', 'cleo', 'dan', 'eva'], 'oxigen', 3);
+  assert.deepEqual(next, {
+    1: { driverId: 'cleo', prepared: true },
+    2: { driverId: 'ben', carId: 'c2' },
+    4: { driverId: 'eva', prepared: true },
+    5: { driverId: 'anna', level: 'kid' },
+    7: { driverId: 'dan', prepared: true }
+  });
+  const rows = O.raceRows(O.cards([seen(2), seen(5)], next, 1000, out, 'oxigen'));
+  assert.deepEqual(
+    rows.map((r: Rec) => r.driverId),
+    ['cleo', 'ben', 'eva', 'anna', 'dan']
+  );
+  // nobody: the prepared cards go, a controller that is on stays without a driver
+  const none = O.withDrivers(next, O.cards([seen(2)], next, 1000, out, 'oxigen'), [], 'oxigen');
+  assert.deepEqual(
+    O.raceRows(O.cards([seen(2)], none, 1000, out, 'oxigen')).map((r: Rec) => [r.address, r.driverId]),
+    [[2, '']]
+  );
+});
+
+test('the controller list: no more than the device races at once', () => {
+  const O = require('../renderer/ontrack.js');
+  assert.deepEqual([O.most('oxigen'), O.most('carrera'), O.most('arcpro')], [20, 6, 6]);
+  const memory = Object.fromEntries(Array.from({ length: 20 }, (_, k) => [k + 1, { driverId: 'd' + k, prepared: true }])),
+    html = (m: Rec) =>
+      O.homeHtml({
+        cards: O.cards(null, m, 1000, new Map(), 'oxigen'),
+        drivers: [],
+        cars: [],
+        colour: () => '#123456',
+        roundel: () => '',
+        now: 1000,
+        connected: false,
+        device: 'oXigen dongle',
+        dev: 'oxigen'
+      });
+  assert.match(html(memory), /20 cars is the most at once/);
+  assert.doesNotMatch(html(memory), /data-cu-prepsel/);
+  assert.match(html(memory), /id="cu-choose"/);
+  const { 20: _one, ...fewer } = memory;
+  assert.match(html(fewer), /data-cu-prepsel/);
+});

@@ -136,9 +136,9 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     hh = await home({ id: 'ds1', name: 'Laps', sessionType: 'race', laps: 5, layout: 'DL' }, store.tracks[1]);
     say('a race by laps on a track without a length is no problem (as before)', !hh.includes('has no length') && !/id="start"[^>]*disabled/.test(hh));
     hh = await home({ id: 'ds1', name: 'Heats', sessionType: 'heats', heatBy: 'distance', distance: 60, heatPlan: 'manual', heats: 2, layout: 'DL' }, meas);
-    say('heats by distance: the plan on Home says how long a heat is', hh.includes('2 heats, each 60 m.'));
+    say('heats by distance: the plan on Home says how long a heat is', hh.includes('2 heats of 60 m'));
     run('state.settings.distanceUnit = "ft"'); await run('render()'); await wait(30); hh = E('view').innerHTML;
-    say('...in feet when App Settings say so', hh.includes('2 heats, each 197 ft.')); run('delete state.settings.distanceUnit');
+    say('...in feet when App Settings say so', hh.includes('2 heats of 197 ft')); run('delete state.settings.distanceUnit');
     run('state.race = null; live = null');
   }
 
@@ -332,11 +332,11 @@ const lookOf0 = (i: number) => eng().enLook(i, nowMs());
     say('a time race compared by laps on a track without a length is no problem (as before), and neither is an old setup without the setting', !hh.includes('has no length') && !/id="start"[^>]*disabled/.test(hh)
       && !(await home((({ compareBy, ...rest }) => rest)(tsetup()), store.tracks[1])).includes('has no length'));
     hh = await home({ id: 'rc1', name: 'Heats', sessionType: 'heats', heatBy: 'time', duration: 4, compareBy: 'distance', heatPlan: 'manual', heats: 2, layout: 'DL' }, meas);
-    say('heats of a time compared by distance: the plan on Home says so', hh.includes('2 heats, each 4 minutes') && hh.includes('compared by the distance they drive'));
+    say('heats of a time compared by distance: the plan on Home says so', hh.includes('2 heats of 4 minutes') && hh.includes('compared by the distance they drive'));
     hh = await home({ id: 'rc1', name: 'Heats', sessionType: 'heats', heatBy: 'time', duration: 4, heatPlan: 'manual', heats: 2, layout: 'DL' }, meas);
-    say('...compared by laps it does not', hh.includes('2 heats, each 4 minutes') && !hh.includes('compared by the distance'));
+    say('...compared by laps it does not', hh.includes('2 heats of 4 minutes') && !hh.includes('compared by the distance'));
     hh = await home({ id: 'rc1', name: 'Heats', sessionType: 'heats', heatBy: 'time', duration: 4, compareBy: 'laps', heatPlan: 'manual', heats: 2, layout: 'DL' }, meas);
-    say('...also when the setting says laps', hh.includes('2 heats, each 4 minutes') && !hh.includes('compared by the distance'));
+    say('...also when the setting says laps', hh.includes('2 heats of 4 minutes') && !hh.includes('compared by the distance'));
     run('state.race = null; live = null');
 
     // the race: both lanes are 10 m (the track length); both drive the same laps, lane 1 crosses the line first every time

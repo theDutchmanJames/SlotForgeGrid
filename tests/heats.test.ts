@@ -23,7 +23,7 @@ interface HeatPlanDriverStats { heats: number; lanes: number[]; meets: number }
 
 // ---- the plan ----
 const setupOf = (over: Record<string, unknown> = {}) => ({ heatPlan: 'manual', heats: 3, heatBy: 'laps', laps: 5, ...over });
-{ const a = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 11 }), b = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 11 }), c = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 12 });
+{ const a = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 11 }), b = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 11 }), c = H.plan({ count: 6, lanes: 2, setup: setupOf(), seed: 13 });
   ok('the same seed gives the same plan, another seed another plan', JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(a) !== JSON.stringify(c));
   ok('"I choose" 3 heats for 6 drivers on 2 lanes: 3 heats of 2 drivers, everyone races once', a.length === 3 && a.every((h: SF.HeatSlot[]) => h.length === 2) && H.stats(a, 6, 2).per.every((x: HeatPlanDriverStats) => x.heats === 1));
   const rr = H.plan({ count: 6, lanes: 2, setup: setupOf({ heatPlan: 'roundrobin' }), seed: 3 });
@@ -97,8 +97,8 @@ const every = (fn: (c: number, l: number, seed: number) => boolean) => sizes.eve
 
 // ---- the lanes of every plan are shared as evenly as can be ----
 {
-  ok('in every plan, every driver uses the cars evenly: no car slot is used more than once more than another (all sizes, three shuffles each)', ['manual', 'perdriver', 'roundrobin'].every(plan => every((c: number, l: number, seed: number) => H.stats(H.plan({ count: c, lanes: l, setup: setupOf({ heatPlan: plan, heats: 7, heatsEach: 4 }), seed }), c, l).laneSpread <= 1)));
-  ok('...and a driver who races no more heats than there are lanes never uses a lane twice', ['manual', 'perdriver', 'roundrobin'].every(plan => every((c: number, l: number, seed: number) => H.stats(H.plan({ count: c, lanes: l, setup: setupOf({ heatPlan: plan, heats: 3, heatsEach: 2 }), seed }), c, l).per.every((x: HeatPlanDriverStats) => x.heats > l || x.lanes.every((n: number) => n <= 1)))));
+  ok('Swap Seats: in every plan, every driver uses the cars evenly: no car slot is used more than once more than another (all sizes, three shuffles each)', ['manual', 'perdriver', 'roundrobin'].every(plan => every((c: number, l: number, seed: number) => H.stats(H.plan({ count: c, lanes: l, setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: plan, heats: 7, heatsEach: 4 }), seed }), c, l).laneSpread <= 1)));
+  ok('...and a driver who races no more heats than there are lanes never uses a lane twice', ['manual', 'perdriver', 'roundrobin'].every(plan => every((c: number, l: number, seed: number) => H.stats(H.plan({ count: c, lanes: l, setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: plan, heats: 3, heatsEach: 2 }), seed }), c, l).per.every((x: HeatPlanDriverStats) => x.heats > l || x.lanes.every((n: number) => n <= 1)))));
   const g = [[0, 1], [0, 1], [0, 1], [0, 1]], lanesOf = H.assignLanes(g, 2, H.makeRng(1));
   ok('two drivers in four heats on two lanes: each driver two times in each lane, and never two in a lane', lanesOf.every((h: SF.HeatSlot[]) => h.length === 2 && new Set(h.map((e: SF.HeatSlot) => e.lane)).size === 2) && H.stats(lanesOf, 2, 2).per.every((x: HeatPlanDriverStats) => x.lanes.join() === '2,2'));
   ok('a heat that has fewer cars than lanes leaves lanes empty, and nobody is put in a lane the track does not have', H.assignLanes([[0], [0], [0]], 4, H.makeRng(5)).every((h: SF.HeatSlot[]) => h.length === 1 && h[0].lane >= 0 && h[0].lane < 4) && H.assignLanes([], 3, H.makeRng(1)).length === 0);
@@ -135,13 +135,30 @@ const every = (fn: (c: number, l: number, seed: number) => boolean) => sizes.eve
   ok('the seeding of a setup: shuffled unless it says mixed or speed', H.optionsOf({ heatSeeding: 'mixed' }).seeding === 'mixed' && H.optionsOf({ heatSeeding: 'speed' }).seeding === 'speed' && H.optionsOf({ heatSeeding: 'x' }).seeding === 'random' && H.optionsOf({}).seeding === 'random');
 }
 
+// ---- every driver brings a car: everyone keeps their number ----
+{
+  const plan = (count: number, lanes: number, over: Record<string, unknown>, seed = 1) => H.plan({ count, lanes, setup: setupOf(over), seed }), moved = (sch: SF.HeatSlot[][], n: number, l: number) => H.stats(sch, n, l).per.filter((x: HeatPlanDriverStats) => x.lanes.filter((k: number) => k > 0).length > 1).length;
+  const five = plan(5, 10, { heatPlan: 'manual', heats: 3 });
+  ok('5 drivers, room for 10, 3 heats: everyone races every heat on numbers 1 to 5, in the order they were chosen', five.length === 3 && five.every((h: SF.HeatSlot[]) => h.map(e => e.p + ':' + e.lane).join() === '0:0,1:1,2:2,3:3,4:4'));
+  const club = plan(30, 8, { heatPlan: 'perdriver', heatsEach: 1 });
+  ok('30 drivers, 8 at once, one heat each: every heat uses the numbers from 1 up, without a gap', club.length === 4 && club.every((h: SF.HeatSlot[]) => h.map(e => e.lane).join() === h.map((_, k) => k).join()));
+  ok('no two on one number in a heat, and none above the cars at once (all plans, all sizes)', ['manual', 'perdriver', 'roundrobin'].every(p => every((c: number, l: number, seed: number) => valid(plan(c, l, { heatPlan: p, heats: 5, heatsEach: 3 }, seed), c, l))));
+  ok('as many cars as drivers or more: nobody ever changes', every((c: number, l: number, seed: number) => c > l || moved(plan(c, l, { heatPlan: 'manual', heats: 4 }, seed), c, l) === 0));
+  const seats = plan(30, 8, { heatPlan: 'perdriver', heatsEach: 3, sessionType: 'heats', heatCars: 'lanes' }), keep = plan(30, 8, { heatPlan: 'perdriver', heatsEach: 3 });
+  const changes = (sch: SF.HeatSlot[][]) => { const own = H.numbersOf(sch, 30); return sch.flat().filter(e => e.lane !== own[e.p]).length; };
+  ok('30 drivers, 3 heats each: far fewer changes than when the cars are shared out', changes(keep) * 3 < changes(seats));
+  const sum = (sch: SF.HeatSlot[][], over = {}) => H.summary({ stats: H.stats(sch, 30, 8), setup: setupOf({ heatPlan: 'perdriver', heatsEach: 3, ...over }), names: Array(30).fill('x') }).join(' ');
+  ok('...and the lines count who has to change, and say nothing of cars that are shared', (moved(keep, 30, 8) === 0 || /takes? another controller in a heat or more/.test(sum(keep))) && !/shared/.test(sum(keep)) && !/another controller/.test(sum(seats, { sessionType: 'heats', heatCars: 'lanes' })));
+  ok('one heat: a number that is taken goes to who had to move most, the other gets the lowest free one', JSON.stringify(H.seat([4, 7, 9], () => 2, 4, new Map([[7, 3]]))) === '[{"p":4,"lane":0},{"p":9,"lane":1},{"p":7,"lane":2}]');
+}
+
 // ---- the new lines above the preview ----
-{ const names = ['A', 'B', 'C', 'D'], sc = H.plan({ count: 4, lanes: 4, setup: setupOf({ heatPlan: 'perdriver', heatsEach: 4 }), seed: 1 });
-  ok('every driver drives every car once: the preview says so', H.summary({ stats: H.stats(sc, 4, 4), setup: setupOf({ heatPlan: 'perdriver', heatsEach: 4 }), names }).includes('Every driver drives every car once.'));
-  const even = H.plan({ count: 6, lanes: 4, setup: setupOf({ heatPlan: 'perdriver', heatsEach: 3 }), seed: 1 });
-  ok('other plans with several heats: the preview says the cars are shared evenly', H.summary({ stats: H.stats(even, 6, 4), setup: setupOf({ heatPlan: 'perdriver', heatsEach: 3 }), names: Array(6).fill('x') }).includes('The cars are shared evenly.'));
+{ const names = ['A', 'B', 'C', 'D'], sc = H.plan({ count: 4, lanes: 4, setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: 'perdriver', heatsEach: 4 }), seed: 1 });
+  ok('every driver drives every car once: the preview says so', H.summary({ stats: H.stats(sc, 4, 4), setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: 'perdriver', heatsEach: 4 }), names }).includes('Every driver drives every car once.'));
+  const even = H.plan({ count: 6, lanes: 4, setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: 'perdriver', heatsEach: 3 }), seed: 1 });
+  ok('other plans with several heats: the preview says the cars are shared evenly', H.summary({ stats: H.stats(even, 6, 4), setup: setupOf({ sessionType: 'heats', heatCars: 'lanes', heatPlan: 'perdriver', heatsEach: 3 }), names: Array(6).fill('x') }).includes('The cars are shared evenly.'));
   const bad = [[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 0, lane: 0 }, { p: 1, lane: 1 }]];
-  ok('a plan that uses one car again and again (from a saved plan, say) is flagged in the preview', H.summary({ stats: H.stats(bad, 2, 2), setup: setupOf(), names }).some((t: string) => /not shared evenly/.test(t)));
+  ok('a plan that uses one car again and again (from a saved plan, say) is flagged in the preview', H.summary({ stats: H.stats(bad, 2, 2), setup: setupOf({ sessionType: 'heats', heatCars: 'lanes' }), names }).some((t: string) => /not shared evenly/.test(t)));
 }
 
 // ---- found by the deliberate-breakage run of 0.93.0 ----
@@ -156,7 +173,7 @@ const every = (fn: (c: number, l: number, seed: number) => boolean) => sizes.eve
   const two = (l0: number[], l1: number[]) => [[{ p: 0, lane: l0[0] }, { p: 1, lane: l1[0] }], [{ p: 0, lane: l0[1] }, { p: 1, lane: l1[1] }], [{ p: 0, lane: l0[2] }, { p: 1, lane: l1[2] }]];
   const st = H.stats(two([0, 0, 1], [1, 1, 0]), 2, 2);
   ok('"every driver raced once in every lane" is only true when it is exactly once (2 and 1 is not)', st.everyLaneOnce === false && st.laneSpread === 1 && H.stats(two([0, 1, 0], [1, 0, 1]), 2, 2).everyLaneOnce === false && H.stats([[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 0, lane: 1 }, { p: 1, lane: 0 }]], 2, 2).everyLaneOnce === true);
-  const names = ['A', 'B'], text = (sch: SF.HeatSlot[][]) => H.summary({ stats: H.stats(sch, 2, 2), setup: setupOf(), names });
+  const names = ['A', 'B'], text = (sch: SF.HeatSlot[][]) => H.summary({ stats: H.stats(sch, 2, 2), setup: setupOf({ sessionType: 'heats', heatCars: 'lanes' }), names });
   ok('a spread of 1 lane use is "shared evenly", a spread of 2 is flagged (3 heats in the same lane, 0 in the other, also 2 in one and 0 in the other)', text(two([0, 0, 1], [1, 1, 0])).includes('The cars are shared evenly.')
     && text([[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 0, lane: 0 }, { p: 1, lane: 1 }]]).some((t: string) => /not shared evenly/.test(t)));
   ok('one heat only says nothing about lanes being shared, and one driver on their own gets no "every driver races" line', !H.summary({ stats: H.stats([[{ p: 0, lane: 0 }, { p: 1, lane: 1 }]], 2, 2), setup: setupOf(), names }).some((t: string) => /shared evenly|not shared/.test(t))
@@ -221,10 +238,10 @@ const every = (fn: (c: number, l: number, seed: number) => boolean) => sizes.eve
 { const names = ['Alex', 'Sam', 'Kim', 'Lee', 'Max', 'Eva'], sch = [[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 2, lane: 0 }, { p: 3, lane: 1 }], [{ p: 4, lane: 0 }, { p: 5, lane: 1 }]];
   const sum = (over: Record<string, unknown>) => H.summary({ stats: H.stats(sch, 6, 2), setup: setupOf({ heats: 3, laps: 8, ...over }), names });
   ok('without finals nothing is said about them', sum({}).join(' ') === sum({ finals: 'none' }).join(' ') && !sum({}).some((l: string) => /final/i.test(l)));
-  ok('a final A: how many drivers, and that the best-placed driver takes Car 1', sum({ finals: 'a' }).includes('Then a final A with the best 2 drivers of the heat result. In a final the best-placed driver takes Car 1, the next one Car 2, and so on.'));
+  ok('a final A: how many drivers, and that everyone keeps their controller', sum({ finals: 'a' }).includes('Then a final A with the best 2 drivers of the heat result. Everyone keeps their controller in a final.'));
   ok('...the finals decide the places by default', sum({ finals: 'a' }).includes('The finals decide the final places: the heat result only decides who races in which final.'));
   ok('...or the final is added to the heat result', sum({ finals: 'a', finalMode: 'added' }).includes('What a driver scores in a final is added to the heat result.') && !sum({ finals: 'a', finalMode: 'added' }).some((l: string) => /decide the final places/.test(l)));
-  ok('a final B races before the final A and is said first (6 drivers, 2 cars in a heat: 2 and 2)', sum({ finals: 'ab' }).includes('Then a final A with the best 2 drivers of the heat result, after a final B with the next 2 drivers. In a final the best-placed driver takes Car 1, the next one Car 2, and so on.'));
+  ok('a final B races before the final A and is said first (6 drivers, 2 cars in a heat: 2 and 2)', sum({ finals: 'ab' }).includes('Then a final A with the best 2 drivers of the heat result, after a final B with the next 2 drivers. Everyone keeps their controller in a final.'));
   const three = H.summary({ stats: H.stats([[{ p: 0, lane: 0 }, { p: 1, lane: 1 }], [{ p: 2, lane: 0 }, { p: 0, lane: 1 }]], 3, 2), setup: setupOf({ heats: 2, finals: 'ab' }), names });
   ok('with one driver left over there is no final B, and it says why', three.some((l: string) => /^Then a final A with the best 2 drivers of the heat result \(only one driver is left over, so there is no final B\)\./.test(l)));
   const all = H.summary({ stats: H.stats([[{ p: 0, lane: 0 }, { p: 1, lane: 1 }]], 2, 2), setup: setupOf({ heats: 1, finals: 'ab' }), names });

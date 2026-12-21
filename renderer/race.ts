@@ -1109,6 +1109,7 @@ async function renderRace() {
       schedule,
       lanes,
       resultBy: setup.resultBy,
+      swapSeats: !!laneCars, // (else everyone keeps their controller in a final too)
       byBest: !!shootout, // (2.7.1: a Qualy Shootout counts the fastest lap of every driver)
       ...(shootout ? { rounds: { groups: Shootout.groupsOf(people.length, lanes) } } : {}),
       points: setup.resultBy === 'points' ? pointList : [],

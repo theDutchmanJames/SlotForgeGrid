@@ -288,11 +288,38 @@ const RaceEngineHeatsLib = (function (root: any) {
           ? 'Final ' + names[i - H.count]
           : '';
     H.isFinal = () => H.idx >= H.count && H.idx < H.total;
+    // the car slots of a final: everyone keeps the number of the heats, as his car belongs to his controller; of two with one number the better in the
+    // result keeps it. Swap Seats (cfg.swapSeats): the cars are shared, the best takes Car 1
+    H.finalLanes = (drivers: number[]) => {
+      if (cfg.swapSeats) return drivers.map((_, k) => k);
+      const use = new Map<number, Map<number, number>>();
+      schedule.forEach((g: SF.HeatSlot[]) =>
+        g.forEach(x => {
+          const m = use.get(x.p) || new Map<number, number>();
+          use.set(x.p, m.set(x.lane, (m.get(x.lane) || 0) + 1));
+        })
+      );
+      const own = (p: number) => [...(use.get(p) || [])].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(x => x[0])[0] ?? -1,
+        taken = new Set<number>(),
+        out = drivers.map(p => {
+          const n = own(p);
+          if (n < 0 || taken.has(n)) return -1;
+          taken.add(n);
+          return n;
+        });
+      return out.map(n => {
+        if (n >= 0) return n;
+        let k = 0;
+        while (taken.has(k)) k++;
+        taken.add(k);
+        return k;
+      });
+    };
     H.entries = () => {
       const f = H.finalNow();
       if (!f) return schedule[H.idx].map(({ p, lane }: SF.HeatSlot) => ({ lane, participant: p, ...participants[p] }));
-      // (phase 6) a final: the drivers take the car slots in the order of the heat result, the best Car 1 (no lanes to choose on a digital track)
-      return f.drivers.map((p: number, lane: number) => ({ lane, participant: p, ...participants[p] }));
+      const at = H.finalLanes(f.drivers);
+      return f.drivers.map((p: number, k: number) => ({ lane: at[k], participant: p, ...participants[p] }));
     };
     const build = (race: any) => {
       // any: an engine race, or a stand-in of a test (its methods are checked before use)

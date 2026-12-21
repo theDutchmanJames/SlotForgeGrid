@@ -1,10 +1,20 @@
 // App Settings > Help: the welcome text, the folders, and a check that everything the text names exists in the app.
 /** A folder of the Help (Help.folders()). */
-interface HelpTestFolder { id: string; title: string; note: string; body: string }
+interface HelpTestFolder {
+  id: string;
+  title: string;
+  note: string;
+  body: string;
+}
 /** A field of a kind of record in schema.js: every field there has a label. */
-interface HelpTestSchemaField extends SF.SchemaFieldDef { label: string }
+interface HelpTestSchemaField extends SF.SchemaFieldDef {
+  label: string;
+}
 /** A background sound (announcer.js AMBIENT). */
-interface HelpTestAmbientSound { id: string; section: string }
+interface HelpTestAmbientSound {
+  id: string;
+  section: string;
+}
 const fs = require('fs'),
   path = require('path');
 const R = path.join(__dirname, '..') + '/';
@@ -325,7 +335,9 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       say(
         '...and (1.49.0) names the kinds of sounds the folder has: the pit lane, the winner and the podium, trouble, driver swaps and time tokens',
         ['laps', 'pits', 'flags', 'results', 'weather', 'podium sting'].every(w => ambText.includes(w)) &&
-          ['Pit lane', 'Race moments', 'Trouble', 'Driver swaps and time tokens'].every(sec => A.AMBIENT.some((d: HelpTestAmbientSound) => d.section === sec))
+          ['Pit lane', 'Race moments', 'Trouble', 'Driver swaps and time tokens'].every(sec =>
+            A.AMBIENT.some((d: HelpTestAmbientSound) => d.section === sec)
+          )
       );
       say(
         '...and (1.50.0) that the sections are folders closed to start, and that the background sounds keep playing with a fade in and a fade out, which are in the editor',
@@ -378,12 +390,13 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   {
     const landing = read('renderer/landing.js');
     say(
-      'the Heat plan the Help names is on the Home tab, with its Shuffle again button, and the setup form says what the heat settings mean (hints)',
+      'the Heat plan the Help names is on the Home tab, with its buttons, and the setup form says what the heat settings mean (hints)',
       text.includes('Heat plan') &&
-        text.includes('Shuffle again') &&
-        landing.includes('<h4>Heat plan</h4>') &&
-        landing.includes('>Shuffle again<') &&
-        ['heatBy', 'heatPlan', 'heats', 'resultBy', 'points'].every(k => schema.racesetups.fields.find((f: HelpTestSchemaField) => f.key === k).hint.length > 40)
+        ['Choose drivers…', 'Shuffle', 'Change by hand'].every(t => text.includes(t) && read('renderer/heatpage.js').includes(t)) &&
+        landing.includes('HeatPage.html(') &&
+        ['heatBy', 'heatPlan', 'heats', 'resultBy', 'points'].every(
+          k => schema.racesetups.fields.find((f: HelpTestSchemaField) => f.key === k).hint.length > 40
+        )
     );
   }
   {
@@ -452,7 +465,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
         'Finals after the heats',
         'What the finals decide',
         'added to the heat result',
-        'the best-placed driver Car 1',
+        'the best-placed driver takes Car 1',
         'next final',
         'final finished',
         '{final}'
@@ -467,14 +480,11 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     );
   }
   {
-    const landing = read('renderer/landing.js');
     say(
       'changing the plan by hand: the Help names the click-and-swap and the Reset my changes button that are on the Home tab',
-      text.includes('click a place and then another place') &&
+      text.includes('click one and then the other') &&
         text.includes('Reset my changes') &&
-        landing.includes('id="resetplan"') &&
-        landing.includes('data-hp=') &&
-        landing.includes('Reset my changes')
+        ['id="resetplan"', 'data-hp=', 'Reset my changes'].every(t => read('renderer/heatpage.js').includes(t))
     );
   }
   const race = read('renderer/race.js');
@@ -503,16 +513,12 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   const keys = (e: string) => schema[e].fields.map((f: HelpTestSchemaField) => f.key);
   say(
     'the track, driver and slot car options the text names exist in the forms',
-    ['lanes', 'scale', 'surface', 'picture', 'length', 'minLap', 'maxLap'].every(k =>
-      keys('tracks').includes(k)
-    ) &&
+    ['lanes', 'scale', 'surface', 'picture', 'length', 'minLap', 'maxLap'].every(k => keys('tracks').includes(k)) &&
       ['nickname', 'callsign', 'dateOfBirth', 'flag', 'avatar'].every(k => keys('drivers').includes(k)) &&
       ['brand', 'manufacturer', 'model', 'scale', 'motor', 'tyres', 'gearing', 'weight', 'picture', 'extraPictures', 'lapsDriven'].every(
         k => keys('slotcars').includes(k)
       ) &&
-      ['number of lanes', 'track length', 'minimum and maximum lap time', 'callsign'].every(w =>
-        text.toLowerCase().includes(w)
-      )
+      ['number of lanes', 'track length', 'minimum and maximum lap time', 'callsign'].every(w => text.toLowerCase().includes(w))
   );
   const setup = keys('racesetups');
   say(
@@ -789,7 +795,9 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     '...the kinds of session help names the three questions (kind, format, swaps) and the swaps of an Endurance Race (1.70.0)',
     /Kind, Format and Swaps/.test(folders.find((x: HelpTestFolder) => x.id === 'types').note) &&
       /Teams swap drivers in the pits<\/b>: a long race for teams/.test(folders.find((x: HelpTestFolder) => x.id === 'types').body) &&
-      ['Kind of session', 'Format', 'Teams swap drivers in the pits'].every(w => folders.find((x: HelpTestFolder) => x.id === 'types').body.includes(w))
+      ['Kind of session', 'Format', 'Teams swap drivers in the pits'].every(w =>
+        folders.find((x: HelpTestFolder) => x.id === 'types').body.includes(w)
+      )
   );
   say(
     '...and every folder is still short enough',
@@ -899,7 +907,9 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     say(
       '...it names the sections of the rail by their title in the order of the form (the other titles are the groups they hold), and does not talk about Open all and Close all for the form any more',
       rail.every((r: SF.SchemaRailDef) => sw2.includes(r.title)) &&
-        rail.map((r: SF.SchemaRailDef) => sw2.indexOf(r.title, sw2.indexOf('Click a row'))).every((x: number, i: number, a: number[]) => i === 0 || x > a[i - 1]) &&
+        rail
+          .map((r: SF.SchemaRailDef) => sw2.indexOf(r.title, sw2.indexOf('Click a row')))
+          .every((x: number, i: number, a: number[]) => i === 0 || x > a[i - 1]) &&
         !/Open all/.test(sw2)
     );
   }
@@ -1056,7 +1066,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   );
   say(
     'the current Race Setup has no retired Adjust Pads group',
-    !schema.racesetups.groups.some((g: SF.SchemaGroupDef) => g.id === 'pads') && !schema.racesetups.fields.some((f: HelpTestSchemaField) => f.group === 'pads')
+    !schema.racesetups.groups.some((g: SF.SchemaGroupDef) => g.id === 'pads') &&
+      !schema.racesetups.fields.some((f: HelpTestSchemaField) => f.group === 'pads')
   );
 }
 
@@ -1246,7 +1257,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       t.includes('remembers its car') &&
       t.includes('Remember my car on this device') &&
       t.length < 1400 &&
-      Help.folders().findIndex((f: HelpTestFolder) => f.id === 'driverstats') === Help.folders().findIndex((f: HelpTestFolder) => f.id === 'live') + 1
+      Help.folders().findIndex((f: HelpTestFolder) => f.id === 'driverstats') ===
+        Help.folders().findIndex((f: HelpTestFolder) => f.id === 'live') + 1
   );
 }
 {
@@ -1326,10 +1338,7 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
       g('setups').includes('the Events: Championships') &&
       editor.includes('aria-orientation="vertical"')
   );
-  say(
-    '...and the folder is still short',
-    g('setups').length < 1400
-  );
+  say('...and the folder is still short', g('setups').length < 1400);
 }
 {
   const g = (id: string) => plain(folders.find((x: HelpTestFolder) => x.id === id).body),
@@ -1360,7 +1369,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
     editor = read('renderer/editor.js');
   say(
     '1.47.0: a folder Arranging several widgets comes right after Placing widgets and tells about Align, Spread out evenly, Width and Height, the frame to resize them together, the three mirrors, the text alignment and the pictures, and Undo',
-    folders.findIndex((x: HelpTestFolder) => x.id === 'arranging') === folders.findIndex((x: HelpTestFolder) => x.id === 'layouteditor') + 1 &&
+    folders.findIndex((x: HelpTestFolder) => x.id === 'arranging') ===
+      folders.findIndex((x: HelpTestFolder) => x.id === 'layouteditor') + 1 &&
       [
         'Align',
         'Spread out evenly',
@@ -1507,7 +1517,8 @@ const helpHas = (...terms: string[]) => terms.every(t => allHelp.toLowerCase().i
   );
   say(
     '...and the folder is short, and it comes after Look and feel',
-    g.length < 1400 && folders.findIndex((x: HelpTestFolder) => x.id === 'performance') === folders.findIndex((x: HelpTestFolder) => x.id === 'look') + 1
+    g.length < 1400 &&
+      folders.findIndex((x: HelpTestFolder) => x.id === 'performance') === folders.findIndex((x: HelpTestFolder) => x.id === 'look') + 1
   );
 }
 // ---- 1.60.1: the report says where the time goes ----

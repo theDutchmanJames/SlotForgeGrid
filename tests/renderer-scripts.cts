@@ -28,6 +28,7 @@ const ALWAYS = [
   'carfilter.js',
   'devicewords.js',
   'qualgrid.js',
+  'heatpage.js',
   'carcontrol.js',
   'carcontrolui.js',
   'rookie.js',

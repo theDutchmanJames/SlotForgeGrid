@@ -275,7 +275,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'virtualrival.js',
   'engine.js',
   'heats.js',
-  
+
   'championship.js',
   'champpoints.js',
   'season.js',
@@ -324,9 +324,9 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'adjustui.js',
   'dirfolder.js',
   'penaltyui.js',
-  
+
   'championshipwords.js',
-  
+
   'padui.js',
   'livegrid.js',
   'homegrid.js',
@@ -353,7 +353,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'tyreui.js',
   'pushsaveui.js',
   'virtualrivalui.js',
-  
+
   'championshipui.js',
   'audiostudio.js',
   'audioedit.js',
@@ -1086,7 +1086,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   const lst = E('setupbox').innerHTML;
   say(
     'layouts list: the built-in layouts by the number of cars (Carrera 6+2, Digital 8, 20 and 39), the default with a copy button',
-    ['Carrera 6+2', 'Digital 8', 'Digital 20', 'Digital 39'].every(n => lst.includes(n)) && lst.includes('id="copydef"') && lst.includes('id="newl"')
+    ['Carrera 6+2', 'Digital 8', 'Digital 20', 'Digital 39'].every(n => lst.includes(n)) &&
+      lst.includes('id="copydef"') &&
+      lst.includes('id="newl"')
   );
   say(
     'layouts list: the built-in token layout has its own copy button',
@@ -1776,7 +1778,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !h().includes('Race Flag settings') &&
         h().includes('data-opt="flagStyle"') &&
         ['Flags', 'LEDs', 'Text (uses Race-state', 'Image set (made under'].every(t => h().includes(t)) &&
-        /<option value="theme" selected>/.test(h()) && h().includes("The widget theme's own") &&
+        /<option value="theme" selected>/.test(h()) &&
+        h().includes("The widget theme's own") &&
         h().includes('data-opt="flagMirror"') &&
         h().includes('Mirror the flag')
     );
@@ -2127,14 +2130,15 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   say('race setup form lists the saved layout', E('dlg').innerHTML.includes('My layout'));
   // ================= batch A: the layout editor =================
   const ptr = (over: EdPtrOver = {}) => ({
-      clientX: 0,
-      clientY: 0,
-      shiftKey: false,
-      preventDefault() {},
-      target: { dataset: {}, closest: () => null },
-      ...over
-    });
-  const onW = (i: number, over: EdPtrOver = {}) => ptr({ target: { dataset: {}, closest: () => ({ dataset: { i: String(i) } }) }, ...over });
+    clientX: 0,
+    clientY: 0,
+    shiftKey: false,
+    preventDefault() {},
+    target: { dataset: {}, closest: () => null },
+    ...over
+  });
+  const onW = (i: number, over: EdPtrOver = {}) =>
+    ptr({ target: { dataset: {}, closest: () => ({ dataset: { i: String(i) } }) }, ...over });
   const drag = (downEv: ReturnType<typeof ptr>, dx: number, dy: number) => {
     E('canvas').onpointerdown({ ...downEv });
     const mv = (listeners.pointermove || []).slice(-1)[0],
@@ -2593,7 +2597,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       });
       commit();
     };
-    const frameAt = (h: string, x: number, y: number) => ptr({ target: { dataset: { gh: h }, closest: () => null }, clientX: x, clientY: y });
+    const frameAt = (h: string, x: number, y: number) =>
+      ptr({ target: { dataset: { gh: h }, closest: () => null }, clientX: x, clientY: y });
     const dragFrame = (h: string, x: number, y: number, dx: number, dy: number, extra: EdPtrOver = {}) => {
       E('canvas').onpointerdown(frameAt(h, x, y));
       const mv = (listeners.pointermove || []).slice(-1)[0],
@@ -3032,7 +3037,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       );
     const keepQuery = document.querySelector;
     document.querySelector = (sel: string) => ({ sel });
-    ctx.getComputedStyle = (el: { sel: string }) => ({ getPropertyValue: (n: string) => (sheet[(/data-pick="(\w+)"/.exec(el.sel) || [])[1]] || ({} as Record<string, string>))[n.slice(2)] || '' }); // the page would answer from styles.css
+    ctx.getComputedStyle = (el: { sel: string }) => ({
+      getPropertyValue: (n: string) =>
+        (sheet[(/data-pick="(\w+)"/.exec(el.sel) || [])[1]] || ({} as Record<string, string>))[n.slice(2)] || ''
+    }); // the page would answer from styles.css
     const props = () => document.documentElement.style.props,
       th = () => E('settingsbox').innerHTML,
       pick = (k: string) => E('settingsbox').onclick({ target: { closest: () => ({ dataset: { pick: k } }) } });
@@ -3197,9 +3205,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       (() => {
         let picked = '';
         const el: { innerHTML: string; onclick?: (ev: unknown) => void } = { innerHTML: '' };
-        run<(el: object, tabs: unknown, current: string, pick: (id: string) => void) => void>('renderTabs')(el, run('tabsNow()'), 'home', (id: string) => {
-          picked = id;
-        });
+        run<(el: object, tabs: unknown, current: string, pick: (id: string) => void) => void>('renderTabs')(
+          el,
+          run('tabsNow()'),
+          'home',
+          (id: string) => {
+            picked = id;
+          }
+        );
         el.onclick!({ target: { closest: () => ({ dataset: { id: 'live' } }) } });
         return picked === 'live';
       })()
@@ -3586,7 +3599,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       saved = () => run('JSON.stringify(state.settings.homeLogoPos)');
     const PIC = 'data:image/png;base64,HDR',
       LOGO = 'data:image/png;base64,CLUBLOGO';
-    const shape = (id: string, cw: number, ch: number, nw: number, nh: number) => Object.assign(E(id), { clientWidth: cw, clientHeight: ch, naturalWidth: nw, naturalHeight: nh });
+    const shape = (id: string, cw: number, ch: number, nw: number, nh: number) =>
+      Object.assign(E(id), { clientWidth: cw, clientHeight: ch, naturalWidth: nw, naturalHeight: nh });
     const open = async () => {
       run("state.tab='settings'; state.settingsSub='general'");
       await run('render()');
@@ -4391,17 +4405,19 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the other new calls sit in their folders: laps and records, pit and fuel, penalties, time tokens',
-      ([
-        ['firstlap', 'Laps and records', 'Pit and fuel'],
-        ['nearrecord', 'Laps and records', 'Pit and fuel'],
-        ['fuelhalf', 'Pit and fuel', 'Penalties'],
-        ['refuelled', 'Pit and fuel', 'Penalties'],
-        ['penaltyserved', 'Penalties', 'Flags'],
-        ['penaltyforgiven', 'Penalties', 'Flags'],
-        ['penaltytime', 'Penalties', 'Flags'],
-        ['tokenadded', 'Time tokens', null],
-        ['tokenfree', 'Time tokens', null]
-      ] as [string, string, string | null][]).every(([id, from, to]) => at(`data-on="${id}"`) > grp(from) && (!to || at(`data-on="${id}"`) < grp(to)))
+      (
+        [
+          ['firstlap', 'Laps and records', 'Pit and fuel'],
+          ['nearrecord', 'Laps and records', 'Pit and fuel'],
+          ['fuelhalf', 'Pit and fuel', 'Penalties'],
+          ['refuelled', 'Pit and fuel', 'Penalties'],
+          ['penaltyserved', 'Penalties', 'Flags'],
+          ['penaltyforgiven', 'Penalties', 'Flags'],
+          ['penaltytime', 'Penalties', 'Flags'],
+          ['tokenadded', 'Time tokens', null],
+          ['tokenfree', 'Time tokens', null]
+        ] as [string, string, string | null][]
+      ).every(([id, from, to]) => at(`data-on="${id}"`) > grp(from) && (!to || at(`data-on="${id}"`) < grp(to)))
     );
     say(
       'all 11 new calls are off in a new set',
@@ -4486,7 +4502,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         const i = h().indexOf(k, at(`data-on="${id}"`));
         return i > 0 && i < callEnd(id);
       };
-    const cond = (id: string, n: number, k: string, v: string) => E('setupbox').onchange({ target: { dataset: { cond: k, line: `${id}:${n}` }, value: v } });
+    const cond = (id: string, n: number, k: string, v: string) =>
+      E('setupbox').onchange({ target: { dataset: { cond: k, line: `${id}:${n}` }, value: v } });
     say(
       'a call about a driver has an Only if box under every sentence, with the driver, the top and the gap (and the lap time where a time is said)',
       ['newleader', 'overtake', 'pitin', 'fastestlap'].every(
@@ -4679,7 +4696,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         return i < 0 ? '' : h().slice(i);
       },
       tip = run<string>('AMBIENT_HELP'); // (the folder is the last thing in the editor; a sentence's Only if box is a details of its own, so the folder is cut out by its start, not by the first closing tag)
-    const opt = (k: string, id: string, v: string, extra?: { checked: boolean }) => E('setupbox').onchange({ target: { dataset: { ambopt: `${k}:${id}` }, value: v, ...(extra || {}) } }),
+    const opt = (k: string, id: string, v: string, extra?: { checked: boolean }) =>
+        E('setupbox').onchange({ target: { dataset: { ambopt: `${k}:${id}` }, value: v, ...(extra || {}) } }),
       call = (id: string) => run<BAudioCall>(`audEd.draft.calls.${id}`);
     run('renderAudioSetEditor(document.getElementById("setupbox"))');
     say(
@@ -6159,7 +6177,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         box().includes('There are 4 heats') &&
         box().includes('The driver with the most points over the heats wins.')
     );
-    say('...(phase 6) a heat race has no rotation setup to choose any more', !box().includes('rotation') && run("state.schema.racesetups.fields.some(f => f.key === 'rotation')") === false);
+    say(
+      '...(phase 6) a heat race has no rotation setup to choose any more',
+      !box().includes('rotation') && run("state.schema.racesetups.fields.some(f => f.key === 'rotation')") === false
+    );
     g('f-track').value = '';
     typed('f-name', 'x');
     say('...and a setup with no track is not ready any more', box().includes('Choose a track') && !box().includes('Ready to race'));
@@ -6315,7 +6336,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     typed('f-carControl', 'on');
     say(
       'Advanced turns green when a part of it is changed from the standard, and says which',
-      dot('advanced') === 'rsdot ok' && note('advanced') === 'Systems slow the cars' && rowNote('advanced').includes('Changed: car control.')
+      dot('advanced') === 'rsdot ok' &&
+        note('advanced') === 'Systems slow the cars' &&
+        rowNote('advanced').includes('Changed: car control.')
     );
     typed('f-carControl', 'off');
     changed('f-sessionType', 'tokens');
@@ -6376,7 +6399,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     {
       // a section that is opened by its own header becomes the one that the rail points at, but not the ones that were open already
-      const tog: { dataset: { fg: string }; open: boolean; ontoggle?: () => void }[] = ['race', 'start', 'screens'].map(id => ({ dataset: { fg: id }, open: false }));
+      const tog: { dataset: { fg: string }; open: boolean; ontoggle?: () => void }[] = ['race', 'start', 'screens'].map(id => ({
+        dataset: { fg: id },
+        open: false
+      }));
       E('dlg').querySelectorAll = (sel: string) => (sel === '.fgroup' ? tog : []);
       run("delete formOpen.racesetups; openForm('racesetups', null, { sessionType: 'race' })");
       IDS.forEach(id => {
@@ -6598,7 +6624,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         (click({ pick: 'resultBy', val: 'laps' }), (reg['[data-key="points"]'].hidden as boolean) === true) &&
         (click({ pick: 'resultBy', val: 'points' }), reg['[data-key="points"]'].hidden === false)
     );
-    const box = (i: number, v: string) => E('dlg').oninput({ target: { id: '', dataset: { pbf: 'points', pb: String(i) }, value: v, className: '' } });
+    const box = (i: number, v: string) =>
+      E('dlg').oninput({ target: { id: '', dataset: { pbf: 'points', pb: String(i) }, value: v, className: '' } });
     say(
       'a box of the points changes the list that is kept as text, and the words of the heats follow it',
       g('f-points').value === '10, 8, 6, 5, 4, 3, 2, 1' &&
@@ -6621,7 +6648,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     for (let i = 0; i < 12; i++) click({ pbdrop: 'points' });
     say('...never the last place that is left', g('f-points').value === '10' && g('pb-drop-points').disabled === true);
     for (let i = 0; i < 20; i++) click({ pbadd: 'points' });
-    say('...and not more than twelve are added', (g('f-points').value as string).split(',').length === 12 && g('pb-add-points').disabled === true);
+    say(
+      '...and not more than twelve are added',
+      (g('f-points').value as string).split(',').length === 12 && g('pb-add-points').disabled === true
+    );
     // saving: the same values as before are stored
     E('dlg').querySelector = () => mk();
     run("openForm('racesetups', null)");
@@ -6785,7 +6815,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
-              (k.type === 'trackcallsummary' || k.type === 'devicenote' || (f.match(new RegExp('id="f-' + k.key + '"', 'g')) || []).length === 1) &&
+              (k.type === 'trackcallsummary' ||
+                k.type === 'devicenote' ||
+                (f.match(new RegExp('id="f-' + k.key + '"', 'g')) || []).length === 1) &&
               (k.key === 'name'
                 ? f.indexOf('data-key="name"') < f.indexOf('<div class="rsbody">') && groupOf('name') === ''
                 : groupOf(k.key) === k.group)
@@ -6794,7 +6826,11 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     }
     say(
       'each section has a header with its title and a line that says what it answers, and the parts of Advanced have their own title and line (1.71.0)',
-      sch.rail.every(r => f.includes('<strong>' + run<(s: string) => string>('esc')(r.title) + '</strong>') && f.includes(run<(s: string) => string>('esc')(r.ask))) &&
+      sch.rail.every(
+        r =>
+          f.includes('<strong>' + run<(s: string) => string>('esc')(r.title) + '</strong>') &&
+          f.includes(run<(s: string) => string>('esc')(r.ask))
+      ) &&
         ['trackmate'].every(id => {
           const g = sch.groups.find(x => x.id === id)!;
           return f.includes('<h4 class="rssubt">' + g.title + '</h4>') && f.includes(g.note);
@@ -6865,7 +6901,17 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       parts(E('dlg').innerHTML).length === 9 && !E('dlg').innerHTML.includes('data-rail="_more"')
     );
     // opening and closing is remembered for the next time the form is opened
-    const mine: { dataset: { fg: string }; open: boolean; hidden: boolean; ontoggle?: () => void }[] = ['race', 'rounds', 'heats', 'start', 'endurance', 'rules', 'screens', 'service', 'advanced'].map(id => ({
+    const mine: { dataset: { fg: string }; open: boolean; hidden: boolean; ontoggle?: () => void }[] = [
+      'race',
+      'rounds',
+      'heats',
+      'start',
+      'endurance',
+      'rules',
+      'screens',
+      'service',
+      'advanced'
+    ].map(id => ({
       dataset: { fg: id },
       open: id === 'race' || id === 'rounds' || id === 'heats' || id === 'start',
       hidden: false
@@ -7174,7 +7220,19 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Technical details',
           'Motor, tyres, gearing and weight',
           1,
-          ['motor', 'tyres', 'tyreCompound', 'damageFactor', 'failureFactor', 'gearing', 'weight', 'carreraSpeed', 'carreraBrake', 'carreraTank', 'carreraProgrammed']
+          [
+            'motor',
+            'tyres',
+            'tyreCompound',
+            'damageFactor',
+            'failureFactor',
+            'gearing',
+            'weight',
+            'carreraSpeed',
+            'carreraBrake',
+            'carreraTank',
+            'carreraProgrammed'
+          ]
         ],
         ['pictures', 'Pictures', 'The main picture, and more pictures of the chassis and parts', 0, ['picture', 'extraPictures']],
         [
@@ -7231,7 +7289,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
             'hTank',
             // (race systems rework WT1–WT3) the grip table and its four choices
             'wxGrip',
-            ...['dry', 'cloudy', 'wet', 'clearing'].flatMap(st => ['Dry', 'Inter', 'Wet'].flatMap(c => [st + 'On' + c + 'Speed', st + 'On' + c + 'Brake'])),
+            ...['dry', 'cloudy', 'wet', 'clearing'].flatMap(st =>
+              ['Dry', 'Inter', 'Wet'].flatMap(c => [st + 'On' + c + 'Speed', st + 'On' + c + 'Brake'])
+            ),
             'hVia',
             'wetTol',
             'wetDeslotX',
@@ -7370,7 +7430,18 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Car Failures',
           'Failures that strike a car at random during a race (off to begin with)',
           0,
-          ['failuresOn', 'failures', 'failFrom', 'failTo', 'failMax', 'failChance', 'failEngineX', 'failPunctureAdd', 'failWarn', 'failRetire'] // (race systems rework FF5–FF7)
+          [
+            'failuresOn',
+            'failures',
+            'failFrom',
+            'failTo',
+            'failMax',
+            'failChance',
+            'failEngineX',
+            'failPunctureAdd',
+            'failWarn',
+            'failRetire'
+          ] // (race systems rework FF5–FF7)
         ],
         ['fines', 'Penalty points', 'For a stop that is late, and for leaving too early', 0, ['latePoints', 'earlyPoints']]
       ]
@@ -7394,23 +7465,25 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === secs.join() &&
             grp.length === D.length &&
             D.every(g => grp.includes(g[0])) &&
-            sch.rail!
-              .filter(r => r.groups.length > 1)
+            sch
+              .rail!.filter(r => r.groups.length > 1)
               .every(r => r.groups.every(g => ps[secs.indexOf(r.id)].includes('<section class="rssub" data-fg="' + g + '">')))
         );
         say(
           `the ${name}: every field is in the group designed for it, once`,
-          sch.fields.map(x => x.group + ':' + x.key).join() === ([] as string[]).concat(...D.map(g => g[4].map(k => g[0] + ':' + k))).join() &&
-            sch.fields.length === all.length
+          sch.fields.map(x => x.group + ':' + x.key).join() ===
+            ([] as string[]).concat(...D.map(g => g[4].map(k => g[0] + ':' + k))).join() && sch.fields.length === all.length
         );
         say(
           `the ${name}: the groups have the titles and notes as designed, and the sections theirs`,
           sch.groups.map(g => g.title + '|' + g.note).join('\n') === D.map(g => g[1] + '|' + g[2]).join('\n') &&
-            sch.rail!.every(r => f.includes('<strong>' + run<FormEsc>('esc')(r.title) + '</strong>') && f.includes(run<FormEsc>('esc')(r.ask)))
+            sch.rail!.every(
+              r => f.includes('<strong>' + run<FormEsc>('esc')(r.title) + '</strong>') && f.includes(run<FormEsc>('esc')(r.ask))
+            )
         );
         say(
-          `the ${name}: the sections open to begin with are ${sch.rail!
-            .filter(r => r.open)
+          `the ${name}: the sections open to begin with are ${sch
+            .rail!.filter(r => r.open)
             .map(r => r.id)
             .join(', ')}`,
           openState(f) === sch.rail!.map(r => (r.open ? 1 : 0)).join('')
@@ -7427,7 +7500,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       );
       say(
         `the ${name}: every field is in the group designed for it, once, and nowhere else`,
-        sch.fields.map(x => x.group + ':' + x.key).join() === ([] as string[]).concat(...D.map(g => g[4].map(k => g[0] + ':' + k))).join() &&
+        sch.fields.map(x => x.group + ':' + x.key).join() ===
+          ([] as string[]).concat(...D.map(g => g[4].map(k => g[0] + ':' + k))).join() &&
           sch.fields.length === all.length &&
           all.every(k => {
             if (rail && k === 'name')
@@ -7450,7 +7524,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         `the ${name}: the headers have the titles and notes as designed`,
         sch.groups.map(g => g.title + '|' + g.note).join('\n') === D.map(g => g[1] + '|' + g[2]).join('\n') &&
           (rail
-            ? sch.rail!.every(r => f.includes('<strong>' + run<FormEsc>('esc')(r.title) + '</strong>') && f.includes(run<FormEsc>('esc')(r.ask)))
+            ? sch.rail!.every(
+                r => f.includes('<strong>' + run<FormEsc>('esc')(r.title) + '</strong>') && f.includes(run<FormEsc>('esc')(r.ask))
+              )
             : D.every(g => f.includes('<strong>' + g[1] + '</strong>') && f.includes(g[2])))
       );
       say(
@@ -7618,7 +7694,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     }
     {
       const click = (d: Record<string, string>) => E('dlg').onclick({ target: { closest: () => ({ dataset: d }) } }),
-        type = (attr: string, i: number, k: string, v: string) => E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } });
+        type = (attr: string, i: number, k: string, v: string) =>
+          E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } });
       click({ dladd: '1' });
       let b: string = document.getElementById('dl-box').innerHTML;
       say(
@@ -7761,7 +7838,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     }
     {
       const click = (d: Record<string, string>) => E('dlg').onclick({ target: { closest: () => ({ dataset: d }) } }),
-        type = (attr: string, i: number, k: string, v: string) => E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } }),
+        type = (attr: string, i: number, k: string, v: string) =>
+          E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } }),
         box = () => document.getElementById('cf-box').innerHTML;
       click({ cfadd: '1' });
       let b: string = box();
@@ -7877,7 +7955,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           E('dlg').onchange({ target: { id, dataset: {}, type: 'select-one' } });
         };
       const click = (d: Record<string, string>) => E('dlg').onclick({ target: { closest: () => ({ dataset: d }) } }),
-        row = (attr: string, i: number, k: string, v: string) => E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } });
+        row = (attr: string, i: number, k: string, v: string) =>
+          E('dlg').oninput({ target: { dataset: { [attr]: String(i), [attr + 'k']: k }, value: v } });
       const fill = (o: FormFillValues) => {
         Object.keys(o).forEach(k => {
           g('f-' + k).value = String(o[k]);
@@ -8558,7 +8637,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         });
         typed('f-name', o.name === undefined ? '' : o.name);
       };
-      const twin = (code: string, k: string, v: string) => E('dlg').oninput({ target: { dataset: { tw: code, twk: k }, value: String(v) } }),
+      const twin = (code: string, k: string, v: string) =>
+          E('dlg').oninput({ target: { dataset: { tw: code, twk: k }, value: String(v) } }),
         twset = (code: string, v: string) => E('dlg').oninput({ target: { dataset: { tws: code }, value: String(v) } }),
         twmul = (st: string, c: string, v: string) => E('dlg').oninput({ target: { dataset: { twm: st, twmc: c }, value: String(v) } });
       const sw = (k: string, on = 'on', off = 'off') => click({ pick: k, on, off }),
@@ -9405,7 +9485,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
                   .sort()
                   .join()
               : '',
-            want = run("state.schema.safetycarsystems.fields.filter(f => f.type !== 'sctimeline' && !f.askedOnly).map(f => f.key).sort().join()");
+            want = run(
+              "state.schema.safetycarsystems.fields.filter(f => f.type !== 'sctimeline' && !f.askedOnly).map(f => f.key).sort().join()"
+            );
           say(
             '...saving stores the values as before: every setting under its own name, as edited, also the ones in the closed section and the ones that are not asked (the bar is not a setting and is not kept)',
             upd &&
@@ -9524,7 +9606,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         );
         say(
           'Pace shows its curve before thresholds; Basics has both switches and Wear keeps four separate amounts',
-          ((x: string) => x.indexOf('data-key="paceLine"') < x.indexOf('data-key="pushAt"') && x.includes('id="ps-curve-box"'))(secP(f, 'pace')) &&
+          ((x: string) => x.indexOf('data-key="paceLine"') < x.indexOf('data-key="pushAt"') && x.includes('id="ps-curve-box"'))(
+            secP(f, 'pace')
+          ) &&
             ['tyres', 'fuel'].every(k => secP(f, 'basics').includes('data-key="' + k + '"')) &&
             ['tyreExtra', 'tyreSave', 'fuelExtra', 'fuelSave'].every(k => secP(f, 'wear').includes('data-key="' + k + '"')) &&
             !hid('tyreExtra') &&
@@ -10281,7 +10365,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   const fimg: { style: Record<string, string> } = { style: {} },
     fzoom: { value: string | number; oninput?: () => void } = { value: '1' },
     freset: { onclick?: () => void } = {},
-    fpic: { getBoundingClientRect: () => { width: number; height: number }; onpointerdown?: (ev: { clientX: number; clientY: number; preventDefault(): void }) => void } = { getBoundingClientRect: () => ({ width: 200, height: 150 }) };
+    fpic: {
+      getBoundingClientRect: () => { width: number; height: number };
+      onpointerdown?: (ev: { clientX: number; clientY: number; preventDefault(): void }) => void;
+    } = { getBoundingClientRect: () => ({ width: 200, height: 150 }) };
   const fbox = {
     dataset: { frame: 'picture' },
     querySelector: (q: string) =>
@@ -10565,7 +10652,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       {
         ...keepS[0],
         weatherNote: 'Cloudy from lap 8, rain from lap 10',
-        standings: [{ ...(keepS[0].standings as SF.Standing[])[0], bopNote: 'helped 10% (from the start)', tyreNote: 'Wet tyres after lap 9' }]
+        standings: [
+          { ...(keepS[0].standings as SF.Standing[])[0], bopNote: 'helped 10% (from the start)', tyreNote: 'Wet tyres after lap 9' }
+        ]
       },
       {
         id: 's9',
@@ -10681,7 +10770,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   // Export to PDF asks what to include first (1.0.0): the helper clicks the button, then Export in the dialog that opens
   const pdfOpen = () =>
     E('resbody').onclick({ target: { closest: (sel: string) => (sel.includes('data-pdf') ? { dataset: { pdf: 's1' } } : null) } });
-  const dlgClick = (id: string, data?: Record<string, string>) => E('dlg').onclick({ target: { closest: () => ({ id, dataset: data || {} }) } });
+  const dlgClick = (id: string, data?: Record<string, string>) =>
+    E('dlg').onclick({ target: { closest: () => ({ id, dataset: data || {} }) } });
   const pdfClick = async () => {
     const done = pdfOpen();
     await dlgClick('pdfgo');
@@ -10948,7 +11038,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const heads = (h: string, from: string) =>
       ((h.split(from)[1] || '').match(/<table[^>]*>.*?<\/tr>/s) || [''])[0]
         .match(/<th>(.*?)<\/th>/g)
-        ?.map((x) => x.replace(/<\/?th>/g, '')) || [];
+        ?.map(x => x.replace(/<\/?th>/g, '')) || [];
     say(
       'the buttons above the folders end with View settings, after Open all and Close all',
       /data-folderall="1">Open all<\/button><button class="btn" type="button" data-folderall="0">Close all<\/button><button class="btn ghost vsbtn" type="button" data-viewbar="results" aria-expanded="false"[^>]*>View settings<\/button>/.test(
@@ -11091,7 +11181,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           standings: [{ pos: 1, driverId: 'd1', carId: 'c1', driverName: 'Alex', carName: 'NSR', laps: 3, best: 5000, total: 16000 }]
         }
       ],
-      laps: store.laps.map((l) => ({
+      laps: store.laps.map(l => ({
         id: l.id,
         sessionId: l.sessionId,
         driverId: l.driverId,
@@ -11233,7 +11323,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run<DResPool>('renderResultsPool')(tb2, 'tokens');
     say(
       'a track without a length: no speed and distance columns for a stint, the average lap stays',
-      !heads(tb2.innerHTML, 'data-folder="tresults:sessions"').some((c) => /speed|Distance/.test(c)) &&
+      !heads(tb2.innerHTML, 'data-folder="tresults:sessions"').some(c => /speed|Distance/.test(c)) &&
         heads(tb2.innerHTML, 'data-folder="tresults:sessions"').includes('Average lap')
     );
     run('state.settings.viewSettings=undefined; viewBars.clear()');
@@ -11268,7 +11358,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     run("state.settings.viewSettings=undefined; viewBars.clear(); state.settings.dbView='list'; state.tab='database'; state.sub='tracks'");
     await run('render()');
     const sv = E('subview'),
-      th = (h: string) => (h.match(/<tr>.*?<\/tr>/s) || [''])[0].match(/<th>(.*?)<\/th>/g)?.map((x) => x.replace(/<\/?th>/g, '')) || [];
+      th = (h: string) => (h.match(/<tr>.*?<\/tr>/s) || [''])[0].match(/<th>(.*?)<\/th>/g)?.map(x => x.replace(/<\/?th>/g, '')) || [];
     let h = sv.innerHTML;
     say(
       'Tracks: View settings sits after Extra fields and before the List / Grid choice',
@@ -11281,7 +11371,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       th(h).join() ===
         'Name,Number of lanes,Cars that race at once,Scale,Track Surface,Track length (metres),Number of sectors,Names of the sectors (optional),Fuel reference lap time,Minimum lap time (seconds),Maximum lap time (seconds),Deslot time (seconds),Picture,Notes,'
     );
-    const click = (el: SF.ScreenTestElement, attrs: Record<string, string>) => el.onclick({ target: { closest: (sel: string) => (sel === 'button' ? { dataset: attrs } : null) } });
+    const click = (el: SF.ScreenTestElement, attrs: Record<string, string>) =>
+      el.onclick({ target: { closest: (sel: string) => (sel === 'button' ? { dataset: attrs } : null) } });
     await click(sv, { viewbar: 'mgr:tracks' });
     h = sv.innerHTML;
     say(
@@ -11305,8 +11396,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the choice is kept for the List view of Tracks',
-      JSON.stringify(run('state.settings.viewSettings')) ===
-        '{"tracks":{"list":{"scale":false,"picture":false,"minLap":false}}}'
+      JSON.stringify(run('state.settings.viewSettings')) === '{"tracks":{"list":{"scale":false,"picture":false,"minLap":false}}}'
     );
     // the grid has its own rows
     await click(sv, {}); // (a click on nothing that is a button we know)
@@ -11666,7 +11756,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     }
     store.sessions.pop(); // (s5)
     store.sessions.pop();
-    const all_ = (v: string) => rb.onclick({ target: { closest: (sel: string) => (sel === '[data-folderall]' ? { dataset: { folderall: v } } : null) } });
+    const all_ = (v: string) =>
+      rb.onclick({ target: { closest: (sel: string) => (sel === '[data-folderall]' ? { dataset: { folderall: v } } : null) } });
     await all_('0');
     say('Close all closes the three folders', opens() === 0 && (rb.innerHTML.match(/<details class="dbfolder"/g) || []).length === 3);
     await all_('1');
@@ -11702,7 +11793,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       (rb2.innerHTML.match(/<details class="dbfolder"[^>]* open>/g) || []).length === 0
     );
     await all_('1');
-    store.laps = store.laps.filter((l) => l.sessionId === 's2');
+    store.laps = store.laps.filter(l => l.sessionId === 's2');
     const rb3 = mk();
     await run<DResPool>('renderResultsPool')(rb3, 'racing');
     say(
@@ -11928,14 +12019,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and Token Records shows the other pool',
       E('resbody').innerHTML.includes('<strong>Stints</strong>') && !E('resbody').innerHTML.includes('<strong>Sessions</strong>')
     );
-    store.sessions = store.sessions.filter((x) => x.sessionType !== 'tokens');
+    store.sessions = store.sessions.filter(x => x.sessionType !== 'tokens');
     const te = mk();
     await run<DResPool>('renderResultsPool')(te, 'tokens');
     say(
       'with no token results the page says where they come from',
       te.innerHTML.includes('No token results yet.') && !te.innerHTML.includes('dbfolder')
     );
-    store.sessions = keep.sessions.filter((x) => x.sessionType === 'tokens');
+    store.sessions = keep.sessions.filter(x => x.sessionType === 'tokens');
     const re = mk();
     await run<DResPool>('renderResultsPool')(re, 'racing');
     say(
@@ -11950,9 +12041,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     // 1.9.0: the race setup form for an Endurance Race
     const F = run<DSchemaField[]>('state.schema.racesetups.fields'),
       isShown = run<DIsShown>('isShown'),
-      fld = (k: string) => F.find((f) => f.key === k) as DPickField;
+      fld = (k: string) => F.find(f => f.key === k) as DPickField;
     const shown = (type: string, extra: Record<string, string> = {}) =>
-      F.filter((f) =>
+      F.filter(f =>
         isShown(
           f,
           (k: string) =>
@@ -11969,15 +12060,15 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
               ...extra
             })[k]
         )
-      ).map((f) => f.key);
-    const swapKeys = F.filter((f) => f.group === 'endurance').map((f) => f.key),
+      ).map(f => f.key);
+    const swapKeys = F.filter(f => f.group === 'endurance').map(f => f.key),
       has = (list: string[], ...keys: string[]) => keys.every(k => list.includes(k));
     say(
       'the session types have the Endurance Race, between the heat-based race and the Time Token Session',
       fld('sessionType')
-        .options.map((o) => o[0])
+        .options.map(o => o[0])
         .join() === 'practice,qualifying,shootout,race,heats,endurance,tokens,solo' &&
-        fld('sessionType').options.find((o) => o[0] === 'endurance')![1] === 'Endurance Race'
+        fld('sessionType').options.find(o => o[0] === 'endurance')![1] === 'Endurance Race'
     );
     say(
       'Driver swaps follows Start and flags (2.4.0: its groups Start lights, The first lap and a red flag, Track Call) and retains its 26 settings',
@@ -12014,7 +12105,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       '...none of the swap settings show for any other kind of session',
       ['practice', 'qualifying', 'race', 'timed', 'heats', 'tokens'].every(
-        t => swapKeys.every((k) => !shown(t).includes(k)) && !shown(t).includes('enduranceBy')
+        t => swapKeys.every(k => !shown(t).includes(k)) && !shown(t).includes('enduranceBy')
       )
     );
     say(
@@ -12038,7 +12129,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !shown('endurance', { enduranceBy: 'time' }).includes('laps') &&
         has(shown('endurance', { enduranceBy: 'laps' }), 'laps') &&
         !shown('endurance', { enduranceBy: 'laps' }).includes('duration') &&
-        ['time', 'laps'].every((b) =>
+        ['time', 'laps'].every(b =>
           ['heatPlan', 'heats', 'countBy', 'finals', 'breakSeconds', 'teamDriver'].every(
             k => !shown('endurance', { enduranceBy: b }).includes(k)
           )
@@ -12046,29 +12137,20 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...a heat-based Endurance Race asks the heat settings (the plan, the heats, how they add up, the finals, the break, the driver of the team) and the length of a heat',
-      has(
-        shown('endurance', { enduranceBy: 'heats' }),
-        'heatBy',
-        'heatPlan',
-        'heats',
-        'countBy',
-        'finals',
-        'breakSeconds',
-        'teamDriver'
-      ) &&
+      has(shown('endurance', { enduranceBy: 'heats' }), 'heatBy', 'heatPlan', 'heats', 'countBy', 'finals', 'breakSeconds', 'teamDriver') &&
         has(shown('endurance', { enduranceBy: 'heats', heatBy: 'laps' }), 'laps') &&
         has(shown('endurance', { enduranceBy: 'heats', heatBy: 'time' }), 'duration')
     );
     say(
       '...all of them also ask the start, the penalties, the fuel and the screens, like every race',
-      ['time', 'laps', 'heats'].every((b) =>
+      ['time', 'laps', 'heats'].every(b =>
         has(shown('endurance', { enduranceBy: b }), 'lightsMin', 'penaltySystem', 'fuelRules', 'layout', 'audioSet')
       )
     );
     say(
       '...an early swap asks nothing more; the penalty for a driver who drove too little is a setting of its own, with a penalty system needed',
       fld('swapEarly')
-        .options.map((o) => o[0])
+        .options.map(o => o[0])
         .join() === 'allow,penalty' &&
         fld('minPenalty').default === 0 &&
         /penalty system/.test(fld('minPenalty').hint) &&
@@ -12133,9 +12215,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const F = run<DSchemaField[]>('state.schema.racesetups.fields'),
       isShown = run<DIsShown>('isShown');
     const shown = (type: string, extra: Record<string, string> = {}) =>
-      F.filter((f) =>
-        isShown(f, (k: string) => ({ sessionType: type, heatBy: 'laps', heatPlan: 'manual', resultBy: 'laps', trackcall: 'yellowred', ...extra })[k])
-      ).map((f) => f.key);
+      F.filter(f =>
+        isShown(
+          f,
+          (k: string) => ({ sessionType: type, heatBy: 'laps', heatPlan: 'manual', resultBy: 'laps', trackcall: 'yellowred', ...extra })[k]
+        )
+      ).map(f => f.key);
     const tok = shown('tokens'),
       tokOx = shown('tokens', { device: 'oxigen' }),
       race = shown('race', { device: 'oxigen' });
@@ -12186,8 +12271,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         has = (list: string[], ...keys: string[]) => keys.every(k => list.includes(k));
       say(
         '0.93.0: the heat plans are I choose, same number of heats and round robin (phase 6: lane rotation is gone)',
-        run("state.schema.racesetups.fields.find(f=>f.key==='heatPlan').options.map(o=>o[0]).join()") ===
-          'manual,perdriver,roundrobin'
+        run("state.schema.racesetups.fields.find(f=>f.key==='heatPlan').options.map(o=>o[0]).join()") === 'manual,perdriver,roundrobin'
       );
       say(
         '...\"I choose\" asks how many heats and who races together; not the heats for every driver, nor the same number for everyone',
@@ -12216,10 +12300,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           fld('heatsEach').default === 3 &&
           fld('heatPlan').default === 'manual' &&
           fld('heatEven')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'no,yes' &&
           fld('heatSeeding')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'random,mixed,speed'
       );
       say(
@@ -12263,13 +12347,13 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       say(
         '...and offer what the Help names',
         fld('countBy')
-          .options.map((o) => o[0])
+          .options.map(o => o[0])
           .join() === 'total,average,best' &&
           fld('dropWorst')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'no,yes' &&
           fld('tieBreak')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'default,bestlap,wins,time'
       );
       say(
@@ -12297,7 +12381,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           fld('breakSeconds').min === 0 &&
           fld('breakAuto').default === 'no' &&
           fld('breakAuto')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'no,yes' &&
           fld('breakSeconds').group === 'heats' &&
           fld('breakAuto').group === 'heats'
@@ -12342,10 +12426,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       say(
         '...and offer what the Help names',
         fld('finals')
-          .options.map((o) => o[0])
+          .options.map(o => o[0])
           .join() === 'none,a,ab' &&
           fld('finalMode')
-            .options.map((o) => o[0])
+            .options.map(o => o[0])
             .join() === 'places,added' &&
           ['finals', 'finalMode', 'finalLaps', 'finalDuration'].every(k => fld(k).group === 'scoring' && fld(k).hint.length > 40)
       );
@@ -12374,9 +12458,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...the button says Open the session, and a line explains how time is added',
-      hh.includes('Open the session') &&
-        !hh.includes('>Start race<') &&
-        hh.includes('A Time Token Session starts with no time on any car')
+      hh.includes('Open the session') && !hh.includes('>Start race<') && hh.includes('A Time Token Session starts with no time on any car')
     );
     store.racesetups = [{ id: 'k2', name: 'Friday', sessionType: 'race', track: 't1', laps: 5 }];
     run("state.settings.lastSetupId = 'k2'");
@@ -12408,7 +12490,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         run('MainBar.openStatus()');
         return E('mb-status').innerHTML;
       },
-      item = (lvl: string, text: string) => `<li class="${lvl}"><i aria-hidden="true">${({ ok: '✓', bad: '!', warn: 'i', off: '–' } as Record<string, string>)[lvl]}</i><span>${text}`;
+      item = (lvl: string, text: string) =>
+        `<li class="${lvl}"><i aria-hidden="true">${({ ok: '✓', bad: '!', warn: 'i', off: '–' } as Record<string, string>)[lvl]}</i><span>${text}`;
     const home = async () => {
         run("state.tab = 'home'");
         await run('render()');
@@ -13198,7 +13281,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       await wait(soft(type) ? 90 : 15);
       return E('view').innerHTML;
     };
-    const board = (k: string) => JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
+    const board = (k: string) =>
+        JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
       cell = (k: string) => E('hmc-' + k).innerHTML,
       IMG = 'data:image/png;base64,AAAA';
     store.tracks = [{ id: 't1', name: 'Living room', lanes: 2, length: 10, laneModifier: 'none' }];
@@ -13376,7 +13460,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         const rows = hh
           .split('class="hm-orow"')
           .slice(1)
-          .map((r) => r.split('</div>')[0]);
+          .map(r => r.split('</div>')[0]);
         return (
           rows.length === 9 &&
           rows.every(
@@ -13622,7 +13706,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       await wait(soft(type) ? 90 : 15);
       return E('view').innerHTML;
     };
-    const board = (k: string) => JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
+    const board = (k: string) =>
+        JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
       cell = (k: string) => E('hmc-' + k).innerHTML;
     const yr = new Date().getFullYear(),
       at = (y: number, d: string) => `${y}-${d}T19:00:00.000Z`,
@@ -13755,7 +13840,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         hh.includes('id="hg-pics" type="checkbox" data-hopt="pics" checked') &&
         hh.includes('id="hg-bars" type="checkbox" data-hopt="bars" checked')
     );
-    const std = (pos: number, id: string, name: string, laps: number, car: string) => ({ pos, driverId: id, driverName: name, carId: car, laps, best: 5000 }),
+    const std = (pos: number, id: string, name: string, laps: number, car: string) => ({
+        pos,
+        driverId: id,
+        driverName: name,
+        carId: car,
+        laps,
+        best: 5000
+      }),
       lp = (n: number, car: string, extra?: Record<string, unknown>) => ({
         id: 'L' + n + car + Math.random(),
         sessionId: 's1',
@@ -13931,7 +14023,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       await E('view').onclick({ target: { closest: (sel: string) => (sel === 'button' ? { id: dataset.id || '', dataset } : null) } });
       await wait(40);
     };
-    const board = (k: string) => JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
+    const board = (k: string) =>
+        JSON.parse(run('JSON.stringify(HomeGrid.gridOf(state.settings))')).boards.find((b: DHomeBoard) => b.opt.card === k),
       cell = (k: string) => E('hmc-' + k).innerHTML,
       PIC = 'data:image/png;base64,PORSCHE';
     store.tracks = [{ id: 't1', name: 'Living room', lanes: 2, length: 10, laneModifier: 'none' }];
@@ -14184,7 +14277,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         const part = (n: string) =>
             sm()
               .split('<article class="rscard">')
-              .find((x) => x.includes(n)) || '',
+              .find(x => x.includes(n)) || '',
           has = (n: string, icon: string) => part(n).includes(run(`Icons.PATHS['${icon}']`));
         return (
           has('Warm up', 'car') &&
@@ -14631,7 +14724,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       lengthPieces: [{ count: 50, mm: 247 }]
     }; // (numbers that do not come back when they go through feet and back: 11.55 m is 37.89 ft is 11.549 m, 100 mm is 3.94 in is 100.08 mm)
     const sch = run<DSchemaField[]>('state.schema.tracks.fields'),
-      fld = (k: string) => sch.find((f) => f.key === k) as DLengthField;
+      fld = (k: string) => sch.find(f => f.key === k) as DLengthField;
     store.tracks.push(JSON.parse(JSON.stringify(trk))); // (the form of an old track saves with update: the stand-in for the database needs the track)
     const saved = (n: number) => {
       const c = calls.slice(n).find(c => c[1] === 'tracks' && (c[0] === 'add' || c[0] === 'update'));
@@ -14639,7 +14732,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     };
     say(
       '1.27.0: the schema marks the field that holds a length (the track length in metres; Grid has no lane lengths), with its words for feet',
-      fld('length').unit === 'm' && fld('length').labelFt === 'Track length (feet)' && sch.filter((f) => f.unit).length === 1
+      fld('length').unit === 'm' && fld('length').labelFt === 'Track length (feet)' && sch.filter(f => f.unit).length === 1
     );
     run("openForm('tracks', " + JSON.stringify(trk) + ')');
     await new Promise(r => setTimeout(r, 20));
@@ -14693,9 +14786,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const g = saved(n1);
     say(
       'saving without touching a number gives back exactly what was saved (12.35, "11.55, 12.08,12.5" as it was written, 100, the pieces): the feet that are shown are rounded, the metres must not drift',
-      g &&
-        g.length === 12.35 &&
-        JSON.stringify(g.lengthPieces) === '[{"count":50,"mm":247}]'
+      g && g.length === 12.35 && JSON.stringify(g.lengthPieces) === '[{"count":50,"mm":247}]'
     );
     run("openForm('tracks', " + JSON.stringify(trk) + ')');
     await new Promise(r => setTimeout(r, 20));
@@ -14757,7 +14848,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         run("fl({ label: 'Name' })") === 'Name'
     );
     run('delete state.settings.distanceUnit');
-    store.tracks = store.tracks.filter((t) => t.id !== 'ft1');
+    store.tracks = store.tracks.filter(t => t.id !== 'ft1');
     say(
       'back in metres everything is as it was (12 m, the metres in the labels)',
       C({ type: 'tracklength' }, 12) === '12 m' &&
@@ -14787,7 +14878,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   );
   say(
     '...the gallery lists the extra pictures with Make main / Remove',
-    ['data:a', 'data:b', 'data:c'].every((x) => E('gal-box').innerHTML.includes(x)) &&
+    ['data:a', 'data:b', 'data:c'].every(x => E('gal-box').innerHTML.includes(x)) &&
       E('gal-box').innerHTML.includes('data-galmain="0"') &&
       E('gal-box').innerHTML.includes('data-galdel="2"')
   );
@@ -14896,7 +14987,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await run('render()');
   say(
     'Home shows the starting grid from the latest qualifying and offers to clear it (SlotForge Grid: a grid, not a lane)',
-    E('view').innerHTML.includes('id="hm-grid"') && E('view').innerHTML.includes('Starting grid') && E('view').innerHTML.includes('id="clearqual"') && !E('view').innerHTML.includes('id="winlane"')
+    E('view').innerHTML.includes('id="hm-grid"') &&
+      E('view').innerHTML.includes('Starting grid') &&
+      E('view').innerHTML.includes('id="clearqual"') &&
+      !E('view').innerHTML.includes('id="winlane"')
   );
   const nQ = calls.length;
   await E('view').onclick({ target: { closest: () => ({ id: 'clearqual', dataset: {} }) } });
@@ -14949,9 +15043,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   // ---- 1.39.0: the timing hardware in use, chosen at the top of Timing Hardware (one at a time) ----
   {
     const setS = (patch: Record<string, unknown>) =>
-        run(
-          `(p => Object.keys(p).forEach(k => { if (p[k] === null) delete state.settings[k]; else state.settings[k] = p[k]; }))(${JSON.stringify(patch)})`
-        );
+      run(
+        `(p => Object.keys(p).forEach(k => { if (p[k] === null) delete state.settings[k]; else state.settings[k] = p[k]; }))(${JSON.stringify(patch)})`
+      );
     ctx.ReadableStream = ReadableStream;
     ctx.WritableStream = WritableStream;
     const keepSet = api.setSettings;
@@ -14962,7 +15056,11 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const hw = () => E('hwhero').innerHTML + E('hwbox').innerHTML;
     say(
       '1.39.0 (2.4.0, Timing Desk; SlotForge Grid): the overview says nothing counts laps yet, names the digital systems to come, and has no interface card',
-      hw().includes('Nothing counts laps yet') && hw().includes('oXigen') && hw().includes('Carrera') && !hw().includes('data-hd-use=') && !hw().includes('Coming later')
+      hw().includes('Nothing counts laps yet') &&
+        hw().includes('oXigen') &&
+        hw().includes('Carrera') &&
+        !hw().includes('data-hd-use=') &&
+        !hw().includes('Coming later')
     );
     say(
       '...a saved choice of retired hardware (DS Electronics) and nothing chosen yet both mean no hardware',
@@ -15025,7 +15123,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '1.72.0: ...and it has the choice of the Race Director view (lane cards are the standard, folders bring the old folders back), saved as directorView',
       g().includes('data-dview="cards" aria-pressed="true"') &&
         g().includes('data-dview="folders" aria-pressed="false"') &&
-        (E('settingsbox').onclick({ target: { closest: (s: string) => (s === '[data-dview]' ? { dataset: { dview: 'folders' } } : null) } }),
+        (E('settingsbox').onclick({
+          target: { closest: (s: string) => (s === '[data-dview]' ? { dataset: { dview: 'folders' } } : null) }
+        }),
         await new Promise(r => setTimeout(r, 30)),
         run('state.settings.directorView') === 'folders') &&
         (E('settingsbox').onclick({ target: { closest: (s: string) => (s === '[data-dview]' ? { dataset: { dview: 'cards' } } : null) } }),
@@ -15312,13 +15412,15 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   );
   say(
     '...the password is typed hidden, with its least length (long-run check, 2026-12)',
-    /id="net-pass" type="password"[^>]*minlength="8"/.test(E('settingsbox').innerHTML) && E('settingsbox').innerHTML.includes('At least 8 characters')
+    /id="net-pass" type="password"[^>]*minlength="8"/.test(E('settingsbox').innerHTML) &&
+      E('settingsbox').innerHTML.includes('At least 8 characters')
   );
   await E('net-pass').onchange({ target: { value: 'abc' } });
   await new Promise(r => setTimeout(r, 20));
   say(
     '...a password that is too short is not saved, and the hint says why',
-    !calls.some(c => c[0] === 'settings' && c[1].netPassword === 'abc') && /Not saved: the password needs at least 8/.test(E('net-pass-hint').textContent)
+    !calls.some(c => c[0] === 'settings' && c[1].netPassword === 'abc') &&
+      /Not saved: the password needs at least 8/.test(E('net-pass-hint').textContent)
   );
   await E('net-pass').onchange({ target: { value: 'club-pass-1' } });
   run("state.settingsSub='sharing'");
@@ -15326,7 +15428,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
   await new Promise(r => setTimeout(r, 20));
   say(
     'password and port are saved',
-    calls.some(c => c[0] === 'settings' && c[1].netPassword === 'club-pass-1') && calls.some(c => c[0] === 'settings' && c[1].netPort === 9000)
+    calls.some(c => c[0] === 'settings' && c[1].netPassword === 'club-pass-1') &&
+      calls.some(c => c[0] === 'settings' && c[1].netPort === 9000)
   );
   const badPort: { value: string | number } = { value: '99999' };
   await E('net-port').onchange({ target: badPort });
@@ -16809,7 +16912,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     undoKey();
     undoKey();
-    say('...and the steps bring it back', (html().match(/data-clear=/g) || []).length === 2 && run<number>('imgEd.draft.images[1].length') > 5000);
+    say(
+      '...and the steps bring it back',
+      (html().match(/data-clear=/g) || []).length === 2 && run<number>('imgEd.draft.images[1].length') > 5000
+    );
     redoKey();
     redoKey();
     say('...forward too', (html().match(/data-clear=/g) || []).length === 4 && run<number>('imgEd.draft.images[3].length') > 5000);
@@ -17675,29 +17781,27 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     await run('render()');
     let h = E('view').innerHTML;
+    const cards = (html: string) =>
+      (html.match(/<section class="hp-heat[\s\S]*?<\/section>/g) || []).map(x =>
+        [...x.matchAll(/class="hp-n">(\d+)<\/span><span class="hp-t">([^<]*)/g)].map(m => m[1] + ' ' + m[2]).join()
+      );
     say(
-      'a heat race shows its plan on the Home tab: the number of heats, how long they are, a table of the heats by car',
-      h.includes('<h4>Heat plan</h4>') &&
-        h.includes('2 heats, each 6 laps.') &&
-        h.includes('<th>Car 1</th><th>Car 2</th>') &&
-        (h.match(/<tr><td>[12]<\/td>/g) || []).length >= 2
+      'a heat race shows its heats on the Home tab, a card each: how many, how long, and who races together with which number',
+      h.includes('2 heats of 6 laps') && cards(h).length === 2 && cards(h).every(c => /^1 \w+,2 \w+$/.test(c))
     );
     say(
-      '...with the drivers in it (every driver once in this plan, "I choose" 2 heats on 2 lanes for 5 drivers: 4 places for 5 drivers, so the warning shows)',
-      ['Alex', 'Sam', 'Kim', 'Lee', 'Max'].filter(n => h.includes('>' + n + '<')).length >= 4 &&
-        h.includes('class="hint2 hpwarn"') &&
-        h.includes('do not race the same number of heats')
+      '...with the drivers in it (2 heats on 2 cars for 5 drivers: 4 places, so the warning shows)',
+      h.includes('class="hpwarn"') && h.includes('do not race the same number of heats')
     );
     say(
-      '...a closed box says how often every driver races and with which car, and there is a Shuffle again button',
-      h.includes('<details class="hplanes">') &&
-        !/<details class="hplanes" open/.test(h) &&
-        h.includes('How often every driver races, and with which car') &&
-        h.includes('id="reshuffle"')
+      '...one button to choose who races, Shuffle, Change by hand and Print; no row of drivers, whose names are in the heats',
+      ['chooserows', 'reshuffle', 'heatedit', 'heatsheet'].every(x => h.includes(`id="${x}"`)) &&
+        !h.includes('class="hp-row"') &&
+        !h.includes('id="addrow"')
     );
     const seed1 = run<number>('state.settings.heatSeeds.hs1');
     say('the shuffle is kept with the race setup, as a whole number from 1', Number.isInteger(seed1) && seed1 >= 1);
-    const table = (html: string) => (html.match(/<table class="fields heatplan-table">[\s\S]*?<\/table>/) || [''])[0];
+    const table = (html: string) => cards(html).join('|');
     const t1 = table(h);
     await run('render()');
     say(
@@ -17715,21 +17819,23 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await clickStart();
     say(
       'Start race hands the plan on Home to the race (the plan the race uses is the one that was shown)',
-      run('state.race.schedule.length') === 2 && run<SF.HeatSlot[][]>('state.race.schedule').every(x => x.length === 2) && run('state.tab') === 'race'
+      run('state.race.schedule.length') === 2 &&
+        run<SF.HeatSlot[][]>('state.race.schedule').every(x => x.length === 2) &&
+        run('state.tab') === 'race'
     );
-    const lanesOf = (html: string, heat: number) => ((html.match(/<tr><td>\d+<\/td>.*?<\/tr>/g) || [])[heat - 1] || '').replace(/<[^>]+>/g, '|');
     const sch = run<SF.HeatSlot[][]>('state.race.schedule'),
       names = ['Alex', 'Sam', 'Kim', 'Lee', 'Max'];
     say(
-      '...in the same drivers and lanes as the table',
-      sch.every((heat, i) =>
-        heat.every(
-          e =>
-            lanesOf(planNow, i + 1)
-              .split('|')
-              .filter(Boolean)[1 + e.lane] === names[e.p]
-        )
-      )
+      '...with the same drivers and numbers as the cards',
+      planNow ===
+        sch
+          .map(heat =>
+            [...heat]
+              .sort((a, b) => a.lane - b.lane)
+              .map(e => `${e.lane + 1} ${names[e.p]}`)
+              .join()
+          )
+          .join('|')
     );
     run("state.tab = 'home'; state.race = null");
     store.racesetups = [
@@ -17741,7 +17847,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'round robin with 3 drivers on 2 lanes: 3 heats of 4 minutes, 12 minutes of racing in total, everyone races 2',
       h.includes('3 heats, each 4 minutes (12 minutes of racing in total).') &&
-        h.includes('Every driver races 2 heats.') &&
+        h.includes('everyone races 2 heats') &&
         !h.includes('hpwarn')
     );
     run('state.race = null');
@@ -17749,7 +17855,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     say(
       'a race that is not a heat race has no plan on the Home tab',
-      !E('view').innerHTML.includes('Heat plan') && !E('view').innerHTML.includes('id="reshuffle"')
+      !E('view').innerHTML.includes('class="hp"') && !E('view').innerHTML.includes('id="reshuffle"')
     );
     store.racesetups = [
       { id: 'hs1', name: 'Club heats', sessionType: 'heats', track: 't1', heatBy: 'laps', laps: 6, heatPlan: 'manual', heats: 2 }
@@ -17758,7 +17864,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     say(
       'a track without lanes has no plan, and the missing lanes are reported as before',
-      !E('view').innerHTML.includes('Heat plan') && E('view').innerHTML.includes('The track has no number of cars that race at once')
+      !E('view').innerHTML.includes('class="hp-heat') && E('view').innerHTML.includes('The track has no number of cars that race at once')
     );
     Object.assign(store, { racesetups: keep.racesetups, tracks: keep.tracks, drivers: keep.drivers, slotcars: keep.slotcars });
     run(
@@ -17810,17 +17916,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     };
     let h = await home({ heatPlan: 'perdriver', heatsEach: 3 }, 7);
     say(
-      'the plan "same number of heats": 7 drivers, 4 cars in a heat, 3 heats each is 6 heats, everybody races 3, the cars are even, no warning',
-      h.includes('6 heats, each 6 laps.') &&
-        h.includes('Every driver races 3 heats.') &&
-        h.includes('The cars are shared evenly.') &&
-        !h.includes('hpwarn')
+      'the plan "same number of heats": 7 drivers, 4 cars in a heat, 3 heats each is 6 heats, everybody races 3, no warning',
+      h.includes('6 heats of 6 laps') && h.includes('everyone races 3 heats') && !h.includes('shared evenly') && !h.includes('hpwarn')
     );
     // (phase 6) "Every lane once" is gone: an old setup with it still opens, planned as "Same for every driver" (3 heats each), and Home says so
     h = await home({ heatPlan: 'rotation' as SF.RaceSetup['heatPlan'] }, 7);
     say(
       'an old setup with the plan "Every lane once": planned as the same number of heats for every driver, and a note says lane rotations are gone',
-      h.includes('6 heats, each 6 laps.') && h.includes('Every driver races 3 heats.') && h.includes('lane rotations are gone')
+      h.includes('6 heats of 6 laps') && h.includes('everyone races 3 heats') && h.includes('lane rotations are gone')
     );
     h = await home({ heatPlan: 'roundrobin' }, 7);
     say(
@@ -17830,7 +17933,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     h = await home({ heatPlan: 'roundrobin', heatEven: 'yes' }, 7);
     say(
       '...with that set to Yes there are 7 heats and everybody races 4, no warning',
-      h.includes('7 heats, each 6 laps.') && h.includes('Every driver races 4 heats.') && !h.includes('hpwarn')
+      h.includes('7 heats of 6 laps') && h.includes('everyone races 4 heats') && !h.includes('hpwarn')
     );
     h = await home({ heatPlan: 'manual', heatSeeding: 'speed' }, 8);
     say(
@@ -18019,7 +18122,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     h = await home({ heatPlan: 'perdriver', heatsEach: 3, countBy: 'average', fastestBonus: 1, tieBreak: 'time' });
     say(
       'with the same number of heats for everyone, a bonus and a tie-breaker: the line names them (and no talk of fairness)',
-      h.includes('Every driver races 3 heats.') &&
+      h.includes('everyone races 3 heats') &&
         h.includes(
           'Overall result: the average per heat; 1 bonus point for the fastest lap of every heat; a tie is decided by the lowest total time first.'
         ) &&
@@ -18029,10 +18132,10 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say('a result by laps has no bonus, so it is not in the line (the setting is ignored)', !h.includes('bonus'));
     h = await home({ finals: 'ab', finalMode: 'added', finalLaps: 12 });
     say(
-      '0.96.0: Home tells about the finals: who is in them, that the best-placed driver takes Car 1, how the finals count and how long a final is',
+      '0.96.0: Home tells about the finals: who is in them, that everyone keeps their controller, how the finals count and how long a final is',
       h.includes('Then a final A with the best') &&
         h.includes('after a final B with the next') &&
-        h.includes('the best-placed driver takes Car 1') &&
+        h.includes('Everyone keeps their controller in a final.') &&
         h.includes('What a driver scores in a final is added to the heat result.') &&
         h.includes('A final is 12 laps long.')
     );
@@ -18312,7 +18415,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           JSON.stringify(edits || {}) +
           '; state.settings.assignments = ' +
           JSON.stringify({ hs1: Array.from({ length: n }, (_, i) => ({ driverId: 'hp' + i, carId: 'hc' + i })) }) +
-          "; state.tab = 'home'; state.race = null; state.heatSel = null; state.heatMsg = ''"
+          "; state.tab = 'home'; state.race = null; state.heatSel = null; state.heatMsg = ''; state.heatEdit = 'hs1'"
       );
       await run('render()');
       return E('view').innerHTML;
@@ -18333,14 +18436,16 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       (h.match(/class="hpcell/g) || []).length === 12 &&
         h.includes('data-hp="0:0"') &&
         h.includes('data-hp="2:3"') &&
-        h.includes('To change the plan, click a place and then another place') &&
+        h.includes('Drag a driver to another place, or click one and then the other') &&
         !h.includes('Reset my changes') &&
         !h.includes('You changed this plan by hand')
     );
     const pair = (() => {
       for (let l1 = 0; l1 < 4; l1++)
         for (let l2 = 0; l2 < 4; l2++) {
-          const r = run<EchoHeatSwap>('Heats.swap(' + JSON.stringify(S0) + ', { heat: 0, lane: ' + l1 + ' }, { heat: 1, lane: ' + l2 + ' }, 6, 4)');
+          const r = run<EchoHeatSwap>(
+            'Heats.swap(' + JSON.stringify(S0) + ', { heat: 0, lane: ' + l1 + ' }, { heat: 1, lane: ' + l2 + ' }, 6, 4)'
+          );
           if (r.schedule) return { a: `0:${l1}`, b: `1:${l2}`, l1, l2, schedule: r.schedule };
         }
       return null;
@@ -18356,14 +18461,18 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     h = await click('0:0');
     say(
       'clicking the same place again lets go of it (and says nothing about it)',
-      !h.includes('hpcell sel') && !edited() && h.includes('To change the plan') && !h.includes('role="alert"') && !h.includes('same place')
+      !h.includes('hpcell sel') &&
+        !edited() &&
+        h.includes('Drag a driver to another place') &&
+        !h.includes('role="alert"') &&
+        !h.includes('same place')
     );
     run("state.heatSel = { setupId: 'another-setup', heat: 0, lane: 0 }");
     await run('render()');
     h = E('view').innerHTML;
     say(
       'a place that was clicked in another race setup is not shown as selected here',
-      !h.includes('hpcell sel') && h.includes('To change the plan')
+      !h.includes('hpcell sel') && h.includes('Drag a driver to another place')
     );
     run('state.heatSel = null');
     await run('render()');
@@ -18380,22 +18489,16 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const nm = (i: number) => store.drivers[i].name,
       cellOf = (sch: SF.HeatSlot[][], hh: number, l: number) => {
         const e = sch[hh].find(x => x.lane === l);
-        return e ? nm(e.p) : '–';
+        return e ? nm(e.p) : 'free';
       };
     const cell = (hh: number, l: number, sch: SF.HeatSlot[][]) =>
-      `data-hp="${hh}:${l}" aria-pressed="false" title="Click this place, then another one, to swap the two">${cellOf(sch, hh, l)}</button>`;
+      `data-hp="${hh}:${l}" aria-pressed="false" draggable="${cellOf(sch, hh, l) !== 'free'}" title="Click this place, then another one, to swap the two"><span class="hp-n">${l + 1}</span><span class="hp-t">${cellOf(sch, hh, l) === 'free' ? '<span class="muted">free</span>' : cellOf(sch, hh, l)}</span></button>`;
     say(
       '...the table shows the swapped drivers, the page says the plan was changed by hand, and offers to reset it',
       h.includes(cell(0, pair!.l1, exp.schedule)) &&
         cell(0, pair!.l1, exp.schedule) !== cell(0, pair!.l1, S0) &&
         h.includes('You changed this plan by hand') &&
         h.includes('id="resetplan"')
-    );
-    say(
-      '...the numbers follow the changed plan (the table of heats per driver is the one of the new plan)',
-      (st => st.per.every((x, i) => h.includes(`<td>${nm(i)}</td><td class="num">${x.heats}</td>`)))(
-        run<{ per: { heats: number }[] }>('Heats.stats(' + JSON.stringify(exp.schedule) + ', 6, 4)')
-      )
     );
     run('state.race = null');
     const sch = await (async () => {
@@ -18481,7 +18584,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       for (let a = 0; a < S1.length; a++) for (let l = 0; l < 4; l++) if (!S1[a].some(e => e.lane === l)) return { a, l };
       return null;
     })();
-    say('(7 drivers with 3 heats each make heats with a free place)', !!free && h.includes('<span class="muted">–</span>'));
+    say('(7 drivers with 3 heats each make heats with a free place)', !!free && h.includes('<span class="muted">free</span>'));
     if (free) {
       const src = S1.findIndex((x, i) => i !== free.a && x.length > 1 && !x.some(e => S1[free.a].some(f => f.p === e.p)));
       const mv = src >= 0 ? S1[src][0] : null;

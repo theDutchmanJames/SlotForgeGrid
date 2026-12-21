@@ -33,6 +33,9 @@ declare namespace SF {
     heatSel?: { setupId: string; heat: number; lane: number } | null;
     champMsg?: string;
     heatMsg?: string;
+    /** the heat page: the race setup whose plan is changed by hand, and the driver whose card is open (heat -1: on the row of drivers) */
+    heatEdit?: string;
+    heatOpen?: { setupId: string; p: number; heat: number } | null;
     homeMsg?: string;
     homeMsgAt?: number;
     mobile?: boolean;
