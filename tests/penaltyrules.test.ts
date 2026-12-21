@@ -734,8 +734,8 @@ const speedWords = (sent: Rec[], address: number) =>
   sent.filter(c => c.cmd === 'program' && c.setting === 'speed' && c.address === address - 1).map(c => c.value);
 const throttles = (sent: Rec[]) => sent.filter(c => c.cmd === 'throttle').map(c => c.slots);
 
-test('Carrera: the damage levels slow the car by J0 steps (DP4); a repeat offender gets a drive-through (DP7), Grid drives it through', () => {
-  const x = cuRig({ setup: { cuHold: 'on' } });
+test('Carrera: the damage levels slow the car by J0 steps (DP4, with Reprogram the speed during a race); a repeat offender gets a drive-through (DP7), Grid drives it through', () => {
+  const x = cuRig({ setup: { cuHold: 'on', cuSlow: 'on' } });
   x.start();
   x.run(20000);
   const a = x.R.cars[0];
