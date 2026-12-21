@@ -824,10 +824,10 @@ const Help = (() => {
           note: 'Free deslots, the repeat offender, drive-throughs, stop-gos, jump starts and yellow',
           body: `<ul>
           <li>A penalty system's part <b>Deslots</b>: the first 3 deslots of a race are free, then each costs 2 penalty points. <b>Repeat offender</b>: 3 deslots within 5 laps. oXigen slows the car to 85 % for 2 laps; elsewhere it gets a <b>drive-through</b>.</li>
-          <li>A <b>drive-through</b> is served by driving from the pit entry to the pit exit within 3 laps (oXigen limits the pit-lane speed, on Carrera Grid drives the car through). Not served: a <b>stop-go</b> of 5 s.</li>
-          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Scalextric Pro and Carrera from the pit entry), then let it go. Carrera holds it only with <b>Hold cars that must stand</b> on; without it the driver keeps the car still. It is <b>one hold</b> with the refuelling: the car moves when the last of them is done. Race Control shows the countdown.</li>
+          <li>A <b>drive-through</b> is served by driving from the pit entry to the pit exit within 3 laps (oXigen limits the pit-lane speed, on Carrera Grid drives the car through). Scalextric Pro's <b>pit zone</b>: roll from the line to the second sensor in 1 s or more. Not served: a <b>stop-go</b> of 5 s.</li>
+          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Scalextric Pro and Carrera from the pit entry), then let it go. Carrera holds it only with <b>Hold cars that must stand</b> on. It is <b>one hold</b> with the refuelling: the car moves when the last is done. Race Control counts down.</li>
           <li><b>Jump start</b> (Start and flags): on oXigen a trigger over 15 % at red is caught per car; on Carrera tap the car on the jump-start card. It gets nothing, time, a drive-through or a point when the race starts.</li>
-          <li><b>Under a plain yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). Under the <b>Safety Car</b> its own rule (No overtaking) counts the place instead, so a pass is never penalised twice.</li>
+          <li><b>Under a plain yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). The crossing times decide; on oXigen two cars within 0.3 s are not judged. Under the <b>Safety Car</b> its own rule counts instead, never both.</li>
           </ul>`
         },
         {
@@ -1504,8 +1504,8 @@ const Help = (() => {
           <li>Set in the race setup with the oXigen dongle in use.</li>
           <li><b>Start and flags:</b> start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
           <li><b>Pits and service:</b> a pit-lane speed limit; the side of the pit lane; the speeds of a car sent in and of bringing the cars in.</li>
-          <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. A named penalty can <b>slow down</b> a car for some laps.</li>
-          <li><b>Race Control</b>: track power 100 to 60 %, the automatic call and the lane buttons live, Send to the pit lane, a car's own pit speed, and Bring the cars in after the flag.</li>
+          <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. With the Power Amplifier module every press arrives as a track call: Grid takes it as the push while the car has pushes left. A named penalty can <b>slow down</b> a car for some laps.</li>
+          <li><b>Race Control</b>: track power 100 to 60 % (each car's own limit is a share of it), the automatic call and the lane buttons live, Send to the pit lane, a car's own pit speed, and Bring the cars in after the flag.</li>
           <li><b>Live Race</b>: the Leaderboard's <b>Info</b> field; widgets in <b>oXigen Race Rules</b>: Track Rules, Push-to-Pass, Car Rules.</li>
         </ul>`
         },
@@ -1550,7 +1550,7 @@ const Help = (() => {
           <li><b>Power</b> only while a race runs: red, pause and the end switch it off, yellow halves it, <b>Stop all cars</b> cuts it at once. A stop-go holds the car at 0.</li>
           <li><b>A lost link does not stop the cars:</b> a red banner, the race pauses; switch the power off at the powerbase. Grid reconnects, stops every car first and waits for you.</li>
           <li><b>Missed lap?</b> A lap far longer than usual is flagged; Race Control asks <b>Add the missed lap</b> or <b>It was a slow lap</b>. Only a slow lap can count as a deslot.</li>
-          <li>Device page: the <b>pit lane</b> (a zone after the line, around the powerbase, or none) and <b>Car ID</b> programming.</li>
+          <li>Device page: the <b>pit lane</b> (a zone after the line, where a stop counts from 3 s; around the powerbase; or none) and <b>Car ID</b> programming.</li>
           <li><b>Pit lane around the powerbase</b>: a lap through it is a whole pit stop (fuel, tyres, repair, a due swap, a stop-and-go or drive-through). The time of that work is added to the race time. No Service Stop.</li>
           <li><b>No pit lane</b>: none of that happens; a stop-and-go or drive-through becomes added time. The check on Home says what is missing.</li>
         </ul>`
@@ -1560,9 +1560,10 @@ const Help = (() => {
           title: 'Carrera Control Unit extras',
           note: 'Holding cars, the fuel strategy, the jump start, programming the field',
           body: `<ul>
-          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car, or hold START (all red). The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
-          <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. Fill the tanks at a new race or every start (device page › Race).</li>
-          <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it.</li>
+          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car, or hold START (all red). A car held in the pit lane is refuelled by the Control Unit meanwhile. The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
+          <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. A car too fast in the pit lane is slowed too, and its laps stop, until it stands in the pit lane once. Fill the tanks at a new race or every start (device page › Race).</li>
+          <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it. After <b>START</b> on the Control Unit, Resume runs its lights first.</li>
+          <li><b>Missed lap?</b> A lap far longer than usual: Race Control asks whether a lap is missing.</li>
           <li><b>Program the field</b> (device page): every car from a driver level, or all six with the Control Unit's keys (hardware 8, the tank of cars 5 and 6). <b>Code a car</b> presses CODE for you.</li>
           <li><b>Slow-downs</b> (opt-in): a Virtual Safety Car, a dry or finished car, by the speed word; each makes the Control Unit save for 1.5 s.</li>
           <li><b>Keep awake</b>, the <b>sensor test</b> and the <b>firmware</b> are on the device page.</li>
@@ -1587,7 +1588,7 @@ const Help = (() => {
           note: 'Which controller or car address drives each car of the grid',
           body: `<ul>
           <li><b>A race, a timed race, a practice or a qualifying</b> needs no pairing: Home shows the cars <b>On the track</b>. oXigen: a card per controller that is switched on; Carrera: a card per address the Control Unit has seen. Car N is controller or address N; name the driver and car on its card. A card prepared for a number waits greyed until that car shows.</li>
-          <li><b>Heats, Swap Seats, teams, Multi-Class and Time Tokens</b> keep a row per car, with the controller (oXigen) or car address (Carrera) that drives it. In a heat race one line above the participants shows every car.</li>
+          <li><b>Heats, Swap Seats, teams, Multi-Class and Time Tokens</b> keep a row per car, with the controller (oXigen) or car address (Carrera) that drives it. In a heat race one line above the participants shows every car. A controller (oXigen, Scalextric Pro) that is not in the session, such as the next heat's, cannot drive while it runs.</li>
           <li><b>Auto:</b> 1 drives Car 1, 2 drives Car 2, and so on. A pairing belongs to the car's place, not to the driver: in heats the drivers move, the controllers stay.</li>
           <li><b>oXigen:</b> press <b>Pair</b> on a row, then a button on the controller (or switch it on). A controller another car has is refused: set that car to Auto first.</li>
           <li><b>Carrera:</b> choose the address the car is programmed to on the car's line; 7 is the ghost car, 8 the pace car.</li>
@@ -1602,10 +1603,10 @@ const Help = (() => {
           body: `<ul>
           <li>Race setup, <b>Car control</b>, <b>Ghost car</b> (Practice, Qualifying, Race, Solo). <b>Beat the Ghost</b>: each lap faster beats it. <b>Pacer</b>: it laps at your lap time. <b>Smart ghost</b>: it follows the drivers' best lap. Never classified; not in heats, endurance or Time Tokens.</li>
           <li><b>oXigen:</b> a linked controller nobody holds, at a speed SlotForge corrects each lap, never above the <b>safe speed</b>.</li>
-          <li><b>Carrera ghost car (7):</b> taught on the Control Unit with a trigger of <b>15 steps</b>, its <b>level</b>. Enter it in <b>Ghost car speed now</b>, or <b>Not sure</b>. After <b>3 clean laps</b> the setup, the widget and Race Control name the level to program, and how sure (Rough, Fair, Good). Learned per track.</li>
+          <li><b>Carrera ghost car (7):</b> taught on the Control Unit with a trigger of <b>15 steps</b>, its <b>level</b>. Enter it in <b>Ghost car speed now</b>, or <b>Not sure</b>. After <b>3 clean laps</b> the setup, the widget and Race Control name the level to program, and how sure (Rough, Fair, Good). Learned per track. Its speed is its own, so there is no Smart ghost, and you race the laps it really drives (the median of its last 5 clean ones).</li>
           <li><b>How to program it:</b> CODE twice, the lane button, wait for the blinking lights, hold the trigger at the level, the lane button again. <b>I've done it</b> enters the level.</li>
           <li><b>Carrera host throttle</b> (3.38/3.39): SlotForge drives a car of address 1-6; unplug its controller.</li>
-          <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out. It needs a pit lane.</li>
+          <li><b>Pace car (Carrera, 8):</b> a yellow flag sends it out. It needs a pit lane. PACE CAR pressed on the Control Unit is seen when it crosses the line.</li>
           <li><b>Widgets:</b> <b>Ghost Car</b>, <b>Ghost vs the Field</b>, <b>You vs the Ghost</b>.</li>
         </ul>`
         },
