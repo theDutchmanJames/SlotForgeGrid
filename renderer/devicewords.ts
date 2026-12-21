@@ -13,9 +13,9 @@ const DeviceWordsLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
-  /** the timing hardware chosen on this computer: 'oxigen', 'carrera' or 'none' */
+  /** the timing hardware chosen on this computer ('none': none) */
   const chosen = (settings: SF.Settings | null | undefined): string => (root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
-  const isCu = (device: string | null | undefined) => device === 'carrera';
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
 
   // ---- Track Call: where a press of a call button goes ----
   /** o.mode: the setup's trackCallAction; o.named: a call names its car (trackCallName, oXigen); o.car: the index of the car whose controller
@@ -51,7 +51,7 @@ const DeviceWordsLib = (function (root: any) {
     stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
     // (C14) with SlotForge connected START keeps the Control Unit's clock and the tanks [FW §3.1]
     startKeyHint:
-      "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again.",
+      "START puts the Control Unit's lights at all red and holds every car (no power). Resume runs its start lights again: the tanks are kept, its own clock and lap count start again, and the race keeps Grid's.",
     // Race Control (RaceControl.stateOf): a red flag, a pause and a yellow on a Carrera track; the race paused by START on the Control Unit
     rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
     rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',
@@ -79,10 +79,10 @@ const DeviceWordsLib = (function (root: any) {
   const pct = (v: number) => Math.round((v / 255) * 100);
   /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower */
   function yellowEffect(device: string, yellowPower: string | null | undefined, settings?: SF.Settings | null) {
-    if (device === 'carrera') return 'the pace car is out';
-    if (device === 'oxigen')
-      return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${pct(paceSpeed(settings))}\u00a0%)`;
-    return '';
+    const f = DF().of(device, null, { options: { paceSpeed: paceSpeed(settings) } });
+    if (f.paceCar === 'key') return 'the pace car is out';
+    if (f.topSpeed !== 'live') return '';
+    return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${f.yellowPace}\u00a0%)`;
   }
 
   // the start lights of the Control Unit: three of five on (a picture)
@@ -149,9 +149,14 @@ const DeviceWordsLib = (function (root: any) {
     return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
   }
   /** what the timing hardware does not do for this race setup, and what Grid does instead, one line each for the race check: f: the device
-   * (Devices.factsOf); s: the race setup; sessionType without race systems (Time Tokens, Solo): nothing */
-  function raceNotes(f: SF.DeviceRaceFacts, s: Record<string, unknown> | null | undefined): string[] {
+   * (Devices.factsOf); s: the race setup; x: its Penalty and Safety Car systems; a session without race systems (Time Tokens, Solo): nothing */
+  function raceNotes(
+    facts: Partial<SF.DeviceRaceFacts>,
+    s: Record<string, unknown> | null | undefined,
+    x: { penalty?: Record<string, unknown> | null; safetyCar?: Record<string, unknown> | null } = {}
+  ): string[] {
     if (!s || s.sessionType === 'tokens' || s.sessionType === 'solo') return [];
+    const f: SF.DeviceRaceFacts = { ...DF().DEFAULTS, ...facts };
     const out: string[] = [],
       fuel = !!s.fuelRules && f.fuel === 'grid',
       swaps = s.sessionType === 'endurance';
@@ -189,6 +194,45 @@ const DeviceWordsLib = (function (root: any) {
       if (s.serviceStop === 'on')
         out.push('The Service Stop does not hold a car on a pit lane around the powerbase: it is off in this race.');
     }
+    // ---- the setup's settings that do nothing here (made for other hardware: the setup keeps them) ----
+    const can = (u: SF.DeviceUse) => DF().use(f, u),
+      p = x.penalty,
+      slows =
+        !!s.penaltySystem &&
+        !!p &&
+        ((Number(p.repeatCount ?? 3) > 0 && (p.repeatAct || 'slow') === 'slow') ||
+          (Array.isArray(p.types) && p.types.some((t: { effect?: unknown } | null) => !!t && t.effect === 'slow')));
+    if (slows && !can('slowCar'))
+      out.push('A car cannot be slowed as a penalty on this timing hardware: a slow-down becomes a drive-through.');
+    if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
+    const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
+      dead = [
+        ...(s.carControl === 'on' && f.topSpeed !== 'live' && !programs ? ['the race systems slowing the cars'] : []),
+        ...(s.oxLaneButtons === 'off' && !f.lockLanes ? ['the lane-change buttons off'] : []),
+        ...(s.oxLanes === 'locked' && !f.lockLanes ? ['lane changes locked under yellow'] : []),
+        ...(s.safetyCar && x.safetyCar && x.safetyCar.lanes === 'locked' && !f.lockLanes
+          ? ['lane changes locked behind the Safety Car']
+          : []),
+        ...(s.trackCallYellowPower === 'off' && !can('call') ? ['stopping the cars under yellow'] : []),
+        ...(s.oxStart === 'yellow' && !can('paceStart') ? ['the start under yellow'] : []),
+        ...((s.oxP2p === 'gap' || s.oxP2p === 'button') && !can('pushToPass') ? ['push-to-pass'] : []),
+        ...(s.oxPitLimit === 'on' && f.pitSpeed !== 'limit' ? ['the speed limit in the pit lane'] : []),
+        ...(s.cuPitLimit === 'on' && f.pitSpeed === 'none' ? ['the pit-lane limiter'] : [])
+      ];
+    if (dead.length)
+      out.push(
+        `Not on this timing hardware, so without effect in this race: ${list(dead)}. The setup keeps the setting${dead.length > 1 ? 's' : ''}.`
+      );
+    if (s.bop === 'on' && !fuel && !(can('speedFx') && s.carControl === 'on' && s.ccBop !== 'off'))
+      out.push(
+        `Balance of Power does nothing in this race: here it works through a Fuel System${can('speedFx') ? ' or Car control' : f.fuel === 'device' ? ' of Grid' : ''}${f.topSpeed === 'program' ? ' (between heats, Program the field sets each car a speed level)' : ''}.`
+      );
+    if (s.serviceStop === 'on' && !f.stopCar && f.topSpeed === 'program' && f.pit === 'lane')
+      out.push(
+        'The Service Stop cannot keep a car still by itself: switch on Hold cars that must stand (Car control), or let the drivers wait.'
+      );
+    if (s.pushSave && f.fuel === 'device')
+      out.push("Push & Save changes the tyre wear only: the Control Unit's own fuel does not follow it.");
     return out;
   }
   // (C20, docs/previews/carrera-apps-comparison.html "False starter" option A) the jump-start card of Race Control: the Control Unit's lamps
@@ -215,7 +259,6 @@ const DeviceWordsLib = (function (root: any) {
     hwTag,
     HW_WAIT,
     chosen,
-    isCu,
     callRoute,
     CU,
     directorSub,

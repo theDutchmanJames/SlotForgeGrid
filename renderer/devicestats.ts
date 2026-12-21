@@ -103,7 +103,11 @@ const DeviceStatsLib = (function (root: any) {
       for (const n of lc.perLap || []) if (Number(n) > most) most = Number(n); // (the list has holes: laps without a press)
       return { up: lc.up || 0, down: lc.down || 0, most };
     }
-    return c.dev && c.dev.kind === 'oxigen' ? { up: 0, down: 0, most: 0 } : null;
+    return c.dev &&
+      (typeof module !== 'undefined' ? (require!('./devicefacts.js') as typeof DeviceFactsLib) : root.DeviceFacts).of(c.dev.kind)
+        .laneChanges
+      ? { up: 0, down: 0, most: 0 }
+      : null;
   }
   /** races added up (a heat race's heats, a driver's season): the mean and full trigger weighted by the records */
   function sumUse(list: (SF.TriggerUse | null | undefined)[]): SF.TriggerUse | null {
@@ -428,8 +432,14 @@ const DeviceStatsLib = (function (root: any) {
     }
     const n = Math.max(1, Math.min(39, Math.round(Number(opt.rows)) || 8)),
       list = cars.filter(c => !c.virtual).slice(0, n);
-    if (!list.some(reported))
-      return `<div class="thw-empty">${cars.some(c => c.dev && c.dev.kind === 'carrera') ? 'The Control Unit reports no trigger' : 'The trigger shows when the oXigen controllers report it'}</div>`;
+    if (!list.some(reported)) {
+      // (devicefacts.ts: does the device of these cars report the trigger)
+      const c = cars.find(x => x.dev),
+        f = c
+          ? (typeof module !== 'undefined' ? (require!('./devicefacts.js') as typeof DeviceFactsLib) : root.DeviceFacts).of(c.dev!.kind)
+          : null;
+      return `<div class="thw-empty">${f && !f.trigger ? esc(f.unit.charAt(0).toUpperCase() + f.unit.slice(1)) + ' reports no trigger' : 'The trigger shows when the controllers report it'}</div>`;
+    }
     return `<div class="thw-t">${list
       .map(c => {
         const v = reported(c) ? Math.round(c.thr as number) : null;

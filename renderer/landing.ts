@@ -256,11 +256,11 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ? SwapSeats.laneIds((saved.laneCars || {})[setupId], lanes, (id: string) => cars.some((c: SF.Slotcar) => c.id === id))
     : [];
   const cuGrid = onTrackHome && !!track,
-    otDev = ((h: string) => (h === 'oxigen' || h === 'arcpro' ? h : 'carrera'))(Hardware.timingChosen(state.settings));
+    otDev = (typeof OnTrack !== 'undefined' && OnTrack.devOf(state.settings)) || 'carrera';
   if (cuGrid && typeof VirtualRival !== 'undefined') {
     // (oXigen, ARC Pro) the ghost car's controller is a chip, never a card
-    const g = otDev === 'oxigen' || otDev === 'arcpro' ? VirtualRival.ghostOptions(rawSetup, otDev) : null;
-    OnTrack.ghostFor(g && (g.drive === 'oxigen' || g.drive === 'arcpro') ? Number(g.id) || 0 : 0);
+    const g = OnTrack.live(otDev) ? VirtualRival.ghostOptions(rawSetup, otDev) : null;
+    OnTrack.ghostFor(g && g.drive !== 'virtual' ? Number(g.id) || 0 : 0);
   }
   const cuCards = cuGrid ? OnTrack.homeCards(state.settings) : [];
   const allowRival = !cuGrid && !tokens && !withTeam && !endu && !seats && !solo && !shoot; // (2.7.1: a Qualy Shootout races real drivers only; its groups could be all rivals)
@@ -444,14 +444,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       if (st.length !== new Set(st).size) issues.push('A driver starts for two teams. Choose another starting driver.');
     } else if (cuGrid) {
       // (a car without a driver races as its address: only a track with no car yet cannot start)
-      if (!rows.length)
-        issues.push(
-          otDev === 'oxigen'
-            ? 'No controller is switched on yet: switch one on, or prepare a card for a controller.'
-            : otDev === 'arcpro'
-              ? 'No controller is switched on yet: switch one on, or prepare a card for a car ID.'
-              : 'No car on the track yet: drive a car over the line, or prepare a card for an address.'
-        );
+      if (!rows.length) issues.push(OnTrack.PROFILE[otDev].none);
     } else if (!tokens)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
         if (isRival(r)) {
@@ -641,7 +634,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     lenText ? `<span class="hs-chip">${esc(lenText)}</span>` : '',
     track ? `<span class="hs-chip">${Icons.svg('pin', { size: 14 })}${esc(track.name)}</span>` : '',
     cuGrid
-      ? `<span class="hs-chip">${rows.length} ${otDev === 'oxigen' || otDev === 'arcpro' ? 'controller' + (rows.length === 1 ? '' : 's') + ' on' : 'on the track'}</span>`
+      ? `<span class="hs-chip">${rows.length} ${OnTrack.live(otDev) ? 'controller' + (rows.length === 1 ? '' : 's') + ' on' : 'on the track'}</span>`
       : lanes
         ? `<span class="hs-chip">${lanes} car${lanes === 1 ? '' : 's'}</span>`
         : '',
@@ -987,7 +980,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       missing,
       device:
         setup && !tokens && !solo && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
-          ? DeviceWords.raceNotes(Devices.factsOf(state.settings), setup)
+          ? DeviceWords.raceNotes(Devices.factsOf(state.settings, setup), setup, {
+              penalty: (sysLists.penaltySystem || []).find((x: SF.RecordBase) => x.id === setup.penaltySystem),
+              safetyCar: (sysLists.safetyCar || []).find((x: SF.RecordBase) => x.id === setup.safetyCar)
+            })
           : [],
       hasSetup: !!setup,
       setupName: setup ? setup.name || '' : '',

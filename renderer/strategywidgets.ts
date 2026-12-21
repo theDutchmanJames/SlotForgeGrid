@@ -143,10 +143,10 @@ const StrategyWidgetsLib = (function (root: any) {
       // (FS1) where the device holds the pace there is no target lap: the widget says what holds the field
       if (!(target > 0)) {
         const sc = e.safetyCar as SF.SafetyCarSettings,
-          cu = e.cfg && e.cfg.device === 'carrera';
+          f = (root.DeviceFacts || require!('./devicefacts.js')).of(e.cfg && e.cfg.device) as SF.DeviceRaceFacts;
         return model(
-          cu ? (sc.cuMode === 'pace' ? 'PACE CAR' : 'VSC') : `Pace ${sc.pace ?? 45} %`,
-          `${cu ? 'Held by the Control Unit' : sc.lanes === 'free' ? 'Held by the dongle' : 'Held by the dongle · lanes locked'}${sc.overtake === 'nothing' ? '' : ' · no overtaking'}`,
+          f.topSpeed === 'program' ? (sc.cuMode === 'pace' ? 'PACE CAR' : 'VSC') : `Pace ${sc.pace ?? 45} %`,
+          `Held by ${f.unit}${f.lockLanes && sc.lanes !== 'free' ? ' · lanes locked' : ''}${sc.overtake === 'nothing' ? '' : ' · no overtaking'}`,
           'good'
         );
       }

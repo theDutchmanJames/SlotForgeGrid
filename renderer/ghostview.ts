@@ -344,7 +344,7 @@ const GhostViewLib = (function (root: any) {
       });
     }
     const p = paceNow(eng, now);
-    if (!p.seen && kind !== 'carrera') return none('No pace car in this race');
+    if (!p.seen && (root.DeviceFacts || require!('./devicefacts.js')).of(kind).paceCar !== 'key') return none('No pace car in this race');
     const flag = p.flag === 'yellow' ? ' · yellow flag' : p.flag === 'red' ? ' · red flag' : '';
     return card({
       roundel: '<span class="car-roundel pace" data-car="8"></span>',

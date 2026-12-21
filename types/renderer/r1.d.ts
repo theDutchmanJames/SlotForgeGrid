@@ -218,7 +218,7 @@ declare namespace SF {
     dist?: (n: number) => string;
     defaults?: Record<string, string | number | null | undefined>;
     shown?: (key: string) => boolean;
-    /** (SlotForge Grid) the timing hardware chosen on this computer: 'carrera' says the Control Unit's words */
+    /** (SlotForge Grid) the timing hardware chosen on this computer: who runs the start lights, whether a controller can call */
     device?: string;
   }
 

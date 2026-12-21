@@ -472,7 +472,12 @@ const SetupWordsLib = (function (root: any) {
     };
     const shown = typeof ctx.shown === 'function' ? ctx.shown : () => true,
       defs = ctx.defaults || {},
-      cuDev = ctx.device === 'carrera'; // (SlotForge Grid: on a Carrera track the Control Unit runs the start lights and yellow is the pace car)
+      // (SlotForge Grid, devicefacts.ts) on a Carrera track the Control Unit runs the start lights and yellow is the pace car; a Track Call only
+      // where a controller can make one
+      DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js'),
+      dev = DF.of(ctx.device),
+      cuDev = dev.startLights === 'device',
+      callDev = DF.use(dev, 'call') || !ctx.device;
     // changed from the standard: shown, typed, and not the standard value (an empty field uses the standard, so it is not a change)
     const changed = (keys: string[]) =>
       keys.filter((k: string) => shown(k) && text(s[k]).trim() !== '' && text(s[k]).trim() !== text(defs[k]).trim());
@@ -768,11 +773,15 @@ const SetupWordsLib = (function (root: any) {
           : make(
               cleanParts([
                 cuDev ? 'Lights: the Control Unit' : span ? `Lights ${span} s` : '',
-                cuDev ? 'Yellow: pace car' : `Track Call ${call}`
+                dev.paceCar === 'key' ? 'Yellow: pace car' : callDev ? `Track Call ${call}` : ''
               ]),
               cleanParts([
                 cuDev ? 'the Control Unit runs the start lights' : span ? `lights out after ${span} seconds` : '',
-                cuDev ? `yellow sends the pace car out; START on the Control Unit ${startKey}` : `Track Call: ${call}`
+                dev.paceCar === 'key'
+                  ? `yellow sends the pace car out; START on the Control Unit ${startKey}`
+                  : callDev
+                    ? `Track Call: ${call}`
+                    : ''
               ]),
               did.length ? 'ok' : cuDev ? 'dev' : 'plain'
             );

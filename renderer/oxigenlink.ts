@@ -1053,7 +1053,7 @@ const OxigenLinkLib = (function (root: any) {
         if (RACING.includes(ctx.phase()))
           ctx.timingFault(
             'oXigen dongle',
-            'the connection was lost. The cars keep the last state they were sent and may still be driving: stop them at the track. Reconnect the dongle in App Settings, Timing Hardware, then restart the race.'
+            'the connection was lost. The cars keep the last state they were sent and may still be driving: stop them at the track. Reconnect the dongle in App Settings, Timing Hardware, then resume the race.'
           );
         else say('the dongle is not connected.');
       } else {

@@ -567,7 +567,7 @@ const LiveView = (() => {
     const k = DeviceFields.kindOf(cars);
     if (k) return { kind: k, ghost: !!(st && GhostView.settings(st.eng as never)) };
     const hw = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '';
-    return { kind: hw === 'oxigen' || hw === 'carrera' || hw === 'arcpro' ? hw : '', ghost: !!(st && GhostView.settings(st.eng as never)) };
+    return { kind: DeviceFacts.isDevice(hw) ? hw : '', ghost: !!(st && GhostView.settings(st.eng as never)) };
   };
   const deviceTool = (sel: number, o: SF.WidgetOptions, list: SF.WidgetOptionSpec[]) => {
     const dk = deviceKind(),
@@ -1096,7 +1096,7 @@ const LiveView = (() => {
     {
       const n = $('dir-notice'),
         t = String(d.notice || ''),
-        dup = st.cfg.device === 'carrera' && eng.flag === 'red' && t.includes(DeviceWords.CU.stopCars); // (the notice after Red says it: dir-flagnote)
+        dup = eng.flag === 'red' && t.includes(DeviceWords.CU.stopCars); // (the notice after Red says it: dir-flagnote)
       if (n && (n.textContent !== t || n.hidden !== (!t || dup))) {
         n.textContent = t;
         n.hidden = !t || dup;
@@ -1104,7 +1104,7 @@ const LiveView = (() => {
     } // (what the race screen says: why a restart was refused, what the timing hardware reported)
     // (SlotForge Grid, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
     // notice says it again: the pace car is out and the track keeps its power
-    const cu = st.cfg.device === 'carrera',
+    const cu = DeviceFacts.of(st.cfg.device).paceCar === 'key',
       label = (b: HTMLButtonElement, text: string, cmd: string) => {
         const two = cu && cmd !== 'resume';
         if (b.classList) b.classList.toggle('two', two);

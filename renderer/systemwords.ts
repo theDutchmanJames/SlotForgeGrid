@@ -348,15 +348,17 @@ const SystemWordsLib = (function (root: any) {
     return out;
   }
   // (race systems DP6–DP8) the part "Deslots" of a penalty system: the free deslots, the repeat offender, the drive-through
+  // what the timing hardware in use can do (devicefacts.ts); none chosen: the words for every device
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   function deslotEntry(v: SF.SystemFormValues) {
     const PRl = typeof module !== 'undefined' ? require!('./penaltyrules.js') : root.PenaltyRules;
-    const o = PRl ? PRl.options({ penalty: v as Record<string, unknown>, setup: {}, device: 'oxigen' }) : null;
+    const o = PRl ? PRl.options({ penalty: v as Record<string, unknown>, setup: {} }) : null;
     if (!o || !o.deslots) return entry('Deslots', '', 'plain');
     const D = o.deslots,
       r = D.repeat;
     const rep =
       r.count > 0
-        ? `${r.count} in ${r.laps} laps: ${r.act === 'slow' ? `slowed to ${r.pct} % for ${plural(r.for, 'lap', 'laps')}` : r.act === 'drive' ? 'a drive-through' : 'points only'}`
+        ? `${r.count} in ${r.laps} laps: ${r.act === 'slow' && (!DF().isDevice(DF().chosen()) || DF().use(DF().chosen(), 'slowCar')) ? `slowed to ${r.pct} % for ${plural(r.for, 'lap', 'laps')}` : r.act !== 'points' ? 'a drive-through' : 'points only'}`
         : 'no repeat-offender rule';
     return entry(
       `${D.free} free · then ${D.points} pt${D.points === 1 ? '' : 's'}`,
@@ -1232,23 +1234,42 @@ const SystemWordsLib = (function (root: any) {
       rn = C.rnd,
       track = ctx && ctx.track;
     const pk = SC.packageOf(v as Record<string, unknown>);
+    // what the timing hardware in use does of it (none chosen: every device)
+    const hw = DF().of(DF().chosen()),
+      known = DF().isDevice(DF().chosen());
     const pills = [
       { text: `Pace ${pk.pace} %`, tone: 'hi' },
-      { text: pk.lanes === 'locked' ? 'Lanes locked' : 'Lane changes allowed', tone: '' },
+      ...(known && !hw.lockLanes ? [] : [{ text: pk.lanes === 'locked' ? 'Lanes locked' : 'Lane changes allowed', tone: '' }]),
       { text: pk.overtake === 'nothing' ? 'Overtaking not checked' : 'No overtaking', tone: '' },
       { text: C.target > 0 ? `Laps slower than ${SC.secText(C.target)}` : 'No limit on lap times', tone: '' },
       { text: C.pit > 0 ? `Pit work ${C.pit}% shorter` : 'Pit work as usual', tone: '' }
     ];
     if (rn) pills.push({ text: 'Random flags on', tone: '' });
-    // (FS1, FS5) the package the cars obey, said first
+    // (FS1, FS5) the package the cars obey, said first: as the timing hardware in use does it (none chosen: every device)
     const say = [
-      T('The Safety Car is out while the yellow flag is up, including a yellow Track Call. On oXigen every car is held at '),
-      B(`${pk.pace} %`),
-      T(pk.lanes === 'locked' ? ' with the ' : ' and the '),
-      B(pk.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed'),
-      T('; on Carrera '),
-      B(pk.cuMode === 'pace' ? 'the PACE CAR key' : 'the virtual Safety Car (every car one speed level down)'),
-      T(' holds the field.'),
+      T('The Safety Car is out while the yellow flag is up, including a yellow Track Call. '),
+      ...(!known || hw.topSpeed === 'live'
+        ? [
+            T(known ? 'Every car is held at ' : 'On oXigen every car is held at '),
+            B(`${pk.pace} %`),
+            ...(!known || hw.lockLanes
+              ? [T(pk.lanes === 'locked' ? ' with the ' : ' and the '), B(pk.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed')]
+              : []),
+            T(known ? '.' : '; on Carrera ')
+          ]
+        : []),
+      ...(!known || hw.topSpeed === 'program'
+        ? [
+            B(
+              pk.cuMode === 'pace'
+                ? known
+                  ? 'The PACE CAR key'
+                  : 'the PACE CAR key'
+                : `${known ? 'The' : 'the'} virtual Safety Car (every car one speed level down)`
+            ),
+            T(' holds the field.')
+          ]
+        : []),
       ...(pk.overtake === 'nothing'
         ? [T(' Overtaking is '), B('not checked'), T('.')]
         : [
@@ -1341,8 +1362,8 @@ const SystemWordsLib = (function (root: any) {
       });
     const pk = SC.packageOf(v as Record<string, unknown>);
     out.held = entry(
-      `${pk.pace} % · ${pk.lanes === 'locked' ? 'lanes locked' : 'lanes free'}${pk.overtake === 'nothing' ? '' : ' · no overtaking'}`,
-      SC.packageText(C, ''),
+      `${pk.pace} %${DF().isDevice(DF().chosen()) && !DF().of(DF().chosen()).lockLanes ? '' : ` · ${pk.lanes === 'locked' ? 'lanes locked' : 'lanes free'}`}${pk.overtake === 'nothing' ? '' : ' · no overtaking'}`,
+      SC.packageText(C, DF().chosen()),
       !named ? 'todo' : changed(['pace', 'lanes', 'overtake', 'passPoints', 'cuMode']) ? 'ok' : 'plain'
     );
     out.behind = entry(
@@ -1622,7 +1643,7 @@ const SystemWordsLib = (function (root: any) {
       const e = PS_EFFORT(v);
       out.effort = entry(
         `${e.effort === 'trigger' ? `Trigger +${sign(e.trigPush)} / −${sign(e.trigSave)}` : 'Lap time'} · push ${e.pushFuel} fuel, ${sign(e.pushTyre)} tyre`,
-        PS.effortText(C, ''),
+        PS.effortText(C, DF().chosen()),
         changed(['effort', 'trigPush', 'trigSave', 'pushFuel', 'pushTyre']) ? 'ok' : 'plain'
       );
     }

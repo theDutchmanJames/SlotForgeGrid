@@ -34,7 +34,8 @@ const LaneCards = (() => {
   const CCm = () =>
     (typeof module !== 'undefined' ? require!('./carcontrol.js') : (globalThis as { CarControl?: typeof CarControlLib }).CarControl) as
       typeof CarControlLib | undefined;
-  // (SlotForge Grid, O11) the live trigger of each car (car.thr) as a bar in the table: oXigen only, Carrera reports none
+  // (SlotForge Grid, O11) the live trigger of each car (car.thr) as a bar in the table, where the device reports it (devicefacts.ts triggerBar)
+  const DFm = (): typeof DeviceFactsLib => (typeof module !== 'undefined' ? require!('./devicefacts.js') : DeviceFacts);
   const DSm = () =>
     (typeof module !== 'undefined' ? require!('./devicestats.js') : (globalThis as { DeviceStats?: typeof DeviceStatsLib }).DeviceStats) as
       typeof DeviceStatsLib | undefined;
@@ -112,7 +113,7 @@ const LaneCards = (() => {
               last: lapText(c.laps && c.laps.length ? c.laps[c.laps.length - 1] : null),
               best: lapText(c.best),
               gap: place ? (place.pos === 1 ? 'Leader' : place.gap || '–') : '–',
-              thr: c.dev && c.dev.kind === 'oxigen' ? (c.thr ?? null) : undefined
+              thr: c.dev && DFm().use(c.dev.kind, 'triggerBar') ? (c.thr ?? null) : undefined
             }
           : null;
       const drow = dv.on ? dv.rows.find(r => r.lane === lane) || null : null,
@@ -216,9 +217,9 @@ const LaneCards = (() => {
     return {
       racing,
       table,
-      // (O11) the race runs on oXigen: the table has the Trigger column
-      thr: table && eng.cars.some((c: SF.Car) => !!c && !!c.dev && c.dev.kind === 'oxigen'),
-      limits: !!(cc && cc.on),
+      // (O11) the device reports the trigger: the table has the Trigger column
+      thr: table && eng.cars.some((c: SF.Car) => !!c && !!c.dev && DFm().use(c.dev.kind, 'triggerBar')),
+      limits: !!(cc && cc.on) && !eng.cars.some((c: SF.Car) => !!c && !!c.dev && DFm().of(c.dev.kind).topSpeed !== 'live'),
       groups,
       steps,
       incidents,
@@ -799,7 +800,9 @@ const LaneCards = (() => {
                           ? `pit ${x.amount} s`
                           : x.effect === 'slow'
                             ? `slow ${x.amount} lap${x.amount === 1 ? '' : 's'}`
-                            : ''
+                            : x.effect === 'drive'
+                              ? 'drive-through'
+                              : ''
                   ]
                     .filter(Boolean)
                     .join(' · ');

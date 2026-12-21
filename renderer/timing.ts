@@ -279,11 +279,14 @@ const TimingLib = (function (root: any) {
   const DSt = () => (root.DeviceStats || (typeof module !== 'undefined' ? require!('./devicestats.js') : null)) as typeof DeviceStatsLib;
   const OXR = (typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules) as typeof OxigenRulesLib;
   const CV = (typeof module !== 'undefined' ? require!('./carreraview.js') : root.CarreraView) as typeof CarreraViewLib; // (SlotForge Grid: the Carrera Control Unit widgets)
+  // a pace car of the device's own (the Control Unit's, devicefacts.ts paceCar): it has a row
+  const paceKey = (kind: string) =>
+    (typeof module !== 'undefined' ? (require!('./devicefacts.js') as typeof DeviceFactsLib) : DeviceFacts).of(kind).paceCar === 'key';
   function deviceColumns(S: SF.TimingFrame, opt: SF.WidgetOptions) {
     const kind = DF.kindOf(S.eng.cars),
       mode = opt.devMode === 'phone' || opt.devMode === 'fold' ? String(opt.devMode) : 'cols',
       cols = DF.columns(opt, kind, mode),
-      special = opt.devSpecial === true && (kind === 'carrera' || !!GV.settings(S.eng as never));
+      special = opt.devSpecial === true && (paceKey(kind) || !!GV.settings(S.eng as never));
     const o: Record<string, unknown> = { dvCols: cols, devMode: mode };
     cols.forEach(c => {
       o['dvHead_' + c] = DF.headOf(c, kind);
@@ -1672,7 +1675,7 @@ const TimingLib = (function (root: any) {
           const gi = rows.findIndex((r: SF.LeaderboardRow) => r.ghostRow);
           const gr = gi >= 0 ? rows.splice(gi, 1)[0] : null;
           if (gr) rows.push(gr);
-          if (last && dv.kind === 'carrera') {
+          if (last && paceKey(String(dv.kind))) {
             const p = DF.paceRow(ES, dv.cols);
             if (p) rows.push(specialRow(p));
           }

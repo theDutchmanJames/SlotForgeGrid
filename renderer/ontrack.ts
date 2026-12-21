@@ -34,14 +34,62 @@ const OnTrackLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
   type Dev = 'carrera' | 'oxigen' | 'arcpro';
-  /** what differs between the devices */
-  const PROFILE = {
-    carrera: { word: 'Address', setting: 'cuAddresses', max: DRIVERS },
-    oxigen: { word: 'Controller', setting: 'oxControllers', max: 39 },
-    arcpro: { word: 'Car ID', setting: 'arcCars', max: DRIVERS }
-  } as const;
+  type Profile = {
+    word: string;
+    /** the setting with who drove each number last time, and the highest number */
+    setting: 'cuAddresses' | 'oxControllers' | 'arcCars';
+    max: number;
+    /** the controllers report their battery and their buttons; many of them: a table */
+    many: boolean;
+    /** a car whose controller is on: its words on the card, and its tag */
+    here: string;
+    tag: string;
+    /** what to do: connected, not connected; no car yet; Start without a car */
+    head: [string, string];
+    empty: string;
+    none: string;
+  };
+  /** what differs between the devices: their words */
+  const PROFILE: Record<Dev, Profile> = {
+    carrera: {
+      word: 'Address',
+      setting: 'cuAddresses',
+      max: DRIVERS,
+      many: false,
+      here: 'on the track',
+      tag: 'On track',
+      head: ['Drive a car over the line to add it', 'Connect the Control Unit to see the cars (App Settings › Timing Hardware)'],
+      empty: 'No car has crossed the line yet. Drive each car over the line: it shows here with its address.',
+      none: 'No car on the track yet: drive a car over the line, or prepare a card for an address.'
+    },
+    oxigen: {
+      word: 'Controller',
+      setting: 'oxControllers',
+      max: 39,
+      many: true,
+      here: 'on the track',
+      tag: 'On track',
+      head: [
+        'Switch a controller on to add it · press a button on it to find its card',
+        'Connect the oXigen dongle to see the controllers (App Settings › Timing Hardware)'
+      ],
+      empty: 'No controller is switched on yet. Switch each controller on: it shows here with its number.',
+      none: 'No controller is switched on yet: switch one on, or prepare a card for a controller.'
+    },
+    arcpro: {
+      word: 'Car ID',
+      setting: 'arcCars',
+      max: DRIVERS,
+      many: false,
+      here: 'controller on',
+      tag: 'Controller on',
+      head: ['Switch a controller on to add its car', 'Connect the powerbase to see the controllers (App Settings › Timing Hardware)'],
+      empty: 'No controller is switched on yet. Switch each controller on: its car shows here with its car ID.',
+      none: 'No controller is switched on yet: switch one on, or prepare a card for a car ID.'
+    }
+  };
   /** a device whose controllers report themselves when switched on (oXigen, ARC Pro): a card per controller that is on */
-  const live = (dev: Dev) => dev === 'oxigen' || dev === 'arcpro';
+  const live = (dev: Dev) => (root.DeviceFacts || require!('./devicefacts.js')).of(dev).controllersOn as boolean;
   type Memory = Record<string, { driverId?: string; carId?: string; level?: string; prepared?: boolean }>;
   type Seen = {
     address: number;
@@ -72,7 +120,7 @@ const OnTrackLib = (function (root: any) {
   };
   const devOf = (settings: SF.Settings | null | undefined): Dev | '' => {
     const id = root.Hardware ? root.Hardware.timingChosen(settings) : '';
-    return id === 'carrera' || id === 'oxigen' || id === 'arcpro' ? id : '';
+    return Object.prototype.hasOwnProperty.call(PROFILE, id) ? (id as Dev) : '';
   };
   /** Home shows the cars on the track: a digital device, and a race setup of single cars */
   function on(
@@ -88,7 +136,7 @@ const OnTrackLib = (function (root: any) {
     );
   }
   /** "Address" (Carrera), "Controller" (oXigen) or "Car ID" (ARC Pro): the word before a car's number */
-  const word = (dev: string) => (dev === 'oxigen' ? PROFILE.oxigen.word : dev === 'arcpro' ? PROFILE.arcpro.word : PROFILE.carrera.word);
+  const word = (dev: string) => (PROFILE[dev as Dev] || PROFILE.carrera).word;
   const memoryOf = (settings: SF.Settings | null | undefined, dev: Dev = 'carrera'): Memory => {
     const m = settings && (settings as Record<string, unknown>)[PROFILE[dev].setting];
     return m && typeof m === 'object' && !Array.isArray(m) ? (m as Memory) : {};
@@ -204,13 +252,7 @@ const OnTrackLib = (function (root: any) {
   const liveText = (c: Card, now: number, flash = false, dev: Dev = 'oxigen') => {
     if (c.state === 'waiting') return 'waits for the controller';
     if (c.state === 'idle') return 'last ' + ago(c.seenAt, now);
-    const where = c.inPit
-      ? 'in the pit lane'
-      : c.onTrack === false
-        ? 'switched on · not on the track yet'
-        : dev === 'arcpro'
-          ? 'controller on'
-          : 'on the track';
+    const where = c.inPit ? 'in the pit lane' : c.onTrack === false ? 'switched on · not on the track yet' : PROFILE[dev].here;
     return (flash ? 'button pressed · ' : '') + where + (c.laps ? ' · ' + lapsText(c.laps) : '');
   };
   const seenText = (c: Card, now: number, dev: Dev = 'carrera', flash = false) =>
@@ -239,8 +281,9 @@ const OnTrackLib = (function (root: any) {
   };
   /** the "On the track" part of Start a race */
   function homeHtml(o: HomeInput) {
-    const dev: Dev = o.dev === 'oxigen' || o.dev === 'arcpro' ? o.dev : 'carrera',
-      W = PROFILE[dev].word,
+    const dev: Dev = o.dev || 'carrera',
+      P = PROFILE[dev],
+      W = P.word,
       dis = o.disabled ? ' disabled' : '',
       shown = o.cards.filter(c => c.state !== 'off'),
       racing = o.cards.filter(c => c.state === 'on').length,
@@ -285,11 +328,9 @@ const OnTrackLib = (function (root: any) {
             ? '<span class="cu-tag new">New</span>'
             : c.inPit
               ? '<span class="cu-tag">In the pit lane</span>'
-              : dev === 'oxigen' && c.onTrack === false
+              : P.many && c.onTrack === false
                 ? '<span class="cu-tag">Switched on</span>'
-                : dev === 'arcpro'
-                  ? '<span class="cu-tag on">Controller on</span>'
-                  : '<span class="cu-tag on">On track</span>';
+                : `<span class="cu-tag on">${P.tag}</span>`;
     const outBtn = (c: Card) =>
       c.state === 'on' || c.state === 'idle'
         ? `<button type="button" class="btn sm ghost" data-cu-out="${c.address}"${dis} title="Not in this race: back when it ${live(dev) ? 'is switched on or drives' : 'crosses the line'} again">Leave out</button>`
@@ -298,7 +339,7 @@ const OnTrackLib = (function (root: any) {
       const col = o.colour(c.address - 1),
         lit = flash.has(c.address);
       return `<div class="cu-card ${c.state}${c.isNew ? ' new' : ''}${lit ? ' flash' : ''}" data-cu-card="${c.address}" style="--c:${esc(col)}">
-        <div class="cu-card-head">${o.roundel(c.address - 1, col)}<span class="cu-card-t"><b>${W} ${c.address}</b><small data-cu-seen="${c.address}">${esc(seenText(c, o.now, dev, lit))}</small></span>${dev === 'oxigen' ? battery(c) : ''}${tagOf(c)}</div>
+        <div class="cu-card-head">${o.roundel(c.address - 1, col)}<span class="cu-card-t"><b>${W} ${c.address}</b><small data-cu-seen="${c.address}">${esc(seenText(c, o.now, dev, lit))}</small></span>${P.many ? battery(c) : ''}${tagOf(c)}</div>
         <div class="cu-card-picks${live(dev) ? ' three' : ''}">${pick(c, 'driverId')}
         ${pick(c, 'carId')}${live(dev) ? levelPick(c) : ''}</div>
         <div class="cu-card-foot"><small class="muted">${c.driverId ? '' : `Races as ${W} ${c.address}`}</small>${outBtn(c)}</div></div>`;
@@ -309,63 +350,42 @@ const OnTrackLib = (function (root: any) {
         lit = flash.has(c.address);
       return `<tr class="${c.state}${c.isNew ? ' new' : ''}${lit ? ' flash' : ''}" data-cu-row="${c.address}"><td>${o.roundel(c.address - 1, col)}</td><td class="num">${c.address}</td><td>${pick(c, 'driverId', true)}</td><td>${pick(c, 'carId', true)}</td><td>${levelPick(c, true)}</td><td class="ot-st">${battery(c)} <small data-cu-seen="${c.address}">${esc(c.isNew ? 'new · ' + seenText(c, o.now, dev, lit) : seenText(c, o.now, dev, lit))}</small></td><td>${outBtn(c)}</td></tr>`;
     };
-    const chips =
-      dev === 'carrera'
-        ? o.cards
-            .filter(c => c.state === 'off')
+    const chips = !live(dev)
+      ? o.cards
+          .filter(c => c.state === 'off')
+          .map(
+            c =>
+              `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this address: it waits until that car shows">Address ${c.address} · not seen</button>`
+          )
+          .concat([
+            `<span class="cu-chip special">Ghost car 7 · ${esc(o.ghost || 'off')}</span>`,
+            `<span class="cu-chip special">Pace car 8 · ${esc(o.pace || 'in the pit lane')}</span>`
+          ])
+          .join('')
+      : (() => {
+          const name = (id: string) => (o.drivers.find(d => d.id === id) || { name: '' }).name;
+          const remembered = o.cards
+            .filter(c => c.state === 'off' && (c.driverId || c.carId))
             .map(
               c =>
-                `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this address: it waits until that car shows">Address ${c.address} · not seen</button>`
-            )
-            .concat([
-              `<span class="cu-chip special">Ghost car 7 · ${esc(o.ghost || 'off')}</span>`,
-              `<span class="cu-chip special">Pace car 8 · ${esc(o.pace || 'in the pit lane')}</span>`
-            ])
-            .join('')
-        : (() => {
-            const name = (id: string) => (o.drivers.find(d => d.id === id) || { name: '' }).name;
-            const remembered = o.cards
-              .filter(c => c.state === 'off' && (c.driverId || c.carId))
-              .map(
-                c =>
-                  `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this ${W.toLowerCase()}: it waits until its controller is switched on">${W} ${c.address}${c.driverId && name(c.driverId) ? ' · ' + esc(name(c.driverId)) : ''}</button>`
-              );
-            const taken = new Set(shown.map(c => c.address).concat(o.ghostId ? [o.ghostId] : [])),
-              free = Array.from({ length: PROFILE[dev].max }, (_, k) => k + 1).filter(a => !taken.has(a));
-            const prep = free.length
-              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
-              : '';
-            const ghost = o.ghostId
-              ? [`<span class="cu-chip special">Ghost car · ${W.toLowerCase()} ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
-              : [];
-            return ghost.concat(remembered, prep ? [prep] : []).join('');
-          })();
+                `<button type="button" class="cu-chip" data-cu-prep="${c.address}"${dis} title="Prepare a card for this ${W.toLowerCase()}: it waits until its controller is switched on">${W} ${c.address}${c.driverId && name(c.driverId) ? ' · ' + esc(name(c.driverId)) : ''}</button>`
+            );
+          const taken = new Set(shown.map(c => c.address).concat(o.ghostId ? [o.ghostId] : [])),
+            free = Array.from({ length: PROFILE[dev].max }, (_, k) => k + 1).filter(a => !taken.has(a));
+          const prep = free.length
+            ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
+            : '';
+          const ghost = o.ghostId
+            ? [`<span class="cu-chip special">Ghost car · ${W.toLowerCase()} ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
+            : [];
+          return ghost.concat(remembered, prep ? [prep] : []).join('');
+        })();
     const head = `<div class="hs-sub cu-ot-head"><span class="hs-label">On the track</span><span class="cu-ot-dev${o.connected ? ' on' : ''}"><i aria-hidden="true"></i>${esc(o.device)}</span><span class="muted">${
-      dev === 'oxigen'
-        ? o.connected
-          ? 'Switch a controller on to add it · press a button on it to find its card'
-          : 'Connect the oXigen dongle to see the controllers (App Settings › Timing Hardware)'
-        : dev === 'arcpro'
-          ? o.connected
-            ? 'Switch a controller on to add its car'
-            : 'Connect the powerbase to see the controllers (App Settings › Timing Hardware)'
-          : o.connected
-            ? 'Drive a car over the line to add it'
-            : 'Connect the Control Unit to see the cars (App Settings › Timing Hardware)'
+      P.head[o.connected ? 0 : 1]
     }</span></div>`;
-    const table = dev === 'oxigen' && shown.length >= TABLE_FROM;
+    const table = P.many && shown.length >= TABLE_FROM;
     const body = !shown.length
-      ? `<p class="cu-empty muted">${
-          live(dev)
-            ? o.connected
-              ? dev === 'arcpro'
-                ? 'No controller is switched on yet. Switch each controller on: its car shows here with its car ID.'
-                : 'No controller is switched on yet. Switch each controller on: it shows here with its number.'
-              : 'No controller seen yet.'
-            : o.connected
-              ? 'No car has crossed the line yet. Drive each car over the line: it shows here with its address.'
-              : 'No car seen yet.'
-        }</p>`
+      ? `<p class="cu-empty muted">${o.connected ? P.empty : live(dev) ? 'No controller seen yet.' : 'No car seen yet.'}</p>`
       : table
         ? `<div class="ot-wrap"><table class="ot-table" role="group" aria-label="The controllers that are switched on"><thead><tr><th></th><th>Controller</th><th>Driver</th><th>Car</th><th>Level</th><th>State</th><th></th></tr></thead><tbody>${shown.map(rowHtml).join('')}</tbody></table></div>`
         : `<div class="cu-cards" role="group" aria-label="${live(dev) ? 'The controllers that are switched on' : 'The cars on the track'}">${shown.map(cardHtml).join('')}</div>`;
@@ -538,7 +558,7 @@ const OnTrackLib = (function (root: any) {
     freshKey = keyOf(homeCards(settingsNow()));
     if (typeof document === 'undefined') return;
     // (oXigen) the buttons of the controllers, while Home shows the cards
-    const d = devNow() === 'oxigen' ? device('oxigen') : null;
+    const d = PROFILE[devNow()].many ? device(devNow()) : null;
     if (d && d.onButton && !buttonsOff)
       buttonsOff = d.onButton((a: number) => {
         flashed.set(a, nowMs() + FLASH_MS);
@@ -573,6 +593,9 @@ const OnTrackLib = (function (root: any) {
     TABLE_FROM,
     on,
     word,
+    PROFILE,
+    devOf,
+    live,
     memoryOf,
     cards,
     raceRows,

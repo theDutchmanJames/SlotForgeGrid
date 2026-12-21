@@ -23,7 +23,7 @@ const SetupWizardLib = (function (root: any) {
   // (Carrera "On the track") the step after the hardware is no pairing on a Carrera track: Grid shows the cars it sees
   // (Carrera, oXigen) no pairing for a race of single cars: the step shows what the device sees, "On the track" as on Home
   const stepTitle = (id: string, title: string, hw: string) =>
-    id === 'sensors' && (hw === 'carrera' || hw === 'oxigen' || hw === 'arcpro') ? 'On the track' : title;
+    id === 'sensors' && typeof OnTrack !== 'undefined' && hw in OnTrack.PROFILE ? 'On the track' : title;
   const DRIVER_STEP = STEPS.findIndex(s => s[0] === 'drivers'); // (the number of the Drivers step on the step bar)
   // (2.4.0) the steps of a guide that was started before the Commentary step came: the test race moved one on
   // (SlotForge Grid, 3) the timing hardware and the controllers come before the drivers: a guide of version 2 keeps its step by name
@@ -151,7 +151,8 @@ const SetupWizardLib = (function (root: any) {
   }
   // (oXigen, ARC Pro) the controllers the device reports, as chips that follow it once a second while the step shows
   const oxSeenHtml = () => {
-    const id = Hardware.timingChosen(state.settings) === 'arcpro' ? 'arcpro' : 'oxigen',
+    const id = OnTrack.devOf(state.settings) || 'oxigen',
+      P = OnTrack.PROFILE[id],
       d = typeof Devices !== 'undefined' ? Devices.get(id) : null;
     let list: SF.DeviceController[] = [];
     try {
@@ -163,7 +164,7 @@ const SetupWizardLib = (function (root: any) {
       ? list
           .map(
             c =>
-              `<span class="cu-chip special">${id === 'arcpro' ? 'Car ID' : 'Controller'} ${c.address} · ${c.inPit ? 'in the pit lane' : c.onTrack === false || id === 'arcpro' ? 'switched on' : 'on the track'}${c.batteryLow ? ' · battery low' : ''}</span>`
+              `<span class="cu-chip special">${P.word} ${c.address} · ${c.inPit ? 'in the pit lane' : c.onTrack === false || !P.many ? 'switched on' : 'on the track'}${c.batteryLow ? ' · battery low' : ''}</span>`
           )
           .join('') + ` <span class="muted">${list.length} switched on</span>`
       : '<span class="muted">No controller is switched on yet.</span>';
@@ -673,37 +674,17 @@ const SetupWizardLib = (function (root: any) {
           if (track) {
             const au = p.audio && !p.audio.none ? p.audio.own || p.audio.setId : '';
             const setup = await A.add('racesetups', { ...setupRecord(S.schema, track.id), ...(au ? { audioSet: au } : {}) });
-            const rows = assignmentRows(lanes, p.driverIds, p.carIds);
+            const rows = assignmentRows(lanes, p.driverIds, p.carIds),
+              otDev = typeof OnTrack !== 'undefined' ? OnTrack.devOf(S.settings) : '';
             await save({
               lastSetupId: setup.id,
               assignments: { ...(S.settings.assignments || {}), [setup.id]: rows },
-              // (Carrera "On the track") driver n is offered for address n: Home names a car with it when that car crosses the line
-              ...(Hardware.timingChosen(S.settings) === 'carrera'
+              // ("On the track") driver n is offered for address, controller or car ID n: Home names its card when that car shows
+              ...(otDev
                 ? {
-                    cuAddresses: Object.fromEntries(
-                      rows.slice(0, 6).map((r, i) => [String(i + 1), { driverId: r.driverId, ...(r.carId ? { carId: r.carId } : {}) }])
-                    )
-                  }
-                : {}),
-              // (ARC Pro "On the track") driver n is offered for car ID n: Home names its card when its controller is switched on
-              ...(Hardware.timingChosen(S.settings) === 'arcpro'
-                ? {
-                    arcCars: Object.fromEntries(
+                    [OnTrack.PROFILE[otDev].setting]: Object.fromEntries(
                       rows
-                        .slice(0, 6)
-                        .map((r, i) => [
-                          String(i + 1),
-                          { ...(r.driverId ? { driverId: r.driverId } : {}), ...(r.carId ? { carId: r.carId } : {}) }
-                        ])
-                        .filter(([, m]) => Object.keys(m).length)
-                    )
-                  }
-                : {}),
-              // (oXigen "On the track") driver n is offered for controller n: Home names its card when it is switched on
-              ...(Hardware.timingChosen(S.settings) === 'oxigen'
-                ? {
-                    oxControllers: Object.fromEntries(
-                      rows
+                        .slice(0, OnTrack.PROFILE[otDev].max)
                         .map((r, i) => [
                           String(i + 1),
                           { ...(r.driverId ? { driverId: r.driverId } : {}), ...(r.carId ? { carId: r.carId } : {}) }

@@ -731,7 +731,7 @@ const RaceReportLib = (function (root: any) {
   }
   // (SlotForge Grid, phase 7) the "Sector times" page: per car its best sector from the Check Lanes (the session's best of each sector in
   // bold) and the theoretical best lap, the best sectors added up. '' when no car has sector times
-  // o.device: the timing device of the race ('carrera': its Check Lanes give the sectors; anything else is named neutrally)
+  // o.device: the timing device of the race (Carrera's sectors are its Check Lanes; anything else is named neutrally)
   function sectorsPage(session: SF.Session, rows: SF.Standing[], o: { device?: string } = {}) {
     const list = (rows || []).filter(x => x && !x.virtual && x.sectors && Array.isArray(x.sectors.best));
     if (!list.length) return '';

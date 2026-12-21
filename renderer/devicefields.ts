@@ -24,6 +24,7 @@ const DeviceFieldsLib = (function (root: any) {
   const GV = () => (root.GhostView || (node ? require!('./ghostview.js') : null)) as typeof GhostViewLib | null;
   const OXR = () => (root.OxigenRules || (node ? require!('./oxigenrules.js') : null)) as typeof OxigenRulesLib | null;
   const DS = () => (root.DeviceStats || (node ? require!('./devicestats.js') : null)) as typeof DeviceStatsLib | null;
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   const esc = (s: unknown) =>
     String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
   /** the switches (classic options of the leaderboard): the key, its words, and the device it is for ('' both) */
@@ -42,6 +43,12 @@ const DeviceFieldsLib = (function (root: any) {
     oxigen: ['id', 'thr', 'link', 'batt', 'pit', 'lim', 'info'],
     carrera: ['id', 'fuel', 'pit', 'lim'],
     arcpro: ['id', 'thr', 'pit', 'lim'] // (Scalextric Pro: the car ID, the trigger, the pit lane, the power the car gets)
+  };
+  /** the number of a car on each device: the heading of its column, and the word */
+  const ID_WORDS: Record<string, [string, string]> = {
+    oxigen: ['Ctrl', 'Controller'],
+    carrera: ['Addr', 'Address'],
+    arcpro: ['ID', 'Car ID']
   };
   const SWITCH: Record<string, string> = {
     id: 'devId',
@@ -74,9 +81,8 @@ const DeviceFieldsLib = (function (root: any) {
   };
 
   /** the device of the race, from what its binding put on the cars ('' none: no device, or not connected yet) */
-  function kindOf(cars: (SF.Car | null | undefined)[] | null | undefined): '' | 'oxigen' | 'carrera' | 'arcpro' {
-    for (const c of cars || [])
-      if (c && c.dev && (c.dev.kind === 'oxigen' || c.dev.kind === 'carrera' || c.dev.kind === 'arcpro')) return c.dev.kind;
+  function kindOf(cars: (SF.Car | null | undefined)[] | null | undefined): '' | SF.CarDevice['kind'] {
+    for (const c of cars || []) if (c && c.dev && COLS[c.dev.kind]) return c.dev.kind;
     return '';
   }
   /** how the columns are laid out: 'cols' every column, 'fold' (two tables) the ID and one Device cell, 'phone' only the Device cell */
@@ -95,7 +101,7 @@ const DeviceFieldsLib = (function (root: any) {
   const headOf = (col: string, kind: string) =>
     (
       ({
-        id: kind === 'carrera' ? 'Addr' : kind === 'arcpro' ? 'ID' : 'Ctrl',
+        id: (ID_WORDS[kind] || ID_WORDS.oxigen)[0],
         thr: 'Throttle',
         link: 'Link',
         batt: 'Batt',
@@ -112,25 +118,24 @@ const DeviceFieldsLib = (function (root: any) {
     const d = c.dev || null,
       id = Number.isInteger(c.address) ? (c.address as number) : c.lane + 1;
     const cc = CC(),
-      live = ctx.kind === 'oxigen' || ctx.kind === 'arcpro',
+      live = DF().of(ctx.kind).topSpeed === 'live',
       o = cc && live ? cc.options(ctx.setup) : null,
       // (oXigen speed effects, ARC Pro's power) what the binding sent the car (car.ccLimit), else worked out from the setup
       l = live && c.ccLimit ? c.ccLimit : o && o.on && cc ? cc.limitOf(c, o) : null,
       // (Carrera) what the binding holds or drives (C1, the pit limiter, C21)
-      cuLim =
-        d && d.kind === 'carrera'
-          ? d.held
-            ? { pct: 0, why: [d.held] }
-            : d.limiter
-              ? { pct: 33, why: ['pit limiter'] }
-              : d.slow
-                ? { pct: d.slow * 10, why: [`slowed to level ${d.slow}`] }
-                : null
-          : null;
+      cuLim = d
+        ? d.held
+          ? { pct: 0, why: [d.held] }
+          : d.limiter
+            ? { pct: 33, why: ['pit limiter'] }
+            : d.slow
+              ? { pct: d.slow * 10, why: [`slowed to level ${d.slow}`] }
+              : null
+        : null;
     return {
       id,
       swap: id !== c.lane + 1,
-      link: d && d.kind === 'oxigen' ? d.link || '' : null,
+      link: d && d.kind === 'oxigen' ? d.link || '' : null, // (the Link and Batt columns are oXigen's)
       ago: d && Number.isFinite(d.ago) ? (d.ago as number) : null,
       low: d && d.kind === 'oxigen' ? !!d.low : null,
       pit: c.blockAt !== null && c.blockAt !== undefined,
@@ -140,12 +145,12 @@ const DeviceFieldsLib = (function (root: any) {
         (l && l.pct < 100
           ? { pct: l.pct, why: [...new Set(l.why.filter(w => w.pct <= l.pct).map(w => LIMIT_WORDS[w.src] || w.src))] }
           : null),
-      fuel: d && d.kind === 'carrera' && Number.isFinite(d.fuel) ? (d.fuel as number) : null,
-      box: d && d.kind === 'carrera' ? d.box || '' : '',
-      start: d && d.kind === 'carrera' && Number.isFinite(d.start) ? (d.start as number) : null,
-      info: OXR() && ctx.kind === 'oxigen' ? OXR()!.info(d, c.blockAt !== null && c.blockAt !== undefined) : { key: '', text: '' },
+      fuel: d && Number.isFinite(d.fuel) ? (d.fuel as number) : null,
+      box: d ? d.box || '' : '',
+      start: d && Number.isFinite(d.start) ? (d.start as number) : null,
+      info: OXR() ? OXR()!.info(d, c.blockAt !== null && c.blockAt !== undefined) : { key: '', text: '' },
       push: d && Number(d.push) > 0 ? (d.push as number) : null,
-      thr: d && (d.kind === 'oxigen' || d.kind === 'arcpro') && typeof c.thr === 'number' && Number.isFinite(c.thr) ? c.thr : null,
+      thr: d && DF().of(d.kind).trigger && typeof c.thr === 'number' && Number.isFinite(c.thr) ? c.thr : null,
       slow: c.ruleSlow && c.ruleSlow.src === 'penalty' ? { pct: c.ruleSlow.pct, left: c.ruleSlow.left || 0 } : null,
       fuelPct: ctx.fuelPct === null || ctx.fuelPct === undefined || !Number.isFinite(ctx.fuelPct) ? null : ctx.fuelPct
     };
@@ -169,7 +174,7 @@ const DeviceFieldsLib = (function (root: any) {
   const EMPTY =
     '<span class="dv-tag desl" title="Fuel 0 of 14: the Control Unit slows the car and does not count its laps until it refuels">EMPTY · no laps</span>';
   const idMark = (s: St, kind: string) =>
-    `<span class="dv-id${s.swap ? ' swap' : ''}" title="${kind === 'carrera' ? 'Address' : kind === 'arcpro' ? 'Car ID' : 'Controller'} ${s.id}">${s.id}</span>`;
+    `<span class="dv-id${s.swap ? ' swap' : ''}" title="${(ID_WORDS[kind] || ID_WORDS.oxigen)[1]} ${s.id}">${s.id}</span>`;
   const linkMark = (s: St, quiet: boolean) =>
     s.link === 'off'
       ? '<span class="dv-link off" title="Controller silent for 15 s"><i></i><span>Off</span></span>'
