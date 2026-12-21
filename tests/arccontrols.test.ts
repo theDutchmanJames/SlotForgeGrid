@@ -69,6 +69,31 @@ test('the Car control folder: the reasons, "power N of 63", every car under yell
   g.Hardware.timingChosen = was;
 });
 
+test('a lap driven slowed is not asked about as a missed lap: a yellow flag, one car held down; a crossing missed under yellow still is', async () => {
+  const r = await race();
+  await r.go();
+  await r.run(20000);
+  const laps = () => r.eng.cars[0].laps.length,
+    long = () => r.eng.cars[0].laps.some((ms: number) => ms > 6000 * 1.8);
+  r.yellow();
+  await r.run(30000);
+  assert(long(), 'laps at half the power: ' + r.eng.cars[0].laps.join());
+  assert.deepEqual(r.b.missed(), []);
+  assert(r.kinds('arc-slowed-lap').length > 0);
+  r.sim.skipReports(1, 13);
+  const n = laps();
+  await r.run(45000);
+  assert(laps() > n);
+  assert.equal(r.b.missed().filter((m: Rec) => m.i === 0).length, 1, 'the crossing that was missed: ' + r.eng.cars[0].laps.join());
+  const one = await race();
+  await one.go();
+  await one.run(20000);
+  one.b.carControl.setManual(0, { max: 40 });
+  await one.run(40000);
+  assert(one.eng.cars[0].laps.some((ms: number) => ms > 6000 * 1.8));
+  assert.deepEqual(one.b.missed(), []);
+});
+
 // ---- 2: Balance of Power, the weather and the tyres ----
 test('Balance of Power acts through the power once, not through the fuel as well, without fuel too; with car control off nowhere', async () => {
   const set = { carControl: 'on' },

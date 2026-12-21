@@ -383,6 +383,24 @@ test('a full-throttle pass through the pit lane that shows in one status frame o
   x.b.off();
 });
 
+test('behind the pace car a lap is long for that reason: not asked about, unless it is far too long for that too', () => {
+  const x = rig();
+  x.start();
+  const tracker = new P.EventTracker();
+  const lap = (ms: number) => {
+    x.r.t += ms;
+    for (const e of tracker.push({ kind: 'timer', address: 1, time: x.r.t - 90000, sector: 1 }, x.r.t)) x.emit(e);
+  };
+  for (let k = 0; k < 5; k++) lap(5000);
+  x.R.setFlag('yellow', x.r.t);
+  x.b.sync();
+  lap(10100);
+  assert.equal(x.b.card(), '', 'half the speed');
+  lap(20200);
+  assert.match(x.b.card(), /took 20\.20 s/, 'two laps of the pace car');
+  x.b.off();
+});
+
 test('a lap that may hold a missed crossing is never an estimated deslot by itself: Race Control asks, as on Scalextric Pro', () => {
   const race = () => {
     const x = rig();

@@ -230,7 +230,10 @@ const ArcRaceLib = (function (root: any) {
           if (e.flags.length) log('lap-flag', i, { car: e.car, ms, flags: e.flags, usualMs: usual });
           const c = i >= 0 ? carAt(i) : null,
             pit = lap > 0 && !!c && (c.pitLaps || []).includes(lap - 1); // (a lap with a pit stop in it is long for that reason)
-          if ((long || gap) && i >= 0 && !pit) {
+          // (a lap driven slowed, under a yellow flag or on an empty tank, is long for that reason)
+          const asked = missed.asks(i, ms, link.hostOf(e.atTicks), usual, gap ? GAP_FACTOR : undefined);
+          if ((long || gap) && i >= 0 && !pit && !asked) log('slowed-lap', i, { car: e.car, ms, usualMs: usual });
+          if ((long || gap) && i >= 0 && !pit && asked) {
             const wasHeld = lap < 0 && held.some(h => h.i === i);
             log('missed-lap', i, { car: e.car, ms, usualMs: usual });
             missed.add({ i, lap: wasHeld ? -1 : lap, ms, usualMs: usual, gap: e.flags.includes('acrossLinkGap') });
@@ -697,6 +700,7 @@ const ArcRaceLib = (function (root: any) {
         lastEngine = e;
         raced = false;
         held.length = 0;
+        missed.clear(); // (a card of the last heat would give its lap in this one)
         jumpSaid.clear();
         pushUntil.clear();
         pushesLeft.clear();
@@ -758,7 +762,13 @@ const ArcRaceLib = (function (root: any) {
       } else if (lp === 'racing' || lp === 'countdown' || lp === 'paused') run(() => link.finish()); // (ready, between, finished, review)
       if (!RACING.includes(phase) && held.length) held.length = 0;
       link.setYellowCap(phase === 'running' && flag === 'yellow' ? P.powerOf(yellowPct(e)) : null);
-      link.setCars(carsNow());
+      const cars = carsNow(),
+        cap = phase === 'running' && flag === 'yellow' ? yellowPct(e) / 100 : 1;
+      link.setCars(cars);
+      cars.forEach((w, k) => {
+        const i = carOf(k + 1);
+        if (i >= 0) missed.slowed(i, w.held ? 0 : Math.min(cap, (w.limit ?? P.POWER_MAX) / P.POWER_MAX));
+      });
       tellThrough();
       devices();
     }

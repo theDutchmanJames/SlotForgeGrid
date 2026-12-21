@@ -2,6 +2,8 @@
 // deslot: the device cannot tell, so Race Control asks the Race Director, and nothing changes the count until he decides:
 //   "Add the missed lap"    a lap given, as Race Control's Give a lap (engine.ts adjust), and nothing else
 //   "It was a slow lap"     the lap as it is; slower than the track's deslot time it is an estimated deslot now, held back until then (engine.ts slowLap)
+// A lap the car drove slowed (a yellow flag, an empty tank, a hold) is long for that reason and is not asked about (slowed, asks): the time it was
+// slowed counts for its share of full speed, and what is left must still be long.
 // Scalextric Pro (arcrace.ts) and Carrera (carrerarace.ts) add the laps; race.ts draws card() on Race Control and sends the buttons to act().
 const MissedLapsLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -15,6 +17,8 @@ const MissedLapsLib = (function (root: any) {
     /** a lap was added or decided: the cars' marks and Race Control are drawn again */
     changed(): void;
   };
+  /** a lap this many times the car's usual one may hold a missed crossing (as arclaps.ts and carreraprotocol.ts flag it) */
+  const FACTOR = 1.8;
   const secs2 = (ms: number) => (ms / 1000).toFixed(2);
   const esc = (s: unknown) =>
     String(s ?? '').replace(
@@ -28,6 +32,8 @@ const MissedLapsLib = (function (root: any) {
       : `${driver}, lap ${m.lap} took ${secs2(m.ms)} s across a lost link: a lap may be missing.`;
   function create(h: Host) {
     const list: Missed[] = [];
+    /** what each car could drive, newest last: from when, at which share of full speed (1: all of it) */
+    const shares = new Map<number, { at: number; share: number }[]>();
     let seq = 0;
     const carAt = (i: number): SF.Car | null => {
       const e = h.eng();
@@ -37,6 +43,26 @@ const MissedLapsLib = (function (root: any) {
       add(m: Omit<Missed, 'id'>) {
         list.push({ id: ++seq, ...m });
         h.changed();
+      },
+      /** car i drives at this share (0-1) of full speed from now on */
+      slowed(i: number, share: number) {
+        const l = shares.get(i) || [];
+        if ((l.length ? l[l.length - 1]!.share : 1) === share) return;
+        l.push({ at: h.now(), share });
+        if (l.length > 100) l.shift();
+        shares.set(i, l);
+      },
+      /** is a lap of ms that ended at `at` still too long once the time the car was slowed in it is taken for what it was? */
+      asks(i: number, ms: number, at: number, usualMs: number | null, factor = FACTOR) {
+        if (!usualMs) return true;
+        const l = shares.get(i) || [],
+          from = at - ms;
+        let full = ms;
+        l.forEach((x, k) => {
+          const end = k + 1 < l.length ? l[k + 1]!.at : at;
+          full -= Math.max(0, Math.min(end, at) - Math.max(x.at, from)) * (1 - x.share);
+        });
+        return full > usualMs * factor;
       },
       /** the first lap of car i that waits for a decision */
       of: (i: number) => list.find(m => m.i === i) || null,
@@ -49,6 +75,7 @@ const MissedLapsLib = (function (root: any) {
       /** a new race or heat: the laps of the last one are decided */
       clear() {
         list.length = 0;
+        shares.clear();
       },
       decide(id: number, add: boolean) {
         const k = list.findIndex(m => m.id === id);

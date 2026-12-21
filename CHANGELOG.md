@@ -54,6 +54,7 @@
   - **A speed trap:** give the track the distance from the line to the powerbase's second sensor, and every lap gets the car's speed at the line: a *Top speed* column and the speed under each lap time in the results, and two new choices in the Slotcar Speed widget.
   - **Straight throttle curves on connect:** a curve left by another app made one car faster or slower. Grid now writes a plain one to all six car IDs when it connects, never during a race; switch it off in App Settings › Scalextric Pro to keep your own.
   - **A real pace car under the Safety Car:** the powerbase drives one car ID in front of the field. *In this lap* takes it in at the line and green waits until it stands, or it laps on until you stop it. Its laps never count, and it is never a driver's or the ghost's car ID.
+- **No "Missed lap?" for a lap that was slowed (Carrera, Scalextric Pro).** Every car that drove a lap under a yellow flag, or on an empty tank, brought the question. A lap is now asked about only when it is far too long for the speed the car was allowed. A question left open in one heat no longer gives its lap in the next.
 
 ## 1.1.5 — 2026-12-20
 

@@ -84,6 +84,8 @@ const CarreraRaceLib = (function (root: any) {
   const NAME = 'Carrera Control Unit';
   const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
   const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
+  /** the share of full speed the field is taken to drive at behind the pace car (a lap under yellow is not a missed crossing) */
+  const PACE_SHARE = 0.5;
   const ML = (): typeof MissedLapsLib => (typeof module !== 'undefined' ? require!('./missedlaps.js') : root.MissedLaps);
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
@@ -676,7 +678,10 @@ const CarreraRaceLib = (function (root: any) {
           : undefined
       );
       // (a lap with a pit stop in it is long for that reason)
-      if (suspect && !(lapsOf(i) > before && pitLapOf(i))) {
+      // (nor one driven behind the pace car)
+      const asked = suspect && missed.asks(i, e.lapMs || 0, at, e.usualMs ?? null);
+      if (suspect && !asked) log('slowed-lap', i, { address: e.address, lapMs: e.lapMs });
+      if (asked && !(lapsOf(i) > before && pitLapOf(i))) {
         say(
           `car ${e.address}: a lap of ${secs(e.lapMs || 0)} is far longer than its usual ones. A lap may have been missed: Race Control asks.`
         );
@@ -1087,6 +1092,8 @@ const CarreraRaceLib = (function (root: any) {
       }
       if (holdOn && racing && !stop) releaseHold(); // (a pause or a red flag over without the race's lights: the CU must let the cars go)
       slowSync(phase, flag);
+      if (eng && Array.isArray(eng.cars))
+        eng.cars.forEach((_: SF.Car, i: number) => missed.slowed(i, phase === 'running' && flag === 'yellow' && !vsc ? PACE_SHARE : 1));
       paceGone();
       if (paceHold === 'next') paceHold = want;
       if (paceHold !== null && want !== paceHold) paceHold = null; // (the Race Director changed the flag: SlotForge follows it again)
