@@ -253,6 +253,20 @@ test('O3: lanes locked under yellow send state 15 at the pace speed, logged for 
   assert.equal(b.rules().lanesLocked, true);
 });
 
+test('R7: with the lane-change buttons off from the start, the first green frame is a plain Run (Start after Stop zeroes the dongle), then state 15', () => {
+  const { link, b, go } = rig({ oxLaneButtons: 'off' });
+  go('countdown');
+  assert.equal(link.tx.race, 'stop');
+  go('running');
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 255], 'the start frame: stop -> run');
+  b.tick(10);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag-nolane', 255], 'then the buttons locked');
+  const races = link.sent.map(t => t.race);
+  assert.ok(races.indexOf('stop') < races.indexOf('run') && races.indexOf('run') < races.indexOf('flag-nolane'), races.join(' '));
+  b.tick(20);
+  assert.equal(link.tx.race, 'flag-nolane', 'stays locked');
+});
+
 test('R12: a start under yellow is a plain Run at the pace speed (Start after Stop), then flagged until the first crossing', () => {
   const { link, b, go, logs } = rig({ oxStart: 'yellow' }, { paceSpeed: 90 });
   go('countdown');

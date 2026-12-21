@@ -1086,7 +1086,7 @@ const OxigenLinkLib = (function (root: any) {
       lastRace = race;
       // (R8, soft restart) the race's own top speed (why '' or the lane buttons off, R7) climbs from the pace speed after a yellow or a pause;
       // the pace (yellow, the start under yellow R12, the bring-in O16) holds at once
-      const fullSpeed = (race === 'run' || race === 'flag-nolane') && (rs.why === '' || rs.why === 'buttons'),
+      const fullSpeed = (race === 'run' || race === 'flag-nolane') && (rs.why === '' || rs.why === 'buttons' || rs.why === 'buttons-start'),
         slowBefore = wasSlow;
       wasSlow = race === 'pause' || rs.why === 'yellow' || rs.why === 'start-yellow';
       link.setState({ race, pit: o.pit, maxSpeed: rampSpeed(slowBefore, fullSpeed, rs.maxSpeed, o) });
@@ -1639,6 +1639,7 @@ const OxigenLinkLib = (function (root: any) {
           change = true;
         }
       if (startYellow && lastRace === 'run') change = true; // (the start frame went: now the flagged state)
+      if (lastRace === 'run' && !buttonsOn() && !bringing && RACING.includes(ctx.phase())) change = true; // (R7: the start frame went, now state 15)
       if (bringing && allIn()) {
         bringing = false;
         ctx.log('oxigen-bringin', -1, { on: false, why: 'all in' });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6 — unreleased
+
+- **oXigen with "Lane-change buttons while racing: Off":** the race now starts with the dongle reset (laps, race timer and every car's commands from the race before), as with the buttons on. The buttons are locked right after the first green.
+
 ## 1.1.5 — 2026-12-20
 
 - **Scalextric Pro: a pit-zone stop is 3 s, not 2 s.** The powerbase reports each car about every 1.8 s, so a 2 s stop sat on the edge of one report: a short stop could count as a pit stop, or a real one be missed.

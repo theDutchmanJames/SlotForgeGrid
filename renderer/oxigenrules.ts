@@ -69,7 +69,11 @@ const OxigenRulesLib = (function (root: any) {
         ? { race: 'run', maxSpeed: st.pace, why: 'start-yellow' }
         : { race: o.lanes === 'locked' ? 'flag-nolane' : 'flag', maxSpeed: st.pace, why: 'start-yellow' };
     if (base === 'flag') return { race: o.lanes === 'locked' ? 'flag-nolane' : 'flag', maxSpeed: st.pace, why: 'yellow' }; // (O3)
-    if (base === 'run' && !st.laneButtons) return { race: 'flag-nolane', maxSpeed: st.max, why: 'buttons' }; // (R7)
+    // (R7) the buttons off: state 15 at full speed. The start frame is a plain Run first, as R12's: only stop -> run zeroes the dongle
+    if (base === 'run' && !st.laneButtons)
+      return st.firstFrame
+        ? { race: 'run', maxSpeed: st.max, why: 'buttons-start' }
+        : { race: 'flag-nolane', maxSpeed: st.max, why: 'buttons' };
     return { race: base, maxSpeed: st.max, why: '' };
   }
 
