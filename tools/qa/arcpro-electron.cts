@@ -5,6 +5,9 @@
 // - a race: laps from the simulated Slot packets with the powerbase's lap times; a pit stop in the pit zone; Stop all cars (state 4); a lost
 //   link: the red banner, the race paused, the reconnect stops the cars first (state 3 with every power 0, then state 4) and the race stays
 //   paused; a lap that may have been missed: the "Missed lap?" flag and Race Control's card, and Add the missed lap gives the lap
+// - what the powerbase offers (docs/previews/race-review-controls.html 1 to 8), with a picture of each control in the dark and the light theme:
+//   the throttle curves on the device page, the race setup's parts, the track's distance, and a second race with a jump start, Car control, a
+//   double-tap call, the pace car, a held refuelling, a slow-down, the speed trap on the screen and in the results
 // Off-screen only: NODE_OPTIONS="--require <worktree>/tools/qa/offscreen.cjs" SF_NO_AUTO_BACKUP=1 node tools/node-ts.cts --electron
 // tools/qa/arcpro-electron.cts. Screenshots go to SF_QA_OUT (else .tmp-test/arcpro-shots).
 const { app } = require('electron'),
@@ -17,7 +20,7 @@ app.setPath('appData', path.resolve(__dirname, '../../.tmp-test/arcpro-' + proce
 app.disableHardwareAcceleration();
 let done = false;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-setTimeout(() => app.exit(2), 360000).unref();
+setTimeout(() => app.exit(2), 900000).unref();
 app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow) =>
   win.webContents.on('did-finish-load', async () => {
     if (done || !win.webContents.getURL().endsWith('index.html')) return;
@@ -41,7 +44,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       win.setContentSize(1440, 1000);
       await wait(800);
       await run(
-        `window.qaErrors=[];addEventListener('error',e=>qaErrors.push(e.message));addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)));`
+        `window.qaErrors=[];addEventListener('error',e=>qaErrors.push(e.message+' '+((e.error&&e.error.stack)||'')));addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)));`
       );
       await run(`
         window.qaTrack = await api.add('tracks', { name: 'Club track', lanes: 2, length: 14 });
@@ -243,9 +246,285 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       const log = await run(`return ArcUi.link.lines.join('\\n');`);
       assert(/\[command\]/.test(log) && /\[slot\]/.test(log) && /link lost/.test(log), 'the capture log has it all');
       assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
+      // ================ what the powerbase offers (docs/previews/race-review-controls.html 1 to 8): pictures and checks of every control
+      const themed = async (name: string) => {
+        for (const theme of ['dark', 'light']) {
+          await run(`state.settings = await api.setSettings({ theme: '${theme}' }); applyTheme();`);
+          await shot(name + '-' + theme);
+        }
+      };
+      const into = (sel: string, block = 'start') =>
+        run(
+          `const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw Error('missing ' + ${JSON.stringify(sel)}); el.scrollIntoView({ block: '${block}' });`
+        );
+      await run(`live.actions.finalize();`);
+      assert(
+        await until(`return !live || !live.alive || !['review', 'running', 'paused'].includes(live.phase);`, 15000),
+        'the first race saved'
+      );
+      // ---- 7: the straight throttle curves on the device page ----
+      // (on connect, and after the race the lost link was in)
+      assert(await until(`return ArcUi.link.link.curves.state === 'done';`, 20000), 'the curves written');
+      const curves = Number(await run(`return ArcUi.sim.curveWrites.length;`));
+      assert.equal(curves % 24, 0, 'a straight curve to all six car IDs: ' + curves);
+      assert(await run(`return ArcUi.sim.curveWrites.every(w => w.state !== 3);`), 'never while the cars race');
+      await run(`state.tab='settings'; state.settingsSub='hardware'; state.hwSub='arcpro'; await render();`);
+      await wait(800);
+      assert.match(
+        await run(`return document.getElementById('arc-curves').textContent;`),
+        /Straight throttle curves on connect[\s\S]*Last written: straight, all six car IDs, at \d\d:\d\d\.[\s\S]*Write them again/
+      );
+      await run(
+        `const b = [...document.querySelectorAll('button,[role=tab]')].find(x => x.textContent.trim() === 'Connection'); if (b) b.click();`
+      );
+      await wait(400);
+      await into('#arc-curves', 'center');
+      await themed('7-settings-throttle-curves');
+      await run(`document.getElementById('arc-curves-write').click();`);
+      assert(await until(`return ArcUi.sim.curveWrites.length === ${curves + 24};`, 15000), 'Write them again');
+      await run(`document.getElementById('arc-curves-on').click();`);
+      assert(
+        await until(`return state.settings.arcOptions && state.settings.arcOptions.curves === false;`, 5000),
+        'switched off, and remembered'
+      );
+      await run(`document.getElementById('arc-curves-on').click();`);
+      assert(await until(`return state.settings.arcOptions.curves === true;`, 5000), 'on again');
+      // ---- the race setup ----
+      await run(`
+        await api.update('tracks', qaTrack.id, { ...qaTrack, scale: '1:32', minLap: 2.5, maxLap: 30 });
+        window.qaFuel = await api.add('fuelrules', { name: 'Club fuel', tank: 60, perLap: 3, rate: 12, empty: 'warn' });
+        window.qaPen = await api.add('penaltysystems', { name: 'Club rules', types: [{ name: 'Slow down', points: 0, effect: 'slow', amount: 2, pct: 60 }] });
+        window.qaSc = await api.add('safetycarsystems', { name: 'Club Safety Car', pace: 50 });
+        window.qaPs = await api.add('pushsavesystems', { name: 'Club push and save' });
+        qaSetup = await api.update('racesetups', qaSetup.id, { ...qaSetup, name: 'Club GT', laps: 200, fuelRules: qaFuel.id, penaltySystem: qaPen.id, safetyCar: qaSc.id, carControl: 'on', bop: 'on',
+          arcPace: 'on', arcPacePower: 30, lightsMin: 1, lightsMax: 1 }) || (await api.list('racesetups')).find(x => x.id === qaSetup.id);
+        state.tab = 'setup'; state.setupSub = 'setups'; await render(); openForm('racesetups', (await api.list('racesetups')).find(x => x.id === qaSetup.id));`);
+      await wait(800);
+      const shown = (key: string) =>
+        run(`const el = document.querySelector('[data-key="${key}"]'); return !!el && !el.closest('[hidden]') && !el.hidden;`);
+      const rail = async (id: string) => {
+        await run(`const b = document.querySelector('[data-rail="${id}"]'); if (b) b.click();`);
+        await wait(500);
+      };
+      await rail('start');
+      for (const k of [
+        'arcCallWith',
+        'trackCallAction',
+        'trackcallWindow',
+        'trackCallName',
+        'trackCallYellowPower',
+        'oxJumpRule',
+        'oxJumpPct',
+        'oxJumpSecs'
+      ])
+        assert(await shown(k), k + ' is asked');
+      assert(!(await shown('oxCallWith')) && !(await shown('oxStart')), 'nothing of the dongle');
+      assert.equal(await run(`return document.getElementById('f-oxJumpRule').value;`), 'time', 'time added by default');
+      assert(
+        await run(`return document.querySelector('[data-pick="oxJumpRule"][data-val="drive"]').disabled;`),
+        'no drive-through on the pit zone'
+      );
+      await into('[data-key="arcCallWith"]', 'start');
+      await themed('4-setup-track-call');
+      await into('[data-key="oxJumpRule"]', 'center');
+      await themed('3-setup-jump-start');
+      await run(`document.querySelector('[data-pick="arcCallWith"][data-val="none"]').click();`);
+      assert(!(await shown('trackCallAction')) && !(await shown('trackCallYellowPower')), 'Not at all: nothing more is asked');
+      await run(`document.querySelector('[data-pick="arcCallWith"][data-val="double"]').click();`);
+      await rail('rules');
+      await run(`document.querySelector('[data-pick="oxP2p"][data-val="button"]').click();`);
+      assert(await shown('oxP2pCount'), 'the pushes a race');
+      await into('[data-key="oxP2p"]', 'center');
+      await themed('4-setup-push-to-pass');
+      await run(`document.querySelector('[data-pick="oxP2p"][data-val="off"]').click();`);
+      await rail('advanced');
+      for (const k of [
+        'carControl',
+        'ccEmpty',
+        'ccBop',
+        'fuelThrottle',
+        'fuelCount',
+        'refuelHold',
+        'arcPace',
+        'arcPaceId',
+        'arcPacePower',
+        'arcPaceIn'
+      ])
+        assert(await shown(k), k + ' is asked');
+      for (const k of ['ccBrakeFail', 'ccBrakeAll', 'ghostId']) assert(!(await shown(k)), k + ' is not');
+      await into('[data-key="carControl"]', 'start');
+      await themed('2-setup-car-control');
+      await into('[data-key="fuelThrottle"]', 'start');
+      await themed('5-setup-trigger-and-refuelling');
+      await into('[data-key="arcPaceIn"]', 'end');
+      await themed('8-setup-pace-car');
+      await run(`document.getElementById('cancel') ? document.getElementById('cancel').click() : dlg.close();`);
+      // ---- Balance of Power, the weather, Push & Save ----
+      await run(`state.setupSub = 'bop'; await render();`);
+      await wait(600);
+      await run(`document.querySelector('[data-pf-edit]').click();`);
+      assert(
+        await until(`return !!document.getElementById('bop-pick-via-speed') && !!document.querySelector('.rsform.sy-pop');`, 10000),
+        'the settings'
+      );
+      await run(`document.querySelector('#bop-section-speed').open = true;`);
+      await into('#bop-pick-via-speed', 'center');
+      await themed('2-balance-of-power-works-through');
+      await run(`document.getElementById('sy-close-back').click();`);
+      await run(`openForm('weathersystems', null);`);
+      await wait(500);
+      await run(
+        `document.querySelectorAll('dialog details.rssec').forEach(d => (d.open = true)); const el = document.querySelector('[data-key="hVia"]'); if (el) el.scrollIntoView({ block: 'center' });`
+      );
+      await themed('2-weather-hinder-through');
+      await run(`dlg.close(); openForm('pushsavesystems', qaPs);`);
+      await wait(500);
+      await run(`document.querySelectorAll('dialog details.rssec').forEach(d => (d.open = true));`);
+      assert(await shown('trigPush'), 'the trigger thresholds are asked');
+      await into('[data-key="effort"]', 'center');
+      await themed('5-push-and-save-effort');
+      await run(`dlg.close();`);
+      // ---- 6: the track's distance ----
+      await run(`state.tab = 'database'; await render(); openForm('tracks', (await api.list('tracks')).find(t => t.id === qaTrack.id));`);
+      await wait(600);
+      await rail('laps');
+      await run(`document.querySelectorAll('dialog details.rssec').forEach(d => (d.open = true));`);
+      assert(await shown('trapCm'), 'the distance to the second sensor is asked');
+      await run(
+        `const i = document.getElementById('f-trapCm'); i.value = '14'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));`
+      );
+      await into('[data-key="trapCm"]', 'center');
+      await themed('6-track-second-sensor');
+      await run(`await document.getElementById('frm').onsubmit({ preventDefault() {} });`);
+      await wait(500);
+      await run(`qaTrack = (await api.list('tracks')).find(t => t.id === qaTrack.id);`);
+      assert.equal(Number(await run(`return qaTrack.trapCm;`)), 14, 'saved');
+      // ---- the race: cars 1-4, and car ID 6 without a controller: the pace car ----
+      await run(`
+        const layout = Widgets.defaultLayout(6, 'arcpro', [0, 1, 2, 3]);
+        const w = (id, y, lane, mode) => ({ ...layout.widgets[0], id, type: 'speed', lane, x: y, y: 360, w: 400, h: 150, z: 90, opt: { mode, unit: 'kmh', source: 'last' }, title: '' });
+        window.qaLayout = await api.add('layouts', { name: 'Speed trap', ...layout, widgets: [...layout.widgets, w('qa1', 180, 0, 'trap'), w('qa2', 600, 0, 'scaled')] });
+        ArcUi.sim.setCar(6, { lapMs: 5200, position: 0.7, pad: false });
+        ArcUi.sim.cars[2].eager = true;
+        if (live) { live.leave && live.leave(); live.alive = false; }
+        const setup = { ...(await api.list('racesetups')).find(x => x.id === qaSetup.id), layout: qaLayout.id };
+        await api.update('racesetups', setup.id, setup);
+        state.race = { setup, track: qaTrack, rows: qaDrivers.map(d => ({ driverId: d.id, carId: '' })) };
+        state.tab = 'race'; await render(); live.actions.start();`);
+      assert(await until(`return live.phase === 'running';`, 25000), 'the second race runs');
+      await wait(700);
+      assert.match(
+        await run(`return document.querySelector('[data-rc-msg]').textContent + document.getElementById('msg').textContent;`),
+        /Jump start · Cleo \(car ID 3\) pressed the trigger in the lights: 5 s added to the race time\./
+      );
+      assert.equal(await run(`return live.engine().cars[2].extraMs;`), 5000);
+      await themed('3-race-jump-start');
+      assert(await until(`return live.engine().cars.every(c => c.laps.length >= 2);`, 60000), 'laps');
+      assert.equal(await run(`return live.engine().cars.length;`), 4, 'the pace car is no car of the race');
+      assert(
+        await until(`return [...document.querySelectorAll('.rd-fr-thr .rd-num')].some(x => /^100 %$/.test(x.textContent));`, 5000),
+        'the trigger of each car on its card'
+      );
+      // ---- 1: Car control ----
+      await run(
+        `live.engine().cars[3].outOfFuel = true; live.engine().bopPress(0, 'hinder', performance.now()); document.getElementById('fd-carcontrol').open = true;`
+      );
+      await wait(600);
+      await run(`document.querySelector('#ccpanel [data-cc-car="1"]').click();`);
+      await run(
+        `const r = document.querySelector('#ccpanel [data-cc-set="max"]'); r.value = '80'; r.dispatchEvent(new Event('change', { bubbles: true }));`
+      );
+      assert(await until(`return (ArcUi.sim.writes.at(-1)[2] & 63) === 50;`, 5000), 'car 2 by hand: power 50');
+      const cc = await run(`return document.getElementById('ccpanel').innerText;`);
+      assert(
+        /power 50 of 63/.test(cc) && /Every car under yellow/.test(cc) && /nothing else/.test(cc) && !/Minimum speed|Dongle/.test(cc),
+        cc
+      );
+      await into('#fd-carcontrol', 'start');
+      await run(`window.scrollBy(0, -170);`); // (below the bar that stays on top)
+      await themed('1-race-control-car-control');
+      await run(`live.engine().cars[3].outOfFuel = false; document.querySelector('#ccpanel [data-cc-clear]').click();`);
+      assert(await until(`return (ArcUi.sim.writes.at(-1)[2] & 63) > 50;`, 5000), 'back to the driver');
+      // ---- 6: the widget ----
+      assert(await until(`return live.engine().cars[0].trap && live.engine().cars[0].trap.n >= 1;`, 15000), 'a trap speed');
+      await run(`window.scrollTo(0, 0); document.getElementById('canvas').scrollIntoView({ block: 'center' });`);
+      await wait(400);
+      assert.match(await run(`return document.getElementById('canvas').innerText;`), /\d{3} km\/h/);
+      await themed('6-widget-speed-trap');
+      // ---- 4: the buttons ----
+      await run(`window.scrollTo(0, 0); ArcUi.sim.press(1, 'lane', 400);`);
+      await wait(1200);
+      assert.equal(await run(`return live.engine().flag;`), '', 'a single press never calls');
+      await run(`ArcUi.sim.press(1, 'double', 400);`);
+      assert(
+        await until(`return live.engine().flag === 'yellow' && live.engine().calls.some(c => c.open && c.car === 0);`, 4000),
+        'a double-tap calls, with the car'
+      );
+      await wait(600);
+      await themed('4-race-track-call');
+      // ---- 8: the pace car (the call\'s yellow is the Safety Car) ----
+      assert(
+        await until(
+          `return live.device.paceCar() && live.device.paceCar().state === 'out' && (ArcUi.sim.writes.at(-1)[6] & 191) === (128 | 30);`,
+          5000
+        ),
+        'the pace car leads'
+      );
+      await run(`live.actions.callResolve(live.engine().calls.find(c => c.open).id, 'dismiss');`);
+      await wait(600);
+      assert.match(await run(`return document.querySelector('[data-rc-part="pills"]').textContent;`), /Pace car · car ID 6 · out/);
+      await themed('8-race-pace-car-out');
+      await wait(6000);
+      await run(`document.querySelector('[data-rc="yellow"]').click();`);
+      assert.equal(await run(`return live.engine().flag;`), 'yellow', 'green waits for the pace car');
+      await wait(400);
+      assert.match(
+        await run(`return document.querySelector('[data-rc-part="pills"]').textContent;`),
+        /goes in at the line[\s\S]*Stop the pace car/
+      );
+      await themed('8-race-pace-car-goes-in');
+      assert(await until(`return live.engine().flag === '';`, 60000), 'then green');
+      await wait(500);
+      assert(!/pace car goes in/.test(await run(`return document.getElementById('msg').textContent;`)), 'its message is gone');
+      assert(await run(`return !live.device.paceCar() && (ArcUi.sim.writes.at(-1)[6] & 63) === 0;`), 'the pace car stands');
+      // ---- 5: a held refuelling, ended by the brake button; a slow-down ----
+      await run(`live.engine().cars[1].fuel = 10; ArcUi.sim.pitStop(2, 4000);`);
+      assert(await until(`return !!(live.engine().cars[1].holds && live.engine().cars[1].holds.refuel);`, 25000), 'held while it refuels');
+      await wait(500);
+      await themed('5-race-refuelling');
+      await run(`ArcUi.sim.press(2, 'brake', 400);`);
+      assert(await until(`return !(live.engine().cars[1].holds && live.engine().cars[1].holds.refuel);`, 3000), 'the brake button ends it');
+      await run(`live.actions.assign(2, 0);`);
+      assert(await until(`return (ArcUi.sim.writes.at(-1)[3] & 63) === 38;`, 4000), 'a slow-down: 60 % power');
+      await wait(9000);
+      // ---- 6: the results ----
+      await run(`live.actions.stop(true);`);
+      assert(await until(`return live.phase === 'review';`, 15000), 'the review');
+      await run(`live.actions.finalize();`);
+      assert(await until(`return !live || !live.alive || live.phase === 'finished';`, 15000), 'saved');
+      await wait(800);
+      await run(`state.tab = 'database'; state.sub = 'results'; state.resultsSub = 'racing'; await render();`);
+      await wait(1200);
+      // (the record book finishes drawing first, then the row of the race opens it)
+      for (let k = 0; k < 8 && !(await run(`return !!document.querySelector('#subview .rr-class');`)); k++) {
+        await wait(1500);
+        await run(`const b = document.querySelector('[data-open-race]'); if (b) b.click();`);
+      }
+      await run(`document.querySelectorAll('#subview details').forEach(d => (d.open = true));`);
+      assert(
+        await until(
+          `return [...document.querySelectorAll('.rr-class th')].some(x => x.textContent === 'Top speed') && !!document.querySelector('.rr-trap');`,
+          10000
+        ),
+        'the Top speed column, and a speed under the lap times'
+      );
+      await into('.rr-classwrap', 'start');
+      await themed('6-results-top-speed');
+      await into('.rr-laps', 'start');
+      await themed('6-results-lap-speeds');
+      assert.deepEqual(await run('return qaErrors;'), [], 'no errors in the window');
       console.log(
-        'ARC PRO PASSED: ' +
-          JSON.stringify({ writes: (await states()).length, laps: await run(`return live.engine().cars.map(c => c.laps.length);`) })
+        'ARC PRO PASSED: ' + JSON.stringify({ writes: (await states()).length, curves: await run(`return ArcUi.sim.curveWrites.length;`) })
       );
       app.exit(0);
     } catch (e) {
