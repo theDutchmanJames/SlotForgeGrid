@@ -1884,7 +1884,7 @@ module.exports = {
           ['yellow', 'Under yellow']
         ],
         showIf: CAN({ paceStart: [true] }, RACING),
-        hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green (R12)."
+        hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green."
       },
       {
         key: 'oxLanes',
@@ -1898,7 +1898,7 @@ module.exports = {
           ['locked', 'Locked']
         ],
         showIf: CAN({ lockLanes: [true] }, RACING),
-        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3).'
+        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green.'
       },
       // (race systems DP10) a jump start by car on oXigen: the controller says it per car (penaltyrules.ts, oxigenlink.ts jumpCheck)
       {
@@ -4447,7 +4447,7 @@ module.exports = {
           ['pace', 'The PACE CAR key']
         ],
         showIf: CAN({ topSpeed: ['program'] }),
-        hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
+        hint: 'Virtual Safety Car: every car one speed level down, so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
       },
       {
         key: 'targetOn',
