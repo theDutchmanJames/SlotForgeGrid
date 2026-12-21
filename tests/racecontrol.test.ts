@@ -29,7 +29,11 @@ test('the state in words: ready, the lights, green, a track call, caution, red, 
       { lane: 2, name: 'Chris', at: '0:12' }
     ]
   });
-  assert.deepEqual([call.key, call.kicker, call.title], ['yellow', 'Yellow flag', 'Track call · car 1'], 'SlotForge Grid: the call names the car');
+  assert.deepEqual(
+    [call.key, call.kicker, call.title],
+    ['yellow', 'Yellow flag', 'Track call · car 1'],
+    'SlotForge Grid: the call names the car'
+  );
   assert.equal(call.sub, 'Anna called at 0:11 (and 1 more). Decide below.');
   assert.equal(
     s({ flag: 'yellow', calls: [{ lane: 6, name: 'Daan Smit', at: '04:09', lap: 23, controller: 7 }] }).sub,
@@ -51,8 +55,10 @@ test('the state in words: ready, the lights, green, a track call, caution, red, 
 });
 
 test('the controls: one main action for the state, the flags outlined (filled while out), Stop as red text, nothing the state cannot do', () => {
-  const ctl = (o: Record<string, unknown>, x?: Record<string, unknown>) => RC.controlsOf(RC.stateOf({ phase: 'running', flag: '', ...o }), x || {});
-  const acts = (c: RaceControlButton[]) => c.map((b: RaceControlButton) => b.act + (b.cls.includes('primary') ? '!' : '') + (b.disabled ? '-' : '')).join(' ');
+  const ctl = (o: Record<string, unknown>, x?: Record<string, unknown>) =>
+    RC.controlsOf(RC.stateOf({ phase: 'running', flag: '', ...o }), x || {});
+  const acts = (c: RaceControlButton[]) =>
+    c.map((b: RaceControlButton) => b.act + (b.cls.includes('primary') ? '!' : '') + (b.disabled ? '-' : '')).join(' ');
   assert.equal(acts(ctl({ phase: 'ready' })), 'start! yellow- red- home');
   assert.equal(acts(ctl({})), 'pause yellow red stop');
   assert.equal(acts(ctl({ flag: 'yellow' }, { flag: 'yellow' })), 'pause yellow red stop');
@@ -109,10 +115,29 @@ test('the bar: a stripe in the colour of the flag, the race, the state, the cloc
 
 test('a call as a decision: the lane in its colour, who called and when, Resume racing first, a lap given or taken, red, a note for the log', () => {
   const html = RC.callsHtml([{ id: 3, lane: 1, name: 'Bjorn', color: '#3b82f6', at: '0:32', lap: 6 }], { penalty: true });
-  assert.match(html, /<div class="rc-call" style="--c:#3b82f6"><span class="car-roundel rc-cl-lane" data-car="2"/, 'the car is its roundel');
-  assert.match(html, /<h3>Track call · car 2 · Bjorn<\/h3><p>Called · the yellow flag is out: the clock runs, the cars hold their places<\/p><\/div><span class="rc-cl-t">0:32 · lap 6<\/span>/);
+  assert.match(
+    html,
+    /<div class="rc-call" style="--c:#3b82f6"><span class="car-roundel rc-cl-lane" data-car="2"/,
+    'the car is its roundel'
+  );
+  assert.match(
+    html,
+    /<h3>Track call · car 2 · Bjorn<\/h3><p>Called · the yellow flag is out: the clock runs, the cars hold their places<\/p><\/div><span class="rc-cl-t">0:32 · lap 6<\/span>/
+  );
   const ox = RC.callsHtml(
-    [{ id: 4, lane: 6, name: 'Daan Smit', at: '04:09', lap: 23, by: 'controller', controller: 7, car: 'Slot.it Porsche 962C', effect: 'the cars run at the pace speed (50 %)' }],
+    [
+      {
+        id: 4,
+        lane: 6,
+        name: 'Daan Smit',
+        at: '04:09',
+        lap: 23,
+        by: 'controller',
+        controller: 7,
+        car: 'Slot.it Porsche 962C',
+        effect: 'the cars run at the pace speed (50 %)'
+      }
+    ],
     {}
   );
   assert.match(
@@ -133,6 +158,14 @@ test('a call as a decision: the lane in its colour, who called and when, Resume 
   );
   assert(!RC.callsHtml([{ id: 3, lane: 1, name: 'B', dq: true }], { penalty: true }).includes('data-call="penalty"'));
   assert.equal(RC.callsHtml([], {}), '');
+});
+
+test('the order on a narrow page: a column for each of the six values that stay, for a short, a compact and a long list', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../renderer/styles.css'), 'utf8') as string;
+  const cols = [...css.matchAll(/@media \(max-width:700px\)\{\s*html \.rc-t[\s\S]*?\}\s*\}/g)]
+    .flatMap(m => [...m[0].matchAll(/\.rc-tr\{grid-template-columns:([^}]*)\}/g)])
+    .map(m => m[1].trim().split(/\s+/).length);
+  assert.deepEqual(cols, [6, 6]);
 });
 
 test('the order as a timing tower: places in podium colours, the car roundel (SlotForge Grid), laps, last and best (the fastest in purple), the gap, chips', () => {
@@ -164,11 +197,28 @@ test('the order as a timing tower: places in podium colours, the car roundel (Sl
   const html = RC.towerHtml(rows, { fastest: 5060 });
   assert.equal((html.match(/class="rc-tr"/g) || []).length, 2);
   assert.match(html, /rc-p p1" role="cell">1</);
-  assert.match(html, /<span class="rc-car" role="cell"><span class="car-roundel" data-car="1" style="--car:#e5484d;[^"]*" role="img" aria-label="Car 1" title="Car 1"><\/span><\/span>/);
+  assert.match(
+    html,
+    /<span class="rc-car" role="cell"><span class="car-roundel" data-car="1" style="--car:#e5484d;[^"]*" role="img" aria-label="Car 1" title="Car 1"><\/span><\/span>/
+  );
   assert.match(html, /<b>Anna<\/b><small>NSR<\/small>/);
   assert.doesNotMatch(html, /data-many|data-two/, 'two cars: the rows as before');
   // (SlotForge Grid) more than 8 cars: compact rows; more than 20: two columns; a row without a car keeps the stripe
-  const many = (n: number) => RC.towerHtml(Array.from({ length: n }, (_, i) => ({ pos: i + 1, name: 'D' + i, car: '', lane: i, color: '', laps: 1, last: 5000, best: 5000, gap: '', chips: [] })));
+  const many = (n: number) =>
+    RC.towerHtml(
+      Array.from({ length: n }, (_, i) => ({
+        pos: i + 1,
+        name: 'D' + i,
+        car: '',
+        lane: i,
+        color: '',
+        laps: 1,
+        last: 5000,
+        best: 5000,
+        gap: '',
+        chips: []
+      }))
+    );
   assert.match(many(9), /data-many="1"/);
   assert.doesNotMatch(many(20), /data-two/);
   assert.match(many(21), /data-many="1" data-two="1"/);
@@ -259,12 +309,7 @@ test('race.js: Race Control on the race page (not for a Time Token Session), the
     ),
     'a call with its note; a contact card (race systems DP3) keeps the flag as it is'
   );
-  assert(
-    has(
-      race,
-      "const contact = ['contact-a', 'contact-b', 'incident'].includes(b.dataset.call);"
-    )
-  );
+  assert(has(race, "const contact = ['contact-a', 'contact-b', 'incident'].includes(b.dataset.call);"));
   assert(has(race, 'state.settings = await api.setSettings({ raceMonitor: live.rc.size });'), 'the size of the monitor is remembered');
   assert(code('renderer/index.html').includes('<script src="racecontrol.js"></script>'));
   assert(code('renderer/pitwidgets.js').includes("lapplus: 'A lap given'"), 'the log says what was decided');

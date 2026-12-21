@@ -6585,7 +6585,7 @@ html:is([data-theme="light"],[data-theme="ocean"]) :is(.rc-v.fl){color:#7a3fd1}
   html .rc-bar .rc-ctl{grid-column:1/-1}
   html .rc-row,html .rc-row[data-size]{grid-template-columns:minmax(0,1fr)}
 }
-@media (max-width:700px){html .rc-tr{grid-template-columns:30px 26px minmax(0,1fr) 46px 64px}html .rc-tr>:nth-child(4),html .rc-tr>:nth-child(7){display:none}}
+@media (max-width:700px){html .rc-tr{grid-template-columns:30px 26px minmax(0,1fr) 46px 64px 84px}html .rc-tr>:nth-child(4),html .rc-tr>:nth-child(7){display:none}}
 html .rc-bar .rc-in{grid-template-columns:minmax(280px,1fr) auto auto minmax(240px,max-content)}
 /* (many pills, as while the Safety Car is out: a line of their own under the controls) */
 @media (min-width:1321px){html .rc-bar .rc-in:has(.rc-pills>.rc-pill:nth-of-type(3)){grid-template-columns:minmax(280px,1fr) auto auto;row-gap:8px}}
@@ -8626,6 +8626,13 @@ html .rc-tw[data-many] .rc-chip{padding:1px 6px;font-size:10px}
 html .rc-tw[data-two]{display:grid;grid-auto-flow:column;grid-template-rows:repeat(20,auto);grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px}
 html .rc-tw[data-two] .rc-tr{grid-template-columns:24px 22px minmax(0,1fr) auto 30px 52px 62px}
 html .rc-tw[data-two] .rc-tr>.rc-v:nth-child(6){display:none}
+/* (a narrow page, also by zooming in: the same six values as the short list, place, car, name, laps, last lap and gap, and one column of cars) */
+@media (max-width:700px){
+  html .rc-tw[data-two]{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:minmax(0,1fr)}
+  html .rc-tw:is([data-many],[data-two]) .rc-tr{grid-template-columns:26px 24px minmax(0,1fr) 34px 54px 70px}
+  html .rc-tw[data-many] .rc-tr>.rc-v:nth-child(7){display:none}
+  html .rc-tw[data-two] .rc-tr>.rc-v:nth-child(6){display:flex}
+}
 /* Results wall (phase 4): the car roundel before the slot car; a big field after the podium as compact rows in two columns */
 html .result-cardhead span>span.car-roundel.car-roundel,html .results-spotlight-head span>span.car-roundel.car-roundel{display:inline-grid;width:1.75em;height:1.75em;margin:0 .45em 0 0;font-size:11px;line-height:1;vertical-align:middle;color:var(--car-ink)}
 html .result-cardhead span>span.car-roundel[data-ring].car-roundel,html .results-spotlight-head span>span.car-roundel[data-ring].car-roundel{color:#fff}

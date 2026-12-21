@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9 — unreleased
+
+- **Race Control's order list in a narrow window** (700 pixels or less, also by zooming in): the gap went to a second line, and with more than 8 cars the values stood in each other's columns. Each value has its own column now, and more than 20 cars stand in one list, so the names can be read.
+
 ## 1.1.8 — 2026-12-21
 
 - **The Race Screen is a lot lighter with many cars.** With 19 cars, a row of widgets each and a font of your own it could drop to a few pictures a second; it now runs smoothly. The clocks are no longer measured again at every tick in a font whose digits are equally wide, an update only looks again at the widgets that changed, and the race window behind the full screen is no longer drawn.
