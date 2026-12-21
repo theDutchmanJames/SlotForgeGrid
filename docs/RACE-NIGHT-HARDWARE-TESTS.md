@@ -1647,17 +1647,21 @@ Notes: ______________________________________________
 
 1. A race. Race Control › Car control: car 1 to 50 %. Then give car 1 a stop-go penalty.
 2. Yellow flag, then green. Then **Stop all cars**.
+3. Race Control › Car control: choose car 1, *Top speed* to 80 %, 60 %, 40 %. Hold the trigger flat for 3 laps at each and note the lap times. Then *Back to the driver*.
+4. Give car 1 a slow-down (a penalty type *Slow down*, 60 % for 2 laps). Race setup › Car control on, a wet track with a Weather System.
 
 **Watch**
 
 - Car 1 slower; at the stop-go it stands while the clock runs, then goes on.
 - Yellow halves every car; Stop all cars stops them at once. How quickly does a car react (expected about 0.1 s)?
+- Is half the power about half the top speed? The folder says `power 32 of 63` at 50 %: the lap times at each step tell whether the percentages are true.
+- The slow-down ends by itself after its laps; in the rain every car is slower.
 
 **What it means**
 
 - The power multiplier works for limits and holds. The unknown power bit 0x40 is not tested: Grid never sends it.
 
-**Write down:** Slower? · stop-go held? · yellow? · reaction time
+**Write down:** Slower? · stop-go held? · yellow? · reaction time · lap time at 100 / 80 / 60 / 40 %
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1671,17 +1675,22 @@ Notes: ______________________________________________
 
 1. Race setup › Ghost car: *Pacer*, a real car, Scalextric Pro car ID 6, safe power 20. Nobody holds controller 6.
 2. Race. Raise the safe power in steps between races.
+3. The pace car: a race setup with a Safety Car System, Car control › Pace car on, car ID 6, power 18. Race, **Yellow**, let it lead two laps, then *In this lap*. Repeat with *Laps on until you stop it*.
+4. With the pace car out: **Red**, then Resume; **Stop all cars**; and once Bluetooth off (hand on the power switch).
 
 **Watch**
 
 - The car drives itself at a constant speed, corrected each lap; its controller does nothing.
 - The lowest power that gets round, the highest that stays on in the corners. Does it change lanes at a lane changer?
+- The pace car leads at its power and the field is held behind it; its laps never show.
+- After *In this lap* it stops after the line. How far past the line (the powerbase reports a crossing up to 1.8 s late)? Is it out of the way of the field there? If not, *Laps on until you stop it* should be the standard.
+- The green flag comes once it has stopped. Red and Stop all cars stop it; without the link it keeps going.
 
 **What it means**
 
 - The calibration of an app-driven car.
 
-**Write down:** Lowest / highest power · lane change? · controller ignored?
+**Write down:** Lowest / highest power · lane change? · controller ignored? · pace car: distance past the line · in the way?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1698,6 +1707,8 @@ Notes: ______________________________________________
 3. With a pit lane (C7014/C7015): drive through it 3 times.
 4. Stop car 1 just after the line for 5 s, then drive on.
 5. Give car 1 a **drive-through**. Pass the powerbase at race speed, then brake after the line and roll through slowly (1 s or more). Then a stop of about 2 s, and one of about 4 s.
+6. Enter the distance of step 2 under Database › Tracks › Lap timing (centimetres). Race 5 laps, and stop once in the pit zone. Results: the *Top speed* column and the speeds under the lap times; a *Slotcar Speed* widget on *Speed trap at the line*.
+7. With a Fuel System: stop in the pit zone. The car is held while it refuels; the second time press the **brake button** before the tank is full. Roll through the zone once in about 2.5 s without stopping.
 
 **Watch**
 
@@ -1706,13 +1717,15 @@ Notes: ______________________________________________
 - Step 4: Race Control shows the car in the pits until it passes the second sensor.
 - At race speed the drive-through stays due; the slow pass serves it (`arc-drive-through` in the race log with its time). What time does a normal pass take between the two sensors (the `[slot]` lines)?
 - The 4 s stop is a pit stop, the 2 s one is not.
+- The trap speeds are believable (1:32: about 150 to 400 km/h), the fastest car has the highest, and the lap with the stop has none. If the second sensor is a pit exit, the speed trap means nothing: leave the distance empty.
+- The car goes when the tank is full, or at the brake button with what is in. The slow roll is not taken for a stop (the car would stand for a moment).
 
 **What it means**
 
 - Around the powerbase, Grid takes every lap through the pit lane as a whole pit stop (fuel, tyres, repair, penalties) and adds the time of that work: the race log says `pitpass`.
 - Settles the document's "end of pit lane" against the second powerbase sensor the other ARC apps use.
 
-**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen? · slow pass serves it? · normal time between the sensors
+**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen? · slow pass serves it? · normal time between the sensors · trap speeds · held refuelling and brake button
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1748,17 +1761,23 @@ Notes: ______________________________________________
 
 1. Live Race › Leaderboard › Customize: switch on **Throttle**. Press brake and lane change on controller 1.
 2. Start a race and squeeze a trigger during the lights.
+3. In a race press the lane-change button of controller 1 once, several times; then **double-tap** it. Do the same with the brake button. Then race over a lane changer with a double-tap.
+4. Red flag, Resume, and squeeze a trigger in the restart lights. In both starts rest a finger lightly on the trigger of controller 2.
+5. Race setup › Race systems: *A push starts when: The driver presses the brake button*. Press it on the track, once short, once held for half a second.
 
 **Watch**
 
 - The Throttle bar follows the trigger; Monitor `[throttle]` shows the brake and lane-change bits.
 - Grid says the car pulled the trigger before green, and the car stays held.
+- Only the double-tap raises the yellow flag, with the car named; single presses never do. If it is the double-tap of the brake button that calls, write it down. Does a double-tap make the car change lanes twice?
+- The trigger costs 5 s, also in the restart; the resting finger (under 15 %) nothing.
+- How short a press is still seen (the controllers report every 0.3 s)?
 
 **What it means**
 
 - Brake 0x40 and lane change 0x80, and jump-start detection.
 
-**Write down:** Bar follows? · bits seen? · jump start said?
+**Write down:** Bar follows? · bits seen? · jump start said? · which button double-taps? · lanes changed twice? · shortest press
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1791,13 +1810,36 @@ Notes: ______________________________________________
 
 *Optional · ARC A13*
 
-Not used by Grid: left out.
+Not used by Grid: left out. (The rumble and the KERS bit are always sent as 0.)
 
-### [ ] A14 · Throttle profiles
+### [ ] A14 · Throttle curves
 
-*Optional · ARC A14*
+*Should · 15 min · ARC A14*
 
-Not used by Grid: skipped. Never write 0xFF01–0xFF06.
+**Do**
+
+1. In the Scalextric app (or SmartRace) give car ID 1 a very soft throttle curve. Drive a lap, then close the app.
+2. App Settings › Timing Hardware › Scalextric Pro: switch *Straight throttle curves on connect* **off**, Connect, and drive the same lap in a race.
+3. Switch it **on**, disconnect and connect again; wait for *Last written*. Drive the same lap.
+4. Repeat step 1, switch the powerbase off and on, and do step 2 again.
+5. Connect and start a race at once, before the curves are written.
+
+**Watch**
+
+- Step 2: is the car still slow? Then the powerbase keeps a curve of another app. Step 4: also after the power was off?
+- Step 3: the car is as fast as the others again. Monitor shows 24 `[curve]` lines, four a car, without an error.
+- Step 5: the lights and the race are not held up; the rest is written after the race.
+- The ghost and the pace car: does the same power give the same speed before and after step 3?
+
+**What it means**
+
+- Whether curves stay in the powerbase, and that the straight curve Grid writes (3, 7, 11 … 255) is the powerbase's own.
+
+**Write down:** Curve kept? · kept after power off? · straight again? · ghost speed changed?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
 
 ### [ ] A15 · Six cars, 30 minutes
 
@@ -2152,6 +2194,7 @@ Notes: ______________________________________________
 | A10 Track fault | | |
 | A11 Controller bits and jump starts | | |
 | A12 Car ID programming | | |
+| A14 Throttle curves | | |
 | A15 Six cars, 30 minutes | | |
 | A16 Other firmware | | |
 | A17 Bluetooth on this computer | | |

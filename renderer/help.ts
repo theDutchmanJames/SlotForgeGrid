@@ -1556,6 +1556,21 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'arcprorace',
+          title: 'Scalextric Pro in a race',
+          note: 'Power per car, buttons, jump starts, the speed trap and a pace car',
+          body: `<ul>
+          <li><b>Race Control › Car control</b>: every car's power (0-63) and why; set one car's maximum by hand. <b>Car control</b> in the race setup lets damage, an empty tank, <b>Balance of Power</b>, weather and tyres lower it, with or without fuel. There is no brake or minimum speed.</li>
+          <li><b>Track Call</b>: double-tap the lane-change button. A single press only changes lanes.</li>
+          <li><b>Brake button</b>: ends a held refuelling; on the track a push, with <b>push-to-pass</b> by the button.</li>
+          <li><b>Refuelling</b> (pit zone): the car is held until its tank is full. Fuel use and Push &amp; Save follow the <b>trigger</b>.</li>
+          <li><b>Jump start</b>: a trigger over 15 % in the lights, also after a red flag, adds 5 s. A drive-through needs the pit lane around the powerbase.</li>
+          <li><b>Speed trap</b>: enter the distance from the line to the second sensor (Database, Tracks, <b>Lap timing</b>): results get a <b>Top speed</b>, the <b>Slotcar Speed</b> widget can show it.</li>
+          <li><b>Pace car</b> (Car control, with a Safety Car System): the powerbase drives one car ID ahead of the field. <b>In this lap</b>: it stops after the line, then green. Keep its power low: a lost link does not stop it.</li>
+          <li><b>Throttle curves</b>: Grid writes straight ones when it connects; a switch on the device page.</li>
+        </ul>`
+        },
+        {
           id: 'carreraextras',
           title: 'Carrera Control Unit extras',
           note: 'Holding cars, the fuel strategy, the jump start, programming the field',

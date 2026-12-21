@@ -37,6 +37,15 @@
 - **Scalextric Pro:** the track power off while the race runs no longer stops the powerbase's clock, so that lap keeps its whole time. A Time Token Session starts with the clock at zero: no long first lap and no stray *Missed lap?*.
 - **The Carrera device page** explains the Control Unit's own pit-lane penalty (a car crawls and its laps stop until it stands in the pit lane).
 - **The check on Home** names the Safety Car's locked lanes only when you chose them, not when they are a new system's standard.
+- **Scalextric Pro now uses what its powerbase can do:**
+  - **Car control on Race Control:** every car's power and what holds it back, with a maximum per car that you set by hand and give back. Each value also says the power the powerbase gets ("power 54 of 63").
+  - **Balance of Power, weather and tyres slow the car itself** with Car control on, with or without fuel in the race. Balance of Power no longer counts twice, through the fuel and the power; rain now slows the cars.
+  - **A jump start rule:** a trigger pressed over 15 % while the lights are red adds 5 s (you choose the time, a penalty point or nothing), also in the restart after a red flag. A drive-through can be chosen with the pit lane around the powerbase.
+  - **The controllers' buttons:** a double-tap of the lane-change button is a Track Call, with its settings in the race setup; a single press still only changes lanes. The brake button ends a refuelling early, and can be the push of push-to-pass, which Scalextric Pro now has.
+  - **The trigger counts:** fuel use follows it, Push & Save reads the effort from it, and the lane cards show it. A car is held in the pit zone while it refuels. A slow-down penalty and the repeat offender's really slow the car.
+  - **A speed trap:** give the track the distance from the line to the powerbase's second sensor, and every lap gets the car's speed at the line: a *Top speed* column and the speed under each lap time in the results, and two new choices in the Slotcar Speed widget.
+  - **Straight throttle curves on connect:** a curve left by another app made one car faster or slower. Grid now writes a plain one to all six car IDs when it connects, never during a race; switch it off in App Settings › Scalextric Pro to keep your own.
+  - **A real pace car under the Safety Car:** the powerbase drives one car ID in front of the field. *In this lap* takes it in at the line and green waits until it stands, or it laps on until you stop it. Its laps never count, and it is never a driver's or the ghost's car ID.
 
 ## 1.1.5 — 2026-12-20
 
