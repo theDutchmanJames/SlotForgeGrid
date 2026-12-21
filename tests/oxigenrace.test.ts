@@ -198,8 +198,10 @@ test('pit lane edges and the Track Call reach the race', () => {
   assert.equal(r.calls, 1);
 });
 
-test('the race state for every phase and flag (protocol section 8), with the pit rule and the speeds of the options', () => {
-  const { go } = rig({ pit: 'none', maxSpeed: 200, paceSpeed: 90 });
+test('the race state for every phase and flag (protocol section 8), with the pit rule of the track and the speeds of the options', () => {
+  const { go, ctx, link } = rig({ maxSpeed: 200, paceSpeed: 90, pit: 'exit' }); // (a pit rule and a pace left in App Settings are not read)
+  let pitLaps = 'none';
+  Object.assign(ctx, { pitLaps: () => pitLaps });
   const s = (phase: string, flag = '') => {
     const t = go(phase, flag);
     return [t.race, t.maxSpeed, t.pit].join(' ');
@@ -207,6 +209,8 @@ test('the race state for every phase and flag (protocol section 8), with the pit
   assert.equal(s('ready'), 'stop 200 none');
   assert.equal(s('countdown'), 'stop 200 none', 'STOP until the start: Start after Stop zeroes the dongle only then');
   assert.equal(s('running'), 'run 200 none');
+  assert.equal(s('running', 'yellow'), 'flag 100 none', 'the pace speed: half the maximum');
+  Object.assign(ctx.setup, { oxYellowPace: 45 });
   assert.equal(s('running', 'yellow'), 'flag 90 none');
   assert.equal(s('running', 'red'), 'pause 200 none');
   assert.equal(s('paused'), 'pause 200 none');
@@ -216,6 +220,13 @@ test('the race state for every phase and flag (protocol section 8), with the pit
   assert.equal(s('review'), 'stop 200 none');
   assert.equal(s('between'), 'stop 200 none');
   assert.equal(s('countdown'), 'stop 200 none', 'the next heat starts after a STOP again');
+  // the next race is on a track with a rule of its own, and one on a track without a rule counts at the entry
+  pitLaps = 'exit';
+  assert.equal(s('ready'), 'stop 200 exit');
+  const other = fakeRace(),
+    b2 = OL.bindRace(link, other.ctx, () => ({}));
+  b2.sync();
+  assert.equal(link.tx.pit, 'entry');
   assert.equal(OL.stateFor('running', '', true, true), 'run');
   assert.equal(OL.stateFor('running', 'yellow', false, true), 'pause');
 });

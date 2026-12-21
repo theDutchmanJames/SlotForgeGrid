@@ -1104,7 +1104,9 @@ const LiveView = (() => {
     } // (what the race screen says: why a restart was refused, what the timing hardware reported)
     // (SlotForge Grid, docs/previews/carrera-track-power.html A) on a Carrera track a flag says what it does under its name, and after Red the
     // notice says it again: the pace car is out and the track keeps its power
+    // (or that every car is held, when the race setup holds them: cfg.redStops, race.ts)
     const cu = DeviceFacts.of(st.cfg.device).paceCar === 'key',
+      held = !!st.cfg.redStops,
       label = (b: HTMLButtonElement, text: string, cmd: string) => {
         const two = cu && cmd !== 'resume';
         if (b.classList) b.classList.toggle('two', two);
@@ -1112,7 +1114,7 @@ const LiveView = (() => {
           if (b.textContent !== text) b.textContent = text;
           return;
         }
-        const html = `${esc(text)}<small>${DeviceWords.directorSub(cmd)}</small>`;
+        const html = `${esc(text)}<small>${DeviceWords.directorSub(cmd, held)}</small>`;
         if (b.innerHTML !== html) b.innerHTML = html;
       };
     set('[data-cmd="pause"]', b => {
@@ -1133,7 +1135,7 @@ const LiveView = (() => {
       const n = $('dir-flagnote'),
         show = cu && eng.flag === 'red' && on;
       if (n && n.hidden === show) {
-        n.innerHTML = show ? DeviceWords.CU.notice : '';
+        n.innerHTML = show ? (held ? DeviceWords.CU.noticeHeld : DeviceWords.CU.notice) : '';
         n.hidden = !show;
       }
     }

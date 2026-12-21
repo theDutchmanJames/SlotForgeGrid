@@ -38,6 +38,8 @@ declare namespace SF {
     trapCm?: Num;
     /** Deslot time (seconds) */
     deslotTime?: Num;
+    /** Laps in the pit lane (oXigen) */
+    oxPitLaps?: "entry" | "exit" | "none";
     /** Picture */
     picture?: string;
     /** Notes */
@@ -310,8 +312,8 @@ declare namespace SF {
     trackCallName?: "on" | "off";
     /** Under yellow the cars */
     trackCallYellowPower?: "on" | "off";
-    /** Pace speed */
-    oxPaceNote?: unknown;
+    /** Pace speed under yellow (%) */
+    oxYellowPace?: Num;
     /** Under red the cars */
     oxRedNote?: unknown;
     /** The race starts */

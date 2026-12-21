@@ -657,7 +657,7 @@ const CarreraUiLib = (function (root: any) {
       <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start: the Control Unit blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card to name it; press Start (after a pause, Resume) to run the lights again.</li>
       <li>PACE CAR pressed on the Control Unit itself: SlotForge sees it when the pace car crosses the line, and does not press the key the wrong way.</li>
       <li>With <em>Hold cars that must stand</em> on, a car held in the pit lane for its work is refuelled by the Control Unit meanwhile.</li>
-      <li>Yellow, Red and Pause send the pace car out (PACE CAR), unless the race setup holds the cars (host throttle, firmware 3.38/3.39) or uses the speed word for a Virtual Safety Car. Otherwise the Control Unit keeps the power on: under Red and Pause, stop the cars at the track.</li>
+      <li>Yellow sends the pace car out (PACE CAR), unless the race setup uses the speed word for a Virtual Safety Car. Red and Pause press START: the lights go all red and every car is held (firmware 3.31 or later). The race setup can hold them by host throttle instead (3.38/3.39), or send the pace car out: then the Control Unit keeps the power on, and you stop the cars at the track.</li>
       <li>A lost link stops the race (red flag). SlotForge reconnects by itself; check the laps before restarting.</li></ol>`;
     const monitor = `<div class="row"><button class="btn" id="cu-copy">Copy log</button><button class="btn primary" id="cu-save">Save log</button><button class="btn" id="cu-clear">Clear</button></div>
       <p id="cu-stats" class="muted" role="status">${esc(statsText())}</p>

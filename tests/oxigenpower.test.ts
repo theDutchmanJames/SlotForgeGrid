@@ -34,7 +34,7 @@ async function rig(o: { n: number; more?: number; setup?: Rec; options?: Rec; jo
     phase: () => r.phase,
     flag: () => r.flag,
     lights: () => 0,
-    setup: { carControl: 'on', ...(o.setup || {}) },
+    setup: { carControl: 'on', ...(o.setup || {}) } as Rec,
     slotIndex: (slot: number) => cars.findIndex(c => c.lane === slot),
     addressIndex: () => -1,
     crossCar() {},
@@ -73,7 +73,7 @@ async function rig(o: { n: number; more?: number; setup?: Rec; options?: Rec; jo
     off();
     return f();
   };
-  return { sim, link, cars, eng, r, b, go, gets, watch, end: async () => (b.off(), await link.close()) };
+  return { sim, link, cars, eng, r, ctx, b, go, gets, watch, end: async () => (b.off(), await link.close()) };
 }
 
 test('20 cars at 80 % track power: each gets its own limit × 80 %, whether the car takes the lower value or a share; at the start nobody is faster', async () => {
@@ -146,7 +146,7 @@ test('full track power sends a car without a limit nothing, as before', async ()
 });
 
 test('a yellow holds every car at the pace, never over the track power; the soft restart climbs from there without a jump', async () => {
-  const x = await rig({ n: 4, options: { maxSpeed: 180, paceSpeed: 100 }, setup: { oxSoftRestart: 0.4 } });
+  const x = await rig({ n: 4, options: { maxSpeed: 180, paceSpeed: 220 }, setup: { oxSoftRestart: 0.4, oxYellowPace: 50 } });
   try {
     x.cars[0].ccManual = { max: 90 };
     await x.go('countdown');
@@ -155,7 +155,7 @@ test('a yellow holds every car at the pace, never over the track power; the soft
     const settled = () => x.cars.every((_, i) => x.gets(i + 1).every((v: number) => v === want(i)));
     assert.equal(await x.watch(settled, () => {}), true);
     await x.go('running', 'yellow');
-    assert.equal(await until(() => x.sim.maxSpeed === 100 && x.sim.state === 'flag'), true);
+    assert.equal(await until(() => x.sim.maxSpeed === 90 && x.sim.state === 'flag'), true, '50 % of the maximum (180)');
     const at = x.gets(2);
     await x.go('running');
     const seen: number[][] = [at];
@@ -172,11 +172,16 @@ test('a yellow holds every car at the pace, never over the track power; the soft
         assert.ok(seen[k][m] >= seen[k - 1][m], 'never slower again');
         assert.ok(seen[k][m] - seen[k - 1][m] <= 60, `no jump: ${JSON.stringify(seen)}`);
       }
-    // a pace above the track power is held at the track power
-    x.r.options.paceSpeed = 220;
+    // the pace is a share of the track power: at most the track power itself, and it follows a lower live track power
+    x.ctx.setup.oxYellowPace = 140;
     await x.go('running', 'yellow');
     assert.equal(await until(() => x.sim.state === 'flag'), true);
     assert.equal(x.sim.maxSpeed, 180);
+    x.ctx.setup.oxYellowPace = 50;
+    x.b.act('power', 60);
+    await x.go('running', 'yellow');
+    assert.equal(await until(() => x.sim.maxSpeed === 54), true, '50 % of 60 % of 180');
+    assert.equal(x.b.rules().pacePct, 21, 'Race Control: of full speed');
   } finally {
     await x.end();
   }

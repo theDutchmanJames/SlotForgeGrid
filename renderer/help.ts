@@ -1502,7 +1502,8 @@ const Help = (() => {
           note: 'Lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, bringing the cars in',
           body: `<ul>
           <li>Set in the race setup with the oXigen dongle in use.</li>
-          <li><b>Start and flags:</b> start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
+          <li><b>Start and flags:</b> the pace speed under yellow, in % of the race's maximum speed (the Safety Car has its own); start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
+          <li><b>Laps in the pit lane</b> belong to the track (Database › Tracks › Lap timing): counted at the pit entry, at the pit exit, or not. With <b>Do not count</b> every pit stop costs a lap; the check on Home says so.</li>
           <li><b>Pits and service:</b> a pit-lane speed limit; the side of the pit lane; the speeds of a car sent in and of bringing the cars in.</li>
           <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. With the Power Amplifier module every press arrives as a track call: Grid takes it as the push while the car has pushes left. A named penalty can <b>slow down</b> a car for some laps.</li>
           <li><b>Race Control</b>: track power 100 to 60 % (each car's own limit is a share of it), the automatic call and the lane buttons live, Send to the pit lane, a car's own pit speed, and Bring the cars in after the flag.</li>
@@ -1514,8 +1515,9 @@ const Help = (() => {
           title: 'oXigen speed and car control',
           note: "Each car's top speed, brake and minimum speed, and why",
           body: `<ul>
-          <li>Race setup, <b>Car control</b>: damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's own top speed, with or without fuel. The lowest wins.</li>
-          <li>A car out of the race (retired, disqualified, out by damage or a failure) is stopped, also with Car control off; so is a held Service Stop and a Time Token car without time. Scalextric Pro does the same.</li>
+          <li><b>Car control</b> is on in a race setup made with oXigen or Scalextric Pro, off on Carrera. A race without race systems does not change; with a Fuel System an empty tank drives at 30 % and a full one 4 % slower, and a Damage System's levels slow the car.</li>
+          <li>Damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's top speed. The lowest wins.</li>
+          <li>A car out of the race, in a held Service Stop or without token time is stopped, also with Car control off.</li>
           <li><b>BoP through the top speed</b>: the field runs at 94 %, a helped car rises up to 100 %.</li>
           <li><b>Driver levels</b>: Kid 50 % (min 8 %), Rookie 75 %, Club 90 %, Pro 100 %; on the driver's record, changed per race on Home. Also <b>fuel weight</b> and <b>fuel use follows the trigger</b>.</li>
           <li><b>Race Control › Car control</b>: every car's speed and why. Choose a car to set its top speed, minimum speed, brake, pit speed and lane by hand; <b>Back to the driver</b> clears them.</li>
@@ -1575,10 +1577,11 @@ const Help = (() => {
           title: 'Carrera Control Unit extras',
           note: 'Holding cars, the fuel strategy, the jump start, programming the field',
           body: `<ul>
-          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car, or hold START (all red). A car held in the pit lane is refuelled by the Control Unit meanwhile. The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
+          <li><b>Red and Pause</b> hold every car at START (firmware 3.31 or later); Resume runs the lights. Another way: Race Setup › Start and flags.</li>
+          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a car in a Service Stop, retired or out of token time stands still. A car held in the pit lane is refuelled by the Control Unit meanwhile. The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
           <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. A car too fast in the pit lane is slowed too, and its laps stop, until it stands in the pit lane once. Fill the tanks at a new race or every start (device page › Race).</li>
           <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it. After <b>START</b> on the Control Unit, Resume runs its lights first.</li>
-          <li><b>Missed lap?</b> A lap far longer than usual: Race Control asks whether a lap is missing.</li>
+          <li><b>Missed lap?</b> A far longer lap: Race Control asks.</li>
           <li><b>Program the field</b> (device page): every car from a driver level, or all six with the Control Unit's keys (hardware 8, the tank of cars 5 and 6). <b>Code a car</b> presses CODE for you.</li>
           <li><b>Slow-downs</b> (opt-in): a Virtual Safety Car, a dry or finished car, by the speed word; each makes the Control Unit save for 1.5 s.</li>
           <li><b>Keep awake</b>, the <b>sensor test</b> and the <b>firmware</b> are on the device page.</li>
@@ -1594,7 +1597,7 @@ const Help = (() => {
           <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven outlined; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
           <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings).</li>
           <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Race states → Lap time colours</b> (the whole layout: <b>Widget appearance</b>, <b>Timing Colours</b>): the theme's shades or your own.</li>
-          <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen has no sector times; the virtual Control Unit has two Check Lanes.</li>
+          <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen and Scalextric Pro have no sector times: the widgets say <b>No sectors</b>, and the Layout Editor says it before the race. The virtual Control Unit has two Check Lanes.</li>
         </ul>`
         },
         {

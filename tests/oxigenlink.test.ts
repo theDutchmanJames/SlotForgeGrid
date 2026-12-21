@@ -91,18 +91,14 @@ test('refusal() and options(): the version matrix and the defaults', () => {
   assert.match(OL.refusal({ major: 4, minor: 12, text: '4.12' }), /too old/);
   assert.match(OL.refusal(null), /5 seconds/);
   assert.deepEqual(OL.options(null), {
-    pit: 'entry',
     maxSpeed: 255,
-    paceSpeed: 128,
     pauseLaps: 'drop',
     idle: 'stop',
     lapTime: 'timer',
     rfPower: 3
   }); // (rfPower: R3, the radio power)
-  assert.deepEqual(OL.options({ pit: 'none', maxSpeed: 300, paceSpeed: 40, pauseLaps: 'count', idle: 'free', lapTime: 'field' }), {
-    pit: 'none',
+  assert.deepEqual(OL.options({ maxSpeed: 300, pauseLaps: 'count', idle: 'free', lapTime: 'field' }), {
     maxSpeed: 255,
-    paceSpeed: 40,
     pauseLaps: 'count',
     idle: 'free',
     lapTime: 'field',

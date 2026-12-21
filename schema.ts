@@ -260,6 +260,24 @@ module.exports = {
         optional: true,
         hint: 'Carrera, Scalextric Pro, or laps counted by hand: a lap slower than this counts as a deslot (on Scalextric Pro never a lap in which a crossing may have been missed). oXigen does not need it: the car says when it leaves the slot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots from slow laps.'
       },
+      // (SlotForge Grid, docs/previews/race-review-controls.html 10 A) how the dongle counts a lap in the pit lane: it depends on how this track's
+      // pit lane is built, so every track has its own (oxigenlink.ts sends it for the track of the race)
+      {
+        key: 'oxPitLaps',
+        group: 'laps',
+        label: 'Laps in the pit lane (oXigen)',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: 'entry',
+        options: [
+          ['entry', 'Count at the pit entry'],
+          ['exit', 'Count at the pit exit'],
+          ['none', 'Do not count']
+        ],
+        showIf: CAN({ pitLapRule: [true] }),
+        hint: 'Where the pit lane leaves the track before the line, a car in the pit lane still gets its lap. Do not count: every pit stop costs a lap. A new track starts at "Count at the pit entry".'
+      },
       { key: 'picture', group: 'extras', label: 'Picture', type: 'image', optional: true },
       { key: 'notes', group: 'extras', label: 'Notes', type: 'longtext', optional: true }
     ]
@@ -1153,7 +1171,15 @@ module.exports = {
           ['timed', 'Timed, not classified']
         ],
         showIf: CAN({ laps: [true] }, [{ sessionType: ['race', 'qualifying'] }]),
-        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race (on oXigen also a controller that is switched on). The results say the lap it joined.'
+        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race. The results say the lap it joined.',
+        per: [
+          {
+            if: [{ 'can.controllersOn': [true] }],
+            set: {
+              hint: 'Anyone can hop in: a controller switched on during the session joins at its first crossing of the line and is timed from there. The results say the lap it joined.'
+            }
+          }
+        ]
       },
       {
         key: 'resultBy',
@@ -1733,7 +1759,10 @@ module.exports = {
         label: 'Under red the Control Unit',
         ui: 'seg',
         type: 'select',
-        default: 'pace',
+        // (docs/previews/race-review-controls.html 12b) START really stops the cars and survives a lost link: the standard where the Control Unit
+        // takes keys from the PC (firmware 3.31 or later); older firmware starts at the pace car, which is also what it does with 'start' chosen
+        default: CU_POWER_OFF ? 'start' : 'pace',
+        per: [{ if: [{ device: CU, 'can.startFromPc': [false] }], set: { default: 'pace' } }],
         // (C1) 'hold': host throttle holds all six (firmware 3.38/3.39); (C11) 'start': the START hold (all red), offered while CU_POWER_OFF is true
         options: CU_POWER_OFF
           ? [
@@ -1747,10 +1776,10 @@ module.exports = {
             ],
         showIf: ON_DEVICE(CU, RACING),
         hint:
-          "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)." +
           (CU_POWER_OFF
-            ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; the tanks are kept while SlotForge is connected.'
-            : '')
+            ? 'Power off: START holds every car at all red and the Control Unit ignores crossings; the tanks are kept while SlotForge is connected (firmware 3.31 or later). '
+            : '') +
+          "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)."
       },
       // (C11) how a START hold ends (with CU_POWER_OFF)
       {
@@ -1867,14 +1896,23 @@ module.exports = {
         ],
         showIf: CALLS({ trackCallAction: ['yellow', 'yellowred'] })
       },
+      // (docs/previews/race-review-controls.html 11 A) the dongle's speed under a yellow flag: a share of the race's maximum, so never above it
+      // (devicefacts.ts yellowPct, oxigenlink.ts paceNow). Also with no yellow from a call: the Race Director's yellow, and a start under yellow
       {
-        key: 'oxPaceNote',
+        key: 'oxYellowPace',
         group: 'call',
-        label: 'Pace speed',
-        type: 'devicenote',
-        deviceNote: 'oxpace',
-        transient: true,
-        showIf: ON_DEVICE(OX, [{ trackCallAction: ['yellow', 'yellowred'], trackCallYellowPower: ['on', ''] }])
+        label: 'Pace speed under yellow (%)',
+        type: 'number',
+        suffix: '% of the maximum',
+        min: 5,
+        max: 100,
+        step: 1,
+        default: 50,
+        showIf: ON_DEVICE(OX, [
+          { ...RACING[0], trackCallYellowPower: ['on', ''] },
+          { ...RACING[0], oxStart: ['yellow'] }
+        ]),
+        hint: "Always at most the maximum speed while racing. The Safety Car's pace replaces it while it is out."
       },
       {
         key: 'oxRedNote',
@@ -1899,7 +1937,7 @@ module.exports = {
           ['yellow', 'Under yellow']
         ],
         showIf: CAN({ paceStart: [true] }, RACING),
-        hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green (R12)."
+        hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green."
       },
       {
         key: 'oxLanes',
@@ -1913,7 +1951,7 @@ module.exports = {
           ['locked', 'Locked']
         ],
         showIf: CAN({ lockLanes: [true] }, RACING),
-        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3).'
+        hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green.'
       },
       // (race systems DP10) a jump start by car on oXigen: the controller says it per car (penaltyrules.ts, oxigenlink.ts jumpCheck)
       {
@@ -2666,8 +2704,10 @@ module.exports = {
         ],
         // (Carrera: the damage levels only, as speed words, so with "Reprogram the speed during a race" on)
         showIf: [...CAN(LIVE_SPEED), ...CAN({ topSpeed: ['program'] }, [{ cuSlow: ['on'] }])],
-        hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.',
+        hint: "On: each car gets the lowest speed of its sources (an empty tank, damage, a failure, its class, a rookie's level, Balance of Power); the Race Director sees why. Off: they change the lap times and the fuel only; the car keeps its full speed.",
         per: [
+          // (docs/previews/race-review-controls.html 12a B) a new race setup starts with it on where the device slows a car while it drives
+          { if: CAN(LIVE_SPEED), set: { default: 'on' } },
           {
             if: CAN({ topSpeed: ['program'] }),
             set: {
@@ -4564,7 +4604,7 @@ module.exports = {
           ['pace', 'The PACE CAR key']
         ],
         showIf: CAN({ topSpeed: ['program'] }),
-        hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
+        hint: 'Virtual Safety Car: every car one speed level down, so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
       },
       {
         key: 'targetOn',

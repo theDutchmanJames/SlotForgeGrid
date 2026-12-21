@@ -145,7 +145,7 @@ Notes: ______________________________________________
 
 **Watch**
 
-- Start runs the cars; yellow slows them to the pace speed (dongle page → *Maximum speed under a yellow flag*); red stops them where they are; the finish stops them.
+- Start runs the cars; yellow slows them to the pace speed (Race Setup → Start and flags → *Pace speed under yellow*, 50 % of the maximum); red stops them where they are; the finish stops them.
 - The call: Race Control names the car of that controller.
 
 **What it means**
@@ -193,7 +193,7 @@ Notes: ______________________________________________
 
 **Do**
 
-1. On the dongle page → Race, set **Laps in the pit lane** to each of its three choices in turn: *Count at the pit entry*, *Count at the pit exit*, *Do not count*.
+1. In **Database → Tracks**, on the track of the race, Lap timing: set **Laps in the pit lane (oXigen)** to each of its three choices in turn: *Count at the pit entry*, *Count at the pit exit*, *Do not count*.
 2. For each: race, drive car 1 **through the pit lane 3 times** and **round the track 2 times**, with a note at every pit pass.
 
 **Watch**
@@ -202,7 +202,7 @@ Notes: ______________________________________________
 
 **What it means**
 
-- Grid expects: entry counts at the entry, exit counts at the exit, *Do not count* never counts. *Count at the pit exit* is marked "not yet checked on hardware" until this test.
+- Grid expects: entry counts at the entry, exit counts at the exit, *Do not count* never counts. What *Count at the pit exit* sends is read from the protocol: this test shows whether the firmware does it.
 - The other way round means this firmware follows the older spec: tell me.
 
 | Choice | Pit pass counted? | At entry or exit? |
@@ -890,8 +890,8 @@ Notes: ______________________________________________
 
 **Do**
 
-1. Race with cars 1 and 2. Press **Y**, then **Y** again.
-2. Press **R** (red flag), then resume.
+1. Race with cars 1 and 2, the race setup with *Under red the Control Unit: Pace car out*. Press **Y**, then **Y** again.
+2. Press **R** (red flag), then resume. Then once more with a **new** race setup, which has *Power off: hold START*: **R** and resume, **Pause** and resume, **R** and **Stop**, then leave the race.
 3. During the race, press **START on the Control Unit once** (the start-light hold), then START again to run the lights.
 4. If you have them on the track, watch the ghost and pace car during all of this.
 5. **Yellow first, then red** with *Under red: Power off: hold START*. And: press START on the Control Unit during the race, then **Resume** in Grid.
@@ -902,14 +902,15 @@ Notes: ______________________________________________
 - START once: do **all cars lose power at once** (all red)? Does the Control Unit's clock reset (look at the first lap after the restart)? Are the tanks refilled?
 - START again: countdown, then GO, and the race goes on.
 - Do the ghost and pace car stop too?
+- The new race setup: under **R** and **Pause** all six lights go red and no car moves, with a trigger pressed too; Resume runs the five lights. After **Stop** the cars stay held and the screen says *press ESC on the Control Unit*; leaving the race gives the power back by itself.
 - Red after yellow: the pace car goes in, then all cars are held (START is pressed after PACE CAR). Resume after START: the lights run first, the race clock goes on at the GO; a driver on the throttle gets the jump-start card.
 
 **What it means**
 
-- If START cleanly stops every car and the restart works, the race setup choice *Under red the Control Unit: Power off: hold START* can be enabled. It is shown but unavailable now ("Power off waits for hardware test T6").
-- Until then, under red and pause the cars keep power and must be stopped at the track.
+- START stops every car cleanly and the restart works: *Power off: hold START* stays what a new race setup starts with. If a car keeps its power or the restart fails, set *Pace car out* and tell me: then that has to be the standard again (schema.ts cuRed).
+- With *Pace car out* the cars keep their power under red and in a pause and must be stopped at the track.
 
-**C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With *Power off: hold START* set, do both also after a plain **Pause** and Resume, and after red with *Start immediately*: with ESC the cars go at once, with START the race clock waits for the GO. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume. If all of this works, CU_POWER_OFF can be set to true (Power off: hold START).
+**C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With *Power off: hold START* set, do both also after a plain **Pause** and Resume, and after red with *Start immediately*: with ESC the cars go at once, with START the race clock waits for the GO. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume.
 
 **Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop? · C3+: ESC back at once? · clock kept? · hold every car works? · red after yellow holds? · resume waits for the GO?
 

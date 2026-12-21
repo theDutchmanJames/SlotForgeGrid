@@ -196,6 +196,14 @@ const SectorTimesLib = (function (root: any) {
     sessionBest((cars || []).filter(c => c && !c.virtual && !c.dq).map(c => c.splits?.best)).map(x => (x ? x.ms : null));
   /** does any car have sector times? (a card without them says what they need) */
   const any = (cars: SF.Car[] | null | undefined) => (cars || []).some(c => !!c?.splits && c.splits.n > 0);
+  /** (docs/previews/race-review-controls.html 13 A) why a race on this device has no sector times, null where it can have them (Carrera) and without
+   * timing hardware: short, what a small widget says in place of a time; note, the line of a card */
+  function noneOn(device: string | null | undefined) {
+    const f = ((root.DeviceFacts || require!('./devicefacts.js')) as typeof DeviceFactsLib).of(device);
+    return f.laps && !f.sectors
+      ? { short: 'No sectors', note: `${f.system || 'This timing hardware'} has no sectors: sector times need Carrera Check Lanes.` }
+      : null;
+  }
   /** What the sector widgets show for car c at time t (the race's time: its pause or its end when it is not running), null without sectors:
    *   now: the sectors of the lap being driven (the ones done, coloured; the one being driven as 'run', with its time so far and how far it
    *   is against the car's best of it); last: the last lap's; best: the car's bests; ideal: their sum (the theoretical best); bestLap */
@@ -222,7 +230,21 @@ const SectorTimesLib = (function (root: any) {
     };
   }
 
-  const api = { createTracker, splitsOf, theoretical, sessionBest, colourOf, saved, MAX, CARRERA_MAX, kindOf, bestOfCars, any, view };
+  const api = {
+    createTracker,
+    splitsOf,
+    theoretical,
+    sessionBest,
+    colourOf,
+    saved,
+    MAX,
+    CARRERA_MAX,
+    kindOf,
+    bestOfCars,
+    any,
+    noneOn,
+    view
+  };
   root.SectorTimes = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

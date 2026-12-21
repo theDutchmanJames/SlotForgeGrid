@@ -673,6 +673,8 @@ declare namespace SF {
     missing?: string[];
     /** what the timing hardware does not do for this setup, and what happens instead (DeviceWords.raceNotes) */
     device?: string[];
+    /** what a setting of the track does in this race (DeviceWords.trackNotes) */
+    trackNotes?: { title: string; sub: string }[];
     raceOn?: boolean;
     stale?: boolean;
     entries?: number;

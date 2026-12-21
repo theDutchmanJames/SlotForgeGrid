@@ -941,6 +941,7 @@ async function renderRace() {
       devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts pitPass, noPits)
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
       device: raceDevice, // (SlotForge Grid: what the flags do on this device, and what it can do: devicefacts.ts)
+      redStops: devFacts.redStops, // (for the Race Director's page on another screen, which does not know the firmware)
       // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
       speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
       fuelThrottle: DeviceFacts.use(devFacts, 'fuelTrigger') && setup.fuelThrottle !== 'off', // (race systems rework FF1: on by default)
@@ -2236,7 +2237,8 @@ async function renderRace() {
               tokens.closedList().filter((x: SF.TokenClosedStint) => x.laps.length),
               { failed: live.tkFailed }
             )
-          : (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
+          : DeviceWords.finalNotes(eng, live.device?.heldNow?.()) +
+            (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
             Review.finishHtml(eng, {
               champ: champOf(),
               settings: state.settings,
@@ -2507,7 +2509,7 @@ async function renderRace() {
               effect:
                 typeof SafetyCarUi !== 'undefined' && scView()?.out
                   ? 'the Safety Car holds the field: ' + SafetyCarUi.lineOf(scView())
-                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
+                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, setup)
             };
           }),
           { penalty: penCfg.on }
@@ -5683,6 +5685,7 @@ Undo puts it back while the race runs.`,
         addressIndex,
         minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),
         trapM: () => (Number(r.track.trapCm) > 0 ? Number(r.track.trapCm) / 100 : null),
+        pitLaps: () => (r.track.oxPitLaps === 'exit' || r.track.oxPitLaps === 'none' ? r.track.oxPitLaps : 'entry'),
         // (Time Token Session) a car without time stops where the device can stop one car (carcontrol.ts 'token')
         ...(tokens ? { tokenState: (i: number) => (eng.cars[i] ? tokens.stateOf(eng.cars[i].lane, eng.elapsed(now())) : 'idle') } : {}),
         deslot: (i: number, at: number, off = true) => {

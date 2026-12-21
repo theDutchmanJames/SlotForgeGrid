@@ -1448,7 +1448,10 @@ const TimingLib = (function (root: any) {
       case 'bestsector': {
         const Sec = (typeof module !== 'undefined' ? require!('./sectortimes.js') : root.SectorTimes) as typeof SectorTimesLib | undefined,
           v = Sec ? Sec.view(c!, S.eng.cars, t) : null;
-        if (!v) return { html: '–' };
+        if (!v) {
+          const none = Sec && !Sec.any(S.eng.cars) ? Sec.noneOn(S.eng.cfg?.device) : null;
+          return { html: none ? `<span class="sec-none"><b>${none.short}</b></span>` : '–' }; // (a device without sectors says so, quietly)
+        }
         const k = Wd.sectorOf(opt) - 1,
           now = v.now[k],
           x = type === 'bestsector' ? v.best[k] : now && now.ms != null && now.kind !== 'run' ? now : v.last?.[k];

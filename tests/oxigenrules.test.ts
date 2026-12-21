@@ -239,12 +239,12 @@ test('the link sends a global command beside a car command (one v4 frame), keeps
 
 // ---- the race state with the rules ----
 test('O3: lanes locked under yellow send state 15 at the pace speed, logged for the lanelock / laneunlock calls; R7: the buttons off while racing', () => {
-  const { link, b, go, logs } = rig({ oxLanes: 'locked' }, { paceSpeed: 100 });
+  const { link, b, go, logs } = rig({ oxLanes: 'locked', oxYellowPace: 40 });
   go('countdown');
   go('running');
   assert.equal(link.tx.race, 'run');
   go('running', 'yellow');
-  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag-nolane', 100]);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag-nolane', 102]);
   go('running');
   assert.equal(link.tx.race, 'run');
   assert.deepEqual(
@@ -271,12 +271,12 @@ test('R7: with the lane-change buttons off from the start, the first green frame
 });
 
 test('R12: a start under yellow is a plain Run at the pace speed (Start after Stop), then flagged until the first crossing', () => {
-  const { link, b, go, logs } = rig({ oxStart: 'yellow' }, { paceSpeed: 90 });
+  const { link, b, go, logs } = rig({ oxStart: 'yellow', oxYellowPace: 40 });
   go('countdown');
   go('running');
-  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 90]);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 102]);
   b.tick(10);
-  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag', 90]);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['flag', 102]);
   assert.equal(b.rules().startYellow, true);
   link.emit(lapEv(1, 1, 1000));
   assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 255]);
@@ -344,14 +344,14 @@ test('R6: send a car to the pit lane (minimum speed with the forced lane), hande
 });
 
 test('O16: bring the cars in only after the finish with every car on the track: Run at the pace speed with a global minimum speed and lane', () => {
-  const { link, b, go } = rig({ oxBringSpeed: 12 }, { paceSpeed: 70 });
+  const { link, b, go } = rig({ oxBringSpeed: 12, oxYellowPace: 40 });
   link.rows = [1, 2, 3].map(id => ({ id, online: true, onTrack: true, inPit: false, lastSeenAt: 0, reset: false, batteryLow: false }));
   go('running');
   assert.equal(b.rules().bringIn.can, false, 'not while racing');
   go('review');
   assert.equal(b.rules().bringIn.can, true);
   b.act('bring');
-  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 70]);
+  assert.deepEqual([link.tx.race, link.tx.maxSpeed], ['run', 102]);
   assert.deepEqual(link.globals.at(-1), ['minSpeed', P.minSpeedValue(OR.minSpeed(12), { down: true })]);
   link.rows.forEach(x => (x.inPit = true));
   b.tick(100);

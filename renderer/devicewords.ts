@@ -2,7 +2,7 @@
 // form, Race Control, the Race Director page). docs/previews trackcall-per-device, carrera-track-power and carrera-start-lights (option A of each).
 // Pure: words, small pieces of HTML and one decision (callRoute); the screens give it what they know.
 // - oXigen: a controller's call button reaches the PC with the controller's ID, so a call can name the car (callRoute 'call': eng.call(i), the
-//   call card of Race Control). The dongle slows the cars to its pace speed (Timing Hardware › oXigen) or stops them under yellow; red is PAUSE.
+//   call card of Race Control). The dongle slows the cars to the pace speed of the race setup (oxYellowPace) or stops them under yellow; red is PAUSE.
 // - Carrera: no call button reaches the PC; SlotForge presses PACE CAR (T1) under yellow, red and a pause, and the Control Unit keeps the power
 //   on (Carrera_PC_Protocol.md §5.2, §7; hardware test T6). The Control Unit runs its own start lights; START pressed on it during a race is
 //   followed as the race setup says (cuStartKey).
@@ -58,28 +58,26 @@ const DeviceWordsLib = (function (root: any) {
     rcYellow: 'The pace car is out: the cars follow it. Yellow again (or Y) brings it in and goes green.',
     rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).',
     // the Race Director page, after Red
-    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.'
+    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.',
+    // (the cars are held under red and a pause: the START hold or host throttle)
+    noticeHeld: '<b>Red flag: every car is held.</b> The cars get their power back when the race resumes.'
   };
 
   // the Race Director page's strip on a Carrera track: what each button does, under its name (the long words go on a phone)
-  const directorSub = (cmd: string): string =>
+  // (held: red and a pause hold the cars, devicefacts.ts redStops)
+  const directorSub = (cmd: string, held = false): string =>
     (
       ({
-        pause: 'pace car<span class="dir-lg"> out</span>',
+        pause: held ? 'cars held' : 'pace car<span class="dir-lg"> out</span>',
         yellow: 'pace car<span class="dir-lg"> out</span>',
-        red: '<span class="dir-lg">pace car · </span>stop the cars'
+        red: held ? 'cars held' : '<span class="dir-lg">pace car · </span>stop the cars'
       }) as Record<string, string>
     )[cmd] || '';
 
-  // the oXigen pace speed of App Settings (0-255, the dongle's maximum speed under a yellow flag; default 128)
-  const paceSpeed = (settings: SF.Settings | null | undefined) => {
-    const v = Number(((settings || {}).oxOptions || {}).paceSpeed);
-    return Number.isInteger(v) && v >= 0 && v <= 255 ? v : 128;
-  };
-  const pct = (v: number) => Math.round((v / 255) * 100);
-  /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower */
-  function yellowEffect(device: string, yellowPower: string | null | undefined, settings?: SF.Settings | null) {
-    const f = DF().of(device, null, { options: { paceSpeed: paceSpeed(settings) } });
+  /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower, the setup (its
+   * pace speed on oXigen) */
+  function yellowEffect(device: string, yellowPower: string | null | undefined, setup?: Record<string, unknown> | null) {
+    const f = DF().of(device, setup);
     if (f.paceCar === 'key') return 'the pace car is out';
     if (f.topSpeed !== 'live') return '';
     return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${f.yellowPace}\u00a0%)`;
@@ -90,22 +88,20 @@ const DeviceWordsLib = (function (root: any) {
   const GANTRY_SM = '<span class="gantry sm" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i></span>';
 
   // ---- the race setup form: the notes of a device (fields of type 'devicenote', drawn by database.ts) ----
-  /** k: which note; o.get: the form's values; o.settings: App Settings (the oXigen pace speed); o.firmware: the Control Unit's firmware when
+  /** k: which note; o.get: the form's values; o.settings: App Settings (whose fuel runs a Carrera race); o.firmware: the Control Unit's firmware when
    * known (connected); keys: it can press START from the PC (3.31 or later) */
   function note(
     k: string,
     o: { get: (key: string) => unknown; settings?: SF.Settings | null; firmware?: { version: string; keys: boolean } | null }
   ) {
-    if (k === 'oxpace') {
-      const v = paceSpeed(o.settings);
-      return `<p class="hint dv-line">Pace speed: <b class="mono">${v}</b> of 255 (${pct(v)}&nbsp;%), set for the dongle in <button type="button" class="linkish" data-hw-open="oxigen">Timing Hardware › oXigen</button>.</p>`;
-    }
     const sp = speedNote(k);
     if (sp) return sp;
     if (k === 'oxred')
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
+    // (under red the Control Unit: a firmware that takes no key from the PC cannot be held at START, and sends the pace car out)
+    const how = o.get('cuRed') === 'start' && o.firmware && !o.firmware.keys ? 'pace' : o.get('cuRed');
     if (k === 'cuflags')
-      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(CU.red)}</span></li></ul></div>`;
+      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(how === 'start' ? CU.redStart : how === 'hold' ? CU.redHold : CU.red)}</span></li></ul></div>`;
     if (k === 'culights') {
       // (docs/previews/carrera-start-lights.html A) the Control Unit's lights: START from the PC needs firmware 3.31 or later
       const fw = o.firmware || null,
@@ -130,7 +126,6 @@ const DeviceWordsLib = (function (root: any) {
     }
     if (k === 'cured') {
       // (C1, C11) with the cars held (host throttle, or START held at all red) red does stop a Carrera track
-      const how = o.get('cuRed');
       if (how === 'hold' || how === 'start')
         return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(how === 'hold' ? CU.redHold : CU.redStart)}</b><p>${esc(CU.redHeldSub)}</p></div>`;
       return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
@@ -142,6 +137,14 @@ const DeviceWordsLib = (function (root: any) {
   const HW_WAIT: Record<string, [string, string]> = {
     oxbrake: ['T15', "Softer brakes: the car rolls further before it stops (command 5, the lower of every car's and its own value). "]
   };
+  /** (docs/previews/race-review-controls.html 13) the Layout Editor's note on a widget about sector times, while the timing hardware has none; card: a
+   * card, which says why in a line of its own; '' else */
+  function sectorNote(device: string | null | undefined, card = false) {
+    const f = DF().of(device);
+    if (!f.laps || f.sectors) return '';
+    const name = f.system || 'this timing hardware';
+    return `<div class="dvnote ed-secnote"><span class="dvt">${esc(f.tile || '–')}</span><b>No sector times on ${esc(name)}</b><p>Sector times come from Carrera Check Lanes. With ${esc(name)} as the timing hardware ${card ? 'this widget has no sectors to show; in a race it says why.' : 'this widget has nothing to show; in a race it says "No sectors".'}</p></div>`;
+  }
   /** (the user: no "waits for a hardware test" marks in the app; the tests are in docs/RACE-NIGHT-HARDWARE-TESTS.md only) */
   const hwTag = (_test: string) => '';
   function speedNote(k: string) {
@@ -156,6 +159,7 @@ const DeviceWordsLib = (function (root: any) {
     ['beat', 'pacer', 'smart'].includes(String(s.ghost)) &&
     s.ghostCar !== 'virtual' &&
     Math.round(Number(s.ghostArcId) || 6) === paceIdOf(s);
+  const list = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   /** what the timing hardware does not do for this race setup, and what Grid does instead, one line each for the race check: f: the device
    * (Devices.factsOf); s: the race setup; x: its Penalty and Safety Car systems, and the car IDs its cars have (ids); a session without race systems (Time Tokens, Solo): nothing */
   function raceNotes(
@@ -179,7 +183,6 @@ const DeviceWordsLib = (function (root: any) {
       ...(s.serviceStop === 'on' ? ['the Service Stop'] : []),
       ...(swaps ? ['driver swaps in the pits'] : [])
     ];
-    const list = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
     if (f.pit === 'none') {
       if (work.length) out.push(`This track has no pit lane, so these cannot happen: ${list(work)}.`);
       const stays = [
@@ -238,8 +241,10 @@ const DeviceWordsLib = (function (root: any) {
     }
     if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
     const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
+      // (Car control is on in a new setup made on hardware that slows a car: named only when the race has something that would slow one)
+      slowed = fuel || !!(s.tyreWear || s.damageSystem || s.weather || s.multiClass) || [s.bop, s.rookie, s.ccLevels].includes('on'),
       dead = [
-        ...(s.carControl === 'on' && f.topSpeed !== 'live' && !programs ? ['the race systems slowing the cars'] : []),
+        ...(s.carControl === 'on' && slowed && f.topSpeed !== 'live' && !programs ? ['the race systems slowing the cars'] : []),
         ...(s.oxLaneButtons === 'off' && !f.lockLanes ? ['the lane-change buttons off'] : []),
         ...(s.oxLanes === 'locked' && !f.lockLanes ? ['lane changes locked under yellow'] : []),
         ...(s.safetyCar && x.safetyCar && x.safetyCar.lanes === 'locked' && !f.lockLanes
@@ -259,6 +264,10 @@ const DeviceWordsLib = (function (root: any) {
       out.push(
         `Balance of Power does nothing in this race: here it works through a Fuel System${can('speedFx') ? ' or Car control' : f.fuel === 'device' ? ' of Grid' : ''}${f.topSpeed === 'program' ? ' (between heats, Program the field sets each car a speed level)' : ''}.`
       );
+    if (s.cuRed === 'start' && f.paceCar === 'key' && !f.startFromPc)
+      out.push(
+        'This Control Unit cannot be held at START from the PC (firmware 3.31 or later): under red and in a pause the pace car comes out and the cars keep their power. Stop them at the track.'
+      );
     if (s.serviceStop === 'on' && !f.stopCar && f.topSpeed === 'program' && f.pit === 'lane')
       out.push(
         'The Service Stop cannot keep a car still by itself: switch on Hold cars that must stand (Car control), or let the drivers wait.'
@@ -266,6 +275,41 @@ const DeviceWordsLib = (function (root: any) {
     if (s.pushSave && f.fuel === 'device')
       out.push("Push & Save changes the tyre wear only: the Control Unit's own fuel does not follow it.");
     return out;
+  }
+  /** what the track's settings for this device do to the race, one line each for the race check (its button opens the track): { title, sub } */
+  function trackNotes(
+    facts: Partial<SF.DeviceRaceFacts>,
+    s: Record<string, unknown> | null | undefined,
+    track: { name?: unknown; oxPitLaps?: unknown } | null | undefined
+  ): { title: string; sub: string }[] {
+    if (!s || !track || s.sessionType === 'tokens' || s.sessionType === 'solo') return [];
+    const f: SF.DeviceRaceFacts = { ...DF().DEFAULTS, ...facts };
+    if (!f.pitLapRule || track.oxPitLaps !== 'none') return [];
+    const work = [
+      ...(s.fuelRules && f.fuel === 'grid' ? ['fuel stops'] : []),
+      ...(s.tyreWear ? ['tyre changes'] : []),
+      ...(s.damageSystem ? ['repairs'] : []),
+      ...(s.serviceStop === 'on' ? ['a Service Stop'] : [])
+    ];
+    if (!work.length) return [];
+    return [
+      {
+        title: 'Every pit stop costs a lap in this race',
+        sub: `Laps in the pit lane is "Do not count" on ${String(track.name || '').trim() || 'this track'} (Lap timing), and this race has ${list(work)}. Fine if your pit lane runs past the line; otherwise count at the entry.`
+      }
+    ];
+  }
+  /** the notes of the timing hardware over the final check: cars that are still held (DeviceBinding.heldNow), a finish too close to call */
+  function finalNotes(
+    eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined,
+    held?: { title: string; text: string } | null
+  ) {
+    const tile = `<span class="dvt">${esc(DF().of(eng?.cfg.device).tile || '–')}</span>`,
+      [title, ...rest] = closeFinish(eng).split(/(?<=\.) (?=The )/);
+    return [
+      held ? `<div class="dvnote warn">${tile}<b>${esc(held.title)}</b><p>${esc(held.text)}</p></div>` : '',
+      title ? `<div class="dvnote">${tile}<b>${esc(title)}</b><p>${esc(rest.join(' '))}</p></div>` : ''
+    ].join('');
   }
   /** the neighbours of a result that crossed closer together than the device can tell apart (engine.ts closeFinish), '' when there are none */
   function closeFinish(eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined) {
@@ -298,16 +342,18 @@ const DeviceWordsLib = (function (root: any) {
   const api = {
     hwTag,
     HW_WAIT,
+    sectorNote,
     chosen,
     callRoute,
     CU,
     directorSub,
-    paceSpeed,
     yellowEffect,
     note,
     raceNotes,
     paceClash,
+    trackNotes,
     closeFinish,
+    finalNotes,
     GANTRY_SM,
     esc,
     jumpCardHtml,

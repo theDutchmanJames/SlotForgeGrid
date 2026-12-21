@@ -204,6 +204,56 @@ test('without sector times (oXigen, no Check Lanes): a one-line note', () => {
   assert.equal((waits.match(/aio-sector aio-tc-none"[^>]*><small>S\d<\/small><b>—</g) || []).length, 3);
 });
 
+test('a device without sectors (oXigen, Scalextric Pro): the widgets say so quietly; with sectors, on Carrera and without hardware nothing changes', () => {
+  const { e, now } = race(3);
+  const splits = e.cars.map((c: SF.Car) => c.splits),
+    types = ['sector', 'bestsector', 'aiosectors', 'aiobestsectors', 'aiosectortower'],
+    all = () => types.map(t => draw(e, now, t)),
+    on = (device: string) => {
+      e.cfg.device = device;
+      return all();
+    };
+  const plain = all();
+  for (const d of ['none', 'carrera', 'oxigen', 'arcpro']) assert.deepEqual(on(d), plain, d + ': a race with sector times');
+  e.cars.forEach((c: SF.Car) => delete c.splits);
+  delete e.cfg.device;
+  const empty = all();
+  assert.equal(empty[0], '–');
+  for (const d of ['none', 'carrera']) assert.deepEqual(on(d), empty, d + ': as before');
+  for (const [d, name] of [
+    ['oxigen', 'oXigen'],
+    ['arcpro', 'Scalextric Pro']
+  ]) {
+    const h = on(d);
+    for (const k of [0, 1]) assert.equal(h[k], '<span class="sec-none"><b>No sectors</b></span>', d);
+    for (const k of [2, 3, 4]) {
+      assert.ok(h[k].includes(`${name} has no sectors: sector times need Carrera Check Lanes.`), d + ' ' + types[k]);
+      assert.doesNotMatch(h[k], /on the track \(Tracks/, 'nothing you could add');
+    }
+    assert.doesNotMatch(h[3], /Ideal lap|To find/);
+    assert.match(h[3], /<small>Best/, 'the best lap keeps its place');
+    // a card whose own choice is the ideal lap
+    const card = draw(e, now, 'aiodriver', { cell0: 'ideal', cell1: 'tofind' });
+    assert.equal((card.match(/<b[^>]*>No sectors<\/b>/g) || []).length, 2, d);
+  }
+  // one car without sector times in a race that has them (it has not crossed the line yet): a dash, not "No sectors"
+  e.cars[0].splits = splits[0];
+  assert.equal(draw(e, now, 'sector', {}, 1), '–');
+});
+
+test('the Layout Editor: a note on a sector widget while the timing hardware has no sectors', () => {
+  const DW = require('../renderer/devicewords.js');
+  assert.match(
+    DW.sectorNote('oxigen'),
+    /<span class="dvt">OX<\/span><b>No sector times on oXigen<\/b><p>Sector times come from Carrera Check Lanes\. With oXigen as the timing hardware this widget has nothing to show; in a race it says "No sectors"\.<\/p>/
+  );
+  assert.match(
+    DW.sectorNote('arcpro', true),
+    /<span class="dvt">ARC<\/span><b>No sector times on Scalextric Pro<\/b>.*in a race it says why/
+  );
+  for (const d of ['none', '', undefined, 'carrera']) assert.equal(DW.sectorNote(d), '');
+});
+
 test('the Sectors folder: one Sector widget with a sector setting, Best Sector', () => {
   const { e, now } = race(4);
   assert.deepEqual(

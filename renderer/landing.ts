@@ -994,6 +994,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
               })
             })
           : [],
+      trackNotes:
+        setup && track && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
+          ? DeviceWords.trackNotes(Devices.factsOf(state.settings, setup), setup, track)
+          : [],
       hasSetup: !!setup,
       setupName: setup ? setup.name || '' : '',
       issues: issues.slice(),

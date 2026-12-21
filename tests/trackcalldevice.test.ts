@@ -226,7 +226,7 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
       (key: string) => (({ sessionType: 'race', trackCallAction: 'yellowred', trackCallYellowPower: 'on', ...o }) as Rec)[key],
       device
     );
-  const ox = ['trackCallAction', 'trackcallWindow', 'trackCallName', 'trackCallYellowPower', 'oxPaceNote', 'oxRedNote'],
+  const ox = ['trackCallAction', 'trackcallWindow', 'trackCallName', 'trackCallYellowPower', 'oxYellowPace', 'oxRedNote'],
     cu = ['cuFlagsNote', 'cuStartKey'];
   assert.deepEqual(
     [...ox, ...cu].filter(k => shown(k, 'oxigen')),
@@ -253,7 +253,9 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
     [],
     'none: no controller can make a call, so none of it'
   );
-  assert.equal(shown('oxPaceNote', 'oxigen', { trackCallYellowPower: 'off' }), false, 'the pace speed only when the cars slow to it');
+  assert.equal(shown('oxYellowPace', 'oxigen', { trackCallYellowPower: 'off' }), false, 'the pace speed only when the cars slow to it');
+  assert.equal(shown('oxYellowPace', 'oxigen', { trackCallYellowPower: 'off', oxStart: 'yellow' }), true, 'or start at it');
+  assert.equal(shown('oxYellowPace', 'oxigen', { trackCallAction: 'none' }), true, "the Race Director's yellow too");
   assert.equal(shown('trackCallSummary', 'carrera'), false);
   assert.equal(by('trackCallName').default, 'on');
   assert.deepEqual(
@@ -277,14 +279,9 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
   );
 });
 
-test('the notes of a device: the oXigen pace speed (read-only, with a link), under red, and the Carrera flags', () => {
+test('the notes of a device: under red, and the Carrera flags', () => {
   const get = () => '';
-  const pace = DW.note('oxpace', { get, settings: { oxOptions: { paceSpeed: 128 } } });
-  assert.match(
-    pace,
-    /Pace speed: <b class="mono">128<\/b> of 255 \(50&nbsp;%\), set for the dongle in <button type="button" class="linkish" data-hw-open="oxigen">Timing Hardware › oXigen<\/button>/
-  );
-  assert.match(DW.note('oxpace', { get, settings: {} }), /<b class="mono">128<\/b>/, 'the dongle default');
+  assert.equal(DW.note('oxpace', { get }), '', 'the pace speed is a setting of the race now');
   assert.match(DW.note('oxred', { get }), /Always stop \(the dongle's PAUSE\); laps driven then are held\. Nothing to set\./);
   const cu = DW.note('cuflags', { get });
   assert.match(cu, /The controllers have no call button the PC can see\./);
@@ -293,7 +290,7 @@ test('the notes of a device: the oXigen pace speed (read-only, with a link), und
     cu,
     /<span>Red flag, Pause<\/span><span>The pace car comes out and the screen says &quot;stop the cars&quot;\. The Control Unit keeps the power on\.<\/span>/
   );
-  assert.equal(DW.yellowEffect('oxigen', 'on', { oxOptions: { paceSpeed: 64 } }), 'the cars run at the pace speed (25 %)');
+  assert.equal(DW.yellowEffect('oxigen', 'on', { oxYellowPace: 25 }), 'the cars run at the pace speed (25 %)');
   assert.equal(DW.yellowEffect('oxigen', 'off', {}), 'the cars are stopped');
   assert.equal(DW.yellowEffect('carrera', 'on', {}), 'the pace car is out');
 });

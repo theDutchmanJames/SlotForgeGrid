@@ -64,10 +64,18 @@ test('the test race is a 3-lap race on the track, with every other setting as a 
   assert.equal(r.laps, 3);
   assert.equal(r.track, 't1');
   const withDefault = SCHEMA.racesetups.fields.filter(
-    (f: { key: string; default?: unknown }) => f.key && f.default !== undefined && !['name', 'sessionType', 'raceBy', 'laps', 'track'].includes(f.key)
+    (f: { key: string; default?: unknown }) =>
+      f.key && f.default !== undefined && !['name', 'sessionType', 'raceBy', 'laps', 'track'].includes(f.key)
   );
   assert(withDefault.length > 10);
   withDefault.forEach((f: { key: string; default?: unknown }) => assert.deepEqual(r[f.key], f.default, f.key));
+  // on timing hardware: the values a new race setup starts with there (schema.ts per)
+  const DF = require('../renderer/devicefacts.js');
+  for (const device of ['none', 'oxigen', 'carrera', 'arcpro']) {
+    const d = WZ.setupRecord(SCHEMA, 't1', device);
+    withDefault.forEach((f: { key: string }) => assert.deepEqual(d[f.key], DF.forDevice(f, device).default, device + ' ' + f.key));
+    assert.equal(d.carControl, ['oxigen', 'arcpro'].includes(device) ? 'on' : 'off', device);
+  }
 });
 
 test('the guide puts the drivers on their lanes in order, with their cars, and never adds a name twice', () => {
@@ -97,8 +105,12 @@ test('DS: a measured lap a little longer than the gap between two arrivals is ac
     row(4).time = e.laps[3].time;
   });
   const { bundle } = Mapper.measured(s, rows, dsDb),
-    p = bundle.race.participants.find((x: RichParticipant) => x.laps.some((l) => l.number === 4));
-  assert.equal(p.laps.find((l: RichLap) => l.number === 4).durationMs, s.paddockJournal.heats[0].entries[0].laps[3].time, 'the measured time is kept');
+    p = bundle.race.participants.find((x: RichParticipant) => x.laps.some(l => l.number === 4));
+  assert.equal(
+    p.laps.find((l: RichLap) => l.number === 4).durationMs,
+    s.paddockJournal.heats[0].entries[0].laps[3].time,
+    'the measured time is kept'
+  );
   let prior = null;
   for (const l of p.laps) {
     if (prior !== null) assert(l.endedAtMs - l.durationMs >= prior);
@@ -107,13 +119,15 @@ test('DS: a measured lap a little longer than the gap between two arrivals is ac
   assert(/moved forward to fit the lap times measured/.test(bundle.context.notes), 'the race says so');
 });
 test('DS: laps kept during a pause, all added at the resume, are accepted in order', () => {
-  const { s, rows } = dsRace((e) => {
+  const { s, rows } = dsRace(e => {
     const at = e.laps[5].at;
     e.laps[3].at = at;
     e.laps[4].at = at; // (laps 4, 5 and 6 arrive together when the race resumes)
   });
   const { bundle } = Mapper.measured(s, rows, dsDb),
-    laps = bundle.race.participants.flatMap((p: RichParticipant) => p.laps).filter((l: RichLap) => l.lane === s.paddockJournal.heats[0].entries[0].lane);
+    laps = bundle.race.participants
+      .flatMap((p: RichParticipant) => p.laps)
+      .filter((l: RichLap) => l.lane === s.paddockJournal.heats[0].entries[0].lane);
   assert.deepEqual(
     laps.map((l: RichLap) => l.number),
     [...laps.map((l: RichLap) => l.number)].sort((a, b) => a - b)
@@ -187,7 +201,9 @@ test('a new race journal carries the marks; a journal that has heats already is 
     (t: number) => t
   );
   assert.equal(fresh.marks, 1);
-  const older: { heats: unknown[]; marks?: number } = { heats: [{ id: 1, name: 'Heat 1', startedAt: 0, endedAt: null, entries: [], crossings: {} }] };
+  const older: { heats: unknown[]; marks?: number } = {
+    heats: [{ id: 1, name: 'Heat 1', startedAt: 0, endedAt: null, entries: [], crossings: {} }]
+  };
   PR.attach(
     mk(),
     older,

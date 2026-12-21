@@ -15,7 +15,7 @@ const DW = require('../renderer/devicewords.js'),
 type Rec = Record<string, any>; // any: the stand-ins of a device test, read back by name
 
 test('Race Control on a Carrera track: Red flag · Stop the cars, a pause and a yellow say the pace car is out', () => {
-  const s = (o: Rec) => RC.stateOf({ phase: 'running', flag: '', device: 'carrera', ...o });
+  const s = (o: Rec) => RC.stateOf({ phase: 'running', flag: '', device: 'carrera', setup: { cuRed: 'pace' }, ...o });
   const red = s({ phase: 'paused', flag: 'red' });
   assert.deepEqual([red.kicker, red.title], ['Red flag', 'Stop the cars']);
   assert.equal(
@@ -24,6 +24,10 @@ test('Race Control on a Carrera track: Red flag · Stop the cars, a pause and a 
   );
   assert.match(s({ phase: 'paused' }).sub, /The race clock stops; the cars do not: the pace car is out\. Stop them at the track\./);
   assert.match(s({ flag: 'yellow' }).sub, /The pace car is out: the cars follow it\./);
+  // a new race setup's standard: START holds every car, so the words are those of a race that is stopped
+  const held = s({ phase: 'paused', flag: 'red', setup: { cuRed: 'start' } });
+  assert.deepEqual([held.title, held.sub], ['Race stopped', 'The cars are stopped. Resume starts the race again.']);
+  assert.doesNotMatch(s({ phase: 'paused', setup: { cuRed: 'start' } }).sub, /the cars do not/);
   assert.equal(RC.stateOf({ phase: 'paused', flag: 'red', device: 'oxigen' }).title, 'Race stopped', 'oXigen: the dongle stops the cars');
   const pills = RC.parts({
     state: red,
@@ -100,7 +104,32 @@ test('the race setup form on a Carrera track: the red flag warning, and "Under r
     '(C1) host throttle may hold every car; (C11) the START hold is offered'
   );
   assert.equal(f.tag, undefined, 'no developer tag on the form');
-  assert.equal(f.default, 'pace');
+  // (12b) the standard: the START hold where the Control Unit takes keys from the PC (also while it is not connected), older firmware the pace car
+  const DF = require('../renderer/devicefacts.js');
+  assert.equal(f.default, 'start');
+  assert.equal(DF.forDevice(f, 'carrera').default, 'start');
+  const g = globalThis as Rec,
+    was = g.Devices;
+  g.Devices = { get: () => ({ facts: (setup: Rec) => DF.LIST.carrera({ setup, keys: false, throttle: false }) }) };
+  try {
+    assert.equal(DF.forDevice(f, 'carrera').default, 'pace', 'firmware before 3.31');
+    assert.match(
+      DW.raceNotes(DF.of('carrera', { cuRed: 'start' }), { sessionType: 'race', cuRed: 'start' }).join(),
+      /under red and in a pause the pace car comes out/
+    );
+  } finally {
+    g.Devices = was;
+  }
+  assert.deepEqual(DW.raceNotes(DF.of('carrera'), { sessionType: 'race', cuRed: 'start' }), []);
+  assert.match(f.hint, /^Power off: START holds every car at all red/);
+  const start = (firmware?: Rec) => DW.note('cured', { get: (k: string) => (k === 'cuRed' ? 'start' : ''), firmware });
+  assert.match(start(), /press START: the Control Unit&#39;s lights go all red and every car is held/);
+  assert.match(start({ version: '3.39', keys: true }), /every car is held/);
+  assert.match(start({ version: '3.30', keys: false }), /Red does not switch a Carrera track off/);
+  assert.match(
+    DW.note('cuflags', { get: (k: string) => (k === 'cuRed' ? 'start' : '') }),
+    /<span>Red flag, Pause<\/span><span>Red and Pause press START/
+  );
   assert.deepEqual(
     f.showIf.map((c: Rec) => c.device),
     [['carrera']],
@@ -127,5 +156,9 @@ test('the Race Director page on a Carrera track: each flag says what it does, sh
   assert.equal(DW.directorSub('yellow'), 'pace car<span class="dir-lg"> out</span>');
   assert.equal(DW.directorSub('red'), '<span class="dir-lg">pace car · </span>stop the cars');
   assert.equal(DW.directorSub('stop'), '');
+  // the cars are held under red and a pause: yellow still sends the pace car out
+  assert.deepEqual([DW.directorSub('pause', true), DW.directorSub('red', true)], ['cars held', 'cars held']);
+  assert.equal(DW.directorSub('yellow', true), DW.directorSub('yellow'));
+  assert.equal(DW.CU.noticeHeld, '<b>Red flag: every car is held.</b> The cars get their power back when the race resumes.');
   assert.equal(DW.CU.notice, '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.');
 });

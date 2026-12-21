@@ -324,20 +324,20 @@ test("R8: after a yellow the dongle's maximum speed climbs from the pace speed t
     onStatus: () => () => {},
     setState: (s: { race: string }) => (states.push(s), true)
   };
-  const { r, ctx } = race({ oxSoftRestart: 2 }, () => t);
-  const b = OL.bindRace(link, ctx, () => ({ paceSpeed: 100, maxSpeed: 255 }), { resendMs: 0 });
+  const { r, ctx } = race({ oxSoftRestart: 2, oxYellowPace: 40 }, () => t);
+  const b = OL.bindRace(link, ctx, () => ({ maxSpeed: 255 }), { resendMs: 0 });
   r.phase = 'running';
   b.sync();
   assert.equal(states[states.length - 1].maxSpeed, 255, 'the start: full speed at once');
   r.flag = 'yellow';
   b.sync();
-  assert.equal(states[states.length - 1].maxSpeed, 100, 'the pace speed under yellow');
+  assert.equal(states[states.length - 1].maxSpeed, 102, 'the pace speed under yellow');
   r.flag = '';
   b.sync();
-  assert.equal(states[states.length - 1].maxSpeed, 100, 'green: it starts from the pace speed');
+  assert.equal(states[states.length - 1].maxSpeed, 102, 'green: it starts from the pace speed');
   t = 1000;
   b.sync();
-  assert.equal(states[states.length - 1].maxSpeed, 178, 'half way');
+  assert.equal(states[states.length - 1].maxSpeed, 179, 'half way');
   t = 2100;
   b.sync();
   assert.equal(states[states.length - 1].maxSpeed, 255, 'full speed after 2 s');
@@ -347,7 +347,7 @@ test("R8: after a yellow the dongle's maximum speed climbs from the pace speed t
   const s2: { maxSpeed?: number }[] = [];
   const l2 = { ...link, setState: (s: { maxSpeed?: number }) => (s2.push(s), true) };
   const x = race({}, () => 0);
-  const b2 = OL.bindRace(l2, x.ctx, () => ({ paceSpeed: 100 }), { resendMs: 0 });
+  const b2 = OL.bindRace(l2, x.ctx, () => ({}), { resendMs: 0 });
   x.r.phase = 'running';
   x.r.flag = 'yellow';
   b2.sync();

@@ -763,6 +763,7 @@ const SetupWordsLib = (function (root: any) {
         'restartAfterRed',
         'trackCallAction',
         'trackCallYellowPower',
+        'oxYellowPace',
         'trackcallWindow',
         'trackCallName',
         'cuStartKey'

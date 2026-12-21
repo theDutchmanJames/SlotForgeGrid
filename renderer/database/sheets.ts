@@ -79,6 +79,10 @@ const DbSheet = (() => {
       strip: null
     };
   }
+  const pitRule = () => {
+    const DF: typeof DeviceFactsLib = typeof DeviceFacts !== 'undefined' ? DeviceFacts : require!('../devicefacts.js');
+    return DF.of(DF.chosen()).pitLapRule;
+  };
   function railTrack(v: SF.SheetValues, ctx: SF.SheetContext | null | undefined) {
     const n = lanesOf(v),
       sec = Math.round(num(v.sectors)) || 0,
@@ -87,7 +91,9 @@ const DbSheet = (() => {
     const timing = [
       num(v.minLap) > 0 ? `min ${num(v.minLap)} s` : '',
       num(v.maxLap) > 0 ? `max ${num(v.maxLap)} s` : '',
-      num(v.deslotTime) > 0 ? `deslot ${num(v.deslotTime)} s` : ''
+      num(v.deslotTime) > 0 ? `deslot ${num(v.deslotTime)} s` : '',
+      // (SlotForge Grid) how a lap in the pit lane counts, on hardware that is told (devicefacts.ts pitLapRule)
+      pitRule() ? ({ exit: 'pit laps at the exit', none: 'pit laps not counted' } as Record<string, string>)[String(v.oxPitLaps)] || '' : ''
     ].filter(Boolean);
     return {
       basics: entry(`${plural(n, 'lane', 'lanes')}${v.scale ? ' · ' + v.scale : ''}`, '', String(v.name || '').trim() ? 'ok' : 'todo'),

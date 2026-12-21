@@ -257,6 +257,11 @@ test('oXigen: a crossing is stamped as it arrives, so the race ends at once; a f
   assert.match(DW.closeFinish(T), /^Too close to call: B and A \(0\.12 s\)\. The dongle times a crossing to about 0\.3 s/);
   assert.equal(T.standings()[0].index, 1, 'the result stays as reported');
   const A = race('arcpro', { gap: 120, cfg: { type: 'race', laps: 3, duration: 0 } });
+  assert.match(
+    DW.finalNotes(T),
+    /<span class="dvt">OX<\/span><b>Too close to call: B and A \(0\.12 s\)\.<\/b><p>The dongle times a crossing/,
+    'over the final check'
+  );
   assert.deepEqual(A.closeFinish(), [], 'the base clock tells 0.12 s apart');
 });
 

@@ -16,6 +16,7 @@ const DeviceFactsLib = (function (root: any) {
   /** the values a fact can have: a list, 'flag' (true or false), 'number' (0 or more), 'text', or 'uses' (names of USES) */
   const SPEC: Record<keyof Facts, readonly string[] | 'flag' | 'number' | 'text' | 'uses'> = {
     system: 'text',
+    tile: 'text',
     unit: 'text',
     laps: 'flag',
     cars: 'number',
@@ -25,6 +26,7 @@ const DeviceFactsLib = (function (root: any) {
     pit: ['lane', 'zone', 'through', 'none'],
     pitStand: ['seen', 'entry', 'none'],
     pitExit: ['seen', 'throttle', 'none'],
+    pitLapRule: 'flag',
     fuel: ['grid', 'device'],
     topSpeed: ['live', 'program', 'none'],
     brake: ['live', 'program', 'none'],
@@ -53,6 +55,7 @@ const DeviceFactsLib = (function (root: any) {
   };
   const DEFAULTS: Facts = {
     system: '',
+    tile: '',
     unit: 'the timing hardware',
     laps: true,
     cars: 0,
@@ -62,6 +65,7 @@ const DeviceFactsLib = (function (root: any) {
     pit: 'lane',
     pitStand: 'none',
     pitExit: 'none',
+    pitLapRule: false,
     fuel: 'grid',
     topSpeed: 'none',
     brake: 'none',
@@ -92,6 +96,11 @@ const DeviceFactsLib = (function (root: any) {
     const n = v === undefined || v === null || v === '' ? NaN : Number(v);
     return Number.isFinite(n) && n >= 0 && n <= 255 ? Math.round((n / 255) * 100) : d;
   };
+  /** the pace speed under a yellow flag a race setup asks for, in % of the race's maximum speed (oXigen: oxYellowPace, 5-100, standard 50) */
+  const yellowPct = (setup: Record<string, unknown> | null | undefined) => {
+    const v = setup ? setup.oxYellowPace : undefined;
+    return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? 50 : Math.max(5, Math.min(100, Number(v)));
+  };
   /** the list: one row per device, a function of what is known now */
   const LIST: Record<string, (now?: Now) => Partial<Facts>> = {
     // no device: the keys or simulated cars, and Grid's own rules
@@ -99,19 +108,21 @@ const DeviceFactsLib = (function (root: any) {
     // Slot.it oXigen (oxigenui.ts, oxigenlink.ts): the dongle caps every car live, the controllers report about three times a second
     oxigen: now => ({
       system: 'oXigen',
+      tile: 'OX',
       unit: 'the dongle',
       cars: 20,
       lateMs: 300,
       precisionMs: 300, // (a crossing is stamped as its record arrives, not as the car crossed)
       pitStand: 'seen', // (the pit bit with the trigger at 0)
       pitExit: 'seen',
+      pitLapRule: true,
       topSpeed: 'live',
       brake: 'live',
       minSpeed: true,
       pitSpeed: 'limit',
       stopCar: true,
       redStops: true,
-      yellowPace: pct(now?.options?.paceSpeed, 50),
+      yellowPace: Math.round((yellowPct(now?.setup) * pct(now?.options?.maxSpeed, 100)) / 100), // (its share of the maximum of App Settings)
       trigger: true,
       deslots: true,
       laneChanges: true,
@@ -127,9 +138,11 @@ const DeviceFactsLib = (function (root: any) {
     carrera: now => {
       const s = now?.setup || {},
         host = now?.throttle !== false,
-        keys = now?.keys !== false;
+        keys = now?.keys !== false,
+        red = now?.setup ? s.cuRed : 'start'; // (no setup: a new one's standard)
       return {
         system: 'Carrera',
+        tile: 'CU',
         unit: 'the Control Unit',
         cars: 8, // (six drivers, the ghost car and the pace car)
         lateMs: 150,
@@ -141,7 +154,7 @@ const DeviceFactsLib = (function (root: any) {
         brake: 'program',
         pitSpeed: host ? 'drive' : 'none',
         stopCar: host && s.cuHold === 'on',
-        redStops: (host && s.cuRed === 'hold') || (keys && s.cuRed === 'start'),
+        redStops: (host && red === 'hold') || (keys && red === 'start'),
         sectors: 3, // (the finish line and up to two Check Lanes)
         startLights: 'device',
         startFromPc: keys,
@@ -156,6 +169,7 @@ const DeviceFactsLib = (function (root: any) {
       const pit = now?.options?.pit === 'around' ? 'through' : now?.options?.pit === 'none' ? 'none' : 'zone';
       return {
         system: 'Scalextric Pro',
+        tile: 'ARC',
         unit: 'the powerbase',
         cars: 6,
         lateMs: 1800, // (one car every 300 ms, six in turn)
@@ -298,7 +312,24 @@ const DeviceFactsLib = (function (root: any) {
       .filter(([v]) => !by[v] || v === current || matches(by[v].if, get, device))
       .map(([v, l]): [string, string] => (by[v] && !matches(by[v].if, get, device) ? [v, by[v].kept] : [v, l]));
   }
-  const api = { SPEC, DEFAULTS, LIST, USES, KEYS, valid, isDevice, chosen, of, use, value, matches, shown, forDevice, optionsFor };
+  const api = {
+    SPEC,
+    DEFAULTS,
+    LIST,
+    USES,
+    KEYS,
+    yellowPct,
+    valid,
+    isDevice,
+    chosen,
+    of,
+    use,
+    value,
+    matches,
+    shown,
+    forDevice,
+    optionsFor
+  };
   root.DeviceFacts = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

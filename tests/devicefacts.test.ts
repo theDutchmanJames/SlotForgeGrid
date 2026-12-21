@@ -69,6 +69,7 @@ test('the list: what each device does', () => {
   assert.deepEqual(row('minSpeed'), [false, true, false, false]);
   assert.deepEqual(row('pitSpeed'), ['none', 'limit', 'drive', 'none']);
   assert.deepEqual(row('pitStand'), ['none', 'seen', 'entry', 'entry']);
+  assert.deepEqual(row('pitLapRule'), [false, true, false, false]);
   assert.deepEqual(row('stopCar'), [false, true, false, true]);
   assert.deepEqual(row('trigger'), [false, true, false, true]);
   assert.deepEqual(row('deslots'), [false, true, false, false]);
@@ -97,8 +98,14 @@ test('facts that follow the setup, the settings and the firmware', () => {
     ['zone', 'through', 'none']
   );
   assert.equal(F.LIST.arcpro({ options: { pit: 'around' } }).pitStand, 'none');
-  g.state.settings = { oxOptions: { paceSpeed: 64 } };
-  assert.equal(F.of('oxigen').yellowPace, 25);
+  assert.equal(F.of('oxigen').yellowPace, 50, 'the standard pace');
+  assert.equal(F.of('oxigen', { oxYellowPace: 25 }).yellowPace, 25, 'the pace of the race setup');
+  assert.deepEqual(
+    [undefined, null, '', 'x', 0, 5, '40', 100, 250].map(v => F.yellowPct({ oxYellowPace: v })),
+    [50, 50, 50, 50, 5, 5, 40, 100, 100]
+  );
+  g.state.settings = { oxOptions: { maxSpeed: 204, paceSpeed: 255 } }; // (a pace of App Settings from before: not read)
+  assert.equal(F.of('oxigen').yellowPace, 40, '50 % of a maximum of 80 %');
   g.state.settings = {};
 });
 
@@ -188,6 +195,7 @@ test('each corrected setting is shown where it does something, and only there', 
     ['ghostArcSafe', ghost, 'arcpro']
   ] as [string, Rec, string][])
     assert.equal(where(S, k, vals), w, k);
+  assert.equal(where('tracks', 'oxPitLaps'), 'oxigen');
   assert.equal(where('safetycarsystems', 'lanes'), 'oxigen');
   assert.equal(where('safetycarsystems', 'cuMode'), 'carrera');
   assert.equal(where('penaltysystems', 'repeatPct', { repeatAct: 'slow' }), 'oxigen arcpro');
@@ -200,6 +208,17 @@ test('no label names one device where others do it too; a field has its own word
   const cc = field('racesetups', 'carControl');
   assert.doesNotMatch(cc.label, /oXigen/);
   assert.match(F.forDevice(cc, 'carrera').label, /damage levels/);
+  // on by default where the device slows a car while it drives; on Carrera it is the damage steps, off
+  assert.deepEqual(
+    IDS.map(d => F.forDevice(cc, d).default),
+    ['off', 'on', 'off', 'on']
+  );
+  assert.match(F.forDevice(cc, 'oxigen').hint, /^On: each car gets the lowest speed of its sources/);
+  // a car that joins: a controller that is switched on where they report themselves, a car that crosses the line on Carrera
+  const join = field('racesetups', 'cuJoin');
+  for (const d of ['oxigen', 'arcpro']) assert.match(F.forDevice(join, d).hint, /^Anyone can hop in: a controller switched on/, d);
+  assert.match(F.forDevice(join, 'carrera').hint, /a car that crosses the line during the session/);
+  assert.doesNotMatch(F.forDevice(join, 'carrera').hint, /controller|oXigen/);
   assert.equal(F.forDevice(cc, 'arcpro').label, cc.label);
   for (const d of ['oxigen', 'arcpro']) assert.match(F.forDevice(field('racesetups', 'ccBop'), d).hint, /with or without fuel/, d);
 });
@@ -343,9 +362,12 @@ test('the race check: a setup made for other hardware says in one line what does
   assert.deepEqual(DW.raceNotes(F.of('arcpro', ox), ox), [
     'Not on this timing hardware, so without effect in this race: the lane-change buttons off and the speed limit in the pit lane. The setup keeps the settings.'
   ]);
-  const cu = DW.raceNotes(F.of('carrera', ox), ox);
+  const cu = DW.raceNotes(F.of('carrera', ox), { ...ox, damageSystem: 'd' });
   assert.equal(cu.length, 1);
   assert.match(cu[0], /the race systems slowing the cars, /);
+  // (Car control is on in every new setup made on oXigen: not named in a race without a system that would slow a car)
+  assert.doesNotMatch(DW.raceNotes(F.of('carrera', ox), ox)[0], /race systems/);
+  assert.deepEqual(DW.raceNotes(F.of('carrera'), { sessionType: 'race', carControl: 'on' }), []);
   assert.deepEqual(DW.raceNotes(F.of('carrera', { sessionType: 'race' }), { sessionType: 'race' }), [], 'a plain race: nothing to say');
   assert.match(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on' })[0], /works through a Fuel System or Car control/);
   assert.deepEqual(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on', fuelRules: 'f', pitHold: 3 }), []);
@@ -356,6 +378,24 @@ test('the race check: a setup made for other hardware says in one line what does
   assert.equal(field('safetycarsystems', 'lanes').askedOnly, true, 'the form keeps it only when it asked it');
 });
 
+test('the race check: a track whose pit lane does not count laps says that every pit stop costs a lap, where the device is told and the race has stops', () => {
+  const track = { name: 'Garage oval', oxPitLaps: 'none' },
+    note = (d: string, s: Rec, t: Rec | null = track) => DW.trackNotes(F.of(d), s, t);
+  const race = { sessionType: 'race', fuelRules: 'f', tyreWear: 't', serviceStop: 'on' };
+  assert.deepEqual(note('oxigen', race), [
+    {
+      title: 'Every pit stop costs a lap in this race',
+      sub: 'Laps in the pit lane is "Do not count" on Garage oval (Lap timing), and this race has fuel stops, tyre changes and a Service Stop. Fine if your pit lane runs past the line; otherwise count at the entry.'
+    }
+  ]);
+  assert.equal(note('oxigen', { sessionType: 'race', serviceStop: 'on' }).length, 1);
+  assert.deepEqual(note('oxigen', { sessionType: 'race' }), [], 'no stops: nothing to say');
+  assert.deepEqual(note('oxigen', { ...race, sessionType: 'tokens' }), []);
+  for (const rule of ['entry', 'exit', undefined, 'x']) assert.deepEqual(note('oxigen', race, { name: 'T', oxPitLaps: rule }), []);
+  assert.deepEqual(note('oxigen', race, null), []);
+  for (const d of ['none', 'carrera', 'arcpro']) assert.deepEqual(note(d, race), [], d + ': the setting does nothing there');
+});
+
 // ---- no new checks on a name ----
 // A device's own module, and the list itself, name their device. Everywhere else a check asks the list; what is left is a device's own page,
 // words, colours or protocol, with the number of lines that name one. A new line fails here: ask DeviceFacts, or say why it cannot
@@ -364,7 +404,7 @@ const ALLOWED: Record<string, [number, string]> = {
   'renderer/audiocalls.ts': [1, 'the Control Unit falls asleep: its own call'],
   'renderer/championshipui.ts': [1, 'programs the chips of Carrera cars'],
   'renderer/devicefields.ts': [7, "the leaderboard's columns of each device, and the oXigen link and battery"],
-  'renderer/devicewords.ts': [2, 'the links to a device page in its notes'],
+  'renderer/devicewords.ts': [1, 'the link to a device page in its note'],
   'renderer/garage.ts': [2, 'which cars are Carrera cars (their chip is programmed)'],
   'renderer/ghostview.ts': [10, "the ghost's drive ('oxigen', 'arcpro') in its own words, and the oXigen pace card"],
   'renderer/help.ts': [3, 'the help pages of the devices'],

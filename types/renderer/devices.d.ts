@@ -59,7 +59,7 @@ declare namespace SF {
     /** the race setup (missing: its standard values) */
     setup?: Record<string, unknown> | null;
     /** the device's own settings (App Settings: oxOptions, cuOptions, arcOptions) */
-    options?: { paceSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
+    options?: { maxSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
     /** (Carrera) its firmware has host throttle, and takes START from the PC; missing: not connected, taken as yes */
     throttle?: boolean;
     keys?: boolean;
@@ -69,6 +69,8 @@ declare namespace SF {
     /** how it is named in words: 'oXigen', and the part that acts, 'the dongle' */
     system: string;
     unit: string;
+    /** its short mark on a note, 'OX' */
+    tile: string;
     /** it counts the laps (false: no device, the keys) */
     laps: boolean;
     /** the most cars it races at once (0: the track's) */
@@ -87,6 +89,8 @@ declare namespace SF {
     pitStand: 'seen' | 'entry' | 'none';
     /** the pit exit: 'seen' by a sensor, 'throttle' taken from the throttle that opens (Carrera), 'none' */
     pitExit: 'seen' | 'throttle' | 'none';
+    /** it counts a lap in the pit lane as it is told: at the entry, at the exit or not at all (the track's oxPitLaps) */
+    pitLapRule: boolean;
     /** it drops a lap shorter than the track's minimum lap time itself (Scalextric Pro); else the race does */
     minLap: boolean;
     /** 'device': the race's fuel is the device's own (Carrera with the Control Unit's fuel), so Grid's Fuel system does not run; 'grid' */
@@ -170,6 +174,8 @@ declare namespace SF {
     minLapMs?(): number;
     /** (Scalextric Pro) the metres from the line to the powerbase's second sensor on this track (null: not given, no speed trap) */
     trapM?(): number | null;
+    /** how a lap in this track's pit lane counts (the track's oxPitLaps), for a device that is told (devicefacts.ts pitLapRule) */
+    pitLaps?(): OxigenPitRule;
     /** car i left the slot (off true) or is back on it (off false) at time at (performance.now()): a deslot with its time off the slot in the
      * incident ledger, and the Damage System's points */
     deslot?(i: number, at: number, off?: boolean): void;
@@ -231,6 +237,8 @@ declare namespace SF {
     power?(on: boolean): void;
     /** (Carrera) the race paused because START was pressed on the Control Unit (cuStartKey 'pause'): its lights are at all red */
     startPaused?(): boolean;
+    /** (Carrera) the race is over and the Control Unit still holds every car: a note for the final check; null when it does not */
+    heldNow?(): { title: string; text: string } | null;
     /** (Carrera) SlotForge put the pace car out (PACE CAR, T1); a press on the Control Unit itself is not seen */
     paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */

@@ -585,8 +585,8 @@ const CarreraRaceLib = (function (root: any) {
       }
       goSeenAt = null;
       const s = link.status ? link.status.start : null;
-      // (C11) the START hold, resumed by ESC: the power comes back at once, no lights
-      if (holdOn && s === 1 && resumeMode() === 'esc' && keys()) {
+      // (C11) the START hold, resumed by ESC: the power comes back at once, no lights (a heat after one that ended in the hold has its lights)
+      if (holdOn && holdHeat === lastEngine && s === 1 && resumeMode() === 'esc' && keys()) {
         holdOn = false;
         log('start-hold', -1, { on: false, how: 'esc' });
         void press(1).then(() => {
@@ -695,6 +695,7 @@ const CarreraRaceLib = (function (root: any) {
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
       startSentAt = null; // (the CU took START)
+      if (phase === 'review' && ctx.redraw) ctx.redraw(); // (the final check says whether the cars are held)
       if (to === 1) holdSeen = true;
       if (to === 1) {
         paceReset('start'); // (START on the CU takes the pace car in)
@@ -1074,6 +1075,16 @@ const CarreraRaceLib = (function (root: any) {
         // (C21) a Virtual Safety Car slows the cars by the speed word instead of the pace car; (C11, C1) a held red needs no pace car
         vsc = vscNow(),
         want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
+      if (holdOn && phase === 'finished' && link.status && link.status.start === 1) {
+        // (the results are saved: ESC gives the power back)
+        holdOn = false;
+        log('start-hold', -1, { on: false, how: 'over' });
+        void press(1);
+      }
+      if (holdOn && !holdOverSaid && phase === 'between' && link.status && link.status.start === 1) {
+        holdOverSaid = true;
+        say('the cars still stand at all red. To drive them in, press ESC on the Control Unit.'); // (stopped under red or in a pause)
+      }
       if (holdOn && racing && !stop) releaseHold(); // (a pause or a red flag over without the race's lights: the CU must let the cars go)
       slowSync(phase, flag);
       paceGone();
@@ -1122,9 +1133,12 @@ const CarreraRaceLib = (function (root: any) {
       const r = ctx.setup && ctx.setup.cuRed;
       return r === 'start' && keys() ? 'start' : r === 'hold' && !!(link.versionInfo && link.versionInfo.throttle) ? 'hold' : 'pace';
     };
-    const resumeMode = () => (ctx.setup && ctx.setup.cuResume === 'esc' ? 'esc' : 'start');
+    // (a Time Token Session has no start lights and its clocks run on: the power comes back at once)
+    const resumeMode = () => (ctx.tokenState || (ctx.setup && ctx.setup.cuResume === 'esc') ? 'esc' : 'start');
     let holdOn = false,
       holdSeen = false, // (the CU went to all red for it)
+      holdOverSaid = false, // (the race ended while it was on)
+      holdHeat: unknown = null, // (the race or heat it belongs to)
       ownStartAt: number | null = null;
     function startHold(want: boolean) {
       if (!want || !link.connected || !link.status || link.status.start !== 0 || lightsRun) return;
@@ -1132,6 +1146,8 @@ const CarreraRaceLib = (function (root: any) {
       if (holdOn && (holdSeen || ownStartAt === null || ctx.now() - ownStartAt < retryMs)) return;
       const again = holdOn;
       holdOn = true;
+      holdHeat = lastEngine;
+      holdOverSaid = false;
       holdSeen = false;
       ownStartAt = ctx.now();
       if (again) {
@@ -1413,6 +1429,8 @@ const CarreraRaceLib = (function (root: any) {
       if (tower.timer !== null) clearTimeout(tower.timer);
       tower.timer = null;
       if (paceWill() && link.connected && link.status && link.status.start === 0) void press(1); // (the pace car goes in when the race is left)
+      if (holdOn && link.connected && link.status && link.status.start === 1 && keys()) void press(1); // (left under the START hold: ESC gives the power back)
+      holdOn = false;
       paceOn = false;
       paceFlying = 0;
     }
@@ -1425,6 +1443,14 @@ const CarreraRaceLib = (function (root: any) {
     sync();
     // (Race Control) the race is paused because START was pressed on the CU: its lights are at all red
     const startPaused = () => startPause && ctx.flag() !== 'red';
+    // (the final check) the race ended while the CU held every car at all red (stopped under red or in a pause): how to drive them in
+    const heldNow = () =>
+      holdOn && link.connected && !!link.status && link.status.start === 1 && ctx.phase() === 'review'
+        ? {
+            title: 'The cars still stand at all red.',
+            text: 'To drive them in, press ESC (PACE CAR) on the Control Unit. Finalize results gives the power back too.'
+          }
+        : null;
     // (Race Control) the pace car SlotForge put out (T1 is a toggle: PACE CAR pressed on the CU itself is not seen)
     const paceOut = () => paceOn;
     // (C2) the fuel strategy of an address (the screens read car.dev; the tests read this)
@@ -1448,6 +1474,7 @@ const CarreraRaceLib = (function (root: any) {
       resumeLights,
       heartbeat,
       startPaused,
+      heldNow,
       paceOut,
       card,
       act,
