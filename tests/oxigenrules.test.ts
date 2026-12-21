@@ -25,6 +25,7 @@ type Car = {
   oxReset?: number[];
   laneChanges?: { up: number; down: number; perLap: number[] };
   blockAt?: number | null;
+  holds?: Record<string, { at: number }>;
 };
 type Ev = { type: string; id: number; atMs: number; laps: number; [k: string]: unknown };
 type Row = {
@@ -88,6 +89,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
     calls: [] as number[],
     autos: [] as [number, string][],
     resumed: [] as [number, string][],
+    refuels: [] as number[],
     lapLimit: 0
   };
   const ctx = {
@@ -112,6 +114,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
     pitEdge() {},
     trackcall: (i: number) => r.calls.push(i),
     autoCall: (i: number, act: string) => r.autos.push([i, act]),
+    refuelEnd: (i: number) => (delete cars[i].holds, r.refuels.push(i), true),
     resumeCall: (i: number, mode: string) => (r.resumed.push([i, mode]), true),
     timingFault() {},
     notice() {},
@@ -385,6 +388,84 @@ test('O14 A: a short press of the round button pushes after 600 ms, a long press
   b.tick(1700);
   assert.equal(cars[0].ruleSlow, null);
   assert.equal(cars[0].dev && cars[0].dev.pushes, 0);
+});
+
+test('FF3: the press of the round button that ends a refuelling does nothing more: no call, no push, whichever bit comes first', () => {
+  const { link, r, b, go, cars } = rig({ oxP2p: 'button', oxP2pCount: 3 });
+  go('running');
+  const held = () => (cars[0].holds = { refuel: { at: 0 } });
+  // pressed, and held long enough to be a track call as well
+  held();
+  link.emit({ type: 'round', id: 1, atMs: 1000 });
+  link.emit({ type: 'trackcall', id: 1, atMs: 1600, round: true });
+  assert.deepEqual([r.refuels, r.calls], [[0], []], 'the refuelling ends, no yellow flag');
+  // both bits in one record: the call comes first
+  held();
+  link.emit({ type: 'trackcall', id: 1, atMs: 9000, round: true });
+  link.emit({ type: 'round', id: 1, atMs: 9000 });
+  r.t = 9700;
+  b.tick(9700);
+  assert.deepEqual([r.refuels.length, r.calls.length], [2, 0]);
+  assert.equal(cars[0].dev && cars[0].dev.pushes, 3, 'and no push');
+  // the next press is a press again
+  link.emit({ type: 'round', id: 1, atMs: 11000 });
+  link.emit({ type: 'trackcall', id: 1, atMs: 11600, round: true });
+  assert.deepEqual(r.calls, [0], 'a call');
+  // a held press whose two bits come in one record is a call, not a push too
+  r.calls.length = 0;
+  link.emit({ type: 'trackcall', id: 2, atMs: 20000, round: true });
+  link.emit({ type: 'round', id: 2, atMs: 20000 });
+  r.t = 21000;
+  b.tick(21000);
+  assert.deepEqual(r.calls, [1]);
+  assert.equal(cars[1].dev && cars[1].dev.pushes, 3);
+});
+
+test('the Power Amplifier module: its round button arrives only as a track call, seen in the records; it ends a refuelling and starts a push', () => {
+  // the records of the virtual dongle: a normal controller held, one with the module pressed
+  const events: Ev[] = [];
+  let t = 0;
+  const sim = createSim({
+      cars: [
+        { id: 1, lapMs: 6000, noise: 0 },
+        { id: 2, lapMs: 6000, noise: 0, pa: true }
+      ],
+      now: () => t
+    }),
+    trackers = new P.CarTrackers();
+  sim.onData((x: Uint8Array) => events.push(...trackers.push(P.decodeRecord(x), t)));
+  sim.write(P.encodeTx({ race: 'free' }));
+  const run = (ms: number) => {
+    for (const end = t + ms; t < end;) sim.tick((t += 10));
+  };
+  run(1500);
+  sim.trackCall(1);
+  sim.press(2, 'round', 700);
+  sim.battery(2);
+  run(2500);
+  assert.deepEqual(
+    events
+      .filter(e => ['trackcall', 'round', 'battery-low'].includes(e.type))
+      .map(e => [e.type, e.id, e.round ?? null])
+      .sort(),
+    [
+      ['round', 1, null],
+      ['trackcall', 1, true],
+      ['trackcall', 2, false]
+    ]
+  );
+  // the race
+  const { link, r, go, cars, logs } = rig({ oxP2p: 'button', oxP2pCount: 1 });
+  go('running');
+  cars[1].holds = { refuel: { at: 0 } };
+  link.emit({ type: 'trackcall', id: 2, atMs: 1000, round: false });
+  assert.deepEqual([r.refuels, r.calls], [[1], []]);
+  link.emit({ type: 'trackcall', id: 2, atMs: 9000, round: false });
+  assert.equal(logs('oxigen-push').length, 1, 'its press is the push');
+  assert.equal(r.calls.length, 0);
+  link.emit({ type: 'trackcall', id: 2, atMs: 20000, round: false });
+  assert.deepEqual(r.calls, [1], 'no push left: a call');
+  assert.equal(logs('oxigen-pa').length, 1, 'said once in the log');
 });
 
 test('O7: a slow-down penalty slows the car for its laps (car control source "penalty", also with car control off)', () => {

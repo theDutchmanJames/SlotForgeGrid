@@ -189,6 +189,8 @@ declare namespace SF {
     meanPower?: number | null;
     /** lap: (SlotForge Grid, O11/O12) the power byte of each of those records, in their order (the lap's trigger trace) */
     powers?: number[];
+    /** trackcall: the round button's own bit came with it; false: a controller that sends the press only as a call (the Power Amplifier module) */
+    round?: boolean;
     /** glitch and rebaseline: the doubtful total and why */
     value?: number;
     reason?: string;
@@ -228,6 +230,8 @@ declare namespace SF {
     noise: number;
     /** (phase 7) a car without a driver: it drives at the minimum speed it is sent (lapMs at minimum speed 64), and stands at 0 */
     ghost?: boolean;
+    /** a controller with the Power Amplifier module: its round button arrives only as a track call, and it reports no low battery */
+    pa?: boolean;
     /** (R1) the car's own firmware (the records carry it in turn with the controller's); null: the car never reports one */
     carFirmware?: { major: number; minor: number } | null;
     /** the controller's firmware (default 4.16; a v3 dongle 3.16): below 4.15 it holds no minimum lap time */

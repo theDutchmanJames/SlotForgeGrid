@@ -454,6 +454,8 @@ const OxigenProtocolLib = (function (root: any) {
   }
 
   // ---- one car's records -> events (section 6.2) ----
+  /** a track call this soon after a record with the round button's bit is that button held (ms) */
+  const ROUND_MS = 1500;
   const RUNNING: (SF.OxigenRaceState | null)[] = ['run', 'flag', 'flag-nolane'];
   class CarTracker {
     declare id: number;
@@ -469,6 +471,7 @@ const OxigenProtocolLib = (function (root: any) {
     declare powerSum: number;
     declare powerN: number;
     declare powers: number[];
+    declare roundAt: number | null;
     declare fwController: SF.OxigenFirmware | null;
     declare fwCar: SF.OxigenFirmware | null;
     constructor(id: number, o: SF.OxigenTrackerOptions = {}) {
@@ -491,6 +494,7 @@ const OxigenProtocolLib = (function (root: any) {
       this.powerN = 0;
       // (O11/O12) and each of them, in order: the lap's trigger trace (at most POWER_KEEP, the first ones of a lap held long in a pause)
       this.powers = [];
+      this.roundAt = null;
       // (R1) each record carries the controller's or the car's version (b8 bit 7): the last one of each owner is kept
       this.fwController = null;
       this.fwCar = null;
@@ -555,7 +559,11 @@ const OxigenProtocolLib = (function (root: any) {
       // levels held ~2 s: an event on the rising edge only (the first record counts as one)
       if (r.reset && !(p && p.reset)) out.push(this.event('reset', atMs));
       if (r.link && !(p && p.link)) out.push(this.event('link', atMs));
-      if (r.trackCall && !(p && p.trackCall)) out.push(this.event('trackcall', atMs));
+      // (OPP §5) the track call is the round button held: the button's own bit comes with it or just before it. A controller with the Power
+      // Amplifier module (SCP-3 PA) never sets that bit: every press of its round button is only a track call (round: false)
+      if (r.roundButton) this.roundAt = atMs;
+      if (r.trackCall && !(p && p.trackCall))
+        out.push(this.event('trackcall', atMs, { round: this.roundAt !== null && atMs - this.roundAt < ROUND_MS }));
       if (r.batteryLow && !(p && p.batteryLow)) out.push(this.event('battery-low', atMs));
       if (p && !r.batteryLow && p.batteryLow) out.push(this.event('battery-ok', atMs));
       if (p && r.inPit !== p.inPit) out.push(this.event(r.inPit ? 'pit-in' : 'pit-out', atMs));

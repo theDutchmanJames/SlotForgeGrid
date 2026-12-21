@@ -143,12 +143,13 @@ const OxigenSimLib = (function (root: any) {
           lapTicks: c.lapTicks,
           laps,
           firmware: fw,
-          batteryLow: c.batteryLow,
-          trackCall: t < c.callUntil,
+          // (c.pa: a controller with the Power Amplifier module: the round button only as a track call, never a low battery; OPP §5)
+          batteryLow: c.batteryLow && !c.pa,
+          trackCall: t < c.callUntil || (!!c.pa && t < c.roundUntil),
           shortLaps: c.shortLaps,
           arrowUp: t < c.upUntil,
           arrowDown: t < c.downUntil,
-          roundButton: t < c.roundUntil,
+          roundButton: t < c.roundUntil && !c.pa,
           timerCs: c.instantCs
         },
         S.layout
@@ -329,7 +330,11 @@ const OxigenSimLib = (function (root: any) {
         c.zeroNext = true;
       });
     S.link = id => each(id, c => (c.linkUntil = now() + HOLD_MS));
-    S.trackCall = id => each(id, c => (c.callUntil = now() + HOLD_MS));
+    S.trackCall = id =>
+      each(id, c => {
+        c.callUntil = now() + HOLD_MS;
+        c.roundUntil = Math.max(c.roundUntil, now() + 600); // (the button is held for it)
+      });
     S.battery = (id, low = true) => each(id, c => (c.batteryLow = low));
     S.offline = (id, off = true) => each(id, c => (c.offline = off));
     S.deslot = (id, off = true) => each(id, c => (c.onTrack = !off));

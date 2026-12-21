@@ -2118,7 +2118,7 @@ module.exports = {
           ['button', 'The driver presses']
         ],
         showIf: CAN({ pushToPass: [true] }, RACING),
-        hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call).'
+        hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call). A controller with the Power Amplifier module sends every press as a call: while the car has pushes left and no flag is out, it is a push.'
       },
       {
         key: 'oxP2pField',
@@ -2871,7 +2871,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: CAN({ refuelHold: [true] }),
-        hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in. Needs a Fuel System; a Service Stop holds the car its own way.'
+        hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in, and that press is no Track Call. Needs a Fuel System; a Service Stop holds the car its own way.'
       },
       // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {

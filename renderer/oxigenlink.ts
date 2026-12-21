@@ -1626,8 +1626,25 @@ const OxigenLinkLib = (function (root: any) {
     /** a call from a controller: the round button (track call b9.3) or both lane-change buttons (R9); under yellow it can end the call (R10) */
     function callPress(e: SF.OxigenEvent, i: number) {
       const r = rules(),
-        kind = e.type === 'trackcall' ? 'round' : 'lanes';
-      if (kind === 'round' && i >= 0) pushWait.delete(i); // (held 0.5 s: a call, not a push)
+        kind = e.type === 'trackcall' ? 'round' : 'lanes',
+        pa = kind === 'round' && e.round === false;
+      if (kind === 'round' && i >= 0) {
+        pushWait.delete(i); // (held 0.5 s: a call, not a push)
+        callAt.set(i, e.atMs);
+        // (FF3) the press that ended a refuelling is not a call as well, and a press that comes only as a call ends it too
+        if (endedRefuel(i, e)) return;
+      }
+      // (the Power Amplifier module) every press of the round button comes as a call: said once in the log. With push-to-pass by the button it is a
+      // push while the race is green and the car has pushes left; else it is the call
+      if (pa && !paSaid.has(e.id)) {
+        paSaid.add(e.id);
+        ctx.log('oxigen-pa', i, { id: e.id });
+      }
+      if (pa && i >= 0 && r.push === 'button' && ctx.phase() === 'running' && !ctx.flag() && pushesOf(i) > 0) {
+        pushesLeft.set(laneOf(i), pushesOf(i) - 1);
+        push(i);
+        return;
+      }
       if (r.callWith !== 'either' && r.callWith !== kind) {
         ctx.log(kind === 'round' ? 'oxigen-trackcall-off' : 'oxigen-lanes-both', i, { id: e.id });
         return;
@@ -1639,19 +1656,40 @@ const OxigenLinkLib = (function (root: any) {
       ctx.log('oxigen-trackcall', i, { id: e.id, ...(kind === 'lanes' ? { by: 'lanes' } : {}) });
       ctx.trackcall(i); // (the car of that controller: the call can name it; a controller of no car in this race calls for the whole race)
     }
+    const paSaid = new Set<number>(),
+      callAt = new Map<number, number>(), // (car index → its last call with the round button)
+      refuelEnded = new Map<number, number>(); // (car index → when its round button ended its refuelling: that press does nothing more)
+    const laneOf = (i: number) => {
+      const c = carOf(i);
+      return c ? c.lane : i;
+    };
+    const pushesOf = (i: number) => pushesLeft.get(laneOf(i)) ?? rules().pushCount;
+    /** (race systems rework FF3) the round button of a car held for its refuelling ends it, the car leaves with what is in. True: this press (seen as
+     * the button, as the track call it becomes when it is held, or both) is used up by that */
+    function endedRefuel(i: number, e: SF.OxigenEvent) {
+      const c = carOf(i),
+        was = refuelEnded.get(i);
+      if (c && c.holds && c.holds.refuel && ctx.refuelEnd) {
+        if (ctx.refuelEnd(i)) {
+          refuelEnded.set(i, e.atMs);
+          ctx.log('oxigen-refuelend', i, { id: e.id });
+        }
+        return true;
+      }
+      if (was === undefined) return false;
+      if (e.type === 'round' && e.atMs !== was) {
+        refuelEnded.delete(i); // (a new press)
+        return false;
+      }
+      return e.atMs - was < REFUEL_PRESS_MS;
+    }
     /** a lane-change press (O15, counted per lap) or the round button (O14 A: a push after PUSH_WAIT_MS unless it becomes a call) */
     function buttonPress(e: SF.OxigenEvent, i: number) {
       if (i < 0 || !RACING.includes(ctx.phase())) return;
       const c = carOf(i);
       if (e.type === 'round') {
-        // (race systems rework FF3) a car held for its refuelling: the round button ends the refuelling, the car leaves with what is in
-        if (c && c.holds && c.holds.refuel && ctx.refuelEnd) {
-          if (ctx.refuelEnd(i)) ctx.log('oxigen-refuelend', i, { id: e.id });
-          return;
-        }
-        const r = rules();
-        if (r.push === 'button' && ctx.phase() === 'running' && !ctx.flag() && (pushesLeft.get(c ? c.lane : i) ?? r.pushCount) > 0)
-          pushWait.set(i, tnow());
+        if (endedRefuel(i, e) || callAt.get(i) === e.atMs) return; // (held long enough already in this record: it is the call)
+        if (rules().push === 'button' && ctx.phase() === 'running' && !ctx.flag() && pushesOf(i) > 0) pushWait.set(i, tnow());
         return;
       }
       if (!c) return;
@@ -1778,7 +1816,8 @@ const OxigenLinkLib = (function (root: any) {
           ctx.pitStand(i, false, t);
         }
     }
-    const PUSH_WAIT_MS = 600;
+    const PUSH_WAIT_MS = 600,
+      REFUEL_PRESS_MS = 3000; // (a press held to end a refuelling becomes a track call after 0.5 s, reported up to a second later)
     // the cars of the race on the dongle: { i, row }
     const raceRows = () => {
       const e = eng(),

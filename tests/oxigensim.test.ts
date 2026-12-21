@@ -205,7 +205,7 @@ test('injections: pit, deslot, battery, track call, link', () => {
   r.sim.link(2);
   r.run(3000);
   const kinds = (id: number) => r.events.filter(e => e.id === id && e.type !== 'lap' && e.type !== 'online').map(e => e.type);
-  assert.deepEqual(kinds(1), ['pit-in', 'pit-out', 'trackcall']);
+  assert.deepEqual(kinds(1), ['pit-in', 'pit-out', 'trackcall', 'round']);
   assert.deepEqual(kinds(2), ['off-track', 'battery-low', 'on-track', 'link'], '(battery and on-track came in one record)');
 });
 test('injections: a controller reset gives a reset event and a lap with time 0', () => {
