@@ -976,6 +976,41 @@ test('C21: slow-downs by the speed word: VSC under yellow, a dry car, a finished
   assert.ok(r.logs.some((l: Rec) => l.kind === 'cu-slow'));
 });
 
+test('C21: with "Reprogram the speed during a race" off no speed word is written: rain, worn tyres, a failure, damage, the virtual Safety Car', async () => {
+  for (const cuSlow of ['off', 'on']) {
+    const link = fakeLink(),
+      r = fakeCtx();
+    r.ctx.setup = { cuSlow, carControl: 'on' };
+    let scOut = false;
+    Object.assign(r.eng, {
+      weather: { hinder: true },
+      wxState: 'wet',
+      tyrewear: {},
+      failures: { list: [] },
+      scState: () => ({ out: scOut, cuMode: 'vsc' })
+    });
+    r.cars[0].twLife = 5;
+    r.cars[1].fail = { k: 3, name: 'Engine', lap: 0, does: 'limp' };
+    Object.assign(r.cars[2], { dmgLvl: 1, dmgCap: { level: 1, steps: 1, speed: null, brake: null, name: 'Heavy' } });
+    const b = bind(link, r.ctx);
+    r.phase = 'running';
+    b.sync();
+    r.flag = 'yellow';
+    scOut = true;
+    b.sync();
+    await flush();
+    const words = link.sent.filter((x: Rec) => x.cmd.cmd === 'program');
+    if (cuSlow === 'off') {
+      assert.deepEqual(words, [], 'off: no speed word during the race');
+      assert.deepEqual(link.presses(), [1], 'off: the Safety Car is the PACE CAR key');
+    } else {
+      assert.ok(words.length >= 3, 'on: rain, tyres, the failure and damage write speed words');
+      assert.deepEqual(link.presses(), [], 'on: the virtual Safety Car, no pace car');
+    }
+    b.off();
+  }
+});
+
 test('C2, C15: the fuel strategy on the car: drop per lap, laps left, the box call, an empty tank said once', async () => {
   const link = fakeLink(),
     r = fakeCtx();

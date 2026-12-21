@@ -2608,7 +2608,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: ON_DEVICE(CU),
-        hint: "Never while the start lights are on; one word per car per change. The speed each car had before the race (its programmed speed in the Garage, else level 10) is written back when it ends or is left. Each word wears the Control Unit's memory a little."
+        hint: "Off: no speed word during a race; rain, worn tyres, failures and damage then change lap times only, and a Safety Car holds the field with the PACE CAR key. On: never while the start lights are on; one word per car per change. The speed each car had before the race (its programmed speed in the Garage, else level 10) is written back when it ends or is left. Each word wears the Control Unit's memory a little."
       },
       ...(
         [
@@ -4393,7 +4393,7 @@ module.exports = {
           ['vsc', 'Virtual Safety Car'],
           ['pace', 'The PACE CAR key']
         ],
-        hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines. The PACE CAR key: the target lap below still applies.'
+        hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
       },
       {
         key: 'targetOn',

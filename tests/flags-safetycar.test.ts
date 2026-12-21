@@ -36,6 +36,21 @@ test('FS1: the package, with the defaults for an older record (pace 45 %, lanes 
   assert.equal(Sc.clean({ overtake: 'x' }).overtake, 'points');
 });
 
+test('C21: on Carrera the virtual Safety Car needs "Reprogram the speed during a race"; without it the PACE CAR key holds the field', () => {
+  const sc = Sc.clean({ target: 15 });
+  assert.equal(Sc.onDevice(sc, 'carrera', {}).cuMode, 'pace', 'cuSlow off (the default)');
+  assert.equal(Sc.onDevice(sc, 'carrera', { cuSlow: 'on' }).cuMode, 'vsc');
+  assert.equal(Sc.onDevice(sc, 'oxigen', {}), sc, 'other devices: as it is');
+  assert.equal(Sc.onDevice(null, 'carrera', {}), null);
+  assert.equal(Sc.targetApplies(Sc.onDevice(sc, 'carrera', {}), 'carrera'), true, 'the PACE CAR key: the target lap applies');
+  assert.deepEqual(
+    ScUi.pills({ ...Sc.onDevice(sc, 'carrera', {}), out: true, device: 'carrera', overtake: 'points', target: 0, pit: 0 }).map(
+      (p: Rec) => p.text
+    )[0],
+    'PACE CAR key'
+  );
+});
+
 test('FS1, FS5: the target lap only where the device does not hold the pace', () => {
   const sc = Sc.clean({ target: 15 });
   assert.equal(Sc.targetApplies(sc, 'oxigen'), false, 'oXigen holds the pace');
@@ -457,7 +472,7 @@ test('crash recovery keeps the Safety Car state: a plain yellow, "in this lap", 
 });
 
 // ---- the real engine and the Carrera Control Unit (FS5) ----
-function cuRig(o: { sc?: Rec; checkLanes?: number }) {
+function cuRig(o: { sc?: Rec; checkLanes?: number; setup?: Rec }) {
   let t = 1000;
   const sim = CS.createSim({
     now: () => t,
@@ -499,7 +514,7 @@ function cuRig(o: { sc?: Rec; checkLanes?: number }) {
     deviceStand: true,
     deslotMs: 25000,
     penalty: PEN,
-    safetycar: sc,
+    safetycar: Sc.onDevice(sc, 'carrera', o.setup || {}), // (as race.ts: the virtual Safety Car only with cuSlow on)
     scAuto: Sc.autoConfig({}, sc),
     entries: [0, 1, 2].map(i => ({ lane: i, driverName: 'C' + i }))
   });
@@ -509,7 +524,7 @@ function cuRig(o: { sc?: Rec; checkLanes?: number }) {
     phase: () => R.status,
     flag: () => R.flag,
     lights: () => 0,
-    setup: {},
+    setup: o.setup || {},
     slotIndex: (slot: number) => R.cars.findIndex((c: Rec) => c.lane === slot),
     addressIndex: () => -1,
     crossCar: (i: number, at: number | undefined, _h: boolean, x?: Rec) => (R.status === 'running' ? R.cross(i, at ?? t, x) : false),
@@ -566,8 +581,8 @@ function cuRig(o: { sc?: Rec; checkLanes?: number }) {
   };
 }
 
-test('FS5 on Carrera: the virtual Safety Car by the speed word by default (no PACE CAR key, no target lap); the order checked from the tower', () => {
-  const x = cuRig({});
+test('FS5 on Carrera: the virtual Safety Car by the speed word by default when the speed is reprogrammed during a race (no PACE CAR key, no target lap); the order checked from the tower', () => {
+  const x = cuRig({ setup: { cuSlow: 'on' } });
   x.run(20000);
   x.sent.length = 0;
   x.R.setFlag('yellow', x.t);
@@ -883,7 +898,7 @@ test('review FS11: in free mode a pass of the pit lane is no swap: held only onc
 });
 
 test('review FS12: the virtual Safety Car drops each car one level below its own', () => {
-  const x = cuRig({});
+  const x = cuRig({ setup: { cuSlow: 'on' } });
   x.run(20000);
   x.R.cars[0].carreraSpeed = CP.valueOfLevel(7, 'speed');
   x.sent.length = 0;

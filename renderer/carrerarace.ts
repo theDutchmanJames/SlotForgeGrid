@@ -998,14 +998,18 @@ const CarreraRaceLib = (function (root: any) {
     }
 
     // ---- (C21) slow-downs through the speed word, opt-in ----
+    // "Reprogram the speed during a race" (cuSlow, off by default): no speed word at all during a race without it (rain, tyres, failures,
+    // damage, the virtual Safety Car, and the slow-downs below)
+    const slowAll = () => !!(ctx.setup && ctx.setup.cuSlow === 'on' && link.versionInfo && link.versionInfo.words);
     const slowOn = (k: 'vsc' | 'dry' | 'done' | 'weight') => {
       const su = ctx.setup || {};
-      if (su.cuSlow !== 'on' || !(link.versionInfo && link.versionInfo.words)) return false;
+      if (!slowAll()) return false;
       const key = { vsc: 'cuSlowVsc', dry: 'cuSlowDry', done: 'cuSlowDone', weight: 'cuSlowWeight' }[k];
       return su[key] !== undefined ? su[key] === 'on' : true; // (race systems rework FF4: the fuel weight is on by default too)
     };
     // (FS5) a race with a Safety Car system: while the Safety Car is out it is the virtual Safety Car by default (every car one speed level down,
-    // J0), the PACE CAR key when the system says so; a plain yellow (FS3) follows the setup's own choice (cuSlowVsc), as before
+    // J0), the PACE CAR key when the system says so or the speed is not reprogrammed during a race (cuSlow off: SafetyCar.onDevice); a plain
+    // yellow (FS3) follows the setup's own choice (cuSlowVsc), as before
     const vscNow = () => {
       let sc: SF.SafetyCarView | null = null;
       try {
@@ -1014,11 +1018,11 @@ const CarreraRaceLib = (function (root: any) {
       } catch {
         sc = null;
       }
-      if (sc && sc.out) return sc.cuMode === 'vsc' && !!(link.versionInfo && link.versionInfo.words);
+      if (sc && sc.out) return sc.cuMode === 'vsc' && slowAll();
       return slowOn('vsc');
     };
-    // (race systems DP4) the damage levels slow a car by J0 steps when car control is on (as on oXigen) and the CU takes speed words
-    const damageSlow = () => !!(ctx.setup && ctx.setup.carControl === 'on' && link.versionInfo && link.versionInfo.words);
+    // (race systems DP4) the damage levels slow a car by J0 steps when car control is on (as on oXigen) and the speed is reprogrammed
+    const damageSlow = () => !!(ctx.setup && ctx.setup.carControl === 'on' && slowAll());
     const slowSent = new Map<number, number>(), // (per address: the speed value last written)
       slowLevel = new Map<number, number>(); // (per address: the level of a slow-down that holds it, for the screens)
     let slowWords = 0;
@@ -1053,7 +1057,7 @@ const CarreraRaceLib = (function (root: any) {
           const cap = c.dmgCap && c.dmgCap.level === c.dmgLvl ? c.dmgCap : null;
           if (cap && cap.steps && damageSlow() && !c.done) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - cap.steps));
           // (race systems rework WT1, WT5, FF5) the rain, a worn set and a failure: their J0 steps below the car's own level (weathergrip.ts)
-          const g = WGr() ? WGr()!.cuSteps(c, eng as Partial<SF.Race>, ctx.setup || {}) : null;
+          const g = WGr() && slowAll() ? WGr()!.cuSteps(c, eng as Partial<SF.Race>, ctx.setup || {}) : null;
           if (g && g.steps) levels.push(Math.max(1, P.levelOfValue(base, 'speed') - g.steps));
         }
         const value = levels.length ? Math.min(base, ...levels.map(l => P.valueOfLevel(l, 'speed'))) : base;

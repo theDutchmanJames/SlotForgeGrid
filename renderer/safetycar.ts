@@ -276,6 +276,14 @@ const SafetyCarLib = (function (root: any) {
   const targetApplies = (sc: SF.SafetyCarSettings | null | undefined, device: string | null | undefined) =>
     !!sc && sc.target > 0 && (device === 'oxigen' || device === 'arcpro' ? false : device === 'carrera' ? sc.cuMode === 'pace' : true);
 
+  /** the Safety Car as it acts on this device and setup: on Carrera the virtual Safety Car writes speed words, so without "Reprogram the speed
+   * during a race" (setup.cuSlow) the PACE CAR key holds the field (its words, pills and the target lap follow) */
+  const onDevice = (
+    sc: SF.SafetyCarSettings | null,
+    device: string | null | undefined,
+    setup: Record<string, unknown> | null | undefined
+  ) => (sc && device === 'carrera' && sc.cuMode === 'vsc' && !(setup && setup.cuSlow === 'on') ? { ...sc, cuMode: 'pace' as const } : sc);
+
   // ---- (FS3) the Safety Car comes by itself ----
   const AUTO_DEFAULTS = { offS: 10, cars: 2, withinS: 3, then: 'flag' };
   const AUTO_THEN = [
@@ -645,6 +653,7 @@ const SafetyCarLib = (function (root: any) {
     AUTO_THEN,
     packageOf,
     targetApplies,
+    onDevice,
     autoConfig,
     autoFromConfig,
     autoAfterDeslot,

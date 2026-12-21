@@ -948,7 +948,7 @@ async function renderRace() {
       yellow: { target: 0, points: 0 },
       weather: wxFor(),
       tyrewear: twCfg,
-      safetycar: scCfg,
+      safetycar: SafetyCar.onDevice(scCfg, raceDevice, setup), // (Carrera: the PACE CAR key when the speed is not reprogrammed during a race)
       // (FS3) the Safety Car that comes by itself (Start and flags); (BC3) rookie protection; (Service Stop) the device reports a standstill
       scAuto: typeof SafetyCar.autoConfig === 'function' ? SafetyCar.autoConfig(setup, scCfg) : null,
       rookie: typeof Rookie !== 'undefined' && !tokenSession ? Rookie.config(setup) : null,
