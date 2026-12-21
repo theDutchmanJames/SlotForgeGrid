@@ -462,7 +462,7 @@ const ArcRaceLib = (function (root: any) {
         if (p.controllerVersions[k] === null || k + 1 === paceId() || (ghost && k + 1 === ghost.address)) return;
         const i = carOf(k + 1);
         if (tap && (ctx.setup || {}).arcCallWith !== 'none') {
-          log('trackcall', i, { car: k + 1 });
+          log('trackcall', i, { id: k + 1 }); // (id: the event's own `car` is the car of the race)
           ctx.trackcall(i);
         }
         if (brake && i >= 0) brakePress(i, k + 1);
@@ -473,7 +473,7 @@ const ArcRaceLib = (function (root: any) {
       if (!c) return;
       if (c.holds && c.holds.refuel) {
         if (ctx.refuelEnd && ctx.refuelEnd(i)) {
-          log('refuel-end', i, { car: n });
+          log('refuel-end', i, { id: n });
           powers(); // (the car may go at once)
         }
         return;
@@ -543,7 +543,7 @@ const ArcRaceLib = (function (root: any) {
     function paceSay(s: typeof paceState) {
       if (s === paceState) return;
       paceState = s;
-      log('pace-car', -1, { car: paceId(), state: s });
+      log('pace-car', -1, { id: paceId(), state: s });
       const e = eng();
       if (e && typeof e.scPaceCarOut === 'function') e.scPaceCarOut(s === 'coming', ctx.now(), s === 'out' && paceSet!.after === 'stop');
       redraw();

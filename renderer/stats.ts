@@ -620,6 +620,7 @@ const StatsLib = (function (root: any) {
       out.push(
         'Speeds and the distance come from the track length' + (k.has('scalespeed') ? '; the scale speed is that speed at full size.' : '.')
       );
+    if (k.has('topspeed')) out.push('Top speed is measured at the line, and shown as a real car would drive it.');
     return out;
   }
 

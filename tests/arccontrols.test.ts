@@ -172,6 +172,7 @@ test('a double-tap of the lane-change button calls, once a press; a single press
   r.sim.press(2, 'double', 1000); // (held over three reports: one call)
   await r.run(2000);
   assert.deepEqual(r.calls, [1]);
+  assert.equal(r.eng.events.find((e: Rec) => e.type === 'arc-trackcall').car, 1, 'the race log names the car that called');
   r.sim.press(2, 'double', 400);
   await r.run(1000);
   assert.deepEqual(r.calls, [1, 1], 'a second double-tap');

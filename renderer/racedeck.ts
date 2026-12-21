@@ -194,6 +194,7 @@ const RaceDeckLib = (function (root: any) {
     );
 
     // ---- the lanes ----
+    const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
     const facts = new Map();
     const factsOf = (lane: number) => {
       if (facts.has(lane)) return facts.get(lane);
@@ -231,6 +232,16 @@ const RaceDeckLib = (function (root: any) {
         f.fbar.appendChild(f.fbarIn);
         f.fuText = el('span', 'rd-num');
         f.fu.v.append(f.fbar, f.fuText);
+      }
+      // (Scalextric Pro) the live trigger of the car. A device that races more cars than fit as cards shows it in the car table (lanecards.ts)
+      const df = DF().of(e.cfg && e.cfg.device);
+      if (DF().use(df, 'triggerBar') && df.cars > 0 && df.cars <= 8) {
+        f.thr = row('thr', 'Trigger');
+        f.tbar = el('span', 'rd-bar rd-trigger');
+        f.tbarIn = el('b');
+        f.tbar.appendChild(f.tbarIn);
+        f.thrText = el('span', 'rd-num');
+        f.thr.v.append(f.tbar, f.thrText);
       }
       if (e.pushSave) {
         f.ps = row('pace', 'Pace');
@@ -333,6 +344,11 @@ const RaceDeckLib = (function (root: any) {
           f.next.disabled = !['ready', 'countdown', 'running', 'paused', 'between'].includes(o.phase()) || !!row.fitting;
           f.next.title = TyreWear.nextNote(row);
         }
+      }
+      if (f.thr) {
+        const v = typeof c.thr === 'number' && Number.isFinite(c.thr) ? Math.max(0, Math.min(100, c.thr)) : null;
+        f.tbarIn.style.width = (v ?? 0) + '%';
+        set(f.thrText, v === null ? '–' : `${v} %`);
       }
       if (f.fu) {
         const on = !e.systemEnabled || e.systemEnabled('fuel'),

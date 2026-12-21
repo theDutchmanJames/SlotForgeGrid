@@ -397,6 +397,8 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   };
   return { hwUse, power, trackCall };
 }
+// (Scalextric Pro) what Race Control says while the real pace car goes in
+const PACE_IN = 'The pace car goes in at the line, then green. Press Yellow again for green at once.';
 // (2.4.0 review) a dialog of the app is open (or has the key): the race keys wait
 const dialogOpen: (ev?: any) => boolean = ev => {
   // any: a key event (or none): its target is read as an element when it is one
@@ -3650,6 +3652,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     };
     // (Scalextric Pro) the real pace car, while it drives; with a button to stop it once the Safety Car is in
     const pc = live.device && live.device.paceCar ? live.device.paceCar() : null;
+    if (!pc && ui('msg')?.textContent === PACE_IN) ui('msg').textContent = ''; // (it stands: said and done)
     const pacePills = () =>
       pc
         ? [
@@ -5460,7 +5463,7 @@ Undo puts it back while the race runs.`,
       if (live.restarting) return;
       // (Scalextric Pro) a real pace car leads: the first press takes it in at the line, and green comes once it has stopped; a second press is green at once
       if (eng.scPaceLeads && eng.scInThisLap && eng.scInThisLap(now())) {
-        ui('msg').textContent = 'The pace car goes in at the line, then green. Press Yellow again for green at once.';
+        ui('msg').textContent = PACE_IN;
         return update();
       }
       eng.setFlag('yellow', now());
