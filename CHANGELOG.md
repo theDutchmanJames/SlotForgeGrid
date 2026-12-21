@@ -10,6 +10,16 @@
 - **Carrera: "Reprogram the speed during a race" off means off.** Rain, worn tyres, failures, damage and the virtual Safety Car still wrote speed words to the Control Unit (each one a save with chasing lights, and the pace car taken in). Now nothing is written during a race unless the switch is on; they change lap times only, and a Safety Car holds the field with the PACE CAR key, as its words on Race Control say.
 - **Carrera, "Under red: Power off: hold START":** Resume after a pause, and a red flag lifted with *Start immediately*, now let the cars go. The Control Unit stayed at all red while Grid's clock ran. With *Resume from the START hold: At once (ESC)* the power comes back at once; with *Through the start lights* the race counts down on the Control Unit's lights and goes on at its GO.
 - **oXigen and Scalextric Pro: a car out of the race is stopped.** A retired or disqualified car, or one put out by damage or a failure, kept full power when Car control was off (the default), and could be driven into the field. It now stands, as a held Service Stop does.
+- **The race setup shows a setting where your timing hardware can do it, and only there.**
+  - *Scalextric Pro:* the random wait of the start lights (it always ran, between 1 and 5 s, and could not be set). Not any more: the Safety Car's locked lanes and the penalty *Slow down*, which did nothing.
+  - *oXigen and Scalextric Pro:* what a car that joins during a race is in the result.
+  - *Carrera:* no oXigen ghost car settings, and of Car control only what works there: *The damage levels slow the car*, with *Reprogram the speed during a race* on.
+  - The Carrera ghost car settings are for Carrera only, the oXigen ones for oXigen only; Track Call is asked where a controller can make a call; without timing hardware the settings that need it are not asked.
+  - A race setup made for other hardware keeps its settings; the check on Home says in one line which ones have no effect in this race.
+- **A slow-down penalty on hardware that cannot slow a car while it drives** is a drive-through, as the repeat offender's already was; the button and the check on Home say so.
+- **Scalextric Pro: an engine failure that retires the car** stops it where it is the lap after, as on Carrera: the car cannot limp to the pit lane by itself.
+- **Under yellow, *the cars stop*** (Track Call) from an oXigen setup no longer cuts the power on Carrera and Scalextric Pro, where the setting is not shown.
+- **Words that were wrong:** Time Tokens on Carrera (a car is stopped with *Hold cars that must stand* on), what holds a car in the pits on each system, fuel weight and failures on Carrera, what the START hold keeps, Push & Save's effort on Scalextric Pro (the lap time), Balance of Power in Car control, the deslot time, and the message after a lost oXigen link (resume the race, not restart it).
 - **oXigen with "Lane-change buttons while racing: Off":** the race now starts with the dongle reset (laps, race timer and every car's commands from the race before), as with the buttons on. The buttons are locked right after the first green.
 
 ## 1.1.5 — 2026-12-20

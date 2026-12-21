@@ -374,7 +374,7 @@ const Help = (() => {
           <li><b>The race</b> chooses the kind (Practice, Qualifying, Qualy Shootout, Race, Heats, Endurance or Time Tokens), the track, the length and the winner. <b>Rounds</b>: a shootout's rounds, their minutes and the break between them.</li>
           <li><b>Start and flags</b> holds the start lights (out after at least and at most), the first lap, what happens after a red flag, and Track Call in one place.</li>
           <li>In <b>Race systems</b>, every chosen system has its switch <b>On at the start</b> on its own row. Turn it off without losing its saved setup. <b>Pits and service</b> has the pit lane time and the Service Stop.</li>
-          <li><b>Screen and sound</b> chooses the main Race screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow an oXigen car itself, and sets up the ghost car.</li>
+          <li><b>Screen and sound</b> chooses the main Race screen, the Second Display and the Audio Set. <b>Car control</b> lets damage, failures, an empty tank and Balance of Power slow the car itself (oXigen, Scalextric Pro; on Carrera the damage levels, with <b>Reprogram the speed during a race</b>), and sets up the ghost car. A setting your timing hardware cannot do is not shown; the setup keeps it for other hardware, and the check on Home says so.</li>
           <li>The side list: <b>Fuel Systems</b>, <b>Penalty Systems</b>, <b>Damage Systems</b>, <b>Safety Car Systems</b>, <b>Tyre Wear Systems</b>, <b>Weather Systems</b>, <b>Push &amp; Save Systems</b>; the Events: Championships; then More. A dot marks a system in use.</li>
         </ul>`
         },
@@ -615,7 +615,7 @@ const Help = (() => {
           note: 'A held standstill, the level follows the driver, the stint card',
           body: `
         <ul>
-          <li>A swap is made when the car <b>stops in the pit lane</b> while a swap is due: it is held for the swap seconds (oXigen 0 %, Carrera host throttle 0) and released by itself. <b>Swap done</b> stays for a track without a pit lane.</li>
+          <li>A swap is made when the car <b>stops in the pit lane</b> while a swap is due: it is held for the swap seconds (oXigen 0 %, Scalextric Pro power 0, Carrera with <b>Hold cars that must stand</b> on; else the driver waits) and released by itself. <b>Swap done</b> stays for a track without a pit lane.</li>
           <li><b>The level follows the driver</b>: after a swap the car takes the incoming driver's level, with rookie protection for a Kid or a Rookie. On Carrera it is written at the next programming.</li>
           <li>The <b>stint card</b> in the Endurance folder shows the stint so far: full throttle, deslots, lane changes and fuel a lap, the clean pace and the tyre.</li>
         </ul>`
@@ -720,8 +720,8 @@ const Help = (() => {
           body: `<ul>
           <li><b>oXigen</b>: the fuel follows the <b>trigger</b>, added up as the car drives: coasting 40 % of the fuel per lap, 75 % trigger 100 %, flat out 120 %. The tank falls while the car runs; off the slot it burns nothing. <b>Once a lap</b> uses the lap's mean trigger.</li>
           <li><b>Hold a car while it refuels</b>: the stop starts when the car stands still in the pit lane; it is held until the tank is full, and longer while a repair, the tyres or a swap still run. The <b>round button</b> (or Release on Race Control) ends the refuelling early.</li>
-          <li><b>Fuel weight</b>: a full tank costs 4 % top speed. <b>Carrera</b>: the Control Unit's tank is the fuel by default; its weight is one speed level on a full tank.</li>
-          <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera: one speed level, two for an engine; an engine that retires the car holds it where it is the lap after (it cannot limp in by itself).</li>
+          <li><b>Fuel weight</b>: a full tank costs 4 % top speed. <b>Carrera</b>: the Control Unit's tank is the fuel by default; its weight is one speed level on a full tank, with <b>Reprogram the speed during a race</b> on.</li>
+          <li><b>Failures act</b> (car control): Lift and Coast 85 %, a puncture 95 → 80 %, brakes 40 %, an engine 70 % and then the car limps into the pit lane at 15 %, or stops where it is. Carrera, with <b>Reprogram the speed during a race</b> on: one speed level, two for an engine. On Carrera and Scalextric Pro a car cannot limp in by itself: an engine that retires the car stops it where it is the lap after (Carrera: with <b>Hold cars that must stand</b> on).</li>
           <li><b>The chance grows with abuse</b>: rolled each lap; an engine × 1.2 per 10 % of the race above 60 % at full throttle, a puncture +1.5 % per deslot. <b>Warn one lap before</b>: "sounds rough" and −3 %.</li>
         </ul>`
         },
@@ -812,10 +812,10 @@ const Help = (() => {
           title: 'Damage from the device',
           note: 'Deslots by their time off, contact cards, and damage that slows the car',
           body: `<ul>
-          <li><b>A deslot costs</b> <b>By the time off</b>: oXigen says when the car left the slot and when it was back. Under 2 s is 1 point (an off), 2 to 8 s 2 points (a crash), over 8 s 3 points (a heavy crash); set the steps and points in the damage system. On Carrera a Check Lanes sector over 3 × its best counts as a deslot of the short step; without Check Lanes a lap over the track's <b>Deslot time</b>.</li>
+          <li><b>A deslot costs</b> <b>By the time off</b>: oXigen says when the car left the slot and when it was back. Under 2 s is 1 point (an off), 2 to 8 s 2 points (a crash), over 8 s 3 points (a heavy crash); set the steps and points in the damage system. On Carrera a Check Lanes sector over 3 × its best counts as a deslot of the short step; without Check Lanes, and on Scalextric Pro, a lap over the track's <b>Deslot time</b>.</li>
           <li><b>Contact</b> (oXigen): two cars off the slot within 0.6 s raise a contact card on Race Control and the Race Director page. Tap the car that caused it (it gets 2 damage points) or <b>Racing incident</b>. The card waits in the call list and raises no flag.</li>
-          <li>Each level has its own <b>Top speed %</b> and <b>Brake %</b>. With car control on, oXigen sends them live and Carrera slows the car by speed steps (Light and Medium one, Heavy two). Critical sends the car to the pit lane at 60 %: there it is held from the pit entry, also when it does not stop, until it is out of the race.</li>
-          <li>On oXigen, and on Carrera with host-throttle holds, the repair holds the car in the pit lane for exactly its seconds, so nobody leaves early.</li>
+          <li>Each level has its own <b>Top speed %</b> and <b>Brake %</b>. With car control on, oXigen sends them live, Scalextric Pro the top speed only, and Carrera slows the car by speed steps (Light and Medium one, Heavy two) when <b>Reprogram the speed during a race</b> is on. Critical sends the car to the pit lane at 60 %: there it is held from the pit entry, also when it does not stop, until it is out of the race.</li>
+          <li>On oXigen, on Scalextric Pro, and on Carrera with <b>Hold cars that must stand</b> on, the repair holds the car in the pit lane for exactly its seconds, so nobody leaves early.</li>
           </ul>`
         },
         {
@@ -823,9 +823,9 @@ const Help = (() => {
           title: 'Penalties from the device',
           note: 'Free deslots, the repeat offender, drive-throughs, stop-gos, jump starts and yellow',
           body: `<ul>
-          <li>A penalty system's part <b>Deslots</b>: the first 3 deslots of a race are free, then each costs 2 penalty points. <b>Repeat offender</b>: 3 deslots within 5 laps. oXigen slows the car to 85 % for 2 laps; a Carrera car gets a <b>drive-through</b>.</li>
+          <li>A penalty system's part <b>Deslots</b>: the first 3 deslots of a race are free, then each costs 2 penalty points. <b>Repeat offender</b>: 3 deslots within 5 laps. oXigen slows the car to 85 % for 2 laps; elsewhere it gets a <b>drive-through</b>.</li>
           <li>A <b>drive-through</b> is served by driving from the pit entry to the pit exit within 3 laps (oXigen limits the pit-lane speed, on Carrera Grid drives the car through). Not served: a <b>stop-go</b> of 5 s.</li>
-          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Carrera from the pit entry), then let it go. It is <b>one hold</b> with the refuelling: the car moves when the last of them is done. Race Control shows the countdown.</li>
+          <li>A stop-go, a repair, a tyre change and a swap hold the car still for exactly their time (oXigen from the moment it stands, Scalextric Pro and Carrera from the pit entry), then let it go. Carrera holds it only with <b>Hold cars that must stand</b> on; without it the driver keeps the car still. It is <b>one hold</b> with the refuelling: the car moves when the last of them is done. Race Control shows the countdown.</li>
           <li><b>Jump start</b> (Start and flags): on oXigen a trigger over 15 % at red is caught per car; on Carrera tap the car on the jump-start card. It gets nothing, time, a drive-through or a point when the race starts.</li>
           <li><b>Under a plain yellow</b> a place gained at the line costs 2 penalty points, unless the car ahead was in the pit lane or off the slot (or <b>Give it back</b> by the next crossing). Under the <b>Safety Car</b> its own rule (No overtaking) counts the place instead, so a pass is never penalised twice.</li>
           </ul>`
@@ -850,7 +850,7 @@ const Help = (() => {
           <li><b>Grip table</b> (Weather System, Grip and hindering): each tyre in each weather has a <b>top speed</b> and a <b>brake</b>. Standard: slicks in the rain 78 % and brake 55. Presets Gentle, Standard, Strong.</li>
           <li><b>Hinder through</b>: automatic (the speed on oXigen with car control, else the fuel), the speed, the fuel or both. The brake always acts on a controlled car.</li>
           <li><b>Deslots cost less in the wet</b>: half the damage points, a free deslot limit × 1.5. <b>When the rain stops</b> the grip comes back in steps over Clearing (4 laps: a quarter a lap), or at once.</li>
-          <li><b>Tyre wear from what the car did</b>: the base wear × 0.7 to 1.3 by the time at full throttle, +0.5 % per lane change, +2 % per deslot. On Carrera: the laps and the guessed deslots.</li>
+          <li><b>Tyre wear from what the car did</b>: the base wear × 0.7 to 1.3 by the time at full throttle, +0.5 % per lane change, +2 % per deslot. On Carrera and Scalextric Pro: the laps and the guessed deslots.</li>
           <li><b>A worn set loses the brake</b> with its grip curve (Soft at 10 %: 80 % and brake 60). On oXigen the tyre temperature follows the trigger; a cold fresh set brakes 10 lower on its out-lap.</li>
           <li><b>Carrera</b> (Car control › Reprogram the speed): rain is one speed level less for every car, back halfway through Clearing; a set under 10 % one more.</li>
           <li>Race Control shows the grip and the cars on slicks; the widgets <b>Current Tyres</b> and <b>Weather Forecast</b> can show it, {grip} and {drying} in texts.</li>
@@ -876,7 +876,7 @@ const Help = (() => {
           note: 'Lanes locked, the pace, no overtaking, the restart',
           body: `
         <ul>
-          <li><b>The field is held</b>: on oXigen the lanes are locked and every car runs at the <b>pace</b> (45 %). On Carrera the <b>virtual Safety Car</b> slows every car one speed level (or the <b>PACE CAR</b> key). Race Control shows it as pills.</li>
+          <li><b>The field is held</b>: on oXigen the lanes are locked and every car runs at the <b>pace</b> (45 %); Scalextric Pro holds the pace too, its lanes stay free. On Carrera the <b>virtual Safety Car</b> slows every car one speed level (or the <b>PACE CAR</b> key). Race Control shows it as pills.</li>
           <li><b>No overtaking</b>: a place gained at the line costs 2 penalty points, unless the car passed was in the pit lane or off the slot. Or <b>Give it back</b>, or <b>Nothing</b>. On Carrera the order is the one on the position tower.</li>
           <li><b>It comes by itself</b> (Start and flags): two cars off within 3 s, or one off over 10 s. One car off briefly stays a yellow. On Carrera two slow Check Lanes sectors in one lap count as two cars off. Its card has <b>Only a yellow</b>; or choose <b>A call card only</b>.</li>
           <li><b>Restart</b>: press <b>In this lap</b>. Green comes when the leader crosses the line: the pace lifts, the lanes unlock, push-to-pass returns.</li>
@@ -891,7 +891,7 @@ const Help = (() => {
           <li>A <b>Push &amp; Save System</b> compares a lap with the chosen pace benchmark. In Basics, turn on its effect on <b>Tyres</b>, <b>Fuel</b> or both; either can be switched off quickly.</li>
           <li>The pace bar puts the benchmark in the middle. Drag the left marker for <b>Full push</b> (faster) and the right marker for <b>Full save</b> (slower), or enter exact percentages. A Track target can be shown as the reference.</li>
           <li>Between the two markers, the change is smooth. Push increases the enabled tyre wear and fuel use; Save reduces them. The Wear section gives the multipliers and the actual numerical effect.</li>
-          <li><b>Effort and push-to-pass</b>: on oXigen the effort is read from <b>the trigger</b>: a lap whose mean trigger is 8 % above the driver's own median pushes, 10 % below saves, so traffic or a deslot no longer looks like saving. Carrera has no trigger: the lap time decides, as before. Each oXigen <b>push-to-pass</b> costs 0.5 fuel and 1 % tyre life (0 makes it free).</li>
+          <li><b>Effort and push-to-pass</b>: on oXigen the effort is read from <b>the trigger</b>: a lap whose mean trigger is 8 % above the driver's own median pushes, 10 % below saves, so traffic or a deslot no longer looks like saving. On Carrera and Scalextric Pro the lap time decides. Each oXigen <b>push-to-pass</b> costs 0.5 fuel and 1 % tyre life (0 makes it free).</li>
           <li>Which Laps Count lets you exclude stops, restarts or flag laps. The system never changes lap times, grip, Personal Bests or Track Records.</li>
           <li>The <b>Push &amp; Save</b> widget (in the <b>Push &amp; Save</b> folder), Driver stats and lap review show PUSH, NORMAL or SAVE.</li>
         </ul>`
@@ -935,7 +935,7 @@ const Help = (() => {
         <ul>
           <li><b>Profiles</b>: Race Setup › Time Tokens lists the <b>Club default</b> and your profiles (buttons, warning, colours); a Time Token Session chooses one.</li>
           <li>Choose the kind <b>Time tokens</b> in a race setup. It has no start lights, laps, fuel or penalties. On Home the button says <b>Open the session</b>. Drivers and cars are optional: a car without a driver is a Guest.</li>
-          <li>Every car starts without time. Press a time button on a car (the buttons are set under Race Setup, Time Tokens) and its <b>Token Clock</b> counts down. The minus buttons take time off again. When the time is up: with oXigen the car stops (top speed 0) until time is added, and a car without time stands still; Carrera cannot stop a single car, so time is up: the car's laps no longer count.</li>
+          <li>Every car starts without time. Press a time button on a car (the buttons are set under Race Setup, Time Tokens) and its <b>Token Clock</b> counts down. The minus buttons take time off again. When the time is up: on oXigen and Scalextric Pro, and on Carrera with <b>Hold cars that must stand</b> on, the car stops until time is added, and a car without time stands still; else its laps no longer count.</li>
           <li><b>Race Setup &gt; Time Tokens</b> saves as you change it. Add or remove minute boxes, set the warning and colours, or return to the standard settings. Warning off means no early colour change; when time is up, all timing widgets of that car use the time's-up colour.</li>
           <li>A lap driven after the time was up is kept but never counts for a record.</li>
           <li><b>Undo</b>, <b>End time now</b> and <b>Clear</b> correct a car. Choose another driver in a car's list when the next person takes over.</li>

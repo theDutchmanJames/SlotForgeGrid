@@ -2254,6 +2254,10 @@ is stored.
 - **Heats** holds how the heats are added up (*Points and finals*).
 - **Start and flags**: *Start lights* (out after at least … at most …), *The first lap and a red flag*, *Track Call* (what the button does, the
   power under yellow and red, the second-press window) as three parts of one section.
+- **What the timing hardware can do** (Grid 1.1.6, `renderer/devicefacts.ts`): a setting shows where the hardware can do it (`showIf` with `can.…`), never by
+  the name of the device; a field can have words of its own on some hardware (`per`), and a choice that does nothing there is left out unless the
+  record already has it (`optionIf`: *Slowed on track (here: a drive-through)*). A hidden setting keeps its value; the check on Home says in one line which
+  ones have no effect.
 - **Race systems**: a row per system with **On at the start** right under its choice (the row of switches of before is gone; a system that is hidden
   on this computer has none).
 
