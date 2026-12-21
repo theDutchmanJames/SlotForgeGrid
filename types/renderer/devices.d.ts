@@ -22,10 +22,9 @@ declare namespace SF {
     icon?: (size: number) => string;
     /** its Diagnostics sections on its page */
     diag?: string[];
-    /** it tells when a car leaves the slot (oXigen "car on track"): the race counts those deslots, not slow laps (DeviceRaceContext.deslot) */
-    deslots?: boolean;
-    /** what the device does for a race with the app's settings now (the race, its check before the start); none: DEVICE_FACTS */
-    facts?(): DeviceRaceFacts;
+    /** what the device can do for a race, with the app's settings, its firmware and the race setup's switches now (devicefacts.ts of); a fact
+     * it leaves out is the safe one (DeviceFacts.DEFAULTS) */
+    facts?(setup?: Record<string, unknown> | null): Partial<DeviceRaceFacts>;
     connected(): boolean;
     connect(force?: boolean): Promise<unknown> | unknown;
     close(): Promise<unknown> | unknown;
@@ -41,16 +40,92 @@ declare namespace SF {
     grid?(onTrack?: boolean): number;
     bind?(ctx: DeviceRaceContext): DeviceBinding;
   }
-  /** what a timing device does for a race (DeviceDef.facts, Devices.factsOf) */
+  /** what a race system asks of a device (devicefacts.ts USES) */
+  type DeviceUse =
+    | 'speedFx'
+    | 'slowCar'
+    | 'fuelTrigger'
+    | 'refuelHold'
+    | 'effortTrigger'
+    | 'triggerBar'
+    | 'carPanel'
+    | 'jumpRule'
+    | 'pushToPass'
+    | 'paceStart'
+    | 'call'
+    | 'paceCarOut';
+  /** what is known of a device when its facts are asked (devicefacts.ts LIST) */
+  interface DeviceNow {
+    /** the race setup (missing: its standard values) */
+    setup?: Record<string, unknown> | null;
+    /** the device's own settings (App Settings: oxOptions, cuOptions, arcOptions) */
+    options?: { paceSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
+    /** (Carrera) its firmware has host throttle, and takes START from the PC; missing: not connected, taken as yes */
+    throttle?: boolean;
+    keys?: boolean;
+  }
+  /** what a timing device can do for a race (devicefacts.ts; DeviceDef.facts, Devices.factsOf) */
   interface DeviceRaceFacts {
+    /** how it is named in words: 'oXigen', and the part that acts, 'the dongle' */
+    system: string;
+    unit: string;
+    /** it counts the laps (false: no device, the keys) */
+    laps: boolean;
+    /** the most cars it races at once (0: the track's) */
+    cars: number;
+    /** a crossing can reach Grid this much later than it happened (ms) */
+    lateMs: number;
     /** how it sees the pits: 'lane' a pit lane with its entry and exit, where a car can stand (oXigen, Carrera, no device: the keys); 'zone' a
      * stop counted after the car stood in the zone after the line (Scalextric Pro); 'through' a pit lane driven through, entry and exit at one
      * instant (Scalextric Pro around the powerbase); 'none' no pit lane at all */
     pit: 'lane' | 'zone' | 'through' | 'none';
+    /** a car that stands in the pit lane: 'seen' it says when the car stands (oXigen), 'entry' it counts from the pit entry (Carrera, the zone
+     * of Scalextric Pro), 'none' it says nothing */
+    pitStand: 'seen' | 'entry' | 'none';
+    /** the pit exit: 'seen' by a sensor, 'throttle' taken from the throttle that opens (Carrera), 'none' */
+    pitExit: 'seen' | 'throttle' | 'none';
     /** it drops a lap shorter than the track's minimum lap time itself (Scalextric Pro); else the race does */
     minLap: boolean;
     /** 'device': the race's fuel is the device's own (Carrera with the Control Unit's fuel), so Grid's Fuel system does not run; 'grid' */
     fuel: 'device' | 'grid';
+    /** a car's own top speed: 'live' while it drives, 'program' only by reprogramming the car (Carrera, the speed word), 'none' */
+    topSpeed: 'live' | 'program' | 'none';
+    /** a car's own brake, the same way */
+    brake: 'live' | 'program' | 'none';
+    /** it can make a car drive by itself (a minimum speed, with the lane it takes) */
+    minSpeed: boolean;
+    /** the speed in the pit lane: 'limit' the device limits it per car, 'drive' Grid drives the car through (host throttle), 'none' */
+    pitSpeed: 'limit' | 'drive' | 'none';
+    /** it stops one car while the others drive (Carrera: with "Hold cars that must stand" on) */
+    stopCar: boolean;
+    /** red and a pause stop the cars (Carrera: by the setup's choice under red) */
+    redStops: boolean;
+    /** under a plain yellow it holds every car at this share of the top speed (%; 0: it does not slow them) */
+    yellowPace: number;
+    /** it reports each car's trigger, when a car leaves the slot, and its lane changes */
+    trigger: boolean;
+    deslots: boolean;
+    laneChanges: boolean;
+    /** it can switch the lane-change buttons off */
+    lockLanes: boolean;
+    /** the most sectors it times (0: none) */
+    sectors: number;
+    /** it says which controllers are switched on (else Home shows the cars that crossed the line) */
+    controllersOn: boolean;
+    /** a controller has a button a driver can call with, and it reaches the PC */
+    callButton: boolean;
+    /** who runs the start lights, and whether Grid can start them from the PC */
+    startLights: 'grid' | 'device';
+    startFromPc: boolean;
+    /** a jump start: 'car' it says which car moved, 'device' it stops the start and a person names the car (Carrera), 'none' */
+    jumpStart: 'car' | 'device' | 'none';
+    /** a real pace car: 'key' the PACE CAR key (Carrera), 'drive' it can drive a car as one, 'none' */
+    paceCar: 'key' | 'drive' | 'none';
+    /** the ghost car: 'minspeed' a car at a minimum speed (oXigen), 'address' the ghost car 7 or host throttle (Carrera), 'power' a car ID at
+     * a constant power (Scalextric Pro), 'virtual' none on the track */
+    ghost: 'minspeed' | 'address' | 'power' | 'virtual';
+    /** the uses it could have and Grid does not give it yet */
+    later: readonly DeviceUse[];
   }
   /** what a race gives a device (race.ts): the engine and the race screen's own functions */
   interface DeviceRaceContext {

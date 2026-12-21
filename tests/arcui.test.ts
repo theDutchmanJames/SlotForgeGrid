@@ -38,7 +38,8 @@ test('what the device does for a race (facts): its pit choice of App Settings, a
     was = g.state;
   try {
     g.state = { settings: {} };
-    assert.deepEqual(U.def.facts(), { pit: 'zone', minLap: true, fuel: 'grid' }, 'the pit zone after the line (the default)');
+    const { pit, minLap } = U.def.facts();
+    assert.deepEqual([pit, minLap], ['zone', true], 'the pit zone after the line (the default)');
     g.state = { settings: { arcOptions: { pit: 'around' } } };
     assert.equal(U.def.facts().pit, 'through', 'a pit lane around the powerbase: driven through');
     g.state = { settings: { arcOptions: { pit: 'none' } } };
@@ -54,8 +55,11 @@ test('what the device does for a race (facts): its pit choice of App Settings, a
     const D = require('../renderer/devices.js');
     D.register({ ...U.def });
     D.register({ id: 'plain', name: 'Plain', sub: '', connected: () => true, connect() {}, close() {}, renderPage() {} });
-    assert.deepEqual(D.factsOf({ timingHw: 'plain' }), { pit: 'lane', minLap: false, fuel: 'grid' });
-    assert.deepEqual(D.factsOf({ timingHw: 'none' }), D.DEVICE_FACTS, 'no device: the keys');
+    const DF = require('../renderer/devicefacts.js'),
+      plain = D.factsOf({ timingHw: 'plain' });
+    assert.deepEqual([plain.pit, plain.minLap, plain.fuel], ['lane', false, 'grid']);
+    assert.deepEqual(plain, DF.DEFAULTS);
+    assert.deepEqual(D.factsOf({ timingHw: 'none' }), { ...DF.DEFAULTS, laps: false }, 'no device: the keys');
     assert.equal(D.factsOf({ timingHw: 'arcpro' }).minLap, true);
   } finally {
     gl.Hardware = hadHw;

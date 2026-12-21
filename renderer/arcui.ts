@@ -18,6 +18,7 @@ const ArcUiLib = (function (root: any) {
   const R: typeof ArcRaceLib = typeof module !== 'undefined' ? require!('./arcrace.js') : root.ArcRace;
   const B: typeof ArcBleLib = typeof module !== 'undefined' ? require!('./arcble.js') : root.ArcBle;
   const S: typeof ArcSimLib = typeof module !== 'undefined' ? require!('./arcsim.js') : root.ArcSim;
+  const DF: typeof DeviceFactsLib = typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts;
   const ID = 'arcpro',
     NAME = 'Scalextric Pro (ARC Pro)',
     SHOWN = 500;
@@ -458,11 +459,8 @@ const ArcUiLib = (function (root: any) {
       };
     },
     renderPage,
-    // (the pit choice of its page; the powerbase drops a lap shorter than the track's minimum itself: arclaps minLapMs)
-    facts: () => {
-      const pit = options().pit;
-      return { pit: pit === 'around' ? 'through' : pit === 'none' ? 'none' : 'zone', minLap: true, fuel: 'grid' };
-    },
+    // (devicefacts.ts: the list) with the pit choice of its page
+    facts: (setup?: Record<string, unknown> | null) => DF.LIST.arcpro({ setup, options: options() }),
     cars: () => P.CAR_COUNT,
     grid: () => P.CAR_COUNT, // (the six car IDs: whoever drives; the track's lanes only draw it)
     pairing: { min: 1, max: P.CAR_COUNT, drivers: P.CAR_COUNT, word: 'Car ID', press: false },

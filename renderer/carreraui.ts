@@ -21,6 +21,7 @@ const CarreraUiLib = (function (root: any) {
   const B: typeof CarreraBleLib = typeof module !== 'undefined' ? require!('./carrerable.js') : root.CarreraBle;
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
   const CC: typeof ConnectCardLib = typeof module !== 'undefined' ? require!('./connectcard.js') : root.ConnectCard; // (the Connect card's states, shared with oXigen)
+  const DF: typeof DeviceFactsLib = typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts;
   const ID = 'carrera',
     NAME = 'Carrera Control Unit',
     SHOWN = 500;
@@ -1015,8 +1016,11 @@ const CarreraUiLib = (function (root: any) {
     autoConnect,
     onStatus,
     renderPage,
-    // (a pit lane; no minimum lap time of its own; the Control Unit's fuel, when chosen, runs the race instead of Grid's Fuel system)
-    facts: () => ({ pit: 'lane', minLap: false, fuel: options().fuelSource === 'slotforge' ? 'grid' : 'device' }),
+    // (devicefacts.ts: the list) whose fuel runs the race, and what the connected firmware can do
+    facts: (setup?: Record<string, unknown> | null) => {
+      const vi = link.connected ? link.versionInfo : null;
+      return DF.LIST.carrera({ setup, options: options(), ...(vi ? { throttle: !!vi.throttle, keys: !!vi.keys } : {}) });
+    },
     cars: () => 8,
     grid: () => 6, // (the six driver addresses: whoever drives; the track's lanes only draw it)
     // (pairing.ts) the car addresses 1-6 drive; 7 is the ghost car and 8 the pace car, as the Control Unit defines them

@@ -7,7 +7,7 @@
 //   id, name ('oXigen dongle'), sub (the line on its card), short / what (the answers when Home asks what a plugged-in device is),
 //   key (the setting that remembers its USB device, e.g. 'oxDevice'), usb ([{ vid, pid?, likely, name, hint }]: how a port is recognised),
 //   icon (svg markup), connected(), connect(force?), close(), usePort(port), useVirtual?(), autoConnect?(), onStatus?(cb) -> off,
-//   renderPage(box) (its page in App Settings), cars?() (how many cars it can race), and
+//   renderPage(box) (its page in App Settings), cars?() (how many cars it can race), facts(setup) (what it can do: devicefacts.ts), and
 //   bind(ctx) -> { off(), sync(), power?(on), ready?(): boolean } for a race (ctx: SF.DeviceRaceContext).
 const DevicesLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -75,20 +75,11 @@ const DevicesLib = (function (root: any) {
     const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
     return d && d.grid ? d.grid(onTrack) : 0;
   };
-  // what a device does for a race when it says nothing: a pit lane, the race applies the minimum lap time, Grid's fuel
-  const DEVICE_FACTS: SF.DeviceRaceFacts = { pit: 'lane', minLap: false, fuel: 'grid' };
-  // what the timing hardware in use does for a race with the app's settings now (no device: the keys and Grid's own rules)
-  const factsOf = (settings: SF.Settings | null | undefined): SF.DeviceRaceFacts => {
-    const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
-    let f: Partial<SF.DeviceRaceFacts> = {};
-    try {
-      f = (d && d.facts && d.facts()) || {};
-    } catch {
-      f = {};
-    }
-    return { ...DEVICE_FACTS, ...f };
-  };
-  const api = { register, get, all, connectedNow, chipContext, capOf, gridOf, factsOf, DEVICE_FACTS };
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
+  // what the timing hardware in use can do for a race with the app's settings now (devicefacts.ts); setup: the race setup, for its switches
+  const factsOf = (settings: SF.Settings | null | undefined, setup?: Record<string, unknown> | null): SF.DeviceRaceFacts =>
+    DF().of(root.Hardware ? root.Hardware.timingChosen(settings) : 'none', setup);
+  const api = { register, get, all, connectedNow, chipContext, capOf, gridOf, factsOf };
   root.Devices = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

@@ -305,7 +305,7 @@ async function oxRetryNow() {
   const ok = await oxOpen(port, oxu.name, false);
   if (ok) {
     oxLink().note('reconnected by itself');
-    oxu.message = 'Reconnected to the oXigen dongle. A race that stopped stays stopped: check the track, then restart it.';
+    oxu.message = 'Reconnected to the oXigen dongle. A race that stopped stays stopped: check the track, then resume it.';
     oxRedraw();
   }
   return ok;
@@ -655,6 +655,7 @@ function oxRender(box: HTMLElement) {
   };
 }
 
+const oxFacts = (): typeof DeviceFactsLib => (typeof DeviceFacts !== 'undefined' ? DeviceFacts : require!('./devicefacts.js'));
 Devices.register({
   id: 'oxigen',
   name: 'oXigen dongle',
@@ -665,7 +666,7 @@ Devices.register({
   usb: [{ vid: 0x1fee, pid: 0x0002, likely: true, name: 'Slot.it oXigen dongle' }],
   icon: (size: number) => HwDesk.ICON.oxigen(size),
   diag: ['monitor'],
-  deslots: true, // (the cars say when they leave the slot: race.ts deviceDeslots)
+  facts: (setup?: Record<string, unknown> | null) => oxFacts().LIST.oxigen({ setup, options: oxSettings().oxOptions }), // (devicefacts.ts: the list)
   connected: () => oxLink().connected,
   connect: () => oxConnect(),
   close: () => oxClose(),
