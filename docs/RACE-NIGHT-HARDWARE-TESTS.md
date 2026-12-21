@@ -4,7 +4,7 @@
 
 A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.html) (A4).
 
-**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O24 and about 1½ h for the speed, per-car and driver-data tests OS1 to OS7; Carrera about 1½ h, plus the firmware study C15 to C25). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
+**How to use it:** do the setup, then the block of the set on the track. *Must* tests first if time is short (oXigen about 1¼ h, plus about 1½ h for the race rules O12 to O25 and about 1½ h for the speed, per-car and driver-data tests OS1 to OS7; Carrera about 1½ h, plus the firmware study C15 to C25). For every test: press **Clear** in the Monitor, do it, watch, **Save log** under the test number, tick the result and write a note.
 
 ## Collecting the logs
 
@@ -35,7 +35,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 - The laptop with **SlotForge Grid 1.1.5** and its charger; a USB extension cable (for O10).
 - oXigen: the **blue O204b dongle**, at least **2 controllers and 2 cars** paired as controller IDs 1 and 2 (more controllers for O9), a track with the finish-line magnet and a **pit lane with pit magnets**.
 - Carrera: the **Control Unit 30352**, the **PC-Unit 30349**, the **AppConnect 30369**, at least **2 cars** programmed to addresses 1 and 2, the **pit-lane adapter**, a **Check Lane** if you have one, a **Position Tower** if you have one, and the Control Unit manual (for programming the ghost and pace car).
-- For the race rules (O12 to O24): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
+- For the race rules (O12 to O25): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
 - Scalextric Pro: the **ARC Pro powerbase C8435**, at least **2 digital cars** set to car IDs 1 and 2 (up to 6 for A15, with a second power supply), their **C8438 controllers** paired to the powerbase, a **pit lane** (C7014 or C7015) for A9 and a **lane changer** for A3.
 - A pen, this sheet, and a phone to film the start lights and a ghost lap.
 
@@ -334,7 +334,7 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
-### The race rules (O12 to O24)
+### The race rules (O12 to O25)
 
 Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, sending a car to the pit lane, bringing the cars in, the radio power, the restart) work on the virtual dongle and are offered plainly in Grid; these tests check them on real hardware. They follow the T0 set-up of the oXigen research checklist (`Oxigen\oXigen_Hardware_Test_Checklist.md`) and are numbered there T13 to T25. O18 is done with ChronO2 itself and a serial port monitor, not with Grid.
 
@@ -620,6 +620,31 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+### [ ] O25 · The minimum lap time
+
+*Should · 10 min · from oXigen T5 step 5b*
+
+**Do**
+
+1. Give the track a **Minimum lap time** a little above a quick lap (for example 6 s for a 5 s lap). Note each controller's *Controller fw* on the dongle page.
+2. Race with car 1 and drive three laps under the minimum, then two slow ones.
+3. If you have a controller below 4.15, the same with that one.
+
+**Watch**
+
+- Race Control names a controller below 4.15 when the race starts.
+- The short laps are not counted, and their time is in the next lap. In the log: `oxigen-minlap` with `sent: true` for a controller on 4.15 or later, and no `lap-dropped` line for it (the controller held the lap itself).
+
+**What it means**
+
+- A `lap-dropped` line for a controller on 4.15 or later: it did not hold the lap (command 7 then needs something else), and Grid dropped it. The count is right in both cases.
+
+**Write down:** Controller fw · held by the controller or dropped by Grid
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## oXigen speed and per-car settings
 
 These need **Car control** on and a race on oXigen. Grid offers every one of them plainly; these tests check them on real hardware (the test number of the oXigen research checklist is under each title). Three of them also cover a race-rules test of the section above: OS1 is O14, OS2 is O22 and OS3 is O21.
@@ -873,7 +898,7 @@ Notes: ______________________________________________
 - If START cleanly stops every car and the restart works, the race setup choice *Under red the Control Unit: Power off: hold START* can be enabled. It is shown but unavailable now ("Power off waits for hardware test T6").
 - Until then, under red and pause the cars keep power and must be stopped at the track.
 
-**C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume. If all of this works, CU_POWER_OFF can be set to true (Power off: hold START).
+**C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With *Power off: hold START* set, do both also after a plain **Pause** and Resume, and after red with *Start immediately*: with ESC the cars go at once, with START the race clock waits for the GO. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume. If all of this works, CU_POWER_OFF can be set to true (Power off: hold START).
 
 **Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop? · C3+: ESC back at once? · clock kept? · hold every car works?
 
@@ -1655,6 +1680,7 @@ Notes: ______________________________________________
 
 **What it means**
 
+- Around the powerbase, Grid takes every lap through the pit lane as a whole pit stop (fuel, tyres, repair, penalties) and adds the time of that work: the race log says `pitpass`.
 - Settles the document's "end of pit lane" against the second powerbase sensor the other ARC apps use.
 
 **Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen?
@@ -2037,6 +2063,7 @@ Notes: ______________________________________________
 | O22 The pit-lane speed of one car (command 1, individual): see OS2 | | |
 | O23 Send a car to the pit lane | | |
 | O24 Restart the dongle | | |
+| O25 The minimum lap time | | |
 | OS1 Brakes (command 5) | | |
 | OS2 The car panel: pit-lane speed of one car | | |
 | OS3 Five commands per car | | |

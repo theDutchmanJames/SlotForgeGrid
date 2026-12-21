@@ -1295,7 +1295,8 @@ const OxigenLinkLib = (function (root: any) {
     // no dongle 4.15 is published), so it goes to each car whose controller says so. The race drops a shorter lap itself for every car
     // (race.ts minLap), so a controller below 4.15, or one that has not said its version yet, is only named once
     const minLapHeld = new Map<number, number>(), // (controller ID -> the value it was sent: the round-robin re-send sends it too)
-      minLapSaid = new Set<number>();
+      minLapSaid = new Set<number>(),
+      minLapFw = new Map<number, string>(); // (the version each controller said: known at once after a reconnect)
     const fwAtLeast = (text: string, major: number, minor: number) => {
       const m = /^(\d+)\.(\d+)/.exec(String(text || ''));
       return !!m && (Number(m[1]) > major || (Number(m[1]) === major && Number(m[2]) >= minor));
@@ -1310,8 +1311,9 @@ const OxigenLinkLib = (function (root: any) {
         if ((ghost && id === ghost.address) || minLapHeld.has(id) || minLapSaid.has(id)) continue;
         if (!(ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) continue;
         rows = rows || (link.cars ? link.cars() : []);
-        const fw = (rows.find(r => r.id === id) || { fwController: '' }).fwController;
+        const fw = (rows.find(r => r.id === id) || { fwController: '' }).fwController || minLapFw.get(id) || '';
         if (!fw) continue; // (its version comes with its records: decided at a later sync)
+        minLapFw.set(id, fw);
         if (fwAtLeast(fw, 4, 15)) {
           link.carCommand(id, 'minLap', value);
           minLapHeld.set(id, value);
@@ -1652,6 +1654,7 @@ const OxigenLinkLib = (function (root: any) {
         ctx.log('oxigen-bringin', -1, { on: false, why: 'all in' });
         change = true;
       }
+      minLapCars(RACING.includes(ctx.phase())); // (a controller said its version since the last sync: a reconnect)
       if (change) sync();
       else if (offAt.size || sent.size || pushUntil.size) devices();
       throttle();
