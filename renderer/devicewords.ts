@@ -203,7 +203,7 @@ const DeviceWordsLib = (function (root: any) {
         ((Number(p.repeatCount ?? 3) > 0 && (p.repeatAct || 'slow') === 'slow') ||
           (Array.isArray(p.types) && p.types.some((t: { effect?: unknown } | null) => !!t && t.effect === 'slow')));
     if (slows && !can('slowCar'))
-      out.push('A car cannot be slowed as a penalty on this timing hardware: a slow-down becomes a drive-through.');
+      out.push('On this timing hardware no car is slowed on track as a penalty: a slow-down becomes a drive-through.');
     if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
     const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
       dead = [

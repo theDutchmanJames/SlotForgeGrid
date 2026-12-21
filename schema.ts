@@ -3334,7 +3334,7 @@ module.exports = {
             if: CAN({ slowCar: [false] }),
             set: {
               default: 'drive',
-              hint: 'A drive-through is served through the pit lane. This timing hardware cannot slow one car as a penalty.'
+              hint: 'A drive-through is served through the pit lane. On this timing hardware a repeat offender is not slowed on track.'
             }
           }
         ],

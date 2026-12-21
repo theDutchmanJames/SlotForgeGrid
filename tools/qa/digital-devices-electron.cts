@@ -28,7 +28,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(
         `window.qaErrors=[];addEventListener('error',e=>qaErrors.push(e.message));addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)));window.ck=(v,m)=>{if(!v)throw Error(m)};`
       );
-      assert.deepEqual(await run(`return Hardware.TIMING.map(t=>t[0]);`), ['none', 'oxigen', 'carrera'], 'both devices registered');
+      assert.deepEqual(await run(`return Hardware.TIMING.map(t=>t[0]);`), ['none', 'oxigen', 'carrera', 'arcpro'], 'the three devices registered');
       await run(`state.tab='settings';state.settingsSub='hardware';state.hwSub='overview';await render();`);
       await shot('overview');
       assert(await run(`return ['oxigen','carrera'].every(id=>!!document.querySelector('[data-hd-use="'+id+'"]'));`), 'a card for each device');
