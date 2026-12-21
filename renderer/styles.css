@@ -8388,8 +8388,9 @@ html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:var(--st-good,#1780
 .gc-hint{margin-left:auto;color:#f0b04a;font-weight:600}
 html[data-theme="light"] .gc-hint{color:#9a5b00}
 .sec-none{font-size:.75em;font-weight:600;letter-spacing:0;white-space:nowrap;opacity:.7}
-.lw>.lw-val:has(>.sec-none){container-type:size}
-.lw>.lw-val>.sec-none{font-size:clamp(10px,min(9.5cqw,30cqh),64px);line-height:1}
+.sec-none>b{font-weight:inherit}
+.lw>.lw-val>.sec-none{position:absolute;inset:0;container-type:size;display:grid;place-items:center}
+.lw>.lw-val>.sec-none>b{font-size:clamp(10px,min(9.5cqw,30cqh),64px);line-height:1}
 .ws-quick>.ed-secnote{margin:8px 0 2px}
 .gc.gc-none{display:grid;place-items:center;color:var(--muted);font-size:.95em;text-align:center}
 /* 2 · Ghost vs the field: a timing tower */

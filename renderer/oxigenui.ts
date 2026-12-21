@@ -518,7 +518,14 @@ function oxRender(box: HTMLElement) {
         open: false,
         body: `<div id="ox-dongle">${oxDongleHtml()}</div>`
       },
-      { id: 'race', title: 'Race settings', icon: '⚑', note: 'The maximum speed, pauses, and when no race is on. The pace under yellow is in the race setup, the pit-lane laps are in the track', open: false, body: raceBody },
+      {
+        id: 'race',
+        title: 'Race settings',
+        icon: '⚑',
+        note: 'The maximum speed, pauses, and when no race is on. The pace under yellow is in the race setup, the pit-lane laps are in the track',
+        open: false,
+        body: raceBody
+      },
       {
         id: 'speed',
         title: 'Free driving and driver levels',

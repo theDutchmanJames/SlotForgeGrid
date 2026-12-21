@@ -225,7 +225,7 @@ test('a device without sectors (oXigen, Scalextric Pro): the widgets say so quie
     ['arcpro', 'Scalextric Pro']
   ]) {
     const h = on(d);
-    for (const k of [0, 1]) assert.equal(h[k], '<span class="sec-none">No sectors</span>', d);
+    for (const k of [0, 1]) assert.equal(h[k], '<span class="sec-none"><b>No sectors</b></span>', d);
     for (const k of [2, 3, 4]) {
       assert.ok(h[k].includes(`${name} has no sectors: sector times need Carrera Check Lanes.`), d + ' ' + types[k]);
       assert.doesNotMatch(h[k], /on the track \(Tracks/, 'nothing you could add');

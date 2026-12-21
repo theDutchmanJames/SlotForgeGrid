@@ -1443,7 +1443,7 @@ const TimingLib = (function (root: any) {
           v = Sec ? Sec.view(c!, S.eng.cars, t) : null;
         if (!v) {
           const none = Sec && !Sec.any(S.eng.cars) ? Sec.noneOn(S.eng.cfg?.device) : null;
-          return { html: none ? `<span class="sec-none">${none.short}</span>` : '–' }; // (a device without sectors says so, quietly)
+          return { html: none ? `<span class="sec-none"><b>${none.short}</b></span>` : '–' }; // (a device without sectors says so, quietly)
         }
         const k = Wd.sectorOf(opt) - 1,
           now = v.now[k],

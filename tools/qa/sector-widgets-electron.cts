@@ -201,9 +201,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.equal(c.notes, 4, 'the four cards say sector times need Check Lanes');
       assert.equal(c.tiles + c.cells, 0, 'no empty tiles');
       assert.deepEqual(c.single, ['Sector 2No sectors', 'Best S3No sectors'], 'the single widgets say why they are empty');
-      assert(
-        await run(`return /oXigen has no sectors: sector times need Carrera Check Lanes/.test(document.body.textContent);`)
-      );
+      assert(await run(`return /oXigen has no sectors: sector times need Carrera Check Lanes/.test(document.body.textContent);`));
       // 12 sectors put on the cars (the layout check: narrow tiles, smaller tower times)
       await run(`live.engine().cars.forEach((c, i) => { const best = Array.from({ length: 12 }, (_, k) => 400 + k * 7 + i * 3);
           c.splits = { n: 12, cur: best.map((x, k) => (k < 5 + i ? x + (k % 3) * 9 : null)), last: best.map((x, k) => (k === 6 && i === 1 ? null : x + (k % 2) * 11)), best, theo: best.reduce((a, b) => a + b, 0), laps: 3, run: null }; });`);
