@@ -663,8 +663,9 @@ const CarreraRaceLib = (function (root: any) {
       if (e.suspect) log('suspect', i, { address: e.address, lapMs: e.lapMs });
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
       // (a lap that may hold a missed crossing, or one across a reset of the CU's clock, is never an estimated deslot by itself: the Race Director
-      // says what it was, as on Scalextric Pro)
-      const doubt = !!e.suspect || !!e.spansEpoch,
+      // says what it was, as on Scalextric Pro). The first lap after a pause is long on the CU's clock only, which ran on
+      const suspect = !!e.suspect && !fresh,
+        doubt = suspect || !!e.spansEpoch,
         before = lapsOf(i);
       const counted = ctx.crossCar(
         i,
@@ -675,7 +676,7 @@ const CarreraRaceLib = (function (root: any) {
           : undefined
       );
       // (a lap with a pit stop in it is long for that reason)
-      if (e.suspect && !(lapsOf(i) > before && pitLapOf(i))) {
+      if (suspect && !(lapsOf(i) > before && pitLapOf(i))) {
         say(
           `car ${e.address}: a lap of ${secs(e.lapMs || 0)} is far longer than its usual ones. A lap may have been missed: Race Control asks.`
         );

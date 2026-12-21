@@ -141,7 +141,7 @@ const DeviceFactsLib = (function (root: any) {
         jumpStart: 'device', // (it stops the start and blinks a lamp: a person names the car)
         paceCar: 'key',
         ghost: 'address',
-        ghostSpeed: host && s.ghostCu === 'throttle' // (the ghost car 7 laps at the speed it was taught on the Control Unit)
+        ghostSpeed: s.ghostCu === 'throttle' // (the ghost car 7 laps at the speed it was taught on the Control Unit)
       };
     },
     // Scalextric Pro (arcui.ts, arcrace.ts): the ARC Pro powerbase sets each car's power, no brake and no minimum

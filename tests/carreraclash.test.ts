@@ -415,4 +415,15 @@ test('a lap that may hold a missed crossing is never an estimated deslot by itse
   y.b.act('missedSlow', Number(/data-arc-id="(\d+)"/.exec(y.b.card())![1]));
   assert.equal(y.deslots().length, 1);
   y.b.off();
+  // a pause: the Control Unit's clock runs on, the race's does not. Nothing to ask
+  const z = race();
+  z.r.t += 2000;
+  z.R.pause(z.r.t);
+  z.b.sync();
+  z.r.t += 30000;
+  z.R.resume(z.r.t);
+  z.b.sync();
+  z.lap(3000);
+  assert.equal(z.b.card(), '');
+  z.b.off();
 });
