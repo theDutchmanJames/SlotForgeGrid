@@ -1549,8 +1549,10 @@ const Help = (() => {
           <li><b>Grid runs the start lights</b> and holds the cars at power 0 during them. Lap times come from the powerbase, to 0.01 s.</li>
           <li><b>Power</b> only while a race runs: red, pause and the end switch it off, yellow halves it, <b>Stop all cars</b> cuts it at once. A stop-go holds the car at 0.</li>
           <li><b>A lost link does not stop the cars:</b> a red banner, the race pauses; switch the power off at the powerbase. Grid reconnects, stops every car first and waits for you.</li>
-          <li><b>Missed lap?</b> A lap far longer than usual is flagged; Race Control asks <b>Add the missed lap</b> or <b>It was a slow lap</b>.</li>
+          <li><b>Missed lap?</b> A lap far longer than usual is flagged; Race Control asks <b>Add the missed lap</b> or <b>It was a slow lap</b>. Only a slow lap can count as a deslot.</li>
           <li>Device page: the <b>pit lane</b> (a zone after the line, around the powerbase, or none) and <b>Car ID</b> programming.</li>
+          <li><b>Pit lane around the powerbase</b>: a lap through it is a whole pit stop. (fuel, tyres, repair, a due swap, a stop-and-go or drive-through). The time of that work is added to the race time. No Service Stop.</li>
+          <li><b>No pit lane</b>: none of that happens; a stop-and-go or drive-through becomes added time. The check on Home says what is missing.</li>
         </ul>`
         },
         {

@@ -923,7 +923,11 @@ async function renderRace() {
       multiclass: mc,
       virtualRivals: rivalEntries,
       ...(typeof RaceSystems !== 'undefined' ? RaceSystems.raceConfig(setup) : {}),
-      ...(typeof PitHold !== 'undefined' ? PitHold.raceConfig(setup) : {}),
+      // (Service Stop holds a car that stands in the pits: none can on a pit lane around the powerbase or without one, devices.ts facts)
+      ...(typeof PitHold !== 'undefined' && (devFacts.pit === 'lane' || devFacts.pit === 'zone' || !deviceLaps)
+        ? PitHold.raceConfig(setup)
+        : {}),
+      devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts pitPass, noPits)
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
       device: raceDevice, // (SlotForge Grid: the Race Director page says what the flags do on this device; the engine does not read it)
       // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
@@ -962,7 +966,7 @@ async function renderRace() {
       // (FS3) the Safety Car that comes by itself (Start and flags); (BC3) rookie protection; (Service Stop) the device reports a standstill
       scAuto: typeof SafetyCar.autoConfig === 'function' ? SafetyCar.autoConfig(setup, scCfg) : null,
       rookie: typeof Rookie !== 'undefined' && !tokenSession ? Rookie.config(setup) : null,
-      deviceStand: deviceLaps,
+      deviceStand: deviceLaps && devFacts.pit !== 'through', // (a lap through the pit lane: no standstill is ever seen)
       pushsave: psCfg,
       skipFirst: tokenSession || setup.firstLap === 'skip',
       firstLapPartial: true, // (the first lap of "the first crossing counts as a lap" is no best lap or record)
@@ -5703,6 +5707,17 @@ Undo puts it back while the race runs.`,
               else update();
             }
           } else unblockCar(i, at);
+        },
+        // (Scalextric Pro, a pit lane around the powerbase) a lap through the pit lane: a whole pit stop at once (engine.ts pitPass)
+        pitPass: (i: number, at: number) => {
+          if (i < 0 || tokens) return;
+          const t = Math.min(at, now());
+          eng.ledgerPit(i, true, t);
+          eng.ledgerPit(i, false, t);
+          if (live.phase === 'running' && eng.pitPass(i, t)) {
+            if (eng.status === 'finished') engineFinished();
+            else update();
+          }
         },
         trackcall,
         // (oXigen race rules O4) a car off the track too long: the yellow flag naming it (a call card), or the red flag

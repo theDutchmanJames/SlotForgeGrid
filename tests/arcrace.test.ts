@@ -29,6 +29,8 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any } = {}) 
     logs: [] as [string, number, Record<string, unknown>][],
     pits: [] as [number, boolean][],
     stands: [] as [number, boolean][],
+    passes: [] as [number, number][],
+    doubts: [] as [number, number][],
     joins: [] as number[],
     adjust: [] as [number, unknown][],
     faults: [] as string[],
@@ -56,9 +58,10 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any } = {}) 
       cars.push({ lane: a - 1, address: a, laps: [], driverName: 'Car ID ' + a });
       return cars.length - 1;
     },
-    crossCar: (i: number, _at?: number, _h?: boolean, m?: { measuredMs?: number }) => {
+    crossCar: (i: number, _at?: number, _h?: boolean, m?: { measuredMs?: number; doubt?: boolean }) => {
       if (r.phase !== 'running') return false;
       const c = cars[i]!;
+      if (m && m.doubt) r.doubts.push([i, c.laps.length + 1]);
       if (!c.started) {
         c.started = true;
         if (!m) return true;
@@ -67,6 +70,7 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any } = {}) 
       return true;
     },
     pitEdge: (i: number, on: boolean) => r.pits.push([i, on]),
+    pitPass: (i: number) => r.passes.push([i, cars[i]!.laps.length]),
     pitStand: (i: number, on: boolean) => r.stands.push([i, on]),
     trackcall: () => {},
     timingFault: (_n: string, m: string) => r.faults.push(m),
@@ -269,6 +273,7 @@ test('a lap that may have been missed waits for the Race Director: Add the misse
   const m = t.b.missed();
   assert.equal(m.length, 1, 'one lap asked about');
   assert.equal(m[0].i, 0);
+  assert.deepEqual(t.r.doubts, [[0, m[0].lap]], 'the race knows it is in doubt: no estimated deslot');
   const card = t.b.card();
   assert.match(card, /Anna, lap \d+ took 1[0-9]\.\d\d s \(usually 6\.0 s\): a lap may be missing\./);
   assert.match(card, /Add the missed lap/);
@@ -310,7 +315,7 @@ test('the pit zone: a car that stops after the line is in the pits until the sec
   );
 });
 
-test('the pit lane around the powerbase: a pass of the second sensor alone is a lap, and a pit visit', async () => {
+test('the pit lane around the powerbase: a pass of the second sensor alone is a whole pit stop (pitPass), then the lap', async () => {
   const t = rig({ pit: 'around', cars: [{ lapMs: 6000 }] });
   await t.connect();
   await t.start();
@@ -322,13 +327,46 @@ test('the pit lane around the powerbase: a pass of the second sensor alone is a 
     t.r.logs.some(([k]) => k === 'arc-pit-lap'),
     'a lap through the pit lane'
   );
-  assert.deepEqual(t.r.pits, [
-    [0, true],
-    [0, false]
-  ]);
+  assert.deepEqual(t.r.pits, [], 'no pit entry and exit at one instant');
+  assert.equal(t.r.passes.length, 1);
+  assert.ok(t.cars[0]!.laps.length > t.r.passes[0]![1], 'the stop first, then the lap that is its pit lap');
   await t.clock.advance(4000);
   assert.ok(
     t.cars[0]!.laps.length >= t.sim.trueLaps[0] - 2,
     `every lap counted, the pit lap too: ${t.cars[0]!.laps.length} of ${t.sim.trueLaps[0]}`
   );
+});
+
+test('a lap that may hold a missed crossing is no estimated deslot: no damage and no penalty; Add gives the lap only, a slow lap counts the deslot', () => {
+  const E = require('../renderer/engine.js'),
+    Dm = require('../renderer/damage.js'),
+    PR = require('../renderer/penaltyrules.js'),
+    PEN = { name: 'P', types: [], deslotLimit: 'on', deslotFree: 0, deslotPenPoints: 1 };
+  const mk = () => {
+    const R = E.createRace({
+      type: 'race',
+      laps: 50,
+      deviceLaps: true,
+      deslotMs: 10000,
+      damage: Dm.clean(Dm.defaults(), 10),
+      penalty: E.penaltyConfig(PEN),
+      pr: PR.options({ penalty: PEN, setup: {}, device: 'arcpro' }),
+      entries: [{ lane: 0, driverName: 'A' }]
+    });
+    R.start(0);
+    R.cross(0, 0);
+    for (let k = 1; k <= 3; k++) R.cross(0, k * 6000, { measuredMs: 6000 });
+    return R;
+  };
+  const plain = mk();
+  plain.cross(0, 30000, { measuredMs: 12000 });
+  assert.ok(plain.cars[0].dmg > 0, 'a slow lap without the flag: an estimated deslot, as before');
+  const R = mk();
+  assert.equal(R.cross(0, 30000, { measuredMs: 12000, doubt: true }), true, 'counted');
+  assert.equal(R.cars[0].dmg, 0, 'flagged: no damage');
+  assert.equal(R.cars[0].points, 0);
+  assert.equal(R.slowLap(0, 3, 31000), true, 'it was a slow lap: the deslot now');
+  assert.equal(R.cars[0].dmg, plain.cars[0].dmg);
+  assert.equal(R.cars[0].points, plain.cars[0].points);
+  assert.equal(R.slowLap(0, 3, 31000), false, 'once');
 });

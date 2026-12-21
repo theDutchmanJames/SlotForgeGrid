@@ -67,7 +67,12 @@ declare namespace SF {
      * or -1 when this race takes no car now (heats, Time Tokens, a finished race) */
     joinCar?(address: number, at: number): number;
     /** a crossing of the line by car i at time at (performance.now()); measuredMs: the lap time the device measured */
-    crossCar(i: number, at?: number, held?: boolean, o?: { measuredMs?: number; throttle?: number; powers?: number[] }): unknown;
+    crossCar(
+      i: number,
+      at?: number,
+      held?: boolean,
+      o?: { measuredMs?: number; throttle?: number; powers?: number[]; doubt?: boolean }
+    ): unknown;
     /** (phase 7) car i crossed timing sensor `sector` at time at (performance.now()): 1 the finish line, 2 and 3 Carrera Check Lanes, for the
      * sector times (renderer/sectortimes.ts). fresh: the race was not running since the car's last crossing (its lap in progress is dropped) */
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
@@ -85,6 +90,8 @@ declare namespace SF {
     refuelEnd?(i: number): boolean;
     /** car i drove into (true) or out of (false) the pit lane */
     pitEdge(i: number, inPit: boolean, at: number): void;
+    /** (Scalextric Pro, a pit lane around the powerbase) car i drove a lap through the pit lane at at: a whole pit stop at once */
+    pitPass?(i: number, at: number): void;
     /** the Track Call button (of a controller, or the device's own); car: the index of the car whose controller called (oXigen), so the call
      * can name it (DeviceWords.callRoute); none or -1: a call for the whole race */
     trackcall(car?: number): void;

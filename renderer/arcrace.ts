@@ -62,7 +62,7 @@ const ArcRaceLib = (function (root: any) {
       lastEngine: unknown = null,
       missedSeq = 0,
       redForFault = false;
-    const held: { n: number; i: number; ms: number | null }[] = [],
+    const held: { n: number; i: number; ms: number | null; doubt: boolean }[] = [],
       missed: Missed[] = [],
       unknownSaid = new Set<number>(),
       jumpSaid = new Set<number>();
@@ -101,12 +101,14 @@ const ArcRaceLib = (function (root: any) {
     const running = () => ctx.phase() === 'running' && ctx.flag() !== 'red' && power;
 
     // ---- the laps ----
-    function count(i: number, at: number, ms: number | null) {
-      return ctx.crossCar(i, at, false, ms !== null && ms > 0 ? { measuredMs: ms } : undefined);
+    /** doubt: a crossing may have been missed in this lap, or the link was gone: never an estimated deslot (the card asks what it was) */
+    function count(i: number, at: number, ms: number | null, doubt = false) {
+      return ctx.crossCar(i, at, false, ms !== null && ms > 0 ? { measuredMs: ms, ...(doubt ? { doubt: true } : {}) } : undefined);
     }
     /** a crossing of car ID n: its car (or a car that hops in); held while the race does not run */
     function crossing(n: number, atTicks: number, ms: number | null, ev: SF.ArcLapEvent) {
-      const at = link.hostOf(atTicks);
+      const at = link.hostOf(atTicks),
+        doubt = 'flags' in ev && ev.flags.length > 0;
       if (ghost && n === ghost.address) {
         if (ctx.phase() === 'running') ghost.lap(at, ms ?? undefined);
         return -1;
@@ -133,14 +135,14 @@ const ArcRaceLib = (function (root: any) {
       }
       if (!running()) {
         if (RACING.includes(ctx.phase())) {
-          held.push({ n, i, ms });
+          held.push({ n, i, ms, doubt });
           log('held-lap', i, { car: n, ms, type: ev.type });
         } else log('lap-ignored', i, { car: n, phase: ctx.phase() });
         return -1;
       }
       const c = carAt(i),
         before = c && Array.isArray(c.laps) ? c.laps.length : 0;
-      count(i, at, ms);
+      count(i, at, ms, doubt);
       const after = c && Array.isArray(c.laps) ? c.laps.length : 0;
       return after > before ? after : -1;
     }
@@ -152,7 +154,7 @@ const ArcRaceLib = (function (root: any) {
       for (const h of list) {
         const c = carAt(h.i),
           before = c && Array.isArray(c.laps) ? c.laps.length : 0;
-        count(h.i, ctx.now(), h.ms);
+        count(h.i, ctx.now(), h.ms, h.doubt);
         if (c && Array.isArray(c.laps) && c.laps.length > before) {
           n++;
           const pend = missed.find(m => m.i === h.i && m.lap === -1);
@@ -187,15 +189,15 @@ const ArcRaceLib = (function (root: any) {
           crossing(e.car, e.atTicks, null, e);
           return;
         case 'pitLap': {
-          // (the pit lane around the powerbase) a lap through the pit lane, and a pit visit
+          // (the pit lane around the powerbase) a lap through the pit lane: a whole pit stop at once (engine.ts pitPass), then the lap, which
+          // is the car's pit lap (never an estimated deslot)
           const i = carOf(e.car);
-          crossing(e.car, e.atTicks, P.ticksToMs(e.lapTicks), e);
-          if (i >= 0) {
+          if (i >= 0 && running()) {
             const at = link.hostOf(e.atTicks);
             log('pit-lap', i, { car: e.car, ms: P.ticksToMs(e.lapTicks) });
-            ctx.pitEdge(i, true, at);
-            ctx.pitEdge(i, false, at);
+            if (ctx.pitPass) ctx.pitPass(i, at);
           }
+          crossing(e.car, e.atTicks, P.ticksToMs(e.lapTicks), e);
           return;
         }
         case 'pitStopStart':
@@ -463,6 +465,8 @@ const ArcRaceLib = (function (root: any) {
       const m = missed.splice(k, 1)[0]!,
         e = eng();
       if (add && e && typeof e.adjust === 'function') e.adjust(m.i, { laps: 1 }, ctx.now());
+      // (a slow lap after all: one slower than the track's deslot time is an estimated deslot, held back until now)
+      if (!add && e && typeof e.slowLap === 'function' && m.lap > 0) e.slowLap(m.i, m.lap - 1, ctx.now());
       log(add ? 'missed-lap-added' : 'missed-lap-slow', m.i, { lap: m.lap, ms: m.ms });
       devices();
       redraw();

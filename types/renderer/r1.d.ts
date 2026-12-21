@@ -13,6 +13,9 @@ declare namespace SF {
     measuredMs?: number;
     /** the crossing only starts the timing */
     startOnly?: boolean;
+    /** (Scalextric Pro) a crossing may have been missed in this lap, or the link was gone: it is never an estimated deslot by itself; the Race
+     * Director says what it was (R.slowLap) */
+    doubt?: boolean;
     /** (SlotForge Grid, O10) the lap's mean trigger from the oXigen dongle, 0–1 (the fuel of the lap follows it when cfg.fuelThrottle) */
     throttle?: number;
     /** (race systems) the lap's trigger records from the oXigen dongle (0-127), for the incident ledger's trigger per lap */

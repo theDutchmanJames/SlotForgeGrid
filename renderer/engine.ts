@@ -118,8 +118,11 @@ const RaceEngineLib = (function (root: any) {
     R.penMs = penOf;
     R.penaltyEffects = (c: SF.Car) => penaltyEffects(P, c && c.points);
     // Adds (or with a negative n takes back) penalty points. Reaching the disqualify limit puts the car out of the race.
+    // (no pit lane, cfg.devicePit 'none') what only a stop in the pits could have prevented costs no points: nobody can make one
+    const PITLESS = ['tyres', 'damagelate', 'failurelate', 'mandatory', 'existing-penalty'];
     R.addPoints = (i: number, n: number, t: number, why?: string) => {
       const c = R.cars[i];
+      if (R.cfg?.devicePit === 'none' && n > 0 && why && PITLESS.includes(why)) return false;
       if (!P.on || (!systemOn('penalty') && why !== 'existing-penalty') || !c || R.status === 'ready' || !Number.isFinite(n) || n === 0)
         return false;
       const before = c.points;
@@ -278,7 +281,7 @@ const RaceEngineLib = (function (root: any) {
           ? cfg.tyrewear
           : null,
       TWH = TWC && (F.on || SPD) && TWC.effect ? TWC : null;
-    const MAND = TWC && TWC.mand && (type === 'race' || type === 'timed') ? TWC.mand : null; // Tyre Wear mandatory stops (1.52.0): null = no rule (also in practice and qualifying)
+    const MAND = TWC && TWC.mand && (type === 'race' || type === 'timed') && cfg.devicePit !== 'none' ? TWC.mand : null; // Tyre Wear mandatory stops (1.52.0): null = no rule (also in practice and qualifying)
     const SETS = TWC && TWC.sets && (TWC.sets.mode === 'car' || TWC.sets.mode === 'team') && TWC.sets.n ? TWC.sets : null; // Tyre Wear sets (1.41.0): null = no limit, every stop gives a fresh set
     const hasFx = (c: SF.Car) =>
       systemOn('fuel') &&
@@ -321,7 +324,10 @@ const RaceEngineLib = (function (root: any) {
     const scTarget = () => (SCC && Sc.targetApplies(SCC, cfg.device) ? SCC.target : 0);
     const Y = SCC ? { target: scTarget(), points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }; // the yellow flag target lap time (ms; 0 = none) and the penalty points for a full lap under yellow that is faster
     // Endurance Race (cfg.endurance, see endurance.js): only in a race or a timed race. A car whose entry has a roster of two drivers or more swaps drivers; the state of its swaps is car.en.
-    const EN = cfg.endurance && cfg.endurance.on && (type === 'race' || type === 'timed') ? { ...cfg.endurance } : null,
+    const EN =
+        cfg.endurance && cfg.endurance.on && (type === 'race' || type === 'timed')
+          ? { ...cfg.endurance, ...(cfg.devicePit === 'none' ? { confirm: 'button' } : {}) } // (no pit lane: the Race Director confirms a swap)
+          : null,
       enRnd = cfg.rnd || Math.random;
     // Damage System (cfg.damage, see damage.js): only in a race or a timed race. A car collects damage points (a hit by the Race Director, a deslot); the level they reach says how long it must stand in the pits.
     const DM = cfg.damage && cfg.damage.on && (type === 'race' || type === 'timed') ? cfg.damage : null;
@@ -511,6 +517,7 @@ const RaceEngineLib = (function (root: any) {
         }
         if (MAND && judged) msJudge(c, i, t);
       });
+      R.cars.forEach((_: SF.Car, i: number) => noPits(i, t)); // (no pit lane: a penalty given on the last lap is its time too)
       if (P.dqUnserved && judged)
         R.cars.forEach((c: SF.Car, i: number) => {
           if (!c.dq && c.pending.some(p => p.mandatory && !p.afterFinish)) {
@@ -1040,6 +1047,7 @@ const RaceEngineLib = (function (root: any) {
       if (R.status === 'running') R.cars.forEach((c: SF.Car) => tempUpdate(c, t));
       if (R.status === 'running')
         R.cars.forEach((_: SF.Car, i: number) => {
+          noPits(i, t);
           pitCheck(i, t);
           if (heldPits) holdCheck(i, t);
           serveCheck(i, t);
@@ -1171,7 +1179,7 @@ const RaceEngineLib = (function (root: any) {
       const wasResumed = !!c.resumed,
         slow = (maxLap > 0 && dt > maxLap) || wasResumed || fromStart;
       c.resumed = false; // too slow to be a real lap time: it counts as a lap, but is left out of best laps and averages
-      if (fuelShort && F.empty === 'warn' && P.fuelPoints > 0) R.addPoints(R.cars.indexOf(c), P.fuelPoints, t); // a car that carries on with an empty tank gets the points of the penalty system for every such lap
+      if (fuelShort && F.empty === 'warn' && P.fuelPoints > 0 && cfg.devicePit !== 'none') R.addPoints(R.cars.indexOf(c), P.fuelPoints, t); // a car that carries on with an empty tank gets the points of the penalty system for every such lap
       if (pitLap) c.pitLaps.push(c.laps.length);
       // (race systems) the incident ledger (incidentledger.ts). Without a device that says when a car leaves the slot (R.deslot), a lap slower
       // than the track's deslot time is an estimated deslot, unless the car has Check Lanes: then a slow sector says it (R.ledgerSector). A lap
@@ -1179,10 +1187,12 @@ const RaceEngineLib = (function (root: any) {
       // a pit-lane pass or a flag make it not clean, where the device or the Check Lanes judge it (DP1)
       const k = c.laps.length,
         slowLapMs = Number.isFinite(cfg.deslotMs) ? Math.max(0, cfg.deslotMs) : DM ? DM.deslotMs : 0,
-        guessed =
-          !cfg.deviceDeslots && slowLapMs > 0 && dt > slowLapMs && !pitLap && !wasResumed && !(c.splits && c.splits.n > 0)
-            ? IL().estimate(c, t, { how: 'lap', lap: k, ms: c.best !== null ? dt - c.best : null })
-            : null;
+        slowOne = !cfg.deviceDeslots && slowLapMs > 0 && dt > slowLapMs && !pitLap && !wasResumed && !(c.splits && c.splits.n > 0),
+        over = c.best !== null ? dt - c.best : null,
+        // (a lap that may hold a missed crossing is two laps long, not a deslot: the Race Director says what it was, R.slowLap)
+        doubt = !!(o && o.doubt),
+        guessed = slowOne && !doubt ? IL().estimate(c, t, { how: 'lap', lap: k, ms: over }) : null;
+      if (slowOne && doubt) (c.doubtLaps = c.doubtLaps || {})[k] = over;
       if (cfg.deviceDeslots) IL().ensure(c, 'device'); // (the device judges every lap of every car, also of one that never left the slot)
       if (o && Array.isArray(o.powers)) IL().trigger(c, k, o.powers);
       IL().lapClosed(c, k, { flag: R.flag !== '' || (R.flagSeen !== undefined && R.flagSeen > lapStart), from: lapStart });
@@ -2174,7 +2184,7 @@ const RaceEngineLib = (function (root: any) {
       }
       if (TWC && pitJob(c, 'tyrewear') && R.status === 'running' && c.pit && TWC.changeMs > 0 && c.twDoneAt !== c.blockAt)
         log('tyreearly', i, t, { tyre: c.tyre, life: Math.round(c.twLife), lap: c.laps.length }); // left before the tyres were changed: the car keeps its worn tyres
-      if (c.pending.length && (heldPits || !c.servedNow) && R.status === 'running') {
+      if (c.pending.length && (heldPits || !c.servedNow) && R.status === 'running' && !passing) {
         // left before the penalty was served
         const p = c.pending[0];
         log('leftearly', i, t, { name: p.name, extra: p.extra });
@@ -2182,6 +2192,7 @@ const RaceEngineLib = (function (root: any) {
       }
       if (
         DM &&
+        !passing &&
         pitJob(c, 'damage') &&
         R.status === 'running' &&
         c.pit &&
@@ -2201,6 +2212,68 @@ const RaceEngineLib = (function (root: any) {
       closePit(i, t);
       return true;
     };
+    // (Scalextric Pro with its pit lane around the powerbase: race.ts devicePit 'through') the powerbase sees a lap through the pit lane, never
+    // a car standing in it. Such a lap is a whole pit stop at once: the tank filled, fresh tyres, a repair, a driver swap that is due, a
+    // stop-go or a drive-through served; the time that work takes in a stop (after the pit hold time, as any stop) is added to the car's race
+    // time. Nothing is left early. The stop is put in the past so that its work is done now; a lap with no work costs nothing
+    let passing = false;
+    R.pitPass = (i: number, t: number) => {
+      const c = R.cars[i];
+      if (R.status !== 'running' || !c || c.done || c.blockAt !== null || heldPits) return false;
+      const scf = scFactor(),
+        rate = (F.rate * fx(c).rate) / (scf || 1),
+        need = F.on && systemOn('fuel') ? Math.max(0, tankOf(c) - c.fuel) : 0,
+        lv = dmgLevel(c),
+        fj = flJob(c),
+        most =
+          F.pitHold +
+          (need > 0 && rate > 0 ? (need / rate) * 1000 : 0) +
+          (TWC ? TWC.changeMs * scf : 0) +
+          Math.max(lv ? lv.ms : 0, fj ? fj.ms : 0) * scf +
+          (EN ? EN.seconds * 1000 : 0) +
+          c.pending.reduce((n: number, p: SF.PendingPenalty) => n + (p.kind === 'stopgo' ? p.seconds * 1000 : 0), 0) +
+          1000;
+      if (!R.block(i, t - most, true)) return false;
+      c.rndPitExit = false; // (no Random Flag holds a car that never stops)
+      pitCheck(i, t);
+      const s = R.cars[i].blockAt ?? t - most, // (when the stop began)
+        first = c.pending[0],
+        other = c.pit ? otherDoneAt(c) : null, // (the tank full, a driver swap made)
+        jobs = [
+          other !== null && c.pit && other > c.pit.start ? other : null,
+          repairAt(c),
+          twAt(c),
+          first && first.kind === 'stopgo' ? s + first.seconds * 1000 : null
+        ].filter((x): x is number => x !== null && Number.isFinite(x));
+      const ms = jobs.length ? Math.max(0, Math.round(Math.max(F.pitHold + s, ...jobs) - s)) : 0;
+      passing = true;
+      try {
+        R.unblock(i, t);
+      } finally {
+        passing = false;
+      }
+      if (ms > 0) c.extraMs = (c.extraMs || 0) + ms;
+      log('pitpass', i, t, { ms });
+      return true;
+    };
+    // (Scalextric Pro without a pit lane: race.ts devicePit 'none') no car can stop, so a stop-go or a drive-through cannot be served: it is its
+    // time at once (a stop-go its seconds, a drive-through the stop-go it would turn into), never extra points or a disqualification
+    function noPits(i: number, t: number) {
+      const c = R.cars[i];
+      if (cfg.devicePit !== 'none' || !c || !c.pending.length) return;
+      const keep: SF.PendingPenalty[] = [];
+      for (const p of c.pending as SF.PendingPenalty[]) {
+        if (p.kind !== 'stopgo' && p.kind !== 'drivethrough') {
+          keep.push(p);
+          continue;
+        }
+        const ms = Math.round((p.kind === 'stopgo' ? p.seconds : cfg.pr ? cfg.pr.dt.stopgo : 5) * 1000);
+        c.extraMs = (c.extraMs || 0) + ms;
+        c.served.push({ ...p, servedAt: t });
+        log('penaltytime', i, t, { name: p.name, kind: p.kind, ms });
+      }
+      if (keep.length !== c.pending.length) c.pending = keep;
+    }
     // Only the race consumes these observations; hardware monitors and protocol event streams stay live.
     function holdPenalty(c: SF.Car) {
       if (!c.pitHold) return;
@@ -2666,6 +2739,21 @@ const RaceEngineLib = (function (root: any) {
       if (!DM || !systemOn('damage') || c.dmgOut || c.failOut || c.blockAt !== null) return false;
       const n = deslotPoints(c, got.entry);
       return n > 0 ? R.addDamage(i, n, t, 'deslot') : false;
+    };
+    R.slowLap = (i: number, k: number, t: number) => {
+      const c = R.cars[i];
+      if (!c || !c.doubtLaps || !(k in c.doubtLaps)) return false;
+      const over = c.doubtLaps[k];
+      delete c.doubtLaps[k];
+      if ((R.status !== 'running' && R.status !== 'paused') || c.done) return false;
+      const entry = IL().estimate(c, t, { how: 'lap', lap: k, ms: over });
+      fire('deslot', i, t, entry);
+      Pr()?.deslot(R, i, t);
+      if (DM && systemOn('damage') && !c.dmgOut && !c.failOut) {
+        const n = deslotPoints(c, entry);
+        if (n > 0) R.addDamage(i, n, t, 'deslot');
+      }
+      return true;
     };
     // (race systems) the device saw car i back on the slot: its time off is known (a pause is not part of it)
     R.deslotEnd = (i: number, t: number) => {

@@ -111,6 +111,13 @@ test('the engine drops a lap under the track minimum, unless the device drops it
   assert(has(c, 'minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),'));
 });
 
+test("the Control Unit's fuel (device facts): Grid's Fuel system does not run in that race; the pit choice goes to the engine", () => {
+  const c = race();
+  assert(has(c, "Devices.factsOf(state.settings).fuel === 'device' ? { ...fuel0, on: false } : fuel0"));
+  assert(has(c, "devicePit: deviceLaps ? devFacts.pit : 'lane',"));
+  assert(has(c, "deviceStand: deviceLaps && devFacts.pit !== 'through',"));
+});
+
 test('oXigen deslots: the device tells the race, and the engine counts them instead of slow laps', () => {
   const c = race();
   assert(has(c, 'deviceDeslots = deviceLaps && !!timingDevice.deslots,'));

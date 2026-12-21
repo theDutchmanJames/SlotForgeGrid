@@ -262,6 +262,8 @@ declare namespace SF {
     dpen?: CarPenaltyState;
     /** (SlotForge Grid, O7) a slow-down penalty that runs */
     slowPen?: CarSlowPenalty | null;
+    /** (Scalextric Pro) the laps that may hold a missed crossing and were slower than the deslot time: lap index → ms over the best (R.slowLap) */
+    doubtLaps?: Record<number, number | null>;
     /** (SlotForge Grid, oxigenrules.ts) the race rules' speed cap of the car (carcontrol.ts reads it) */
     ruleSlow?: CarRuleSlow | null;
     /** (SlotForge Grid, O17/R11) the laps (0-based) that hold a short lap, and the laps after a controller reset (oXigen) */
@@ -734,6 +736,9 @@ declare namespace SF {
     cross(i: number, t: number, o?: unknown): boolean;
     block(i: number, t: number, crossed?: unknown): boolean;
     unblock(i: number, t: number, release?: unknown): boolean;
+    /** (Scalextric Pro, a pit lane around the powerbase) car i drove a lap through the pit lane at t: a whole pit stop at once, its work time
+     * added to the race time. false: not now (not running, in the pits, a held Service Stop) */
+    pitPass(i: number, t: number): boolean;
     removeLap(i: number, n: number, recalc?: unknown): boolean;
     restoreLap(i: number, n: number): boolean;
     setInvalid(i: number, n: number, on: boolean): boolean;
@@ -814,12 +819,26 @@ declare namespace SF {
     twStintsOf(i: number): TyreStints | null;
     tyreNoteOf(i: number): string;
     temperatureOf(i: number, t: number): unknown;
-    mandOf(i: number): { stops: number; need: number; two: boolean; dry: number; wet: boolean; stopsOk: boolean; tyresOk: boolean; ok: boolean; judged: boolean; rule: unknown } | null;
+    mandOf(i: number): {
+      stops: number;
+      need: number;
+      two: boolean;
+      dry: number;
+      wet: boolean;
+      stopsOk: boolean;
+      tyresOk: boolean;
+      ok: boolean;
+      judged: boolean;
+      rule: unknown;
+    } | null;
     psRef(c: Car): { ms: number; src: string };
     psInfo(c: Car): PushSaveInfo | null;
     addDamage(i: number, n: number, t: number, why?: string): boolean;
     /** (SlotForge Grid) the device saw car i leave the slot: the Damage System's deslot points (cfg.deviceDeslots: instead of a slow lap) */
     deslot(i: number, t: number): boolean;
+    /** (Scalextric Pro) the Race Director says lap k (0-based) of car i, flagged as a possible missed lap, was a slow lap: when it was slower than
+     * the track's deslot time it counts as an estimated deslot now. Gives whether it did */
+    slowLap(i: number, k: number, t: number): boolean;
     /** (race systems) the incident ledger (renderer/incidentledger.ts): car i back on the slot, into or out of the pit lane, standing still in
      * it or moving again, a sector it closed (Carrera Check Lanes); each gives whether the ledger changed */
     deslotEnd(i: number, t: number): boolean;
