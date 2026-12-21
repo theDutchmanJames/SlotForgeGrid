@@ -398,6 +398,7 @@ module.exports = [
   ['results-device-fields.test.js', 'node-test'],
   ['logicfindings.test.js', 'node-test'],
   ['arcprotocol.test.js', 'node-test'],
+  ['devicefacts.test.js', 'node-test'],
   ['arclaps.test.js', 'node-test'],
   ['arclink.test.js', 'node-test'],
   ['arcrace.test.js', 'node-test'],

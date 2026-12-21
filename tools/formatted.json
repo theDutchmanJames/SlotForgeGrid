@@ -134,6 +134,8 @@
     "tests/cars.test.ts",
     "tools/qa/digital-cars-electron.cts",
     "renderer/devices.ts",
+    "renderer/devicefacts.ts",
+    "tests/devicefacts.test.ts",
     "renderer/portpicker.ts",
     "renderer/pairing.ts",
     "renderer/carreraprotocol.ts",
