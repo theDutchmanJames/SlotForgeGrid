@@ -230,6 +230,8 @@ declare namespace SF {
     ghost?: boolean;
     /** (R1) the car's own firmware (the records carry it in turn with the controller's); null: the car never reports one */
     carFirmware?: { major: number; minor: number } | null;
+    /** the controller's firmware (default 4.16; a v3 dongle 3.16): below 4.15 it holds no minimum lap time */
+    firmware?: { major: number; minor: number };
   }
   interface OxigenSimOptions {
     /** how many cars (IDs 1..n), or each car */

@@ -901,7 +901,10 @@ async function renderRace() {
       typeof Devices !== 'undefined' && typeof Hardware !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null,
     raceDevice = timingDevice ? timingDevice.id : 'none', // (the words of the flags and the calls on Race Control and the Race Director page)
     deviceLaps = !!timingDevice?.bind,
-    deviceDeslots = deviceLaps && !!timingDevice!.deslots;
+    deviceDeslots = deviceLaps && !!timingDevice!.deslots,
+    // what the device does for this race (devices.ts factsOf): its pits, whether it drops a short lap itself, whose fuel
+    devFacts: SF.DeviceRaceFacts =
+      typeof Devices !== 'undefined' && Devices.factsOf ? Devices.factsOf(state.settings) : { pit: 'lane', minLap: false, fuel: 'grid' };
   const mkRaw = (entries: SF.RaceEntry[]) =>
     RaceEngine.createRace({
       ...(paddockJournal ? { paddockClock: (t: number) => paddockEpoch + t } : {}),
@@ -937,10 +940,12 @@ async function renderRace() {
       sectors: Distance.sectors(r.track),
       endRule: setup.endRule,
       joinPolicy: setup.cuJoin, // (SlotForge Grid, Carrera 3A: a car that joins during a race, engine.ts R.join)
-      // (SlotForge Grid) a device counts the laps: only the engine's sanity floor (800 ms); the track's minimum goes to the device (oXigen 4.15+), a lap below the floor is logged
+      // (SlotForge Grid) the track's minimum lap time: the race drops a shorter lap itself, unless the device does (Scalextric Pro: then only the
+      // engine's sanity floor, 800 ms). oXigen controllers on 4.15+ hold it too (command 7); a dropped device lap is logged
       deviceDeslots, // (oXigen says when a car leaves the slot: those are the deslots, not slow laps)
       deslotMs: Math.round(Math.max(0, Number(r.track.deslotTime) || 0) * 1000), // (race systems: without that, a lap slower than the track's deslot time is an estimated deslot in the incident ledger)
-      minLap: (deviceLaps ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,
+      minLap:
+        (deviceLaps && devFacts.minLap ? RaceEngine.MIN_LAP : Math.max(RaceEngine.MIN_LAP, (Number(r.track.minLap) || 0) * 1000)) / speed,
       deviceLaps,
       maxLap: ((Number(r.track.maxLap) || 0) * 1000) / speed,
       fuel: fuelCfg,

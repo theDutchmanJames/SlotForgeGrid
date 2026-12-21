@@ -305,7 +305,7 @@ test('Home: a card per controller that is on, New without a driver, a greyed car
     roundel: (s: number) => `<i data-slot="${s}"></i>`,
     now: 100000,
     connected: true,
-    device: 'oXigen dongle · 4.15',
+    device: 'oXigen dongle · 4.14',
     dev: 'oxigen',
     levels: CC.levelTable({}).map((l: Rec) => ({ key: l.key, name: l.name })),
     ghostId: 12,

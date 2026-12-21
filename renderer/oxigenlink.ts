@@ -947,7 +947,7 @@ const OxigenLinkLib = (function (root: any) {
       const racing = RACING.includes(ctx.phase());
       devices();
       limitCars(racing);
-      if (racing && link.carCommand && minLapOn && minLapSent !== null) link.carCommand(id, 'minLap', minLapSent);
+      minLapCars(racing); // (the minimum lap time, when its controller holds one)
       if (racing && link.globalCommand) {
         if (brakeAllSent !== 255) link.globalCommand('brake', brakeAllSent);
         const g: [number, SF.OxigenCommandName, number][] = [];
@@ -1068,8 +1068,7 @@ const OxigenLinkLib = (function (root: any) {
       limited.clear();
       sentCar.clear();
       brakeAllSent = 255;
-      minLapSent = null;
-      minLapOn = false;
+      minLapHeld.clear();
       ghostSent = null;
       forgetRules();
     }
@@ -1291,33 +1290,42 @@ const OxigenLinkLib = (function (root: any) {
       if (lastRace !== 'run' && lastRace !== 'flag-nolane') return rampStop();
       link.setState({ maxSpeed: rampSpeed(false, true, ramp.to, opts()) });
     }
-    // (SlotForge Grid) the track's minimum lap time goes to the cars of the race (command 7, dongle firmware 4.15+, OPP section 4): a shorter lap is
-    // held by the controller and added to the next one, so the race never sees it. Sent once a race, when it starts; older firmware is said once.
-    let minLapSent: number | null = null,
-      minLapOn = false; // (it went to the cars: the round-robin re-send sends it too)
+    // (SlotForge Grid) the track's minimum lap time goes to the cars of the race (command 7, OPP section 4): a shorter lap is held by the
+    // controller and added to the next one. It needs the controller on 4.15 or later (RX b8; the research: "4.15" is the controller's version,
+    // no dongle 4.15 is published), so it goes to each car whose controller says so. The race drops a shorter lap itself for every car
+    // (race.ts minLap), so a controller below 4.15, or one that has not said its version yet, is only named once
+    const minLapHeld = new Map<number, number>(), // (controller ID -> the value it was sent: the round-robin re-send sends it too)
+      minLapSaid = new Set<number>();
+    const fwAtLeast = (text: string, major: number, minor: number) => {
+      const m = /^(\d+)\.(\d+)/.exec(String(text || ''));
+      return !!m && (Number(m[1]) > major || (Number(m[1]) === major && Number(m[2]) >= minor));
+    };
     function minLapCars(racing: boolean) {
-      if (!racing || !link.carCommand || !ctx.minLapMs || minLapSent !== null) return;
-      const value = P.minLapValue(ctx.minLapMs()),
-        v = link.version;
-      if (!v) return; // (not connected yet: the next sync sends it)
-      minLapSent = value;
-      if (v.major < 4 || (v.major === 4 && v.minor < 15)) {
-        if (value > 0) {
-          ctx.log('oxigen-minlap', -1, { value, sent: false, firmware: v.text });
-          say(
-            `the dongle (firmware ${v.text}) has no minimum lap time: 4.15 or later holds a lap shorter than ${value / 10} s. Laps under 0.8 s are still dropped.`
-          );
+      if (!racing || !link.carCommand || !ctx.minLapMs || !link.version) return;
+      const value = P.minLapValue(ctx.minLapMs());
+      if (value <= 0) return; // (no minimum lap time sends nothing: 0 is the neutral value, and every code takes one of a car's five slots)
+      let rows: SF.OxigenCarRow[] | null = null;
+      const below: string[] = [];
+      for (let id = 1; id <= P.MAX_ID; id++) {
+        if ((ghost && id === ghost.address) || minLapHeld.has(id) || minLapSaid.has(id)) continue;
+        if (!(ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) continue;
+        rows = rows || (link.cars ? link.cars() : []);
+        const fw = (rows.find(r => r.id === id) || { fwController: '' }).fwController;
+        if (!fw) continue; // (its version comes with its records: decided at a later sync)
+        if (fwAtLeast(fw, 4, 15)) {
+          link.carCommand(id, 'minLap', value);
+          minLapHeld.set(id, value);
+          ctx.log('oxigen-minlap', -1, { id, value, sent: true, firmware: fw });
+        } else {
+          minLapSaid.add(id);
+          below.push(`${id} (${fw})`);
+          ctx.log('oxigen-minlap', -1, { id, value, sent: false, firmware: fw });
         }
-        return;
       }
-      // (oXigen speed effects, the five-slot rule) no minimum lap time sends nothing: 0 is the neutral value, and every code takes one of a car's five slots
-      if (value > 0)
-        for (let id = 1; id <= P.MAX_ID; id++) {
-          if (ghost && id === ghost.address) continue;
-          if (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0) link.carCommand(id, 'minLap', value);
-        }
-      minLapOn = value > 0;
-      ctx.log('oxigen-minlap', -1, { value, sent: true });
+      if (below.length)
+        say(
+          `controller ${below.join(', ')} cannot hold a lap shorter than ${value / 10} s itself (that needs controller firmware 4.15 or later): Grid drops such a lap.`
+        );
     }
     // (phase 7) the ghost's minimum speed (it drives itself at it) and its top speed (0 when it must stand: never in the lights, a pause, a red flag
     // or after a deslot), sent when they change. The dongle keeps the last one: the race never asks more than the ghost's safe speed
@@ -1348,9 +1356,8 @@ const OxigenLinkLib = (function (root: any) {
       // (the commands for every car, id 0: the brake (speed effects), the pit-lane speed, the radio power, the bring-in (race rules))
       if (brakeAllSent !== 255) jobs.push([0, 'brake', brakeAllSent]);
       ruleJobs(jobs);
-      if (minLapOn && minLapSent !== null)
-        for (let id = 1; id <= P.MAX_ID; id++)
-          if (!(ghost && id === ghost.address) && (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) jobs.push([id, 'minLap', minLapSent]);
+      for (const [id, v] of minLapHeld)
+        if (!(ghost && id === ghost.address) && (ctx.addressIndex(id) >= 0 || indexOf(id) >= 0)) jobs.push([id, 'minLap', v]);
       if (ghost && ghostSent !== null) {
         jobs.push([ghost.address, 'minSpeed', P.minSpeedValue(ghostSent)]);
         jobs.push([ghost.address, 'maxSpeed', ghostSent > 0 ? 255 : 0]);

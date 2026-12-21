@@ -33,6 +33,35 @@ test('the device: 6 cars by their car ID', () => {
   assert.equal(U.def.pairing.word, 'Car ID');
 });
 
+test('what the device does for a race (facts): its pit choice of App Settings, and it drops a short lap itself', () => {
+  const g = globalThis as unknown as { state?: { settings: Record<string, unknown> } },
+    was = g.state;
+  try {
+    g.state = { settings: {} };
+    assert.deepEqual(U.def.facts(), { pit: 'zone', minLap: true, fuel: 'grid' }, 'the pit zone after the line (the default)');
+    g.state = { settings: { arcOptions: { pit: 'around' } } };
+    assert.equal(U.def.facts().pit, 'through', 'a pit lane around the powerbase: driven through');
+    g.state = { settings: { arcOptions: { pit: 'none' } } };
+    assert.equal(U.def.facts().pit, 'none');
+  } finally {
+    g.state = was;
+  }
+  // (devices.ts) the race reads them through Devices.factsOf; a device that says nothing has a pit lane, and the race drops a short lap
+  const gl = globalThis as unknown as { Hardware?: unknown };
+  const hadHw = gl.Hardware;
+  gl.Hardware = require('../renderer/hardware.js');
+  try {
+    const D = require('../renderer/devices.js');
+    D.register({ ...U.def });
+    D.register({ id: 'plain', name: 'Plain', sub: '', connected: () => true, connect() {}, close() {}, renderPage() {} });
+    assert.deepEqual(D.factsOf({ timingHw: 'plain' }), { pit: 'lane', minLap: false, fuel: 'grid' });
+    assert.deepEqual(D.factsOf({ timingHw: 'none' }), D.DEVICE_FACTS, 'no device: the keys');
+    assert.equal(D.factsOf({ timingHw: 'arcpro' }).minLap, true);
+  } finally {
+    gl.Hardware = hadHw;
+  }
+});
+
 test("Home's On the track: a card per car ID whose controller is on, the word Car ID", () => {
   assert.equal(OT.word('arcpro'), 'Car ID');
   const now = 100000;

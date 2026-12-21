@@ -24,6 +24,8 @@ declare namespace SF {
     diag?: string[];
     /** it tells when a car leaves the slot (oXigen "car on track"): the race counts those deslots, not slow laps (DeviceRaceContext.deslot) */
     deslots?: boolean;
+    /** what the device does for a race with the app's settings now (the race, its check before the start); none: DEVICE_FACTS */
+    facts?(): DeviceRaceFacts;
     connected(): boolean;
     connect(force?: boolean): Promise<unknown> | unknown;
     close(): Promise<unknown> | unknown;
@@ -38,6 +40,17 @@ declare namespace SF {
      * controller IDs in a race of Home's "On the track", onTrack); 0 or none: the lanes */
     grid?(onTrack?: boolean): number;
     bind?(ctx: DeviceRaceContext): DeviceBinding;
+  }
+  /** what a timing device does for a race (DeviceDef.facts, Devices.factsOf) */
+  interface DeviceRaceFacts {
+    /** how it sees the pits: 'lane' a pit lane with its entry and exit, where a car can stand (oXigen, Carrera, no device: the keys); 'zone' a
+     * stop counted after the car stood in the zone after the line (Scalextric Pro); 'through' a pit lane driven through, entry and exit at one
+     * instant (Scalextric Pro around the powerbase); 'none' no pit lane at all */
+    pit: 'lane' | 'zone' | 'through' | 'none';
+    /** it drops a lap shorter than the track's minimum lap time itself (Scalextric Pro); else the race does */
+    minLap: boolean;
+    /** 'device': the race's fuel is the device's own (Carrera with the Control Unit's fuel), so Grid's Fuel system does not run; 'grid' */
+    fuel: 'device' | 'grid';
   }
   /** what a race gives a device (race.ts): the engine and the race screen's own functions */
   interface DeviceRaceContext {

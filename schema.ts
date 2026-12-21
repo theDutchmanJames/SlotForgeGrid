@@ -207,7 +207,7 @@ module.exports = {
         type: 'number',
         min: 0,
         optional: true,
-        hint: 'oXigen (dongle firmware 4.15 or later): the dongle adds a shorter lap to the next one. Carrera: the Control Unit has no minimum, so its laps count. With no device (laps counted by hand), a lap shorter than this is ignored.'
+        hint: 'A shorter lap does not count: its time goes into the next lap. On every timing hardware: oXigen controllers on firmware 4.15 or later hold it themselves, Grid does it for the others and for Carrera; Scalextric Pro drops it in the powerbase (never below 2 s).'
       },
       {
         key: 'maxLap',

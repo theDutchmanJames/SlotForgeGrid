@@ -42,7 +42,7 @@ test('connect: DTR on, the version question, the sync frame, then STOP; the reco
     assert.equal(await L.open(port), true, L.error);
     assert.equal(L.connected, true);
     assert.equal(L.synced, true);
-    assert.equal(L.version.text, '4.15');
+    assert.equal(L.version.text, '4.14', 'the newest published dongle, 4.14a');
     assert.deepEqual(statuses, [true]);
     assert.deepEqual(signals, [{ dataTerminalReady: true }]);
     const kinds = (s.txLog as Tx[]).map(t => (t.kind === 'state' ? (t.sync ? 'sync' : t.race) : t.kind));
@@ -240,7 +240,7 @@ test('the capture log: frames sent and bytes received, as a file that passes the
     assert.ok(L.lines.some((l: string) => /NOTE {2}car 1 over the line/.test(l)));
     assert.ok(L.lines.some((l: string) => /NOTE {2}car 1 lap 1/.test(l)));
     const text = L.captureText({ version: '1.0.0', when: new Date(2026, 11, 11, 20, 0, 0) });
-    assert.match(text, /^SlotForge Grid 1\.0\.0 - Slot\.it oXigen dongle 4\.15 capture/);
+    assert.match(text, /^SlotForge Grid 1\.0\.0 - Slot\.it oXigen dongle 4\.14 capture/);
     const check = H.inspectCapture(text);
     assert.ok(check.bytes > 0 && check.chunks > 0);
     assert.equal(check.sessions, 1);

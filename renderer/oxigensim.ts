@@ -22,7 +22,7 @@ const OxigenSimLib = (function (root: any) {
     const clock = o.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now())),
       rnd = o.random || Math.random,
       layout: SF.OxigenLayout = o.layout === 'v3' ? 'v3' : 'v4',
-      version = o.version || [4, 15],
+      version = o.version || [4, 14], // (the newest published dongle, 4.14a; its controllers run 4.16)
       listeners = new Set<(bytes: Uint8Array) => void>();
     const specs: SF.OxigenSimCarSpec[] = Array.isArray(o.cars)
       ? o.cars
@@ -56,7 +56,7 @@ const OxigenSimLib = (function (root: any) {
       shortLaps: false,
       missNext: 0,
       glitchNext: null,
-      firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller' },
+      firmware: { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'controller', ...(c.firmware || {}) },
       carFirmware: c.carFirmware === null ? null : { major: layout === 'v3' ? 3 : 4, minor: 16, owner: 'car', ...(c.carFirmware || {}) },
       fwTurn: 0,
       upUntil: 0,

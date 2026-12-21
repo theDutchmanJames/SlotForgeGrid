@@ -75,7 +75,20 @@ const DevicesLib = (function (root: any) {
     const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
     return d && d.grid ? d.grid(onTrack) : 0;
   };
-  const api = { register, get, all, connectedNow, chipContext, capOf, gridOf };
+  // what a device does for a race when it says nothing: a pit lane, the race applies the minimum lap time, Grid's fuel
+  const DEVICE_FACTS: SF.DeviceRaceFacts = { pit: 'lane', minLap: false, fuel: 'grid' };
+  // what the timing hardware in use does for a race with the app's settings now (no device: the keys and Grid's own rules)
+  const factsOf = (settings: SF.Settings | null | undefined): SF.DeviceRaceFacts => {
+    const d = get(root.Hardware ? root.Hardware.timingChosen(settings) : 'none');
+    let f: Partial<SF.DeviceRaceFacts> = {};
+    try {
+      f = (d && d.facts && d.facts()) || {};
+    } catch {
+      f = {};
+    }
+    return { ...DEVICE_FACTS, ...f };
+  };
+  const api = { register, get, all, connectedNow, chipContext, capOf, gridOf, factsOf, DEVICE_FACTS };
   root.Devices = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

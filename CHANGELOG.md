@@ -2,6 +2,7 @@
 
 ## 1.1.6 — unreleased
 
+- **The track's Minimum lap time now works on oXigen and Carrera.** Grid left it to the device: the Carrera Control Unit has none, and Grid only sent it to an oXigen dongle on firmware 4.15, which does not exist (4.14a is the newest). Grid now drops a shorter lap itself and adds its time to the next. oXigen controllers on firmware 4.15 or later get it as well; an older controller is named once before the race.
 - **Carrera: "Reprogram the speed during a race" off means off.** Rain, worn tyres, failures, damage and the virtual Safety Car still wrote speed words to the Control Unit (each one a save with chasing lights, and the pace car taken in). Now nothing is written during a race unless the switch is on; they change lap times only, and a Safety Car holds the field with the PACE CAR key, as its words on Race Control say.
 - **Carrera, "Under red: Power off: hold START":** Resume after a pause, and a red flag lifted with *Start immediately*, now let the cars go. The Control Unit stayed at all red while Grid's clock ran. With *Resume from the START hold: At once (ESC)* the power comes back at once; with *Through the start lights* the race counts down on the Control Unit's lights and goes on at its GO.
 - **oXigen and Scalextric Pro: a car out of the race is stopped.** A retired or disqualified car, or one put out by damage or a failure, kept full power when Car control was off (the default), and could be driven into the field. It now stands, as a held Service Stop does.

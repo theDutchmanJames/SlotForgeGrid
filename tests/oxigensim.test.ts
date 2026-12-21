@@ -59,7 +59,7 @@ test('silent until the sync frame; answers the version query', () => {
   r.sim.write(P.versionQuery());
   assert.deepEqual(
     r.items.map(i => [i.kind, i.text]),
-    [['version', '4.15']]
+    [['version', '4.14']] // (the newest published dongle, 4.14a)
   );
   r.send({ race: 'stop' });
   r.run(500);

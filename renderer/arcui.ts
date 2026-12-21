@@ -458,6 +458,11 @@ const ArcUiLib = (function (root: any) {
       };
     },
     renderPage,
+    // (the pit choice of its page; the powerbase drops a lap shorter than the track's minimum itself: arclaps minLapMs)
+    facts: () => {
+      const pit = options().pit;
+      return { pit: pit === 'around' ? 'through' : pit === 'none' ? 'none' : 'zone', minLap: true, fuel: 'grid' };
+    },
     cars: () => P.CAR_COUNT,
     grid: () => P.CAR_COUNT, // (the six car IDs: whoever drives; the track's lanes only draw it)
     pairing: { min: 1, max: P.CAR_COUNT, drivers: P.CAR_COUNT, word: 'Car ID', press: false },

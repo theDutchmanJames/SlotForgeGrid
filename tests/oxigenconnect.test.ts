@@ -97,14 +97,14 @@ test("Connect asks for the dongle's USB ID only, connects, says the firmware and
       'the three controllers report'
     );
     const html = ui.connectHtml();
-    assert.match(html, /Connected: oXigen dongle · firmware 4\.15/);
+    assert.match(html, /Connected: oXigen dongle · firmware 4\.14/);
     assert.match(html, /Controller 1<\/span>.*Controller 4<\/span>.*Controller 7<\/span>/);
     assert.match(html, /switched on · the next step names them/);
     assert.doesNotMatch(html, /data-ox-c="connect"/, 'no Connect once connected');
     assert.doesNotMatch(html, /Plug the blue dongle/, 'the steps are done');
     const page = ui.connectionHtml();
     assert.match(page, /data-ox-c="disconnect">Disconnect</);
-    assert.match(page, /COM7.* is connected · dongle firmware 4\.15/);
+    assert.match(page, /COM7.* is connected · dongle firmware 4\.14/);
     assert.doesNotMatch(page, /Choose it myself/, 'no list of ports while connected');
   } finally {
     await ui.close();

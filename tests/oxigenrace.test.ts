@@ -397,39 +397,62 @@ test('the real link on the virtual dongle: the race runs the cars, and a lap of 
   assert.equal(sim.state, 'stop');
 });
 
-test("the track's minimum lap time goes to the cars of the race once (command 7, firmware 4.15+); older firmware is said, nothing is sent", () => {
-  const mk = (major: number, minor: number, minLap: number) => {
+test("the track's minimum lap time goes once to each car whose controller runs 4.15+ (command 7), on a 4.14a dongle; an older controller is named, the race drops its short laps", () => {
+  const mk = (fw: Record<number, string>, minLap: number) => {
     const link = fakeLink() as ReturnType<typeof fakeLink> & Record<string, unknown>,
       { r, ctx } = fakeRace(),
       cmds: [number, string, number][] = [];
-    link.version = { major, minor, text: `${major}.${minor}` };
+    link.version = { major: 4, minor: 14, text: '4.14' }; // (the newest published dongle, 4.14a: the letter is not sent)
     link.carCommand = (id: number, code: string, value: number) => (cmds.push([id, code, value]), true);
+    link.cars = () => Object.entries(fw).map(([id, f]) => ({ id: Number(id), fwController: f }));
     const b = OL.bindRace(link, { ...ctx, minLapMs: () => minLap }, () => ({}));
-    return { r, b, cmds };
+    return { r, b, cmds, fw };
   };
-  const a = mk(4, 15, 2500);
+  const a = mk({ 5: '4.16', 2: '4.15', 3: '4.14' }, 2500);
   a.b.sync();
   assert.deepEqual(a.cmds, [], 'not before the race');
   a.r.phase = 'running';
   a.b.sync();
-  const mine = a.cmds.filter(c => c[1] === 'minLap');
+  const mine = () => a.cmds.filter(c => c[1] === 'minLap');
   assert.deepEqual(
-    mine.map(c => c[0]).sort((x, y) => x - y),
-    [2, 3, 5],
-    'the cars of the race: address 5 (car 0) and the controllers of slots 1 and 2'
+    mine()
+      .map(c => c[0])
+      .sort((x, y) => x - y),
+    [2, 5],
+    'the cars of the race whose controller runs 4.15 or later: 5 (4.16) and 2 (4.15), not 3 (4.14)'
   );
   assert.ok(
-    mine.every(c => c[2] === 25),
+    mine().every(c => c[2] === 25),
     '2.5 s in tenths'
   );
   a.b.sync();
-  assert.equal(a.cmds.filter(c => c[1] === 'minLap').length, 3, 'once a race');
+  assert.equal(mine().length, 2, 'once a race');
   assert.ok(a.r.logs.some(([k, , d]) => k === 'oxigen-minlap' && d.sent === true && d.value === 25));
-  const old = mk(4, 13, 2500);
-  old.r.phase = 'running';
-  old.b.sync();
-  assert.equal(old.cmds.filter(c => c[1] === 'minLap').length, 0, '4.13: no command 7');
-  assert.ok(old.r.notices.some(n => /firmware 4\.13\) has no minimum lap time/.test(n)));
+  assert.equal(
+    a.r.notices.filter(n => /controller 3 \(4\.14\) cannot hold a lap shorter than 2\.5 s itself.*Grid drops such a lap/.test(n)).length,
+    1,
+    'named once'
+  );
+  // a controller that has not said its version yet: decided when it does
+  const b = mk({ 5: '4.16' }, 2500);
+  b.r.phase = 'running';
+  b.b.sync();
+  assert.deepEqual(
+    b.cmds.map(c => c[0]),
+    [5]
+  );
+  b.fw[2] = '4.20';
+  b.b.sync();
+  assert.deepEqual(
+    b.cmds.map(c => c[0]),
+    [5, 2],
+    'controller 2 said 4.20: sent'
+  );
+  // no minimum lap time: nothing (every code takes one of a car's five slots)
+  const c = mk({ 5: '4.16', 2: '4.16', 3: '4.16' }, 0);
+  c.r.phase = 'running';
+  c.b.sync();
+  assert.deepEqual(c.cmds, []);
 });
 
 test('a car that leaves the slot while the race runs is a deslot for the race (oXigen "car on track"), logged as before', () => {
