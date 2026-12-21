@@ -38,6 +38,7 @@ test('speed effects and race rules in one race on the virtual dongle: brake, BoP
     oxP2pCount: 2,
     oxLanes: 'locked',
     oxSendSpeed: 30,
+    oxYellowPace: 40,
     oxPitSide: 'down'
   };
   const ctx = {
@@ -76,7 +77,7 @@ test('speed effects and race rules in one race on the virtual dongle: brake, BoP
   };
   try {
     assert.equal(await link.open(sim.asPort(5)), true, link.error);
-    const b = OL.bindRace(link, ctx, () => ({ paceSpeed: 100, rfPower: 2 }), { resendMs: 30, rulesMs: 0 });
+    const b = OL.bindRace(link, ctx, () => ({ rfPower: 2 }), { resendMs: 30, rulesMs: 0 });
     r.phase = 'countdown';
     b.sync();
     r.phase = 'running';
@@ -146,7 +147,7 @@ test('speed effects and race rules in one race on the virtual dongle: brake, BoP
     b.sync();
     assert.equal(await until(() => sim.state === 'flag-nolane'), true);
     assert.equal(sim.lanesLocked, true);
-    assert.equal(sim.maxSpeed, 100, 'the pace speed');
+    assert.equal(sim.maxSpeed, 102, 'the pace speed');
     const before = sim.car(2).laneChanges;
     sim.press(2, 'up', 100);
     assert.equal(sim.car(2).laneChanges, before, 'state 15: no lane change');

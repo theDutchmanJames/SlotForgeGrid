@@ -199,7 +199,7 @@ test('pit lane edges and the Track Call reach the race', () => {
 });
 
 test('the race state for every phase and flag (protocol section 8), with the pit rule of the track and the speeds of the options', () => {
-  const { go, ctx, link } = rig({ maxSpeed: 200, paceSpeed: 90, pit: 'exit' }); // (a pit rule left in App Settings is not read)
+  const { go, ctx, link } = rig({ maxSpeed: 200, paceSpeed: 90, pit: 'exit' }); // (a pit rule and a pace left in App Settings are not read)
   let pitLaps = 'none';
   Object.assign(ctx, { pitLaps: () => pitLaps });
   const s = (phase: string, flag = '') => {
@@ -209,6 +209,8 @@ test('the race state for every phase and flag (protocol section 8), with the pit
   assert.equal(s('ready'), 'stop 200 none');
   assert.equal(s('countdown'), 'stop 200 none', 'STOP until the start: Start after Stop zeroes the dongle only then');
   assert.equal(s('running'), 'run 200 none');
+  assert.equal(s('running', 'yellow'), 'flag 100 none', 'the pace speed: half the maximum');
+  Object.assign(ctx.setup, { oxYellowPace: 45 });
   assert.equal(s('running', 'yellow'), 'flag 90 none');
   assert.equal(s('running', 'red'), 'pause 200 none');
   assert.equal(s('paused'), 'pause 200 none');

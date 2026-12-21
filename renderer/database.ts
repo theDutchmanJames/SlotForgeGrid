@@ -582,7 +582,7 @@ function openForm(e: string, item?: any, preset?: any) {
               : 'Enter a manual reference time to complete the reference.'
             : "Base fuel use is fixed per lap. Legacy Push & Save uses each driver's best lap; current Push & Save uses App Settings > Calculations. Enabled racing effects can still change consumption.";
   };
-  // (SlotForge Grid) the notes of the timing device follow the form (the pace speed, the times kept for another device)
+  // (SlotForge Grid) the notes of the timing device follow the form (the times kept for another device)
   const drawDeviceNotes = () => {
     fields.forEach(f => {
       if (f.type !== 'devicenote') return;
@@ -1399,7 +1399,7 @@ function openForm(e: string, item?: any, preset?: any) {
   };
   let classSaving = false;
   dlg.onclick = async (ev: SF.DomEventOn<HTMLElement, MouseEvent>) => {
-    // (SlotForge Grid) a link to a device's page in App Settings › Timing Hardware (the oXigen pace speed): the form closes first
+    // (SlotForge Grid) a link to a device's page in App Settings › Timing Hardware (whose fuel runs a Carrera race): the form closes first
     const hw = ev.target.closest('[data-hw-open]');
     if (hw?.dataset?.hwOpen) {
       if (

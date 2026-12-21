@@ -318,7 +318,7 @@ test('FS1 on oXigen: under the Safety Car the dongle locks the lanes (state 15) 
   assert.equal(x.R.flag, 'yellow');
   assert.equal(x.R.scOut(), false);
   assert.equal(x.link.tx.race, 'flag');
-  assert.equal(x.link.tx.maxSpeed, OL.options({}).paceSpeed);
+  assert.equal(x.link.tx.maxSpeed, 128);
   assert.equal(x.R.scUp(x.t), true, 'the Safety Car again');
   x.run(300);
   assert.equal(x.link.tx.race, 'flag-nolane');

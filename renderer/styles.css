@@ -8643,8 +8643,6 @@ html .result-rowfact strong{font:600 14px 'SF Roboto Mono',Consolas,monospace;wh
    hero is smaller so the 20 rows of a column fit the 16:9 screen */
 /* (SlotForge Grid, docs/previews/trackcall-per-device.html A) the device notes of the race setup form, the call card that names the car, the Calls of the Race Director page */
 .dv-field{padding:0}
-.dv-box .dv-line{margin:-6px 0 4px}
-.dv-box .dv-line .mono{font-family:'SF Roboto Mono',Consolas,monospace;color:var(--ink)}
 .dv-box .linkish{border:0;padding:0;background:none;font:inherit;color:var(--accent-text,var(--accent));text-decoration:underline dotted;cursor:pointer}
 .dv-box .dv-ask{display:flex;flex-direction:column;gap:3px;margin-bottom:4px}
 .dv-box .dv-ask .hint{font-size:12.5px}

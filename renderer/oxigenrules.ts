@@ -20,6 +20,8 @@ const OxigenRulesLib = (function (root: any) {
   // any: the race engine (its events, cars and cfg are read as they are), on the race window or a second screen
   type Eng = any;
 
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
+
   // ---- the setup ----
   const num = (v: unknown, d: number, lo: number, hi: number) =>
     v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Math.max(lo, Math.min(hi, Number(v)));
@@ -29,6 +31,7 @@ const OxigenRulesLib = (function (root: any) {
     const s = setup || {};
     return {
       start: pick(s.oxStart, ['green', 'yellow'] as const, 'green'),
+      yellowPct: DF().yellowPct(s),
       lanes: pick(s.oxLanes, ['free', 'locked'] as const, 'free'),
       laneButtons: pick(s.oxLaneButtons, ['on', 'off'] as const, 'on'),
       autoMs: Math.round(num(s.oxAutoCall, 2000, 0, 60000)),

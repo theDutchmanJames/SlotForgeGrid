@@ -88,6 +88,11 @@ const DeviceFactsLib = (function (root: any) {
     const n = v === undefined || v === null || v === '' ? NaN : Number(v);
     return Number.isFinite(n) && n >= 0 && n <= 255 ? Math.round((n / 255) * 100) : d;
   };
+  /** the pace speed under a yellow flag a race setup asks for, in % of the race's maximum speed (oXigen: oxYellowPace, 5-100, standard 50) */
+  const yellowPct = (setup: Record<string, unknown> | null | undefined) => {
+    const v = setup ? setup.oxYellowPace : undefined;
+    return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? 50 : Math.max(5, Math.min(100, Number(v)));
+  };
   /** the list: one row per device, a function of what is known now */
   const LIST: Record<string, (now?: Now) => Partial<Facts>> = {
     // no device: the keys or simulated cars, and Grid's own rules
@@ -108,7 +113,7 @@ const DeviceFactsLib = (function (root: any) {
       pitSpeed: 'limit',
       stopCar: true,
       redStops: true,
-      yellowPace: pct(now?.options?.paceSpeed, 50),
+      yellowPace: Math.round((yellowPct(now?.setup) * pct(now?.options?.maxSpeed, 100)) / 100), // (its share of the maximum of App Settings)
       trigger: true,
       deslots: true,
       laneChanges: true,
@@ -301,7 +306,24 @@ const DeviceFactsLib = (function (root: any) {
       .filter(([v]) => !by[v] || v === current || matches(by[v].if, get, device))
       .map(([v, l]): [string, string] => (by[v] && !matches(by[v].if, get, device) ? [v, by[v].kept] : [v, l]));
   }
-  const api = { SPEC, DEFAULTS, LIST, USES, KEYS, valid, isDevice, chosen, of, use, value, matches, shown, forDevice, optionsFor };
+  const api = {
+    SPEC,
+    DEFAULTS,
+    LIST,
+    USES,
+    KEYS,
+    yellowPct,
+    valid,
+    isDevice,
+    chosen,
+    of,
+    use,
+    value,
+    matches,
+    shown,
+    forDevice,
+    optionsFor
+  };
   root.DeviceFacts = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

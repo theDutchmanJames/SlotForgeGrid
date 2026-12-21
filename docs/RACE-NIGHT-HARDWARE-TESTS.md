@@ -145,7 +145,7 @@ Notes: ______________________________________________
 
 **Watch**
 
-- Start runs the cars; yellow slows them to the pace speed (dongle page → *Maximum speed under a yellow flag*); red stops them where they are; the finish stops them.
+- Start runs the cars; yellow slows them to the pace speed (Race Setup → Start and flags → *Pace speed under yellow*, 50 % of the maximum); red stops them where they are; the finish stops them.
 - The call: Race Control names the car of that controller.
 
 **What it means**

@@ -1840,14 +1840,23 @@ module.exports = {
         ],
         showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellow', 'yellowred'] }])
       },
+      // (docs/previews/race-review-controls.html 11 A) the dongle's speed under a yellow flag: a share of the race's maximum, so never above it
+      // (devicefacts.ts yellowPct, oxigenlink.ts paceNow). Also with no yellow from a call: the Race Director's yellow, and a start under yellow
       {
-        key: 'oxPaceNote',
+        key: 'oxYellowPace',
         group: 'call',
-        label: 'Pace speed',
-        type: 'devicenote',
-        deviceNote: 'oxpace',
-        transient: true,
-        showIf: ON_DEVICE(OX, [{ trackCallAction: ['yellow', 'yellowred'], trackCallYellowPower: ['on', ''] }])
+        label: 'Pace speed under yellow (%)',
+        type: 'number',
+        suffix: '% of the maximum',
+        min: 5,
+        max: 100,
+        step: 1,
+        default: 50,
+        showIf: ON_DEVICE(OX, [
+          { ...RACING[0], trackCallYellowPower: ['on', ''] },
+          { ...RACING[0], oxStart: ['yellow'] }
+        ]),
+        hint: "Always at most the maximum speed while racing. The Safety Car's pace replaces it while it is out."
       },
       {
         key: 'oxRedNote',

@@ -464,7 +464,6 @@ function oxRender(box: HTMLElement) {
   const pct = (v: number) => Math.round((v / 255) * 100);
   const raceBody = `<div class="interface-fields">
       <div class="field"><label for="ox-max">Maximum speed while racing (0-255)</label><input type="number" id="ox-max" min="0" max="255" step="1" value="${o.maxSpeed}"><span class="muted hint">${pct(o.maxSpeed)} % · 255 is no limit</span></div>
-      <div class="field"><label for="ox-pace">Maximum speed under a yellow flag (0-255)</label><input type="number" id="ox-pace" min="0" max="255" step="1" value="${o.paceSpeed}"><span class="muted hint">${pct(o.paceSpeed)} %</span></div>
       <div class="field"><label for="ox-pause">Laps driven while the race is paused</label>${sel('ox-pause', o.pauseLaps, [
         ['drop', 'Do not count them (the race screen says how many)'],
         ['count', 'Add them when the race resumes']
@@ -473,7 +472,7 @@ function oxRender(box: HTMLElement) {
         ['stop', 'The cars are stopped'],
         ['free', 'Free driving (laps are not counted)']
       ])}</div></div>
-    <p class="muted">Grid controls the cars: Start runs them, a pause or a red flag stops them where they are, a yellow flag limits their speed, and the end of the race stops them. If the dongle is unplugged during a race, the cars keep the last state they were sent: stop them at the track.</p>`;
+    <p class="muted">Grid controls the cars: Start runs them, a pause or a red flag stops them where they are, a yellow flag slows them to the pace speed of the race setup, and the end of the race stops them. If the dongle is unplugged during a race, the cars keep the last state they were sent: stop them at the track.</p>`;
   const monitorBody = `<div class="row"><label>Note for the log <input type="text" id="ox-note" maxlength="200"${dis(!on)}></label><button class="btn" id="ox-addnote"${dis(!on)}>Add note</button>
       <button class="btn" id="ox-copy">Copy log</button><button class="btn primary" id="ox-save">Save log</button><button class="btn" id="ox-clear">Clear</button></div>
     <p id="ox-stats" class="muted" role="status">${esc(oxStats())}</p>
@@ -603,7 +602,6 @@ function oxRender(box: HTMLElement) {
   };
   const num = (v: string, d: number) => (v === '' ? d : Math.max(0, Math.min(255, Math.round(Number(v)) || 0)));
   $('ox-max').onchange = (e: Event) => opt({ maxSpeed: num((e.target as HTMLInputElement).value, 255) });
-  $('ox-pace').onchange = (e: Event) => opt({ paceSpeed: num((e.target as HTMLInputElement).value, 128) });
   $('ox-pause').onchange = (e: Event) => opt({ pauseLaps: (e.target as HTMLSelectElement).value === 'count' ? 'count' : 'drop' });
   $('ox-idle').onchange = (e: Event) => opt({ idle: (e.target as HTMLSelectElement).value === 'free' ? 'free' : 'stop' });
   const addNote = () => {

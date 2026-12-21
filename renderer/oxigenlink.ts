@@ -34,7 +34,6 @@ const OxigenLinkLib = (function (root: any) {
       Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 255 && v !== null && v !== '' ? Number(v) : d;
     return {
       maxSpeed: speed(o.maxSpeed, 255),
-      paceSpeed: speed(o.paceSpeed, 128),
       pauseLaps: o.pauseLaps === 'count' ? 'count' : 'drop',
       idle: o.idle === 'free' ? 'free' : 'stop',
       lapTime: o.lapTime === 'field' ? 'field' : 'timer',
@@ -1476,10 +1475,11 @@ const OxigenLinkLib = (function (root: any) {
       const v = e && typeof e.scState === 'function' ? (e.scState() as SF.SafetyCarView) : null;
       return v && v.out ? v : null;
     };
-    /** the pace speed the dongle holds the cars at under a flag (0-255): the Safety Car's while it is out, else the setting */
+    /** the pace speed the dongle holds the cars at under a flag (0-255): the Safety Car's while it is out, else the setup's share of
+     * the track power (oxYellowPace), so a yellow is never faster than green */
     const paceNow = () => {
       const sc = scNow();
-      return Math.min(trackTop(), sc ? OR.value(sc.pace) : opts().paceSpeed); // (a yellow is never faster than green)
+      return sc ? Math.min(trackTop(), OR.value(sc.pace)) : OR.value(rules().yellowPct, trackTop());
     };
     /** the race state with the rules: O3 lanes locked under yellow, R7 buttons off, R12 start under yellow, R4 live power, O16 bring-in */
     function raceState(base: SF.OxigenRaceState, phase: string) {

@@ -289,7 +289,7 @@ function oxRig() {
     actions: {},
     now: () => r.t
   };
-  const b = OL.bindRace(link, ctx, () => ({ paceSpeed: 128 }));
+  const b = OL.bindRace(link, ctx, () => ({}));
   return { link, rows, cars, r, b };
 }
 

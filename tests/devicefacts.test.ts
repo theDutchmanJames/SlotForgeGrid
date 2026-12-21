@@ -98,8 +98,14 @@ test('facts that follow the setup, the settings and the firmware', () => {
     ['zone', 'through', 'none']
   );
   assert.equal(F.LIST.arcpro({ options: { pit: 'around' } }).pitStand, 'none');
-  g.state.settings = { oxOptions: { paceSpeed: 64 } };
-  assert.equal(F.of('oxigen').yellowPace, 25);
+  assert.equal(F.of('oxigen').yellowPace, 50, 'the standard pace');
+  assert.equal(F.of('oxigen', { oxYellowPace: 25 }).yellowPace, 25, 'the pace of the race setup');
+  assert.deepEqual(
+    [undefined, null, '', 'x', 0, 5, '40', 100, 250].map(v => F.yellowPct({ oxYellowPace: v })),
+    [50, 50, 50, 50, 5, 5, 40, 100, 100]
+  );
+  g.state.settings = { oxOptions: { maxSpeed: 204, paceSpeed: 255 } }; // (a pace of App Settings from before: not read)
+  assert.equal(F.of('oxigen').yellowPace, 40, '50 % of a maximum of 80 %');
   g.state.settings = {};
 });
 
@@ -383,7 +389,7 @@ const ALLOWED: Record<string, [number, string]> = {
   'renderer/audiocalls.ts': [1, 'the Control Unit falls asleep: its own call'],
   'renderer/championshipui.ts': [1, 'programs the chips of Carrera cars'],
   'renderer/devicefields.ts': [7, "the leaderboard's columns of each device, and the oXigen link and battery"],
-  'renderer/devicewords.ts': [2, 'the links to a device page in its notes'],
+  'renderer/devicewords.ts': [1, 'the link to a device page in its note'],
   'renderer/garage.ts': [2, 'which cars are Carrera cars (their chip is programmed)'],
   'renderer/ghostview.ts': [10, "the ghost's drive ('oxigen', 'arcpro') in its own words, and the oXigen pace card"],
   'renderer/help.ts': [3, 'the help pages of the devices'],

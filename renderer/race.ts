@@ -2498,7 +2498,7 @@ async function renderRace() {
               effect:
                 typeof SafetyCarUi !== 'undefined' && scView()?.out
                   ? 'the Safety Car holds the field: ' + SafetyCarUi.lineOf(scView())
-                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, state.settings)
+                  : DeviceWords.yellowEffect(raceDevice, trackCall.yellow, setup)
             };
           }),
           { penalty: penCfg.on }

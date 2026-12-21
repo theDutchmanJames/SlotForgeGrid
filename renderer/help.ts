@@ -1502,7 +1502,7 @@ const Help = (() => {
           note: 'Lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, bringing the cars in',
           body: `<ul>
           <li>Set in the race setup with the oXigen dongle in use.</li>
-          <li><b>Start and flags:</b> start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
+          <li><b>Start and flags:</b> the pace speed under yellow, in % of the race's maximum speed (the Safety Car has its own); start green or under yellow; lane changes under yellow allowed or locked; the lane-change buttons on or off; a car off the track calls the flag after 2000 ms (0 = never); a call by the round button or both lane buttons; who ends a yellow call.</li>
           <li><b>Laps in the pit lane</b> belong to the track (Database › Tracks › Lap timing): counted at the pit entry, at the pit exit, or not. With <b>Do not count</b> every pit stop costs a lap; the check on Home says so.</li>
           <li><b>Pits and service:</b> a pit-lane speed limit; the side of the pit lane; the speeds of a car sent in and of bringing the cars in.</li>
           <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. With the Power Amplifier module every press arrives as a track call: Grid takes it as the push while the car has pushes left. A named penalty can <b>slow down</b> a car for some laps.</li>

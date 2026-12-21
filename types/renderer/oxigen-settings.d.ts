@@ -5,8 +5,6 @@ declare namespace SF {
   interface OxigenOptions {
     /** the maximum speed of every car while racing, 0-255 (255: no limit) */
     maxSpeed?: number;
-    /** the maximum speed under a yellow flag, 0-255 */
-    paceSpeed?: number;
     /** laps that arrive while the race is paused (or under a red flag): not counted, with a counter (drop), or added when the race resumes (count) */
     pauseLaps?: 'drop' | 'count';
     /** the race state when no race is on: the cars stopped (stop), or free driving (free race, the laps are ignored) */

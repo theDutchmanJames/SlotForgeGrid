@@ -308,8 +308,8 @@ declare namespace SF {
     trackCallName?: "on" | "off";
     /** Under yellow the cars */
     trackCallYellowPower?: "on" | "off";
-    /** Pace speed */
-    oxPaceNote?: unknown;
+    /** Pace speed under yellow (%) */
+    oxYellowPace?: Num;
     /** Under red the cars */
     oxRedNote?: unknown;
     /** The race starts */

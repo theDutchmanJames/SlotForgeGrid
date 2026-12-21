@@ -59,7 +59,7 @@ declare namespace SF {
     /** the race setup (missing: its standard values) */
     setup?: Record<string, unknown> | null;
     /** the device's own settings (App Settings: oxOptions, cuOptions, arcOptions) */
-    options?: { paceSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
+    options?: { maxSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
     /** (Carrera) its firmware has host throttle, and takes START from the PC; missing: not connected, taken as yes */
     throttle?: boolean;
     keys?: boolean;

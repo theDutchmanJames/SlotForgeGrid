@@ -2,7 +2,7 @@
 // form, Race Control, the Race Director page). docs/previews trackcall-per-device, carrera-track-power and carrera-start-lights (option A of each).
 // Pure: words, small pieces of HTML and one decision (callRoute); the screens give it what they know.
 // - oXigen: a controller's call button reaches the PC with the controller's ID, so a call can name the car (callRoute 'call': eng.call(i), the
-//   call card of Race Control). The dongle slows the cars to its pace speed (Timing Hardware › oXigen) or stops them under yellow; red is PAUSE.
+//   call card of Race Control). The dongle slows the cars to the pace speed of the race setup (oxYellowPace) or stops them under yellow; red is PAUSE.
 // - Carrera: no call button reaches the PC; SlotForge presses PACE CAR (T1) under yellow, red and a pause, and the Control Unit keeps the power
 //   on (Carrera_PC_Protocol.md §5.2, §7; hardware test T6). The Control Unit runs its own start lights; START pressed on it during a race is
 //   followed as the race setup says (cuStartKey).
@@ -71,15 +71,10 @@ const DeviceWordsLib = (function (root: any) {
       }) as Record<string, string>
     )[cmd] || '';
 
-  // the oXigen pace speed of App Settings (0-255, the dongle's maximum speed under a yellow flag; default 128)
-  const paceSpeed = (settings: SF.Settings | null | undefined) => {
-    const v = Number(((settings || {}).oxOptions || {}).paceSpeed);
-    return Number.isInteger(v) && v >= 0 && v <= 255 ? v : 128;
-  };
-  const pct = (v: number) => Math.round((v / 255) * 100);
-  /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower */
-  function yellowEffect(device: string, yellowPower: string | null | undefined, settings?: SF.Settings | null) {
-    const f = DF().of(device, null, { options: { paceSpeed: paceSpeed(settings) } });
+  /** what the cars do while a call's yellow flag is out, for the line of the call card: device, the setup's trackCallYellowPower, the setup (its
+   * pace speed on oXigen) */
+  function yellowEffect(device: string, yellowPower: string | null | undefined, setup?: Record<string, unknown> | null) {
+    const f = DF().of(device, setup);
     if (f.paceCar === 'key') return 'the pace car is out';
     if (f.topSpeed !== 'live') return '';
     return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${f.yellowPace}\u00a0%)`;
@@ -90,16 +85,12 @@ const DeviceWordsLib = (function (root: any) {
   const GANTRY_SM = '<span class="gantry sm" aria-hidden="true"><i class="r"></i><i class="r"></i><i class="r"></i></span>';
 
   // ---- the race setup form: the notes of a device (fields of type 'devicenote', drawn by database.ts) ----
-  /** k: which note; o.get: the form's values; o.settings: App Settings (the oXigen pace speed); o.firmware: the Control Unit's firmware when
+  /** k: which note; o.get: the form's values; o.settings: App Settings (whose fuel runs a Carrera race); o.firmware: the Control Unit's firmware when
    * known (connected); keys: it can press START from the PC (3.31 or later) */
   function note(
     k: string,
     o: { get: (key: string) => unknown; settings?: SF.Settings | null; firmware?: { version: string; keys: boolean } | null }
   ) {
-    if (k === 'oxpace') {
-      const v = paceSpeed(o.settings);
-      return `<p class="hint dv-line">Pace speed: <b class="mono">${v}</b> of 255 (${pct(v)}&nbsp;%), set for the dongle in <button type="button" class="linkish" data-hw-open="oxigen">Timing Hardware › oXigen</button>.</p>`;
-    }
     const sp = speedNote(k);
     if (sp) return sp;
     if (k === 'oxred')
@@ -308,7 +299,6 @@ const DeviceWordsLib = (function (root: any) {
     callRoute,
     CU,
     directorSub,
-    paceSpeed,
     yellowEffect,
     note,
     raceNotes,
