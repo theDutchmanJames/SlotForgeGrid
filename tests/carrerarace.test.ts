@@ -836,6 +836,97 @@ test('C11: the START hold under red (behind CU_POWER_OFF): START holds at all re
   b.off();
 });
 
+test('C11: the START hold after a pause (resume by ESC): Resume presses ESC, the cars go at once', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuRed: 'start', cuResume: 'esc' };
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  r.phase = 'paused';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2], 'START: every car held at all red');
+  light(link, 0, 1);
+  assert.equal(b.resumeLights(), false, 'ESC needs no lights: the race goes on at once');
+  r.phase = 'running';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2, 1], 'Resume: ESC gives the power back');
+  assert.ok(r.logs.some((l: Rec) => l.kind === 'cu-start-hold' && l.on === false && l.how === 'esc'));
+  light(link, 1, 0);
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2, 1], 'nothing more');
+  b.off();
+});
+
+test('C11: the START hold, resumed by START: Resume and a red flag lifted with "Start immediately" run the CU lights first; the race goes at its GO', async () => {
+  for (const how of ['pause', 'red']) {
+    const link = fakeLink(),
+      r = fakeCtx();
+    r.ctx.setup = { cuRed: 'start', restartAfterRed: 'resume' };
+    const b = bind(link, r.ctx);
+    r.phase = 'running';
+    b.sync();
+    if (how === 'red') r.flag = 'red';
+    r.phase = 'paused';
+    b.sync();
+    await flush();
+    assert.deepEqual(link.presses(), [2], how + ': START holds every car');
+    light(link, 0, 1);
+    assert.equal(b.resumeLights(), true, how + ': going on needs the CU lights (race.ts restartCountdown)');
+    // the race counts down on the CU's lights (race.ts runLights → startLights)
+    r.phase = 'countdown';
+    b.sync();
+    let went = 0;
+    b.startLights(
+      () => true,
+      () => went++
+    );
+    await flush();
+    assert.deepEqual(link.presses(), [2, 2], how + ': START runs the lights');
+    assert.equal(b.resumeLights(), false, 'the hold is over');
+    assert.equal(went, 0, how + ': the race waits for the GO');
+    for (const [from, to] of [
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [5, 6],
+      [6, 7]
+    ])
+      light(link, from, to);
+    link.emit({ type: 'go' });
+    assert.equal(went, 1, how + ': the race goes at the GO');
+    r.flag = '';
+    r.phase = 'running';
+    b.sync();
+    await flush();
+    assert.deepEqual(link.presses(), [2, 2], how + ': nothing more pressed');
+    b.off();
+  }
+});
+
+test('C11: the START hold is never left on while the race runs: a race that goes on without the lights presses START', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuRed: 'start' };
+  const b = bind(link, r.ctx);
+  r.phase = 'running';
+  b.sync();
+  r.phase = 'paused';
+  b.sync();
+  await flush();
+  light(link, 0, 1);
+  r.phase = 'running';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2, 2], 'START again: the CU runs its lights');
+  assert.ok(r.notices.some((t: string) => /runs its start lights/.test(t)));
+  b.off();
+});
+
 test('C21: slow-downs by the speed word: VSC under yellow, a dry car, a finished car; never during the lights; restored at the end', async () => {
   const link = fakeLink(),
     r = fakeCtx();

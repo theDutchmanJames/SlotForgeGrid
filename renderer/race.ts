@@ -5042,8 +5042,9 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
     update();
     runLights(goRunning);
   }
-  // after a red flag the race restarts like a start: the lights count down, and at lights out the flag is cleared and the race goes on
-  function restartCountdown() {
+  // after a red flag the race restarts like a start: the lights count down, and at lights out the flag is cleared and the race goes on.
+  // go: what lights out does instead (a pause resumed on the device's lights)
+  function restartCountdown(go?: () => void) {
     live.restarting = true;
     live.phase = 'countdown';
     live.lights = 0;
@@ -5052,10 +5053,15 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
       live.restarting = false;
       live.lights = 0;
       live.phase = 'paused';
+      if (go) return go();
       eng.setFlag('red', now());
       syncPhase();
     }, true);
   }
+  // (Carrera C11) the device gives the cars back only with its start lights (the START hold)
+  const deviceLights = () => !!(live.device && live.device.resumeLights && live.device.resumeLights());
+  // lifting a red flag runs the lights: the setup's choice, or the device needs them
+  const lightsFirst = () => setup.restartAfterRed !== 'resume' || deviceLights();
   // (audit 2026-11) R or S during the start lights (not a restart after a red flag): the start is aborted, a car off the grid or a jump start. The track power
   // goes off and the race waits for Start again, as before the lights.
   function cancelStart() {
@@ -5161,7 +5167,9 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
     pause() {
       if (live.phase === 'paused' && !timingReady()) return;
       // (audit 2026-11) going on after a red flag with restart lights set: Space runs the lights too, as R does (it used to lift the flag at once)
-      if (live.phase === 'paused' && eng.flag === 'red' && setup.restartAfterRed !== 'resume' && !tokens) return restartCountdown();
+      if (live.phase === 'paused' && eng.flag === 'red' && lightsFirst() && !tokens) return restartCountdown();
+      // (Carrera C11) the Control Unit holds START: going on runs its lights first, the race clock waits for its GO
+      if (live.phase === 'paused' && eng.flag !== 'red' && deviceLights() && !tokens) return restartCountdown(() => actions.pause());
       const resuming = live.phase === 'paused';
       if (live.phase === 'running') eng.pause(now());
       else if (resuming) eng.resume(now());
@@ -5413,7 +5421,7 @@ Undo puts it back while the race runs.`,
       if (cancelStart()) return;
       if (eng.flag === 'red' && live.phase === 'paused' && !timingReady()) return;
       if (cancelRestart()) return;
-      if (eng.flag === 'red' && live.phase === 'paused' && setup.restartAfterRed !== 'resume' && !tokens) return restartCountdown(); // lifting the red flag: restart with the lights
+      if (eng.flag === 'red' && live.phase === 'paused' && lightsFirst() && !tokens) return restartCountdown(); // lifting the red flag: restart with the lights
       eng.setFlag('red', now());
       syncPhase();
     }

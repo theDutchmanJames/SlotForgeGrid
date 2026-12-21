@@ -925,6 +925,7 @@ const CarreraRaceLib = (function (root: any) {
         vsc = vscNow(),
         want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
       startHold(stop && redHow === 'start');
+      if (holdOn && racing && !stop) releaseHold(); // (a pause or a red flag over without the race's lights: the CU must let the cars go)
       slowSync(phase, flag);
       if (paceHold === 'next') paceHold = want;
       if (paceHold !== null && want !== paceHold) paceHold = null; // (the Race Director changed the flag: SlotForge follows it again)
@@ -977,6 +978,23 @@ const CarreraRaceLib = (function (root: any) {
       log('start-hold', -1, { on: true });
       say('START hold: the Control Unit holds every car at all red; its crossings are not counted until the restart.');
       void press(2);
+    }
+    /** true: the CU holds START at all red and is resumed by START (cuResume): the race runs its countdown on the CU's lights first, so its
+     * clock does not run while the cars still have no power */
+    const resumeLights = () => holdOn && resumeMode() === 'start' && keys() && link.connected;
+    // the race went on without the CU's lights (Resume after a pause, red lifted with "Start immediately"): ESC gives the power back at once;
+    // START runs the CU's five lights (a race on this binding asks resumeLights first, so this is only a way out)
+    function releaseHold() {
+      holdOn = false;
+      const esc = resumeMode() === 'esc';
+      log('start-hold', -1, { on: false, how: esc ? 'esc' : 'start' });
+      if (!link.status || link.status.start !== 1) return; // (the CU left all red already: ESC or START pressed on it)
+      if (!keys()) say(`press ${esc ? 'ESC' : 'START'} on the Control Unit: the cars stand at all red.`);
+      else if (esc) void press(1);
+      else {
+        say('the Control Unit runs its start lights: the cars have power at its GO.');
+        void press(2);
+      }
     }
 
     // ---- (C21) slow-downs through the speed word, opt-in ----
@@ -1228,7 +1246,21 @@ const CarreraRaceLib = (function (root: any) {
       }
     );
     notes.forEach(n => log('check', -1, { text: n }));
-    return { off, sync, power, ready, startLights, heartbeat, startPaused, paceOut, card, jumpPick, fuelOf, notes: () => notes.slice() };
+    return {
+      off,
+      sync,
+      power,
+      ready,
+      startLights,
+      resumeLights,
+      heartbeat,
+      startPaused,
+      paceOut,
+      card,
+      jumpPick,
+      fuelOf,
+      notes: () => notes.slice()
+    };
   }
   const api = { bind, hostClock, lightsOf, fuelWarning, startKeyAction, startCheck, NAME, SLOW_LEVEL };
   root.CarreraRace = api;

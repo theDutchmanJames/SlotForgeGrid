@@ -44,5 +44,8 @@ declare namespace SF {
     /** true: a restart after a red flag must not run the device's start lights; the race counts down itself. (The Carrera Control Unit no longer
      * asks for it: with SlotForge connected START neither refills the tanks nor resets its clock [FW §3.1], C14) */
     softRestart?(): boolean;
+    /** (Carrera C11) the device holds every car at all red and gives them back only with its start lights: Resume and lifting a red flag run
+     * the race's countdown on the device's lights first */
+    resumeLights?(): boolean;
   }
 }

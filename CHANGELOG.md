@@ -2,6 +2,7 @@
 
 ## 1.1.6 — unreleased
 
+- **Carrera, "Under red: Power off: hold START":** Resume after a pause, and a red flag lifted with *Start immediately*, now let the cars go. The Control Unit stayed at all red while Grid's clock ran. With *Resume from the START hold: At once (ESC)* the power comes back at once; with *Through the start lights* the race counts down on the Control Unit's lights and goes on at its GO.
 - **oXigen and Scalextric Pro: a car out of the race is stopped.** A retired or disqualified car, or one put out by damage or a failure, kept full power when Car control was off (the default), and could be driven into the field. It now stands, as a held Service Stop does.
 - **oXigen with "Lane-change buttons while racing: Off":** the race now starts with the dongle reset (laps, race timer and every car's commands from the race before), as with the buttons on. The buttons are locked right after the first green.
 

@@ -1731,7 +1731,7 @@ module.exports = {
           ['start', 'Through the start lights (START)']
         ],
         showIf: ON_DEVICE(CU, [{ cuRed: ['start'] }]),
-        hint: 'ESC gives the power back at once; START runs the five lights first.'
+        hint: 'After a red flag or a pause. ESC gives the power back at once; START runs the five lights first, and the race clock waits for their GO.'
       },
       {
         key: 'pitHold',
