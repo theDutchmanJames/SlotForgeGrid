@@ -578,29 +578,15 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   if (seats)
     issues.push(...SwapSeats.problems(laneCarIds, heatPlan ? new Set(heatPlan.schedule.flat().map((e: SF.HeatSlot) => e.lane)) : null));
   // (2.7.1) a Qualy Shootout: the car (and the group) of every driver in every round
-  const shootPlanHtml = (() => {
-    if (!shoot || !track || !lanes || rows.length < 1) return '';
-    const minutes = Shootout.rounds(setup),
-      plan = Shootout.plan(rows.length, lanes, minutes),
-      G = Shootout.groupsOf(rows.length, lanes),
-      w = Shootout.words(minutes),
-      name = (i: number) => {
-        const d = allDrivers.find((x: SF.Driver) => x.id === rows[i].driverId);
-        return d ? titleOf('drivers', d) : 'Driver ' + (i + 1);
-      };
-    const cell = (p: number, k: number) => {
-      for (let h = k * G; h < (k + 1) * G; h++) {
-        const e = plan[h].find(x => x.p === p);
-        if (e)
-          return `<td><span class="hl-lane" style="--c:${esc(laneHue(e.lane))}">${Cars.label(e.lane)}${G > 1 ? ` <span class="muted">· group ${(h % G) + 1}</span>` : ''}</span></td>`;
-      }
-      return '<td></td>';
-    };
-    return `<div class="card heatplan" style="margin-top:12px"><h4>Rounds</h4><p class="hint2">${esc(w.short)}${G > 1 ? ` · ${G} groups a round` : ''}</p>
-      <div class="wrap"><table class="fields heatplan-table"><thead><tr><th>Driver</th>${minutes.map((m, k) => `<th>Round ${k + 1} <span class="muted">${esc(m)} min</span></th>`).join('')}</tr></thead><tbody>${rows
-        .map((_r: SF.HomeLaneRow, i: number) => `<tr><td>${esc(name(i))}</td>${minutes.map((_m, k) => cell(i, k)).join('')}</tr>`)
-        .join('')}</tbody></table></div></div>`;
-  })();
+  // a Qualy Shootout: its rounds, and the groups of a round (every round has the same ones: shootout.ts plan)
+  const shootPlan =
+    shoot && track && lanes && rows.length
+      ? {
+          minutes: Shootout.rounds(setup),
+          groups: Shootout.plan(rows.length, lanes, [1]),
+          pause: Heats.breakOf(Shootout.effective(setup)).seconds
+        }
+      : null;
   // Swap Seats: how often every driver races, and with which car (the drivers change cars on purpose)
   const seatTable = () => {
     if (!heatPlan || !seats || display) return '';
@@ -630,7 +616,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         ? `${Number(setup.duration)} min${Distance.compareOn(setup) ? ' · by distance' : ''}`
         : heatPlan
           ? `${heatPlan.schedule.length} ${heatPlan.schedule.length === 1 ? 'heat' : 'heats'} of ${Heats.eachText(setup, Speed.distUnitOf(state.settings))}`
-          : ''; // (1.64.0: a time race whose cars are ranked by distance says so)
+          : shootPlan
+            ? `${shootPlan.minutes.length} ${shootPlan.minutes.length === 1 ? 'round' : 'rounds'}`
+            : ''; // (1.64.0: a time race whose cars are ranked by distance says so)
   const typeShort = typeLabel.replace(/ by laps or distance$/, ''); // ("Race by laps or distance" is "Race" here: the next pill says how long)
   const chipsHtml = [
     typeShort ? `<span class="hs-chip hs-type"><b>${esc(typeShort)}</b></span>` : '',
@@ -748,7 +736,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           })
     );
   const pairHtml = pairOn
-    ? `${shoot || seats ? `<details class="hp-ctl"><summary>Controllers · the controller of every car</summary>${Pairing.stripHtml(state.settings, lanes, raceOn)}</details>` : ''}${Pairing.message() ? `<p class="hint2" role="status" id="hs-pairmsg">${esc(Pairing.message())}</p>` : ''}${(() => {
+    ? `${seats ? `<details class="hp-ctl"><summary>Controllers · the controller of every car</summary>${Pairing.stripHtml(state.settings, lanes, raceOn)}</details>` : ''}${Pairing.message() ? `<p class="hint2" role="status" id="hs-pairmsg">${esc(Pairing.message())}</p>` : ''}${(() => {
         const w = Pairing.warnings(state.settings, pairSlots);
         return w.length ? `<ul class="issues hs-pairwarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       })()}`
@@ -844,7 +832,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         need: rowMsgs[i] || ''
       })),
       noun: byTeam ? 'team' : 'driver',
-      schedule: heatPlan ? heatPlan.schedule : null,
+      schedule: shootPlan ? shootPlan.groups : heatPlan ? heatPlan.schedule : null,
+      rounds: shootPlan ? { minutes: shootPlan.minutes, pause: shootPlan.pause } : null,
       labels: heatPlan ? heatPlan.labels : undefined,
       lanes,
       lines: heatPlan
@@ -854,7 +843,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
             ),
             ...heatPlan.notes
           ]
-        : [],
+        : shootPlan && shootPlan.groups.length > 1 && shootPlan.pause
+          ? ['The break also comes between the groups of a round.']
+          : [],
       edit: !display && !!heatPlan && state.heatEdit === setupId,
       sel: state.heatSel && state.heatSel.setupId === setupId ? state.heatSel : null,
       msg: state.heatMsg || '',
@@ -1095,7 +1086,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   }
   const lightsHtml =
     setup && track && lanes && rows.length
-      ? `<button type="button" class="hs-status ${allReady && !cuWait ? 'ok' : 'warn'}" data-open-status title="The check before the start: what is ready, what to know, what to fix">${shown.length > 12 ? '' : `<div class="hm-lights" aria-hidden="true">${shown.map((x, k: number) => `<i${lt.ok[k] ? ' class="on"' : ''} style="--c:${esc(laneHue(x.i))}"></i>`).join('')}</div>`}<span class="hm-ready">${esc(lt.text)}</span><span class="hs-check">Check ▾</span></button>`
+      ? `<button type="button" class="hs-status ${allReady && !cuWait ? 'ok' : 'warn'}" data-open-status title="The check before the start: what is ready, what to know, what to fix">${listed && shown.length > 8 ? '' : `<div class="hm-lights" aria-hidden="true">${shown.map((x, k: number) => `<i${lt.ok[k] ? ' class="on"' : ''} style="--c:${esc(laneHue(x.i))}"></i>`).join('')}</div>`}<span class="hm-ready">${esc(lt.text)}</span><span class="hs-check">Check ▾</span></button>`
       : '';
   // 1.25.0: Customize, set up like the Leaderboard grid: the little squares (up to 6 columns by 4 rows), a card for every cell, and the settings of the card that is picked
   const HG = HomeGrid,
@@ -1280,7 +1271,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       }
       ${track && lanes && !cuGrid && !listed ? `${tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : 'Cars'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
       ${track && lanes && listed ? heatPageHtml() + pairHtml : ''}
-      ${mcHtml}${seatTable()}${shootPlanHtml}
+      ${mcHtml}${seatTable()}
       ${tokens ? '<p class="hint2">A Time Token Session starts with no time on any car; you add time to a car on the race screen, and can change the driver there too. Here you can already choose the driver and the car of each car slot.</p>' : ''}
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
       ${homeMsg ? `<p class="hint2 hm-msg" role="status">${esc(homeMsg)}</p>` : ''}

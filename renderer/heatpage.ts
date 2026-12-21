@@ -1,7 +1,8 @@
 'use strict';
 // SlotForge Grid: Home for a heat race and a Qualy Shootout (docs/previews/heat-page.html, design A). You choose who races in one place ("Choose
 // drivers…"); Grid makes the heats. Every name stands once: on a row of drivers when everyone races every heat, else in the heats themselves. A click on
-// a name opens its car, its class and its controller. "Change by hand" shows every place of every heat, to swap two by a click or by dragging.
+// a name opens its car, its class and its controller. A shootout has the same groups and cars in every round: its rounds are one line, and its groups
+// stand as cards when there is more than one (docs/previews/shootout-rounds.html). "Change by hand" shows every place of every heat, to swap two by a click or by dragging.
 // Pure: words and HTML from what Home (landing.ts) gives it; Home has the clicks.
 const HeatPageLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -23,8 +24,10 @@ const HeatPageLib = (function (root: any) {
     people: Person[];
     /** 'driver' or 'team' */
     noun: string;
-    /** the heats; null: none yet, or a Qualy Shootout, whose rounds are made as it goes */
+    /** the heats (null: none yet); a Qualy Shootout: the groups of a round, the same in every round */
     schedule: Place[][] | null;
+    /** a Qualy Shootout: the minutes of every round, and the break after each (seconds) */
+    rounds?: { minutes: number[]; pause: number } | null;
     /** names of the heats (class heats) */
     labels?: string[];
     /** cars that race at once */
@@ -55,6 +58,10 @@ const HeatPageLib = (function (root: any) {
   function sub(o: Input) {
     if (!o.people.length) return '';
     if (!o.schedule) return o.display ? '' : 'click a name for the car';
+    if (o.rounds) {
+      const g = o.schedule.length;
+      return `${g > 1 ? `${g} groups, each drives every round` : 'everyone drives every round'} · the fastest lap counts${o.display ? '' : ' · click a name for the car or the controller'}`;
+    }
     const st = Hs().stats(o.schedule, o.people.length, o.lanes),
       moves = st.per.some(x => x.lanes.filter((n: number) => n > 0).length > 1);
     const heats = everyone(o.schedule, o.people.length)
@@ -64,7 +71,7 @@ const HeatPageLib = (function (root: any) {
       : st.equal
         ? `everyone races ${plural(st.maxHeats, 'heat')}`
         : `${st.minHeats} to ${plural(st.maxHeats, 'heat')} each`;
-    return `${heats}${!o.seats && !moves && st.maxHeats > 1 ? ', always with the same controller' : ''}${o.display || o.edit ? '' : ` · click a name for the car${o.seats ? '' : ' or the controller'}`}`;
+    return `${heats}${!o.seats && !moves && st.maxHeats > 1 ? ', always with the same controller' : ''}${o.display || o.edit || o.seats ? '' : ' · click a name for the car or the controller'}`;
   }
   const tone = (o: Input, slot: number) => {
     const c = o.colour(slot);
@@ -89,11 +96,30 @@ const HeatPageLib = (function (root: any) {
     }${open && o.pop ? o.pop(p, lane) : ''}</li>`;
   }
   const heatHead = (o: Input, k: number, note: string) =>
-    `<h4>Heat ${k + 1}${o.labels && o.labels[k] ? ` <span class="hp-label">${esc(o.labels[k])}</span>` : ''}<em>${esc(note)}</em></h4>`;
+    `<h4>${o.rounds ? 'Group' : 'Heat'} ${k + 1}${o.labels && o.labels[k] ? ` <span class="hp-label">${esc(o.labels[k])}</span>` : ''}<em>${esc(note)}</em></h4>`;
+  /** the rounds of a shootout on one line, with the break between them */
+  const roundsHtml = (r: NonNullable<Input['rounds']>) =>
+    `<div class="hp-rounds">${r.minutes
+      .map(
+        (m, k) =>
+          `${k && r.pause ? `<i>break<br>${esc(Hs().clock(r.pause))}</i>` : ''}<div${k ? '' : ' class="first"'}><b>Round ${k + 1}</b>${k ? '' : '<span>starts first</span>'}<span class="hp-min">${esc(m)} min</span></div>`
+      )
+      .join('')}</div>`;
   function heatsHtml(o: Input) {
     const plan = o.schedule!,
       n = o.people.length,
       own = Hs().numbersOf(plan, n);
+    if (o.rounds)
+      return `${roundsHtml(o.rounds)}${
+        plan.length > 1
+          ? `<div class="hp-heats">${plan
+              .map(
+                (h, k) =>
+                  `<section class="hp-heat${k ? '' : ' first'}">${heatHead(o, k, k ? `after group ${k}` : 'drives first in every round')}<ol>${h.map(e => nameHtml(o, e.p, k, e.lane, e.lane)).join('')}</ol></section>`
+              )
+              .join('')}</div>`
+          : ''
+      }`;
     if (o.edit)
       return `<div class="hp-heats edit">${plan
         .map(
@@ -126,7 +152,7 @@ const HeatPageLib = (function (root: any) {
     const acts = o.display
       ? ''
       : `<span class="hp-acts"><button type="button" class="btn${n ? '' : ' primary'}" id="chooserows"${off}>${o.noun === 'team' ? 'Choose teams…' : 'Choose drivers…'}</button>${
-          o.schedule
+          o.schedule && !o.rounds
             ? `${all ? '' : `<button type="button" class="btn" id="reshuffle"${off} title="Make another plan with the same settings">Shuffle</button>`}<button type="button" class="btn${o.edit ? ' primary' : ''}" id="heatedit" aria-pressed="${!!o.edit}"${off}>${o.edit ? 'Done' : 'Change by hand'}</button>${o.edited ? `<button type="button" class="btn" id="resetplan"${off} title="Go back to the plan that was made, without your changes">Reset my changes</button>` : ''}<button type="button" class="btn" id="heatsheet" title="Make a PDF of the heat list, to print or pin up">Print</button>`
             : ''
         }</span>`;

@@ -169,7 +169,15 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await both('two-each-card');
       await run(`document.querySelector('[data-hp-close]').click();`);
       await kind('Shootout', `sessionType: 'shootout'`);
+      assert.equal(await run(`return document.querySelectorAll('.hp-rounds > div').length;`), 3);
+      assert.equal(await run(`return document.querySelectorAll('.hp-heat').length;`), 2, 'two groups');
+      assert.equal(await run(`return document.querySelectorAll('.hp-name').length;`), 12, 'every name once');
       await both('shootout');
+      await run(
+        `await api.setSettings({ assignments: { ...state.settings.assignments, [state.settings.lastSetupId]: state.settings.assignments[state.settings.lastSetupId].slice(0, 6) } }); state.settings = await api.getSettings(); homeLists = null; await render();`
+      );
+      assert(await until(`return document.querySelectorAll('.hp-row .hp-name').length === 6;`, 8000), 'one group: the row of drivers');
+      await both('shootout-six');
       await kind('Swap Seats', `sessionType: 'heats', heatCars: 'lanes'`);
       await both('seats');
       await run(

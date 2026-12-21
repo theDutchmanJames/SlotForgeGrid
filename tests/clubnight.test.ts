@@ -184,3 +184,31 @@ test('the controller list: no more than the device races at once', () => {
   const { 20: _one, ...fewer } = memory;
   assert.match(html(fewer), /data-cu-prepsel/);
 });
+
+test('the page of a Qualy Shootout: the rounds on one line with their breaks, every name once, the groups as cards when there are more', () => {
+  const HP = require('../renderer/heatpage.js'),
+    S = require('../renderer/heats/shootout.js'),
+    page = (n: number, pause = 120) =>
+      HP.html({
+        people: Array.from({ length: n }, (_, k) => ({ name: 'D' + k })),
+        noun: 'driver',
+        schedule: S.plan(n, 8, [1]),
+        rounds: { minutes: [5, 5, 3], pause },
+        lanes: 8,
+        colour: () => '#123456',
+        ink: () => '#fff'
+      }) as string,
+    names = (h: string) => [...h.matchAll(/class="hp-n">(\d+)<\/span><span class="hp-t">([^<]+)/g)].map(m => m[1] + m[2]);
+  const six = page(6);
+  assert.deepEqual(names(six), ['1D0', '2D1', '3D2', '4D3', '5D4', '6D5']);
+  assert.equal((six.match(/<b>Round \d<\/b>/g) || []).length, 3);
+  assert.equal((six.match(/break<br>2:00/g) || []).length, 2);
+  assert.match(six, /everyone drives every round · the fastest lap counts/);
+  assert.doesNotMatch(six, /Group 1|id="reshuffle"|id="heatedit"/);
+  const twelve = page(12, 0);
+  assert.equal(new Set(names(twelve)).size, 12);
+  assert.equal(names(twelve).length, 12, 'each name once');
+  assert.match(twelve, /<h4>Group 1<em>drives first in every round<\/em>/);
+  assert.match(twelve, /<h4>Group 2<em>after group 1<\/em>/);
+  assert.doesNotMatch(twelve, /break/);
+});

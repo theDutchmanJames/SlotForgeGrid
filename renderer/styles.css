@@ -2778,6 +2778,14 @@ button.hp-name:hover,.hp-who.open>.hp-name,.hp .hpcell:hover{border-color:var(--
 .hp-all b{font:italic 700 22px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;white-space:nowrap}
 .hp-all span{font-size:13px;color:var(--muted)}
 .hp-all .first{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.hp-rounds{display:flex;flex-wrap:wrap;align-items:stretch;row-gap:10px}
+.hp-rounds>div{flex:1 1 180px;display:flex;align-items:baseline;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 50%,var(--panel))}
+.hp-rounds>div+div{margin-left:12px}
+.hp-rounds>.first{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.hp-rounds b{font:italic 700 22px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase;white-space:nowrap}
+.hp-rounds span{font-size:13px;color:var(--muted)}
+.hp-rounds .hp-min{margin-left:auto;font:500 18px/1 'SF Roboto Mono',Consolas,monospace;color:var(--ink);white-space:nowrap}
+.hp-rounds>i{align-self:center;padding:0 12px;font:400 12px/1.25 "Segoe UI",system-ui,sans-serif;color:var(--muted);text-align:center}
 .hp-hint{margin:0;font-size:13.5px;color:var(--muted)}
 .hp-hint.hpwarn,.hp-lines .hpwarn{color:var(--accent-text,var(--accent));font-weight:600}
 .hp-lines{margin:0;padding:0 0 0 18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
