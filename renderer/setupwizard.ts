@@ -94,7 +94,10 @@ const SetupWizardLib = (function (root: any) {
       r: Record<string, unknown> = {};
     fields.forEach((f: any) => {
       // any: a field of schema.ts
-      if (f && f.key && !f.custom && f.default !== undefined) r[f.key] = Array.isArray(f.default) ? f.default.slice() : f.default;
+      if (!f || !f.key || f.custom) return;
+      const DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js'),
+        d = DF.forDevice(f, DF.chosen()).default; // (the standard on the timing hardware in use)
+      if (d !== undefined) r[f.key] = Array.isArray(d) ? d.slice() : d;
     });
     return Object.assign(r, {
       name: `Test race (${TEST_LAPS} laps)`,

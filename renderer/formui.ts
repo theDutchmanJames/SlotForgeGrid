@@ -44,7 +44,7 @@ const FormUILib = (function (root: any) {
         offered(f)
           .map(
             (o: string[]) =>
-              `<button type="button" class="fu-b${o[0] === v ? ' on' : ''}" aria-pressed="${o[0] === v}" data-pick="${esc(f.id)}" data-val="${esc(o[0])}"${(f.disable || []).includes(o[0]) ? ' disabled' : ''}>${esc(o[1])}</button>`
+              `<button type="button" class="fu-b${o[0] === v ? ' on' : ''}" aria-pressed="${o[0] === v}" data-pick="${esc(f.id)}" data-val="${esc(o[0])}"${(f.disable || []).includes(o[0]) ? ` disabled${f.disableWhy ? ` title="${esc(f.disableWhy)}"` : ''}` : ''}>${esc(o[1])}</button>`
           )
           .join('') +
         `</div>${hiddenSelect(f, v)}${hint(f, ctx.hint)}`

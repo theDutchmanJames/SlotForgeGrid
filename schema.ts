@@ -16,6 +16,15 @@ const CAN = (what: Record<string, unknown[]>, conds: object[] = [{}]) =>
   conds.map(c => ({ ...c, ...Object.fromEntries(Object.entries(what).map(([k, v]) => ['can.' + k, v])) }));
 // a car's top speed while it drives, and a car that has to be reprogrammed for it (Carrera, "Reprogram the speed during a race")
 const LIVE_SPEED = { topSpeed: ['live'] };
+// a controller without a call button of its own: a double-tap of the lane-change button calls, and the brake button is the other one (Scalextric Pro)
+const BY_TAP = CAN({ callHow: ['double'] });
+// the Track Call's settings: where a controller can call, and (Scalextric Pro) the setup lets the drivers do it
+const CALLS = (extra: Record<string, unknown[]> = {}) => [
+  ...CAN({ call: [true], callHow: ['button', 'none'] }, [extra]),
+  ...CAN({ call: [true], callHow: ['double'] }, [{ ...extra, arcCallWith: ['double', ''] }])
+];
+// a car that a device drives as the pace car, in a race with a Safety Car System ('*': any one)
+const PACE_DRIVEN = [{ sessionType: ['race', 'heats', 'endurance'], safetyCar: ['*'] }];
 // a ghost car that a device drives (its settings are the device's: devicefacts.ts ghost)
 const GHOST_DRIVEN = [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }];
 // (SlotForge Grid) "Power off: hold START" under red on a Carrera track (carrerarace.ts, C11): offered (the user's decision, 13 Dec 2026: the
@@ -226,6 +235,21 @@ module.exports = {
         min: 0,
         optional: true,
         hint: 'A slower lap still counts as a lap, but not for best laps and records.'
+      },
+      // (Scalextric Pro) the speed trap: the powerbase times a car at the line and again at its second sensor (arclaps.ts speedTrap)
+      {
+        key: 'trapCm',
+        group: 'laps',
+        label: 'Distance from the line to the second sensor (centimetres)',
+        type: 'number',
+        suffix: 'cm',
+        full: true,
+        min: 0,
+        step: 0.1,
+        optional: true,
+        optionalMark: false,
+        showIf: CAN({ speedTrap: [true] }),
+        hint: "Scalextric Pro: measure along the track, from the finish line to the powerbase's second sensor. Each lap then gets the car's speed at the line (the speed trap). Empty: no speed trap."
       },
       {
         key: 'deslotTime',
@@ -688,7 +712,8 @@ module.exports = {
         id: 'trackmate',
         title: 'Car control',
         note: 'How the race systems slow the cars, and the ghost car SlotForge drives'
-      }
+      },
+      { id: 'pacecar', title: 'Pace car', note: 'A real car leads the field while the Safety Car is out', open: true }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
     // timing hardware and the SlotForge box). ask: what the section answers, shown while it is open; icon: the picture on its row; open: open when the form opens;
@@ -749,7 +774,7 @@ module.exports = {
         ask: 'Do damage, failures, an empty tank and Balance of Power slow the cars themselves? Is there a ghost car?',
         icon: 'sliders',
         optional: true,
-        groups: ['trackmate']
+        groups: ['trackmate', 'pacecar']
       }
     ],
     // showIf: the field is shown when ANY listed condition matches (each condition: all its keys match).
@@ -1760,6 +1785,22 @@ module.exports = {
           }
         ]
       },
+      // (Scalextric Pro) how a driver calls; a single press of the lane-change button only changes lanes (arcrace.ts buttons)
+      {
+        key: 'arcCallWith',
+        group: 'call',
+        label: 'A driver calls by',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: 'double',
+        options: [
+          ['double', 'Double-tapping the lane-change button'],
+          ['none', 'Not at all']
+        ],
+        showIf: CAN({ call: [true], callHow: ['double'] }, RACING),
+        hint: 'A single press still changes lanes. Race Control names the car that called.'
+      },
       {
         key: 'trackCallAction',
         group: 'call',
@@ -1774,7 +1815,10 @@ module.exports = {
           ['power', 'Stop / release the cars'],
           ['none', 'Disabled']
         ],
-        showIf: CAN({ call: [true] })
+        // (Scalextric Pro: "A driver calls by: Not at all" says it)
+        optionIf: { none: { if: CAN({ callHow: ['button', 'none'] }), kept: 'Disabled' } },
+        per: [{ if: BY_TAP, set: { label: 'When a driver calls' } }],
+        showIf: CALLS()
       },
       {
         key: 'trackcallWindow',
@@ -1783,7 +1827,8 @@ module.exports = {
         type: 'number',
         default: 3,
         min: 0.1,
-        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellowred'] }])
+        per: [{ if: BY_TAP, set: { label: 'Yellow then Red — second-call window (seconds)' } }],
+        showIf: CALLS({ trackCallAction: ['yellowred'] })
       },
       // (SlotForge Grid) an oXigen controller's call says which controller called: the call can be that car's, a decision on Race Control
       {
@@ -1798,8 +1843,16 @@ module.exports = {
           ['on', 'On'],
           ['off', 'Off']
         ],
-        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellow', 'yellowred'] }]),
-        hint: 'Race Control shows "Track call · car 7" with the driver, and you decide: resume, a penalty point, a lap given or taken.'
+        showIf: CALLS({ trackCallAction: ['yellow', 'yellowred'] }),
+        hint: 'Race Control shows "Track call · car 7" with the driver, and you decide: resume, a penalty point, a lap given or taken.',
+        per: [
+          {
+            if: BY_TAP,
+            set: {
+              hint: 'Race Control shows "Track call · car 3" with the driver, and you decide: resume, a penalty point, a lap given or taken.'
+            }
+          }
+        ]
       },
       {
         key: 'trackCallYellowPower',
@@ -1812,7 +1865,7 @@ module.exports = {
           ['on', 'Slow to the pace speed'],
           ['off', 'Stop']
         ],
-        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellow', 'yellowred'] }])
+        showIf: CALLS({ trackCallAction: ['yellow', 'yellowred'] })
       },
       {
         key: 'oxPaceNote',
@@ -1877,7 +1930,25 @@ module.exports = {
           ['points', '1 penalty point']
         ],
         showIf: CAN({ jumpRule: [true] }, RACING),
-        hint: 'A jump start: the trigger pressed while the lights are red. Given when the race starts; a drive-through is served by driving through the pit lane.'
+        hint: 'A jump start: the trigger pressed while the lights are red. Given when the race starts; a drive-through is served by driving through the pit lane.',
+        // (Scalextric Pro: time added by default; a drive-through only with the pit lane around the powerbase, penaltyrules.ts options)
+        per: [
+          {
+            if: BY_TAP,
+            set: {
+              default: 'time',
+              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts; a drive-through is served by a lap through the pit lane.'
+            }
+          },
+          {
+            if: CAN({ callHow: ['double'], pit: ['zone', 'none'] }),
+            set: {
+              disable: ['drive'],
+              disableWhy: 'Only with a pit lane around the powerbase',
+              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts. A drive-through needs a pit lane around the powerbase (App Settings › Scalextric Pro › Pit lane): at race speed the pit zone cannot see a car drive through.'
+            }
+          }
+        ]
       },
       {
         key: 'oxJumpPct',
@@ -1889,7 +1960,8 @@ module.exports = {
         step: 1,
         default: 15,
         showIf: CAN({ jumpRule: [true] }, [{ ...RACING[0], oxJumpRule: ['time', 'drive', 'points', ''] }]),
-        hint: 'The controller says it per car. A finger resting on the trigger stays under this.'
+        hint: 'The controller says it per car. A finger resting on the trigger stays under this.',
+        per: [{ if: BY_TAP, set: { hint: 'A finger resting on the trigger stays under this. The controller says it about every 0.3 s.' } }]
       },
       {
         key: 'oxJumpSecs',
@@ -2126,6 +2198,19 @@ module.exports = {
           ['button', 'The driver presses']
         ],
         showIf: CAN({ pushToPass: [true] }, RACING),
+        per: [
+          {
+            if: BY_TAP,
+            set: {
+              options: [
+                ['off', 'Off'],
+                ['gap', 'A car is within a second'],
+                ['button', 'The driver presses the brake button']
+              ],
+              hint: 'The field runs a little under full power and a push gives a car the rest for a few seconds. Within a second: at the finish line, from the lap times. In the pit zone the brake button ends a refuelling instead.'
+            }
+          }
+        ],
         hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call). A controller with the Power Amplifier module sends every press as a call: while the car has pushes left and no flag is out, it is a push.'
       },
       {
@@ -2327,7 +2412,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: RACING,
-        hint: "For every Kid and Rookie driver (the driver's level, or the one chosen on the Home grid row). Speed needs Car control on oXigen; on Carrera a clean heat earns a speed level for the next heat."
+        hint: "For every Kid and Rookie driver (the driver's level, or the one chosen on the Home grid row). Speed needs Car control on oXigen or Scalextric Pro; on Carrera a clean heat earns a speed level for the next heat."
       },
       {
         key: 'rookieMode',
@@ -2864,7 +2949,15 @@ module.exports = {
           ['lap', 'Once a lap']
         ],
         showIf: CAN({ fuelTrigger: [true] }, [{ fuelThrottle: ['on'] }]),
-        hint: 'As the car drives: every trigger sample burns at its own rate, the tank falls while the car runs, and a car off the slot burns nothing. Once a lap: the mean trigger of the lap.'
+        hint: 'As the car drives: every trigger sample burns at its own rate, the tank falls while the car runs, and a car off the slot burns nothing. Once a lap: the mean trigger of the lap.',
+        per: [
+          {
+            if: CAN({ deslots: [false] }),
+            set: {
+              hint: 'As the car drives: every trigger reading burns at its own rate, so the tank falls while the car runs. Once a lap: the mean trigger of the lap.'
+            }
+          }
+        ]
       },
       {
         key: 'refuelHold',
@@ -2879,7 +2972,15 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: CAN({ refuelHold: [true] }),
-        hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in, and that press is no Track Call. Needs a Fuel System; a Service Stop holds the car its own way.'
+        hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in, and that press is no Track Call. Needs a Fuel System; a Service Stop holds the car its own way.',
+        per: [
+          {
+            if: BY_TAP,
+            set: {
+              hint: 'The car is held at 0 % in the pit zone while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The brake button of its controller ends the refuelling early: it leaves with what is in. Needs a Fuel System and the pit zone; a Service Stop holds the car its own way.'
+            }
+          }
+        ]
       },
       // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
       {
@@ -3074,8 +3175,64 @@ module.exports = {
         label: 'Track Call Button',
         type: 'trackcallsummary',
         transient: true,
-        showIf: CAN({ call: [true] }),
+        showIf: CALLS(),
         hint: 'Set it in Start and flags › Track Call and the yellow flag.'
+      },
+      // (Scalextric Pro, arcrace.ts) a real pace car: a car ID the powerbase drives while the Safety Car is out
+      {
+        key: 'arcPace',
+        group: 'pacecar',
+        label: 'Scalextric Pro: a pace car leads under the Safety Car',
+        ui: 'switch',
+        on: 'on',
+        full: true,
+        type: 'select',
+        default: 'off',
+        options: [
+          ['off', 'Off'],
+          ['on', 'On']
+        ],
+        showIf: CAN({ paceCarOut: [true], paceCar: ['drive'] }, PACE_DRIVEN),
+        hint: 'The powerbase drives it itself at a constant power; its controller is ignored. It cannot change lanes. Its laps never count.'
+      },
+      {
+        key: 'arcPaceId',
+        group: 'pacecar',
+        label: 'Car ID of the pace car (1-6)',
+        type: 'number',
+        min: 1,
+        max: 6,
+        step: 1,
+        default: 6,
+        showIf: CAN({ paceCarOut: [true], paceCar: ['drive'] }, [{ ...PACE_DRIVEN[0], arcPace: ['on'] }]),
+        hint: "Not the ghost's, and not a driver's. Five cars race beside it."
+      },
+      {
+        key: 'arcPacePower',
+        group: 'pacecar',
+        label: 'Power of the pace car (1-63)',
+        type: 'number',
+        min: 1,
+        max: 63,
+        step: 1,
+        default: 18,
+        showIf: CAN({ paceCarOut: [true], paceCar: ['drive'] }, [{ ...PACE_DRIVEN[0], arcPace: ['on'] }]),
+        hint: "Choose one it takes every corner at. The field is held to the Safety Car's pace behind it. Keep it low: if the link to the powerbase is lost, the pace car keeps going until the power is switched off at the powerbase."
+      },
+      {
+        key: 'arcPaceIn',
+        group: 'pacecar',
+        label: 'When the Safety Car comes in, the pace car',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: 'stop',
+        options: [
+          ['stop', 'Stops after the line'],
+          ['laps', 'Laps on until you stop it']
+        ],
+        showIf: CAN({ paceCarOut: [true], paceCar: ['drive'] }, [{ ...PACE_DRIVEN[0], arcPace: ['on'] }]),
+        hint: 'Stops after the line: at its next crossing it stands in the pit zone, and a marshal lifts it off. The green flag waits until it has stopped. Off the Safety Car it stands at 0.'
       }
     ]
   },
@@ -4062,7 +4219,7 @@ module.exports = {
           ['curve', 'Follows the grip curve'],
           ['stays', 'Stays']
         ],
-        hint: 'Follows the grip curve: the curve that sets the top speed (oXigen car control) sets the brake too, twice its effect: a Soft at 10 % runs at 80 % and brakes at 60 %. On Carrera a set under 10 % costs one speed level (Car control › Reprogram the speed during a race).'
+        hint: 'Follows the grip curve: the curve that sets the top speed (Car control on oXigen and Scalextric Pro) sets the brake too (oXigen), twice its effect: a Soft at 10 % runs at 80 % and brakes at 60 %. On Carrera a set under 10 % costs one speed level (Car control › Reprogram the speed during a race).'
       },
       {
         key: 'zero',
@@ -4939,11 +5096,13 @@ module.exports = {
         type: 'select',
         default: Ps.DEFAULTS.effort,
         options: Ps.EFFORT,
-        hint: 'The trigger: traffic and a deslot no longer look like saving.',
+        hint: 'The trigger (oXigen, Scalextric Pro): traffic and a deslot no longer look like saving. Carrera has no trigger: the lap time, as before.',
         per: [
           {
             if: CAN({ effortTrigger: [false] }),
-            set: { hint: 'On this timing hardware the effort is always read from the lap time; the trigger is for oXigen.' }
+            set: {
+              hint: 'On this timing hardware the effort is always read from the lap time; the trigger is for oXigen and Scalextric Pro.'
+            }
           }
         ]
       },
@@ -4980,7 +5139,7 @@ module.exports = {
         min: 0,
         max: 100,
         step: 0.1,
-        hint: 'oXigen push-to-pass (Race setup › Race systems): each push. 0 = free.'
+        hint: 'Push-to-pass on oXigen and Scalextric Pro (Race setup › Race systems): each push. 0 = free.'
       },
       {
         key: 'pushTyre',
@@ -5399,7 +5558,7 @@ module.exports = {
           ['both', 'Both']
         ],
         showIf: [{ hinder: ['on'] }],
-        hint: 'Automatic: the speed where the cars are controlled (oXigen with car control), else the fuel (Scalextric Pro too). The speed uses the grip table above; the fuel uses the fuel handicap map below. The brake of the grip table always acts on a controlled car. On Carrera the rain slows every car one level instead (Car control › Reprogram the speed during a race).'
+        hint: 'Automatic: the speed where the cars are controlled (oXigen or Scalextric Pro with Car control), else the fuel. The speed uses the grip table above; the fuel uses the fuel handicap map below. The brake of the grip table always acts on a controlled car; on Scalextric Pro it has no effect: the powerbase has no brake. On Carrera the rain slows every car one level instead (Car control › Reprogram the speed during a race).'
       },
       {
         key: 'wetTol',

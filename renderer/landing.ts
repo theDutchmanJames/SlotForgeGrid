@@ -982,7 +982,16 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         setup && !tokens && !solo && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
           ? DeviceWords.raceNotes(Devices.factsOf(state.settings, setup), setup, {
               penalty: (sysLists.penaltySystem || []).find((x: SF.RecordBase) => x.id === setup.penaltySystem),
-              safetyCar: (sysLists.safetyCar || []).find((x: SF.RecordBase) => x.id === setup.safetyCar)
+              safetyCar: (sysLists.safetyCar || []).find((x: SF.RecordBase) => x.id === setup.safetyCar),
+              // (the car IDs that race: the paired one of each car, else its own number; heats use every car slot)
+              ids: (heats
+                ? Array.from({ length: lanes || 0 }, (_, lane) => ({ lane }))
+                : rows.flatMap((r: SF.HomeLaneRow, lane: number) => (filled.includes(r) && !isRival(r) ? [{ lane }] : []))
+              ).map(e => {
+                const a =
+                  typeof Pairing !== 'undefined' ? Number(Pairing.withAddresses([e as SF.RaceEntry], state.settings)[0].address) : 0;
+                return a > 0 ? a : e.lane + 1;
+              })
             })
           : [],
       hasSetup: !!setup,

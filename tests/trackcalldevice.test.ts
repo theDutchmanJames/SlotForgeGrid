@@ -238,12 +238,21 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
     cu,
     'Carrera: Flags on a Carrera track and START, no Track Call'
   );
-  for (const d of ['none', 'arcpro'])
-    assert.deepEqual(
-      [...ox, ...cu].filter(k => shown(k, d)),
-      [],
-      d + ': no controller can make a call, so none of it'
-    );
+  assert.deepEqual(
+    [...ox, ...cu].filter(k => shown(k, 'arcpro')),
+    ox.slice(0, 4),
+    'Scalextric Pro (a double-tap calls): the call, the window, Name the car, Under yellow; nothing of the dongle'
+  );
+  assert.deepEqual(
+    [...ox, ...cu].filter(k => shown(k, 'arcpro', { arcCallWith: 'none' })),
+    [],
+    '...and none of it where the drivers do not call'
+  );
+  assert.deepEqual(
+    [...ox, ...cu].filter(k => shown(k, 'none')),
+    [],
+    'none: no controller can make a call, so none of it'
+  );
   assert.equal(shown('oxPaceNote', 'oxigen', { trackCallYellowPower: 'off' }), false, 'the pace speed only when the cars slow to it');
   assert.equal(shown('trackCallSummary', 'carrera'), false);
   assert.equal(by('trackCallName').default, 'on');

@@ -6486,7 +6486,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 189
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 194
     ); // (Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + the automatic Safety Car's 5, rookie protection's 9; race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box; Carrera hop-in: + cuJoin)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6757,12 +6757,12 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     const f = E('dlg').innerHTML,
       ps = parts(f);
     say(
-      'the Race Setup form has its settings in 15 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
+      'the Race Setup form has its settings in 16 groups that make 8 sections, in this order: The race, Heats, Start and flags, Driver swaps, Race systems, Screen and sound, Pits and service, Timing hardware (2.4.0, Setup Sheet)',
       ps.map(x => /data-fg="(\w+)"/.exec(x)![1]).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
-        sch.groups.length === 15 &&
+        sch.groups.length === 16 &&
         sch.rail.map(r => r.id).join() === 'race,rounds,heats,start,endurance,rules,screens,service,advanced' &&
         sch.rail.flatMap(r => r.groups).join() ===
-          'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,rules,screens,service,trackmate'
+          'session,length,rounds,heats,scoring,lights,culights,start,call,cuflags,endurance,rules,screens,service,trackmate,pacecar'
     );
     say(
       'Start and flags owns the lights, the start and Track Calls, Pits and service the pit sensing; systems and service retain separate sections',
@@ -6781,7 +6781,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 188 && // (Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
+        sch.fields.length === 193 && // (Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -7044,11 +7044,11 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'the fields are grouped as designed: Basics (name, lanes, the cars that race at once, scale, surface), Length (the track length; Grid has no lane lengths), Lap time limits, Picture and notes',
       sch.fields.map(f => f.group + ':' + f.key).join() ===
-        'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:deslotTime,extras:picture,extras:notes'
+        'basics:name,basics:lanes,basics:cars,basics:scale,basics:surface,length:length,sectors:sectors,sectors:sectorNames,laps:targetLap,laps:minLap,laps:maxLap,laps:trapCm,laps:deslotTime,extras:picture,extras:notes'
     );
     say(
-      'every field is in its own group, once, and nowhere else (the 14 fields of a track; 2.4.0: the name is in the header of the sheet)',
-      sch.fields.length === 14 &&
+      'every field is in its own group, once, and nowhere else (the 15 fields of a track; 2.4.0: the name is in the header of the sheet)',
+      sch.fields.length === 15 &&
         sch.fields.every(k => {
           if (k.key === 'name')
             return (f.match(/id="f-name"/g) || []).length === 1 && f.indexOf('id="f-name"') < f.indexOf('class="rsbody"');

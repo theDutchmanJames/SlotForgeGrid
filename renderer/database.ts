@@ -88,12 +88,19 @@ function openForm(e: string, item?: any, preset?: any) {
       'rookieDown',
       'rookieDeslot',
       'rookieFree',
-      'rookieMin'
+      'rookieMin',
+      'arcCallWith',
+      'arcPace',
+      'arcPaceId',
+      'arcPacePower',
+      'arcPaceIn'
     ]
   };
   // (2.4.0 review) a copy (Duplicate) brings its own extra fields: preset.custom when there is no item
   const customStart = (item ? item.custom : preset && preset.custom) || {};
-  const val = (f: SF.DbFormField) =>
+  // (a choice the timing hardware in use cannot do, schema.ts disable, shows what the race uses instead: the standard there)
+  const val = (f: SF.DbFormField) => (((f.disable as string[] | undefined) || []).includes(kept(f)) ? f.default : kept(f));
+  const kept = (f: SF.DbFormField) =>
     f.custom
       ? customStart[f.id]
       : item
@@ -647,9 +654,10 @@ function openForm(e: string, item?: any, preset?: any) {
     if (e !== 'racesetups') return;
     const box = byId('f-trackCallSummary-summary');
     if (!box) return;
-    const action = getValue('trackCallAction') || 'yellowred';
+    const action = getValue('trackCallAction') || 'yellowred',
+      tap = DeviceFacts.of(formDevice()).callHow === 'double';
     const words = {
-      yellowred: 'Yellow on one press; Red on a second quick press',
+      yellowred: tap ? 'Yellow on one call; Red on a second quick one' : 'Yellow on one press; Red on a second quick press',
       yellow: 'Toggle the Yellow flag',
       red: 'Toggle the Red flag',
       power: 'Stop / release the cars',
@@ -1915,6 +1923,16 @@ function openForm(e: string, item?: any, preset?: any) {
     if (e === 'tyrewearsystems' && Number(built.crit) > Number(built.warn)) {
       // the red level must be at or below the amber level
       byId('err').textContent = 'The critical (red) level must be at or below the warning (amber) level.';
+      return;
+    }
+    if (
+      e === 'racesetups' &&
+      fields.some(f => f.key === 'arcPaceId' && isShown(f, getValue)) &&
+      fields.some(f => f.key === 'ghostArcId' && isShown(f, getValue)) &&
+      DeviceWords.paceClash(built)
+    ) {
+      // (Scalextric Pro) one car ID cannot be the ghost and the pace car
+      byId('err').textContent = 'The pace car and the ghost car have the same car ID. Give one of them another (Car control).';
       return;
     }
     if (!s.title.some((k: string) => String(built[k] ?? '').length)) {

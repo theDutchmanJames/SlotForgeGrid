@@ -148,12 +148,20 @@ const DeviceWordsLib = (function (root: any) {
     const w = HW_WAIT[k];
     return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
   }
+  const paceIdOf = (s: Record<string, unknown>) => Math.max(1, Math.min(6, Math.round(Number(s.arcPaceId) || 6)));
+  /** (Scalextric Pro) the setup gives its pace car the car ID of its ghost car */
+  const paceClash = (s: Record<string, unknown>) =>
+    s.arcPace === 'on' &&
+    ['practice', 'qualifying', 'race', 'solo'].includes(String(s.sessionType || 'race')) &&
+    ['beat', 'pacer', 'smart'].includes(String(s.ghost)) &&
+    s.ghostCar !== 'virtual' &&
+    Math.round(Number(s.ghostArcId) || 6) === paceIdOf(s);
   /** what the timing hardware does not do for this race setup, and what Grid does instead, one line each for the race check: f: the device
-   * (Devices.factsOf); s: the race setup; x: its Penalty and Safety Car systems; a session without race systems (Time Tokens, Solo): nothing */
+   * (Devices.factsOf); s: the race setup; x: its Penalty and Safety Car systems, and the car IDs its cars have (ids); a session without race systems (Time Tokens, Solo): nothing */
   function raceNotes(
     facts: Partial<SF.DeviceRaceFacts>,
     s: Record<string, unknown> | null | undefined,
-    x: { penalty?: Record<string, unknown> | null; safetyCar?: Record<string, unknown> | null } = {}
+    x: { penalty?: Record<string, unknown> | null; safetyCar?: Record<string, unknown> | null; ids?: number[] } = {}
   ): string[] {
     if (!s || s.sessionType === 'tokens' || s.sessionType === 'solo') return [];
     const f: SF.DeviceRaceFacts = { ...DF().DEFAULTS, ...facts };
@@ -219,6 +227,15 @@ const DeviceWordsLib = (function (root: any) {
       out.push(
         'The ghost car laps at the speed set on the Control Unit, so it cannot follow the drivers: the Smart ghost is raced as Beat the Ghost, against the laps it really drives.'
       );
+    // (Scalextric Pro) the pace car needs a car ID of its own; the ghost's or a driver's keeps it
+    if (s.arcPace === 'on' && s.safetyCar && f.paceCar === 'drive' && can('paceCarOut')) {
+      const id = paceIdOf(s),
+        clash = paceClash(s) ? 'is the ghost car' : (x.ids || []).includes(id) ? 'has a driver in this race' : '';
+      if (clash)
+        out.push(
+          `Car ID ${id} of the pace car ${clash}, so there is no pace car: the Safety Car holds the field at its pace. Choose another car ID in the race setup (Car control › Pace car).`
+        );
+    }
     if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
     const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
       dead = [
@@ -289,6 +306,7 @@ const DeviceWordsLib = (function (root: any) {
     yellowEffect,
     note,
     raceNotes,
+    paceClash,
     closeFinish,
     GANTRY_SM,
     esc,

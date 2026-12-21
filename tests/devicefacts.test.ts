@@ -102,18 +102,20 @@ test('facts that follow the setup, the settings and the firmware', () => {
   g.state.settings = {};
 });
 
-test('Scalextric Pro: the list tells the truth, and what Grid does not use yet stands in one place (later)', () => {
+test('Scalextric Pro: every use the powerbase allows is on, but the start under yellow (later)', () => {
   const f = F.of('arcpro');
   assert.equal(f.trigger, true);
   assert.equal(f.callButton, true);
-  const open = Object.keys(F.USES).filter(u => F.use('arcpro', u));
-  assert.deepEqual(open, [], 'none of the uses is on yet');
+  assert.equal(f.callHow, 'double');
+  assert.equal(f.powerSteps, 63);
+  assert.equal(f.speedTrap, true);
+  assert.deepEqual(f.later, ['paceStart']);
   assert.deepEqual(
-    Object.keys(F.USES).filter(u => F.USES[u](f)),
-    f.later,
-    'each of them is only held back by the list'
+    Object.keys(F.USES).filter(u => !F.use('arcpro', u)),
+    ['paceStart']
   );
-  assert.equal(F.use({ ...f, later: f.later.filter((u: string) => u !== 'fuelTrigger') }, 'fuelTrigger'), true, 'taken off: it is on');
+  for (const u of Object.keys(F.USES)) assert.equal(F.USES[u](f), true, u + ': only the list can hold it back');
+  assert.equal(F.use({ ...f, later: [...f.later, 'fuelTrigger'] }, 'fuelTrigger'), false, 'put on the list: it is off');
   assert.deepEqual(F.of('oxigen').later, []);
   assert.deepEqual(F.of('carrera').later, []);
 });
@@ -143,18 +145,20 @@ test('each corrected setting is shown where it does something, and only there', 
     ['lightsMin', {}, 'none oxigen arcpro'],
     ['lightsMax', {}, 'none oxigen arcpro'],
     ['cuLightsNote', {}, 'carrera'],
-    ['trackCallAction', {}, 'oxigen'],
-    ['trackcallWindow', { trackCallAction: 'yellowred' }, 'oxigen'],
-    ['trackCallName', { trackCallAction: 'yellowred' }, 'oxigen'],
-    ['trackCallYellowPower', { trackCallAction: 'yellowred' }, 'oxigen'],
-    ['trackCallSummary', {}, 'oxigen'],
+    ['trackCallAction', {}, 'oxigen arcpro'],
+    ['trackcallWindow', { trackCallAction: 'yellowred' }, 'oxigen arcpro'],
+    ['trackCallName', { trackCallAction: 'yellowred' }, 'oxigen arcpro'],
+    ['trackCallYellowPower', { trackCallAction: 'yellowred' }, 'oxigen arcpro'],
+    ['trackCallSummary', {}, 'oxigen arcpro'],
     ['cuJoin', {}, 'oxigen carrera arcpro'],
     ['yellowPass', {}, 'oxigen carrera arcpro'],
     ['oxLanes', {}, 'oxigen'],
     ['oxLaneButtons', {}, 'oxigen'],
     ['oxAutoCall', {}, 'oxigen'],
-    ['oxJumpRule', {}, 'oxigen'],
-    ['oxP2p', {}, 'oxigen'],
+    ['oxJumpRule', {}, 'oxigen arcpro'],
+    ['oxP2p', {}, 'oxigen arcpro'],
+    ['arcCallWith', {}, 'arcpro'],
+    ['arcPace', { safetyCar: 'sc' }, 'arcpro'],
     ['oxPitLimit', {}, 'oxigen'],
     ['carControl', {}, 'oxigen arcpro'],
     ['carControl', { cuSlow: 'on' }, 'oxigen carrera arcpro'],
@@ -166,8 +170,8 @@ test('each corrected setting is shown where it does something, and only there', 
     ['ccLevels', { carControl: 'on' }, 'oxigen arcpro'],
     ['ccBrakeFail', { carControl: 'on' }, 'oxigen'],
     ['ccBrakeAll', {}, 'oxigen'],
-    ['fuelThrottle', {}, 'oxigen'],
-    ['refuelHold', {}, 'oxigen'],
+    ['fuelThrottle', {}, 'oxigen arcpro'],
+    ['refuelHold', {}, 'oxigen arcpro'],
     ['cuHold', {}, 'carrera'],
     ['cuSlow', {}, 'carrera']
   ];
@@ -186,9 +190,10 @@ test('each corrected setting is shown where it does something, and only there', 
     assert.equal(where(S, k, vals), w, k);
   assert.equal(where('safetycarsystems', 'lanes'), 'oxigen');
   assert.equal(where('safetycarsystems', 'cuMode'), 'carrera');
-  assert.equal(where('penaltysystems', 'repeatPct', { repeatAct: 'slow' }), 'oxigen');
-  assert.equal(where('penaltysystems', 'repeatFor', { repeatAct: 'slow' }), 'oxigen');
-  assert.equal(where('pushsavesystems', 'trigPush'), 'oxigen');
+  assert.equal(where('penaltysystems', 'repeatPct', { repeatAct: 'slow' }), 'oxigen arcpro');
+  assert.equal(where('penaltysystems', 'repeatFor', { repeatAct: 'slow' }), 'oxigen arcpro');
+  assert.equal(where('pushsavesystems', 'trigPush'), 'oxigen arcpro');
+  assert.equal(where('tracks', 'trapCm'), 'arcpro');
 });
 
 test('no label names one device where others do it too; a field has its own words on a device', () => {
@@ -196,20 +201,21 @@ test('no label names one device where others do it too; a field has its own word
   assert.doesNotMatch(cc.label, /oXigen/);
   assert.match(F.forDevice(cc, 'carrera').label, /damage levels/);
   assert.equal(F.forDevice(cc, 'arcpro').label, cc.label);
-  assert.match(F.forDevice(field('racesetups', 'ccBop'), 'arcpro').hint, /Only in a race with a Fuel System/);
-  assert.match(F.forDevice(field('racesetups', 'ccBop'), 'oxigen').hint, /with or without fuel/);
+  for (const d of ['oxigen', 'arcpro']) assert.match(F.forDevice(field('racesetups', 'ccBop'), d).hint, /with or without fuel/, d);
 });
 
 test('the repeat offender: "Slowed on track" only where a car can be slowed; a system that has it keeps it, and says what it is there', () => {
   const f = field('penaltysystems', 'repeatAct');
   const names = (d: string, v: unknown) => F.optionsFor(F.forDevice(f, d), v, d).map((o: string[]) => o.join('='));
-  assert.deepEqual(names('oxigen', 'drive'), ['slow=Slowed on track', 'drive=Drive-through', 'points=Points only']);
-  for (const d of ['carrera', 'arcpro']) {
+  for (const d of ['oxigen', 'arcpro']) {
+    assert.deepEqual(names(d, 'drive'), ['slow=Slowed on track', 'drive=Drive-through', 'points=Points only'], d);
+    assert.equal(F.forDevice(f, d).default, 'slow', d);
+  }
+  for (const d of ['carrera']) {
     assert.deepEqual(names(d, 'drive'), ['drive=Drive-through', 'points=Points only'], d);
     assert.equal(names(d, 'slow')[0], 'slow=Slowed on track (here: a drive-through)', d);
     assert.equal(F.forDevice(f, d).default, 'drive', d);
   }
-  assert.equal(F.forDevice(f, 'oxigen').default, 'slow');
 });
 
 test('Smart ghost: only for a ghost whose speed Grid sets; a setup that has it says what it is, and so does the race check', () => {
@@ -258,8 +264,8 @@ test('the schema asks only facts and uses that exist, and every condition can ho
 // ---- the race ----
 test('a slow-down penalty where a car cannot be slowed while it drives is a drive-through', () => {
   const pen = { on: true, types: [{ name: 'Slow', points: 1, effect: 'slow', amount: 2, pct: 80 }] };
-  assert.equal(PR.penaltyOn(pen, 'oxigen'), pen);
-  for (const device of ['carrera', 'arcpro', 'fourth']) {
+  for (const device of ['oxigen', 'arcpro']) assert.equal(PR.penaltyOn(pen, device), pen, device);
+  for (const device of ['carrera', 'fourth']) {
     const p = PR.penaltyOn(pen, device);
     assert.equal(p.types[0].effect, 'drive', device);
     const R = RE.createRace({
@@ -279,7 +285,7 @@ test('a slow-down penalty where a car cannot be slowed while it drives is a driv
   const opts = (device: string) => PR.options({ penalty: { name: 'P' }, setup: {}, device });
   assert.deepEqual(
     ['oxigen', 'carrera', 'arcpro', 'fourth'].map(d => opts(d).slowCar),
-    [true, false, false, false]
+    [true, false, true, false]
   );
 });
 
@@ -335,13 +341,13 @@ test('the race check: a setup made for other hardware says in one line what does
   const ox = { sessionType: 'race', carControl: 'on', oxLaneButtons: 'off', oxPitLimit: 'on', oxP2p: 'gap', trackCallYellowPower: 'off' };
   assert.deepEqual(DW.raceNotes(F.of('oxigen', ox), ox), []);
   assert.deepEqual(DW.raceNotes(F.of('arcpro', ox), ox), [
-    'Not on this timing hardware, so without effect in this race: the lane-change buttons off, stopping the cars under yellow, push-to-pass and the speed limit in the pit lane. The setup keeps the settings.'
+    'Not on this timing hardware, so without effect in this race: the lane-change buttons off and the speed limit in the pit lane. The setup keeps the settings.'
   ]);
   const cu = DW.raceNotes(F.of('carrera', ox), ox);
   assert.equal(cu.length, 1);
   assert.match(cu[0], /the race systems slowing the cars, /);
   assert.deepEqual(DW.raceNotes(F.of('carrera', { sessionType: 'race' }), { sessionType: 'race' }), [], 'a plain race: nothing to say');
-  assert.match(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on' })[0], /Balance of Power does nothing in this race/);
+  assert.match(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on' })[0], /works through a Fuel System or Car control/);
   assert.deepEqual(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on', fuelRules: 'f', pitHold: 3 }), []);
   // the Safety Car's locked lanes: only when a person chose them, not the package's own default
   const sc = (safetyCar: Rec) => DW.raceNotes(F.of('arcpro'), { sessionType: 'race', safetyCar: 's' }, { safetyCar });

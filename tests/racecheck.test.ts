@@ -97,7 +97,7 @@ test('the Setup Sheet: six kinds, the Race card is one race, Heats and Endurance
   const S = require('../schema.js').racesetups; // (SlotForge Grid: Start and flags + the Control Unit's lights and Flags on a Carrera track)
   assert.deepEqual(
     S.rail.map((r: { id: string; groups: string[] }) => r.id + ':' + r.groups.join('+')),
-    ['race:session+length', 'rounds:rounds', 'heats:heats+scoring', 'start:lights+culights+start+call+cuflags', 'endurance:endurance', 'rules:rules', 'screens:screens', 'service:service', 'advanced:trackmate']
+    ['race:session+length', 'rounds:rounds', 'heats:heats+scoring', 'start:lights+culights+start+call+cuflags', 'endurance:endurance', 'rules:rules', 'screens:screens', 'service:service', 'advanced:trackmate+pacecar']
   );
   const groupOf = (k: string) => S.fields.find((f: SF.SchemaFieldDef) => f.key === k).group;
   assert.deepEqual(['lightsMin', 'lightsMax'].map(groupOf), ['lights', 'lights']);

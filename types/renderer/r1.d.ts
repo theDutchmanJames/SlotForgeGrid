@@ -234,6 +234,8 @@ declare namespace SF {
     optionalMark?: boolean;
     /** (SlotForge Grid) options of a seg that are shown and cannot be chosen yet, and a short line beside the question that says why */
     disable?: string[];
+    /** why they cannot be chosen (their tooltip) */
+    disableWhy?: string;
     tag?: string;
     /** a switch: the stored value of On */
     on?: string;

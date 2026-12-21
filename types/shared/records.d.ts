@@ -34,6 +34,8 @@ declare namespace SF {
     minLap?: Num;
     /** Maximum lap time (seconds) */
     maxLap?: Num;
+    /** Distance from the line to the second sensor (centimetres) */
+    trapCm?: Num;
     /** Deslot time (seconds) */
     deslotTime?: Num;
     /** Picture */
@@ -298,6 +300,8 @@ declare namespace SF {
     cuResume?: "esc" | "start";
     /** A car must be in the pit lane this long to start a pit stop (seconds) */
     pitHold?: Num;
+    /** A driver calls by */
+    arcCallWith?: "double" | "none";
     /** When a driver presses the call button */
     trackCallAction?: "yellowred" | "yellow" | "red" | "power" | "none";
     /** Yellow then Red — second-press window (seconds) */
@@ -516,6 +520,14 @@ declare namespace SF {
     ghostThrottle?: Num;
     /** Track Call Button */
     trackCallSummary?: unknown;
+    /** Scalextric Pro: a pace car leads under the Safety Car */
+    arcPace?: "off" | "on";
+    /** Car ID of the pace car (1-6) */
+    arcPaceId?: Num;
+    /** Power of the pace car (1-63) */
+    arcPacePower?: Num;
+    /** When the Safety Car comes in, the pace car */
+    arcPaceIn?: "stop" | "laps";
   }
 
   /** Fuel system (fuelrules) */
