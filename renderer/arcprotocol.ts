@@ -8,6 +8,9 @@
 // - Throttle (0x3B09, every 300 ms), Slot (0x3B0B, one car every 300 ms, round-robin; the latest crossing per lane only) and Track (0x3B0C)
 //   are decoded with tolerant lengths (never ==); every time is in 10 ms ticks (the document's "ms" is wrong)
 // - Car ID (0x3B0D): 1..6 programs every digital car on the track to that ID, 0 ends it
+// - Throttle curve (0xFF01..0xFF06, one per car, written; it cannot be read): 64 values 0..255, the power for each trigger 0..63, as 4 blocks of
+//   20 bytes [block 0..3, 16 values, 0, 0, 0] (the official document; the other race managers write the same). Only whole curves are built. The
+//   straight one is the powerbase's own: 3, 7, 11 … 255
 // - a powerbase is found by its name "Scalextric ARC" (two spaces follow); "DfuArcBL" (its firmware update mode) is never connected to
 const ArcProtocolLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -26,6 +29,8 @@ const ArcProtocolLib = (function (root: any) {
     track: 0x3b0c,
     carId: 0x3b0d,
     profileService: 0xff00,
+    /** the throttle curve of car 1; 0xff02..0xff06 those of cars 2 to 6 */
+    profileCar1: 0xff01,
     deviceInfo: 0x180a,
     modelNumber: 0x2a24,
     firmwareRevision: 0x2a26,
@@ -37,11 +42,15 @@ const ArcProtocolLib = (function (root: any) {
   const OPTIONAL_SERVICES: readonly number[] = [UUID.service, UUID.profileService, UUID.deviceInfo];
   const fullUuid = (short: number) => `0000${short.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
   const COMMAND_LENGTH = 20,
+    CURVE_BLOCK_LENGTH = 20,
+    CURVE_POINTS = 64,
     THROTTLE_MIN_LENGTH = 20,
     SLOT_MIN_LENGTH = 18,
     TRACK_MIN_LENGTH = 7;
   /** the power multiplier: 0 = the car stands (the clock runs), 63 = the throttle passes through */
   const POWER_MAX = 0x3f;
+  /** the power for a share (%) of full power: never 0, which is a car that stands */
+  const powerOf = (pct: number) => Math.max(1, Math.min(POWER_MAX, Math.round((POWER_MAX * pct) / 100)));
   /** the app drives this car (ghost, pace car) */
   const POWER_APP_DRIVEN = 0x80;
   /** the states that can be written (5, a firmware update, is not one) */
@@ -117,6 +126,26 @@ const ArcProtocolLib = (function (root: any) {
   function encodeCarId(id: number) {
     checkInt('car ID', id, 0, CAR_COUNT);
     return Uint8Array.of(id);
+  }
+
+  // ---- the throttle curves ----
+  /** the straight curve: each step of the trigger 4 more, up to 255 (the powerbase's own default) */
+  const STRAIGHT_CURVE: readonly number[] = Array.from({ length: CURVE_POINTS }, (_, i) => (i + 1) * 4 - 1);
+  /** a whole throttle curve as its four writes */
+  function encodeCurve(table: readonly number[]): Uint8Array[] {
+    if (table.length !== CURVE_POINTS) throw new ArcProtocolError(`a throttle curve has ${CURVE_POINTS} values, got ${table.length}`);
+    table.forEach((v, i) => checkInt(`curve value ${i}`, v, 0, 255));
+    return [0, 1, 2, 3].map(b => {
+      const out = new Uint8Array(CURVE_BLOCK_LENGTH);
+      out[0] = b;
+      out.set(table.slice(b * 16, b * 16 + 16), 1);
+      return out;
+    });
+  }
+  /** the characteristic of car n's curve (1..6) */
+  function curveUuid(n: number) {
+    checkInt('car', n, 1, CAR_COUNT);
+    return UUID.profileCar1 + n - 1;
   }
 
   // ---- the notifications ----
@@ -207,6 +236,7 @@ const ArcProtocolLib = (function (root: any) {
     OPTIONAL_SERVICES,
     COMMAND_LENGTH,
     POWER_MAX,
+    powerOf,
     POWER_APP_DRIVEN,
     STATE,
     ArcProtocolError,
@@ -218,6 +248,11 @@ const ArcProtocolLib = (function (root: any) {
     decodeCommand,
     Frames,
     encodeCarId,
+    CURVE_BLOCK_LENGTH,
+    CURVE_POINTS,
+    STRAIGHT_CURVE,
+    encodeCurve,
+    curveUuid,
     decodeThrottle,
     decodeSlot,
     decodeTrack,

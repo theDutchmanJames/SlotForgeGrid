@@ -11,6 +11,10 @@
 //   platform allows it. Reconnected: hold and pause the cars first, wait one rotation (2.5 s) for the crossings the powerbase kept, and stay
 //   paused until the Race Director resumes
 // - the model and the mode are checked: only an ARC Pro, only in digital mode; a firmware update can never be sent (arcprotocol.ts)
+// - (writeCurves) a straight throttle curve for each car ID, written once after connecting unless the person switched it off (arcui.ts): a curve
+//   another app left makes one car faster or slower under every limit. Only while no race is on, one block at a time between the commands; a race
+//   that begins first is not held up (the car being written gets its whole curve in the lights, the rest waits for the end of the race). A write
+//   that fails is said, and changes nothing else
 // - the capture log: every write (->) and notification (<-) with the time since connecting, as the other devices (Hardware.line); a Throttle
 //   packet that only moved its sequence and clock is written once every 3 s
 const ArcLinkLib = (function (root: any) {
@@ -52,6 +56,8 @@ const ArcLinkLib = (function (root: any) {
     /** after a reconnect: the wait for the crossings the base held (2500 ms: one rotation and a margin) */
     heldCrossingWaitMs?: number;
     writeRetries?: number;
+    /** write the straight throttle curves after connecting (missing: no) */
+    curves?: () => boolean;
     /** the most capture lines kept */
     kept?: number;
   };
@@ -83,6 +89,8 @@ const ArcLinkLib = (function (root: any) {
       held: boolean[] = Array(P.CAR_COUNT).fill(false),
       rumble: number[] = Array(P.CAR_COUNT).fill(0),
       yellowCap: number | null = null,
+      // (the pace car) driven at its own power, also under the cap of a yellow flag
+      free: boolean[] = Array(P.CAR_COUNT).fill(false),
       // the writer
       pending: Uint8Array | null = null,
       writing = false,
@@ -106,7 +114,9 @@ const ArcLinkLib = (function (root: any) {
       refusal: '' as '' | SF.ArcRefusal,
       counts: { writes: 0, throttle: 0, slot: 0, track: 0, quiet: 0, bad: 0, retries: 0, reconnects: 0 },
       /** the times of the last gap (host ms): from the link being lost to it being back */
-      gap: null as { from: number; to: number } | null
+      gap: null as { from: number; to: number } | null,
+      /** the throttle curves since connecting (writeCurves) */
+      curves: { state: 'left', at: null, error: '' } as SF.ArcCurves
     };
     const secs = () => ((clock.now() - link.t0) / 1000).toFixed(3).padStart(9);
     function push(text: string) {
@@ -166,7 +176,7 @@ const ArcLinkLib = (function (root: any) {
           cap = yellowCap,
           power = cap !== null ? Math.min(limits[i]!, cap) : limits[i]!;
         if (!live || held[i]) cars.push(P.car(0, { rumble: rumble[i] }));
-        else if (g !== null) cars.push(P.car(cap !== null ? Math.min(g, cap) : g, { appDriven: true, rumble: rumble[i] }));
+        else if (g !== null) cars.push(P.car(cap !== null && !free[i] ? Math.min(g, cap) : g, { appDriven: true, rumble: rumble[i] }));
         else cars.push(P.car(power, { rumble: rumble[i] }));
       }
       return P.encodeCommand({ state, cars });
@@ -220,18 +230,19 @@ const ArcLinkLib = (function (root: any) {
       }
     }
     const whenIdle = () => (!writing && !pending ? Promise.resolve() : new Promise<void>(res => idleWaiters.push(res)));
-    /** a frame straight away, after the write in flight: the queue waits */
-    async function writeNow(frame: Uint8Array) {
+    /** a write straight away, after the one in flight: the queue waits (Bluetooth takes one at a time) */
+    async function alone(write: () => Promise<void>) {
       while (writing) await new Promise<void>(res => idleWaiters.push(res));
       writing = true;
       try {
-        await writeOne(frame);
+        await write();
       } finally {
         writing = false;
         if (pending) void pump();
         else idle();
       }
     }
+    const writeNow = (frame: Uint8Array) => alone(() => writeOne(frame));
     /** every car held (proven), then the power off with the clock paused */
     async function stopCars() {
       pending = null;
@@ -402,6 +413,8 @@ const ArcLinkLib = (function (root: any) {
         setPhase('idle');
         note(`-- ${firmwareText() || 'firmware read'} --`);
         emit({ type: 'connected', info: i });
+        link.curves = { state: 'left', at: link.curves.at, error: '' };
+        if (o.curves && o.curves()) void writeCurves();
         return true;
       } catch (error) {
         const code = error instanceof ArcConnectError ? error.code : '';
@@ -439,6 +452,65 @@ const ArcLinkLib = (function (root: any) {
         /* the window is going */
       }
     }
+
+    // ---- the throttle curves ----
+    /** the car IDs still without their curve since connecting */
+    let curvesLeft: number[] = [];
+    function curvesSay(s: SF.ArcCurves['state'], error = '') {
+      link.curves = { state: s, at: s === 'done' ? Date.now() : link.curves.at, error };
+      emit({ type: 'curves', state: s });
+      notify();
+    }
+    /** a straight curve to every car ID (all: from the first again, else what is left). False: it could not, or a race is on (what is left
+     * waits for its end) */
+    async function writeCurves(all = true) {
+      if (link.curves.state === 'writing') return false;
+      if (phase !== 'idle') return false;
+      if (all || !curvesLeft.length) curvesLeft = Array.from({ length: P.CAR_COUNT }, (_, k) => k + 1);
+      curvesSay('writing');
+      const blocks = P.encodeCurve(P.STRAIGHT_CURVE);
+      try {
+        while (curvesLeft.length) {
+          if ((phase as SF.ArcPhase) !== 'idle') {
+            curvesSay('waiting');
+            return false;
+          }
+          const n = curvesLeft[0]!;
+          for (const b of blocks)
+            for (let attempt = 0; ; attempt++) {
+              // (a race began: a car's curve is finished in the lights, never while the cars race)
+              if ((phase as SF.ArcPhase) !== 'idle' && (phase as SF.ArcPhase) !== 'countdown') {
+                curvesSay('waiting');
+                return false;
+              }
+              try {
+                await alone(() => {
+                  logBytes('->', b, 'curve ' + n);
+                  return transport.writeCurve(n, b);
+                });
+                break;
+              } catch (x) {
+                if (attempt >= retries) throw x;
+                await sleep(100 * 2 ** attempt);
+              }
+            }
+          curvesLeft.shift();
+        }
+        note('-- a straight throttle curve written to all six car IDs --');
+        curvesSay('done');
+        return true;
+      } catch (x) {
+        note('ERROR the throttle curves: ' + errText(x));
+        curvesSay('failed', errText(x));
+        return false;
+      }
+    }
+    // (a race that began first is over, or the link is back with no race on: the curves that were left)
+    listeners.add(e => {
+      if (e.type !== 'phase' || e.phase !== 'idle' || link.curves.state !== 'waiting') return;
+      // (the cars are stopped first)
+      void sleep(1000).then(() => (link.curves.state === 'waiting' ? writeCurves(false) : false));
+    });
 
     // ---- the race ----
     const requireOnline = () => {
@@ -505,17 +577,19 @@ const ArcLinkLib = (function (root: any) {
     };
     const clampPower = (v: number, min: number) => Math.max(min, Math.min(P.POWER_MAX, Math.round(v)));
     /** what the race wants of every car at once: limit 1..63 (null: full), ghost speed (null: its controller), held (stands, the clock runs).
-     * One frame for all of it; nothing is written when nothing changed */
-    function setCars(want: { limit?: number | null; ghost?: number | null; held?: boolean }[]) {
+     * free: a car Grid drives keeps its power under the cap of a yellow flag (the pace car). One frame for all of it; nothing is written when nothing changed */
+    function setCars(want: { limit?: number | null; ghost?: number | null; held?: boolean; free?: boolean }[]) {
       let changed = false;
       want.slice(0, P.CAR_COUNT).forEach((w, i) => {
         const l = w.limit === null || w.limit === undefined ? P.POWER_MAX : clampPower(w.limit, 1),
           g = w.ghost === null || w.ghost === undefined ? null : clampPower(w.ghost, 1),
-          h = !!w.held;
-        if (limits[i] !== l || ghosts[i] !== g || held[i] !== h) changed = true;
+          h = !!w.held,
+          f = !!w.free;
+        if (limits[i] !== l || ghosts[i] !== g || held[i] !== h || free[i] !== f) changed = true;
         limits[i] = l;
         ghosts[i] = g;
         held[i] = h;
+        free[i] = f;
       });
       if (changed) queue();
       return changed;
@@ -542,12 +616,17 @@ const ArcLinkLib = (function (root: any) {
     async function programCarId(id: number, holdMs = 2000) {
       if (phase !== 'idle') throw new Error('Car IDs are written only when no race is on.');
       const f = P.encodeCarId(id);
-      logBytes('->', f, 'car id');
-      await transport.writeCarId(f);
+      if (link.curves.state === 'writing') throw new Error('Grid is still writing the throttle curves. Try again in a few seconds.');
+      await alone(() => {
+        logBytes('->', f, 'car id');
+        return transport.writeCarId(f);
+      });
       await sleep(holdMs);
       const z = P.encodeCarId(0);
-      logBytes('->', z, 'car id');
-      await transport.writeCarId(z);
+      await alone(() => {
+        logBytes('->', z, 'car id');
+        return transport.writeCarId(z);
+      });
       note(`-- car ID ${id} written to the car on the track --`);
     }
 
@@ -615,6 +694,12 @@ const ArcLinkLib = (function (root: any) {
         reconnecting = false;
         setPhase(raceLiveAtLoss ? 'paused' : 'idle');
         emit({ type: 'reconnected', raceWasLive: raceLiveAtLoss });
+        // (the powerbase may have been switched off and on: the curves again, after the race when one is on)
+        if (o.curves && o.curves()) {
+          curvesLeft = [];
+          if ((phase as SF.ArcPhase) === 'idle') void writeCurves();
+          else curvesSay('waiting');
+        }
         return true;
       } catch (x) {
         reconnecting = false;
@@ -743,6 +828,7 @@ const ArcLinkLib = (function (root: any) {
       holdCar,
       setGhost,
       programCarId,
+      writeCurves,
       reconnect,
       whenIdle,
       controllers,

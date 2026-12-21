@@ -129,6 +129,8 @@ declare namespace SF {
     startNotifications(handlers: ArcNotificationHandlers): Promise<void>;
     writeCommand(frame: Uint8Array): Promise<void>;
     writeCarId(frame: Uint8Array): Promise<void>;
+    /** one block of the throttle curve of car n (1..6) (arcprotocol.ts encodeCurve) */
+    writeCurve(n: number, block: Uint8Array): Promise<void>;
     disconnect(): Promise<void>;
     onDisconnect(listener: () => void): void;
     /** reconnecting by itself is allowed (Electron: yes) */
@@ -151,7 +153,17 @@ declare namespace SF {
     | { type: 'reconnecting' }
     | { type: 'reconnected'; raceWasLive: boolean }
     | { type: 'writeError'; error: unknown }
+    /** the throttle curves were written, or could not be (arclink.ts curves) */
+    | { type: 'curves'; state: ArcCurves['state'] }
     | { type: 'error'; error: unknown };
+  /** the throttle curves of the six car IDs: what Grid did with them since it connected */
+  interface ArcCurves {
+    /** 'left': not written (switched off), 'writing', 'done', 'waiting': a race began first, the rest is written after it, 'failed' */
+    state: 'left' | 'writing' | 'waiting' | 'done' | 'failed';
+    /** when the last whole set was written (Date.now()), null: never by this Grid */
+    at: number | null;
+    error: string;
+  }
   /** why connecting was refused */
   type ArcRefusal = 'unsupportedModel' | 'analogueMode' | 'noData';
   interface Settings {
@@ -162,6 +174,10 @@ declare namespace SF {
     arcOptions?: {
       /** the pit lane: a zone after the line (the default), a pit lane around the powerbase, none */
       pit?: ArcPitMode;
+      /** Grid writes a straight throttle curve to every car ID when it connects (missing: it does) */
+      curves?: boolean;
+      /** when it last wrote them (Date.now()) */
+      curvesAt?: number;
     };
   }
 }

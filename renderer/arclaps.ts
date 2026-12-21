@@ -22,6 +22,8 @@ const ArcLapsLib = (function (root: any) {
   const TICK_MS = P.TICK_MS;
   /** a pass of the second sensor this soon after the line is the same pass through the powerbase (ticks: 2 s) */
   const SAME_PASS_TICKS = 200;
+  /** (the speed trap) the sensors less than this many ticks apart (20 ms) say nothing about a speed: the clock counts in steps of one tick */
+  const TRAP_MIN_TICKS = 2;
   type CarState = {
     /** the newest start/finish crossing taken (ticks); null before the first packet in this epoch */
     finish: number | null;
@@ -165,7 +167,8 @@ const ArcLapsLib = (function (root: any) {
       const d = opts.sensorDistanceM;
       if (d === null || !(d > 0) || finishTicks <= 0) return;
       const dt = opts.sensorOrder === 'finishFirst' ? sensor2Ticks - finishTicks : finishTicks - sensor2Ticks;
-      if (dt <= 0 || dt * TICK_MS > 2000) return; // (only a pass straight through the powerbase is a speed)
+      // (only a pass straight through the powerbase is a speed: a car that stopped in the pit zone has none)
+      if (dt < TRAP_MIN_TICKS || dt * TICK_MS > 2000) return;
       events.push({ type: 'speedTrap', car: n, metresPerSecond: d / ((dt * TICK_MS) / 1000), atTicks: sensor2Ticks });
     }
     /** between the two sensors for longer than pitStopMs: a pit stop */

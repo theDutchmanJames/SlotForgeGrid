@@ -6,6 +6,8 @@
 // - the power: on in states 1, 2 and 3 (state 1 does not hold the cars on its own: power 0 does); off in 0 and 4
 // - a dropped link does NOT stop the cars; no Slot notifications before the first Command write; a write of state 5 throws
 // - test hooks: dropLink (the link goes, the cars keep going), silence (the notifications stop without a disconnect), injectFault (over-current),
+//   setThrottle and press (the trigger; the lane-change button, its double press, the brake button), writeCurve (a throttle curve bends what the
+//   trigger, or a power Grid drives a car at, gives) with failCurves (the write is refused),
 //   pitStop (the car stops in the pit zone after the line), skipReports (the round-robin leaves a car out: a lap is lost)
 const ArcSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -27,13 +29,19 @@ const ArcSimLib = (function (root: any) {
     pitLane: boolean;
     /** its driver squeezes the trigger before green (a jump start); else the trigger reads 0 until the track has power */
     eager: boolean;
+    /** its controller is switched on (false: nobody holds one, a car Grid drives) */
+    pad: boolean;
+    /** (press) the buttons held until these times */
+    brakeUntil: number;
+    laneUntil: number;
+    tapUntil: number;
   };
   type Options = {
     clock?: SF.ArcClock;
     model?: string;
     digital?: boolean;
     /** cars 1..6; undefined: no car and no controller */
-    cars?: (Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager'>> | undefined)[];
+    cars?: (Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager' | 'pad'>> | undefined)[];
     /** Command write latency (ms; real: 58-133) */
     writeLatencyMs?: number;
     trackLength?: number;
@@ -57,9 +65,13 @@ const ArcSimLib = (function (root: any) {
             throttle: c.throttle ?? 63,
             position: c.position ?? 0.5,
             eager: !!c.eager,
+            pad: c.pad !== false,
             pitArmed: 0,
             stopUntil: 0,
-            pitLane: false
+            pitLane: false,
+            brakeUntil: 0,
+            laneUntil: 0,
+            tapUntil: 0
           }
         : null;
     });
@@ -88,6 +100,12 @@ const ArcSimLib = (function (root: any) {
       /** every Command write, in order */
       writes: [] as Uint8Array[],
       carIdWrites: [] as number[],
+      /** every block of a throttle curve that was written, in order: the car and the state of the powerbase then */
+      curveWrites: [] as { car: number; block: Uint8Array; state: number }[],
+      /** the throttle curve of each car, as the powerbase has it (another app may have left one: set it before connecting) */
+      curves: cars.map(() => P.STRAIGHT_CURVE.slice()) as number[][],
+      /** the next writes of a curve fail, this many */
+      failCurves: 0,
       /** the laps really driven per car (the truth, whatever the link) */
       trueLaps: Array(P.CAR_COUNT).fill(0) as number[],
       /** false: connect and reconnect fail (out of range, held by another app) */
@@ -123,7 +141,7 @@ const ArcSimLib = (function (root: any) {
         digital = on;
       },
       /** a controller switched on (a car on the track) or off */
-      setCar(n: number, c: Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager'>> | null) {
+      setCar(n: number, c: Partial<Pick<SimCar, 'lapMs' | 'lane' | 'throttle' | 'position' | 'eager' | 'pad'>> | null) {
         const k = n - 1;
         if (k < 0 || k >= P.CAR_COUNT) return;
         cars[k] = c
@@ -133,11 +151,29 @@ const ArcSimLib = (function (root: any) {
               throttle: c.throttle ?? 63,
               position: c.position ?? 0.5,
               eager: !!c.eager,
+              pad: c.pad !== false,
               pitArmed: 0,
               stopUntil: 0,
-              pitLane: false
+              pitLane: false,
+              brakeUntil: 0,
+              laneUntil: 0,
+              tapUntil: 0
             }
           : null;
+      },
+      /** the trigger of car n, 0..63 */
+      setThrottle(n: number, level: number) {
+        const c = cars[n - 1];
+        if (c) c.throttle = Math.max(0, Math.min(63, Math.round(level)));
+      },
+      /** a press on controller n, held for ms: the lane-change button once ('lane') or twice ('double'), the brake button ('brake') */
+      press(n: number, what: 'lane' | 'double' | 'brake', ms = 350) {
+        const c = cars[n - 1],
+          until = clock.now() + ms;
+        if (!c) return;
+        if (what === 'brake') c.brakeUntil = until;
+        else c.laneUntil = until;
+        if (what === 'double') c.tapUntil = until;
       },
       /** the car stops in the pit zone (between the line and the second sensor) at its next crossing of the line, for ms */
       pitStop(n: number, ms: number) {
@@ -194,6 +230,20 @@ const ArcSimLib = (function (root: any) {
         await delay(latency);
         sim.carIdWrites.push(frame[0]!);
       },
+      async writeCurve(n: number, block: Uint8Array) {
+        if (!linkUp) throw new Error('not connected');
+        if (block.length !== 20) throw new Error(`a block of a curve is 20 bytes, got ${block.length}`);
+        if (block[0]! > 3) throw new Error(`invalid block ${block[0]}`);
+        await delay(latency);
+        if (!linkUp) throw new Error('the link was lost during the write');
+        if (sim.failCurves > 0) {
+          sim.failCurves--;
+          throw new Error('GATT operation failed');
+        }
+        sim.curveWrites.push({ car: n, block: Uint8Array.from(block), state });
+        step();
+        for (let k = 0; k < 16; k++) sim.curves[n - 1]![block[0]! * 16 + k] = block[1 + k]!;
+      },
       async disconnect() {
         linkUp = false;
         handlers = null;
@@ -228,7 +278,12 @@ const ArcSimLib = (function (root: any) {
       if (c.stopUntil > clock.now()) return 0;
       const p = power[i]!,
         m = (p & P.POWER_MAX) / P.POWER_MAX;
-      return p & P.POWER_APP_DRIVEN ? m : (c.throttle / P.POWER_MAX) * m;
+      // (the curve gives the power for the trigger, or for the power Grid drives the car at; its lowest steps do not move a car)
+      const curve = (level: number) => {
+        const v = sim.curves[i]![level]!;
+        return v === P.STRAIGHT_CURVE[level] ? level / P.POWER_MAX : v < 8 ? 0 : v / 255;
+      };
+      return p & P.POWER_APP_DRIVEN ? curve(p & P.POWER_MAX) : curve(c.throttle) * m;
     }
     function schedule() {
       let t300 = 0;
@@ -292,14 +347,18 @@ const ArcSimLib = (function (root: any) {
       if (!linkUp || !handlers) return;
       const b = new Uint8Array(20),
         v = new DataView(b.buffer);
+      let flags = digital ? 1 : 0;
       b[0] = throttleSeq++ & 0xff;
       for (let i = 0; i < P.CAR_COUNT; i++) {
         const c = cars[i];
-        b[1 + i] = c && (c.eager || state === 2 || state === 3) ? c.throttle & 0x3f : 0; // (the drivers wait for green)
-        b[14 + i] = c ? 0x13 : 0xff;
+        b[1 + i] = c && c.pad && (c.eager || state === 2 || state === 3) ? c.throttle & 0x3f : 0; // (the drivers wait for green)
+        if (c && c.brakeUntil > clock.now()) b[1 + i]! |= 0x40;
+        if (c && c.laneUntil > clock.now()) b[1 + i]! |= 0x80;
+        if (c && c.tapUntil > clock.now()) flags |= 0x04 << i;
+        b[14 + i] = c && c.pad ? 0x13 : 0xff;
       }
       v.setUint32(7, clockTicks, true);
-      b[11] = digital ? 1 : 0;
+      b[11] = flags;
       b[12] = 24; // (base / track CPU 2.4)
       b[13] = 26; // (Bluetooth 2.6)
       handlers.throttle(v);

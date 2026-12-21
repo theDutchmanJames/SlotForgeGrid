@@ -5,6 +5,8 @@
 // - Connect (1B): three things to know, then Connect (Bluetooth asks for the powerbase; two or more: the person chooses) and "No track at hand:
 //   a virtual one". Refused: a powerbase in analogue mode, an ARC One / ARC Air. Connected: the firmware (Bluetooth and base) and the
 //   controllers that are switched on. The setup guide's hardware step and the page's Connection draw the same card (connectHtml)
+//   Under it the throttle curves (docs/previews/race-review-controls.html 7): a switch, on by default (arcOptions.curves), Grid writes a straight
+//   curve to every car ID on connect (arclink.ts writeCurves); when it last did, and "Write them again". A failed write is said on the card
 // - Cars: car ID 1-6, its controller, the car of the grid it drives, laps, the pit zone
 // - Pit lane (5): a pit zone after the line (the default), a pit lane around the powerbase, no pit lane (arcOptions.pit)
 // - Car ID: programs the ID of the one car on the track (never during a race)
@@ -28,7 +30,7 @@ const ArcUiLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!
     );
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
-  const options = () => ({ pit: 'zone' as SF.ArcPitMode, ...(settings().arcOptions || {}) });
+  const options = () => ({ pit: 'zone' as SF.ArcPitMode, curves: true, ...(settings().arcOptions || {}) });
   const save = async (patch: Partial<SF.Settings>) => {
     try {
       const s = typeof api !== 'undefined' ? await api.setSettings(patch) : null;
@@ -59,7 +61,7 @@ const ArcUiLib = (function (root: any) {
   // a new link on a transport (Bluetooth or the virtual powerbase): the page and the chips follow it
   function attach(t: SF.ArcTransport) {
     offLink.forEach(f => f());
-    link = L.createLink(t);
+    link = L.createLink(t, { curves: () => options().curves !== false });
     const l = link;
     offLink = [
       l.onStatus(() => {
@@ -69,6 +71,13 @@ const ArcUiLib = (function (root: any) {
       }),
       l.on(e => {
         if (e.type === 'lapEvent' && (e.event.type === 'lap' || e.event.type === 'firstCrossing')) tell(presses, e.event.car);
+        if (e.type === 'curves') {
+          // (a virtual powerbase is never remembered)
+          if (e.state === 'done' && !l.virtual)
+            void save({ arcOptions: { ...(settings().arcOptions || {}), curvesAt: l.link.curves.at || Date.now() } });
+          paintConnect();
+          paintCurves();
+        }
         if (e.type === 'phase' || e.type === 'connected' || e.type === 'reconnected') redraw();
         else if (e.type === 'throttle' || e.type === 'lapEvent') paintSoon();
       })
@@ -162,6 +171,56 @@ const ArcUiLib = (function (root: any) {
     if (!link) return '';
     return `Connected: ${link.virtual ? 'the virtual ' : ''}${esc(link.firmwareText())}`;
   }
+  // ---- the throttle curves (section 7 of the race review's controls) ----
+  /** what the Connect card says of them: only when they may not be straight */
+  function curvesNote() {
+    if (!link || !link.connected) return '';
+    const c = link.link.curves;
+    return c.state === 'failed'
+      ? `<p class="cu-cstate" role="alert" data-arc-curvenote>The throttle curves could not be written (${esc(c.error)}). You can race: a curve set in another app may still make one car faster or slower.</p>`
+      : c.state === 'left' && options().curves === false
+        ? '<p class="cu-cstate" data-arc-curvenote>Throttle curves set in another app may be in place: Grid leaves them alone.</p>'
+        : '';
+  }
+  const clockText = (at: number) => {
+    const d = new Date(at),
+      time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return d.toDateString() === new Date().toDateString()
+      ? 'at ' + time
+      : `on ${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })} at ${time}`;
+  };
+  function curvesText() {
+    const c = link && link.connected ? link.link.curves : null,
+      at = (c && c.at) || options().curvesAt || 0;
+    if (c && c.state === 'writing') return 'Writing a straight curve to all six car IDs…';
+    if (c && c.state === 'waiting') return 'A race is on: Grid writes the rest when it is over.';
+    if (c && c.state === 'failed') return `Not written: ${c.error}.`;
+    return at ? `Last written: straight, all six car IDs, ${clockText(at)}.` : 'Not written yet.';
+  }
+  function curvesHtml() {
+    const on = options().curves !== false,
+      busy = !!link && link.connected && link.link.curves.state === 'writing',
+      can = !!link && link.phase === 'idle' && !busy;
+    return `<div class="ss-sheet arc-curves" id="arc-curves" data-ss-raw="1"><div class="ss-row ss-switchrow"><div class="ss-t"><b>Straight throttle curves on connect</b><span class="ss-hint">Every car ID gets a plain, even curve each time Grid connects, so a curve set in another app can't make one car faster or slower. Grid's own limits do the rest.</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-curves-on" aria-label="Straight throttle curves on connect"${on ? ' checked' : ''}><span class="ss-swl">${on ? 'On' : 'Off'}</span></div></div>
+      <div class="ss-row"><div class="ss-t"><b>Throttle curves</b><span class="ss-hint" role="status">${esc(curvesText())}</span></div><div class="ss-ctl"><button type="button" class="btn sm" id="arc-curves-write"${can ? '' : ' disabled'}>${busy ? 'Writing…' : 'Write them again'}</button></div></div></div>`;
+  }
+  function bindCurves() {
+    const sw = $('arc-curves-on') as HTMLInputElement | null,
+      again = $('arc-curves-write');
+    if (sw)
+      sw.onchange = async () => {
+        await save({ arcOptions: { ...(settings().arcOptions || {}), curves: sw.checked } });
+        paintCurves();
+        paintConnect();
+      };
+    if (again) again.onclick = () => void (link && link.writeCurves());
+  }
+  function paintCurves() {
+    const el = $('arc-curves');
+    if (!el) return;
+    el.outerHTML = curvesHtml();
+    bindCurves();
+  }
   /** the Connect card: the setup guide's hardware step (guide) and the device page's Connection */
   function connectHtml(o: { guide?: boolean } = {}) {
     const on = connected(),
@@ -190,7 +249,7 @@ const ArcUiLib = (function (root: any) {
         : `<button type="button" class="btn primary" data-arc-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : conn.state === 'none' ? 'Try again' : 'Connect'}</button><button type="button" class="btn" data-arc-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button>`;
     return `<div class="cu-connect ox-connect arc-connect${o.guide ? ' guide' : ''}" data-arc-connect="${o.guide ? 'guide' : 'page'}" data-ss-raw="1">${o.guide ? '<h3>Connect your ARC Pro powerbase</h3>' : ''}${
       on || lost ? '' : `<div class="wz-how ox-before">${STEPS.map((t, i) => `<div><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>`
-    }${status}${on ? onChipsHtml(!!o.guide) : ''}<div class="row cu-cacts">${acts}</div>${
+    }${status}${curvesNote()}${on ? onChipsHtml(!!o.guide) : ''}<div class="row cu-cacts">${acts}</div>${
       on || busy || lost || conn.state === 'none'
         ? ''
         : '<p class="muted cu-chint">Grid looks for a powerbase named Scalextric ARC. If there is more than one, you choose.</p>'
@@ -318,7 +377,7 @@ const ArcUiLib = (function (root: any) {
       opt = options(),
       lost = !!link && link.lost,
       th = link ? link.throttle : null;
-    const connection = `<div id="arc-page">${connectHtml()}</div><p id="arc-msg" class="muted" role="status">${esc(message)}</p>
+    const connection = `<div id="arc-page">${connectHtml()}</div><p id="arc-msg" class="muted" role="status">${esc(message)}</p>${curvesHtml()}
       <p class="muted">ARC Pro talks Bluetooth only. One app at a time can be connected: close the Scalextric app on phones and tablets first. Grid notices a silent link after 1.5 s and counts it as lost after 3 s; it then reconnects by itself, stops every car first and keeps the race paused until you resume.</p>
       <div class="dvnote warn"><span class="dvt">ARC</span><b>A lost link does not stop the cars</b><p>The powerbase keeps the cars going when the link drops. Grid shows a red banner and pauses the race: switch the power off at the powerbase.</p></div>`;
     const cars = `<table class="tm-table"><thead><tr><th>Car ID</th><th>Controller</th><th>Drives</th><th>Laps</th><th>Last lap (s)</th><th>Pit</th></tr></thead><tbody id="arc-cars">${carsRows()}</tbody></table>
@@ -385,6 +444,7 @@ const ArcUiLib = (function (root: any) {
     HardwarePage.bind(el, 'arc');
     paint();
     bindConnect(el.querySelector<HTMLElement>('[data-arc-connect]'));
+    bindCurves();
     el.querySelectorAll<HTMLInputElement>('[data-arc-pit]').forEach(r => {
       r.onchange = async () => {
         const v = r.value === 'around' || r.value === 'none' ? r.value : 'zone';

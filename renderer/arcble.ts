@@ -6,6 +6,7 @@
 // - connect: the person's choice (requestDevice, from a click), then Device Information (0x180A: the model and firmware) and the Command and
 //   Car ID characteristics, matched by UUID
 // - startNotifications: Throttle, Slot, Track (the order the working race managers use); called again after a reconnect
+// - writeCurve: a throttle curve, one characteristic per car (0xFF01..0xFF06), looked up at the first one of a connection
 // - writes: with response (58-133 ms measured), one at a time (the link's writer makes sure)
 // - reconnect: the powerbase chosen before (gatt.connect again: no click needed in Electron, so the link reconnects by itself)
 // fakeDevice(sim) is a BluetoothDevice over the virtual powerbase (arcsim.ts), so this file is tested in Node.
@@ -23,11 +24,13 @@ const ArcBleLib = (function (root: any) {
       server: SF.BleServer | null = null,
       command: SF.BleCharacteristic | null = null,
       carId: SF.BleCharacteristic | null = null,
+      curves: SF.BleCharacteristic[] = [],
       cleanup: (() => void)[] = [];
     const listeners: (() => void)[] = [];
     const onGone = () => {
       command = null;
       carId = null;
+      curves = [];
       server = null;
       listeners.forEach(l => l());
     };
@@ -50,6 +53,7 @@ const ArcBleLib = (function (root: any) {
       const gatt = device && device.gatt;
       if (!gatt) throw new Error('this device has no GATT server');
       server = await gatt.connect();
+      curves = [];
       const info = await deviceInfo(server);
       const s = await server.getPrimaryService(U(P.UUID.service));
       command = await s.getCharacteristic(U(P.UUID.command));
@@ -123,11 +127,18 @@ const ArcBleLib = (function (root: any) {
       },
       writeCommand: (frame: Uint8Array) => write(command, frame),
       writeCarId: (frame: Uint8Array) => write(carId, frame),
+      async writeCurve(n: number, block: Uint8Array) {
+        if (!server) throw new Error('not connected');
+        const at = P.curveUuid(n);
+        if (!curves[n]) curves[n] = await (await server.getPrimaryService(U(P.UUID.profileService))).getCharacteristic(U(at));
+        await write(curves[n], block);
+      },
       async disconnect() {
         cleanup.forEach(f => f());
         cleanup = [];
         command = null;
         carId = null;
+        curves = [];
         const g = device && device.gatt;
         if (g && g.connected) g.disconnect();
         server = null;
@@ -168,7 +179,13 @@ const ArcBleLib = (function (root: any) {
         startNotifications: async () => c,
         writeValueWithResponse: (d: Uint8Array) =>
           op(() =>
-            n === P.UUID.command ? sim.writeCommand(d) : n === P.UUID.carId ? sim.writeCarId(d) : Promise.reject(new Error('read only'))
+            n === P.UUID.command
+              ? sim.writeCommand(d)
+              : n === P.UUID.carId
+                ? sim.writeCarId(d)
+                : n >= P.UUID.profileCar1 && n < P.UUID.profileCar1 + P.CAR_COUNT
+                  ? sim.writeCurve(n - P.UUID.profileCar1 + 1, d)
+                  : Promise.reject(new Error('read only'))
           ),
         readValue: async () => {
           const text: Record<number, string> = {
@@ -191,6 +208,7 @@ const ArcBleLib = (function (root: any) {
       P.UUID.track,
       P.UUID.command,
       P.UUID.carId,
+      ...Array.from({ length: P.CAR_COUNT }, (_, k) => P.curveUuid(k + 1)),
       P.UUID.modelNumber,
       P.UUID.firmwareRevision,
       P.UUID.manufacturer
