@@ -391,15 +391,16 @@ const TokensLib = (function (root: any) {
     return api;
   }
 
-  // what happens to a car when its time is up, said for the timing device in use (Hardware.timingChosen: 'oxigen', 'carrera', ...)
-  const endText = (device?: string | null) =>
-    device === 'oxigen'
+  // what happens to a car when its time is up, said for the timing device in use (Hardware.timingChosen) and the race setup's switches: a car is
+  // stopped where the device can stop one (devicefacts.ts stopCar; Carrera: with "Hold cars that must stand" on)
+  const endText = (device?: string | null, setup?: Record<string, unknown> | null) => {
+    const DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js');
+    return DF.of(device, setup).stopCar
       ? 'When its time is up the car turns red and stops until time is added.'
-      : device === 'carrera'
-        ? "When its time is up the car turns red. Carrera cannot stop a single car, so time is up: the car's laps no longer count."
-        : device === 'arcpro'
-          ? 'When its time is up the car turns red and stops (power 0) until time is added.'
-          : 'When its time is up the car turns red and its laps no longer count.';
+      : DF.of(device, { ...setup, cuHold: 'on' }).stopCar
+        ? "When its time is up the car turns red and the car's laps no longer count. To stop it too, switch on Hold cars that must stand in the race setup (Car control)."
+        : 'When its time is up the car turns red and its laps no longer count.';
+  };
   const api = {
     create,
     view,

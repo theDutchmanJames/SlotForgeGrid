@@ -5,8 +5,8 @@
 //              is a key of the shared hold API (pithold.ts, beside the swap, the refuelling and the spare engine); car control holds the car
 //              while any is on (its 'pithold' source, 0 %, also with car control off), so "left early" cannot happen
 //   DP6        the deslot limit: the first deslots of a race are free, then each costs penalty points
-//   DP7        the repeat offender: N deslots within M laps slow the car on oXigen (the slow-down penalty O7), or give a drive-through
-//              (Carrera, an analogue track, or the setup's choice)
+//   DP7        the repeat offender: N deslots within M laps slow the car (the slow-down penalty O7), or give a drive-through (a device that
+//              cannot slow a car while it drives, devicefacts.ts 'slowCar', or the setup's choice)
 //   DP8        a drive-through is served by a pass of the pit lane (pit in → out) within N laps of the call; not served, it becomes a stop-go
 //              of a few seconds. oXigen limits the car's pit-lane speed while it has one to serve; Carrera drives it through (carrerarace.ts)
 //   DP10       a jump start by car: oXigen a trigger over N % while the lights are red (oxigenlink.ts); Carrera the CU's lamp, picked on the
@@ -28,6 +28,7 @@ const PenaltyRulesLib = (function (root: any) {
   const num = (v: unknown, d: number, lo: number, hi: number) =>
     v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Math.max(lo, Math.min(hi, Number(v)));
   const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   /** the defaults of the preview (option A) */
   const DEFAULTS = {
     free: 3,
@@ -48,13 +49,14 @@ const PenaltyRulesLib = (function (root: any) {
   // ---- the setup ----
   /**
    * The rules of a race. penalty: the race's penalty system record (null: none, so no deslot limit and no repeat offender); setup: the race
-   * setup (the jump start, the yellow overtakes, the device's holds); device: the timing device of the race ('oxigen', 'carrera', 'arcpro', '' or
-   * 'none')
+   * setup (the jump start, the yellow overtakes, the device's holds); device: the timing device of the race ('' or 'none': none). What the
+   * device does comes from its list (devicefacts.ts)
    */
   function options(o: { penalty?: Record<string, unknown> | null; setup?: Record<string, unknown> | null; device?: string | null }): Opts {
     const p = o.penalty && typeof o.penalty === 'object' ? o.penalty : null,
       s = o.setup || {},
-      device = o.device === 'oxigen' || o.device === 'carrera' || o.device === 'arcpro' ? o.device : '';
+      f = DF().of(o.device, s),
+      device = f.laps ? String(o.device) : '';
     const deslots = p
       ? {
           free: Math.round(num(p.deslotFree, DEFAULTS.free, 0, 999)),
@@ -68,20 +70,19 @@ const PenaltyRulesLib = (function (root: any) {
           }
         }
       : null;
-    const jump =
-      device === 'oxigen'
+    const jump = DF().use(f, 'jumpRule')
+      ? {
+          rule: pick(s.oxJumpRule, ['none', 'time', 'drive', 'points'] as const, 'drive'),
+          secs: num(s.oxJumpSecs, DEFAULTS.jumpSecs, 1, 60),
+          pct: num(s.oxJumpPct, DEFAULTS.jumpPct, 1, 100)
+        }
+      : f.jumpStart === 'device'
         ? {
-            rule: pick(s.oxJumpRule, ['none', 'time', 'drive', 'points'] as const, 'drive'),
-            secs: num(s.oxJumpSecs, DEFAULTS.jumpSecs, 1, 60),
-            pct: num(s.oxJumpPct, DEFAULTS.jumpPct, 1, 100)
+            rule: pick(s.cuJumpRule, ['none', 'time', 'drive', 'points'] as const, 'none'),
+            secs: num(s.cuJumpSecs, DEFAULTS.jumpSecs, 1, 60),
+            pct: DEFAULTS.jumpPct
           }
-        : device === 'carrera'
-          ? {
-              rule: pick(s.cuJumpRule, ['none', 'time', 'drive', 'points'] as const, 'none'),
-              secs: num(s.cuJumpSecs, DEFAULTS.jumpSecs, 1, 60),
-              pct: DEFAULTS.jumpPct
-            }
-          : { rule: 'none' as const, secs: DEFAULTS.jumpSecs, pct: DEFAULTS.jumpPct };
+        : { rule: 'none' as const, secs: DEFAULTS.jumpSecs, pct: DEFAULTS.jumpPct };
     return {
       device,
       deslots,
@@ -93,8 +94,12 @@ const PenaltyRulesLib = (function (root: any) {
       yellow: device
         ? { rule: pick(s.yellowPass, ['none', 'points', 'back'] as const, 'points'), points: Math.round(num(s.yellowPassPoints, 2, 0, 99)) }
         : { rule: 'none', points: 0 },
-      // (Scalextric Pro: the powerbase holds a car at power 0 while the clock runs)
-      hold: device === 'oxigen' || device === 'arcpro' || (device === 'carrera' && s.cuHold === 'on'),
+      hold: f.stopCar,
+      stand: f.pitStand === 'seen' ? 'seen' : 'entry',
+      slowCar: DF().use(f, 'slowCar'),
+      pitLimit: f.pitSpeed === 'limit',
+      // (review DP2) deslots known only from the sectors: a pass waits for the next one
+      waits: !f.deslots && f.sectors > 0,
       pitPct: num(s.oxPitSpeed, DEFAULTS.pitPct, 5, 100)
     };
   }
@@ -102,6 +107,12 @@ const PenaltyRulesLib = (function (root: any) {
   const of = (R: Eng): Opts | null => (R && R.cfg && R.cfg.pr && (R.type === 'race' || R.type === 'timed') ? R.cfg.pr : null);
   const stateOf = (c: SF.Car): SF.CarPenaltyState => c.dpen || (c.dpen = {});
   const penOn = (R: Eng) => !!(R.penalty && R.penalty.on) && (!R.systemOn || R.systemOn('penalty'));
+
+  /** a penalty system on this device: a special penalty that slows the car down is a drive-through where a car cannot be slowed while it drives */
+  function penaltyOn<T extends { types?: SF.PenaltyType[] } | null | undefined>(pen: T, device: string | null | undefined): T {
+    if (!pen || !Array.isArray(pen.types) || !pen.types.some(t => t.effect === 'slow') || DF().use(device, 'slowCar')) return pen;
+    return { ...pen, types: pen.types.map(t => (t.effect === 'slow' ? { ...t, effect: 'drive' as const } : t)) };
+  }
 
   // ---- a drive-through (DP8) ----
   /** car i gets a drive-through, served by a pass of the pit lane within the rules' laps. why: 'repeat', 'jump' */
@@ -172,7 +183,7 @@ const PenaltyRulesLib = (function (root: any) {
         recent = all.filter((x, k) => k >= (st.rep || 0) && x.lap > lapNow - rp.laps);
       if (recent.length >= rp.count) {
         st.rep = n;
-        const act = rp.act === 'slow' && P.device !== 'oxigen' ? 'drive' : rp.act;
+        const act = rp.act === 'slow' && !P.slowCar ? 'drive' : rp.act; // (a car that cannot be slowed while it drives: a drive-through)
         if (act === 'slow') c.slowPen = { pct: rp.pct, until: lapNow + rp.for, name: 'Repeat offender' };
         else if (act === 'drive') driveThrough(R, i, t, 'Drive-through · repeat offender', 'repeat');
         R.logEvent('repeatoffender', i, t, {
@@ -232,7 +243,7 @@ const PenaltyRulesLib = (function (root: any) {
       if (excused(o, lapStart, t)) return;
       // (review DP2) Carrera knows a deslot only from a slow sector or lap, which ends after the car passed was passed: the verdict waits
       // for its next sector or crossing, and a deslot estimated in this lap drops it
-      if (P.device === 'carrera') {
+      if (P.waits) {
         (stateOf(o).yw || (stateOf(o).yw = [])).push({ by: i, lap: o.laps.length, n, t });
         return;
       }
@@ -380,7 +391,7 @@ const PenaltyRulesLib = (function (root: any) {
     const P = of(R);
     if ((R.pitControl && R.pitControl.mode && R.pitControl.mode !== 'follow') || !holdsWork(R, P)) return undefined;
     if (!c || c.blockAt === null || c.blockAt === undefined) return null;
-    if ((P ? P.device : 'oxigen') !== 'oxigen') return c.blockAt;
+    if (P && P.stand !== 'seen') return c.blockAt; // (no rules: a held refuelling, which sees the car stand)
     const s = IL().standingSince(c);
     return s === null || s === undefined ? null : Math.max(c.blockAt, s);
   }
@@ -393,7 +404,7 @@ const PenaltyRulesLib = (function (root: any) {
       const cap = R.damage ? Dm().capOf(R.damage, c.dmgLvl) : null;
       if (JSON.stringify(cap) !== JSON.stringify(c.dmgCap ?? null)) c.dmgCap = cap;
       if (P) {
-        const dt = P.device === 'oxigen' && dtLeft(c) !== null && !c.done ? P.pitPct : null;
+        const dt = P.pitLimit && dtLeft(c) !== null && !c.done ? P.pitPct : null;
         if (dt !== (c.dtPit ?? null)) c.dtPit = dt;
       }
       if (!work || R.status !== 'running') return; // (a pause keeps the holds: they move with the race's clock)
@@ -406,8 +417,7 @@ const PenaltyRulesLib = (function (root: any) {
         st.hk = [];
       }
       // oXigen: from the moment the car stands (the trigger at 0 in the pit lane); Carrera: from the pit entry
-      const device = P ? P.device : 'oxigen';
-      const standAt = device === 'oxigen' ? IL().standingSince(c) : c.blockAt;
+      const standAt = !P || P.stand === 'seen' ? IL().standingSince(c) : c.blockAt;
       const from = standAt === null || standAt === undefined ? null : Math.min(t, standAt);
       const had = st.hk || (st.hk = []);
       const need = holdNeed(R, i, t, from ?? c.blockAt).filter(x => (x.out || from !== null) && !had.includes(x.key));
@@ -508,9 +518,11 @@ const PenaltyRulesLib = (function (root: any) {
   function costLines(o: SF.IncidentCostInput): SF.IncidentCostLine[] {
     const s = o.setup || {},
       penRec = s.penaltySystem ? o.find('penaltysystems', s.penaltySystem) : null,
-      device = String((s as Record<string, unknown>).device || ''),
-      out: SF.IncidentCostLine[] = [];
-    const P = options({ penalty: penRec, setup: s as Record<string, unknown>, device: device || 'oxigen' });
+      out: SF.IncidentCostLine[] = [],
+      // (the timing hardware in use: what a repeat offender gets there; none chosen: as the system says)
+      device = DF().chosen(),
+      slows = !DF().isDevice(device) || DF().use(device, 'slowCar');
+    const P = options({ penalty: penRec, setup: s as Record<string, unknown>, device });
     const pl = (n: number) => `${n} penalty point${n === 1 ? '' : 's'}`;
     if (P.deslots) {
       const D = P.deslots;
@@ -520,9 +532,9 @@ const PenaltyRulesLib = (function (root: any) {
           system: 'Penalties',
           incident: `${D.repeat.count} deslots within ${D.repeat.laps} laps (repeat offender)`,
           cost:
-            D.repeat.act === 'slow'
-              ? `slowed to ${D.repeat.pct} % for ${D.repeat.for} lap${D.repeat.for === 1 ? '' : 's'} (Carrera: a drive-through)`
-              : D.repeat.act === 'drive'
+            D.repeat.act === 'slow' && slows
+              ? `slowed to ${D.repeat.pct} % for ${D.repeat.for} lap${D.repeat.for === 1 ? '' : 's'}${DF().isDevice(device) ? '' : ' (a drive-through where a car cannot be slowed)'}`
+              : D.repeat.act !== 'points'
                 ? 'a drive-through'
                 : 'the deslot points only'
         });
@@ -563,6 +575,7 @@ const PenaltyRulesLib = (function (root: any) {
     DEFAULTS,
     options,
     of,
+    penaltyOn,
     driveThrough,
     dtCheck,
     dtLeft,

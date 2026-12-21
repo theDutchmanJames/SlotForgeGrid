@@ -30,6 +30,8 @@ const RaceEngineLib = (function (root: any) {
   const Rk = (): typeof RookieLib | null => (typeof module !== 'undefined' ? require!('./rookie.js') : root.Rookie) || null;
   // (race systems DP3–DP11) the penalty rules that read the ledger and the device: the deslot limit, the repeat offender, the drive-through's
   // pass, the jump start, the yellow overtakes and the device's hold in the pit lane (penaltyrules.ts)
+  // what the timing device of the race can do (devicefacts.ts)
+  const DF = (): typeof DeviceFactsLib => (typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts);
   const Pr = (): typeof PenaltyRulesLib | null =>
     (typeof module !== 'undefined' ? require!('./penaltyrules.js') : root.PenaltyRules) || null;
   // (race systems rework WT, FF) the weather as grip, tyres that wear from what the car did, fuel from the trigger, failures that act
@@ -321,7 +323,8 @@ const RaceEngineLib = (function (root: any) {
     const PSC = Ps.fromConfig(cfg.pushsave);
     const tyreCombination = Ps.responsePolicy(TWC?.pace?.response || {}).combine;
     // (FS1) the Safety Car's target lap only where the device does not hold the pace (Carrera's PACE CAR key, or no device)
-    const scTarget = () => (SCC && Sc.targetApplies(SCC, cfg.device) ? SCC.target : 0);
+    const scTarget0 = SCC && Sc.targetApplies(SCC, cfg.device) ? SCC.target : 0,
+      scTarget = () => scTarget0;
     const Y = SCC ? { target: scTarget(), points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }; // the yellow flag target lap time (ms; 0 = none) and the penalty points for a full lap under yellow that is faster
     // Endurance Race (cfg.endurance, see endurance.js): only in a race or a timed race. A car whose entry has a roster of two drivers or more swaps drivers; the state of its swaps is car.en.
     const EN =
@@ -2586,9 +2589,11 @@ const RaceEngineLib = (function (root: any) {
         if (ty.points) R.addPoints(i, ty.points, t, 'special');
         if (ty.effect === 'time' && ty.amount) c.extraMs = (c.extraMs || 0) + ty.amount * 1000;
         if (ty.effect === 'laps' && ty.amount) c.specialLaps = (c.specialLaps || 0) + Math.round(ty.amount);
-        // (SlotForge Grid, O7) slow to pct for amount laps: served on the track (oXigen car control holds the car, carcontrol.ts 'penalty')
+        // (SlotForge Grid, O7) slow to pct for amount laps: served on the track (car control holds the car, carcontrol.ts 'penalty')
         if (ty.effect === 'slow' && ty.amount)
           c.slowPen = { pct: Number(ty.pct) || 80, until: c.laps.length + Math.max(1, Math.round(ty.amount)), name: ty.name };
+        // (penaltyrules.ts penaltyOn) a slow-down where the device cannot slow a car while it drives
+        if (ty.effect === 'drive') Pr()?.driveThrough(R, i, t, ty.name, 'slow');
         if (ty.effect === 'pit' && ty.amount)
           c.pending.push({
             name: ty.name,
@@ -3029,11 +3034,14 @@ const RaceEngineLib = (function (root: any) {
     }
     // (race systems rework FF5–FF7) after a lap that counted: a warned failure strikes; an engine failure of a system whose retiring cars stop
     // where they are retires the car; the dice of a chance that grows with abuse (failureacts.ts lapRoll); the warning lap before a failure
+    const devF = DF().of(cfg.device),
+      noLimp = devF.laps && !devF.minSpeed;
     function flLap(c: SF.Car, i: number, t: number, lapMs: number) {
       if (!FL || !systemOn('damage') || R.status !== 'running' || c.done || c.dq || c.dmgOut || c.failOut) return;
       const fj = flJob(c);
-      // (review WT3) on Carrera a car cannot limp to the pit lane by itself: it is held where it is (host throttle) and retired, as option B
-      if (c.fail && fj && FA().stopsNow(c, fj, cfg.device === 'carrera' ? 'stop' : FL.retire)) {
+      // (review WT3) a device that cannot make a car drive itself (Carrera, Scalextric Pro): no limping to the pit lane, the car is retired
+      // where it is (and held there where the device can stop a car), as option B
+      if (c.fail && fj && FA().stopsNow(c, fj, noLimp ? 'stop' : FL.retire)) {
         flRetire(c, i, t, fj);
         return;
       }

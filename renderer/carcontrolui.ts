@@ -196,7 +196,14 @@ ${DS() ? DS()!.traceHtml(c) : ''}
     settings: Record<string, unknown> | null | undefined,
     disabled = false
   ) {
-    if (device !== 'oxigen' || !setup || setup.carControl !== 'on' || setup.ccLevels !== 'on' || !row.driverId) return '';
+    if (
+      (root.DeviceFacts || require!('./devicefacts.js')).of(device).topSpeed !== 'live' ||
+      !setup ||
+      setup.carControl !== 'on' ||
+      setup.ccLevels !== 'on' ||
+      !row.driverId
+    )
+      return '';
     const cc = CC(),
       table = cc.levelTable(settings),
       own = table.find(l => l.key === driver?.level),

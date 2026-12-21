@@ -10,15 +10,24 @@ const SafetyCarUiLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
+  /** (FS1) how the field is held: 'program' the Carrera way (the PACE CAR key or the virtual Safety Car), else every car at the pace; lanes: they
+   * can be locked (devicefacts.ts; no device given: as the package says) */
+  const howOf = (v: View) => {
+    const f = DF().of(v.device);
+    return { cu: f.topSpeed === 'program', lanes: !DF().isDevice(v.device) || f.lockLanes };
+  };
   const carWord = (lane: number) => `car ${Math.floor(Number(lane)) + 1}`;
   type View = SF.SafetyCarView;
   /** (FS1) the pills of Race Control: what holds the field now */
   function pills(v: View | null | undefined): { text: string; tone: string }[] {
     if (!v || !v.out) return [];
-    const cu = v.device === 'carrera';
+    const { cu, lanes } = howOf(v);
     return [
       cu ? { text: v.cuMode === 'pace' ? 'PACE CAR key' : 'Virtual Safety Car', tone: 'pace' } : { text: `Pace ${v.pace} %`, tone: 'pace' },
-      ...(cu ? [] : [{ text: v.lanes === 'locked' ? 'Lanes locked' : 'Lane changes allowed', tone: v.lanes === 'locked' ? 'lock' : '' }]),
+      ...(!lanes
+        ? []
+        : [{ text: v.lanes === 'locked' ? 'Lanes locked' : 'Lane changes allowed', tone: v.lanes === 'locked' ? 'lock' : '' }]),
       {
         text:
           v.overtake === 'nothing'
@@ -37,19 +46,19 @@ const SafetyCarUiLib = (function (root: any) {
   function stateOf(v: View | null | undefined, o: { lanes?: number[]; names?: string[]; leader?: string } = {}) {
     if (!v || !v.out) return null;
     const who = (i: number) => (o.names && o.names[i] ? o.names[i] : carWord(o.lanes && Number.isInteger(o.lanes[i]) ? o.lanes[i] : i));
-    const hold =
-      v.device === 'carrera'
-        ? v.cuMode === 'pace'
-          ? 'The PACE CAR key holds the field'
-          : 'Every car one speed level down (virtual Safety Car)'
-        : `${v.lanes === 'locked' ? 'Lanes locked, every' : 'Every'} car at ${v.pace} %`;
+    const { cu, lanes } = howOf(v);
+    const hold = cu
+      ? v.cuMode === 'pace'
+        ? 'The PACE CAR key holds the field'
+        : 'Every car one speed level down (virtual Safety Car)'
+      : `${lanes && v.lanes === 'locked' ? 'Lanes locked, every' : 'Every'} car at ${v.pace} %`;
     const pass = v.overtake === 'nothing' ? '' : ', no overtaking';
     if (v.ending)
       return {
         key: 'yellow',
         kicker: 'Safety Car in this lap',
         title: 'Green when the leader crosses',
-        sub: `${hold} until ${o.leader || 'the leader'} reaches the line. Then green: the pace lifts${v.device === 'carrera' ? '' : ', the lanes are free'} and push-to-pass is on again.`
+        sub: `${hold} until ${o.leader || 'the leader'} reaches the line. Then green: the pace lifts${lanes ? ', the lanes are free' : ''} and push-to-pass is on again.`
       };
     if (v.auto)
       return {

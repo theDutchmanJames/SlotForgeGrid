@@ -21,6 +21,7 @@ const RaceControlLib = (function (root: any) {
     done: '#8a93a0'
   };
 
+  const DF: typeof DeviceFactsLib = typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts;
   const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
   // (SlotForge Grid) a car is named by its number: "car 7" (Cars.label of its slot)
   const carWord = (slot: number) => `car ${Math.floor(Number(slot)) + 1}`;
@@ -39,7 +40,9 @@ const RaceControlLib = (function (root: any) {
         sub: 'The race starts when the lights go out.'
       };
     // (SlotForge Grid, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
-    const cu = o.device === 'carrera';
+    // (only where red does not stop them: the PACE CAR key, devicefacts.ts)
+    const f = DF.of(o.device, o.setup),
+      cu = f.paceCar === 'key' && !f.redStops;
     if (o.flag === 'red')
       return cu
         ? { key: 'red', kicker: 'Red flag', title: 'Stop the cars', sub: DW.CU.rcRed }

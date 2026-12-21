@@ -14,6 +14,7 @@
 const FuelDriveLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   'use strict';
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   /** the rate of no trigger and of full trigger (× the fuel per lap); 75 % trigger is 1 */
   const IDLE = 0.4,
     FULL = 1.2;
@@ -25,13 +26,13 @@ const FuelDriveLib = (function (root: any) {
   /** the fuel rate of a trigger t (0–1): 0.4 at none, 1 at 75 %, 1.2 at full (the same line as the engine's O10 factor) */
   const rateOf = (t: number) => r3(Math.max(IDLE, Math.min(FULL, IDLE + 0.8 * t)));
 
-  /** what the race gets of the fuel rules of a setup on a device: { fuelDrive, refuelHold } (oXigen only) */
+  /** what the race gets of the fuel rules of a setup on a device: { fuelDrive, refuelHold }, where the device does them (devicefacts.ts) */
   function raceConfig(setup: Partial<SF.RaceSetup> | null | undefined, device: string | null | undefined) {
     const s = (setup || {}) as Record<string, unknown>,
-      ox = device === 'oxigen';
+      f = DF().of(device, s);
     return {
-      fuelDrive: ox && s.fuelThrottle !== 'off' && s.fuelCount !== 'lap',
-      refuelHold: ox && s.refuelHold !== 'off'
+      fuelDrive: DF().use(f, 'fuelTrigger') && s.fuelThrottle !== 'off' && s.fuelCount !== 'lap',
+      refuelHold: DF().use(f, 'refuelHold') && s.refuelHold !== 'off'
     };
   }
   /** the trigger of car c now as a share (0–1), or null when the device says none (car.thr: %, from the binding) */
@@ -104,10 +105,12 @@ const FuelDriveLib = (function (root: any) {
     IL.costs.add('fuel', 'Fuel', o => {
       const s = (o.setup || {}) as Record<string, unknown>;
       if (!s.fuelRules) return null;
-      const out: SF.IncidentCostLine[] = [];
-      if (s.fuelThrottle !== 'off')
+      const out: SF.IncidentCostLine[] = [],
+        // (what the timing hardware in use does; none chosen: every line)
+        fits = (u: SF.DeviceUse) => !DF().isDevice(DF().chosen()) || DF().use(DF().chosen(), u);
+      if (s.fuelThrottle !== 'off' && fits('fuelTrigger'))
         out.push({ system: 'Fuel', incident: 'Time off the slot (oXigen)', cost: 'no fuel: the tank follows the trigger' });
-      if (s.refuelHold !== 'off')
+      if (s.refuelHold !== 'off' && fits('refuelHold'))
         out.push({ system: 'Fuel', incident: 'A refuelling stop (oXigen)', cost: 'held until the tank is full; the round button ends it' });
       return out;
     });

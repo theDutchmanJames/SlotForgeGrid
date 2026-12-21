@@ -108,7 +108,11 @@ test('the setup summary "What an incident costs": the damage and the penalty lin
   assert.ok(text.includes('Damage: A deslot over 8 s (a heavy crash) = 3 damage points'));
   assert.ok(text.includes('Damage: A contact (oXigen): the car the Race Director picks = 2 damage points'));
   assert.ok(text.includes('Penalties: A deslot after the first 3 of the race = 2 penalty points'));
-  assert.ok(text.includes('Penalties: 3 deslots within 5 laps (repeat offender) = slowed to 85 % for 2 laps (Carrera: a drive-through)'));
+  assert.ok(
+    text.includes(
+      'Penalties: 3 deslots within 5 laps (repeat offender) = slowed to 85 % for 2 laps (a drive-through where a car cannot be slowed)'
+    )
+  );
   assert.ok(text.includes('Penalties: A drive-through not served within 3 laps = a stop-go of 5 s'));
   assert.ok(text.includes('Start: A jump start = a drive-through'));
   assert.ok(text.includes('Flags: A place gained at the line under yellow = 2 penalty points a place'));

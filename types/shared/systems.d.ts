@@ -47,7 +47,8 @@ declare namespace SF {
     seconds?: number;
     extra?: number;
     unserved?: number;
-    effect?: 'time' | 'laps' | 'pit' | 'slow' | 'none';
+    /** 'drive': a 'slow' on a device that cannot slow a car while it drives (penaltyrules.ts penaltyOn) */
+    effect?: 'time' | 'laps' | 'pit' | 'slow' | 'drive' | 'none';
     amount?: number;
     /** (O7) effect 'slow': the share of the top speed the car is held at, for `amount` laps (oXigen) */
     pct?: number;
@@ -133,8 +134,16 @@ declare namespace SF {
     jump: { rule: 'none' | 'time' | 'drive' | 'points'; secs: number; pct: number };
     /** a place gained at the line under yellow: nothing, points, or give it back by the next crossing */
     yellow: { rule: 'none' | 'points' | 'back'; points: number };
-    /** the device holds a car in the pit lane for its work (oXigen; Carrera with host-throttle holds) */
+    /** the device holds a car in the pit lane for its work (DeviceRaceFacts.stopCar) */
     hold: boolean;
+    /** a stop counts from the moment the car stands ('seen') or from its pit entry */
+    stand: 'seen' | 'entry';
+    /** a car can be slowed while it drives; else a slow-down is a drive-through */
+    slowCar: boolean;
+    /** the device limits the pit-lane speed of one car (a drive-through) */
+    pitLimit: boolean;
+    /** a place gained under yellow waits for the passed car's next sector or crossing */
+    waits: boolean;
     /** oXigen: the pit-lane speed of a car with a drive-through to serve (%) */
     pitPct: number;
   }

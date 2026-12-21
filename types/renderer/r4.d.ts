@@ -622,8 +622,11 @@ declare namespace SF {
     options?: string[][];
     /** the kind of record a reference or a list of members points to */
     ref?: string;
-    /** shown only when one of these matches the form: [{ key: [values] }] (database/fields.ts isShown) */
+    /** shown only when one of these matches the form: [{ key: [values] }]; 'can.…' is what the timing hardware can do (devicefacts.ts shown) */
     showIf?: Record<string, unknown[]>[];
+    /** its own words (and default) on a device (devicefacts.ts forDevice), and choices only some devices do (optionsFor) */
+    per?: { if: Record<string, unknown[]>[]; set: Record<string, unknown> }[];
+    optionIf?: Record<string, { if: Record<string, unknown[]>[]; kept: string }>;
     [field: string]: unknown;
   }
 }
@@ -681,8 +684,9 @@ declare namespace SF {
     rounds?: boolean;
     /** (SlotForge Grid) the race is paused because START was pressed on the Carrera Control Unit */
     cuStart?: boolean;
-    /** the timing device in use ('carrera': the flags say what the pace car does) */
+    /** the timing device in use, and the race setup: whether red stops the cars (devicefacts.ts redStops) */
     device?: string;
+    setup?: Record<string, unknown> | null;
   }
   /** a track call that waits for a decision, as the bar shows it (racecontrol.ts callsHtml, from race.ts) */
   interface RaceControlCall {

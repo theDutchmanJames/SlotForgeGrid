@@ -336,7 +336,7 @@ const TokenPanel = (() => {
       lastSub: Record<number, number> = {},
       dec = o.decrements || [];
     box.hidden = false;
-    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a car to start its clock. ${esc(Tokens.endText(o.device !== undefined ? o.device : typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : ''))}</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
+    box.innerHTML = `<div class="tkhead"><strong>Time tokens</strong><span class="muted">Add time to a car to start its clock. ${esc(Tokens.endText(o.device !== undefined ? o.device : typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : '', o.setup))}</span><span class="tksum" data-tk="sum" role="status"></span><span class="tkgrow"></span>
         <button class="btn" data-tk="pause">Pause all</button></div>
       <div class="wrap"><table class="fields tktable"><thead><tr><th>Car</th><th>Driver</th><th>Time left</th><th>${dec.length ? 'Add or take off time' : 'Add time'}</th><th></th></tr></thead><tbody>${o.lanes
         .map(

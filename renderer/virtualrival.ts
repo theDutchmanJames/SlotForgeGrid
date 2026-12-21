@@ -72,22 +72,14 @@ const VirtualRivalLib = (function (root: any) {
   }
   const GL = () => (root.GhostLevel || (typeof module !== 'undefined' ? require!('./ghostlevel.js') : null)) as typeof GhostLevelLib | null;
   /** the ghost of a race setup as the race runs it (Solo, Endurance and a race by time already made what they are raced as), on the timing
-   * device in use ('oxigen', 'carrera', 'arcpro', or anything else: none). null: no ghost */
+   * device in use (devicefacts.ts ghost: what it can drive; '' or none: a virtual one). null: no ghost */
   function ghostOptions(setup: any, device?: string | null): SF.GhostSettings | null {
     // any: a race setup (its Ghost car fields are read by name)
     const s = setup || {};
     if (!GHOST_FORMATS.includes(s.ghost) || !GHOST_TYPES.includes(s.sessionType) || s.endurance || s.ofType === 'endurance') return null;
-    const onDevice = s.ghostCar !== 'virtual',
-      drive =
-        onDevice && device === 'oxigen'
-          ? 'oxigen'
-          : onDevice && device === 'carrera'
-            ? s.ghostCu === 'throttle'
-              ? 'throttle'
-              : 'cu'
-            : onDevice && device === 'arcpro'
-              ? 'arcpro'
-              : 'virtual';
+    const DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js'),
+      how = s.ghostCar !== 'virtual' ? DF.of(device, s).ghost : 'virtual',
+      drive = { minspeed: 'oxigen', address: s.ghostCu === 'throttle' ? 'throttle' : 'cu', power: 'arcpro', virtual: 'virtual' }[how];
     const given = (v: unknown) => (v === '' || v === null || v === undefined ? undefined : Number(v));
     return cleanGhost({
       format: s.ghost,

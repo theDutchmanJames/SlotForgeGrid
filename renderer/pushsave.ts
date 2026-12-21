@@ -361,12 +361,13 @@ const PushSaveLib = (function (root: any) {
     const m = Math.floor(v.length / 2);
     return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   }
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   /** (BC8, BC9) the effort and the push costs in one line */
   function effortText(cfg: SF.PushSaveSettings | null | undefined, device?: string) {
     if (!cfg) return '';
     const e = effortOf(cfg as unknown as Record<string, unknown>);
     const read =
-      e.effort === 'trigger' && device !== 'carrera'
+      e.effort === 'trigger' && (!DF().isDevice(device) || DF().use(device, 'effortTrigger')) // (no device given: as the system says)
         ? `effort from the trigger: ${e.trigPush} % above the driver's own median pushes, ${e.trigSave} % below saves`
         : 'effort from the lap time';
     const cost =

@@ -22,6 +22,7 @@ const SafetyCarLib = (function (root: any) {
     const n = Number(v);
     return v === '' || v === null || v === undefined || !Number.isFinite(n) ? d : Math.min(hi, Math.max(lo, n));
   };
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   const MAX_PIT = 90; // a stop is never made shorter than a tenth of its time: 100% would be no stop at all
   // what a new system starts with: laps under 15 seconds are too fast (about twice a normal lap on a small track), 1 penalty point for it, the work in the pits takes half the time
   // (FS1, FS5) the package: the pace (45 %), the lanes locked, 2 points for a place gained at the line, Carrera's virtual Safety Car
@@ -272,9 +273,13 @@ const SafetyCarLib = (function (root: any) {
   }
 
   // ---- (FS1) the target lap only where the device does not hold the pace ----
-  /** does the lap target apply on this device? oXigen and ARC Pro hold the pace (no target); Carrera only with the PACE CAR key (the VSC holds it); no device: yes */
-  const targetApplies = (sc: SF.SafetyCarSettings | null | undefined, device: string | null | undefined) =>
-    !!sc && sc.target > 0 && (device === 'oxigen' || device === 'arcpro' ? false : device === 'carrera' ? sc.cuMode === 'pace' : true);
+  /** does the lap target apply on this device? One that caps the cars while they drive holds the pace (no target); one that only programs them
+   * (Carrera) with the PACE CAR key (the VSC holds it); a device that does neither, or none: yes */
+  const targetApplies = (sc: SF.SafetyCarSettings | null | undefined, device: string | null | undefined) => {
+    if (!sc || !(sc.target > 0)) return false;
+    const how = DF().of(device).topSpeed;
+    return how === 'live' ? false : how === 'program' ? sc.cuMode === 'pace' : true;
+  };
 
   /** the Safety Car as it acts on this device and setup: on Carrera the virtual Safety Car writes speed words, so without "Reprogram the speed
    * during a race" (setup.cuSlow) the PACE CAR key holds the field (its words, pills and the target lap follow) */
@@ -282,7 +287,10 @@ const SafetyCarLib = (function (root: any) {
     sc: SF.SafetyCarSettings | null,
     device: string | null | undefined,
     setup: Record<string, unknown> | null | undefined
-  ) => (sc && device === 'carrera' && sc.cuMode === 'vsc' && !(setup && setup.cuSlow === 'on') ? { ...sc, cuMode: 'pace' as const } : sc);
+  ) =>
+    sc && sc.cuMode === 'vsc' && !(setup && setup.cuSlow === 'on') && DF().of(device).topSpeed === 'program'
+      ? { ...sc, cuMode: 'pace' as const }
+      : sc;
 
   // ---- (FS3) the Safety Car comes by itself ----
   const AUTO_DEFAULTS = { offS: 10, cars: 2, withinS: 3, then: 'flag' };
@@ -571,14 +579,16 @@ const SafetyCarLib = (function (root: any) {
   /** the package in one line: "pace 45 %, lanes locked, a place gained at the line costs 2 points" */
   function packageText(sc: SF.SafetyCarSettings | null | undefined, device?: string) {
     if (!sc) return '';
-    const p = packageOf(sc as unknown as Record<string, unknown>);
+    const p = packageOf(sc as unknown as Record<string, unknown>),
+      f = DF().of(device);
     const parts = [
-      device === 'carrera'
+      f.topSpeed === 'program'
         ? p.cuMode === 'pace'
           ? 'the PACE CAR key holds the field'
           : 'the virtual Safety Car: every car one speed level down'
         : `every car at ${p.pace} %`,
-      device === 'carrera' ? '' : p.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed',
+      // (no device given: the package as it is set)
+      DF().isDevice(device) && !f.lockLanes ? '' : p.lanes === 'locked' ? 'lanes locked' : 'lane changes allowed',
       p.overtake === 'points'
         ? `a place gained at the line costs ${p.passPoints} penalty point${p.passPoints === 1 ? '' : 's'}`
         : p.overtake === 'giveback'

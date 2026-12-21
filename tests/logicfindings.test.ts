@@ -221,7 +221,9 @@ test('finding 9: on the virtual oXigen dongle a car whose token time runs out ge
 test('finding 9: the token words say what each device does when the time is up', () => {
   const Tk = require('../renderer/tokens.js');
   assert.match(Tk.endText('oxigen'), /stops until time is added/);
-  assert.match(Tk.endText('carrera'), /time is up: the car's laps no longer count/);
+  assert.match(Tk.endText('carrera'), /the car's laps no longer count\..*switch on Hold cars that must stand/);
+  assert.match(Tk.endText('carrera', { cuHold: 'on' }), /stops until time is added/);
+  assert.match(Tk.endText('arcpro'), /stops until time is added/);
   assert.doesNotMatch(Tk.endText('carrera'), /stop(s|ped)? (the|until)/);
   assert.doesNotMatch(Tk.endText(''), /switch/);
 });

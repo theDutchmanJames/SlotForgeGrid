@@ -246,10 +246,10 @@ const IncidentLedgerLib = (function (root: any) {
     const v = c && c.ledger && c.ledger.tr ? c.ledger.tr[k] : null;
     return Array.isArray(v) ? { mean: v[0], full: v[1] } : null;
   }
-  /** the lane changes of lap k (oXigen), null where the device reports none (Carrera) */
+  /** the lane changes of lap k, null where the device reports none (devicefacts.ts laneChanges) */
   function lanesOfLap(c: Car | null | undefined, k: number) {
     const lc = c && c.laneChanges;
-    if (!lc) return c && c.dev && c.dev.kind === 'oxigen' ? 0 : null;
+    if (!lc) return c && c.dev && (root.DeviceFacts || require!('./devicefacts.js')).of(c.dev.kind).laneChanges ? 0 : null;
     return Number(lc.perLap && lc.perLap[k]) || 0;
   }
   /**

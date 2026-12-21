@@ -159,16 +159,16 @@ function raceEntrants({
         : fuel0,
     pitMs = fuelCfg.pitHold; // fuel on/off, tank, use per lap, refuel speed and the resolved pace reference; pit stop hold time
   // Balance of Power: only for a race or a timed race with a Fuel System, when the race setup has it on (the settings are those of Race Setup > Balance of Power)
-  // (SlotForge Grid, oXigen speed effects O1) on oXigen with car control on it also works through the cars' top speed, with or without fuel
-  const speedFx =
-      typeof CarControl !== 'undefined' &&
-      CarControl.speedFx(setup, typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : ''),
+  // (SlotForge Grid, oXigen speed effects O1) where the device caps a car while it drives, with car control on, it also works through the cars'
+  // top speed, with or without fuel
+  const hwId = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : 'none',
+    speedFx = typeof CarControl !== 'undefined' && CarControl.speedFx(setup, hwId),
     bopRaw =
       setup.bop === 'on' && (engineType === 'race' || engineType === 'timed')
-        ? Bop.deviceVia(Bop.engineConfig(bopSource || state.settings), bopSource || state.settings, speedFx) // (BC1: through the top speed by default on oXigen)
+        ? Bop.deviceVia(Bop.engineConfig(bopSource || state.settings), bopSource || state.settings, speedFx) // (BC1: then through the top speed by default)
         : null,
     bopCfg = bopRaw && (fuelCfg.on || (speedFx && bopRaw.via !== 'fuel')) ? bopRaw : null;
-  const penCfg = RaceEngine.penaltyConfig(find(penSystems, setup.penaltySystem)); // penalty points and how they turn into time
+  const penCfg = PenaltyRules.penaltyOn(RaceEngine.penaltyConfig(find(penSystems, setup.penaltySystem)), hwId); // penalty points and how they turn into time
   const damCfg = tokenSession ? null : Damage.clean(find(damageSystems, setup.damageSystem), r.track.deslotTime); // damage points, the levels and the repair in the pits (a race or a timed race; the deslot time is that of the track)
   // Weather: only for a race or a timed race, with the weather system the setup has. Every engine (every heat) gets the settings with a seed for the random choices: the same one in every heat, unless the system says every heat has new weather
   const wxRec = !tokenSession && (engineType === 'race' || engineType === 'timed') ? find(weatherSystems, setup.weather) : null,
@@ -385,7 +385,9 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
       }[old] || ['yellowred', 'on', 'on'];
     return { action: legacy[0], yellow: legacy[1] }; // (the power under Red of an old setup: SlotForge Grid has none, the device stops the cars)
   };
-  const trackCall = trackCallSettings(setup);
+  // (where no controller can make a call, devicefacts.ts 'call', the setup does not show these settings: "Under yellow the cars stop" of another
+  // device's setup does not switch the power off here)
+  const trackCall = { ...trackCallSettings(setup), ...(DeviceFacts.use(hwUse, 'call') ? {} : { yellow: 'on' }) };
   return { hwUse, power, trackCall };
 }
 // (2.4.0 review) a dialog of the app is open (or has the key): the race keys wait
@@ -906,15 +908,15 @@ async function renderRace() {
       typeof Devices !== 'undefined' && typeof Hardware !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null,
     raceDevice = timingDevice ? timingDevice.id : 'none', // (the words of the flags and the calls on Race Control and the Race Director page)
     deviceLaps = !!timingDevice?.bind,
-    deviceDeslots = deviceLaps && !!timingDevice!.deslots,
-    // what the device does for this race (devices.ts factsOf): its pits, whether it drops a short lap itself, whose fuel
-    devFacts: SF.DeviceRaceFacts =
-      typeof Devices !== 'undefined' && Devices.factsOf ? Devices.factsOf(state.settings) : { pit: 'lane', minLap: false, fuel: 'grid' };
+    // what the device can do for this race, with the setup's switches (devicefacts.ts)
+    devFacts = DeviceFacts.of(raceDevice, setup),
+    deviceDeslots = deviceLaps && devFacts.deslots;
   const mkRaw = (entries: SF.RaceEntry[]) =>
     RaceEngine.createRace({
       ...(paddockJournal ? { paddockClock: (t: number) => paddockEpoch + t } : {}),
       ...(rulePlan ? { rulePlugin: rulePlan } : {}),
-      ...(rulePlan && typeof CarControl !== 'undefined' ? { carControl: CarControl.options(setup) } : {}), // (a rule plugin's speedLimit variable, ruleplugin.ts device)
+      // (a rule plugin's speedLimit variable, ruleplugin.ts device: only where the car really gets that speed)
+      ...(rulePlan && typeof CarControl !== 'undefined' && devFacts.topSpeed === 'live' ? { carControl: CarControl.options(setup) } : {}),
       calculations: calculationRules,
       resources: resourceState,
       resourceHeat: heat?.idx || 0,
@@ -929,10 +931,10 @@ async function renderRace() {
         : {}),
       devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts pitPass, noPits)
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
-      device: raceDevice, // (SlotForge Grid: the Race Director page says what the flags do on this device; the engine does not read it)
+      device: raceDevice, // (SlotForge Grid: what the flags do on this device, and what it can do: devicefacts.ts)
       // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
       speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
-      fuelThrottle: raceDevice === 'oxigen' && setup.fuelThrottle !== 'off', // (race systems rework FF1: on by default)
+      fuelThrottle: DeviceFacts.use(devFacts, 'fuelTrigger') && setup.fuelThrottle !== 'off', // (race systems rework FF1: on by default)
       grip: typeof FuelDrive !== 'undefined' ? FuelDrive.raceConfig(setup, raceDevice) : null, // (FF1 fuel as the car drives, FF3 the held refuelling)
       penalty: penCfg,
       // (race systems DP5–DP11) the penalty rules that read the ledger and the device (penaltyrules.ts)
@@ -962,11 +964,11 @@ async function renderRace() {
       yellow: { target: 0, points: 0 },
       weather: wxFor(),
       tyrewear: twCfg,
-      safetycar: SafetyCar.onDevice(scCfg, raceDevice, setup), // (Carrera: the PACE CAR key when the speed is not reprogrammed during a race)
+      safetycar: SafetyCar.onDevice(scCfg, raceDevice, setup), // (a speed that is only programmed, Carrera: the PACE CAR key when the speed is not reprogrammed during a race)
       // (FS3) the Safety Car that comes by itself (Start and flags); (BC3) rookie protection; (Service Stop) the device reports a standstill
       scAuto: typeof SafetyCar.autoConfig === 'function' ? SafetyCar.autoConfig(setup, scCfg) : null,
       rookie: typeof Rookie !== 'undefined' && !tokenSession ? Rookie.config(setup) : null,
-      deviceStand: deviceLaps && devFacts.pit !== 'through', // (a lap through the pit lane: no standstill is ever seen)
+      deviceStand: deviceLaps && devFacts.pitStand !== 'none', // (a lap through the pit lane: no standstill is ever seen)
       pushsave: psCfg,
       skipFirst: tokenSession || setup.firstLap === 'skip',
       firstLapPartial: true, // (the first lap of "the first crossing counts as a lap" is no best lap or record)
@@ -1172,7 +1174,7 @@ async function renderRace() {
   const ownLayout = !!find(layouts, setup.layout),
     hwNow = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
     carreraRows =
-      !ownLayout && !tokenSession && !heats && (hwNow === 'carrera' || ((hwNow === 'oxigen' || hwNow === 'arcpro') && !!r.onTrack));
+      !ownLayout && !tokenSession && !heats && DeviceFacts.isDevice(hwNow) && (!DeviceFacts.of(hwNow).controllersOn || !!r.onTrack);
   let layout =
     find(layouts, setup.layout) ||
     (tokenSession
@@ -1242,7 +1244,7 @@ async function renderRace() {
       ${eng.weather ? folderHtml('weather', 'Weather', 'Rain, tyres and pit stops', 'blue', '<div id="wxpanel" class="boppanel"></div>') : ''}
       ${tokenSession ? '' : folderHtml('tyre', 'Tyre Change', 'Give a car another tyre', 'purple', '<div id="typanel" class="boppanel"></div>')}
       ${eng.pushSave ? folderHtml('pushsave', 'Push and Save', 'How hard each driver drives, and what it costs in tyres and fuel', 'lime', '<div id="pspanel" class="boppanel"></div>') : ''}
-      ${raceDevice === 'oxigen' && !tokenSession && typeof CarControlUI !== 'undefined' ? folderHtml('carcontrol', 'Car control', "Each car's top speed and why; set one car by hand (oXigen)", 'teal', '<div id="ccpanel" class="ccpanel"></div>') : ''}
+      ${DeviceFacts.use(devFacts, 'carPanel') && !tokenSession && typeof CarControlUI !== 'undefined' ? folderHtml('carcontrol', 'Car control', "Each car's top speed and why; set one car by hand", 'teal', '<div id="ccpanel" class="ccpanel"></div>') : ''}
       ${eng.cfg.pitControl ? folderHtml('pitstops', 'Pit stops', 'Service countdown and car release', 'teal', '<div id="pitholdpanel"></div>') : ''}
       ${setup.endurance ? folderHtml('endurance', 'Endurance', 'Driver swaps', 'brown', '<div id="enpanel" class="boppanel"></div>') : ''}
     </div>
@@ -3353,7 +3355,7 @@ async function renderRace() {
   }
   // (BC4 on Carrera) before the start: each class its speed and brake, programmed in one step (bopcarrera.ts)
   const cuClassCard = () => {
-    if (typeof BopCarrera === 'undefined' || raceDevice !== 'carrera' || live.phase !== 'ready') return '';
+    if (typeof BopCarrera === 'undefined' || devFacts.topSpeed !== 'program' || live.phase !== 'ready') return '';
     const st = (live.cuClass = live.cuClass || { status: '', busy: false, kept: false });
     return st.kept ? '' : BopCarrera.classCardHtml(BopCarrera.classPlan(eng.cars), { status: st.status, busy: st.busy, C: Cars });
   };
@@ -3642,7 +3644,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       rounds: !!shootout,
       cuStart,
       // (Carrera C1, C11) with the cars held under red (host throttle, or START held) the generic words are right: the cars are stopped
-      device: raceDevice === 'carrera' && (setup.cuRed === 'hold' || setup.cuRed === 'start') ? 'carrera-held' : raceDevice
+      device: raceDevice,
+      setup
     });
     // (FS1, FS3, FS4) while the Safety Car is out (and no call waits) the bar says what holds the field, and why it came
     const scWords =
@@ -3666,7 +3669,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         const at = ctl.findIndex(x => x.act === 'red');
         // (ARC Pro, docs/previews/arc-pro-in-grid.html 6) Stop all cars beside the flags: a lost link does not stop the cars
         const stopAll =
-          live.device && live.device.stopAll && raceDevice === 'arcpro'
+          live.device && live.device.stopAll
             ? [
                 {
                   act: 'stopall',
@@ -3930,7 +3933,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
   };
   function cuBopDraw() {
     const box = ui('racebreak');
-    if (!box || typeof BopCarrera === 'undefined' || raceDevice !== 'carrera' || !live.prevEng) return;
+    if (!box || typeof BopCarrera === 'undefined' || devFacts.topSpeed !== 'program' || !live.prevEng) return;
     const rk = typeof Rookie !== 'undefined' ? Rookie.config(setup) : null;
     if (setup.bop !== 'on' && !rk) return;
     const st = (live.cuBop = live.cuBop || { known: {}, status: '', busy: false, kept: false });
@@ -5125,7 +5128,7 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
     if (live.device && live.device.ready && !live.device.ready()) {
       const d = typeof Devices !== 'undefined' ? Devices.get(Hardware.timingChosen(state.settings)) : null;
       ui('msg').textContent =
-        `${d ? d.name : 'The timing device'} is not ready. Reconnect it in App Settings, Timing Hardware, then restart.`;
+        `${d ? d.name : 'The timing device'} is not ready. Reconnect it in App Settings, Timing Hardware, then start or resume.`;
       return false;
     }
     return true;
@@ -6206,6 +6209,8 @@ Undo puts it back while the race runs.`,
   if (tokens) {
     live.tkPanel = TokenPanel.build(ui('tokenpanel'), {
       tokens,
+      device: raceDevice,
+      setup,
       lanes: eng.cars.map((c: SF.Car) => c.lane).sort((a: number, b: number) => a - b),
       drivers: drivers.map((d: SF.Driver) => ({ id: d.id, name: titleOf('drivers', d) })),
       increments: tokenSet.increments,

@@ -19,7 +19,9 @@ const PenaltyPanel = (() => {
                 ? `pit ${t.amount} s`
                 : t.effect === 'slow'
                   ? `slow ${t.pct ?? 80} % · ${t.amount} lap${t.amount === 1 ? '' : 's'}`
-                  : ''
+                  : t.effect === 'drive'
+                    ? 'drive-through'
+                    : ''
         ]
           .filter(Boolean)
           .join(' · ');

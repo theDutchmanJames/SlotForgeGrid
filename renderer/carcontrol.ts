@@ -23,7 +23,8 @@
 // Beside the top speed (command 2) a car has a minimum speed (command 3: the Race Director's traffic car, a Kid's level), a brake (command 5:
 // a brake failure, a wet track, the Race Director's value; O13, waits for hardware test T15) and a pit-lane speed (command 1, the Race
 // Director's value; T23). settingsOf() gives all four as device values; the oXigen binding sends them (oxigenlink.ts).
-// The limit is a percentage of the top speed the device is set to (oXigen: the dongle's Max speed). Carrera has no live speed per car.
+// The limit is a percentage of the top speed the device is set to (oXigen: the dongle's Max speed). Only a device that caps a car while it drives
+// (devicefacts.ts topSpeed 'live') is sent it.
 // Pure functions over the engine's cars and the race setup, so they are tested in Node.
 const CarControlLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -41,6 +42,7 @@ const CarControlLib = (function (root: any) {
     },
     FLOOR = 20, // (the lowest a damaged car goes: it can still limp to the pits)
     ENGINE_WORN = 90; // (BC10: a used-up engine runs on at this top speed until the spare is fitted)
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   /** (race systems rework WT6) a cold out-lap brakes this much lower (%) */
   const TYRE_COLD = 10;
   // (race systems rework FF5, FF7) what a car's failure does to it now (failureacts.ts), with the setup's numbers for a failure that does not say
@@ -112,9 +114,10 @@ const CarControlLib = (function (root: any) {
     };
   }
   type Opts = ReturnType<typeof options>;
-  /** (O1) does the race's Balance of Power, weather and tyres act through the top speed (oXigen, car control on, ccBop on)? device: the timing hardware */
+  /** (O1) does the race's Balance of Power, weather and tyres act through the top speed (a device that does it, car control on, ccBop on)?
+   * device: the timing hardware */
   const speedFx = (setup: Record<string, unknown> | null | undefined, device: string | null | undefined) =>
-    device === 'oxigen' && !!setup && setup.carControl === 'on' && setup.ccBop !== 'off';
+    !!setup && setup.carControl === 'on' && setup.ccBop !== 'off' && DF().use(device, 'speedFx');
   // the speed cap a rule plugin asked for after the car's last counted lap (engine.ts keeps it in car.pluginLaps; ruleplugin.ts capOf), or null.
   // On Live Race and the phones the car has no pluginLaps: the race window sends the latest cap as car.ruleCap (liveshare.ts)
   const ruleCap = (car: Partial<SF.Car>) => {

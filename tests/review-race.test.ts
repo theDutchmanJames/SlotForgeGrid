@@ -115,11 +115,11 @@ test("the Control Unit's fuel (device facts): Grid's Fuel system does not run in
   const c = race();
   assert(has(c, "Devices.factsOf(state.settings).fuel === 'device' ? { ...fuel0, on: false } : fuel0"));
   assert(has(c, "devicePit: deviceLaps ? devFacts.pit : 'lane',"));
-  assert(has(c, "deviceStand: deviceLaps && devFacts.pit !== 'through',"));
+  assert(has(c, "deviceStand: deviceLaps && devFacts.pitStand !== 'none',"));
 });
 
 test('oXigen deslots: the device tells the race, and the engine counts them instead of slow laps', () => {
   const c = race();
-  assert(has(c, 'deviceDeslots = deviceLaps && !!timingDevice.deslots,'));
+  assert(has(c, 'deviceDeslots = deviceLaps && devFacts.deslots;'));
   assert(has(c, 'if (eng.deslot(i, Math.min(at, now()))) update();'));
 });
