@@ -1215,7 +1215,7 @@ const FrameLib = (function (root: any) {
             ? Math.max(valueMin, supportMin)
             : valueMin;
       const computed = root.getComputedStyle(v),
-        tabular = /^(?:"?SF (?:Inter|Roboto Mono|Barlow Condensed)|"?Segoe UI)/.test(computed.fontFamily);
+        tabular = /^(?:"?SF (?:Inter|Roboto Mono|Barlow Condensed)|"?Segoe UI)/.test(computed.fontFamily) || equalDigits(computed);
       // (2.4.0 review, speed) plain text in a font with equal-width digits: the same fit holds while only digits change (read by LiveCanvas)
       v._sfDigitsFit = simple && tabular ? fontEpoch : null;
       const key = JSON.stringify([

@@ -20,10 +20,14 @@ const LiveCanvas = (() => {
     if (n.disposed || (n.error && clock() < n.retryAt)) return;
     try {
       fn();
+      // (speed) only a widget that had an error loses its mark: removing a class that is not there writes the attribute all the same, for
+      // every widget in every update
+      if (n.error || n.el.classList?.contains?.('widget-error')) {
+        n.el.classList?.remove('widget-error');
+        n.el.removeAttribute?.('data-widget-error');
+      }
       n.error = null;
       n.retryAt = 0;
-      n.el.classList?.remove('widget-error');
-      n.el.removeAttribute?.('data-widget-error');
     } catch (error) {
       fail(n, error);
     }
@@ -312,6 +316,7 @@ const LiveCanvas = (() => {
     root.appendChild(canvas);
     root.appendChild(bar);
     document.body.appendChild(root);
+    document.body.classList?.add('fv-open');
     const view: { nodes: ReturnType<typeof build>; root: HTMLElement; close: () => void; relayout?: (l: SF.WidgetLayout) => void } = {
       nodes: build(canvas, Widgets.withoutControls(layout, lanes).layout, lanes, { maxH: 0 }),
       root,
@@ -338,6 +343,7 @@ const LiveCanvas = (() => {
       clearTimeout(timer as ReturnType<typeof setTimeout>); // (null too: it clears nothing)
       document.removeEventListener('keydown', onKey);
       if (root.parentNode) root.parentNode.removeChild(root);
+      if (!document.querySelector?.('.fullview')) document.body.classList?.remove('fv-open');
       if (o.onClose) o.onClose();
     }
     root.onpointermove = show;

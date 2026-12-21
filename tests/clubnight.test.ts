@@ -126,7 +126,13 @@ test('a setting saved after Home read its lists (the draw of the heats, a row ju
     };
   assert.equal(ask(true).code, '');
   assert.equal(ask(false).code, 'CATALOGUE_CHANGED');
-  assert.deepEqual(ask(true).seen[0], ['drivers', 'slotcars', 'tracks', 'teams', 'racesetups']);
+  const from = ask(true).seen[0],
+    schema = require('../schema');
+  assert.deepEqual(from, require('../race-read').MADE_FROM);
+  from.forEach(e => assert(schema[e], e + ' is a list of records'));
+  // (Home reads the championship, the classes and the virtual rivals itself: a change in one of them still stops the start)
+  for (const e of ['drivers', 'racesetups', 'championships', 'multiclasssystems', 'raceclasses', 'virtualrivalsystems'])
+    assert(from.includes(e), e);
 });
 
 test('Choose drivers on the controller list: who is on a card stays, the others take the controllers that are on, then the lowest free numbers', () => {

@@ -486,6 +486,7 @@
     "tools/qa/perf/app-load-electron.cjs",
     "tools/qa/perf/oxigen-long-race.cjs",
     "tools/qa/perf/protocol-throughput.cjs",
+    "tools/qa/perf/race-screen-electron.cts",
     "tools/qa/perf/reconnect-storm.cjs",
     "tools/qa/perf/timer-accuracy.cjs",
     "tools/qa/perf/lib/cuport.js",

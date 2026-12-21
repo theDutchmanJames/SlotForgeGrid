@@ -72,7 +72,8 @@ function afterHas(c: string) {
   return rest;
 }
 const norm = (c: string) => c.replace(/\s*([>+~])\s*/g, '$1').replace(/\s+/g, ' ');
-const bad: string[] = [];
+const bad: string[] = [],
+  values: string[] = [];
 let checked = 0;
 for (const f of fs.readdirSync(DIR).filter((f: string) => f.endsWith('.css'))) {
   for (const sel of selectors(fs.readFileSync(path.join(DIR, f), 'utf8')))
@@ -92,8 +93,11 @@ for (const f of fs.readdirSync(DIR).filter((f: string) => f.endsWith('.css'))) {
         .replace(/::[\w-]+(\([^)]*\))?$/, '');
       const named = /[.#[]/.test(last.replace(/:(not|is|where)\([^)]*\)/g, ''));
       if (!named && !ALLOWED.has(norm(c))) bad.push(f + ': ' + c);
+      // (the value of a widget is on the race screen some 170 times with 19 cars: such a rule looks at the value itself, .lw-val:has(...))
+      if (/^\.lw-val\b/.test(last)) values.push(f + ': ' + c);
     }
 }
 assert(checked > 100, 'the :has() rules were found (' + checked + ')');
 assert.deepEqual(bad, [], 'a :has() rule styles a bare tag inside its element (see the top of this file):\n' + bad.join('\n'));
+assert.deepEqual(values, [], 'a :has() rule on a widget styles its value: put the :has() on .lw-val itself\n' + values.join('\n'));
 console.log('has-invalidation: ' + checked + ' :has() selectors checked');

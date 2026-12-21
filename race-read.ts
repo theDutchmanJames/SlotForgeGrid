@@ -22,7 +22,17 @@ function options(o: any): SF.RaceInputRequest {
   return o;
 }
 /** what Home made the race from: a change in one of these since then, and the race is not started on what was read before */
-const MADE_FROM = ['drivers', 'slotcars', 'tracks', 'teams', 'racesetups'];
+const MADE_FROM = [
+  'drivers',
+  'slotcars',
+  'tracks',
+  'teams',
+  'racesetups',
+  'championships',
+  'multiclasssystems',
+  'raceclasses',
+  'virtualrivalsystems'
+];
 function read(source: any, value: unknown) {
   // any: a store of the records (jsonSource below, or the SQLite one; its rows are read by field)
   const o = options(value);
@@ -97,5 +107,5 @@ function jsonSource(db: Database) {
       db.list(e).map((r: SF.RecordBase) => R.project(e, r.id, (p: string[]) => p.reduce((x: any, k: string) => x?.[k], r))) // any: dynamic key (a part of the record, dug into along a path)
   };
 }
-module.exports = { options, read, jsonSource, makers, makeKey };
+module.exports = { options, read, jsonSource, makers, makeKey, MADE_FROM };
 export type {}; // (TypeScript: a module of its own, so its top-level names stay its own; docs/typescript-plan.md, phase 3)

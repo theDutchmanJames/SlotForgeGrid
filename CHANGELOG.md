@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.8 — unreleased
+
+- **The Race Screen is a lot lighter with many cars.** With 19 cars, a row of widgets each and a font of your own it could drop to a few pictures a second; it now runs smoothly. The clocks are no longer measured again at every tick in a font whose digits are equally wide, an update only looks again at the widgets that changed, and the race window behind the full screen is no longer drawn.
+- **A change to a championship, a class or a virtual rival after Home was read** stops the start of the race again, as a change to a driver or a car does: the race would have used the old one.
+
 ## 1.1.7 — 2026-12-21
 
 - **Free Practice with a time:** *The practice is over: After a time* in the race setup. The clock counts down, each car finishes the lap it is driving, and a car that was put aside does not keep it open for more than a minute. *When I stop it* stays the standard.
