@@ -1086,7 +1086,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   }
   const lightsHtml =
     setup && track && lanes && rows.length
-      ? `<button type="button" class="hs-status ${allReady && !cuWait ? 'ok' : 'warn'}" data-open-status title="The check before the start: what is ready, what to know, what to fix">${listed && shown.length > 8 ? '' : `<div class="hm-lights" aria-hidden="true">${shown.map((x, k: number) => `<i${lt.ok[k] ? ' class="on"' : ''} style="--c:${esc(laneHue(x.i))}"></i>`).join('')}</div>`}<span class="hm-ready">${esc(lt.text)}</span><span class="hs-check">Check ▾</span></button>`
+      ? `<button type="button" class="hs-status ${allReady && !cuWait ? 'ok' : 'warn'}" data-open-status title="The check before the start: what is ready, what to know, what to fix">${listed && shown.length > 6 ? '' : `<div class="hm-lights" aria-hidden="true">${shown.map((x, k: number) => `<i${lt.ok[k] ? ' class="on"' : ''} style="--c:${esc(laneHue(x.i))}"></i>`).join('')}</div>`}<span class="hm-ready">${esc(lt.text)}</span><span class="hs-check">Check ▾</span></button>`
       : '';
   // 1.25.0: Customize, set up like the Leaderboard grid: the little squares (up to 6 columns by 4 rows), a card for every cell, and the settings of the card that is picked
   const HG = HomeGrid,

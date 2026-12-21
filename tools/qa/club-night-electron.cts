@@ -177,6 +177,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         `await api.setSettings({ assignments: { ...state.settings.assignments, [state.settings.lastSetupId]: state.settings.assignments[state.settings.lastSetupId].slice(0, 6) } }); state.settings = await api.getSettings(); homeLists = null; await render();`
       );
       assert(await until(`return document.querySelectorAll('.hp-row .hp-name').length === 6;`, 8000), 'one group: the row of drivers');
+      assert((await run(`return document.querySelector('.hs-status').offsetHeight;`)) < 40, 'the state under Start race on one line');
       await both('shootout-six');
       await kind('Swap Seats', `sessionType: 'heats', heatCars: 'lanes'`);
       await both('seats');

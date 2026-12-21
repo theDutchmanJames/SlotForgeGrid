@@ -2737,8 +2737,10 @@ dialog.ss-choose{width:min(620px,94vw)}
 #hmc-start .hs-cars .hs-seat{text-transform:uppercase;letter-spacing:.12em;font-size:10.5px}
 @media (max-width:1000px){#hmc-start.seats,#hmc-start.seats:has(>.hs-lanes>.lane:nth-child(5)){grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "csub" "cars" "sub" "lanes" "go"}}
 /* Home for a heat race and a Qualy Shootout (heatpage.ts, docs/previews/heat-page.html A): who races once, the heats as cards; a name opens its card */
-#hmc-start.hpage{grid-template-columns:minmax(0,1fr) minmax(230px,330px);grid-template-areas:"head go"}
+#hmc-start.hpage{grid-template-columns:minmax(0,1fr) 366px;grid-template-areas:"head go"}
 #hmc-start.hpage.seats{grid-template-areas:"head go" "csub csub" "cars cars"}
+#hmc-start.hpage .hs-status{white-space:nowrap}
+#hmc-start.hpage .hm-lights{flex-wrap:nowrap}
 #hmc-start.hpage>.hs-head{clip-path:none;padding-right:26px}
 #hmc-start>.hp{margin:0;padding:16px 20px 6px;border-top:1px solid var(--line);display:grid;gap:12px;min-width:0}
 .hp-head{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
