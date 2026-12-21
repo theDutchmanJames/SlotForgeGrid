@@ -21,10 +21,14 @@ function options(o: any): SF.RaceInputRequest {
     throw Error('Invalid race input request.');
   return o;
 }
+/** what Home made the race from: a change in one of these since then, and the race is not started on what was read before */
+const MADE_FROM = ['drivers', 'slotcars', 'tracks', 'teams', 'racesetups'];
 function read(source: any, value: unknown) {
   // any: a store of the records (jsonSource below, or the SQLite one; its rows are read by field)
   const o = options(value);
-  if (o.revision !== undefined && o.revision !== source.revision()) throw require('./catalogue-read').stale();
+  // (a setting saved since Home read its lists, such as the draw of the heats or the row just chosen, changes nothing the race was made from)
+  if (o.revision !== undefined && o.revision !== source.revision() && !source.unchangedSince?.(MADE_FROM, o.revision))
+    throw require('./catalogue-read').stale();
   const setup = E.effective(o.setup),
     one = (entity: string, id?: unknown) => (typeof id === 'string' && id ? source.get(entity, id) : null),
     selected = (entity: string, ids: unknown[]) => [...new Set<unknown>(ids)].map(id => one(entity, id)).filter(Boolean);

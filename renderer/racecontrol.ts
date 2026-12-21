@@ -86,7 +86,7 @@ const RaceControlLib = (function (root: any) {
     return { key: 'done', kicker: 'Race over', title: 'Chequered flag', sub: '' };
   }
   // the controls for that state: one main action, the flags outlined in their colour (filled while out), Stop as red text
-  // o.finish (2.7.1): a free practice, which has no limit: Finish practice ends it as finished, with the review and the results screen
+  // o.finish (2.7.1): a free practice: Finish practice ends it as finished, with the review and the results screen
   function controlsOf(st: ReturnType<typeof stateOf>, o: { flag?: string; finish?: boolean } = {}) {
     const k = st.key,
       b = (act: string, label: string, key: string, cls?: string | null, dis?: boolean) => ({

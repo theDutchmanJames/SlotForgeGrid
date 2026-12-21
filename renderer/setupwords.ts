@@ -216,7 +216,8 @@ const SetupWordsLib = (function (root: any) {
     const heated = t === 'heats' || (t === 'endurance' && raceLimitBy(s) === 'heats');
     const swaps = t === 'endurance';
     const by = heated ? heatLimitBy(s) : raceLimitBy(s);
-    const limit = t === 'practice' || t === 'tokens' || t === 'solo' ? '' : t === 'qualifying' ? lim('time', s, c) : lim(by, s, c);
+    const timed = t === 'qualifying' || (t === 'practice' && s.practiceBy === 'time'),
+      limit = timed ? lim('time', s, c) : t === 'practice' || t === 'tokens' || t === 'solo' ? '' : lim(by, s, c);
     // the pills: kind, format, limit, track, lanes
     const format =
       t === 'race' ? 'One race' : t === 'heats' ? 'Heats' : t === 'endurance' ? (heated ? 'Heats with driver swaps' : 'Driver swaps') : '';
@@ -267,9 +268,14 @@ const SetupWordsLib = (function (root: any) {
       add('A ');
       add('free practice', true);
       add(' session');
+      if (limit) {
+        add(' of ');
+        add(limit, true);
+      }
       onPlace();
-      add('. Everyone drives and the cars are ranked by their fastest lap. It runs until you stop it.');
-      ends = 'Runs until you stop it.';
+      add('. Everyone drives and the cars are ranked by their fastest lap.');
+      if (!timed) add(' It runs until you stop it.');
+      ends = limit ? `After ${limit}.` : timed ? 'After a time you set.' : 'Runs until you stop it.';
       wins = 'Ranked by the fastest lap.';
     } else if (t === 'qualifying') {
       add('A ');
@@ -584,7 +590,8 @@ const SetupWordsLib = (function (root: any) {
     // Race Settings: how long it lasts, who wins, and the start / pit / Track Call rules.
     {
       const by = heated ? heatLimitBy(s) : raceLimitBy(s),
-        limit = p.kind === 'qualifying' ? lim('time', s, c) : p.kind === 'race' ? lim(by, s, c) : '';
+        timed = p.kind === 'qualifying' || (p.kind === 'practice' && s.practiceBy === 'time'),
+        limit = timed ? lim('time', s, c) : p.kind === 'race' ? lim(by, s, c) : '';
       if (p.kind === 'race' && !heated) {
         const win =
           by === 'time'
@@ -631,7 +638,7 @@ const SetupWordsLib = (function (root: any) {
       } else if (p.kind === 'shootout') {
         // (2.7.1) the length is in Rounds: here only what counts
         out.length = make(['Fastest lap of all rounds'], ['ranked by the fastest lap of all rounds'], 'ok');
-      } else if (p.kind === 'qualifying')
+      } else if (timed)
         out.length = make(
           [limit || 'Set the time', 'fastest lap'],
           [limit || 'no time set yet', 'ranked by the fastest lap'],
@@ -799,7 +806,7 @@ const SetupWordsLib = (function (root: any) {
     const unit =
       t === 'race'
         ? s.raceBy || 'laps'
-        : t === 'qualifying'
+        : t === 'qualifying' || (t === 'practice' && s.practiceBy === 'time')
           ? 'time'
           : t === 'heats'
             ? s.heatBy || 'laps'

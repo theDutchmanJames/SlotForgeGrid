@@ -397,7 +397,7 @@ const Help = (() => {
           body: `
         <ul>
           <li>A race setup asks three short questions: the <b>Kind of session</b>, the <b>Format</b> of a race (<b>One race</b> or <b>Heats</b>) and <b>Teams swap drivers in the pits</b>. They replace the old Session type list; older setups open as they were.</li>
-          <li><b>Free practice</b>: no finish. It runs until you stop it and ranks the drivers by their best lap.</li>
+          <li><b>Free practice</b>: ranks the drivers by their best lap. It runs until you stop it, or for a time: then each car finishes the lap it is driving.</li>
           <li><b>Qualifying</b>: a timed session ranked by best lap. Two drivers with the same best lap: the one who set it first ranks higher. It sets the starting grid of the next race on the same track (Home).</li>
           <li><b>Race</b>: over after laps, a distance or a time (<i>The race is over after</i>). Laps or distance: the first to reach them wins; the race ends when the lead car finishes, or when every car has (see Distance races). A time: when it is up every car finishes on its next crossing of the line (that lap counts), and the most laps wins, then the lowest total time (or <i>Cars are compared by</i> Distance, see Time races by distance).</li>
           <li>The <b>Format Heats</b>: several heats, each over after laps, time or distance; the overall result adds the heats up (see Heat races, below).</li>

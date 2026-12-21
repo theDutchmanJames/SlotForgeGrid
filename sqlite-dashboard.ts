@@ -8,6 +8,7 @@ const D = require('./dashboard-read'),
 function source(s: WorkingStore) {
   return {
     revision: () => C.revision(s),
+    unchangedSince: (entities: string[], since: string) => C.unchangedSince(s, entities, since),
     homeSummary: (o: unknown, context: unknown) => require('./sqlite-home').summary(s, o, context),
     meta(entity: string) {
       return s

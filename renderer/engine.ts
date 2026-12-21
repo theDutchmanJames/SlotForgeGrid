@@ -378,11 +378,12 @@ const RaceEngineLib = (function (root: any) {
       return d && Number(d.laps) > 0 ? Number(d.laps) : lapLimit;
     }; // the laps this car has to drive (0: no limit)
     const timeLimit =
-      type === 'timed' || type === 'qualifying'
+      type === 'timed' || type === 'qualifying' || (type === 'practice' && cfg.practiceBy === 'time')
         ? (Number(cfg.duration) || 0) * 60000
         : DS && Number(DS.max) > 0
           ? Number(DS.max) * 60000
           : 0;
+    const PRACTICE_LAST_MS = 60000;
     let startingRules = JSON.parse(
       JSON.stringify({ ...cfg, entries: undefined, rnd: undefined }, (_, v) => (typeof v === 'function' ? undefined : v))
     );
@@ -584,6 +585,8 @@ const RaceEngineLib = (function (root: any) {
           return endSoon(t, 'The lead car finished', lead.last);
         R.endDue = null; // (a crossing that came later put a car that still races in the lead)
       }
+      // (a practice waits a minute for the last laps: a car that was put aside does not keep it open)
+      if (type === 'practice' && R.timeUp && t - R.t0 >= timeLimit + PRACTICE_LAST_MS) return end(t, 'The time is up');
       const limited = lapLimit || timeLimit;
       if (limited && R.cars.every((c: SF.Car) => c.done || joinedOut(c)) && (type === 'race' || R.timeUp)) end(t, 'Every car finished');
     };
@@ -1082,7 +1085,7 @@ const RaceEngineLib = (function (root: any) {
         end(R.status === 'paused' ? R.pausedAt : t, 'Stopped');
       }
     }; // (a race stopped while it is paused ends where its clock stands: the pause is not racing time)
-    // (2.7.1) Finish practice: a free practice (it has no limit) ends as finished, not stopped; as Stop, a pause is not practice time
+    // (2.7.1) Finish practice: a free practice ends as finished, not stopped; as Stop, a pause is not practice time
     R.finish = (t: number) => {
       if (R.status === 'running' || R.status === 'paused') {
         R.cars.forEach((c: SF.Car) => tempUpdate(c, t));

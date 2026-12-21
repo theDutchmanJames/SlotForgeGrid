@@ -448,7 +448,7 @@ const VirtualRivalLib = (function (root: any) {
         : 0;
     };
     const timed =
-      cfg.type === 'timed' || cfg.type === 'qualifying'
+      cfg.type === 'timed' || cfg.type === 'qualifying' || (cfg.type === 'practice' && cfg.practiceBy === 'time')
         ? Number(cfg.duration) * 60000
         : cfg.distance
           ? Number(cfg.distance.max) * 60000

@@ -887,7 +887,7 @@ module.exports = {
           ['teams', 'Teams']
         ],
         showIf: [{ sessionType: ['heats'] }],
-        hint: 'Teams are made under Database > Teams. On Home you choose a team and a car for every team, and the drivers of a team take turns, one driver in every heat.'
+        hint: 'Teams are made under Database > Teams. On Home you choose the teams (a car is optional), and the drivers of a team take turns, one driver in every heat.'
       },
       {
         key: 'heatCars',
@@ -1013,6 +1013,20 @@ module.exports = {
         hint: 'Off: you press Start for the next heat. Only used when there is a break (above). On runs the same start as pressing Start: the pre-race call (if the race has an audio set) and the lights. Stop still ends the race.'
       },
       {
+        key: 'practiceBy',
+        group: 'length',
+        label: 'The practice is over',
+        ui: 'seg',
+        type: 'select',
+        default: 'none',
+        options: [
+          ['none', 'When I stop it'],
+          ['time', 'After a time']
+        ],
+        showIf: [{ sessionType: ['practice'] }],
+        hint: 'After a time: when the time is up each car finishes the lap it is driving, and the practice ends at the latest one minute later. You can always end it sooner with Finish practice.'
+      },
+      {
         key: 'raceBy',
         group: 'length',
         label: 'The race is over after',
@@ -1114,6 +1128,7 @@ module.exports = {
         default: 5,
         showIf: [
           { sessionType: ['qualifying'] },
+          { sessionType: ['practice'], practiceBy: ['time'] },
           { sessionType: ['race'], raceBy: ['time'] },
           { sessionType: ['endurance'], enduranceBy: ['time'] },
           ...HEATED({ heatBy: ['time'] })
@@ -4847,7 +4862,7 @@ module.exports = {
         max: 240,
         default: Sc.RND_DEFAULTS.free,
         showIf: [{ rndOn: ['on'] }],
-        hint: 'A free practice has no end, so there is no part of it to take a percentage of. The flags are drawn in this many minutes from the start; the earliest and latest moment count in them too.'
+        hint: 'Only for a free practice without a time: it has no end, so there is no part of it to take a percentage of. The flags are drawn in this many minutes from the start; the earliest and latest moment count in them too.'
       },
       {
         key: 'rndEnd',

@@ -424,7 +424,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     const label = (i: number) => (heats || shoot ? (byTeam ? 'Team ' : 'Participant ') + (i + 1) : 'Car ' + (i + 1));
     if (byTeam)
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
-        if (!r.teamId || (!seats && !r.carId)) rowMsg(i, label(i) + (seats ? ' needs a team.' : ' needs a team and a car.'));
+        if (!r.teamId)
+          rowMsg(i, label(i) + ' needs a team.'); // (a car is optional)
         else if (!membersOf(teamOf(r.teamId)).length)
           issues.push(`The team ${titleOf('teams', teamOf(r.teamId))} has no drivers. Add them in Database > Teams.`);
         else if (endu && membersOf(teamOf(r.teamId)).length < 2)
@@ -434,7 +435,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       });
     else if (enduSingle) {
       rows.forEach((r: SF.HomeLaneRow, i: number) => {
-        if (!r.teamId || !r.carId) rowMsg(i, label(i) + ' needs a team and a car.');
+        if (!r.teamId) rowMsg(i, label(i) + ' needs a team.');
         else if (membersOf(teamOf(r.teamId)).length < 2)
           issues.push(
             `The team ${titleOf('teams', teamOf(r.teamId))} has ${membersOf(teamOf(r.teamId)).length ? 'one driver only' : 'no drivers'}: an Endurance Race needs a team of two drivers or more. Add drivers in Database > Teams.`
@@ -453,7 +454,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
               i,
               label(i) + (rivalRowErr[i] ? ': ' + rivalRowErr[i].replace(/^[^:]+: /, '') : ' needs a valid Rival Setup for this track.')
             ); // (2.4.0: why, in its lane)
-        } else if (!r.driverId || (!seats && !r.carId)) rowMsg(i, label(i) + (seats ? ' needs a driver.' : ' needs a driver and a car.'));
+        } else if (!r.driverId) rowMsg(i, label(i) + ' needs a driver.'); // (a car is optional: a club with many drivers has none in the database)
       });
     mcRowErrors.forEach((message: string, i: number) => {
       if (message && !rowMsgs[i]) rowMsg(i, message);
@@ -625,7 +626,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     ? ''
     : setup.sessionType === 'race' && (!setup.raceBy || setup.raceBy === 'laps') && Number(setup.laps) > 0
       ? `${Number(setup.laps)} lap${Number(setup.laps) === 1 ? '' : 's'}`
-      : (setup.sessionType === 'qualifying' || setup.sessionType === 'timed') && Number(setup.duration) > 0
+      : (setup.sessionType === 'qualifying' ||
+            setup.sessionType === 'timed' ||
+            (setup.sessionType === 'practice' && setup.practiceBy === 'time')) &&
+          Number(setup.duration) > 0
         ? `${Number(setup.duration)} min${Distance.compareOn(setup) ? ' · by distance' : ''}`
         : ''; // (1.64.0: a time race whose cars are ranked by distance says so)
   const typeShort = typeLabel.replace(/ by laps or distance$/, ''); // ("Race by laps or distance" is "Race" here: the next pill says how long)
@@ -793,7 +797,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ((heats || shoot) && rows.length > 2 ? `<button class="btn" data-remove="${i}">Remove</button>` : '') + pairRow(i) + levelRow(r, i);
     return `<div class="lane${byTeam ? ' byteam' : ''}${withTeam && !byTeam ? ' threesel' : ''}${!ready ? ' need' : ''}" data-row="${i}" style="--c:${esc(laneHue(li))}">
       <strong class="hs-num" style="--on:${onLane(laneHue(li))}" title="${esc(who)}"><span class="hs-vh">${esc(who)}</span><span aria-hidden="true">${li + 1}</span></strong>
-      <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}">${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : tokens ? '(no car)' : undefined, takenBy('carId', i))}</select>`)}</div>
+      <div class="hs-fields">${byTeam ? sel2('', teamSelect(r, i)) : `${withTeam ? sel2('', teamSelect(r, i)) : ''}${sel2('driver', `<select data-k="driverId" aria-label="${enduSingle ? 'Starting driver' : 'Driver'} for row ${i + 1}">${driverOpts(enduSingle && !r.teamId ? [] : driverList(r), r.driverId, tokens ? 'Guest (no driver)' : enduSingle ? (setup.endurance.next === 'random' ? '(starting driver: by lot)' : '(starting driver: the first of the team)') : undefined, takenBy('driverId', i))}</select>`)}`}${isRival(r) && allowRival ? rivalSelect(r, i) : seats ? '' : sel2('car', `<select data-k="carId" aria-label="Car for row ${i + 1}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? (MultiClass.assignedClass(r, mc, { cars, drivers, teams }) ? 'Choose a matching car' : 'Choose a class first') : 'No car', takenBy('carId', i))}</select>`)}</div>
       ${more || (!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined') ? `<div class="hs-more">${more}${!isRival(r) && !seats && typeof PaddockBrowser !== 'undefined' ? `<button type="button" class="btn hs-paddock-pick" data-paddock-pick="${i}"${raceOn ? ' disabled' : ''} title="Browse available slotcars">Browse cars</button>` : ''}</div>` : ''}
       ${r.driverId && !byTeam ? `<span class="hs-avatar" aria-hidden="true" data-avatar-driver="${esc(r.driverId)}"><img src="${esc(homeAvatarCache.get(r.driverId) || (typeof Avatars !== 'undefined' ? Avatars.forLane(null, i) : ''))}" alt=""${homeAvatarCache.get(r.driverId) ? ' class="own"' : ''}></span>` : ''}
       ${startGrid.some(g => g.slot === i) ? QualGrid.badge(startGrid.find(g => g.slot === i)!.pos) : ''}
@@ -940,7 +944,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           ? `${rows.length} ${byTeam ? 'teams' : 'participants'} race, ${lanes} ${lanes === 1 ? 'car' : 'cars'} in a heat. ${seats ? 'No car to choose: they drive the car of the car slot.' : 'Pick who takes part.'}`
           : enduSingle
             ? 'Every car is a team with its starting driver.'
-            : 'Choose a human driver and car, or a Virtual Rival and its replay.';
+            : 'Choose a human driver (a car if you like), or a Virtual Rival and its replay.';
   const rowSaid = new Set(Object.values(rowMsgs)),
     otherIssues = issues.filter(x => !rowSaid.has(x) && !(champNow && champNow.bad.includes(x))); // (the list under the rows keeps what is not about one row; the championship band says its own)
   const homeMsg = state.homeMsg && Date.now() - (state.homeMsgAt || 0) < 30000 ? state.homeMsg : ''; // (2.4.0: what the race page says when it sends you here, for half a minute: a race whose data was deleted)
@@ -960,7 +964,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ['resourceSystem', 'Resources'],
       ['multiClass', 'Multi-Class']
     ];
-    const filled = rows.filter((r: SF.HomeLaneRow) => !r.absent && (r.driverId || r.teamId) && (r.carId || byTeam || tokens || seats));
+    const filled = rows.filter((r: SF.HomeLaneRow) => !r.absent && (r.driverId || r.teamId));
     // (2.5.2) what the race setup names but is gone: the race runs without it (or with the default layout), so it is said, not blocking
     const missing = [];
     if (setup && setup.layout && !layout) missing.push('Its race screen layout was deleted: the default layout is used.');
@@ -1210,7 +1214,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           : ''
       }
       ${track && lanes && !cuGrid ? `${heats || shoot || tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : heats || shoot ? (byTeam ? 'Teams' : 'Participants') : 'Cars'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
-      ${(heats || shoot) && track ? `<button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button>` : ''}
+      ${(heats || shoot) && track ? `<div class="hs-rowbtns"><button class="btn" id="chooserows">${byTeam ? 'Choose teams…' : 'Choose drivers…'}</button> <button class="btn" id="addrow">${byTeam ? 'Add team' : 'Add participant'}</button></div>` : ''}
       ${mcHtml}${heatPlanHtml}${shootPlanHtml}
       ${tokens ? '<p class="hint2">A Time Token Session starts with no time on any car; you add time to a car on the race screen, and can change the driver there too. Here you can already choose the driver and the car of each car slot.</p>' : ''}
       ${raceOn ? '<p class="hint2" id="raceon">A race is running. <button class="btn" id="gorace">Go to the race</button></p>' : ''}
@@ -1701,6 +1705,27 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         renderHome();
       });
       return;
+    }
+    if (b.id === 'chooserows') {
+      // who races, all at once: a list to tick
+      const key = byTeam ? 'teamId' : 'driverId',
+        keep = (r: SF.HomeLaneRow) => !byTeam && isRival(r),
+        noun = byTeam ? 'team' : 'driver',
+        ids = await Dialog.pickMany(
+          (byTeam ? teams : drivers.filter((d: SF.Driver) => !d.retired)).map((x: SF.RecordBase) => ({
+            value: x.id,
+            label: titleOf(byTeam ? 'teams' : 'drivers', x)
+          })),
+          {
+            title: 'Who is racing?',
+            chosen: rows.filter((r: SF.HomeLaneRow) => !keep(r)).map((r: SF.HomeLaneRow) => String(r[key] || '')),
+            noun,
+            min: Math.max(0, 2 - rows.filter(keep).length)
+          }
+        );
+      if (!ids || state.tab !== 'home' || draw !== homeDraw) return;
+      rows = HomeStats.chooseRows(rows, key, ids, keep);
+      return persist();
     }
     if (b.id === 'addrow') {
       rows.push({ driverId: '', carId: '' });

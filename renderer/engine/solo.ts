@@ -23,6 +23,7 @@ const SoloLib = (function (root: any) {
     multiClass: '',
     bop: '',
     bopSystem: '',
+    practiceBy: '', // (Solo runs until it is stopped)
     fuel: '' // (follow-up audit: the fuel switch of before the fuel systems)
   };
   const effective = <S extends { sessionType?: unknown } | null | undefined>(setup: S) =>

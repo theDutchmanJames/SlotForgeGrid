@@ -434,7 +434,7 @@ const SetupWizardLib = (function (root: any) {
           : ''
       }<p>The guide makes a race setup <b>Test race (${TEST_LAPS} laps)</b>${track ? ` on <b>${esc(track.name)}</b>` : ''} and puts ${p.driverIds.length ? 'the drivers in their cars' : 'it on Home'}. Then press <b>Start race</b> on Home.</p>
         <p class="muted">Race setups (Race Setup tab) hold everything else: heats, fuel, pit stops, penalties, weather and more. Copy the test race there to make your own.</p>
-        ${p.driverIds.length && p.driverIds.some((_, i) => !p.carIds[i]) ? '<p class="muted">Every driver needs a car: on Home, choose a car for the drivers that have none yet.</p>' : ''}
+        ${p.driverIds.length && p.driverIds.some((_, i) => !p.carIds[i]) ? '<p class="muted">Not every driver has a car yet. That is fine: a car is optional, and you can choose one on Home at any time.</p>' : ''}
         ${track ? '' : '<p class="st-off">There is no track yet (step 1), so no race can be made. Go back, or finish and set it up yourself.</p>'}
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav(track ? 'Make the test race' : 'Finish', true)}`;
     view.innerHTML = `<section class="card wz-card">${head}${body}</section>`;

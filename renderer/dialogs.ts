@@ -186,8 +186,111 @@ const DialogLib = (function (root: any) {
     queue = next.catch(() => {});
     return next;
   }
+  /** a list to tick: "Who is racing?" on Home. Answers the values chosen, in the order of the list; null: cancelled */
+  function pickMany(
+    list: { value: string; label: string }[],
+    o: { title: string; chosen?: string[]; noun: string; min?: number }
+  ): Promise<string[] | null> {
+    const run = (): Promise<string[] | null> =>
+      new Promise(resolve => {
+        const d = document.createElement('dialog'),
+          on = new Set((o.chosen || []).filter(v => list.some(x => x.value === v))),
+          el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
+            const x = document.createElement(tag);
+            x.className = cls;
+            if (text) x.textContent = text;
+            return x;
+          },
+          button = (text: string, cls = 'btn') => {
+            const b = el('button', cls, text);
+            b.type = 'button';
+            return b;
+          };
+        d.className = 'appdlg appdlg-many';
+        d.setAttribute('aria-labelledby', 'appdlg-title');
+        const head = el('div', 'appdlg-mhead'),
+          title = el('h3', '', o.title),
+          count = el('span', 'muted'),
+          all = button('All', 'btn sm'),
+          none = button('None', 'btn sm'),
+          find = el('input', 'appdlg-find'),
+          box = el('div', 'appdlg-mlist'),
+          nobody = el('p', 'muted'),
+          row = el('div', 'row appdlg-buttons'),
+          cancel = button('Cancel'),
+          ok = button('', 'btn primary');
+        title.id = 'appdlg-title';
+        count.setAttribute('role', 'status');
+        find.type = 'search';
+        find.placeholder = `Find a ${o.noun}…`;
+        find.setAttribute('aria-label', `Find a ${o.noun}`);
+        head.append(title, count, all, none);
+        const ticks = list.map(x => {
+          const l = el('label', 'appdlg-tick'),
+            c = el('input', '');
+          c.type = 'checkbox';
+          c.value = x.value;
+          l.append(c, el('span', '', x.label));
+          c.onchange = () => {
+            if (c.checked) on.add(x.value);
+            else on.delete(x.value);
+            draw();
+          };
+          return { l, c, x };
+        });
+        const shown = () => ticks.filter(t => !t.l.hidden);
+        const draw = () => {
+          const q = find.value.trim().toLowerCase();
+          ticks.forEach(t => {
+            t.l.hidden = !!q && !t.x.label.toLowerCase().includes(q);
+            t.c.checked = on.has(t.x.value);
+            t.l.classList.toggle('on', t.c.checked);
+          });
+          count.textContent = `${on.size} of ${list.length} chosen`;
+          ok.textContent = `Use ${on.size === 1 ? 'this' : 'these'} ${on.size} ${o.noun}${on.size === 1 ? '' : 's'}`;
+          ok.disabled = on.size < (o.min || 0);
+          ok.title = ok.disabled ? `Choose ${o.min} or more` : '';
+          nobody.textContent = list.length ? 'Nothing found.' : `There are no ${o.noun}s yet. Add them in the Database.`;
+          nobody.hidden = shown().length > 0;
+        };
+        // (All and None work on what the search shows)
+        all.onclick = () => {
+          shown().forEach(t => on.add(t.x.value));
+          draw();
+        };
+        none.onclick = () => {
+          shown().forEach(t => on.delete(t.x.value));
+          draw();
+        };
+        find.oninput = draw;
+        box.append(...ticks.map(t => t.l), nobody);
+        row.append(cancel, ok);
+        d.append(head, find, box, row);
+        const before = document.activeElement as HTMLElement | null;
+        const finish = (answer: string[] | null) => {
+          d.close();
+          d.remove();
+          if (before && before.isConnected && typeof before.focus === 'function') before.focus();
+          resolve(answer);
+        };
+        ok.onclick = () => finish(list.filter(x => on.has(x.value)).map(x => x.value));
+        cancel.onclick = () => finish(null);
+        d.addEventListener('cancel', ev => {
+          ev.preventDefault();
+          finish(null);
+        });
+        draw();
+        document.body.appendChild(d);
+        d.showModal();
+        find.focus();
+      });
+    const next = queue.then(run, run);
+    queue = next.catch(() => {});
+    return next;
+  }
   const api = {
     choose,
+    pickMany,
     confirm: (message: string, options?: SF.DialogOptions) => show('confirm', message, options),
     alert: (message: string, options?: SF.DialogOptions) => show('alert', message, options),
     // how many are open or waiting (tests, and the unsaved-changes check before closing)

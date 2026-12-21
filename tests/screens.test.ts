@@ -6486,7 +6486,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 194
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 195
     ); // (Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + the automatic Safety Car's 5, rookie protection's 9; race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box; Carrera hop-in: + cuJoin)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6781,7 +6781,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 193 && // (Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
+        sch.fields.length === 194 && // (how a practice ends; Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -12365,9 +12365,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     await run('render()');
     const hh = E('view').innerHTML;
     say(
-      'a Time Token Session can be started with no drivers and cars: the lanes say Guest and (no car), nothing is reported missing',
+      'a Time Token Session can be started with no drivers and cars: the lanes say Guest and No car, nothing is reported missing',
       hh.includes('Guest (no driver)') &&
-        hh.includes('(no car)') &&
+        hh.includes('No car') &&
         !hh.includes('class="issues"') &&
         !hh.includes('needs a driver') &&
         /<button class="btn primary big" id="start" >/.test(hh)
@@ -12382,8 +12382,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     run("state.settings.lastSetupId = 'k2'");
     await run('render()');
     say(
-      'a normal race still needs a driver and a car on every lane',
-      E('view').innerHTML.includes('needs a driver and a car') && E('view').innerHTML.includes('>Start race<')
+      'a normal race needs a driver on every row, and no car',
+      E('view').innerHTML.includes('needs a driver.') && E('view').innerHTML.includes('>Start race<')
     );
     Object.assign(store, { racesetups: keep.racesetups, tracks: keep.tracks });
     run(`state.settings.lastSetupId = ${JSON.stringify(keep.last || '')}; state.settings.assignments = ${JSON.stringify(keep.asg || {})}`);
@@ -12438,7 +12438,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     store.sessions = [];
     store.laps = [];
     run(
-      "state.settings.lastSetupId = 'k1'; state.settings.netOn = false; state.settings.assignments = { k1: [{ driverId: 'd1', carId: 'c1' }, { driverId: 'd2', carId: 'c2' }, { driverId: 'd3', carId: '' }] }"
+      "state.settings.lastSetupId = 'k1'; state.settings.netOn = false; state.settings.assignments = { k1: [{ driverId: 'd1', carId: 'c1' }, { driverId: 'd2', carId: '' }, { driverId: '', carId: 'c2' }] }"
     );
     let hh = await home();
     say(
@@ -12461,14 +12461,14 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !hh.includes('red;x')
     );
     say(
-      '...the start lights: one for every lane, lit when the lane has its driver and car, with the words',
+      '...the start lights: one for every lane, lit when the lane has its driver (with or without a car), with the words',
       (hh.match(/<i class="on" style="--c:/g) || []).length === 2 &&
         (hh.match(/<i style="--c:/g) || []).length === 1 &&
         hh.includes('2 of 3 cars are ready.')
     );
     say(
       '...the Start button is the big one, and still disabled while a lane is not ready',
-      /<button class="btn primary big" id="start" disabled>/.test(hh) && hh.includes('Car 3 needs a driver and a car.')
+      /<button class="btn primary big" id="start" disabled>/.test(hh) && hh.includes('Car 3 needs a driver.')
     );
     run(
       "state.settings.assignments = { k1: [{ driverId: 'd1', carId: 'c1' }, { driverId: 'd2', carId: 'c2' }, { driverId: 'd3', carId: 'c1' }] }"

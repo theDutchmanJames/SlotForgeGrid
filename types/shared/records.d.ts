@@ -178,6 +178,8 @@ declare namespace SF {
     breakSeconds?: Num;
     /** The start lights begin by themselves when the break is over */
     breakAuto?: "no" | "yes" | true | false;
+    /** The practice is over */
+    practiceBy?: "none" | "time";
     /** The race is over after */
     raceBy?: "laps" | "time" | "distance";
     /** The race is over after */

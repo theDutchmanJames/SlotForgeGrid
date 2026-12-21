@@ -956,6 +956,7 @@ async function renderRace() {
       type: engineType,
       laps: lenNow().laps,
       duration: lenNow().duration,
+      practiceBy: setup.sessionType === 'practice' && setup.practiceBy === 'time' ? 'time' : 'none', // (a Solo and a Time Token Session have no end of their own)
       distance: engineType === 'race' ? Distance.config(setupNow(), r.track, lanes) : null,
       compare: engineType === 'timed' ? Distance.compare(setup, r.track, lanes) : null,
       sectors: Distance.sectors(r.track),
@@ -1209,6 +1210,8 @@ async function renderRace() {
     ? ''
     : `, then ${heat.total - heat.count === 2 ? 'finals B and A' : 'a final A'}${setup.heatBy === 'time' ? (Number(setup.finalDuration) > 0 ? ` of ${setup.finalDuration} minutes` : '') : setup.heatBy === 'distance' ? (Number(setup.finalDistance) > 0 ? ` of ${Distance.text(Number(setup.finalDistance), dUnit)}` : '') : Number(setup.finalLaps) > 0 ? ` of ${setup.finalLaps} laps` : ''}`;
   const byDist = Distance.compareOn(setup) ? ', compared by distance' : ''; // (1.64.0: a time race whose cars are ranked by the distance they drove)
+  // a free practice with a time (0: it runs until it is stopped)
+  const practiceMs = setup.sessionType === 'practice' && setup.practiceBy === 'time' ? (Number(setup.duration) || 0) * 60000 : 0;
   const limit = tokenSession
     ? 'paid time per car'
     : shootout
@@ -1221,7 +1224,9 @@ async function renderRace() {
             : `${setup.laps} laps`
           : setup.sessionType === 'timed' || setup.sessionType === 'qualifying'
             ? `${setup.duration} minutes${setup.sessionType === 'timed' ? byDist : ''}`
-            : 'no limit';
+            : practiceMs
+              ? `${setup.duration} minutes`
+              : 'no limit';
   const limitFull = setup.endurance && !tokenSession ? `${limit}, ${Endurance.rulesText(enduCfg)}` : limit; // (an Endurance Race says how it swaps)
   const planHtml = !heats
     ? ''
@@ -3691,8 +3696,14 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     const left = limitLaps ? Math.max(0, limitLaps - ledLaps) : 0;
     const P = RaceControl.parts({
       state: S,
-      clock: rcClock(eng.elapsed(t)),
-      clockNote: limitLaps ? `${left} ${left === 1 ? 'lap' : 'laps'} to go` : String(limitFull || ''),
+      clock: rcClock(practiceMs ? Math.max(0, practiceMs - eng.elapsed(t)) : eng.elapsed(t)),
+      clockNote: limitLaps
+        ? `${left} ${left === 1 ? 'lap' : 'laps'} to go`
+        : practiceMs
+          ? eng.elapsed(t) < practiceMs
+            ? `left of ${limitFull}`
+            : 'time is up: the last laps'
+          : String(limitFull || ''),
       controls: (ctl => {
         // (FS4, FS3) In this lap and Only a yellow beside the flags while the Safety Car is out; the Safety Car on a plain yellow
         const more = typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.controls(scv, ['running', 'paused'].includes(live.phase)) : [];
@@ -3715,7 +3726,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       })(
         RaceControl.controlsOf(S, {
           flag: eng.flag,
-          finish: !tokens && !heats && setup.sessionType === 'practice' // (2.7.1: a free practice has no limit; Finish practice ends it with the results)
+          finish: !tokens && !heats && setup.sessionType === 'practice' // (2.7.1: Finish practice ends a free practice with the results, also before its time is up)
         })
       ),
       sim: !!(ui('sim') && ui('sim').checked),

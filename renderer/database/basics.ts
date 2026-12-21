@@ -283,6 +283,8 @@ const limitText = (i: SF.RaceSetup) => {
           : i.laps === '' || i.laps === undefined
             ? ''
             : laps(i.laps);
+    case 'practice':
+      return i.practiceBy === 'time' ? mins(i.duration) : 'No limit';
     case 'timed':
     case 'qualifying':
       return i.duration === '' || i.duration === undefined ? '' : mins(i.duration);

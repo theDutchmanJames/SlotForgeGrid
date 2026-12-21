@@ -533,6 +533,7 @@
     "tests/arcui.test.ts",
     "tests/support/arcrig.ts",
     "tests/arccontrols.test.ts",
+    "tests/clubnight.test.ts",
     "tests/arcpace.test.ts"
   ]
 }

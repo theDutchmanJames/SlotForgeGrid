@@ -131,6 +131,7 @@ const TimingLib = (function (root: any) {
     setup.sessionType === 'timed' ||
     (setup.sessionType === 'race' && setup.raceBy === 'time') ||
     setup.sessionType === 'qualifying' ||
+    (setup.sessionType === 'practice' && setup.practiceBy === 'time' && !setup.solo) ||
     (setup.sessionType === 'heats' && setup.heatBy === 'time')
       ? (Number(setup.duration) || 0) * 60000
       : 0;

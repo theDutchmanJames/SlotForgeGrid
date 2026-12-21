@@ -188,13 +188,13 @@ const phase = () => run<string>('live.phase');
   hh = await home({}, [{ driverId: 'd1', carId: 'c1', teamId: 'T9' }, { driverId: 'd2', carId: 'c2', teamId: 'T1' }]);
   say('a team that was deleted since is taken off the row; the driver stays', !hh.includes('data-k="teamId"') && options(rowsOf(hh)[0], 'driverId')!.find(o => o.sel)!.t === 'Alex');
   hh = await home(enduSetup, [{ driverId: 'd1', carId: 'c1', teamId: 'T9' }, { driverId: '', carId: 'c2', teamId: 'T1' }]);
-  say('...also in an Endurance Race: the lane has no team any more and says it needs one (the other lane keeps its team)', !options(rowsOf(hh)[0], 'teamId')!.some(o => o.sel && o.v) && options(rowsOf(hh)[1], 'teamId')!.find(o => o.sel)!.t === 'Red Bulls' && hh.includes('Car 1 needs a team and a car.'));
+  say('...also in an Endurance Race: the lane has no team any more and says it needs one (the other lane keeps its team)', !options(rowsOf(hh)[0], 'teamId')!.some(o => o.sel && o.v) && options(rowsOf(hh)[1], 'teamId')!.find(o => o.sel)!.t === 'Red Bulls' && hh.includes('Car 1 needs a team.'));
 
   // ---------- the Home tab: teams as the participants of a heat race ----------
   const heatsSetup = (over?: object) => ({ sessionType: 'heats', track: 't4', heatBy: 'laps', laps: 3, heatPlan: 'manual', heats: 2, resultBy: 'laps', participants: 'teams', teamDriver: 'order', ...over });
   hh = await home(heatsSetup(), [{ driverId: 'd1', carId: 'c1', teamId: 'T1' }, { driverId: '', carId: 'c2' }, { driverId: '', carId: '' }]);
   say('a heat race with teams as participants: a team and a car per row (no driver), the drivers of the team in words, and Add team', rowsOf(hh).length === 3 && rowsOf(hh).every((r: string) => !r.includes('data-k="driverId"') && r.includes('data-k="teamId"') && r.includes('data-k="carId"')) && rowsOf(hh)[0].includes('Team 1</span>') && rowsOf(hh)[0].includes('Drivers: Alex, Sam') && hh.includes('id="addrow">Add team<'));
-  say('...it says what every team lacks: a team and a car', hh.includes('Team 2 needs a team and a car.') && hh.includes('Team 3 needs a team and a car.') && !hh.includes('Team 1 needs') && /id="start"[^>]*disabled/.test(hh));
+  say('...it says what every row lacks: a team (a car is optional)', hh.includes('Team 2 needs a team.') && hh.includes('Team 3 needs a team.') && hh.includes('Choose teams…') && !hh.includes('Team 1 needs') && /id="start"[^>]*disabled/.test(hh));
   hh = await change(1, 'teamId', 'T2'); hh = await change(2, 'teamId', 'T4'); hh = await change(2, 'carId', 'c3');
   say('choosing a team does not put a driver on the row (the driver comes from the team in every heat)', assignments()[1].teamId === 'T2' && assignments()[1].driverId === '' && assignments()[2].teamId === 'T4');
   say('...a team without drivers is told (it cannot race), a team is used once, and the plan names the teams', hh.includes('The team Empty has no drivers. Add them in Database &gt; Teams.') && /id="start"[^>]*disabled/.test(hh) && hh.includes('Red Bulls') && hh.includes('<h4>Heat plan</h4>'));

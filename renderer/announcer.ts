@@ -1638,7 +1638,13 @@ const AnnouncerLib = (function (root: typeof globalThis) {
             ev('lapstogo', { ...who(lead.car), left: lapsText(hit[0]), laps: togoLim });
           }
         }
-        if (lead && minutesToGo.length && ctx.now !== undefined && (eng.type === 'timed' || eng.type === 'qualifying') && total > 0) {
+        if (
+          lead &&
+          minutesToGo.length &&
+          ctx.now !== undefined &&
+          (eng.type === 'timed' || eng.type === 'qualifying' || eng.cfg.practiceBy === 'time') &&
+          total > 0
+        ) {
           const spent = eng.elapsed(ctx.now),
             hit = minutesToGo.filter(
               m => m * 60000 < total && !S.minDone.includes(m) && spent > 0 && total - spent > 0 && total - spent <= m * 60000

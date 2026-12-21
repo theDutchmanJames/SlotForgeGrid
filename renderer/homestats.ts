@@ -384,7 +384,8 @@ const HomeStatsLib = (function (root: any) {
     if (t === 'race')
       length =
         setup.raceBy === 'time' ? plural(mins, 'minute', 'minutes') : setup.raceBy === 'distance' ? dist() : plural(laps, 'lap', 'laps');
-    else if (t === 'timed' || t === 'qualifying') length = plural(mins, 'minute', 'minutes');
+    else if (t === 'timed' || t === 'qualifying' || (t === 'practice' && setup.practiceBy === 'time'))
+      length = plural(mins, 'minute', 'minutes');
     else if (t === 'endurance' && !heated)
       length =
         setup.enduranceBy === 'laps'
@@ -517,11 +518,23 @@ const HomeStatsLib = (function (root: any) {
   }
 
   // ---- the start lights ----
-  // Is a row of the grid filled in? The same rule as the sentences "Lane 1 needs a driver and a car" on the Home tab: a team (heats with teams, an Endurance Race) needs a team and a car,
-  // a Time Token Session needs nothing, anything else needs a driver and a car. mode: { byTeam, enduSingle, tokens }
+  // Is a row of the grid filled in? The same rule as the sentences "Car 1 needs a driver" on the Home tab: a team (heats with teams, an Endurance Race) needs a team,
+  // a Time Token Session needs nothing, anything else needs a driver. A car is optional. mode: { byTeam, enduSingle, tokens }
   const rowReady = (r: SF.HomeGridRow | null | undefined, mode: SF.HomeLightsMode | null | undefined) => {
     const m = mode || {};
-    return m.tokens ? true : m.byTeam || m.enduSingle ? !!(r && r.teamId && r.carId) : !!(r && r.driverId && r.carId);
+    return m.tokens ? true : m.byTeam || m.enduSingle ? !!(r && r.teamId) : !!(r && r.driverId);
+  };
+  /** the rows of a heat race after "Choose drivers…": the ones chosen before keep their place, car and class, the new ones come after them; keep: a
+   * row that stays whatever is ticked (a Virtual Rival) */
+  const chooseRows = <R extends SF.HomeGridRow>(
+    rows: R[],
+    key: 'driverId' | 'teamId',
+    ids: string[],
+    keep: (r: R) => boolean = () => false
+  ): R[] => {
+    const stay = rows.filter(r => keep(r) || ids.includes(String(r[key] || ''))),
+      have = new Set(stay.map(r => r[key]));
+    return [...stay, ...ids.filter(id => !have.has(id)).map(id => ({ driverId: '', carId: '', [key]: id }) as unknown as R)];
   };
   // how many places are ready, with the words for it: "3 of 4 cars are ready". A participant that is not here today (a rotation) is not counted.
   // blocked: something else stops the race (a driver on two lanes, a team without drivers...): then a full grid is "filled in", not "ready".
@@ -725,6 +738,7 @@ const HomeStatsLib = (function (root: any) {
     timing,
     rowReady,
     lights,
+    chooseRows,
     winners,
     weekStart,
     yearStart,

@@ -2,6 +2,10 @@
 
 ## 1.1.7 — unreleased
 
+- **Free Practice with a time:** *The practice is over: After a time* in the race setup. The clock counts down, each car finishes the lap it is driving, and a car that was put aside does not keep it open for more than a minute. *When I stop it* stays the standard.
+- **A driver no longer needs a car.** On Home the car of a row can stay on *No car*, in every kind of session; only the driver (or the team) is needed. Laps, records and points are saved as always, a car's statistics need the car. Classes that go by the car still ask for it, and Swap Seats asks for the cars of the car slots.
+- **Choose drivers… on Home:** tick everyone who races in one window, with a search, All and None, instead of adding them one by one (heats and a Qualy Shootout; *Choose teams…* for teams). Who was chosen before keeps the car and the class.
+- **"The catalogue changed. Reopen Home and try again"** no longer stops a race that was only just set up: it came the first time a heat race was opened, or when a driver was chosen shortly before Start race.
 - **Linux:** the running window belongs to Grid's menu entry, so it has the same icon in the dock.
 
 ## 1.1.6 — 2026-12-21

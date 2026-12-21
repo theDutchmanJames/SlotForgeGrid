@@ -2708,7 +2708,7 @@ dialog.ss-choose{width:min(620px,94vw)}
 #hmc-start{--hm-cond:'SF Barlow Condensed','Bahnschrift',sans-serif;position:relative;z-index:2;display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr) minmax(190px,max-content);grid-template-rows:auto 1fr;grid-template-areas:"head sub go" "head lanes go";gap:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:clip;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #hmc-start>*{grid-column:1/-1;margin:14px 20px 0}
 #hmc-start:has(>:not(.hs-head,.hs-sub,.hs-lanes,.hm-go)){padding-bottom:14px}
-#hmc-start>#addrow{justify-self:start}
+#hmc-start>.hs-rowbtns{display:flex;flex-wrap:wrap;gap:8px}
 #hmc-start>.hs-head{grid-area:head;margin:0;position:relative;display:flex;align-items:center;padding:22px 46px 22px 26px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--panel)),color-mix(in srgb,var(--ink) 4%,var(--panel)));clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,0 100%)}
 #hmc-start>.hs-head::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
 #hmc-start .hs-tile{display:none}
@@ -4676,6 +4676,20 @@ html dialog.appdlg-danger>.appdlg-buttons>.btn.danger{background:var(--accent-fi
 html dialog.appdlg-danger>.appdlg-buttons>.btn.danger:hover{background:color-mix(in srgb,var(--accent-fill,var(--accent)) 88%,#fff)}
 /* (2.5.2) Flag Dialog with Choice Rows: a question with a few answers (Stop in a heat race) */
 html dialog.appdlg-choose{width:min(540px,94vw)}
+/* (Home › Choose drivers…) a list to tick, three columns; the list scrolls, the buttons stay */
+html dialog.appdlg-many{width:min(720px,94vw)}
+html dialog.appdlg-many .appdlg-mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+html dialog.appdlg-many .appdlg-mhead h3{margin:0 auto 0 0}
+html dialog.appdlg-many .appdlg-mhead .muted{font-size:13px}
+html dialog.appdlg-many .appdlg-find{width:100%;margin-bottom:8px;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+html dialog.appdlg-many .appdlg-tick input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:0}
+html dialog.appdlg-many .appdlg-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 10px;max-height:min(420px,52vh);overflow:auto;align-content:start}
+html dialog.appdlg-many .appdlg-mlist>p{grid-column:1/-1;margin:8px}
+html dialog.appdlg-many .appdlg-tick{display:flex;align-items:center;gap:9px;min-width:0;padding:7px 9px;border-radius:8px;font-size:14px;cursor:pointer}
+html dialog.appdlg-many .appdlg-tick[hidden]{display:none}
+html dialog.appdlg-many .appdlg-tick:hover{background:color-mix(in srgb,var(--ink) 6%,var(--panel))}
+html dialog.appdlg-many .appdlg-tick.on{background:color-mix(in srgb,var(--accent) 11%,var(--panel))}
+html dialog.appdlg-many .appdlg-tick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html dialog.appdlg .appdlg-choices{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 html dialog.appdlg .appdlg-choice{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));color:var(--ink);font:inherit;cursor:pointer}
 html dialog.appdlg .appdlg-choice b{display:block;font-weight:700}
@@ -8078,7 +8092,7 @@ html body.app-shell>header>#tabs .mb-lights.mb-lights-one{padding:0;background:n
 /* 2.5.0 Second-screen Home (SlotForgeRestyle.md "Audience Home"): the race computer's Home read-only on the second screen until a race starts */
 .lv-clean .lv-head.lv-homehead{justify-content:flex-end;gap:8px}
 .lv-body.lv-home{padding:0}
-.hm-display :is(.hm-customize-btn,.hs-chev,.hs-more,.hs-tick,.hs-note,#addrow,.hint2,.issues,.mc-home,.resumecard,#hm-detect,.hm-customize,.heatplan,.hs-cside .btn,#champpick){display:none!important}
+.hm-display :is(.hm-customize-btn,.hs-chev,.hs-more,.hs-tick,.hs-note,.hs-rowbtns,.hint2,.issues,.mc-home,.resumecard,#hm-detect,.hm-customize,.heatplan,.hs-cside .btn,#champpick){display:none!important}
 .hm-display select{pointer-events:none;-webkit-appearance:none;appearance:none;background:none!important;border-color:transparent!important;padding-right:0!important;cursor:default}
 .hm-display :is(button,a,input){pointer-events:none}
 .hm-display #hmc-start>.hm-go>:not(.hm-wait){display:none!important}
