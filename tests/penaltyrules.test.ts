@@ -538,12 +538,12 @@ function yRig(rule = 'points') {
 test('yellow: a place gained at the line costs 2 points, unless the car passed was off the slot or in the pit lane (DP11)', () => {
   const R = yRig();
   R.cross(0, 5000);
-  R.cross(1, 5300);
-  R.cross(2, 5600);
-  R.setFlag('yellow', 6000);
+  R.cross(1, 5500);
+  R.cross(2, 6000);
+  R.setFlag('yellow', 6500);
   R.cross(0, 11000);
-  R.cross(1, 11300);
-  R.cross(2, 11600); // (a lap all under yellow, in order)
+  R.cross(1, 11500);
+  R.cross(2, 12000); // (a lap all under yellow, in order)
   R.cross(1, 16000); // (car 2 crosses before car 1: it passed it)
   R.cross(0, 16500);
   assert.equal(R.cars[1].points, 2, 'car 2 passed car 1 under yellow');
@@ -551,33 +551,34 @@ test('yellow: a place gained at the line costs 2 points, unless the car passed w
   assert.equal(ev(R, 'yellowfast').length, 0, "the yellow's lap target is left out: the places are judged instead");
   // car 3 passes car 1, which was off the slot in that lap
   R.cross(2, 21000);
-  R.cross(1, 21300);
+  R.cross(1, 21500);
   IL.deslotOff(R.cars, 0, 22000);
   IL.deslotOn(R.cars[0], 23000);
   R.cross(2, 26000);
-  R.cross(0, 26200);
+  R.cross(0, 26500);
   assert.equal(R.cars[2].points, 0, 'car 1 was off the slot: no points');
   R.setFlag('yellow', 27000); // (green)
   R.cross(1, 31000);
-  R.cross(0, 31100);
+  R.cross(0, 31500);
   assert.equal(ev(R, 'yellowpass').length, 1, 'green: nothing');
 });
 test('yellow, "give it back": no points when the place is given back by the next crossing, else the points', () => {
   const R = yRig('back');
   R.cross(0, 5000);
-  R.cross(1, 5300);
-  R.setFlag('yellow', 6000);
+  R.cross(1, 5500);
+  R.setFlag('yellow', 6500);
   R.cross(0, 11000);
-  R.cross(1, 11300);
+  R.cross(1, 11500);
   R.cross(1, 16000); // (car 2 passed car 1)
-  R.cross(0, 16300);
+  R.cross(0, 16500);
   assert.equal(R.cars[1].points, 0, 'not yet: it can give it back');
   R.cross(0, 21000); // (car 1 is ahead again)
-  R.cross(1, 21300);
+  R.cross(1, 21500);
   assert.equal(R.cars[1].points, 0, 'given back: no points');
   R.cross(1, 26000); // (passes again)
-  R.cross(0, 26300);
+  R.cross(0, 26500);
   R.cross(1, 31000); // (and keeps it)
+  R.tick(31500); // (car 1's crossing would have been reported by now)
   assert.equal(R.cars[1].points, 2, 'kept: the points');
   assert.equal(ev(R, 'yellowpass', 1).filter((e: Rec) => e.kept).length, 1);
 });
@@ -598,13 +599,13 @@ test('under the Safety Car a place gained is judged once: by its own package (FS
   R.start(0);
   R.cars.forEach((c: Rec) => (c.started = true));
   R.cross(0, 5000);
-  R.cross(1, 5300);
-  R.cross(2, 5600);
-  R.setFlag('yellow', 6000); // (the Race Director's yellow: the Safety Car)
+  R.cross(1, 5500);
+  R.cross(2, 6000);
+  R.setFlag('yellow', 6500); // (the Race Director's yellow: the Safety Car)
   assert.equal(R.scOut(), true);
   R.cross(0, 11000);
-  R.cross(1, 11300);
-  R.cross(2, 11600);
+  R.cross(1, 11500);
+  R.cross(2, 12000);
   R.cross(1, 16000); // (car 2 passes car 1 at the line)
   R.cross(0, 16500);
   assert.equal(R.cars[1].points, 2, 'the package: 2 points, once');

@@ -97,6 +97,20 @@ const OxigenRulesLib = (function (root: any) {
       return Number.isFinite(dt) && dt >= 0 && dt <= o.pushGapMs && (c.laps || []).length >= mine;
     });
   }
+  /** every car that gets a push at car i's crossing at t: car i (pushAtLine), and a car on the same lap that crossed less than `close` ms before it.
+   * The dongle cannot tell which of two such cars was ahead (devicefacts.ts precisionMs), so the one behind is never left without its push: both get one */
+  function pushersAtLine(cars: Parameters<typeof pushAtLine>[0], i: number, t: number, o: Opts, lapLimit: number, close: number) {
+    if (!pushAtLine(cars, i, t, o, lapLimit)) return [];
+    const mine = (cars[i]!.laps || []).length;
+    return [
+      i,
+      ...cars.flatMap((c, j) =>
+        c && j !== i && !c.done && !c.retired && (c.laps || []).length === mine && t - Number(c.last) >= 0 && t - Number(c.last) < close
+          ? [j]
+          : []
+      )
+    ];
+  }
   /** the speed source of a car for car control (carcontrol.ts 'ruleSlow'): a slow-down penalty (O7) and the push-to-pass field cap (O14) */
   function slowOf(
     car: { slowPen?: SF.CarSlowPenalty | null; laps?: number[]; done?: boolean } | null | undefined,
@@ -275,6 +289,7 @@ ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
     minSpeed,
     raceState,
     pushAtLine,
+    pushersAtLine,
     slowOf,
     info,
     stateOf,

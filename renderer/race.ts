@@ -2870,7 +2870,9 @@ async function renderRace() {
     live.rvRestore = null;
     live.phase = 'review';
     power(false); // (audit 2026-11: the track power is off after the finish with every interface, as Parallel and Plugin already did)
-    ui('msg').textContent = 'The race is over. Check the final results, then press Finalize.';
+    ui('msg').textContent = ['The race is over. Check the final results, then press Finalize.', DeviceWords.closeFinish(eng)]
+      .filter(Boolean)
+      .join(' ');
     update();
     if (state.autoFinalize) finalize(); // only the automated tests skip the review
   }

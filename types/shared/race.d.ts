@@ -174,8 +174,6 @@ declare namespace SF {
   interface CarPenaltyState {
     /** the deslots counted when the repeat offender last struck */
     rep?: number;
-    /** the order of the car's last crossing of the line (the yellow overtakes) */
-    seq?: number;
     /** places gained under yellow to give back: the car passed, and the lap */
     back?: { car: number; lap: number }[];
     /** a jump start was seen (before the race started), and whether its rule was applied */
@@ -184,9 +182,26 @@ declare namespace SF {
     /** the stop (blockAt) whose work the device holds, and the kinds of work held in it so far (each once a stop) */
     held?: number;
     hk?: string[];
-    /** (Carrera) places gained on this car under a plain yellow that wait for its next sector or crossing: by whom, the lap of this car
-     * it was passed in, the passer's lap, and when */
-    yw?: { by: number; lap: number; n: number; t: number }[];
+  }
+  /** (crossorder.ts) a question about a car: is car `by`, which crossed the line for its lap n at t (a lap begun at `from`), ahead of it? It waits on
+   * that car until its own crossing of lap n is known, or cannot come any more */
+  interface PlaceWait {
+    /** who judges the answer: 'yellow' and 'back' (penaltyrules.ts), 'sc' (safetycar.ts) */
+    k: string;
+    by: number;
+    n: number;
+    t: number;
+    from: number;
+    /** only that car's next sector or crossing answers it */
+    wait?: boolean;
+    /** ('back') the lap the place was gained in; ('sc') the lap was all under the Safety Car */
+    lap?: number;
+    judged?: boolean;
+  }
+  /** (crossorder.ts) how late a device reports a crossing and how close two crossings can be told apart (ms) */
+  interface CrossClock {
+    late: number;
+    close: number;
   }
   interface CarSlowPenalty {
     pct: number;
@@ -260,6 +275,9 @@ declare namespace SF {
     dtPit?: number | null;
     /** (race systems) the penalty rules' state of the car (penaltyrules.ts) */
     dpen?: CarPenaltyState;
+    /** (crossorder.ts) the last crossings of the line: the laps driven then, and when; the places other cars may have gained on this one */
+    xt?: [number, number][];
+    xw?: PlaceWait[];
     /** (SlotForge Grid, O7) a slow-down penalty that runs */
     slowPen?: CarSlowPenalty | null;
     /** (Scalextric Pro) the laps that may hold a missed crossing and were slower than the deslot time: lap index → ms over the best (R.slowLap) */
@@ -663,6 +681,12 @@ declare namespace SF {
     t0: number;
     pausedAt: number;
     endAt: number;
+    /** the race is over at t, and the device may still report crossings from before it (engine.ts endSoon) */
+    endDue?: { t: number; why: string } | null;
+    /** (crossorder.ts) how the device's crossings are told apart, and who judges a place gained at the line */
+    crossClock: CrossClock;
+    closeFinish(): { a: number; b: number; ms: number }[];
+    placeJudge: Record<string, (by: number, j: number, w: PlaceWait, gained: boolean) => void>;
     timeUp: boolean;
     finished: number;
     endedBy: string;

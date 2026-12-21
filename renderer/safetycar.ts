@@ -356,24 +356,6 @@ const SafetyCarLib = (function (root: any) {
     return null;
   }
 
-  // ---- (FS1) no overtaking under the Safety Car, checked at the line ----
-  /**
-   * The places car `me` gained at its crossing: before (each car's place at the last look, by index; 0 or absent: not known) and now (each
-   * car's place now). The cars it passed are those that were ahead of it and are behind it now; excused(j) says a car that does not count (in
-   * the pit lane, off the slot, out). Gives the indexes of the cars it passed that count
-   */
-  function passed(before: (number | undefined)[], now: number[], me: number, excused: (j: number) => boolean) {
-    const was = before[me],
-      is = now[me];
-    if (!(was && was > 0) || !(is > 0) || is >= was) return [];
-    const out: number[] = [];
-    before.forEach((p, j) => {
-      if (j === me || !(p && p > 0) || p >= was) return;
-      if (now[j] > is && !excused(j)) out.push(j);
-    });
-    return out;
-  }
-
   // ---- the engine: the rules above on a race (engine.ts createRace calls it) ----
   function attach(R: any, cfg: any) {
     // any: the engine's race, given its Safety Car methods here; any: the race config, read by name
@@ -381,37 +363,23 @@ const SafetyCarLib = (function (root: any) {
     if (!SC) return;
     const AUTO = autoFromConfig(cfg.scAuto);
     const IL = (): typeof IncidentLedgerLib => (typeof module !== 'undefined' ? require!('./incidentledger.js') : root.IncidentLedger);
+    const CO = (): typeof CrossOrderLib => (typeof module !== 'undefined' ? require!('./crossorder.js') : root.CrossOrder);
     const on = () => R.systemEnabled('safetycar');
-    // (review FS1) the order on the track: the laps driven, then who crossed the line first; a time penalty or an adjustment is no place
-    // lost on the track
-    const placeOf = () => {
-      const now: number[] = new Array(R.cars.length).fill(0);
-      R.cars
-        .map((c: SF.Car, j: number) => ({ c, j }))
-        .filter(({ c }: { c: SF.Car }) => c && !c.done && !c.retired && !c.dq)
-        .sort(
-          (a: { c: SF.Car; j: number }, b: { c: SF.Car; j: number }) =>
-            b.c.laps.length - a.c.laps.length || (Number(a.c.last) || 0) - (Number(b.c.last) || 0) || a.j - b.j
-        )
-        .forEach(({ j }: { j: number }, k: number) => (now[j] = k + 1));
-      return now;
-    };
-    const remember = (now: number[]) => R.cars.forEach((c: SF.Car, j: number) => (c.scPos = now[j] || 0));
     // (FS1) a car that was passed is excused in the pit lane, off the slot, or with a deslot or a pit-lane pass since the passer's lap began;
     // and a car takes back for free a place a car took from it under this Safety Car (me.scBy: the cars that passed it)
     // (review FS2) the same overlap as the yellow overtakes (penaltyrules.ts excused): one that began before the passer's lap and ended in it
-    const excusedFrom = (from: number, me: number, t: number) => (j: number) => {
+    const excused = (from: number, me: number, t: number, j: number) => {
       const o = R.cars[j];
-      if (!o || o.done || o.retired || o.dq || o.blockAt !== null) return true;
+      if (!o || o.retired || o.dq || (o.blockAt !== null && o.blockAt <= t)) return true;
       if ((R.cars[me].scBy || []).includes(j)) return true;
-      const L = IL();
-      if (L.offSince(o) !== null || L.inPitSince(o) !== null) return true;
-      return L.awayBetween(o, from, t);
+      return IL().awayBetween(o, from, t);
     };
     const owe = (i: number, j: number, t: number) => {
       const c = R.cars[i];
-      R.cars[j].scBy = [...new Set([...(R.cars[j].scBy || []), i])];
-      if (SC.overtake === 'points') {
+      const out = R.scOut();
+      if (out) R.cars[j].scBy = [...new Set([...(R.cars[j].scBy || []), i])];
+      // (the Safety Car went in while the last crossings were awaited: a place it could still have given back costs the points)
+      if (SC.overtake === 'points' || !out) {
         const added = SC.passPoints > 0 && R.addPoints(i, SC.passPoints, t, 'scpass');
         R.logEvent('scpass', i, t, {
           passed: j,
@@ -433,7 +401,6 @@ const SafetyCarLib = (function (root: any) {
     // ---- the hooks ----
     R.hook('sc', (out: boolean, t: number) => {
       if (out) {
-        remember(placeOf());
         R.scSuggest = null;
         R.scAt = t; // (review FS4: a lap that began before this is not judged)
         return;
@@ -454,23 +421,25 @@ const SafetyCarLib = (function (root: any) {
           });
         }
         delete c.scOwe;
-        delete c.scPos;
         delete c.scBy;
       });
     });
-    R.hook('lap', (i: number, t: number, x: { lapStart: number }) => {
+    // (review FS1, FS5, crossorder.ts) the places car i gained at the line in its lap: the order on the track, told by the times of the crossings
+    // (a time penalty is no place lost on the track), never by the order a device reported them in
+    R.placeJudge.sc = (i: number, j: number, w: SF.PlaceWait, gained: boolean) => {
+      const c = R.cars[i],
+        o = R.cars[j];
+      if (!gained || !c || c.retired || c.dq) return;
+      // a place given back: the car it was taken from is ahead again
+      if (o.scOwe && o.scOwe.length) o.scOwe = o.scOwe.filter((k: number) => k !== i);
+      if (SC.overtake !== 'nothing' && w.judged && !excused(w.from, i, w.t, j)) owe(i, j, w.t);
+    };
+    R.hook('lap', (i: number, t: number, x: { lapStart: number; k: number }) => {
       if (!on() || !R.scOut()) return;
-      const now = placeOf(),
-        before = R.cars.map((c: SF.Car) => c.scPos);
       // (review FS5) a race only: in practice and qualifying a better lap is no pass. (FS4) a lap that began under green, before the Safety
       // Car came out, is not judged: its crossing is the new reference
-      const judged = (R.type === 'race' || R.type === 'timed') && !(Number.isFinite(R.scAt) && x.lapStart < R.scAt);
-      if (SC.overtake !== 'nothing' && judged) for (const j of passed(before, now, i, excusedFrom(x.lapStart, i, t))) owe(i, j, t);
-      // a place given back: the car it passed is ahead of it again
-      R.cars.forEach((c: SF.Car) => {
-        if (c.scOwe && c.scOwe.length) c.scOwe = c.scOwe.filter((j: number) => !(now[j] > 0 && now[j] < now[R.cars.indexOf(c)]));
-      });
-      remember(now);
+      if (R.type === 'race' || R.type === 'timed')
+        CO().gained(R, 'sc', i, x.k + 1, t, x.lapStart, { more: { judged: !(Number.isFinite(R.scAt) && x.lapStart < R.scAt) } });
       // (FS4) green when the leader crosses the line after "in this lap": the leader of the cars still racing (review FS7)
       const lead = R.standings().find((s: { car: SF.Car }) => !s.car.done && !s.car.retired && !s.car.dq);
       if (R.scEnding && lead && lead.index === i) R.scFlag(false, t, 'sc-restart');
@@ -668,7 +637,6 @@ const SafetyCarLib = (function (root: any) {
     autoFromConfig,
     autoAfterDeslot,
     autoLong,
-    passed,
     attach,
     packageText,
     moreEventText,

@@ -75,6 +75,9 @@ declare namespace SF {
     cars: number;
     /** a crossing can reach Grid this much later than it happened (ms) */
     lateMs: number;
+    /** two crossings closer together than this cannot be put in order (ms): oXigen stamps a crossing as its record arrives, about 300 ms apart
+     * per controller; the others give the time on their own clock */
+    precisionMs: number;
     /** how it sees the pits: 'lane' a pit lane with its entry and exit, where a car can stand (oXigen, Carrera, no device: the keys); 'zone' a
      * stop counted after the car stood in the zone after the line (Scalextric Pro); 'through' a pit lane driven through, entry and exit at one
      * instant (Scalextric Pro around the powerbase); 'none' no pit lane at all */

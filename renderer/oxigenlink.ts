@@ -1537,7 +1537,17 @@ const OxigenLinkLib = (function (root: any) {
       if (e.resetLap) (c.oxReset = c.oxReset || []).push(n);
       const en = eng();
       const green = ctx.phase() === 'running' && !ctx.flag() && !startYellow; // (no push under a flag: the field's cap is off then too)
-      if (green && OR.pushAtLine(en ? en.cars : [], i, e.atMs, rules(), en && Number(en.lapLimit) > 0 ? Number(en.lapLimit) : 0)) push(i);
+      if (!green) return;
+      const close = en && en.crossClock ? Number(en.crossClock.close) || 0 : 0;
+      for (const j of OR.pushersAtLine(
+        en ? en.cars : [],
+        i,
+        e.atMs,
+        rules(),
+        en && Number(en.lapLimit) > 0 ? Number(en.lapLimit) : 0,
+        close
+      ))
+        if (j === i || !((pushUntil.get(j) || 0) > tnow())) push(j);
     }
     function push(i: number) {
       const r = rules();

@@ -80,6 +80,7 @@ test('the list: what each device does', () => {
   assert.deepEqual(row('fuel'), ['grid', 'grid', 'device', 'grid']);
   assert.deepEqual(row('minLap'), [false, false, false, true]);
   assert.deepEqual(row('lateMs'), [0, 300, 150, 1800]);
+  assert.deepEqual(row('precisionMs'), [0, 300, 10, 10]);
   assert.deepEqual(row('ghost'), ['virtual', 'minspeed', 'address', 'power']);
 });
 

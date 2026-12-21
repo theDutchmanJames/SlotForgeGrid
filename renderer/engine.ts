@@ -32,6 +32,7 @@ const RaceEngineLib = (function (root: any) {
   // pass, the jump start, the yellow overtakes and the device's hold in the pit lane (penaltyrules.ts)
   // what the timing device of the race can do (devicefacts.ts)
   const DF = (): typeof DeviceFactsLib => (typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts);
+  const CO = (): typeof CrossOrderLib => (typeof module !== 'undefined' ? require!('./crossorder.js') : root.CrossOrder); // who crossed first
   const Pr = (): typeof PenaltyRulesLib | null =>
     (typeof module !== 'undefined' ? require!('./penaltyrules.js') : root.PenaltyRules) || null;
   // (race systems rework WT, FF) the weather as grip, tyres that wear from what the car did, fuel from the trigger, failures that act
@@ -499,6 +500,10 @@ const RaceEngineLib = (function (root: any) {
       for (const f of hooks[kind] || []) f(...a);
     };
     R.systemOn = systemOn; // (race systems: penaltyrules.ts reads which systems are on)
+    // (crossorder.ts) how late a crossing can be reported and how close two can be told apart on this device; who judges a place gained at the line
+    R.crossClock = CO().clockOf(cfg);
+    R.placeJudge = {};
+    const LATE = R.crossClock.close < R.crossClock.late ? R.crossClock.late : 0; // (a crossing stamped as it arrives is never earlier than the last)
 
     const end = (t: number, why: string) => {
       // (audit 2026-11) a race stopped after its time was up or after a car finished is judged as a finished one: the mandatory stops and the DQ for an
@@ -543,8 +548,20 @@ const RaceEngineLib = (function (root: any) {
       });
       enEnd(t, why);
     };
+    // (crossorder.ts) the race is over at t, but a device that reports its crossings later may still bring one from before t: they count, and
+    // another car may turn out to have finished first. The race's clock stands at t meanwhile; ended when every report has come
+    const endSoon = (t: number, why: string, last: number) => {
+      if (LATE <= 0 || R.cars.every((c: SF.Car) => c.done)) return end(t, why);
+      R.endDue = { t: Math.min(R.endDue ? R.endDue.t : t, last), why };
+    };
+    const endNow = () => {
+      const d = R.endDue;
+      R.endDue = null;
+      if (d) end(d.t, d.why);
+    };
     const checkEnd = (t: number) => {
       if (R.status !== 'running') return;
+      if (R.endDue && t - R.endDue.t >= LATE + CO().SLACK) return endNow();
       if (type === 'race' && cfg.endRule === 'leader' && R.finished > 0) {
         const lead = R.standings()[0]?.car;
         // (audit 2.2.5: the car that leads on scoring laps; a car that took the flag first but lost laps to penalties is not it. 2.4.0 review: and only
@@ -559,14 +576,21 @@ const RaceEngineLib = (function (root: any) {
             R.cars.some((c: SF.Car) => c !== lead && !c.done && !c.retired && !c.dq && !joinedOut(c) && lapsOf(c) >= lapsOf(lead))
           )
         )
-          return end(t, 'The lead car finished');
+          return endSoon(t, 'The lead car finished', lead.last);
+        R.endDue = null; // (a crossing that came later put a car that still races in the lead)
       }
       const limited = lapLimit || timeLimit;
       if (limited && R.cars.every((c: SF.Car) => c.done || joinedOut(c)) && (type === 'race' || R.timeUp)) end(t, 'Every car finished');
     };
 
     R.elapsed = (t: number) =>
-      R.status === 'running' ? t - R.t0 : R.status === 'paused' ? R.pausedAt - R.t0 : R.status === 'finished' ? R.endAt - R.t0 : 0;
+      R.status === 'running'
+        ? (R.endDue ? Math.min(t, R.endDue.t) : t) - R.t0
+        : R.status === 'paused'
+          ? R.pausedAt - R.t0
+          : R.status === 'finished'
+            ? R.endAt - R.t0
+            : 0;
     const systemAvailable = {
       penalty: P.on,
       damage: !!DM,
@@ -774,6 +798,7 @@ const RaceEngineLib = (function (root: any) {
         }
       });
     R.pause = (t: number) => {
+      if (R.status === 'running' && R.endDue) return endNow();
       if (R.status === 'running') {
         if (heldPits) R.tick(t);
         if (R.status !== 'running') return;
@@ -793,6 +818,7 @@ const RaceEngineLib = (function (root: any) {
       R.temperatureRecovered = false;
       const d = t - R.pausedAt; // the paused time does not count
       R.t0 += d;
+      if (R.endDue) R.endDue.t += d; // (a race brought back while its last crossings were awaited)
       if (R.yellowAt !== null) R.yellowAt += d;
       if (R.flagSeen !== undefined && Number.isFinite(R.flagSeen)) R.flagSeen += d;
       if (typeof R.scAt === 'number' && Number.isFinite(R.scAt)) R.scAt += d; // (review FS4: when the Safety Car came out, on the race's clock)
@@ -805,6 +831,7 @@ const RaceEngineLib = (function (root: any) {
         for (const job of Object.keys(c.resourceBlocks || {})) if (c.resourceBlocks[job] === c.blockAt) c.resourceBlocks[job] += d;
         if (c.started && !c.done) c.pausedLap = true; // (the lap in progress spans this pause: the lap list says so; its time leaves the pause out)
         c.last += d;
+        CO().shift(c, d);
         IL().shift(c, d); // (race systems: a deslot, a pit-lane pass or a standstill that is still open: the pause is not part of it)
         const dh = c.blockAt !== null && !!c.dpen && c.dpen.held === c.blockAt; // (review DP7: the stop whose work is held moves with it)
         if (c.blockAt !== null) c.blockAt += d;
@@ -1034,6 +1061,7 @@ const RaceEngineLib = (function (root: any) {
     R.lapElapsed = (i: number, t: number) =>
       R.status === 'running' ? t - R.cars[i].last : R.status === 'paused' ? R.pausedAt - R.cars[i].last : 0;
     R.stop = (t: number) => {
+      if (R.status === 'running' && R.endDue) return endNow();
       if (R.status === 'running' || R.status === 'paused') {
         R.cars.forEach((c: SF.Car) => tempUpdate(c, t));
         end(R.status === 'paused' ? R.pausedAt : t, 'Stopped');
@@ -1068,6 +1096,7 @@ const RaceEngineLib = (function (root: any) {
           if (GR.fuelDrive && F.on) FD().step(R.cars[i], t, IL().offSince(R.cars[i]) !== null); // (FF1: the trigger, added up as the car drives)
         });
       if (R.status === 'running') fire('tick', t);
+      if (R.status === 'running') CO().due(R, t); // (a place gained at the line, once no earlier crossing can come any more)
       Pr()?.tick(R, t); // (race systems DP4, DP5, DP9: the damage cap, the device's hold in the pit lane)
       rnCheck(t);
       if (R.status === 'running' && timeLimit && !R.timeUp && t - R.t0 >= timeLimit) R.timeUp = true;
@@ -1077,16 +1106,37 @@ const RaceEngineLib = (function (root: any) {
     };
     // (O10) the fuel factor of a lap from its mean trigger t (0–1): 40 % at idle, 100 % at 75 %, 120 % at full trigger
     const throttleFactor = (t: number) => Math.round(Math.max(0.4, Math.min(1.2, 0.4 + 0.8 * t)) * 1000) / 1000;
+    /** the neighbours in the result of a race whose last crossings are closer together than the device can tell apart: { a, b, ms }, a ahead of b */
+    R.closeFinish = () => {
+      if (type !== 'race' && type !== 'timed') return [];
+      const rows = R.standings().map((s: { index: number }) => s.index);
+      return rows.slice(1).flatMap((b: number, k: number) => {
+        const x = R.cars[rows[k]],
+          y = R.cars[b],
+          ms = Math.abs(y.last - x.last);
+        return !x.done || !y.done || x.retired || y.retired || lapsOf(x) !== lapsOf(y) || !(ms < R.crossClock.close)
+          ? []
+          : [{ a: rows[k], b, ms: Math.round(ms) }];
+      });
+    };
+    // the cars that finished, in the order they crossed (not the order their crossings were reported in)
+    const placeByTime = () =>
+      R.cars
+        .filter((c: SF.Car) => c.place > 0 && c.done)
+        .sort((a: SF.Car, b: SF.Car) => a.last - b.last || a.place - b.place)
+        .forEach((c: SF.Car, k: number) => (c.place = k + 1));
     // After the time is up, each car finishes on its next crossing, and that lap still counts.
     R.cross = (i: number, t: number, o?: SF.CrossOptions) => {
       if (R.status !== 'running') return false;
       const c = R.cars[i];
       if (!c || c.done) return false;
+      if (R.endDue && t > R.endDue.t) return false; // (the race was over when it crossed)
       if (heldPits && (c.pitHold || c.pitRearm)) return false;
       const fuelOn = F.on && systemOn('fuel');
       if (!c.started || (o && o.startOnly === true)) {
         c.started = true;
         c.last = t;
+        CO().note(c, 0, t);
         if (GR.fuelDrive) FD().reset(c, t); // (review WT1: the trigger of the first lap is added up from its start)
         return false;
       } // the car starts just behind the line: its first crossing only starts the timing
@@ -1222,6 +1272,8 @@ const RaceEngineLib = (function (root: any) {
       c.bad.push(slow);
       c.last = t;
       c.total = t - R.t0;
+      CO().note(c, c.laps.length, t);
+      CO().crossed(R, i); // (the places other cars may have gained on this one)
       Pr()?.lap(R, i, t, lapStart); // (race systems DP8, DP11: a drive-through's last lap, a place gained under yellow)
       if (rulePlugin) {
         const timeMs = ruleInput.valid
@@ -1271,6 +1323,7 @@ const RaceEngineLib = (function (root: any) {
       if (!c.dq && ((limitOf(c) && finLaps(c) >= limitOf(c)) || (timeLimit && t - R.t0 >= timeLimit))) {
         c.done = true;
         /* (audit 2.2.5: the time of the crossing decides, not whether the timer has already noticed time-up) */ c.place = ++R.finished;
+        placeByTime();
         c.pending.forEach((p: SF.PendingPenalty) => {
           if (!p.beforeResume && (p.since ?? p.at) >= t) p.afterFinish = true; // (one that was there before a resume was given before this crossing, whatever clock it was timed on)
         });
@@ -1335,7 +1388,8 @@ const RaceEngineLib = (function (root: any) {
         'ledger',
         'holds',
         'rook',
-        'scPos',
+        'xt',
+        'xw',
         'scOwe',
         'scBy',
         'scAutoAt',
@@ -2804,7 +2858,7 @@ const RaceEngineLib = (function (root: any) {
     // and pace are made again without it. Gives whether the ledger changed
     R.ledgerSector = (i: number, t: number, chk: SF.LedgerSectorCheck | null) => {
       const got = ledgerSector(i, t, chk);
-      if (chk && R.status === 'running') Pr()?.yellowSettle(R, i, t, false); // (review DP2: a pass of this car under yellow waited for this sector)
+      if (chk && R.status === 'running') CO().sector(R, i, t); // (review DP2: a pass of this car under yellow waited for this sector)
       return got;
     };
     function ledgerSector(i: number, t: number, chk: SF.LedgerSectorCheck | null) {
@@ -3507,6 +3561,7 @@ const RaceEngineLib = (function (root: any) {
       c.laps.splice(n, 1);
       c.bad.splice(n, 1);
       IL().removeLap(c, n);
+      CO().removeLap(c, n);
       c.paceEligibility!.splice(n, 1);
       if (c.ps) c.ps.splice(n, 1);
       if (c.pluginLaps) c.pluginLaps.splice(n, 1);
@@ -3586,7 +3641,8 @@ const RaceEngineLib = (function (root: any) {
       'scEnding',
       'scSuggest',
       'scWhy',
-      'scAt'
+      'scAt',
+      'endDue'
     ];
     R.resumes = 0; // how many times this race was continued after an interruption
     // (a car is kept as what differs from its entry: the names, the pictures and the roster of the entry are made again from the entry, so a snapshot stays small)
@@ -3938,6 +3994,7 @@ const RaceEngineLib = (function (root: any) {
     if (Res) Res.attach(R, cfg);
     if (MC) MC.attach(R, cfg);
     // (race systems rework) the Safety Car package (FS1-FS5), rookie protection (BC3), the push-to-pass costs (BC9)
+    Pr()?.attach(R);
     if (Sc.attach) Sc.attach(R, cfg);
     if (Rk()) Rk()!.attach(R, cfg);
     if (Ps.attach) Ps.attach(R, cfg);

@@ -102,29 +102,6 @@ test('FS3: the automatic Safety Car settings, and its judges', () => {
   assert.equal(Sc.autoLong([{ ...long[0], scAutoAt: 1000 }], 20000, a), null, 'it already brought the Safety Car');
 });
 
-test('FS1: the places gained at the line, minus the cars that were in the pit lane or off', () => {
-  // before: car 0 P1, car 1 P2, car 2 P3; now car 2 is P1
-  assert.deepEqual(
-    Sc.passed([1, 2, 3], [2, 3, 1], 2, () => false),
-    [0, 1]
-  );
-  assert.deepEqual(
-    Sc.passed([1, 2, 3], [2, 3, 1], 2, (j: number) => j === 0),
-    [1],
-    'car 0 was in the pit lane'
-  );
-  assert.deepEqual(
-    Sc.passed([1, 2, 3], [1, 2, 3], 2, () => false),
-    [],
-    'no place gained'
-  );
-  assert.deepEqual(
-    Sc.passed([0, 2, 3], [2, 1, 3], 1, () => false),
-    [],
-    'no place known before'
-  );
-});
-
 // ---- overtaking under the Safety Car in the engine ----
 function duel(rec: Rec = {}) {
   const R = RE.createRace({
@@ -466,9 +443,11 @@ test('crash recovery keeps the Safety Car state: a plain yellow, "in this lap", 
   assert.equal(R2.scEnding, true);
   assert.equal(R2.scOut(), true);
   assert.deepEqual(
-    R2.cars.map((c: Rec) => c.scPos),
-    x.R.cars.map((c: Rec) => c.scPos)
+    R2.cars.map((c: Rec) => c.xt),
+    x.R.cars.map((c: Rec) => c.xt),
+    'the crossings the places are judged from'
   );
+  assert.ok(R2.cars[0].xt.length > 0);
 });
 
 // ---- the real engine and the Carrera Control Unit (FS5) ----

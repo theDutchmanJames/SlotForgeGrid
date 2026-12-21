@@ -18,6 +18,9 @@ const ArcLinkLib = (function (root: any) {
   const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
   const LP: typeof ArcLapsLib = typeof module !== 'undefined' ? require!('./arclaps.js') : root.ArcLaps;
   const H: typeof HardwareLib = typeof module !== 'undefined' ? require!('./hardware.js') : root.Hardware;
+  /** two base times this close (ticks) keep the base's own distance on the host clock, unless its fit moved more than NEAR_FIT_MS */
+  const NEAR_TICKS = 200,
+    NEAR_FIT_MS = 100;
   const realClock: SF.ArcClock = {
     now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
     setTimeout: (fn, ms) => {
@@ -641,12 +644,22 @@ const ArcLinkLib = (function (root: any) {
       setPhase('disconnected');
     }
 
-    /** a base time (ticks) on the host clock: the run of the clock it belongs to, never later than now */
+    /** a base time (ticks) on the host clock: the run of the clock it belongs to, never later than now. Two times close together keep the distance
+     * the base gave them, also when the run's offset was fitted again between their reports: who crossed first is the base's word */
+    let lastHost: { run: object; ticks: number; at: number } | null = null;
     function hostOf(ticks: number) {
       const now = clock.now();
       let run: { fromTicks: number; offset: number } | null = null;
       for (const r of runs) if (r.fromTicks <= ticks + 30) run = r; // (a crossing a little before the run's first packet is in it)
-      return run ? Math.min(now, P.ticksToMs(ticks) + run.offset) : now;
+      if (!run) return now;
+      let at = P.ticksToMs(ticks) + run.offset;
+      if (lastHost && lastHost.run === run && Math.abs(ticks - lastHost.ticks) <= NEAR_TICKS) {
+        const near = lastHost.at + (ticks - lastHost.ticks) * P.TICK_MS;
+        if (Math.abs(near - at) <= NEAR_FIT_MS) at = near;
+      }
+      at = Math.min(now, at);
+      lastHost = { run, ticks, at };
+      return at;
     }
     function firmwareText() {
       const t = lastThrottle;

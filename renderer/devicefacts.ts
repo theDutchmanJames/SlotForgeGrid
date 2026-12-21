@@ -20,6 +20,7 @@ const DeviceFactsLib = (function (root: any) {
     laps: 'flag',
     cars: 'number',
     lateMs: 'number',
+    precisionMs: 'number',
     minLap: 'flag',
     pit: ['lane', 'zone', 'through', 'none'],
     pitStand: ['seen', 'entry', 'none'],
@@ -52,6 +53,7 @@ const DeviceFactsLib = (function (root: any) {
     laps: true,
     cars: 0,
     lateMs: 0,
+    precisionMs: 0,
     minLap: false,
     pit: 'lane',
     pitStand: 'none',
@@ -92,6 +94,7 @@ const DeviceFactsLib = (function (root: any) {
       unit: 'the dongle',
       cars: 20,
       lateMs: 300,
+      precisionMs: 300, // (a crossing is stamped as its record arrives, not as the car crossed)
       pitStand: 'seen', // (the pit bit with the trigger at 0)
       pitExit: 'seen',
       topSpeed: 'live',
@@ -121,6 +124,7 @@ const DeviceFactsLib = (function (root: any) {
         unit: 'the Control Unit',
         cars: 8, // (six drivers, the ghost car and the pace car)
         lateMs: 150,
+        precisionMs: 10, // (the Control Unit's own clock)
         pitStand: 'entry', // (it says when a car is in the pit lane, not when it stands)
         pitExit: 'throttle', // (no sensor at the exit: the car left when its throttle opened)
         fuel: now?.options?.fuelSource === 'slotforge' ? 'grid' : 'device',
@@ -145,6 +149,7 @@ const DeviceFactsLib = (function (root: any) {
         unit: 'the powerbase',
         cars: 6,
         lateMs: 1800, // (one car every 300 ms, six in turn)
+        precisionMs: 10, // (the powerbase's own clock, in 10 ms ticks)
         minLap: true,
         pit,
         pitStand: pit === 'zone' ? 'entry' : 'none', // (its stop starts as the car stands: the entry and the standstill are one moment)

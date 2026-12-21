@@ -235,6 +235,14 @@ const DeviceWordsLib = (function (root: any) {
       out.push("Push & Save changes the tyre wear only: the Control Unit's own fuel does not follow it.");
     return out;
   }
+  /** the neighbours of a result that crossed closer together than the device can tell apart (engine.ts closeFinish), '' when there are none */
+  function closeFinish(eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined) {
+    const close = eng && typeof eng.closeFinish === 'function' ? eng.closeFinish() : [];
+    if (!close.length) return '';
+    const name = (i: number) => String(eng!.cars[i].driverName || 'Car ' + (eng!.cars[i].lane + 1)),
+      unit = DF().of(eng!.cfg.device).unit;
+    return `Too close to call: ${close.map(x => `${name(x.a)} and ${name(x.b)} (${(x.ms / 1000).toFixed(2)} s)`).join(', ')}. ${unit.charAt(0).toUpperCase() + unit.slice(1)} times a crossing to about ${eng!.crossClock.close / 1000} s; correct the time here if you saw it the other way round.`;
+  }
   // (C20, docs/previews/carrera-apps-comparison.html "False starter" option A) the jump-start card of Race Control: the Control Unit's lamps
   // (the false starter's blinks in phase 9: L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6) and a button per car of the race
   const cuLamps = (blink: number[] = []) =>
@@ -266,6 +274,7 @@ const DeviceWordsLib = (function (root: any) {
     yellowEffect,
     note,
     raceNotes,
+    closeFinish,
     GANTRY_SM,
     esc,
     jumpCardHtml,

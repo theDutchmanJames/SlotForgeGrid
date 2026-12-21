@@ -12,7 +12,8 @@
 //   DP10       a jump start by car: oXigen a trigger over N % while the lights are red (oxigenlink.ts); Carrera the CU's lamp, picked on the
 //              jump-start card (cuJumpRule). The rule is applied when the race starts
 //   DP11       a place gained at the line under a plain yellow costs points (or must be given back by the next crossing), unless the car
-//              passed was in the pit lane or off the slot; it replaces the plain yellow's lap-time target where a device times the laps. Under
+//              passed was in the pit lane or off the slot. Judged by the times of both crossings once both can have been reported, and not at all
+//              when they are too close to tell apart on this device (crossorder.ts); it replaces the plain yellow's lap-time target where a device times the laps. Under
 //              the Safety Car its own package judges the places instead (safetycar.ts FS1), so a pass is penalised once
 // The contact cards (DP3) live in the engine's call list (engine.ts R.contactCall); their points are the Damage System's (damage.ts).
 // The engine calls these with itself (R) at its moments (a deslot, a crossing, its tick, the start), so the rules stay here, small edits there.
@@ -197,64 +198,55 @@ const PenaltyRulesLib = (function (root: any) {
   }
 
   // ---- the line: the drive-through's lap, the yellow overtakes (DP8, DP11) ----
-  /** car j was in the pit lane or off the slot at some time from `from` to t (its ledger), or stands in the pits */
+  const CO = (): typeof CrossOrderLib => (typeof module !== 'undefined' ? require!('./crossorder.js') : root.CrossOrder);
+  /** car j was in the pit lane or off the slot at some time from `from` to t (its ledger), or stood in the pits then */
   function excused(c: SF.Car, from: number, t: number) {
-    if (c.blockAt !== null && c.blockAt !== undefined) return true;
+    if (c.blockAt !== null && c.blockAt !== undefined && c.blockAt <= t) return true;
     return IL().awayBetween(c, from, t);
   }
-  const nextSeq = (R: Eng) => {
-    if (!Number.isFinite(R.prSeq)) R.prSeq = Math.max(0, ...R.cars.map((c: SF.Car) => (c.dpen && c.dpen.seq) || 0));
-    return ++R.prSeq;
-  };
-  /** car i crossed the line at t and its lap counted (lapStart: when the lap began): the drive-through's lap, and the yellow overtakes */
+  /** car i crossed the line at t and its lap counted (lapStart: when the lap began): the drive-through's lap, and the yellow overtakes. Who was
+   * ahead is told by the times of the crossings, never by the order a device reported them in (crossorder.ts) */
   function lap(R: Eng, i: number, t: number, lapStart: number) {
     const P = of(R),
       c = R.cars[i];
     if (!P || !c) return;
     dtCheck(R, i, t);
-    yellowSettle(R, i, t, true); // (Carrera: a pass of this car that waited for this crossing, review DP2)
     const st = stateOf(c),
-      prev = st.seq,
       n = c.laps.length;
-    st.seq = nextSeq(R);
     if (P.yellow.rule === 'none' || !penOn(R)) return;
     // a place to give back: given back when the car passed crossed this lap before this car did
     if (st.back && st.back.length) {
-      const keep: { car: number; lap: number }[] = [];
-      for (const b of st.back) {
+      const list = st.back;
+      delete st.back;
+      for (const b of list) {
         const o = R.cars[b.car];
-        if (!o || o.done || o.retired || o.laps.length >= n) continue;
-        if (n > b.lap + 1) continue; // (judged at the next crossing only)
-        const added = R.addPoints(i, P.yellow.points, t, 'yellowpass');
-        R.logEvent('yellowpass', i, t, { passed: b.car, lap: b.lap, points: added ? P.yellow.points : 0, kept: true });
+        // (judged at the next crossing only)
+        if (o && !o.retired && !o.dq && n <= b.lap + 1 && !(o.done && CO().at(o, n) === null))
+          CO().ask(R, b.car, { k: 'back', by: i, n, t, from: lapStart, lap: b.lap });
       }
-      st.back = keep;
     }
-    const yellow = R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt;
     // (one rule for a place gained under yellow) while the Safety Car is out its own package judges the places at the line (safetycar.ts FS1:
     // points, give it back, or nothing); this rule judges a plain yellow. A pass is never judged twice
-    if (!yellow || prev === undefined || (typeof R.scOut === 'function' && R.scOut())) return;
-    R.cars.forEach((o: SF.Car, j: number) => {
-      if (j === i || !o || o.done || o.retired || o.laps.length !== n - 1) return;
-      if (!o.dpen || o.dpen.seq === undefined) return; // (it has not crossed the line yet)
-      // (review DP9) it was ahead when its last crossing came before this car's: the times of the crossings, not the order a batch of the
-      // device brought them in
-      if (!(Number(o.last) < lapStart)) return;
-      if (excused(o, lapStart, t)) return;
-      // (review DP2) Carrera knows a deslot only from a slow sector or lap, which ends after the car passed was passed: the verdict waits
-      // for its next sector or crossing, and a deslot estimated in this lap drops it
-      if (P.waits) {
-        (stateOf(o).yw || (stateOf(o).yw = [])).push({ by: i, lap: o.laps.length, n, t });
-        return;
-      }
-      yellowVerdict(R, i, j, n, t);
-    });
+    if (!(R.flag === 'yellow' && R.yellowAt !== null && lapStart >= R.yellowAt) || (typeof R.scOut === 'function' && R.scOut())) return;
+    // (review DP2) Carrera knows a deslot only from a slow sector or lap, which ends after the car passed was passed: the verdict waits for its
+    // next sector or crossing (P.waits)
+    CO().gained(R, 'yellow', i, n, t, lapStart, { wait: P.waits });
   }
-  /** car i gained a place on car j under a plain yellow in its lap n: give it back, or the points */
-  function yellowVerdict(R: Eng, i: number, j: number, n: number, t: number) {
+  /** car i may have gained a place on car j under a plain yellow in its lap w.n: give it back, or the points, unless car j was in the pit lane or
+   * off the slot in that lap (a deslot estimated in the lap it was passed in too) */
+  function yellowVerdict(R: Eng, i: number, j: number, w: SF.PlaceWait, gained: boolean) {
     const P = of(R),
-      c = R.cars[i];
-    if (!P || !c || c.done || P.yellow.rule === 'none' || !penOn(R)) return;
+      c = R.cars[i],
+      o = R.cars[j],
+      { n, t } = w;
+    if (!gained || !P || !c || c.retired || c.dq || P.yellow.rule === 'none' || !penOn(R)) return;
+    if (excused(o, w.from, t)) return;
+    if (
+      IL()
+        .entriesOf(o)
+        .some(x => x.k === 'deslot' && x.lap === n - 1)
+    )
+      return;
     const st = stateOf(c);
     if (P.yellow.rule === 'back') {
       (st.back || (st.back = [])).push({ car: j, lap: n });
@@ -264,24 +256,13 @@ const PenaltyRulesLib = (function (root: any) {
       R.logEvent('yellowpass', i, t, { passed: j, lap: n, points: added ? P.yellow.points : 0 });
     }
   }
-  /** (review DP2, Carrera) car j closed a sector or crossed the line (crossed) at t: the passes of it that waited are judged now; a deslot
-   * estimated in the lap it was passed in drops one. A sector that closed before the pass judges nothing */
-  function yellowSettle(R: Eng, j: number, t: number, crossed: boolean) {
-    const o = R.cars[j],
-      st = o && o.dpen;
-    if (!st || !st.yw || !st.yw.length) return;
-    const keep: NonNullable<SF.CarPenaltyState['yw']> = [],
-      judge: NonNullable<SF.CarPenaltyState['yw']> = [];
-    for (const w of st.yw) (crossed || t >= w.t ? judge : keep).push(w);
-    if (keep.length) st.yw = keep;
-    else delete st.yw;
-    for (const w of judge)
-      if (
-        !IL()
-          .entriesOf(o)
-          .some(x => x.k === 'deslot' && x.lap === w.lap)
-      )
-        yellowVerdict(R, w.by, j, w.n, t);
+  /** a place to give back: car i is still ahead of car j at its next crossing (kept), or not */
+  function backVerdict(R: Eng, i: number, j: number, w: SF.PlaceWait, kept: boolean) {
+    const P = of(R),
+      c = R.cars[i];
+    if (!kept || !P || !c || c.retired || c.dq || P.yellow.rule === 'none' || !penOn(R)) return;
+    const added = R.addPoints(i, P.yellow.points, w.t, 'yellowpass');
+    R.logEvent('yellowpass', i, w.t, { passed: j, lap: w.lap, points: added ? P.yellow.points : 0, kept: true });
   }
   /** a plain yellow's lap-time target is left out: a device times the laps and the yellow overtakes are judged instead (DP11; the Safety
    * Car's own target follows its package, safetycar.ts targetApplies) */
@@ -289,6 +270,12 @@ const PenaltyRulesLib = (function (root: any) {
     const P = of(R);
     return !!P && P.yellow.rule !== 'none' && penOn(R); // (review DP8: without a penalty system the yellow keeps its lap-time target)
   };
+
+  /** the race engine asks these rules about a place gained at the line (engine.ts R.placeJudge, crossorder.ts) */
+  function attach(R: Eng) {
+    R.placeJudge.yellow = (by: number, j: number, w: SF.PlaceWait, gained: boolean) => yellowVerdict(R, by, j, w, gained);
+    R.placeJudge.back = (by: number, j: number, w: SF.PlaceWait, gained: boolean) => backVerdict(R, by, j, w, gained);
+  }
 
   // ---- the jump start (DP10) ----
   /** car i moved before green (the device saw it); the rule is applied when the race starts (now when it already runs). Once a start */
@@ -575,6 +562,7 @@ const PenaltyRulesLib = (function (root: any) {
     DEFAULTS,
     options,
     of,
+    attach,
     penaltyOn,
     driveThrough,
     dtCheck,
@@ -586,7 +574,6 @@ const PenaltyRulesLib = (function (root: any) {
     cancelStart,
     start,
     stopGoFrom,
-    yellowSettle,
     tick,
     holdView,
     chipsOf,

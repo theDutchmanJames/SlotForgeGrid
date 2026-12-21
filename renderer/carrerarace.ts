@@ -99,6 +99,9 @@ const CarreraRaceLib = (function (root: any) {
   // the CU's start light (0-11) as the race's lights (0-5): 1 is all red before the count, 2-6 one to five lights, 7 lights out (C8: GO)
   const lightsOf = (s: number | null | undefined) => (s === null || s === undefined ? 0 : s >= 2 && s <= 6 ? s - 1 : 0);
   const counting = (s: number | null | undefined) => s !== null && s !== undefined && s >= 1 && s <= 6;
+  /** two crossings this close keep the CU's own distance, unless the fit of its clock moved more than NEAR_FIT_MS */
+  const NEAR_MS = 2000,
+    NEAR_FIT_MS = 100;
   const START_RETRY_MS = 1500; // (C7: START again when the light did not move, RaceLab's rule)
 
   // what the race should be told about the fuel before a start ('' = all is well). mode: the CU's mode bits; sfFuel: SlotForge's fuel system is on
@@ -165,6 +168,15 @@ const CarreraRaceLib = (function (root: any) {
       for (const x of b) low = Math.min(low, x.d - rate * (x.t - mt));
       return low + rate * (h - mt);
     };
+    // (crossorder.ts) two times close together keep the distance the CU gave them, also when the fit moved between their reports: who crossed first
+    // is the CU's word
+    let near: { epoch: number; cuMs: number; at: number } | null = null;
+    const keep = (epoch: number, hostMs: number, cuMs: number, fit: number) => {
+      const at0 = near && near.epoch === epoch && Math.abs(cuMs - near.cuMs) <= NEAR_MS ? near.at + (cuMs - near.cuMs) : fit,
+        at = Math.min(hostMs, Math.abs(at0 - fit) <= NEAR_FIT_MS ? at0 : fit);
+      near = { epoch, cuMs, at };
+      return at;
+    };
     return (epoch: number, hostMs: number, cuMs: number) => {
       const d = hostMs - cuMs;
       let b = epochs.get(epoch);
@@ -183,7 +195,7 @@ const CarreraRaceLib = (function (root: any) {
         b.push({ t0: hostMs, t: hostMs, d });
         if (b.length > BUCKETS) b.shift();
       }
-      return Math.min(hostMs, cuMs + offsetAt(b, hostMs));
+      return keep(epoch, hostMs, cuMs, cuMs + offsetAt(b, hostMs));
     };
   }
   // (C6) the words of the start check about the Control Unit itself: the tower's display against the race's cars, the real-fuel mode
