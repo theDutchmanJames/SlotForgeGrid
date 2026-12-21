@@ -22,16 +22,20 @@ const FuelDriveLib = (function (root: any) {
   const GAP_MS = 1000;
   /** a lap whose samples cover less than this share of its time falls back to its mean trigger */
   const COVER = 0.5;
+  /** a device that can report a crossing this late (ms): what the car burnt after the line is taken out of the lap again (cut) */
+  const LATE_MS = 1000,
+    TAIL_MS = 4000;
   const r3 = (n: number) => Math.round(n * 1000) / 1000;
   /** the fuel rate of a trigger t (0–1): 0.4 at none, 1 at 75 %, 1.2 at full (the same line as the engine's O10 factor) */
   const rateOf = (t: number) => r3(Math.max(IDLE, Math.min(FULL, IDLE + 0.8 * t)));
 
-  /** what the race gets of the fuel rules of a setup on a device: { fuelDrive, refuelHold }, where the device does them (devicefacts.ts) */
+  /** what the race gets of the fuel rules of a setup on a device: { fuelDrive, fuelLate, refuelHold }, where the device does them (devicefacts.ts) */
   function raceConfig(setup: Partial<SF.RaceSetup> | null | undefined, device: string | null | undefined) {
     const s = (setup || {}) as Record<string, unknown>,
       f = DF().of(device, s);
     return {
       fuelDrive: DF().use(f, 'fuelTrigger') && s.fuelThrottle !== 'off' && s.fuelCount !== 'lap',
+      ...(DF().use(f, 'fuelTrigger') && f.lateMs >= LATE_MS ? { fuelLate: true } : {}),
       refuelHold: DF().use(f, 'refuelHold') && s.refuelHold !== 'off'
     };
   }
@@ -40,18 +44,38 @@ const FuelDriveLib = (function (root: any) {
     c && typeof c.thr === 'number' && Number.isFinite(c.thr) ? Math.max(0, Math.min(1, c.thr / 100)) : null;
   /**
    * (FF1) car c drove from its last sample to t: the time is added to the lap, at the rate of the trigger it had (none while off the slot).
-   * off: the car is off the slot now. A gap longer than GAP_MS, or no trigger at all, is not covered
+   * off: the car is off the slot now. A gap longer than GAP_MS, or no trigger at all, is not covered. late: the device reports crossings late, so
+   * t can lie before the last sample (it changes nothing then), and the last seconds are kept for cut()
    */
-  function step(c: Partial<SF.Car> | null | undefined, t: number, off: boolean) {
+  function step(c: Partial<SF.Car> | null | undefined, t: number, off: boolean, late = false) {
     if (!c || !Number.isFinite(t)) return;
     const fd = (c.fd = c.fd || { at: t, s: 0, ms: 0 });
     const dt = t - fd.at;
+    if (late && dt <= 0) return;
     fd.at = t;
     if (!(dt > 0) || dt > GAP_MS) return;
     const tr = triggerOf(c);
     if (tr === null && !off) return;
-    fd.s = r3(fd.s + (off ? 0 : rateOf(tr as number)) * dt);
+    const rate = off ? 0 : rateOf(tr as number);
+    fd.s = r3(fd.s + rate * dt);
     fd.ms = Math.round(fd.ms + dt);
+    if (late) fd.tail = [...(fd.tail || []).filter(x => x[1] > t - TAIL_MS), [t - dt, t, rate]];
+  }
+  /** (a crossing at t that was reported late) what was added after t is taken out of the lap: the start of the next one, null when t is now */
+  function cut(c: Partial<SF.Car> | null | undefined, t: number): SF.FuelDrive | null {
+    const fd = c && c.fd;
+    if (!fd || !(t < fd.at)) return null;
+    const next: SF.FuelDrive = { at: fd.at, s: 0, ms: 0, tail: [] };
+    for (const [from, to, rate] of fd.tail || []) {
+      const a = Math.max(from, t);
+      if (!(to > a)) continue;
+      next.s = r3(next.s + rate * (to - a));
+      next.ms = Math.round(next.ms + (to - a));
+      next.tail!.push([a, to, rate]);
+    }
+    fd.s = r3(Math.max(0, fd.s - next.s));
+    fd.ms = Math.max(0, fd.ms - next.ms);
+    return next;
   }
   /** (review WT1) the car's usual lap, the reference its burn is counted against: the median of its last clean laps (ok(k): lap k is clean),
    * else its last lap, else fallback (0: none) */
@@ -107,15 +131,22 @@ const FuelDriveLib = (function (root: any) {
       if (!s.fuelRules) return null;
       const out: SF.IncidentCostLine[] = [],
         // (what the timing hardware in use does; none chosen: every line)
-        fits = (u: SF.DeviceUse) => !DF().isDevice(DF().chosen()) || DF().use(DF().chosen(), u);
-      if (s.fuelThrottle !== 'off' && fits('fuelTrigger'))
+        none = !DF().isDevice(DF().chosen()),
+        f = DF().of(DF().chosen(), s),
+        fits = (u: SF.DeviceUse) => none || DF().use(f, u);
+      // (only a device that says when a car is off the slot knows that it burns nothing there)
+      if (s.fuelThrottle !== 'off' && fits('fuelTrigger') && (none || f.deslots))
         out.push({ system: 'Fuel', incident: 'Time off the slot (oXigen)', cost: 'no fuel: the tank follows the trigger' });
       if (s.refuelHold !== 'off' && fits('refuelHold'))
-        out.push({ system: 'Fuel', incident: 'A refuelling stop (oXigen)', cost: 'held until the tank is full; the round button ends it' });
+        out.push(
+          !none && f.callHow === 'double'
+            ? { system: 'Fuel', incident: 'A refuelling stop', cost: 'held until the tank is full; the brake button ends it' }
+            : { system: 'Fuel', incident: 'A refuelling stop (oXigen)', cost: 'held until the tank is full; the round button ends it' }
+        );
       return out;
     });
 
-  const api = { IDLE, FULL, GAP_MS, COVER, rateOf, raceConfig, triggerOf, step, refLap, lapRate, reset, burnt, holdDone, holdText };
+  const api = { IDLE, FULL, GAP_MS, COVER, rateOf, raceConfig, triggerOf, step, cut, refLap, lapRate, reset, burnt, holdDone, holdText };
   root.FuelDrive = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

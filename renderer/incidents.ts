@@ -47,6 +47,7 @@ const IncidentsLib = (function (root: any) {
           add('missed', Math.max(1, (Number(x.step) || 2) - 1));
           break;
         case 'oxigen-trackcall':
+        case 'arc-trackcall':
           add('trackCalls');
           break;
         case 'oxigen-pit':

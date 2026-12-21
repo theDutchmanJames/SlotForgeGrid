@@ -130,7 +130,7 @@ const RaceControlLib = (function (root: any) {
     fix?: { busy?: boolean } | null;
     cp?: { text: string; tone?: string; title?: string } | null;
     /** (SlotForge Grid) what the device shows now: the pace car out, the track power, the Control Unit's lights */
-    device?: { text: string; tone?: string }[] | null;
+    device?: { text: string; tone?: string; act?: string; label?: string }[] | null;
   }) => ({
     state: `<div class="rc-k">${esc(o.state.kicker)}</div><div class="rc-t">${esc(o.state.title)}</div>${o.state.sub ? `<div class="rc-s">${esc(o.state.sub)}</div>` : ''}`,
     clock: `<b>${esc(o.clock || '0:00')}</b>${o.clockNote ? `<small>${esc(o.clockNote)}</small>` : ''}`,
@@ -141,7 +141,12 @@ const RaceControlLib = (function (root: any) {
       )
       .join(''),
     pills:
-      (o.device || []).map(x => `<span class="rc-pill ${esc(x.tone || '')}"><i></i>${esc(x.text)}</span>`).join('') +
+      (o.device || [])
+        .map(
+          x =>
+            `<span class="rc-pill ${esc(x.tone || '')}"><i></i>${esc(x.text)}</span>${x.act ? `<button type="button" class="btn sm" data-rc="${esc(x.act)}">${esc(x.label || '')}</button>` : ''}`
+        )
+        .join('') +
       (o.sim ? '<span class="rc-pill sim" title="Simulated cars drive laps by themselves (Tools)"><i></i>Simulated</span>' : '') +
       (o.hw ? `<span class="rc-pill ${esc(o.hw.tone || '')}"><i></i>${esc(o.hw.text)}</span>` : '') +
       // (2.5.2) Reconnect, when the race lost its timing hardware; the recovery pill: when the race was last saved for recovery, red when it failed

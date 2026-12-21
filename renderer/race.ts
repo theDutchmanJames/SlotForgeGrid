@@ -271,6 +271,7 @@ function raceSavedRows({ drivers, enduCfg, nameOf, r }: any) {
         time: RaceEngine.lapRowMs(x.time),
         date,
         ...((c.pitLaps || []).includes(x.n) ? { pit: true } : {}),
+        ...(Number(c.trapLaps?.[x.n]) > 0 ? { trap: c.trapLaps![x.n] } : {}), // (Scalextric Pro: the speed at the line, metres per second)
         ...((c.redLaps || []).includes(x.n)
           ? { redFlag: true }
           : c.bad[x.n]
@@ -387,7 +388,13 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   };
   // (where no controller can make a call, devicefacts.ts 'call', the setup does not show these settings: "Under yellow the cars stop" of another
   // device's setup does not switch the power off here)
-  const trackCall = { ...trackCallSettings(setup), ...(DeviceFacts.use(hwUse, 'call') ? {} : { yellow: 'on' }) };
+  // (nor where the drivers cannot call in this race: Scalextric Pro, "A driver calls by: Not at all")
+  const noCall = DeviceFacts.of(hwUse).callHow === 'double' && setup.arcCallWith === 'none';
+  const trackCall = {
+    ...trackCallSettings(setup),
+    ...(DeviceFacts.use(hwUse, 'call') ? {} : { yellow: 'on' }),
+    ...(noCall ? { action: 'none', yellow: 'on' } : {})
+  };
   return { hwUse, power, trackCall };
 }
 // (2.4.0 review) a dialog of the app is open (or has the key): the race keys wait
@@ -1244,7 +1251,7 @@ async function renderRace() {
       ${eng.weather ? folderHtml('weather', 'Weather', 'Rain, tyres and pit stops', 'blue', '<div id="wxpanel" class="boppanel"></div>') : ''}
       ${tokenSession ? '' : folderHtml('tyre', 'Tyre Change', 'Give a car another tyre', 'purple', '<div id="typanel" class="boppanel"></div>')}
       ${eng.pushSave ? folderHtml('pushsave', 'Push and Save', 'How hard each driver drives, and what it costs in tyres and fuel', 'lime', '<div id="pspanel" class="boppanel"></div>') : ''}
-      ${DeviceFacts.use(devFacts, 'carPanel') && !tokenSession && typeof CarControlUI !== 'undefined' ? folderHtml('carcontrol', 'Car control', "Each car's top speed and why; set one car by hand", 'teal', '<div id="ccpanel" class="ccpanel"></div>') : ''}
+      ${DeviceFacts.use(devFacts, 'carPanel') && !tokenSession && typeof CarControlUI !== 'undefined' ? folderHtml('carcontrol', 'Car control', `Each car's top speed and why; set one car by hand${devFacts.powerSteps ? ` (${devFacts.system})` : ''}`, 'teal', '<div id="ccpanel" class="ccpanel"></div>') : ''}
       ${eng.cfg.pitControl ? folderHtml('pitstops', 'Pit stops', 'Service countdown and car release', 'teal', '<div id="pitholdpanel"></div>') : ''}
       ${setup.endurance ? folderHtml('endurance', 'Endurance', 'Driver swaps', 'brown', '<div id="enpanel" class="boppanel"></div>') : ''}
     </div>
@@ -3278,6 +3285,10 @@ async function renderRace() {
       if (act === 'finish') return actions.finishPractice();
       if (act === 'recovery') return recoveryInfo();
       if (act === 'scin' || act === 'scdown' || act === 'scup') return scAct(act.slice(2));
+      if (act === 'pacestop') {
+        if (live.device && live.device.act) live.device.act('paceStop'); // (Scalextric Pro: the pace car stands from now on)
+        return update();
+      }
       if (act === 'stopall') {
         if (live.device && live.device.stopAll) live.device.stopAll(); // (ARC Pro: the power off at once, ahead of anything queued)
         return update();
@@ -3637,6 +3648,18 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         ...(eng.flag === 'red' || live.phase === 'paused' ? [{ text: 'Track power on', tone: 'warn' }] : [])
       ];
     };
+    // (Scalextric Pro) the real pace car, while it drives; with a button to stop it once the Safety Car is in
+    const pc = live.device && live.device.paceCar ? live.device.paceCar() : null;
+    const pacePills = () =>
+      pc
+        ? [
+            {
+              text: `Pace car · car ID ${pc.id} · ${pc.state === 'out' ? 'out' : pc.state === 'coming' ? 'goes in at the line' : 'laps on'}`,
+              tone: 'pace',
+              ...(pc.state === 'out' ? {} : { act: 'pacestop', label: 'Stop the pace car' })
+            }
+          ]
+        : [];
     const S0 = RaceControl.stateOf({
       phase: live.phase,
       flag: eng.flag,
@@ -3696,6 +3719,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       device: [
         ...(typeof SafetyCarUi !== 'undefined' ? SafetyCarUi.pills(scv) : []),
         ...(devicePills(cuStart) || []),
+        ...pacePills(),
         ...(typeof WeatherGrip !== 'undefined' ? WeatherGrip.pills(eng) : []) // (race systems rework: the grip, the wet tolerance, the cars on slicks)
       ]
     });
@@ -4648,6 +4672,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           ? { ledger: IncidentLedger.summary(x.car, eng.endAt ?? undefined)! }
           : {}), // (race systems: the incident ledger in short)
         ...(typeof SectorTimes !== 'undefined' && SectorTimes.saved(x.car.splits) ? { sectors: SectorTimes.saved(x.car.splits)! } : {}), // (phase 7: the best sector times from the Check Lanes)
+        ...(Number(x.car.trap?.best) > 0 ? { topSpeed: x.car.trap!.best } : {}), // (Scalextric Pro: the speed trap, metres per second)
         ...(penCfg.on || rulePlan
           ? { penaltyPoints: x.car.points, penalty: eng.penMs(x.car) + eng.pluginTimeOf(x.car), dq: x.car.dq || undefined }
           : eng.penMs(x.car)
@@ -5433,6 +5458,11 @@ Undo puts it back while the race runs.`,
     },
     yellow() {
       if (live.restarting) return;
+      // (Scalextric Pro) a real pace car leads: the first press takes it in at the line, and green comes once it has stopped; a second press is green at once
+      if (eng.scPaceLeads && eng.scInThisLap && eng.scInThisLap(now())) {
+        ui('msg').textContent = 'The pace car goes in at the line, then green. Press Yellow again for green at once.';
+        return update();
+      }
       eng.setFlag('yellow', now());
       syncPhase();
     },
@@ -5649,6 +5679,7 @@ Undo puts it back while the race runs.`,
         slotIndex,
         addressIndex,
         minLapMs: () => Math.max(0, (Number(r.track.minLap) || 0) * 1000),
+        trapM: () => (Number(r.track.trapCm) > 0 ? Number(r.track.trapCm) / 100 : null),
         // (Time Token Session) a car without time stops where the device can stop one car (carcontrol.ts 'token')
         ...(tokens ? { tokenState: (i: number) => (eng.cars[i] ? tokens.stateOf(eng.cars[i].lane, eng.elapsed(now())) : 'idle') } : {}),
         deslot: (i: number, at: number, off = true) => {

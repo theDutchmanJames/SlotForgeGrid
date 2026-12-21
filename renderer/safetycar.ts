@@ -408,6 +408,7 @@ const SafetyCarLib = (function (root: any) {
       R.scAt = null;
       R.scEnding = false;
       R.scWhy = null;
+      R.scWaits = false;
       // (give it back) a place not given back by the green costs the points
       R.cars.forEach((c: SF.Car, i: number) => {
         for (const j of c.scOwe || []) {
@@ -442,7 +443,11 @@ const SafetyCarLib = (function (root: any) {
         CO().gained(R, 'sc', i, x.k + 1, t, x.lapStart, { more: { judged: !(Number.isFinite(R.scAt) && x.lapStart < R.scAt) } });
       // (FS4) green when the leader crosses the line after "in this lap": the leader of the cars still racing (review FS7)
       const lead = R.standings().find((s: { car: SF.Car }) => !s.car.done && !s.car.retired && !s.car.dq);
-      if (R.scEnding && lead && lead.index === i) R.scFlag(false, t, 'sc-restart');
+      if (R.scEnding && lead && lead.index === i) {
+        // (a real pace car, scPaceCar: the green flag waits until it has stopped)
+        if (R.scPaceCar) R.scWaits = true;
+        else R.scFlag(false, t, 'sc-restart');
+      }
     });
     const fire = (cars: number[], why: string, t: number) => {
       if (!AUTO || !on() || R.status !== 'running' || R.flag === 'red' || R.scOut()) return false;
@@ -523,6 +528,15 @@ const SafetyCarLib = (function (root: any) {
       R.logEvent('scinlap', -1, t, {});
       return true;
     };
+    /** (Scalextric Pro, arcrace.ts) a real pace car is on its way in (on), or has stopped: a green flag that waited for it comes now. leads: it is
+     * out, and goes in before the green (engine.ts resolveCall, race.ts yellow) */
+    R.scPaceCarOut = (on: boolean, t: number, leads = false) => {
+      R.scPaceCar = on;
+      R.scPaceLeads = leads;
+      if (on || !R.scWaits) return false;
+      R.scWaits = false;
+      return R.scOut() && R.scEnding ? R.scFlag(false, t, 'sc-restart') : false;
+    };
     /** what the screens show of the Safety Car: out, why, the package, ending */
     R.scState = () => {
       const out = R.scOut();
@@ -530,6 +544,7 @@ const SafetyCarLib = (function (root: any) {
         out,
         plain: R.flag === 'yellow' && !!R.scPlain,
         ending: !!R.scEnding,
+        ...(R.scPaceCar ? { paceCar: true } : {}),
         auto: out && R.scWhy ? { cars: R.scWhy.cars || [], why: R.scWhy.why || '' } : null,
         suggest: R.scSuggest || null,
         pace: SC.pace,

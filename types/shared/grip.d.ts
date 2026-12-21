@@ -7,6 +7,8 @@ declare namespace SF {
     at: number;
     s: number;
     ms: number;
+    /** (a device that reports a crossing late) the last seconds added: from, to, rate; what came after the crossing goes to the next lap */
+    tail?: [number, number, number][];
   }
   /** (WT4, WT5) what wears a tyre and what a worn set does to the brake (tyrewear.ts cleanDrive) */
   interface TyreDriveSettings {

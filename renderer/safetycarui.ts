@@ -57,8 +57,8 @@ const SafetyCarUiLib = (function (root: any) {
       return {
         key: 'yellow',
         kicker: 'Safety Car in this lap',
-        title: 'Green when the leader crosses',
-        sub: `${hold} until ${o.leader || 'the leader'} reaches the line. Then green: the pace lifts${lanes ? ', the lanes are free' : ''} and push-to-pass is on again.`
+        title: v.paceCar ? 'Green once the pace car stands' : 'Green when the leader crosses',
+        sub: `${hold} until ${v.paceCar ? `the pace car has stopped after the line and ${o.leader || 'the leader'} has crossed it` : `${o.leader || 'the leader'} reaches the line`}. Then green: the pace lifts${lanes ? ', the lanes are free' : ''} and push-to-pass is on again.`
       };
     if (v.auto)
       return {

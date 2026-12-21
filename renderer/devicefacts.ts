@@ -40,6 +40,9 @@ const DeviceFactsLib = (function (root: any) {
     sectors: 'number',
     controllersOn: 'flag',
     callButton: 'flag',
+    callHow: ['button', 'double', 'none'],
+    powerSteps: 'number',
+    speedTrap: 'flag',
     startLights: ['grid', 'device'],
     startFromPc: 'flag',
     jumpStart: ['car', 'device', 'none'],
@@ -74,6 +77,9 @@ const DeviceFactsLib = (function (root: any) {
     sectors: 0,
     controllersOn: false,
     callButton: false,
+    callHow: 'none',
+    powerSteps: 0,
+    speedTrap: false,
     startLights: 'grid',
     startFromPc: false,
     jumpStart: 'none',
@@ -112,6 +118,7 @@ const DeviceFactsLib = (function (root: any) {
       lockLanes: true,
       controllersOn: true,
       callButton: true,
+      callHow: 'button',
       startFromPc: true,
       jumpStart: 'car',
       ghost: 'minspeed'
@@ -163,26 +170,17 @@ const DeviceFactsLib = (function (root: any) {
         yellowPace: 50,
         trigger: true,
         controllersOn: true,
-        callButton: true, // (the double press of the lane-change button)
+        callButton: true, // (the double-tap of the lane-change button)
+        callHow: 'double',
+        powerSteps: 63,
+        speedTrap: true,
         startFromPc: true,
         jumpStart: 'car',
         paceCar: 'drive',
         ghost: 'power',
         // what the powerbase can do and Grid does not use yet. Take a name off here and its settings, rules and words follow
-        later: [
-          'speedFx',
-          'slowCar',
-          'fuelTrigger',
-          'refuelHold',
-          'effortTrigger',
-          'triggerBar',
-          'carPanel',
-          'jumpRule',
-          'pushToPass',
-          'paceStart',
-          'call',
-          'paceCarOut'
-        ]
+        // (a start under yellow and the speed that comes back step by step after a flag: no controls for it were drawn yet)
+        later: ['paceStart']
       };
     }
   };
@@ -194,8 +192,8 @@ const DeviceFactsLib = (function (root: any) {
     slowCar: f => f.topSpeed === 'live',
     /** the fuel follows the trigger (fueldrive.ts raceConfig, race.ts fuelThrottle) */
     fuelTrigger: f => f.trigger,
-    /** a car is held while it refuels, and released when the tank is full (fueldrive.ts raceConfig) */
-    refuelHold: f => f.topSpeed === 'live' && f.stopCar,
+    /** a car is held while it refuels, and released when the tank is full (fueldrive.ts raceConfig): where it can be seen standing in the pits */
+    refuelHold: f => f.topSpeed === 'live' && f.stopCar && (f.pit === 'lane' || f.pit === 'zone'),
     /** Push & Save reads the effort from the trigger (pushsave.ts) */
     effortTrigger: f => f.trigger,
     /** the car table's Trigger column (lanecards.ts) */
@@ -264,6 +262,8 @@ const DeviceFactsLib = (function (root: any) {
 
   // ---- the schema (schema.ts) ----
   type Cond = Record<string, unknown[]>;
+  /** a value is one of the list; '*' in it: any value but an empty one (a system that is chosen, whichever) */
+  const has = (list: unknown[], v: unknown) => list.includes(v) || (list.includes('*') && !!v);
   /** does one of the conditions hold: { key: [values] } about the form's values, 'device' the timing hardware, 'can.<name>' what it can do */
   function matches(conds: Cond[] | null | undefined, get: (key: string) => unknown, device: string | null | undefined) {
     if (!conds) return true;
@@ -271,7 +271,7 @@ const DeviceFactsLib = (function (root: any) {
     const now = () => (f = f || of((get('device') as string) || device));
     return conds.some(c =>
       Object.entries(c).every(([k, vs]) =>
-        vs.includes((k === 'device' ? get(k) || device : k.startsWith('can.') ? value(now(), k.slice(4)) : get(k)) ?? '')
+        has(vs, (k === 'device' ? get(k) || device : k.startsWith('can.') ? value(now(), k.slice(4)) : get(k)) ?? '')
       )
     );
   }

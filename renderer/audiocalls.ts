@@ -763,6 +763,7 @@ const AudioCallsLib = (function (root: any) {
           v = () => who(c!);
         switch (x.type) {
           case 'oxigen-trackcall':
+          case 'arc-trackcall':
             if (c && (live || ctx.phase === 'countdown')) emit('trackcall', v());
             return;
           case 'oxigen-battery-low':

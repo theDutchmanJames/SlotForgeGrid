@@ -272,7 +272,12 @@ const RaceEngineLib = (function (root: any) {
       wxFuel = WXV === 'fuel' || WXV === 'both',
       wxSpeed = SPD && (WXV === 'speed' || WXV === 'both');
     // (FF1, FF3) fuel from the trigger as the car drives, and the held refuelling (fueldrive.ts raceConfig: oXigen)
-    const GR: { fuelDrive?: boolean; refuelHold?: boolean } = cfg.grip || {};
+    const GR: { fuelDrive?: boolean; fuelLate?: boolean; refuelHold?: boolean } = cfg.grip || {};
+    // (a new lap of the fuel from the trigger: a crossing the device reported late leaves what was burnt since it to the next lap)
+    const fuelLap = (c: SF.Car, t: number) => {
+      const next = GR.fuelLate ? FD().cut(c, t) : null;
+      return () => (next ? (c.fd = next) : FD().reset(c, t));
+    };
     // Tyre Wear (cfg.tyrewear, see tyrewear.js): a race or a timed race (heats are those too), and a practice or qualifying when the system says so. The 0% rule and the display need no fuel; the grip curve (TWH) works through the fuel rules, like Balance of Power and the weather.
     const TWC =
         cfg.tyrewear &&
@@ -1009,7 +1014,17 @@ const RaceEngineLib = (function (root: any) {
       log('callend', c.car, t, { id, how, ...(note ? { note } : {}) });
       if (how === 'red') {
         if (R.flag !== 'red') R.setFlag('red', t);
-      } else if (o.resume && R.flag === 'yellow' && callYellow && !R.calls.some(x => x.open && !x.contact)) {
+      } else if (
+        // (Scalextric Pro) a real pace car leads: resuming takes it in at the line first, then comes the green
+        o.resume &&
+        R.flag === 'yellow' &&
+        callYellow &&
+        R.scPaceLeads &&
+        !R.calls.some(x => x.open && !x.contact) &&
+        R.scInThisLap?.(t)
+      )
+        callYellow = false;
+      else if (o.resume && R.flag === 'yellow' && callYellow && !R.calls.some(x => x.open && !x.contact)) {
         R.cars.forEach((x: SF.Car) => tempUpdate(x, t));
         R.flag = '';
         R.yellowAt = null;
@@ -1093,7 +1108,7 @@ const RaceEngineLib = (function (root: any) {
             Ph.expire(R.cars[i], t);
             if (had && !Ph.heldBy(R.cars[i]).length && R.cars[i].blockAt !== null) log('workheld', i, t, { why: 'done' });
           }
-          if (GR.fuelDrive && F.on) FD().step(R.cars[i], t, IL().offSince(R.cars[i]) !== null); // (FF1: the trigger, added up as the car drives)
+          if (GR.fuelDrive && F.on) FD().step(R.cars[i], t, IL().offSince(R.cars[i]) !== null, !!GR.fuelLate); // (FF1: the trigger, added up as the car drives)
         });
       if (R.status === 'running') fire('tick', t);
       if (R.status === 'running') CO().due(R, t); // (a place gained at the line, once no earlier crossing can come any more)
@@ -1137,7 +1152,7 @@ const RaceEngineLib = (function (root: any) {
         c.started = true;
         c.last = t;
         CO().note(c, 0, t);
-        if (GR.fuelDrive) FD().reset(c, t); // (review WT1: the trigger of the first lap is added up from its start)
+        if (GR.fuelDrive) fuelLap(c, t)(); // (review WT1: the trigger of the first lap is added up from its start)
         return false;
       } // the car starts just behind the line: its first crossing only starts the timing
       // The device supplies a measured lap time only for consecutive, uninterrupted crossings.
@@ -1183,9 +1198,10 @@ const RaceEngineLib = (function (root: any) {
       // trigger uses the fuel per lap, full trigger 120 %, a lap at idle 40 % (carcontrol.ts throttleFactor)
       // (race systems rework FF1) on oXigen the fuel of the lap is the trigger as the car drove it (the samples added up: fueldrive.ts); where
       // they do not cover the lap, its mean trigger (O10)
-      if (GR.fuelDrive && fuelOn) FD().step(c, t, IL().offSince(c) !== null);
+      if (GR.fuelDrive && fuelOn) FD().step(c, t, IL().offSince(c) !== null, !!GR.fuelLate);
+      const nextFuel = GR.fuelDrive ? fuelLap(c, t) : null;
       const driven = GR.fuelDrive && fuelOn ? FD().lapRate(c.fd, dt, fuelRef(c, dt)) : null; // (review WT1: against the car's usual lap)
-      if (GR.fuelDrive) FD().reset(c, t);
+      if (nextFuel) nextFuel();
       const thrOn = driven !== null || !!(fuelOn && cfg.fuelThrottle && o && Number.isFinite(o.throttle)),
         thr = driven !== null ? driven : thrOn ? throttleFactor(o!.throttle as number) : 1;
       if (thr !== 1 && o && Number.isFinite(o.throttle)) c.lastThrottle = Math.round((o.throttle as number) * 100);

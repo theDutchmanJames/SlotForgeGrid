@@ -47,6 +47,13 @@ const PenaltyRulesLib = (function (root: any) {
     pitPct: 35
   };
 
+  /** the jump start rule of a setup on a device: a drive-through where a pit lane sees a car drive through it (the default there); on a pit zone
+   * or without a pit lane time added, also for a setup made for other hardware (Scalextric Pro; around the powerbase it can be chosen) */
+  function jumpRuleOf(v: unknown, f: SF.DeviceRaceFacts) {
+    const rule = pick(v, ['none', 'time', 'drive', 'points'] as const, f.pit === 'lane' ? 'drive' : 'time');
+    return rule === 'drive' && (f.pit === 'zone' || f.pit === 'none') ? 'time' : rule;
+  }
+
   // ---- the setup ----
   /**
    * The rules of a race. penalty: the race's penalty system record (null: none, so no deslot limit and no repeat offender); setup: the race
@@ -73,7 +80,7 @@ const PenaltyRulesLib = (function (root: any) {
       : null;
     const jump = DF().use(f, 'jumpRule')
       ? {
-          rule: pick(s.oxJumpRule, ['none', 'time', 'drive', 'points'] as const, 'drive'),
+          rule: jumpRuleOf(s.oxJumpRule, f),
           secs: num(s.oxJumpSecs, DEFAULTS.jumpSecs, 1, 60),
           pct: num(s.oxJumpPct, DEFAULTS.jumpPct, 1, 100)
         }
@@ -534,7 +541,8 @@ const PenaltyRulesLib = (function (root: any) {
         cost: `a stop-go of ${P.dt.stopgo} s`
       });
     }
-    const jr = String(s.oxJumpRule || s.cuJumpRule || '');
+    const jd = DF().of(device, s as Record<string, unknown>),
+      jr = s.oxJumpRule && DF().use(jd, 'jumpRule') ? jumpRuleOf(s.oxJumpRule, jd) : String(s.oxJumpRule || s.cuJumpRule || '');
     if (jr === 'time' || jr === 'drive' || jr === 'points')
       out.push({
         system: 'Start',

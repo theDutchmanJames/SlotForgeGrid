@@ -69,6 +69,7 @@ const LiveShare = (() => {
     'secOrder',
     'secAt',
     'splits', // (SlotForge Grid, phase 7: the sector times from the Check Lanes, sectortimes.ts)
+    'trap', // (Scalextric Pro: the speed trap at the line)
     'dev', // (SlotForge Grid: what the timing device reports about the car: the oXigen link and battery, the Carrera fuel; devicefields.ts)
     'ruleSlow', // (SlotForge Grid, oXigen race rules: a slow-down penalty or the push-to-pass cap, carcontrol.ts and the Info column)
     'holds', // (race systems: what holds the car in the pit lane, pithold.ts; damage DP4: the level's cap; DP8: a drive-through's pit speed)

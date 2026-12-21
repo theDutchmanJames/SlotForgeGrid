@@ -111,6 +111,14 @@ declare namespace SF {
     /** (1.1.2) the sector the car drives now (k: 0-based) and when it entered it (the race's clock); null between a pause and its next finish */
     run?: { k: number; at: number } | null;
   }
+  /** (Scalextric Pro, the speed trap) a car's real speed at the line (metres per second), of its laps: the last one, the highest, all added up
+   * and how many */
+  interface CarTrap {
+    last: number;
+    best: number;
+    sum: number;
+    n: number;
+  }
   /** (SlotForge Grid) what the timing device reports about a car, set by its binding (oxigenlink.ts, carrerarace.ts) and sent to the second
    * screens: oXigen the controller's link (on: a record within 15 s; off: silent; '': never seen), the seconds since its last record and its
    * battery-low flag (a yes/no: no level exists); Carrera the Control Unit's fuel (0–15) when the race uses it, else null */
@@ -147,7 +155,7 @@ declare namespace SF {
     off?: number | null;
     reset?: boolean;
     pit?: boolean;
-    /** (oXigen race rules) sent to the pit lane (R6), seconds of push left (O14), pushes left (O14 button), lane-change presses (O15) */
+    /** (the race rules) sent to the pit lane (R6), seconds of push left (O14), pushes left (O14 button), lane-change presses (O15) */
     send?: boolean;
     push?: number | null;
     pushes?: number | null;
@@ -270,6 +278,9 @@ declare namespace SF {
     laps: number[];
     /** (SlotForge Grid) the sector times from the Check Lanes (renderer/sectortimes.ts), set by the race while the device reports them */
     splits?: CarSplits;
+    /** (Scalextric Pro) the speed trap at the line, and the speed of each lap (0-based, metres per second; none: not measured) */
+    trap?: CarTrap;
+    trapLaps?: (number | undefined)[];
     /** (SlotForge Grid) what the timing device reports about the car (CarDevice) */
     dev?: CarDevice;
     /** (race systems DP4) what the car's damage level does to its top speed and brake (damage.ts capOf), set by the engine */

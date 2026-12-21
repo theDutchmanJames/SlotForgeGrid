@@ -58,6 +58,13 @@ declare namespace SF {
     scPlain?: boolean;
     /** (FS4) "Safety Car in this lap": green when the leader next crosses the line */
     scEnding?: boolean;
+    /** (Scalextric Pro) a real pace car goes in, and the green flag that waits for it to stop (safetycar.ts scPaceCarOut) */
+    scPaceCar?: boolean;
+    scWaits?: boolean;
+    scPaceCarOut?(on: boolean, t: number, leads?: boolean): boolean;
+    /** (Scalextric Pro) a real pace car leads the field, and goes in before the green */
+    scPaceLeads?: boolean;
+    scInThisLap?(t: number): boolean;
     /** (FS3, "A call card only") a Safety Car the race suggests: the cars and why */
     scSuggest?: { cars: number[]; why: string; t: number } | null;
     /** (FS3) why the Safety Car that is out came by itself (null: the Race Director sent it) */
@@ -85,6 +92,8 @@ declare namespace SF {
     out: boolean;
     plain: boolean;
     ending: boolean;
+    /** (Scalextric Pro) a real pace car is on its way in: green waits until it has stopped */
+    paceCar?: boolean;
     auto: { cars: number[]; why: string } | null;
     suggest: { cars: number[]; why: string; t: number } | null;
     pace: number;

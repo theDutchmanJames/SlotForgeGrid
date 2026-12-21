@@ -117,6 +117,13 @@ declare namespace SF {
     controllersOn: boolean;
     /** a controller has a button a driver can call with, and it reaches the PC */
     callButton: boolean;
+    /** how a driver calls: 'button' a button of its own (oXigen's round button), 'double' a double-tap of the lane-change button (Scalextric Pro;
+     * its brake button then does what the round button does beside the call), 'none' */
+    callHow: 'button' | 'double' | 'none';
+    /** a car's top speed is set in this many steps, and the screens say the step too (Scalextric Pro: its power, 63); 0: not said */
+    powerSteps: number;
+    /** it times a car at the line and again a little further on: a speed at the line, once the track says how far apart the two are */
+    speedTrap: boolean;
     /** who runs the start lights, and whether Grid can start them from the PC */
     startLights: 'grid' | 'device';
     startFromPc: boolean;
@@ -161,6 +168,8 @@ declare namespace SF {
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
     /** the track's minimum lap time in ms (0: none), for a device that can hold a shorter lap itself (the oXigen dongle, firmware 4.15+) */
     minLapMs?(): number;
+    /** (Scalextric Pro) the metres from the line to the powerbase's second sensor on this track (null: not given, no speed trap) */
+    trapM?(): number | null;
     /** car i left the slot (off true) or is back on it (off false) at time at (performance.now()): a deslot with its time off the slot in the
      * incident ledger, and the Damage System's points */
     deslot?(i: number, at: number, off?: boolean): void;
@@ -235,6 +244,8 @@ declare namespace SF {
     /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop'; (ARC Pro)
      * 'stopAll', 'reconnect'; (ARC Pro, Carrera) 'missedAdd' and 'missedSlow' (the id of the lap: missedlaps.ts) */
     act?(name: string, arg?: unknown): boolean;
+    /** (Scalextric Pro) the real pace car: its car ID and what it does now; null: this race has none, or it stands ('in') */
+    paceCar?(): DevicePaceCar | null;
     /** (oXigen speed, R5) car control live: set one car by hand, the brake of every car, the dongle's command slots */
     carControl?: DeviceCarControl;
     /** (ARC Pro, docs/previews/arc-pro-in-grid.html 3B) the banner over the race screen: a lost or unstable link; null: none */
@@ -243,12 +254,21 @@ declare namespace SF {
     stopAll?(): boolean;
   }
   /** (SlotForge Grid, R5) what Race Control's car panel can do on a device that sets each car (oxigenlink.ts bindRace carControl) */
+  /** a pace car the device drives: 'out' it leads the field, 'coming' it goes in at the line, 'laps' it laps on until the Race Director stops
+   * it. waits: the green flag waits until it has stopped */
+  interface DevicePaceCar {
+    id: number;
+    state: 'out' | 'coming' | 'laps';
+    waits: boolean;
+  }
   interface DeviceCarControl {
     /** car i by hand (carcontrol.ts setManual: max, min, brake, pit, lane; null: back to the driver) */
     setManual(i: number, patch: Partial<CarManual> | null): boolean;
-    /** the brake of every car (command 5 global, %): the setup's value until the Race Director changes it */
-    brakeAll(): number;
-    setBrakeAll(pct: number): boolean;
+    /** the brake of every car (command 5 global, %): the setup's value until the Race Director changes it; a device without one has neither */
+    brakeAll?(): number;
+    setBrakeAll?(pct: number): boolean;
+    /** (Scalextric Pro) the most every car gets under a yellow flag (%) */
+    yellow?(): number;
     /** the command slots car i uses on the dongle (of 5), and the controller that drives it */
     slotsOf(i: number): { used: number; codes: number[]; id: number | null };
   }
