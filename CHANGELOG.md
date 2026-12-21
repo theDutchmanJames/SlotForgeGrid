@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.7 — unreleased
+## 1.1.7 — 2026-12-21
 
 - **Free Practice with a time:** *The practice is over: After a time* in the race setup. The clock counts down, each car finishes the lap it is driving, and a car that was put aside does not keep it open for more than a minute. *When I stop it* stays the standard.
 - **A driver no longer needs a car.** On Home the car of a row can stay on *No car*, in every kind of session; only the driver (or the team) is needed. Laps, records and points are saved as always, a car's statistics need the car. Classes that go by the car still ask for it, and Swap Seats asks for the cars of the car slots.
