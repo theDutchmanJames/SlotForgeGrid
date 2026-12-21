@@ -170,6 +170,9 @@ const MainBar = (() => {
     else if (go === 'setup') {
       state.tab = 'setup';
       state.setupSub = 'racesetups';
+    } else if (go === 'tracks') {
+      state.tab = 'database';
+      state.sub = 'tracks';
     } else {
       state.tab = 'settings';
       state.settingsSub =

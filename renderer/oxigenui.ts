@@ -463,11 +463,6 @@ function oxRender(box: HTMLElement) {
     `<select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const pct = (v: number) => Math.round((v / 255) * 100);
   const raceBody = `<div class="interface-fields">
-      <div class="field"><label for="ox-pit">Laps in the pit lane</label>${sel('ox-pit', o.pit, [
-        ['entry', 'Count at the pit entry'],
-        ['exit', 'Count at the pit exit'],
-        ['none', 'Do not count']
-      ])}</div>
       <div class="field"><label for="ox-max">Maximum speed while racing (0-255)</label><input type="number" id="ox-max" min="0" max="255" step="1" value="${o.maxSpeed}"><span class="muted hint">${pct(o.maxSpeed)} % · 255 is no limit</span></div>
       <div class="field"><label for="ox-pace">Maximum speed under a yellow flag (0-255)</label><input type="number" id="ox-pace" min="0" max="255" step="1" value="${o.paceSpeed}"><span class="muted hint">${pct(o.paceSpeed)} %</span></div>
       <div class="field"><label for="ox-pause">Laps driven while the race is paused</label>${sel('ox-pause', o.pauseLaps, [
@@ -602,12 +597,11 @@ function oxRender(box: HTMLElement) {
     const next = OxigenLink.options({ ...oxOptions(), ...patch });
     void oxSave({ oxOptions: next }).then(() => {
       // (no race: the idle state goes to the dongle at once; in a race the race sends its own state)
-      if (!oxu.racing && oxLink().connected) oxLink().setState({ race: next.idle === 'free' ? 'free' : 'stop', pit: next.pit });
+      if (!oxu.racing && oxLink().connected) oxLink().setState({ race: next.idle === 'free' ? 'free' : 'stop' });
       oxRedraw();
     });
   };
   const num = (v: string, d: number) => (v === '' ? d : Math.max(0, Math.min(255, Math.round(Number(v)) || 0)));
-  $('ox-pit').onchange = (e: Event) => opt({ pit: (e.target as HTMLSelectElement).value as SF.OxigenPitRule });
   $('ox-max').onchange = (e: Event) => opt({ maxSpeed: num((e.target as HTMLInputElement).value, 255) });
   $('ox-pace').onchange = (e: Event) => opt({ paceSpeed: num((e.target as HTMLInputElement).value, 128) });
   $('ox-pause').onchange = (e: Event) => opt({ pauseLaps: (e.target as HTMLSelectElement).value === 'count' ? 'count' : 'drop' });

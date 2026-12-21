@@ -25,6 +25,7 @@ const DeviceFactsLib = (function (root: any) {
     pit: ['lane', 'zone', 'through', 'none'],
     pitStand: ['seen', 'entry', 'none'],
     pitExit: ['seen', 'throttle', 'none'],
+    pitLapRule: 'flag',
     fuel: ['grid', 'device'],
     topSpeed: ['live', 'program', 'none'],
     brake: ['live', 'program', 'none'],
@@ -59,6 +60,7 @@ const DeviceFactsLib = (function (root: any) {
     pit: 'lane',
     pitStand: 'none',
     pitExit: 'none',
+    pitLapRule: false,
     fuel: 'grid',
     topSpeed: 'none',
     brake: 'none',
@@ -99,6 +101,7 @@ const DeviceFactsLib = (function (root: any) {
       precisionMs: 300, // (a crossing is stamped as its record arrives, not as the car crossed)
       pitStand: 'seen', // (the pit bit with the trigger at 0)
       pitExit: 'seen',
+      pitLapRule: true,
       topSpeed: 'live',
       brake: 'live',
       minSpeed: true,

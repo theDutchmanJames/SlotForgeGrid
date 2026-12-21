@@ -3,8 +3,6 @@
 declare namespace SF {
   /** the oXigen race options of App Settings › Timing Hardware › oXigen dongle › Race settings */
   interface OxigenOptions {
-    /** how laps in the pit lane count: at the pit entry (the dongle's default), at the exit (not yet checked on hardware) or not at all */
-    pit?: OxigenPitRule;
     /** the maximum speed of every car while racing, 0-255 (255: no limit) */
     maxSpeed?: number;
     /** the maximum speed under a yellow flag, 0-255 */

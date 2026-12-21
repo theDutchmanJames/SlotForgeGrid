@@ -69,6 +69,7 @@ test('the list: what each device does', () => {
   assert.deepEqual(row('minSpeed'), [false, true, false, false]);
   assert.deepEqual(row('pitSpeed'), ['none', 'limit', 'drive', 'none']);
   assert.deepEqual(row('pitStand'), ['none', 'seen', 'entry', 'entry']);
+  assert.deepEqual(row('pitLapRule'), [false, true, false, false]);
   assert.deepEqual(row('stopCar'), [false, true, false, true]);
   assert.deepEqual(row('trigger'), [false, true, false, true]);
   assert.deepEqual(row('deslots'), [false, true, false, false]);
@@ -184,6 +185,7 @@ test('each corrected setting is shown where it does something, and only there', 
     ['ghostArcSafe', ghost, 'arcpro']
   ] as [string, Rec, string][])
     assert.equal(where(S, k, vals), w, k);
+  assert.equal(where('tracks', 'oxPitLaps'), 'oxigen');
   assert.equal(where('safetycarsystems', 'lanes'), 'oxigen');
   assert.equal(where('safetycarsystems', 'cuMode'), 'carrera');
   assert.equal(where('penaltysystems', 'repeatPct', { repeatAct: 'slow' }), 'oxigen');
@@ -195,6 +197,11 @@ test('no label names one device where others do it too; a field has its own word
   const cc = field('racesetups', 'carControl');
   assert.doesNotMatch(cc.label, /oXigen/);
   assert.match(F.forDevice(cc, 'carrera').label, /damage levels/);
+  // a car that joins: a controller that is switched on where they report themselves, a car that crosses the line on Carrera
+  const join = field('racesetups', 'cuJoin');
+  for (const d of ['oxigen', 'arcpro']) assert.match(F.forDevice(join, d).hint, /^Anyone can hop in: a controller switched on/, d);
+  assert.match(F.forDevice(join, 'carrera').hint, /a car that crosses the line during the session/);
+  assert.doesNotMatch(F.forDevice(join, 'carrera').hint, /controller|oXigen/);
   assert.equal(F.forDevice(cc, 'arcpro').label, cc.label);
   assert.match(F.forDevice(field('racesetups', 'ccBop'), 'arcpro').hint, /Only in a race with a Fuel System/);
   assert.match(F.forDevice(field('racesetups', 'ccBop'), 'oxigen').hint, /with or without fuel/);
@@ -348,6 +355,24 @@ test('the race check: a setup made for other hardware says in one line what does
   assert.deepEqual(sc({ name: 'SC' }), []);
   assert.match(sc({ name: 'SC', lanes: 'locked' })[0], /lane changes locked behind the Safety Car/);
   assert.equal(field('safetycarsystems', 'lanes').askedOnly, true, 'the form keeps it only when it asked it');
+});
+
+test('the race check: a track whose pit lane does not count laps says that every pit stop costs a lap, where the device is told and the race has stops', () => {
+  const track = { name: 'Garage oval', oxPitLaps: 'none' },
+    note = (d: string, s: Rec, t: Rec | null = track) => DW.trackNotes(F.of(d), s, t);
+  const race = { sessionType: 'race', fuelRules: 'f', tyreWear: 't', serviceStop: 'on' };
+  assert.deepEqual(note('oxigen', race), [
+    {
+      title: 'Every pit stop costs a lap in this race',
+      sub: 'Laps in the pit lane is "Do not count" on Garage oval (Lap timing), and this race has fuel stops, tyre changes and a Service Stop. Fine if your pit lane runs past the line; otherwise count at the entry.'
+    }
+  ]);
+  assert.equal(note('oxigen', { sessionType: 'race', serviceStop: 'on' }).length, 1);
+  assert.deepEqual(note('oxigen', { sessionType: 'race' }), [], 'no stops: nothing to say');
+  assert.deepEqual(note('oxigen', { ...race, sessionType: 'tokens' }), []);
+  for (const rule of ['entry', 'exit', undefined, 'x']) assert.deepEqual(note('oxigen', race, { name: 'T', oxPitLaps: rule }), []);
+  assert.deepEqual(note('oxigen', race, null), []);
+  for (const d of ['none', 'carrera', 'arcpro']) assert.deepEqual(note(d, race), [], d + ': the setting does nothing there');
 });
 
 // ---- no new checks on a name ----

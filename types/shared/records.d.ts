@@ -36,6 +36,8 @@ declare namespace SF {
     maxLap?: Num;
     /** Deslot time (seconds) */
     deslotTime?: Num;
+    /** Laps in the pit lane (oXigen) */
+    oxPitLaps?: "entry" | "exit" | "none";
     /** Picture */
     picture?: string;
     /** Notes */

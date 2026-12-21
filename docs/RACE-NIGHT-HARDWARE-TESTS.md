@@ -193,7 +193,7 @@ Notes: ______________________________________________
 
 **Do**
 
-1. On the dongle page → Race, set **Laps in the pit lane** to each of its three choices in turn: *Count at the pit entry*, *Count at the pit exit*, *Do not count*.
+1. In **Database → Tracks**, on the track of the race, Lap timing: set **Laps in the pit lane (oXigen)** to each of its three choices in turn: *Count at the pit entry*, *Count at the pit exit*, *Do not count*.
 2. For each: race, drive car 1 **through the pit lane 3 times** and **round the track 2 times**, with a note at every pit pass.
 
 **Watch**
@@ -202,7 +202,7 @@ Notes: ______________________________________________
 
 **What it means**
 
-- Grid expects: entry counts at the entry, exit counts at the exit, *Do not count* never counts. *Count at the pit exit* is marked "not yet checked on hardware" until this test.
+- Grid expects: entry counts at the entry, exit counts at the exit, *Do not count* never counts. What *Count at the pit exit* sends is read from the protocol: this test shows whether the firmware does it.
 - The other way round means this firmware follows the older spec: tell me.
 
 | Choice | Pit pass counted? | At entry or exit? |

@@ -985,6 +985,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
               safetyCar: (sysLists.safetyCar || []).find((x: SF.RecordBase) => x.id === setup.safetyCar)
             })
           : [],
+      trackNotes:
+        setup && track && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
+          ? DeviceWords.trackNotes(Devices.factsOf(state.settings, setup), setup, track)
+          : [],
       hasSetup: !!setup,
       setupName: setup ? setup.name || '' : '',
       issues: issues.slice(),

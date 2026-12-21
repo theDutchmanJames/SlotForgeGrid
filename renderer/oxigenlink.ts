@@ -33,7 +33,6 @@ const OxigenLinkLib = (function (root: any) {
     const speed = (v: unknown, d: number) =>
       Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 255 && v !== null && v !== '' ? Number(v) : d;
     return {
-      pit: o.pit === 'exit' || o.pit === 'none' ? o.pit : 'entry',
       maxSpeed: speed(o.maxSpeed, 255),
       paceSpeed: speed(o.paceSpeed, 128),
       pauseLaps: o.pauseLaps === 'count' ? 'count' : 'drop',
@@ -1081,8 +1080,7 @@ const OxigenLinkLib = (function (root: any) {
     function sync() {
       if (stopped) return;
       const phase = ctx.phase(),
-        flag = ctx.flag(),
-        o = opts();
+        flag = ctx.flag();
       if (phase === 'running') raced = true;
       else if (!RACING.includes(phase)) raced = false;
       const rs = raceState(stateFor(phase, flag, power, raced), phase),
@@ -1096,7 +1094,7 @@ const OxigenLinkLib = (function (root: any) {
       wasSlow = race === 'pause' || rs.why === 'yellow' || rs.why === 'start-yellow';
       if (rs.why === 'yellow' || rs.why === 'start-yellow') slowAt = rs.maxSpeed;
       else if (race === 'pause') slowAt = paceNow();
-      link.setState({ race, pit: o.pit, maxSpeed: rampSpeed(slowBefore, fullSpeed, rs.maxSpeed) });
+      link.setState({ race, pit: ctx.pitLaps ? ctx.pitLaps() : 'entry', maxSpeed: rampSpeed(slowBefore, fullSpeed, rs.maxSpeed) });
       // (SlotForge Grid) the pace speed the dongle holds every car at under yellow, for the Pace widget on every screen (oXigen has no pace car)
       const paced = rs.why === 'yellow' || rs.why === 'start-yellow';
       if (paced !== paceOn) {

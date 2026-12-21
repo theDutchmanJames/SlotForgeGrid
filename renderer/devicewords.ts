@@ -148,6 +148,7 @@ const DeviceWordsLib = (function (root: any) {
     const w = HW_WAIT[k];
     return w ? `<div class="dvnote hw"><span class="dvt">OX</span><b>Brakes</b><p>${esc(w[1])}</p></div>` : '';
   }
+  const list = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   /** what the timing hardware does not do for this race setup, and what Grid does instead, one line each for the race check: f: the device
    * (Devices.factsOf); s: the race setup; x: its Penalty and Safety Car systems; a session without race systems (Time Tokens, Solo): nothing */
   function raceNotes(
@@ -171,7 +172,6 @@ const DeviceWordsLib = (function (root: any) {
       ...(s.serviceStop === 'on' ? ['the Service Stop'] : []),
       ...(swaps ? ['driver swaps in the pits'] : [])
     ];
-    const list = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
     if (f.pit === 'none') {
       if (work.length) out.push(`This track has no pit lane, so these cannot happen: ${list(work)}.`);
       const stays = [
@@ -250,6 +250,29 @@ const DeviceWordsLib = (function (root: any) {
       out.push("Push & Save changes the tyre wear only: the Control Unit's own fuel does not follow it.");
     return out;
   }
+  /** what the track's settings for this device do to the race, one line each for the race check (its button opens the track): { title, sub } */
+  function trackNotes(
+    facts: Partial<SF.DeviceRaceFacts>,
+    s: Record<string, unknown> | null | undefined,
+    track: { name?: unknown; oxPitLaps?: unknown } | null | undefined
+  ): { title: string; sub: string }[] {
+    if (!s || !track || s.sessionType === 'tokens' || s.sessionType === 'solo') return [];
+    const f: SF.DeviceRaceFacts = { ...DF().DEFAULTS, ...facts };
+    if (!f.pitLapRule || track.oxPitLaps !== 'none') return [];
+    const work = [
+      ...(s.fuelRules && f.fuel === 'grid' ? ['fuel stops'] : []),
+      ...(s.tyreWear ? ['tyre changes'] : []),
+      ...(s.damageSystem ? ['repairs'] : []),
+      ...(s.serviceStop === 'on' ? ['a Service Stop'] : [])
+    ];
+    if (!work.length) return [];
+    return [
+      {
+        title: 'Every pit stop costs a lap in this race',
+        sub: `Laps in the pit lane is "Do not count" on ${String(track.name || '').trim() || 'this track'} (Lap timing), and this race has ${list(work)}. Fine if your pit lane runs past the line; otherwise count at the entry.`
+      }
+    ];
+  }
   /** the neighbours of a result that crossed closer together than the device can tell apart (engine.ts closeFinish), '' when there are none */
   function closeFinish(eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined) {
     const close = eng && typeof eng.closeFinish === 'function' ? eng.closeFinish() : [];
@@ -289,6 +312,7 @@ const DeviceWordsLib = (function (root: any) {
     yellowEffect,
     note,
     raceNotes,
+    trackNotes,
     closeFinish,
     GANTRY_SM,
     esc,

@@ -87,6 +87,8 @@ declare namespace SF {
     pitStand: 'seen' | 'entry' | 'none';
     /** the pit exit: 'seen' by a sensor, 'throttle' taken from the throttle that opens (Carrera), 'none' */
     pitExit: 'seen' | 'throttle' | 'none';
+    /** it counts a lap in the pit lane as it is told: at the entry, at the exit or not at all (the track's oxPitLaps) */
+    pitLapRule: boolean;
     /** it drops a lap shorter than the track's minimum lap time itself (Scalextric Pro); else the race does */
     minLap: boolean;
     /** 'device': the race's fuel is the device's own (Carrera with the Control Unit's fuel), so Grid's Fuel system does not run; 'grid' */
@@ -161,6 +163,8 @@ declare namespace SF {
     sectorCross?(i: number, sector: number, at: number, o?: { fresh?: boolean }): void;
     /** the track's minimum lap time in ms (0: none), for a device that can hold a shorter lap itself (the oXigen dongle, firmware 4.15+) */
     minLapMs?(): number;
+    /** how a lap in this track's pit lane counts (the track's oxPitLaps), for a device that is told (devicefacts.ts pitLapRule) */
+    pitLaps?(): OxigenPitRule;
     /** car i left the slot (off true) or is back on it (off false) at time at (performance.now()): a deslot with its time off the slot in the
      * incident ledger, and the Damage System's points */
     deslot?(i: number, at: number, off?: boolean): void;

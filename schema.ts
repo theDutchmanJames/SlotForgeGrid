@@ -236,6 +236,24 @@ module.exports = {
         optional: true,
         hint: 'Carrera, Scalextric Pro, or laps counted by hand: a lap slower than this counts as a deslot (on Scalextric Pro never a lap in which a crossing may have been missed). oXigen does not need it: the car says when it leaves the slot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots from slow laps.'
       },
+      // (SlotForge Grid, docs/previews/race-review-controls.html 10 A) how the dongle counts a lap in the pit lane: it depends on how this track's
+      // pit lane is built, so every track has its own (oxigenlink.ts sends it for the track of the race)
+      {
+        key: 'oxPitLaps',
+        group: 'laps',
+        label: 'Laps in the pit lane (oXigen)',
+        ui: 'seg',
+        full: true,
+        type: 'select',
+        default: 'entry',
+        options: [
+          ['entry', 'Count at the pit entry'],
+          ['exit', 'Count at the pit exit'],
+          ['none', 'Do not count']
+        ],
+        showIf: CAN({ pitLapRule: [true] }),
+        hint: 'Where the pit lane leaves the track before the line, a car in the pit lane still gets its lap. Do not count: every pit stop costs a lap. A new track starts at "Count at the pit entry".'
+      },
       { key: 'picture', group: 'extras', label: 'Picture', type: 'image', optional: true },
       { key: 'notes', group: 'extras', label: 'Notes', type: 'longtext', optional: true }
     ]
@@ -1128,7 +1146,15 @@ module.exports = {
           ['timed', 'Timed, not classified']
         ],
         showIf: CAN({ laps: [true] }, [{ sessionType: ['race', 'qualifying'] }]),
-        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race (on oXigen also a controller that is switched on). The results say the lap it joined.'
+        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race. The results say the lap it joined.',
+        per: [
+          {
+            if: [{ 'can.controllersOn': [true] }],
+            set: {
+              hint: 'Anyone can hop in: a controller switched on during the session joins at its first crossing of the line and is timed from there. The results say the lap it joined.'
+            }
+          }
+        ]
       },
       {
         key: 'resultBy',
