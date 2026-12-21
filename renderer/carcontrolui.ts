@@ -4,7 +4,9 @@
 //     lowest first (the lowest one holds the car), with what else the car is sent (minimum speed, brake, pit-lane speed);
 //   - the car panel (R5, the Marshal's "Individual set up" of ChronO2): one car by hand, live: top speed, minimum speed (a traffic car that drives
 //     itself), brake, pit-lane speed and a forced lane change, the brake of every car, "Back to the driver", and the dongle's five command slots.
-// What a car gets comes from the oXigen binding (car.ccLimit, oxigenlink.ts); without one (not connected yet) it is worked out here the same way.
+// A device that only sets each car's power (Scalextric Pro, devicefacts.ts brake 'none') gets the same folder with its own rows: what holds every car
+// under a yellow flag instead of the brake of every car, the power beside each value ("power 54 of 63"), and of the panel only the top speed.
+// What a car gets comes from the binding (car.ccLimit, oxigenlink.ts); without one (not connected yet) it is worked out here the same way.
 // Pure HTML builders and one mount() that wires the folder; tested in Node (tests/oxigenspeed.test.ts).
 const CarControlUILib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
@@ -36,6 +38,13 @@ const CarControlUILib = (function (root: any) {
       o = cc.options(ctx.setup, eng!.bop || null);
     return cc.settingsOf(c, o, null, { tank: eng!.tankOf ? eng!.tankOf(i) : null, wet: eng!.wxState === 'wet' });
   }
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
+  /** the timing hardware in use; none chosen (a test, a page without settings): the folder as it is for a dongle that sets everything */
+  const hw = (): SF.DeviceRaceFacts =>
+    DF().isDevice(DF().chosen()) ? DF().of(DF().chosen()) : { ...DF().DEFAULTS, system: 'oXigen', unit: 'the dongle', brake: 'live' };
+  /** "power 54 of 63": the step the device is sent for this share of the top speed; '' where it has none */
+  const stepText = (pct: number, f: SF.DeviceRaceFacts) =>
+    f.powerSteps ? `power ${pct <= 0 ? 0 : Math.max(1, Math.round((f.powerSteps * pct) / 100))} of ${f.powerSteps}` : '';
   const roundel = (c: SF.Car) => {
     const cs = Cs();
     return cs ? cs.roundel(c.lane, null) : `<span class="cc-num">${esc(c.lane + 1)}</span>`;
@@ -48,6 +57,7 @@ const CarControlUILib = (function (root: any) {
     if (!cars.length) return '<p class="muted">The cars show here once the race has them.</p>';
     const o = CC().options(ctx.setup, (eng && eng.bop) || null),
       cap = o.speedBop && o.room > 0 ? 100 - o.room : null;
+    const f = hw();
     let limited = 0,
       stopped = 0;
     const rows = cars
@@ -64,6 +74,7 @@ const CarControlUILib = (function (root: any) {
             )
             .join(''),
           extra = [
+            stepText(st.pct, f),
             st.min ? `min ${st.min} %${st.minSrc === 'driver' ? ' (level)' : ''}` : '',
             st.brake < 100 ? `brake ${st.brake} %` : '',
             st.pit < 100 ? `pit ${st.pit} %` : '',
@@ -72,7 +83,7 @@ const CarControlUILib = (function (root: any) {
         return `<button type="button" class="cc-row${sel === i ? ' on' : ''}${st.full ? ' full' : ''}" data-cc-car="${i}" aria-pressed="${sel === i}">${roundel(c)}<span class="cc-who"><b>${esc(c.driverName || 'Car ' + (c.lane + 1))}</b><small>${esc(c.carName || '')}</small><span class="cc-chips">${chips || '<span class="cc-chip free">Full speed</span>'}</span></span><span class="cc-bar${st.pct === 0 ? ' stop' : ''}"><span style="width:${st.pct}%"></span>${cap !== null ? `<i style="left:${cap}%" title="Field cap ${cap} %"></i>` : ''}</span><span class="cc-val">${pctText(st.pct)}${extra.length ? `<small>${esc(extra.join(' · '))}</small>` : ''}</span></button>`;
       })
       .join('');
-    const head = `<div class="cc-head"><b>Top speed per car</b><small>oXigen dongle · Car control ${o.on ? 'on' : 'off'}${cap !== null ? ` · field ${cap} %` : ''}</small><span class="cc-count${limited || stopped ? ' on' : ''}"><i></i>${limited} ${limited === 1 ? 'car' : 'cars'} limited${stopped ? ` · ${stopped} stopped` : ''}</span></div>`;
+    const head = `<div class="cc-head"><b>Top speed per car</b><small>${esc(f.system)} ${esc(f.unit.replace(/^the /, ''))} · Car control ${o.on ? 'on' : 'off'}${cap !== null ? ` · field ${cap} %` : ''}</small><span class="cc-count${limited || stopped ? ' on' : ''}"><i></i>${limited} ${limited === 1 ? 'car' : 'cars'} limited${stopped ? ` · ${stopped} stopped` : ''}</span></div>`;
     return `${head}<div class="cc-rows" role="group" aria-label="Top speed per car: choose a car to set it by hand">${rows}</div><p class="muted cc-hint">The lowest chip holds the car. Choose a car to set it by hand.</p>`;
   }
 
@@ -97,6 +108,13 @@ const CarControlUILib = (function (root: any) {
     const whyChips = st.why
       .map((w, k) => `<span class="cc-chip${k === 0 && w.pct < 100 ? ' hold' : ''}">${esc(cc.chipText(w))}</span>`)
       .join('');
+    // (only a power to set: the top speed, and what stays with the driver)
+    const f = hw();
+    if (f.brake !== 'live')
+      return `<div class="cc-panel" data-cc-panel="${i}"><div class="cc-ph">${roundel(c)}<div><h3>${esc(c.driverName || 'Car ' + (c.lane + 1))}</h3><small>Car ${c.lane + 1}${slots.id ? ` · car ID ${slots.id}` : ''}${c.carName ? ' · ' + esc(c.carName) : ''}</small></div><button type="button" class="btn sm" data-cc-close>Close</button></div>
+<div class="cc-pr"><label>Top speed<small>your maximum · the lowest source wins</small></label><div>${range('max', top, 0, 100, 'Top speed')}<div class="cc-chips">${whyChips}</div></div><div class="cc-pv">${top} %<small>${st.pct !== top ? `now ${st.pct} % · ` : ''}${stepText(st.pct, f)}</small></div></div>
+<div class="cc-only"><span class="dvt">ARC</span><span><b>${esc(f.unit.charAt(0).toUpperCase() + f.unit.slice(1))} sets a car's power, nothing else.</b> Braking, lane changes and the speed in the pit lane stay with the driver.</span></div>
+<div class="cc-pf"><button type="button" class="btn primary" data-cc-clear${man.max === null ? ' disabled' : ''}>Back to the driver</button><span class="hint">Your maximum stays until you give the car back, or the race ends.</span>${live ? '' : `<span class="cc-full">${esc(f.unit.charAt(0).toUpperCase() + f.unit.slice(1))} is not connected: the value is kept and sent when it is.</span>`}</div></div>`;
     const row = (label: string, small: string, ctl: string, val: string, note = '') =>
       `<div class="cc-pr"><label>${label}<small>${small}</small></label><div>${ctl}${note}</div><div class="cc-pv">${val}</div></div>`;
     const seg = `<span class="cc-seg" role="group" aria-label="Lane changes">${[
@@ -120,12 +138,17 @@ ${DS() ? DS()!.traceHtml(c) : ''}
   }
   /** the brake of every car (command 5 global), set live */
   function brakeAllHtml(ctx: Ctx) {
-    const v = ctx.dc ? ctx.dc.brakeAll() : CC().options(ctx.setup).brakeAll;
+    const v = ctx.dc && ctx.dc.brakeAll ? ctx.dc.brakeAll() : CC().options(ctx.setup).brakeAll;
     return `<div class="cc-all"><label>Brakes of every car<small>command 5 · a car's own brake can only be lower</small></label>${range('all', v, 0, 100, 'Brakes of every car')}<b>${v} %</b><span class="hint">${tag('T15')}</span></div>`;
+  }
+  /** (a device without a brake) what every car gets while a yellow flag is out, to read only: the Safety Car's pace, or the device's own */
+  function yellowAllHtml(ctx: Ctx) {
+    const v = ctx.dc && ctx.dc.yellow ? ctx.dc.yellow() : hw().yellowPace;
+    return `<div class="cc-all" data-cc-yellow><label>Every car under yellow<small>the Safety Car's pace while it is out</small></label><span class="cc-bar${v === 0 ? ' stop' : ''}"><span style="width:${v}%"></span></span><b>${v === 0 ? 'stop' : v + ' %'}</b></div>`;
   }
   /** the whole folder: the brake of every car, the why view, and the open car's panel */
   function html(eng: Eng | null | undefined, ctx: Ctx, sel = -1) {
-    return `${brakeAllHtml(ctx)}${whyHtml(eng, ctx, sel)}${sel >= 0 ? panelHtml(eng, sel, ctx) : ''}`;
+    return `${hw().brake === 'live' ? brakeAllHtml(ctx) : yellowAllHtml(ctx)}${whyHtml(eng, ctx, sel)}${sel >= 0 ? panelHtml(eng, sel, ctx) : ''}`;
   }
   /** wire the folder: o.eng() the race, o.dc() the device's car control, o.setup, o.changed() after a change (the race updates) */
   function mount(
@@ -177,7 +200,7 @@ ${DS() ? DS()!.traceHtml(c) : ''}
       const v = Math.round(Number(t.value));
       if (k === 'all') {
         const dc = o.dc();
-        if (dc) dc.setBrakeAll(v);
+        if (dc && dc.setBrakeAll) dc.setBrakeAll(v);
         if (o.changed) o.changed();
         return draw(true);
       }
@@ -248,7 +271,7 @@ ${DS() ? DS()!.traceHtml(c) : ''}
         : '';
     return `<div class="ccw-c${pct === 0 ? ' stop' : pct < 100 ? ' lim' : ''}"><b class="ccw-big">${pct === 0 ? 'STOP' : pct + '%'}</b><span class="ccw-why">${h ? esc(CC().chipText(h)) : 'Full speed'}</span><span class="ccw-bar"><span style="width:${pct}%"></span></span>${more ? `<small>${esc(more)}</small>` : ''}</div>`;
   }
-  const api = { widgetTowerHtml, widgetCarHtml, levelRowHtml, stateOf, whyHtml, panelHtml, brakeAllHtml, html, mount };
+  const api = { widgetTowerHtml, widgetCarHtml, levelRowHtml, stateOf, whyHtml, panelHtml, brakeAllHtml, yellowAllHtml, html, mount };
   root.CarControlUI = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

@@ -5506,6 +5506,7 @@ html .rr-laps td.rr-n{text-align:left;color:var(--muted);font-size:11.5px}
 html .rr-laps td.rr-none{color:color-mix(in srgb,var(--muted) 60%,transparent)}
 html .rr-laps td.rr-best{background:color-mix(in srgb,#b07cff 16%,transparent)}
 html .rr-laps td.rr-best b{color:#c9a6ff}
+html .rr-laps td .rr-trap{display:block;font-size:11px;font-weight:400;color:var(--muted)}
 html .rr-laps td em{font-style:normal;color:#ffb06a}
 html .rr-laps td s.lapbad{color:#ff8a8e}
 html .rr-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-4px 0 0;font-size:11.5px;color:var(--muted)}
@@ -6418,7 +6419,7 @@ html .rc-bar .rc-more>#tmstatus:is([data-state="warn"],.hwwarn)::before{backgrou
 html .rc-bar .rc-ctl .btn:disabled{opacity:.4}
 html:is([data-theme="light"],[data-theme="ocean"]) .rc-bar .rc-ctl .btn.rc-yellow:not(.on){color:#8a6400}
 html:is([data-theme="light"],[data-theme="ocean"]) .rc-bar .rc-ctl .btn.rc-redf:not(.on){color:#c42b2b}
-html .rc-bar .rc-more{display:flex;gap:8px;align-items:center}
+html .rc-bar .rc-more{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html .rc-bar .rc-pills{display:contents}
 html .rc-bar .rc-pill{display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);white-space:nowrap}
 html .rc-bar .rc-pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
@@ -6499,7 +6500,10 @@ html:is([data-theme="light"],[data-theme="ocean"]) :is(.rc-v.fl){color:#7a3fd1}
   html .rc-row,html .rc-row[data-size]{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:700px){html .rc-tr{grid-template-columns:30px 26px minmax(0,1fr) 46px 64px}html .rc-tr>:nth-child(4),html .rc-tr>:nth-child(7){display:none}}
-html .rc-bar .rc-in{grid-template-columns:minmax(280px,1fr) auto auto auto}
+html .rc-bar .rc-in{grid-template-columns:minmax(280px,1fr) auto auto minmax(240px,max-content)}
+/* (many pills, as while the Safety Car is out: a line of their own under the controls) */
+@media (min-width:1321px){html .rc-bar .rc-in:has(.rc-pills>.rc-pill:nth-of-type(3)){grid-template-columns:minmax(280px,1fr) auto auto;row-gap:8px}}
+html .rc-bar .rc-in:has(.rc-pills>.rc-pill:nth-of-type(3))>.rc-more{grid-column:1/-1}
 html .rc-bar #tmstatus{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html .rc-mh .rc-live,html .rc-mh b{white-space:nowrap}
 html .rc-mh small{flex:1 1 auto;min-width:0}
@@ -8902,6 +8906,9 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .cc-slots{display:inline-flex;gap:3px;vertical-align:middle;margin:0 4px}
 .cc-slots i{width:9px;height:9px;border-radius:2px;background:var(--accent)}
 .cc-slots i.e{background:transparent;border:1px solid var(--line)}
+.cc-only{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));font-size:12.5px;color:var(--muted)}
+.cc-only b{color:var(--ink);font-weight:600}
+.cc-only .dvt{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--ink) 10%,var(--panel));color:var(--ink);font:700 10px 'SF Roboto Mono',Consolas,monospace}
 .cc-full{color:#e5484d;font-size:12.5px;font-weight:600}
 .cc-level{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cc-lvtag{padding:1px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));font-size:12px;font-weight:600}
