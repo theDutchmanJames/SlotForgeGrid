@@ -3,7 +3,8 @@
 function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
   // any: its value as the form keeps it; any: what the form adds (the words, the race setup's parts, a value reader)
   // (SlotForge Grid) a choice the timing hardware cannot do is left out, unless it is the one the record has (devicefacts.ts optionsFor)
-  if (f.optionIf) f = { ...f, options: DeviceFacts.optionsFor(f as Parameters<typeof DeviceFacts.optionsFor>[0], v, formDevice()) };
+  if (f.optionIf)
+    f = { ...f, options: DeviceFacts.optionsFor(f as Parameters<typeof DeviceFacts.optionsFor>[0], v, formDevice(), extra && extra.value) };
   if (f.ui && FormUI.has(f.ui))
     return FormUI.field(f as SF.DbFormField & SF.FormUISetting, v, {
       label: f.ask || ffl(f),

@@ -204,6 +204,10 @@ const DeviceWordsLib = (function (root: any) {
           (Array.isArray(p.types) && p.types.some((t: { effect?: unknown } | null) => !!t && t.effect === 'slow')));
     if (slows && !can('slowCar'))
       out.push('On this timing hardware no car is slowed on track as a penalty: a slow-down becomes a drive-through.');
+    if (s.ghost === 'smart' && s.ghostCar !== 'virtual' && !f.ghostSpeed)
+      out.push(
+        'The ghost car laps at the speed set on the Control Unit, so it cannot follow the drivers: the Smart ghost is raced as Beat the Ghost, against the laps it really drives.'
+      );
     if (!f.laps) return out; // (no timing hardware: the keys, nothing acts on the cars)
     const programs = f.topSpeed === 'program' && s.cuSlow === 'on',
       dead = [

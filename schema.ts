@@ -2887,6 +2887,13 @@ module.exports = {
           ['pacer', 'Pacer'],
           ['smart', 'Smart ghost']
         ],
+        // (a ghost whose speed Grid cannot set follows nobody: devicefacts.ts ghostSpeed)
+        optionIf: {
+          smart: {
+            if: [{ 'can.ghost': ['minspeed', 'power', 'virtual'] }, { ghostCar: ['virtual'] }, { ghostCu: ['throttle'] }],
+            kept: 'Smart ghost (here: Beat the Ghost)'
+          }
+        },
         showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'] }],
         hint: 'Beat the Ghost: every lap faster than the ghost beats it, and is counted. Pacer: the ghost laps at a set pace for the field to follow. Smart ghost: its pace follows the best lap of the drivers, a little each lap. The ghost is never classified and earns no points or records. Not in heats, endurance or Time Token sessions.'
       },

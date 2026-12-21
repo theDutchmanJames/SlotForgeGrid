@@ -108,6 +108,7 @@ const GhostViewLib = (function (root: any) {
     if (!g) return null;
     if (g.drive === 'virtual' && eng!.ghost && typeof eng!.ghost.pace === 'function') return eng!.ghost.pace();
     const l = lastOf(evs(eng), ['ghost-lap']);
+    if (l && Number(l.paceMs) > 0) return Number(l.paceMs); // (the Carrera ghost car 7: the pace of its own laps)
     if (!l || g.format !== 'smart') return g.lapMs;
     const v = VR();
     return v ? v.smartPace(Number(l.targetMs) || g.lapMs, fieldBest(eng), g.pct) : Number(l.targetMs) || g.lapMs;
@@ -167,7 +168,7 @@ const GhostViewLib = (function (root: any) {
   function levelAdvice(eng: Eng | null | undefined) {
     const g = settings(eng),
       L = GL();
-    return g && g.drive === 'cu' && L ? L.ofRace(g, evs(eng), target(eng)) : null;
+    return g && g.drive === 'cu' && L ? L.ofRace(g, evs(eng), g.lapMs) : null;
   }
   /** the Carrera ghost car 7: the advice in words (the widget's footer, the race's notice): '' while it is timed */
   function hint(eng: Eng | null | undefined) {
@@ -275,7 +276,7 @@ const GhostViewLib = (function (root: any) {
     if (!g) return none('No ghost car in this race');
     const l = laps(eng),
       last = l.length ? l[l.length - 1] : null,
-      tgt = target(eng),
+      tgt = g.drive === 'cu' ? g.lapMs : target(eng), // (the Carrera ghost car 7: the lap the setup asks for, beside the one it drives)
       st = stateOf(eng);
     const lastLap = lastOf(evs(eng), ['ghost-lap']),
       aimed = lastLap ? Number(lastLap.targetMs) : tgt; // (the last lap against the target it aimed at)
@@ -374,7 +375,7 @@ const GhostViewLib = (function (root: any) {
     const C = CarsM();
     const row = (r: (typeof rows)[number], k: number) =>
       `<div class="gt-row${r.delta !== null && r.delta < 0 ? ' beat' : ''}"><span class="p">${k + 1}</span>${C ? C.roundel(r.c.lane) : ''}<b>${esc(r.c.driverName || 'Car ' + (r.c.lane + 1))}</b><span class="t">${fmt(r.best)}</span><span class="c">${r.delta === null ? '' : `<span class="gw-d ${r === fast ? 'best' : r.delta < 0 ? 'up' : 'down'}">${signed(r.delta)}</span>`}</span><span class="bt">${g.format === 'pacer' || !r.beat ? '–' : `<b>${r.beat.laps}</b>/${r.beat.driven}`}</span></div>`;
-    return `<div class="gt"><div class="gt-row hd"><span></span><span></span><span>${esc(WORDS[g.format] || '')} · lap ${lap}</span><span>Best</span><span>vs ghost</span><span>Beaten</span></div><div class="gt-row ghost"><span class="p">–</span>${roundel(g)}<b>Ghost car <span class="gt-tg">target</span></b><span class="t">${fmt(tgt)}</span><span class="c"></span><span class="bt"></span></div>${rows
+    return `<div class="gt"><div class="gt-row hd"><span></span><span></span><span>${esc(WORDS[g.format] || '')} · lap ${lap}</span><span>Best</span><span>vs ghost</span><span>Beaten</span></div><div class="gt-row ghost"><span class="p">–</span>${roundel(g)}<b>Ghost car <span class="gt-tg">${g.drive === 'cu' ? 'laps in' : 'target'}</span></b><span class="t">${fmt(tgt)}</span><span class="c"></span><span class="bt"></span></div>${rows
       .slice(0, max)
       .map(row)
       .join('')}</div>`;

@@ -82,10 +82,12 @@ test('the list: what each device does', () => {
   assert.deepEqual(row('lateMs'), [0, 300, 150, 1800]);
   assert.deepEqual(row('precisionMs'), [0, 300, 10, 10]);
   assert.deepEqual(row('ghost'), ['virtual', 'minspeed', 'address', 'power']);
+  assert.deepEqual(row('ghostSpeed'), [true, true, false, true]);
 });
 
 test('facts that follow the setup, the settings and the firmware', () => {
   assert.equal(F.of('carrera', { cuHold: 'on' }).stopCar, true);
+  assert.equal(F.of('carrera', { ghostCu: 'throttle' }).ghostSpeed, true, 'the ghost under host throttle');
   assert.equal(F.of('carrera', { cuRed: 'hold' }).redStops, true);
   assert.equal(F.of('carrera', { cuRed: 'pace' }).redStops, false);
   const old = F.LIST.carrera({ setup: { cuHold: 'on', cuRed: 'start' }, throttle: false, keys: false });
@@ -208,6 +210,28 @@ test('the repeat offender: "Slowed on track" only where a car can be slowed; a s
     assert.equal(F.forDevice(f, d).default, 'drive', d);
   }
   assert.equal(F.forDevice(f, 'oxigen').default, 'slow');
+});
+
+test('Smart ghost: only for a ghost whose speed Grid sets; a setup that has it says what it is, and so does the race check', () => {
+  const f = field('racesetups', 'ghost');
+  const names = (d: string, v: unknown, form: Rec = {}) =>
+    F.optionsFor(F.forDevice(f, d), v, d, (k: string) => form[k])
+      .filter((o: string[]) => o[0] === 'smart')
+      .map((o: string[]) => o[1]);
+  for (const d of ['none', 'oxigen', 'arcpro']) assert.deepEqual(names(d, 'off'), ['Smart ghost'], d);
+  assert.deepEqual(names('carrera', 'off'), [], 'the ghost car 7');
+  assert.deepEqual(names('carrera', 'smart'), ['Smart ghost (here: Beat the Ghost)']);
+  assert.deepEqual(names('carrera', 'off', { ghostCu: 'throttle' }), ['Smart ghost'], 'under host throttle');
+  assert.deepEqual(names('carrera', 'off', { ghostCar: 'virtual' }), ['Smart ghost'], 'a virtual one');
+  const s = { sessionType: 'race', ghost: 'smart' };
+  assert.match(DW.raceNotes(F.of('carrera', s), s)[0], /the Smart ghost is raced as Beat the Ghost/);
+  for (const [d, x] of [
+    ['carrera', { ...s, ghostCu: 'throttle' }],
+    ['carrera', { ...s, ghostCar: 'virtual' }],
+    ['oxigen', s]
+  ] as [string, Rec][])
+    // prettier-ignore
+    assert.deepEqual(DW.raceNotes(F.of(d, x), x), []);
 });
 
 test('the schema asks only facts and uses that exist, and every condition can hold on some device', () => {

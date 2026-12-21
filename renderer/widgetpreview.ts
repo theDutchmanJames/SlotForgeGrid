@@ -92,6 +92,8 @@ const WidgetPreviewLib = (function (root: any) {
     });
     eng.start(0);
     const history = scenario === 'history';
+    // (phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint); the drivers are measured by them
+    if (scenario === 'ghost' && eng.ghostLap) for (let k = 0; k <= 7; k++) eng.ghostLap(k * 10490, k ? 10490 : undefined);
     if (playing) {
       // every car laps at its own pace with a little wobble; the lane in the pits loses its time there
       const at = [];
@@ -170,9 +172,8 @@ const WidgetPreviewLib = (function (root: any) {
         car.ccLimit = CCm.settingsOf(car, o);
       });
     }
-    // (SlotForge Grid, phase 7) the ghost car's laps from the Control Unit (a little slow: the race's hint), the pace car out under a yellow flag
+    // (SlotForge Grid, phase 7) the pace car out under a yellow flag
     if (scenario === 'ghost' && eng.ghostLap) {
-      for (let k = 0; k <= 7; k++) eng.ghostLap(k * 10490, k ? 10490 : undefined);
       eng.cars.forEach((car: SF.Car) => {
         car.dev = { kind: 'carrera', fuel: 11 };
       });

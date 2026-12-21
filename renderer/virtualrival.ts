@@ -3,7 +3,9 @@
 // no points and makes no records. Without hardware it laps on the race clock at its pace; on oXigen it is a controller's car at a minimum speed
 // SlotForge sets (oxigenlink.ts), on Carrera the ghost car 7 at the speed programmed on the Control Unit, or a driver address under host throttle
 // (carrerarace.ts). Its formats: Beat the Ghost (a lap faster than the ghost beats it), Pacer (it laps at a set pace for the field) and the smart
-// ghost (its pace follows the drivers' best lap, a little at a time between laps).
+// ghost (its pace follows the drivers' best lap, a little at a time between laps). A ghost whose speed Grid cannot set (devicefacts.ts ghostSpeed:
+// the Carrera ghost car 7) is not a smart one: it is raced as Beat the Ghost, against the laps it really drives (measuredPace: the median of its last
+// MEASURED clean laps, so one wobble of its own changes nothing; before its first clean lap no lap is judged).
 const VirtualRivalLib = (function (root: any) {
   // any: the page's global object (window, or globalThis in Node): VirtualRival is set on it
   const copy = (x: unknown) => JSON.parse(JSON.stringify(x)),
@@ -49,6 +51,7 @@ const VirtualRivalLib = (function (root: any) {
     // the kinds of race (as the race runs them) that can have a ghost: not heats, endurance or Time Tokens (they swap cars and drivers)
     GHOST_TYPES = ['practice', 'qualifying', 'race', 'timed'],
     GHOST_STEP = 0.05, // the smart ghost's pace changes at most this much a lap
+    MEASURED = 5, // the clean laps a ghost with its own speed is measured by
     SPEED_STEP = 0.15; // a ghost's speed changes at most this much a lap (and at least one step)
   const GHOST_WORDS: Record<string, string> = { beat: 'Beat the Ghost', pacer: 'Pacer', smart: 'Smart ghost' };
   function cleanGhost(v: any): SF.GhostSettings {
@@ -78,11 +81,12 @@ const VirtualRivalLib = (function (root: any) {
     const s = setup || {};
     if (!GHOST_FORMATS.includes(s.ghost) || !GHOST_TYPES.includes(s.sessionType) || s.endurance || s.ofType === 'endurance') return null;
     const DF: typeof DeviceFactsLib = root.DeviceFacts || require!('./devicefacts.js'),
-      how = s.ghostCar !== 'virtual' ? DF.of(device, s).ghost : 'virtual',
+      facts = DF.of(device, s),
+      how = s.ghostCar !== 'virtual' ? facts.ghost : 'virtual',
       drive = { minspeed: 'oxigen', address: s.ghostCu === 'throttle' ? 'throttle' : 'cu', power: 'arcpro', virtual: 'virtual' }[how];
     const given = (v: unknown) => (v === '' || v === null || v === undefined ? undefined : Number(v));
     return cleanGhost({
-      format: s.ghost,
+      format: s.ghost === 'smart' && how !== 'virtual' && !facts.ghostSpeed ? 'beat' : s.ghost,
       lapMs: given(s.ghostLap) === undefined ? undefined : given(s.ghostLap)! * 1000,
       pct: given(s.ghostPct),
       drive,
@@ -137,7 +141,7 @@ const VirtualRivalLib = (function (root: any) {
         const r = eng()?.ghostLap ? eng().ghostLap(at, measuredMs) : null;
         const L = GL();
         if (r && g.drive === 'cu' && L) {
-          const a = L.ofRace(g, eng()?.events, eng()?.ghost?.pace ? eng().ghost.pace() : r.targetMs),
+          const a = L.ofRace(g, eng()?.events, g.lapMs), // (the level for the lap the setup asks for)
             k = L.keyOf(a);
           if (a && k && k !== said && a.here >= L.MIN_LAPS) {
             said = k;
@@ -168,6 +172,11 @@ const VirtualRivalLib = (function (root: any) {
     const want = (best * pct) / 100,
       step = prev * GHOST_STEP;
     return Math.round(Math.max(prev - step, Math.min(prev + step, want)));
+  }
+  /** the pace of a ghost with its own speed, from its clean laps (oldest first): the median of the last MEASURED; 0 before the first */
+  function measuredPace(clean: number[]) {
+    const l = clean.slice(-MEASURED).sort((a, b) => a - b);
+    return l.length ? Math.round((l[(l.length - 1) >> 1] + l[l.length >> 1]) / 2) : 0;
   }
   const sequence = (v: unknown) => {
     const p = clean(v);
@@ -371,6 +380,8 @@ const VirtualRivalLib = (function (root: any) {
       dirty: true,
       // the length of the race log when that lap began (a flag raised and lowered within the lap is in it)
       evAt: 0,
+      /** (a ghost with its own speed) its last clean laps */
+      clean: [] as number[],
       beaten: new Map<number, { laps: number; driven: number; streak: boolean }>()
     };
     const ghostReset = () => {
@@ -381,6 +392,7 @@ const VirtualRivalLib = (function (root: any) {
       ghost.out = false;
       ghost.dirty = true;
       ghost.evAt = 0;
+      ghost.clean = [];
       ghost.beaten.clear();
     };
     ghostReset();
@@ -396,7 +408,17 @@ const VirtualRivalLib = (function (root: any) {
       return plan[n];
     };
     // the ghost's pace now: the lap it is on
-    const ghostPace = () => (!G ? 0 : onDevice ? ghost.target : planned(R.rivals[gk] ? R.rivals[gk].laps.length : 0));
+    const ownSpeed = !!G && G.drive === 'cu', // (its speed is set on the Control Unit: its laps say its pace)
+      ghostPace = () =>
+        !G
+          ? 0
+          : ownSpeed
+            ? measuredPace(ghost.clean) || G.lapMs
+            : onDevice
+              ? ghost.target
+              : planned(R.rivals[gk] ? R.rivals[gk].laps.length : 0),
+      /** the pace a driver's lap is judged against: 0 while the ghost has none yet */
+      judgedPace = () => (ownSpeed ? measuredPace(ghost.clean) : ghostPace());
     if (!specs.length) {
       R.displayStandings = () => R.standings();
       return;
@@ -479,13 +501,13 @@ const VirtualRivalLib = (function (root: any) {
     // a lap of a driver faster than the ghost's pace beats it (Beat the Ghost, smart ghost): counted, and said when a run of beaten laps begins
     const beat = (i: number, n: number, pace: number, t: number) => {
       const c = R.cars[i];
-      if (!G || G.format === 'pacer' || !c || c.virtualRival || c.laps.length !== n + 1) return;
+      if (!G || G.format === 'pacer' || !(pace > 0) || !c || c.virtualRival || c.laps.length !== n + 1) return;
       const lap = c.laps[n],
         b = ghost.beaten.get(i) || { laps: 0, driven: 0, streak: false };
       ghost.beaten.set(i, b);
       b.driven++;
       const valid = lap > 0 && !(c.bad || [])[n] && !(c.invalid || []).includes(n) && !(c.pitLaps || []).includes(n);
-      const won = valid && pace > 0 && lap < pace;
+      const won = valid && lap < pace;
       if (won) {
         b.laps++;
         if (!b.streak) logGhost('ghost-beaten', i, t, { lapMs: lap, ghostMs: pace, laps: b.laps });
@@ -511,7 +533,7 @@ const VirtualRivalLib = (function (root: any) {
     R.cross = (i: number, t: number, o: unknown) => {
       if (R.status === 'running') R.syncRivals(R.elapsed(t), true);
       const n = R.cars[i] ? R.cars[i].laps.length : 0,
-        pace = ghostPace(),
+        pace = judgedPace(),
         r = cross(i, t, o);
       beat(i, n, pace, t);
       ghostIn(t);
@@ -571,14 +593,15 @@ const VirtualRivalLib = (function (root: any) {
       c.laps.push(lapMs);
       c.bad.push(false);
       c.best = c.best === null ? lapMs : Math.min(c.best, lapMs);
-      if (G.drive !== 'cu' && !spoiled) ghost.speed = nextSpeed(ghost.speed, lapMs, targetMs, G.safe); // (a spoiled lap holds the speed)
+      if (ownSpeed && !spoiled) ghost.clean = [...ghost.clean, lapMs].slice(-MEASURED);
+      if (!ownSpeed && !spoiled) ghost.speed = nextSpeed(ghost.speed, lapMs, targetMs, G.safe); // (a spoiled lap holds the speed)
       ghost.target = paceAfter(targetMs);
       logGhost('ghost-lap', -1, t, {
         lapMs,
         targetMs,
         speed: G.drive === 'cu' ? null : ghost.speed,
         ...(spoiled ? { held: true } : {}),
-        ...(G.drive === 'cu' ? { level: G.level ?? null } : {}) // (the level it ran at, so its laps teach the level-to-lap relation; ghostlevel.ts)
+        ...(ownSpeed ? { level: G.level ?? null, paceMs: ghostPace() } : {}) // (the level it ran at, so its laps teach the level-to-lap relation; ghostlevel.ts)
       });
       lapStarts();
       return { lapMs, targetMs };
@@ -615,6 +638,7 @@ const VirtualRivalLib = (function (root: any) {
           speed: ghost.speed,
           off: ghost.off,
           out: ghost.out,
+          ...(ownSpeed ? { clean: ghost.clean.slice() } : {}),
           beaten: [...ghost.beaten].map(([i, b]) => [i, { ...b }]),
           ...(onDevice && c
             ? { laps: c.laps.slice(), total: c.total, started: !!c.started, best: c.best, last: c.last, done: !!c.done }
@@ -633,6 +657,7 @@ const VirtualRivalLib = (function (root: any) {
       ghost.out = !!x.out;
       ghost.dirty = true; // (the first lap after the recovery spans the gap)
       ghost.evAt = (R.events || []).length;
+      ghost.clean = (Array.isArray(x.clean) ? x.clean : []).map(Number).filter((v: number) => v > 0).slice(-MEASURED); // prettier-ignore
       ghost.beaten.clear();
       if (Array.isArray(x.beaten))
         for (const e of x.beaten)
@@ -841,7 +866,8 @@ const VirtualRivalLib = (function (root: any) {
     ghostEntry,
     ghostHook,
     nextSpeed,
-    smartPace
+    smartPace,
+    measuredPace
   };
   root.VirtualRival = api;
   if (typeof module !== 'undefined') module.exports = api;

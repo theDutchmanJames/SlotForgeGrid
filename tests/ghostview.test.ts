@@ -156,11 +156,12 @@ test('the three widgets: a group of their own, each drawn as the preview (option
   assert.equal((tower.match(/class="gt-row/g) || []).length, 5, 'the head, the ghost, 3 cars');
   assert.match(
     strip(tower),
-    /^Beat the Ghost · lap 5 Best vs ghost Beaten – Ghost car target 10.150 1 James 10.000 −0.150 5 \/5 2 Bjornie/
+    /^Beat the Ghost · lap 5 Best vs ghost Beaten – Ghost car laps in 10.490 1 James 10.000 −0.490 5 \/5 2 Bjornie/,
+    'the ghost car 7: the laps it really drives, not the target'
   );
   assert.match(tower, /gt-row beat"><span class="p">1<\/span>.*gw-d best/);
-  const delta = WP.content({ type: 'ghostdelta', lane: 3, opt: {} }).html;
-  assert.equal(strip(delta), '+0.069 Last 10.219 Beaten 0/5');
+  const delta = WP.content({ type: 'ghostdelta', lane: 7, opt: {} }).html;
+  assert.equal(strip(delta), '+0.021 Last 10.511 Beaten 0/5');
   assert.equal(
     require('../renderer/widgets.js').titleOf({ type: 'ghostdelta', lane: 3 }),
     'Car 4 vs ghost',

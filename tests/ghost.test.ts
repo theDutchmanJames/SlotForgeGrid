@@ -42,7 +42,13 @@ test('the settings of a race setup: the formats, the kinds of race, and what dri
   };
   assert.deepEqual(V.ghostOptions(s, null), { format: 'smart', lapMs: 9500, pct: 102, drive: 'virtual', id: 12, safe: 70 });
   assert.equal(V.ghostOptions(s, 'oxigen').drive, 'oxigen');
-  assert.deepEqual(V.ghostOptions(s, 'carrera'), { format: 'smart', lapMs: 9500, pct: 102, drive: 'cu', id: 12, safe: 70 });
+  assert.deepEqual(
+    V.ghostOptions(s, 'carrera'),
+    { format: 'beat', lapMs: 9500, pct: 102, drive: 'cu', id: 12, safe: 70 },
+    'the ghost car 7: Grid cannot set its speed, so it is no smart ghost'
+  );
+  assert.equal(V.ghostOptions({ ...s, ghostCar: 'virtual' }, 'carrera').format, 'smart');
+  assert.equal(V.ghostOptions({ ...s, ghostCu: 'throttle' }, 'carrera').format, 'smart');
   const t = V.ghostOptions({ ...s, ghostCu: 'throttle' }, 'carrera');
   assert.deepEqual([t.drive, t.id, t.safe], ['throttle', 4, 9], 'host throttle: the driver address and the safe throttle');
   assert.equal(V.ghostOptions({ ...s, ghostCar: 'virtual' }, 'oxigen').drive, 'virtual', 'a virtual ghost on a device');
@@ -193,6 +199,34 @@ test('a ghost on a device: its laps come from the device, its speed follows them
     null,
     'a virtual ghost has no hook'
   );
+});
+
+test('the Carrera ghost car 7 is raced against the laps it really drives: the median of its last five clean ones', () => {
+  assert.equal(V.measuredPace([]), 0);
+  assert.equal(V.measuredPace([9000]), 9000);
+  assert.equal(V.measuredPace([7000, 9000, 9100, 9050, 12000, 9200]), 9100, 'the last five, one wobble changes nothing');
+  const r = race({ format: 'beat', lapMs: 8000, drive: 'cu', level: 6 });
+  // (car 0's laps, car by car: 8.5 s is slower than the 8 s of the setup, but faster than the ghost, which laps in 9 s)
+  r.cross(0, 8500);
+  assert.equal(r.cars[0].ghostBeat, undefined, 'the ghost has no lap yet: nothing to judge');
+  r.ghostLap(1000);
+  r.ghostLap(10000, 9000);
+  assert.equal(r.ghost.pace(), 9000);
+  r.cross(0, 17000);
+  assert.deepEqual([r.cars[0].ghostBeat.laps, r.cars[0].ghostBeat.driven], [1, 1], '8.5 s beats the car on the track');
+  r.ghostLap(17500, 7500);
+  r.ghostLap(25000, 7500);
+  r.ghostLap(32500, 7500);
+  r.cross(0, 33500 - 8000);
+  assert.equal(r.ghost.pace(), 7500, 'taught a higher level: the pace follows its laps');
+  assert.equal(r.cars[0].ghostBeat.laps, 1, '8.5 s does not beat 7.5 s');
+  // a lap with a flag in it is not measured
+  r.setFlag('yellow', 34000);
+  r.ghostLap(47500, 15000);
+  assert.equal(r.ghost.pace(), 7500);
+  const back = race({ format: 'beat', lapMs: 8000, drive: 'cu', level: 6 });
+  assert.equal(back.restore(JSON.parse(JSON.stringify(r.snapshot(48000)))), true);
+  assert.equal(back.ghost.pace(), 7500, 'crash recovery keeps it');
 });
 
 test('the calls: ghostout at the start, ghostbeaten for the driver, ghostin when it is over', () => {

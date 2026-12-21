@@ -45,6 +45,7 @@ const DeviceFactsLib = (function (root: any) {
     jumpStart: ['car', 'device', 'none'],
     paceCar: ['key', 'drive', 'none'],
     ghost: ['minspeed', 'address', 'power', 'virtual'],
+    ghostSpeed: 'flag',
     later: 'uses'
   };
   const DEFAULTS: Facts = {
@@ -78,6 +79,7 @@ const DeviceFactsLib = (function (root: any) {
     jumpStart: 'none',
     paceCar: 'none',
     ghost: 'virtual',
+    ghostSpeed: true,
     later: []
   };
   const pct = (v: unknown, d: number) => {
@@ -138,7 +140,8 @@ const DeviceFactsLib = (function (root: any) {
         startFromPc: keys,
         jumpStart: 'device', // (it stops the start and blinks a lamp: a person names the car)
         paceCar: 'key',
-        ghost: 'address'
+        ghost: 'address',
+        ghostSpeed: host && s.ghostCu === 'throttle' // (the ghost car 7 laps at the speed it was taught on the Control Unit)
       };
     },
     // Scalextric Pro (arcui.ts, arcrace.ts): the ARC Pro powerbase sets each car's power, no brake and no minimum
@@ -281,18 +284,19 @@ const DeviceFactsLib = (function (root: any) {
     return f.per.reduce((a, p) => (matches(p.if, () => undefined, device) ? { ...a, ...p.set } : a), f);
   }
   /** the choices of a field on this device: optionIf: { value: { if, kept } }: a choice that does nothing here is left out, unless the record
-   * already has it (kept: how it is named then) */
+   * already has it (kept: how it is named then). get: the form's other values, for a choice that depends on them too */
   function optionsFor(
     f: { options?: unknown; optionIf?: Record<string, { if: Cond[]; kept: string }> },
     current: unknown,
-    device: string | null | undefined
+    device: string | null | undefined,
+    get: (key: string) => unknown = () => undefined
   ) {
     const list = (f.options || []) as [string, string][],
       by = f.optionIf;
     if (!by) return list;
     return list
-      .filter(([v]) => !by[v] || v === current || matches(by[v].if, () => undefined, device))
-      .map(([v, l]): [string, string] => (by[v] && !matches(by[v].if, () => undefined, device) ? [v, by[v].kept] : [v, l]));
+      .filter(([v]) => !by[v] || v === current || matches(by[v].if, get, device))
+      .map(([v, l]): [string, string] => (by[v] && !matches(by[v].if, get, device) ? [v, by[v].kept] : [v, l]));
   }
   const api = { SPEC, DEFAULTS, LIST, USES, KEYS, valid, isDevice, chosen, of, use, value, matches, shown, forDevice, optionsFor };
   root.DeviceFacts = api;

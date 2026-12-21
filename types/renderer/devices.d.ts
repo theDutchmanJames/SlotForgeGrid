@@ -127,6 +127,8 @@ declare namespace SF {
     /** the ghost car: 'minspeed' a car at a minimum speed (oXigen), 'address' the ghost car 7 or host throttle (Carrera), 'power' a car ID at
      * a constant power (Scalextric Pro), 'virtual' none on the track */
     ghost: 'minspeed' | 'address' | 'power' | 'virtual';
+    /** Grid sets the speed its ghost drives at, so the ghost can follow the drivers (not the Carrera ghost car 7) */
+    ghostSpeed: boolean;
     /** the uses it could have and Grid does not give it yet */
     later: readonly DeviceUse[];
   }

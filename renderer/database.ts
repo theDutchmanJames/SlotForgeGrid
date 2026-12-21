@@ -907,6 +907,15 @@ function openForm(e: string, item?: any, preset?: any) {
     fields.forEach(f => {
       const w = dlg.querySelector(`[data-key="${f.id}"]`);
       if (w) w.hidden = !isShown(f, getValue);
+      // (a list whose choices depend on another field: what drives the ghost decides whether it can be a smart one)
+      const list = f.optionIf ? byId('f-' + f.id) : null;
+      if (list instanceof HTMLSelectElement) {
+        const want = DeviceFacts.optionsFor(f as Parameters<typeof DeviceFacts.optionsFor>[0], list.value, formDevice(), getValue);
+        if (want.map(o => o.join('=')).join('|') !== [...list.options].map(o => `${o.value}=${o.text}`).join('|')) {
+          const now = list.value;
+          list.replaceChildren(...want.map(([v, l]) => new Option(l, v, v === now, v === now)));
+        }
+      }
     });
     if (groups)
       groups.forEach(g => {
