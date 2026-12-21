@@ -1,5 +1,6 @@
 {
   "name": "slotforge-grid",
+  "desktopName": "slotforge-grid.desktop",
   "version": "1.1.5",
   "description": "Race manager for digital slot racing (Carrera Digital and Slot.it oXigen) for Windows, macOS and Linux",
   "author": {
@@ -147,6 +148,8 @@
         "deb"
       ],
       "category": "Utility",
+      "icon": "build/icons",
+      "syncDesktopName": true,
       "synopsis": "Race manager for digital slot racing",
       "maintainer": "James <thedutchmanjames@gmail.com>",
       "artifactName": "SlotForgeGrid-${version}-linux-${arch}.${ext}"

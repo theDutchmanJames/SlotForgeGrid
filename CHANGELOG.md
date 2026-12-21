@@ -55,6 +55,8 @@
   - **Straight throttle curves on connect:** a curve left by another app made one car faster or slower. Grid now writes a plain one to all six car IDs when it connects, never during a race; switch it off in App Settings › Scalextric Pro to keep your own.
   - **A real pace car under the Safety Car:** the powerbase drives one car ID in front of the field. *In this lap* takes it in at the line and green waits until it stands, or it laps on until you stop it. Its laps never count, and it is never a driver's or the ghost's car ID.
 - **No "Missed lap?" for a lap that was slowed (Carrera, Scalextric Pro).** Every car that drove a lap under a yellow flag, or on an empty tank, brought the question. A lap is now asked about only when it is far too long for the speed the car was allowed. A question left open in one heat no longer gives its lap in the next.
+- **Linux: Bluetooth works.** The Scalextric Pro powerbase and the Carrera AppConnect could not be connected on Linux: the browser engine Grid is built on leaves Bluetooth off there, and Grid now switches it on. On Windows and the Mac nothing changes.
+- **Linux: Grid has its own icon** in the menu and the dock, instead of the grey gear wheel.
 
 ## 1.1.5 — 2026-12-20
 

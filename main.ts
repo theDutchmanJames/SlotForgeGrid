@@ -13,6 +13,8 @@ import type { PaddockKeep } from './paddock-keep.ts';
 import type { SharedLibraryClient } from './shared-library-client.ts';
 import type { UpdateCheck } from './update-check.cts';
 const { app, BrowserWindow, ipcMain, dialog, screen, safeStorage } = require('electron');
+// Chromium has Web Bluetooth on by default everywhere but on Linux, where the page had no navigator.bluetooth: no ARC Pro and no Carrera AppConnect
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-blink-features', 'WebBluetooth');
 // (2.4.0, "Paddock Pit Lane") the Dealership password remembered on this computer (paddock-keep.js), and reconnecting by itself every minute while
 // the Dealership is offline (never during a race)
 let paddockKeepStore: PaddockKeep | null = null,

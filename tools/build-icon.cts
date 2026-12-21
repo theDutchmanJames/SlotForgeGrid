@@ -1,5 +1,6 @@
 'use strict';
-// Make build/icon.png (1024 px, see-through corners) and build/icon.ico (16 to 256 px) from build/icon.svg.
+// Make build/icon.png (1024 px, see-through corners), build/icon.ico (16 to 256 px) and build/icons/ (Linux: a picture per size, 16 to 512 px; its
+// icon theme has no larger one, so a single 1024 px picture is never found) from build/icon.svg.
 // build/icon-small.svg, when there, is the simpler drawing used for the 16, 24 and 32 px pictures.
 // Run with: npx electron tools/build-icon.cts. A build-maintenance tool only; it never loads main.js or opens an app database.
 const { app, BrowserWindow } = require('electron'),
@@ -50,6 +51,9 @@ app.whenReady().then(async () => {
     at += pics[i].length;
   });
   fs.writeFileSync(path.join(root, 'build/icon.ico'), Buffer.concat([head, ...pics]));
+  const dir = path.join(root, 'build/icons');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const n of [...sizes, 512]) fs.writeFileSync(path.join(dir, `${n}x${n}.png`), await png(n));
   clearTimeout(timer);
   app.exit(0);
 });

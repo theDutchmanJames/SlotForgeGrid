@@ -155,7 +155,7 @@ const ArcUiLib = (function (root: any) {
   const CHECK = [
     'Is the powerbase switched on, in digital mode?',
     'Close the Scalextric app on your phone or tablet: only one app can connect.',
-    'Bluetooth is on for this computer.'
+    'Bluetooth is on for this computer. On Linux: take the powerbase out of the Bluetooth settings if it is listed there, or the system keeps it for itself.'
   ];
   /** the controllers that are switched on, as chips */
   function onChipsHtml(guide = false) {
