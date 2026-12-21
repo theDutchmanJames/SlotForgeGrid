@@ -1515,7 +1515,7 @@ const Help = (() => {
           title: 'oXigen speed and car control',
           note: "Each car's top speed, brake and minimum speed, and why",
           body: `<ul>
-          <li><b>Car control</b> is on in a race setup made with oXigen or Scalextric Pro, off on Carrera. A race without race systems does not change; with a Fuel System an empty tank drives at 30 % and a full one 4 % slower, each damage level takes 15 %.</li>
+          <li><b>Car control</b> is on in a race setup made with oXigen or Scalextric Pro, off on Carrera. A race without race systems does not change; with a Fuel System an empty tank drives at 30 % and a full one 4 % slower, and a Damage System's levels slow the car.</li>
           <li>Damage, failures, an empty tank, <b>Balance of Power</b>, weather and tyres set each car's top speed. The lowest wins.</li>
           <li>A car out of the race, in a held Service Stop or without token time is stopped, also with Car control off.</li>
           <li><b>BoP through the top speed</b>: the field runs at 94 %, a helped car rises up to 100 %.</li>
@@ -1562,10 +1562,11 @@ const Help = (() => {
           title: 'Carrera Control Unit extras',
           note: 'Holding cars, the fuel strategy, the jump start, programming the field',
           body: `<ul>
-          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a held Service Stop, a retired car and a Time Token that ran out stand still; Red can hold every car, or hold START (all red). A car held in the pit lane is refuelled by the Control Unit meanwhile. The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
+          <li><b>Red and Pause</b> hold every car at START (firmware 3.31 or later); Resume runs the lights. Another way: Race Setup › Start and flags.</li>
+          <li><b>Hold cars</b> (Race Setup › Car control, firmware 3.38/3.39): a car in a Service Stop, retired or out of token time stands still. A car held in the pit lane is refuelled by the Control Unit meanwhile. The <b>pit-lane limiter</b> drives a car slowly through the pit lane.</li>
           <li><b>The Control Unit's fuel:</b> 0 to 14 per car. An empty car is slowed and its laps do not count until it refuels: <b>EMPTY · no laps</b>. A car too fast in the pit lane is slowed too, and its laps stop, until it stands in the pit lane once. Fill the tanks at a new race or every start (device page › Race).</li>
           <li><b>Jump start:</b> the Control Unit blinks the lamp of the car that moved; Race Control shows a card to name it. After <b>START</b> on the Control Unit, Resume runs its lights first.</li>
-          <li><b>Missed lap?</b> A lap far longer than usual: Race Control asks whether a lap is missing.</li>
+          <li><b>Missed lap?</b> A far longer lap: Race Control asks.</li>
           <li><b>Program the field</b> (device page): every car from a driver level, or all six with the Control Unit's keys (hardware 8, the tank of cars 5 and 6). <b>Code a car</b> presses CODE for you.</li>
           <li><b>Slow-downs</b> (opt-in): a Virtual Safety Car, a dry or finished car, by the speed word; each makes the Control Unit save for 1.5 s.</li>
           <li><b>Keep awake</b>, the <b>sensor test</b> and the <b>firmware</b> are on the device page.</li>

@@ -58,16 +58,19 @@ const DeviceWordsLib = (function (root: any) {
     rcYellow: 'The pace car is out: the cars follow it. Yellow again (or Y) brings it in and goes green.',
     rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).',
     // the Race Director page, after Red
-    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.'
+    notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.',
+    // (the cars are held under red and a pause: the START hold or host throttle)
+    noticeHeld: '<b>Red flag: every car is held.</b> The cars get their power back when the race resumes.'
   };
 
   // the Race Director page's strip on a Carrera track: what each button does, under its name (the long words go on a phone)
-  const directorSub = (cmd: string): string =>
+  // (held: red and a pause hold the cars, devicefacts.ts redStops)
+  const directorSub = (cmd: string, held = false): string =>
     (
       ({
-        pause: 'pace car<span class="dir-lg"> out</span>',
+        pause: held ? 'cars held' : 'pace car<span class="dir-lg"> out</span>',
         yellow: 'pace car<span class="dir-lg"> out</span>',
-        red: '<span class="dir-lg">pace car · </span>stop the cars'
+        red: held ? 'cars held' : '<span class="dir-lg">pace car · </span>stop the cars'
       }) as Record<string, string>
     )[cmd] || '';
 
@@ -95,8 +98,10 @@ const DeviceWordsLib = (function (root: any) {
     if (sp) return sp;
     if (k === 'oxred')
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
+    // (under red the Control Unit: a firmware that takes no key from the PC cannot be held at START, and sends the pace car out)
+    const how = o.get('cuRed') === 'start' && o.firmware && !o.firmware.keys ? 'pace' : o.get('cuRed');
     if (k === 'cuflags')
-      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(CU.red)}</span></li></ul></div>`;
+      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(how === 'start' ? CU.redStart : how === 'hold' ? CU.redHold : CU.red)}</span></li></ul></div>`;
     if (k === 'culights') {
       // (docs/previews/carrera-start-lights.html A) the Control Unit's lights: START from the PC needs firmware 3.31 or later
       const fw = o.firmware || null,
@@ -121,7 +126,6 @@ const DeviceWordsLib = (function (root: any) {
     }
     if (k === 'cured') {
       // (C1, C11) with the cars held (host throttle, or START held at all red) red does stop a Carrera track
-      const how = o.get('cuRed');
       if (how === 'hold' || how === 'start')
         return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(how === 'hold' ? CU.redHold : CU.redStart)}</b><p>${esc(CU.redHeldSub)}</p></div>`;
       return `<div class="dvnote warn"><span class="dvt">CU</span><b>${esc(CU.redWarn)}</b><p>${esc(CU.redWarnSub)}</p></div>`;
@@ -234,6 +238,10 @@ const DeviceWordsLib = (function (root: any) {
     if (s.bop === 'on' && !fuel && !(can('speedFx') && s.carControl === 'on' && s.ccBop !== 'off'))
       out.push(
         `Balance of Power does nothing in this race: here it works through a Fuel System${can('speedFx') ? ' or Car control' : f.fuel === 'device' ? ' of Grid' : ''}${f.topSpeed === 'program' ? ' (between heats, Program the field sets each car a speed level)' : ''}.`
+      );
+    if (s.cuRed === 'start' && f.paceCar === 'key' && !f.startFromPc)
+      out.push(
+        'This Control Unit cannot be held at START from the PC (firmware 3.31 or later): under red and in a pause the pace car comes out and the cars keep their power. Stop them at the track.'
       );
     if (s.serviceStop === 'on' && !f.stopCar && f.topSpeed === 'program' && f.pit === 'lane')
       out.push(

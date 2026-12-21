@@ -13,7 +13,7 @@ const DF = require('../renderer/devicefields.js');
 const { bind } = require('../renderer/carrerarace.js');
 type Rec = Record<string, any>; // any: the stand-ins of the race and the link, read by name
 
-function rig(setup: Rec = {}, o: { fuel?: 'cu' | 'slotforge'; retry?: number } = {}) {
+function rig(setup: Rec = {}, o: { fuel?: 'cu' | 'slotforge'; retry?: number; tokens?: boolean } = {}) {
   const ev = new Set<(e: Rec) => void>(),
     sent: Rec[] = [];
   const link: Rec = {
@@ -42,6 +42,7 @@ function rig(setup: Rec = {}, o: { fuel?: 'cu' | 'slotforge'; retry?: number } =
     flag: () => r.flag ?? R.flag,
     lights: () => 0,
     setup,
+    ...(o.tokens ? { tokenState: () => 'running' } : {}),
     slotIndex: (s: number) => R.cars.findIndex((c: Rec) => c.lane === s),
     addressIndex: () => -1,
     crossCar: (i: number, at: number, _h: boolean, x?: Rec) => R.cross(i, at, x),
@@ -73,6 +74,7 @@ function rig(setup: Rec = {}, o: { fuel?: 'cu' | 'slotforge'; retry?: number } =
   let cu = 0;
   return {
     b,
+    ctx,
     link,
     R,
     r,
@@ -426,4 +428,142 @@ test('a lap that may hold a missed crossing is never an estimated deslot by itse
   z.lap(3000);
   assert.equal(z.b.card(), '');
   z.b.off();
+});
+
+// ---- a race with the setup a new one starts with on a Carrera track ("Power off: hold START", through the start lights) ----
+const defaults = (more: Rec = {}): Rec => ({
+  ...require('../renderer/setupwizard.js').setupRecord(require('../schema.js'), 't1', 'carrera'),
+  ...more
+});
+/** going on as the race screen does (race.ts pause, red): with the CU's lights first when the binding asks for them */
+async function goOn(x: ReturnType<typeof rig>) {
+  const lights = x.b.resumeLights();
+  let went = !lights;
+  if (lights) {
+    x.r.phase = 'countdown';
+    x.b.sync();
+    x.b.startLights(
+      () => true,
+      () => (went = true)
+    );
+    await x.flush();
+    for (let n = 1; n < 7; n++) x.light(n, n + 1);
+    assert.equal(went, false, 'the race clock waits for the GO');
+    x.emit({ type: 'go' });
+    x.light(7, 0);
+  }
+  assert.equal(went, true);
+  x.r.phase = 'running';
+  x.r.flag = '';
+  x.b.sync();
+  await x.flush();
+  return lights;
+}
+
+test('a default race: a pause, a red flag and a restart each hold every car by START and let them go through the lights; never the pace car', async () => {
+  const setup = defaults();
+  assert.deepEqual([setup.cuRed, setup.cuResume, setup.restartAfterRed], ['start', 'start', 'countdown']);
+  const x = rig(setup);
+  x.start();
+  x.emit({ type: 'go' });
+  assert.deepEqual(x.presses(), [], 'green: nothing pressed');
+  for (const [k, how] of ['pause', 'red', 'pause'].entries()) {
+    if (how === 'red') x.r.flag = 'red';
+    x.r.phase = 'paused';
+    x.b.sync();
+    await x.flush();
+    assert.deepEqual(x.presses().slice(k * 2), [2], how + ': START');
+    x.light(0, 1);
+    x.b.sync();
+    x.r.t += 9000;
+    x.b.sync();
+    assert.equal(x.presses().length, k * 2 + 1, how + ': held, nothing pressed again');
+    assert.equal(x.b.paceOut(), false);
+    assert.equal(await goOn(x), true, how + ': through the lights');
+    assert.deepEqual(x.presses().slice(k * 2), [2, 2], how + ': START runs them');
+    assert.equal(x.link.status.start, 0, 'the cars have their power');
+  }
+  assert.ok(!x.r.notices.some((t: string) => /stop the cars at the track/.test(t)));
+  assert.deepEqual(
+    x.presses().filter((k: number) => k === 1),
+    []
+  );
+  x.b.off();
+  await x.flush();
+  assert.equal(x.presses().length, 6, 'left while green: nothing pressed');
+});
+
+test('a default race on firmware that takes no keys from the PC: nothing pressed, and the words say to stop the cars at the track', async () => {
+  const x = rig(defaults());
+  x.link.versionInfo = { ...x.link.versionInfo, keys: false, throttle: false };
+  x.start();
+  x.r.flag = 'red';
+  x.r.phase = 'paused';
+  x.b.sync();
+  await x.flush();
+  assert.deepEqual(x.presses(), []);
+  assert.ok(x.r.notices.some((t: string) => /stop the cars at the track/.test(t)));
+  assert.equal(x.b.resumeLights(), false);
+  x.b.off();
+});
+
+test('a default race that ends under the START hold: the cars stay held and the screen says how to drive them in; the next heat has its lights; leaving gives the power back', async () => {
+  for (const cuResume of ['start', 'esc']) {
+    const x = rig(defaults({ cuResume }));
+    x.start();
+    x.r.flag = 'red';
+    x.r.phase = 'paused';
+    x.b.sync();
+    await x.flush();
+    x.light(0, 1);
+    x.r.phase = 'between';
+    x.r.flag = '';
+    x.b.sync();
+    x.b.sync();
+    await x.flush();
+    assert.deepEqual(x.presses(), [2], 'the heat is over: no power by itself');
+    assert.equal(x.r.notices.filter((t: string) => /press ESC on the Control Unit/.test(t)).length, 1, 'said once');
+    // the next heat: a new engine
+    x.b.sync();
+    const next = RE.createRace({ type: 'race', laps: 5, deviceLaps: true, device: 'carrera', entries: [{ lane: 0, driverName: 'A' }] });
+    x.ctx.eng = () => next;
+    x.r.phase = 'countdown';
+    x.b.sync();
+    let went = 0;
+    x.b.startLights(
+      () => true,
+      () => went++
+    );
+    await x.flush();
+    assert.deepEqual([x.presses(), went], [[2, 2], 0], cuResume + ': the lights run from all red');
+    for (let n = 1; n < 7; n++) x.light(n, n + 1);
+    x.emit({ type: 'go' });
+    x.light(7, 0);
+    assert.equal(went, 1);
+    // and a race left while it is paused
+    x.r.phase = 'running';
+    x.b.sync();
+    x.r.phase = 'paused';
+    x.b.sync();
+    await x.flush();
+    x.light(0, 1);
+    x.b.off();
+    await x.flush();
+    assert.deepEqual(x.presses(), [2, 2, 2, 1], 'left: ESC');
+  }
+});
+
+test('a Time Token Session with a new setup: a pause holds every car by START, and Resume gives the power back at once (its clocks do not wait for lights)', async () => {
+  const x = rig(defaults({ sessionType: 'tokens' }), { tokens: true });
+  x.start();
+  x.r.phase = 'paused';
+  x.b.sync();
+  await x.flush();
+  x.light(0, 1);
+  assert.equal(x.b.resumeLights(), false);
+  x.r.phase = 'running';
+  x.b.sync();
+  await x.flush();
+  assert.deepEqual(x.presses(), [2, 1], 'ESC');
+  x.b.off();
 });

@@ -128,7 +128,8 @@ const DeviceFactsLib = (function (root: any) {
     carrera: now => {
       const s = now?.setup || {},
         host = now?.throttle !== false,
-        keys = now?.keys !== false;
+        keys = now?.keys !== false,
+        red = now?.setup ? s.cuRed : 'start'; // (no setup: a new one's standard)
       return {
         system: 'Carrera',
         unit: 'the Control Unit',
@@ -142,7 +143,7 @@ const DeviceFactsLib = (function (root: any) {
         brake: 'program',
         pitSpeed: host ? 'drive' : 'none',
         stopCar: host && s.cuHold === 'on',
-        redStops: (host && s.cuRed === 'hold') || (keys && s.cuRed === 'start'),
+        redStops: (host && red === 'hold') || (keys && red === 'start'),
         sectors: 3, // (the finish line and up to two Check Lanes)
         startLights: 'device',
         startFromPc: keys,

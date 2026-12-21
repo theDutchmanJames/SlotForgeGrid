@@ -932,6 +932,7 @@ async function renderRace() {
       devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts pitPass, noPits)
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
       device: raceDevice, // (SlotForge Grid: what the flags do on this device, and what it can do: devicefacts.ts)
+      redStops: devFacts.redStops, // (for the Race Director's page on another screen, which does not know the firmware)
       // (oXigen speed effects) BoP, weather and tyres as a top-speed cap without fuel (O1); the fuel of a lap from its mean trigger (O10)
       speedFx: typeof CarControl !== 'undefined' && CarControl.speedFx(setup, raceDevice),
       fuelThrottle: DeviceFacts.use(devFacts, 'fuelTrigger') && setup.fuelThrottle !== 'off', // (race systems rework FF1: on by default)

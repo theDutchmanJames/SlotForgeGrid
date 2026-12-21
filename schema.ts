@@ -1734,7 +1734,10 @@ module.exports = {
         label: 'Under red the Control Unit',
         ui: 'seg',
         type: 'select',
-        default: 'pace',
+        // (docs/previews/race-review-controls.html 12b) START really stops the cars and survives a lost link: the standard where the Control Unit
+        // takes keys from the PC (firmware 3.31 or later); older firmware starts at the pace car, which is also what it does with 'start' chosen
+        default: CU_POWER_OFF ? 'start' : 'pace',
+        per: [{ if: [{ device: CU, 'can.startFromPc': [false] }], set: { default: 'pace' } }],
         // (C1) 'hold': host throttle holds all six (firmware 3.38/3.39); (C11) 'start': the START hold (all red), offered while CU_POWER_OFF is true
         options: CU_POWER_OFF
           ? [
@@ -1748,10 +1751,10 @@ module.exports = {
             ],
         showIf: ON_DEVICE(CU, RACING),
         hint:
-          "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)." +
           (CU_POWER_OFF
-            ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; the tanks are kept while SlotForge is connected.'
-            : '')
+            ? 'Power off: START holds every car at all red and the Control Unit ignores crossings; the tanks are kept while SlotForge is connected (firmware 3.31 or later). '
+            : '') +
+          "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)."
       },
       // (C11) how a START hold ends (with CU_POWER_OFF)
       {
