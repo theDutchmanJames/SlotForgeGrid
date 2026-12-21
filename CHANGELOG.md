@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.8 — unreleased
+## 1.1.8 — 2026-12-21
 
 - **The Race Screen is a lot lighter with many cars.** With 19 cars, a row of widgets each and a font of your own it could drop to a few pictures a second; it now runs smoothly. The clocks are no longer measured again at every tick in a font whose digits are equally wide, an update only looks again at the widgets that changed, and the race window behind the full screen is no longer drawn.
 - **A change to a championship, a class or a virtual rival after Home was read** stops the start of the race again, as a change to a driver or a car does: the race would have used the old one.
