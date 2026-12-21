@@ -221,12 +221,10 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
   const by = (k: string) => F.find(f => f.key === k)!;
   // the form's isShown (database/fields.ts), with the device given by the form
   const shown = (k: string, device: string, o: Rec = {}) =>
-    (by(k).showIf || [{}]).some((c: Rec) =>
-      Object.entries(c).every(([key, vs]) =>
-        (vs as unknown[]).includes(
-          ({ sessionType: 'race', trackCallAction: 'yellowred', trackCallYellowPower: 'on', device, ...o } as Rec)[key] ?? ''
-        )
-      )
+    require('../renderer/devicefacts.js').shown(
+      by(k),
+      (key: string) => (({ sessionType: 'race', trackCallAction: 'yellowred', trackCallYellowPower: 'on', ...o }) as Rec)[key],
+      device
     );
   const ox = ['trackCallAction', 'trackcallWindow', 'trackCallName', 'trackCallYellowPower', 'oxPaceNote', 'oxRedNote'],
     cu = ['cuFlagsNote', 'cuStartKey'];
@@ -240,11 +238,12 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
     cu,
     'Carrera: Flags on a Carrera track and START, no Track Call'
   );
-  assert.deepEqual(
-    [...ox, ...cu].filter(k => shown(k, 'none')),
-    ['trackCallAction', 'trackcallWindow', 'trackCallName', 'trackCallYellowPower'],
-    'no device: the call, without the dongle notes'
-  );
+  for (const d of ['none', 'arcpro'])
+    assert.deepEqual(
+      [...ox, ...cu].filter(k => shown(k, d)),
+      [],
+      d + ': no controller can make a call, so none of it'
+    );
   assert.equal(shown('oxPaceNote', 'oxigen', { trackCallYellowPower: 'off' }), false, 'the pace speed only when the cars slow to it');
   assert.equal(shown('trackCallSummary', 'carrera'), false);
   assert.equal(by('trackCallName').default, 'on');

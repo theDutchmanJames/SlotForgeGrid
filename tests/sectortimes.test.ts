@@ -340,8 +340,14 @@ test('Carrera: at most 3 sectors, whatever the track says; the track form offers
   const fs = require('node:fs'),
     path = require('node:path'),
     db = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'database.ts'), 'utf8');
-  assert.ok(db.includes("if (e === 'tracks' && Hardware.timingChosen(state.settings) === 'carrera')"), 'the form knows the device');
-  assert.ok(db.includes('f.max = SectorTimes.CARRERA_MAX;'), 'and offers 3 on Carrera');
+  assert.ok(db.includes("if (e === 'tracks' && hwFacts.sectors)"), 'the form knows what the device times');
+  assert.ok(db.includes('f.max = hwFacts.sectors;'), 'and offers no more');
+  const DF = require('../renderer/devicefacts.js');
+  assert.deepEqual(
+    ['carrera', 'oxigen', 'arcpro', 'none'].map(d => DF.of(d).sectors),
+    [St.CARRERA_MAX, 0, 0, 0],
+    '3 on Carrera, no sectors on the others'
+  );
   const schema = require('../schema.js');
   assert.equal(schema.tracks.fields.find((f: { key: string }) => f.key === 'sectors').max, 12, 'other devices keep 12');
 });

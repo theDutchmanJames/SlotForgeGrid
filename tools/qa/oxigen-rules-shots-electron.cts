@@ -108,7 +108,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       for (const want of [
         'Lane changes under yellow',
         'A car off the track calls after (ms)',
-        'Limit the speed in the pit lane (oXigen)',
+        'Limit the speed in the pit lane',
         'A push starts when'
       ])
         assert(formText.includes(want), 'the race setup shows: ' + want);

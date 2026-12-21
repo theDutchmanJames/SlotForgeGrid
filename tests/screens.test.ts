@@ -6311,6 +6311,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         note('race') === 'Race · heats'
     );
     changed('f-sessionType', 'race');
+    run("Hardware.TIMING.push(['oxigen', 'oXigen']); state.settings.timingHw = 'oxigen'"); // (car control is asked where the hardware can slow a car while it drives)
     typed('f-carControl', 'on');
     say(
       'Advanced turns green when a part of it is changed from the standard, and says which',
@@ -6326,6 +6327,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         !rowNote('advanced').toLowerCase().includes('yellow') &&
         off('advanced') === false
     );
+    run("Hardware.TIMING.pop(); state.settings.timingHw = 'none'");
     changed('f-sessionType', 'race');
     // a row of the rail
     run("openForm('racesetups', null, { sessionType: 'race' })");
@@ -6925,7 +6927,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         reg['[data-key="endRule"]'].hidden === true
     );
     setv('f-sessionType', 'tokens');
+    run("Hardware.TIMING.push(['oxigen', 'oXigen']); state.settings.timingHw = 'oxigen'");
     E('dlg').onchange({ target: { tagName: 'SELECT', id: 'f-sessionType', dataset: {}, type: 'select-one', value: 'tokens' } });
+    run("Hardware.TIMING.pop(); state.settings.timingHw = 'none'");
     say(
       'Time Tokens keeps Advanced hardware controls and has no retired yellow fields',
       reg['[data-fg="advanced"]'].hidden === false && !sch.fields.some(f => ['yellowTarget', 'yellowPoints'].includes(f.key))
@@ -12132,7 +12136,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
         isShown(f, (k: string) => ({ sessionType: type, heatBy: 'laps', heatPlan: 'manual', resultBy: 'laps', trackcall: 'yellowred', ...extra })[k])
       ).map((f) => f.key);
     const tok = shown('tokens'),
-      race = shown('race');
+      tokOx = shown('tokens', { device: 'oxigen' }),
+      race = shown('race', { device: 'oxigen' });
     say(
       'Session type has Time Token Session, and says that each kind shows only its own settings (2.4.0: the shorter hint)',
       run<string>("state.schema.racesetups.fields.find(f=>f.key==='sessionType').options.map(o=>o.join(':')).join()").includes(
@@ -12141,7 +12146,9 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       'a Time Token Session asks for a name, track, layouts, audio set and the Trackmate settings, and nothing about lights, laps, fuel or penalties',
-      tok.join() === 'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,carControl,trackCallSummary'
+      tok.join() === 'name,sessionType,track,tokenSystem,layout,layout2,audioSet' &&
+        tokOx.join() ===
+          'name,sessionType,track,tokenSystem,trackCallAction,layout,layout2,audioSet,carControl,ccBrakeAll,fuelThrottle,refuelHold,trackCallSummary'
     );
     say(
       '...a race still asks for all of them',

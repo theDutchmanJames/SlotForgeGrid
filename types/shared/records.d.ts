@@ -286,7 +286,7 @@ declare namespace SF {
     redFlagSeconds?: Num;
     /** After a red flag */
     restartAfterRed?: "resume" | "countdown";
-    /** After a yellow or red flag: seconds back to full speed (oXigen) */
+    /** After a yellow or red flag: seconds back to full speed */
     oxSoftRestart?: Num;
     /** The first lap */
     firstLap?: "skip" | "count";
@@ -418,7 +418,7 @@ declare namespace SF {
     pitServiceWork?: "systems" | "overlap" | "add";
     /** Fixed service time (seconds) */
     pitHoldSeconds?: Num;
-    /** Limit the speed in the pit lane (oXigen) */
+    /** Limit the speed in the pit lane */
     oxPitLimit?: "off" | "on";
     /** Speed in the pit lane (%) */
     oxPitSpeed?: Num;
@@ -434,7 +434,7 @@ declare namespace SF {
     layout2?: string;
     /** Audio Set (announcements) */
     audioSet?: string;
-    /** The race systems slow the cars (oXigen) */
+    /** The race systems slow the cars */
     carControl?: "off" | "on";
     /** Hold cars that must stand (Carrera) */
     cuHold?: "off" | "on";
@@ -480,11 +480,11 @@ declare namespace SF {
     ccBrakeWet?: Num;
     /** Brakes of every car (%) */
     ccBrakeAll?: Num;
-    /** Fuel use follows the trigger (oXigen) */
+    /** Fuel use follows the trigger */
     fuelThrottle?: "off" | "on";
     /** The trigger is counted */
     fuelCount?: "drive" | "lap";
-    /** Hold a car while it refuels (oXigen) */
+    /** Hold a car while it refuels */
     refuelHold?: "off" | "on";
     /** Ghost car */
     ghost?: "off" | "beat" | "pacer" | "smart";
@@ -716,7 +716,7 @@ declare namespace SF {
     overtake?: "nothing" | "points" | "giveback";
     /** Points for a place gained */
     passPoints?: Num;
-    /** On Carrera the field is held by */
+    /** The field is held by */
     cuMode?: "vsc" | "pace";
     /** Enforce Safety Car target pace */
     targetOn?: "off" | "on";

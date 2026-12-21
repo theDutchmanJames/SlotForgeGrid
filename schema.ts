@@ -4,11 +4,20 @@
 // type: text | longtext | number | date | choice | country | image | tracklength (metres, with a calculator) | gallery (extra pictures)
 // the kinds of session that are raced (a Time Token Session has no start lights, laps, fuel or penalties)
 const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'] }];
-// (SlotForge Grid) the timing device chosen on this computer: a showIf condition { device: [...] } is read by the form from App Settings,
-// not from the setup (renderer/database/fields.ts isShown). A setting that only one device uses is asked for that device; its value is kept for the other.
+// (SlotForge Grid) the timing device chosen on this computer. A setting that needs something of the device is asked for what the device can do:
+// a showIf condition { 'can.lockLanes': [true] } is a fact or a use of the list in renderer/devicefacts.ts (CAN), which the form reads for the
+// hardware of App Settings (renderer/database/fields.ts isShown). { device: [...] } names a device, only for the Control Unit's and the dongle's
+// own rules and words. The value of a setting that is not shown is kept for another device. per: a field's own words (and default) on a device;
+// optionIf: a choice only some devices do
 const CU = ['carrera'];
-const NOT_CU = ['oxigen', 'none', ''];
+const OX = ['oxigen'];
 const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
+const CAN = (what: Record<string, unknown[]>, conds: object[] = [{}]) =>
+  conds.map(c => ({ ...c, ...Object.fromEntries(Object.entries(what).map(([k, v]) => ['can.' + k, v])) }));
+// a car's top speed while it drives, and a car that has to be reprogrammed for it (Carrera, "Reprogram the speed during a race")
+const LIVE_SPEED = { topSpeed: ['live'] };
+// a ghost car that a device drives (its settings are the device's: devicefacts.ts ghost)
+const GHOST_DRIVEN = [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }];
 // (SlotForge Grid) "Power off: hold START" under red on a Carrera track (carrerarace.ts, C11): offered (the user's decision, 13 Dec 2026: the
 // features are assumed to work; the race-night sheet still checks them, test C3+). false would hide it
 const CU_POWER_OFF = true;
@@ -225,7 +234,7 @@ module.exports = {
         type: 'number',
         min: 0,
         optional: true,
-        hint: 'Carrera, or laps counted by hand: a lap slower than this counts as a deslot. oXigen does not need it: the car says when it leaves the slot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots from slow laps.'
+        hint: 'Carrera, Scalextric Pro, or laps counted by hand: a lap slower than this counts as a deslot (on Scalextric Pro never a lap in which a crossing may have been missed). oXigen does not need it: the car says when it leaves the slot. In a race with a Damage System a deslot gives the car damage points (set under Race Setup > Damage Systems). Empty or 0 = no automatic deslots from slow laps.'
       },
       { key: 'picture', group: 'extras', label: 'Picture', type: 'image', optional: true },
       { key: 'notes', group: 'extras', label: 'Notes', type: 'longtext', optional: true }
@@ -678,7 +687,7 @@ module.exports = {
       {
         id: 'trackmate',
         title: 'Car control',
-        note: 'How the race systems slow the cars (oXigen), and the ghost car SlotForge drives'
+        note: 'How the race systems slow the cars, and the ghost car SlotForge drives'
       }
     ],
     // The form of a race setup has a rail (1.71.0, renderer/railform.js): the sections that the person sees, in this order. A section is made of one or more of the groups above (Advanced holds four: the
@@ -1103,7 +1112,7 @@ module.exports = {
           ...HEATED({ heatBy: ['laps', 'distance'] })
         ]
       },
-      // (SlotForge Grid, Carrera, docs/previews/carrera-connect-and-join.html 3A) a car hops in during the session: it joins at once (engine.ts
+      // (SlotForge Grid, docs/previews/carrera-connect-and-join.html 3A) a car hops in during the session: it joins at once (engine.ts
       // R.join); this says what it is in the result. Practice: it always races with its laps
       {
         key: 'cuJoin',
@@ -1118,8 +1127,8 @@ module.exports = {
           ['after', 'Classified after the others'],
           ['timed', 'Timed, not classified']
         ],
-        showIf: ON_DEVICE(CU, [{ sessionType: ['race', 'qualifying'] }]),
-        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race. The results say the lap it joined.'
+        showIf: CAN({ laps: [true] }, [{ sessionType: ['race', 'qualifying'] }]),
+        hint: 'On a digital track anyone can hop in: a car that crosses the line during the session is timed from its first crossing and joins the race (on oXigen also a controller that is switched on). The results say the lap it joined.'
       },
       {
         key: 'resultBy',
@@ -1614,7 +1623,7 @@ module.exports = {
         label: 'Out after at least (seconds)',
         type: 'number',
         default: 1,
-        showIf: ON_DEVICE(NOT_CU, RACING), // (kept in the setup on a Carrera track, for a race on another device)
+        showIf: CAN({ startLights: ['grid'] }, RACING), // (kept in the setup on a Carrera track, for a race on another device)
         hint: 'After the start the lights follow the flags: green, yellow, red.'
       },
       {
@@ -1623,7 +1632,7 @@ module.exports = {
         label: 'Out after at most (seconds)',
         type: 'number',
         default: 5,
-        showIf: ON_DEVICE(NOT_CU, RACING),
+        showIf: CAN({ startLights: ['grid'] }, RACING),
         hint: 'A new random wait between the two, every start.'
       },
       {
@@ -1633,7 +1642,7 @@ module.exports = {
         type: 'devicenote',
         deviceNote: 'culights',
         transient: true,
-        showIf: ON_DEVICE(CU, RACING)
+        showIf: CAN({ startLights: ['device'] }, RACING)
       },
       {
         key: 'redFlagSeconds',
@@ -1662,13 +1671,13 @@ module.exports = {
       {
         key: 'oxSoftRestart',
         group: 'start',
-        label: 'After a yellow or red flag: seconds back to full speed (oXigen)',
+        label: 'After a yellow or red flag: seconds back to full speed',
         type: 'number',
         min: 0,
         max: 10,
         step: 0.5,
         default: 0,
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ paceStart: [true] }, RACING),
         hint: 'From the pace speed to full speed, one step every 50 ms. 0 = at once.'
       },
       {
@@ -1715,7 +1724,7 @@ module.exports = {
         hint:
           "Pace car: Red and Pause send it out; the cars keep their power. Hold: SlotForge holds every car at 0 (firmware 3.38/3.39; the cars are their drivers' again within a second if SlotForge stops)." +
           (CU_POWER_OFF
-            ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; its clock, laps and tanks are kept while SlotForge is connected.'
+            ? ' Power off: START holds every car at all red and the Control Unit ignores crossings; the tanks are kept while SlotForge is connected.'
             : '')
       },
       // (C11) how a START hold ends (with CU_POWER_OFF)
@@ -1731,7 +1740,7 @@ module.exports = {
           ['start', 'Through the start lights (START)']
         ],
         showIf: ON_DEVICE(CU, [{ cuRed: ['start'] }]),
-        hint: 'After a red flag or a pause. ESC gives the power back at once; START runs the five lights first, and the race clock waits for their GO.'
+        hint: "After a red flag or a pause. ESC gives the power back at once; START runs the five lights first, and the race clock waits for their GO; the Control Unit's own clock and lap count start again, the race keeps Grid's."
       },
       {
         key: 'pitHold',
@@ -1757,7 +1766,7 @@ module.exports = {
           ['power', 'Stop / release the cars'],
           ['none', 'Disabled']
         ],
-        showIf: ON_DEVICE(NOT_CU)
+        showIf: CAN({ call: [true] })
       },
       {
         key: 'trackcallWindow',
@@ -1766,7 +1775,7 @@ module.exports = {
         type: 'number',
         default: 3,
         min: 0.1,
-        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellowred'] }])
+        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellowred'] }])
       },
       // (SlotForge Grid) an oXigen controller's call says which controller called: the call can be that car's, a decision on Race Control
       {
@@ -1781,7 +1790,7 @@ module.exports = {
           ['on', 'On'],
           ['off', 'Off']
         ],
-        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellow', 'yellowred'] }]),
+        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellow', 'yellowred'] }]),
         hint: 'Race Control shows "Track call · car 7" with the driver, and you decide: resume, a penalty point, a lap given or taken.'
       },
       {
@@ -1795,7 +1804,7 @@ module.exports = {
           ['on', 'Slow to the pace speed'],
           ['off', 'Stop']
         ],
-        showIf: ON_DEVICE(NOT_CU, [{ trackCallAction: ['yellow', 'yellowred'] }])
+        showIf: CAN({ call: [true] }, [{ trackCallAction: ['yellow', 'yellowred'] }])
       },
       {
         key: 'oxPaceNote',
@@ -1804,7 +1813,7 @@ module.exports = {
         type: 'devicenote',
         deviceNote: 'oxpace',
         transient: true,
-        showIf: ON_DEVICE(['oxigen'], [{ trackCallAction: ['yellow', 'yellowred'], trackCallYellowPower: ['on', ''] }])
+        showIf: ON_DEVICE(OX, [{ trackCallAction: ['yellow', 'yellowred'], trackCallYellowPower: ['on', ''] }])
       },
       {
         key: 'oxRedNote',
@@ -1813,7 +1822,7 @@ module.exports = {
         type: 'devicenote',
         deviceNote: 'oxred',
         transient: true,
-        showIf: ON_DEVICE(['oxigen'], RACING)
+        showIf: ON_DEVICE(OX, RACING)
       },
       // (SlotForge Grid, docs/previews race-rules-devices.html and chrono-rms-comparison.html, option A) the race rules the oXigen controllers enforce
       // (renderer/oxigenrules.ts; oxigenlink.ts sends them).
@@ -1828,7 +1837,7 @@ module.exports = {
           ['green', 'Green'],
           ['yellow', 'Under yellow']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ paceStart: [true] }, RACING),
         hint: "Under yellow: the cars run at the pace speed from the lights until the leader's first crossing, then green (R12)."
       },
       {
@@ -1842,7 +1851,7 @@ module.exports = {
           ['free', 'Allowed'],
           ['locked', 'Locked']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ lockLanes: [true] }, RACING),
         hint: 'Locked: under yellow the dongle sends race state 15 and the lane-change buttons do nothing until green (O3).'
       },
       // (race systems DP10) a jump start by car on oXigen: the controller says it per car (penaltyrules.ts, oxigenlink.ts jumpCheck)
@@ -1859,7 +1868,7 @@ module.exports = {
           ['drive', 'Drive-through'],
           ['points', '1 penalty point']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ jumpRule: [true] }, RACING),
         hint: 'A jump start: the trigger pressed while the lights are red. Given when the race starts; a drive-through is served by driving through the pit lane.'
       },
       {
@@ -1871,7 +1880,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 15,
-        showIf: ON_DEVICE(['oxigen'], [{ oxJumpRule: ['time', 'drive', 'points', ''] }]),
+        showIf: CAN({ jumpRule: [true] }, [{ ...RACING[0], oxJumpRule: ['time', 'drive', 'points', ''] }]),
         hint: 'The controller says it per car. A finger resting on the trigger stays under this.'
       },
       {
@@ -1883,7 +1892,7 @@ module.exports = {
         max: 60,
         step: 1,
         default: 5,
-        showIf: ON_DEVICE(['oxigen'], [{ oxJumpRule: ['time'] }])
+        showIf: CAN({ jumpRule: [true] }, [{ ...RACING[0], oxJumpRule: ['time'] }])
       },
       // (race systems DP11) under yellow and the Safety Car: a place gained at the line, from the device's crossings (oXigen, Carrera)
       {
@@ -1898,7 +1907,7 @@ module.exports = {
           ['points', 'Penalty points'],
           ['back', 'Give it back']
         ],
-        showIf: ON_DEVICE(['oxigen', 'carrera', 'arcpro'], RACING),
+        showIf: CAN({ laps: [true] }, RACING),
         hint: 'Not when the car ahead was in the pit lane or off the slot. Give it back: the points only when the place is not given back by the next crossing. Under the Safety Car its own No overtaking rule counts the place instead. Needs a penalty system.'
       },
       {
@@ -1911,7 +1920,7 @@ module.exports = {
         step: 1,
         default: 2,
         suffix: 'points',
-        showIf: ON_DEVICE(['oxigen', 'carrera', 'arcpro'], [{ yellowPass: ['points', 'back', ''] }])
+        showIf: CAN({ laps: [true] }, [{ ...RACING[0], yellowPass: ['points', 'back', ''] }])
       },
       {
         key: 'oxLaneButtons',
@@ -1924,7 +1933,7 @@ module.exports = {
           ['on', 'On'],
           ['off', 'Off']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ lockLanes: [true] }, RACING),
         hint: 'Off: no car can change lanes during the race (race state 15 at full speed, R7). Race Control can switch them live.'
       },
       {
@@ -1935,7 +1944,7 @@ module.exports = {
         default: 2000,
         min: 0,
         max: 60000,
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ deslots: [true] }, RACING),
         hint: "O4: a car whose controller says it left the slot for this long brings the flag by itself and names itself on Race Control. ChronO2's default is 2000 ms; 0 = never. Race Control can switch it live."
       },
       {
@@ -1949,7 +1958,7 @@ module.exports = {
           ['yellow', 'The yellow flag'],
           ['red', 'The red flag (full stop)']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ deslots: [true] }, RACING),
         hint: 'The yellow flag names the car on Race Control; green when it is back and you press Green.'
       },
       // (race systems rework, FS3) the Safety Car comes by itself after a big incident
@@ -2024,7 +2033,7 @@ module.exports = {
           ['lanes', 'Both lane buttons'],
           ['either', 'Either']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: ON_DEVICE(OX, RACING),
         hint: 'R9: both lane-change buttons pressed together are a call too, useful where the round button is the brake (SCP-3).'
       },
       {
@@ -2039,7 +2048,7 @@ module.exports = {
           ['caller', 'The caller, again'],
           ['any', 'Any controller']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: ON_DEVICE(OX, RACING),
         hint: "R10: a press under yellow ends the call and the race goes green. Red is always the Race Director's."
       },
       // (SlotForge Grid) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
@@ -2065,7 +2074,7 @@ module.exports = {
           ['red', 'Red flag']
         ],
         showIf: ON_DEVICE(CU, RACING),
-        hint: "START puts the Control Unit's lights at all red and holds every car (no power). Its clock, laps and tanks are kept while SlotForge is connected. Resume runs its start lights again."
+        hint: "START puts the Control Unit's lights at all red and holds every car (no power). Resume runs its start lights again: the tanks are kept, its own clock and lap count start again, and the race keeps Grid's."
       },
       // (C20) a jump start: the person names the car from the Control Unit's blinking lamp on Race Control; this rule is applied to it
       {
@@ -2093,7 +2102,7 @@ module.exports = {
         max: 60,
         step: 1,
         default: 5,
-        showIf: ON_DEVICE(CU, [{ cuJumpRule: ['time'] }])
+        showIf: ON_DEVICE(CU, [{ ...RACING[0], cuJumpRule: ['time'] }])
       },
       // (SlotForge Grid, race rule O14) push-to-pass: the field runs a little under full speed and a car gets the rest for a short time
       {
@@ -2108,7 +2117,7 @@ module.exports = {
           ['gap', 'A car is within a second'],
           ['button', 'The driver presses']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ pushToPass: [true] }, RACING),
         hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call).'
       },
       {
@@ -2119,13 +2128,7 @@ module.exports = {
         default: 95,
         min: 50,
         max: 100,
-        showIf: [
-          {
-            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
-            device: ['oxigen'],
-            oxP2p: ['gap', 'button']
-          }
-        ]
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
       },
       {
         key: 'oxP2pGap',
@@ -2136,7 +2139,7 @@ module.exports = {
         min: 0.1,
         max: 10,
         step: 0.1,
-        showIf: [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxP2p: ['gap'] }],
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap'] }]),
         hint: 'At the finish line, from the lap times.'
       },
       {
@@ -2147,13 +2150,7 @@ module.exports = {
         default: 5,
         min: 1,
         max: 60,
-        showIf: [
-          {
-            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
-            device: ['oxigen'],
-            oxP2p: ['gap', 'button']
-          }
-        ]
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
       },
       {
         key: 'oxP2pCount',
@@ -2163,9 +2160,7 @@ module.exports = {
         default: 6,
         min: 1,
         max: 99,
-        showIf: [
-          { sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxP2p: ['button'] }
-        ]
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['button'] }])
       },
       {
         key: 'oxP2pNotLast',
@@ -2175,13 +2170,7 @@ module.exports = {
         default: 2,
         min: 0,
         max: 99,
-        showIf: [
-          {
-            sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'],
-            device: ['oxigen'],
-            oxP2p: ['gap', 'button']
-          }
-        ]
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
       },
       {
         key: 'fuelRules',
@@ -2455,7 +2444,7 @@ module.exports = {
           ['on', 'On']
         ],
         showIf: RACING,
-        hint: 'Off: the pit lane and the normal pit rules decide the stop. On: the stop lasts until it is released, even when the car leaves the pit lane (with oXigen the dongle holds the car at standstill until then). Works without fuel, tyres, damage or any other race system. Laps and pit lane signals of that car are ignored until release; raw device monitoring stays active.'
+        hint: 'Off: the pit lane and the normal pit rules decide the stop. On: the stop lasts until it is released, even when the car leaves the pit lane (the car is held at standstill until then; on Carrera with Hold cars that must stand on). Works without fuel, tyres, damage or any other race system. Laps and pit lane signals of that car are ignored until release; raw device monitoring stays active.'
       },
       {
         key: 'pitHoldMode',
@@ -2498,7 +2487,7 @@ module.exports = {
       {
         key: 'oxPitLimit',
         group: 'service',
-        label: 'Limit the speed in the pit lane (oXigen)',
+        label: 'Limit the speed in the pit lane',
         ui: 'switch',
         on: 'on',
         type: 'select',
@@ -2507,7 +2496,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ pitSpeed: ['limit'] }, RACING),
         hint: 'Every car, set by the dongle (command 1) between the pit magnets; a car can get its own lower value on Race Control. A drive-through is served at this speed.'
       },
       {
@@ -2518,9 +2507,7 @@ module.exports = {
         default: 35,
         min: 5,
         max: 100,
-        showIf: [
-          { sessionType: ['practice', 'qualifying', 'shootout', 'race', 'heats', 'endurance'], device: ['oxigen'], oxPitLimit: ['on'] }
-        ],
+        showIf: CAN({ pitSpeed: ['limit'] }, [{ ...RACING[0], oxPitLimit: ['on'] }]),
         hint: 'About walking pace on most tracks.'
       },
       {
@@ -2534,7 +2521,7 @@ module.exports = {
           ['down', 'Arrow down side'],
           ['up', 'Arrow up side']
         ],
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ minSpeed: [true] }, RACING),
         hint: 'For a car that drives itself to the pit lane (Send to the pit lane on Race Control, Bring the cars in): which lane-change button turns it into the pit lane.'
       },
       {
@@ -2545,7 +2532,7 @@ module.exports = {
         default: 30,
         min: 5,
         max: 100,
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ minSpeed: [true] }, RACING),
         hint: 'R6: its minimum speed with the lane forced towards the pit lane; its driver has it again at the pit entry.'
       },
       {
@@ -2556,7 +2543,7 @@ module.exports = {
         default: 12,
         min: 5,
         max: 100,
-        showIf: ON_DEVICE(['oxigen'], RACING),
+        showIf: CAN({ minSpeed: [true] }, RACING),
         hint: "O16: Race Control's Bring the cars in after the finish."
       },
       { key: 'layout', group: 'screens', label: 'Race screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
@@ -2570,11 +2557,11 @@ module.exports = {
       },
       { key: 'audioSet', group: 'screens', label: 'Audio Set (announcements)', type: 'ref', ref: 'audiosets', blank: 'No audio' },
       // (SlotForge Grid, plan §3 "Effective limit per car") the race systems act on the cars: each car gets the lowest speed its sources allow,
-      // sent to the oXigen dongle as that car's top speed (renderer/carcontrol.ts). Carrera has no live speed per car.
+      // sent to the device as that car's top speed (renderer/carcontrol.ts), where it can be changed while the car drives (devicefacts.ts topSpeed).
       {
         key: 'carControl',
         group: 'trackmate',
-        label: 'The race systems slow the cars (oXigen)',
+        label: 'The race systems slow the cars',
         ask: 'Damage, failures, an empty tank and Balance of Power change the top speed of the car itself',
         ui: 'switch',
         on: 'on',
@@ -2584,7 +2571,19 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.'
+        // (Carrera: the damage levels only, as speed words, so with "Reprogram the speed during a race" on)
+        showIf: [...CAN(LIVE_SPEED), ...CAN({ topSpeed: ['program'] }, [{ cuSlow: ['on'] }])],
+        hint: 'Off: they change the lap times and the fuel only; the car keeps its full speed. Each car gets the lowest speed of its sources; the Race Director sees why.',
+        per: [
+          {
+            if: CAN({ topSpeed: ['program'] }),
+            set: {
+              label: 'The damage levels slow the car',
+              ask: 'A damage level takes speed steps off the car, by reprogramming it',
+              hint: 'Off: damage costs time in the pits only. The steps are those of the damage level (Damage systems); a repair gives the speed back. Rain, worn tyres and failures have their own switches below.'
+            }
+          }
+        ]
       },
       // (SlotForge Grid, Carrera C1, docs/previews/carrera-extras.html A1) host throttle holds the cars that must stand
       {
@@ -2697,7 +2696,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 30,
-        showIf: [{ carControl: ['on'] }],
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
         hint: 'Until the car has refuelled in the pit lane.'
       },
       {
@@ -2709,7 +2708,7 @@ module.exports = {
         max: 50,
         step: 1,
         default: 15,
-        showIf: [{ carControl: ['on'] }],
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
         hint: 'For a damage level without its own top speed (Damage systems › Damage levels): level 1 loses this much, level 2 twice as much, and so on (never below 20 %). A repair gives the speed back.'
       },
       {
@@ -2721,7 +2720,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 60,
-        showIf: [{ carControl: ['on'] }],
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
         hint: 'Until the failure is repaired or cleared. A failure that retires the car stops it.'
       },
       {
@@ -2736,8 +2735,17 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        showIf: [{ carControl: ['on'] }],
-        hint: 'A car hindered by 8 % drives at 92 % of its top speed. Works with or without fuel in the race. With Balance of Power through the top speed (its settings: How it acts on the cars) the field runs a little under full speed and a helped car rises above it.'
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
+        hint: 'A car hindered by 8 % drives at 92 % of its top speed. Works with or without fuel in the race. With Balance of Power through the top speed (its settings: How it acts on the cars) the field runs a little under full speed and a helped car rises above it.',
+        per: [
+          {
+            if: CAN({ speedFx: [false] }),
+            set: {
+              label: 'Balance of Power and worn tyres slow the car',
+              hint: 'A car hindered by 8 % drives at 92 % of its top speed. Only in a race with a Fuel System; the weather acts through the fuel here.'
+            }
+          }
+        ]
       },
       // (SlotForge Grid, oXigen speed effects O9, O8, O13, O10; docs/previews/oxigen-speed-effects.html section 2)
       {
@@ -2749,7 +2757,7 @@ module.exports = {
         max: 50,
         step: 1,
         default: 4,
-        showIf: [{ carControl: ['on'] }],
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
         hint: 'Fading to 0 % as the tank empties: a full tank costs 4 % by default. 0 = off. Needs a Fuel System.'
       },
       {
@@ -2764,8 +2772,16 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        showIf: [{ carControl: ['on'] }],
-        hint: "Each driver's level (Kid, Rookie, Club, Pro) caps their car: Kid 50 % with a minimum speed of 8 %, Rookie 75 %, Club 90 %, Pro 100 %. Change it per race on the Home grid."
+        showIf: CAN(LIVE_SPEED, [{ carControl: ['on'] }]),
+        hint: "Each driver's level (Kid, Rookie, Club, Pro) caps their car: Kid 50 % with a minimum speed of 8 %, Rookie 75 %, Club 90 %, Pro 100 %. Change it per race on the Home grid.",
+        per: [
+          {
+            if: CAN({ minSpeed: [false] }),
+            set: {
+              hint: "Each driver's level (Kid, Rookie, Club, Pro) caps their car: Kid 50 %, Rookie 75 %, Club 90 %, Pro 100 %. Change it per race on the Home grid."
+            }
+          }
+        ]
       },
       {
         key: 'ccBrakeNote',
@@ -2774,7 +2790,7 @@ module.exports = {
         type: 'devicenote',
         deviceNote: 'oxbrake',
         transient: true,
-        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }])
+        showIf: CAN({ brake: ['live'] }, [{ carControl: ['on'] }])
       },
       {
         key: 'ccBrakeFail',
@@ -2785,7 +2801,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 50,
-        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }]),
+        showIf: CAN({ brake: ['live'] }, [{ carControl: ['on'] }]),
         hint: 'A Car Failure of the brakes. 100 % = the failure leaves the brakes alone.'
       },
       {
@@ -2797,7 +2813,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 80,
-        showIf: ON_DEVICE(['oxigen'], [{ carControl: ['on'] }]),
+        showIf: CAN({ brake: ['live'] }, [{ carControl: ['on'] }]),
         hint: "A Weather System's grip table gives every car the brake of its tyre in each weather; this number is for a race without one."
       },
       {
@@ -2809,13 +2825,13 @@ module.exports = {
         max: 100,
         step: 1,
         default: 100,
-        showIf: ON_DEVICE(['oxigen']),
+        showIf: CAN({ brake: ['live'] }),
         hint: "100 % is no limit. A car's own brake can only be lower. Race Control can change it during the race (Car control)."
       },
       {
         key: 'fuelThrottle',
         group: 'trackmate',
-        label: 'Fuel use follows the trigger (oXigen)',
+        label: 'Fuel use follows the trigger',
         ui: 'switch',
         on: 'on',
         type: 'select',
@@ -2824,7 +2840,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        showIf: ON_DEVICE(['oxigen']),
+        showIf: CAN({ fuelTrigger: [true] }),
         hint: 'The fuel of a lap scales with the trigger: 100 % at 75 % trigger, 120 % at full trigger, 40 % at idle. Saving fuel is real driving. Needs a Fuel System.'
       },
       // (race systems rework FF1, FF3, docs/previews/race-systems-fuel-failures.html option A)
@@ -2839,13 +2855,13 @@ module.exports = {
           ['drive', 'As the car drives'],
           ['lap', 'Once a lap']
         ],
-        showIf: ON_DEVICE(['oxigen'], [{ fuelThrottle: ['on'] }]),
+        showIf: CAN({ fuelTrigger: [true] }, [{ fuelThrottle: ['on'] }]),
         hint: 'As the car drives: every trigger sample burns at its own rate, the tank falls while the car runs, and a car off the slot burns nothing. Once a lap: the mean trigger of the lap.'
       },
       {
         key: 'refuelHold',
         group: 'trackmate',
-        label: 'Hold a car while it refuels (oXigen)',
+        label: 'Hold a car while it refuels',
         ui: 'switch',
         on: 'on',
         type: 'select',
@@ -2854,7 +2870,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        showIf: ON_DEVICE(['oxigen']),
+        showIf: CAN({ refuelHold: [true] }),
         hint: 'No 2 s block and no early leave: the car is held at 0 % while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The round button of its controller ends the refuelling early: it leaves with what is in. Needs a Fuel System; a Service Stop holds the car its own way.'
       },
       // (SlotForge Grid, phase 7) the ghost car (impact study §13; renderer/virtualrival.ts ghostOptions): never classified, no points
@@ -2921,10 +2937,7 @@ module.exports = {
         max: 6,
         step: 1,
         default: 6,
-        showIf: ON_DEVICE(
-          ['arcpro'],
-          [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }]
-        ),
+        showIf: CAN({ ghost: ['power'] }, GHOST_DRIVEN),
         hint: 'The powerbase drives this car itself at a constant power; its controller is ignored. It cannot change lanes. Its laps never count for a driver.'
       },
       {
@@ -2936,10 +2949,7 @@ module.exports = {
         max: 63,
         step: 1,
         default: 20,
-        showIf: ON_DEVICE(
-          ['arcpro'],
-          [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }]
-        ),
+        showIf: CAN({ ghost: ['power'] }, GHOST_DRIVEN),
         hint: 'The ghost never gets more power than this: choose one it takes every corner at. Keep it low: if the link to the powerbase is lost, the ghost keeps going until the power is switched off at the powerbase.'
       },
       {
@@ -2951,7 +2961,7 @@ module.exports = {
         max: 39,
         step: 1,
         default: 8,
-        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
+        showIf: CAN({ ghost: ['minspeed'] }, GHOST_DRIVEN),
         hint: 'Linked and switched on, with nobody holding it: the car drives itself at the minimum speed SlotForge sends. Its laps never count for a driver.'
       },
       {
@@ -2963,7 +2973,7 @@ module.exports = {
         max: 127,
         step: 1,
         default: 64,
-        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
+        showIf: CAN({ ghost: ['minspeed'] }, GHOST_DRIVEN),
         hint: 'The ghost never drives faster than this: choose a speed it takes every corner at. It starts at 60 % of it and is corrected after each lap towards the ghost lap time. The dongle keeps the last speed it was sent, so this ceiling is the safety net.'
       },
       {
@@ -2976,8 +2986,8 @@ module.exports = {
           ['cu', 'The ghost car (address 7), its speed set on the Control Unit'],
           ['throttle', 'A car under host throttle (firmware 3.38/3.39)']
         ],
-        showIf: [{ sessionType: ['practice', 'qualifying', 'race', 'solo'], ghost: ['beat', 'pacer', 'smart'], ghostCar: ['device'] }],
-        hint: 'Address 7 laps at the speed it was taught on the Control Unit (a trigger step, 1-15): SlotForge times it and names the level to teach it. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (untested on a real Control Unit: try it on a bench first).'
+        showIf: CAN({ ghost: ['address'] }, GHOST_DRIVEN),
+        hint: 'Address 7 laps at the speed it was taught on the Control Unit (a trigger step, 1-15): SlotForge times it and names the level to teach it. Host throttle drives a car of addresses 1-6 at a throttle SlotForge sets lap by lap (try it on a bench first).'
       },
       // (SlotForge Grid, docs/previews/ghost-speed-level.html A) the ghost car 7's speed as a level: the trigger step 1-15 it was taught at on
       // the Control Unit (the PC cannot set it), and the advice for the ghost lap time (ghostlevel.ts; the level is remembered per track)
@@ -2993,14 +3003,7 @@ module.exports = {
         step: 1,
         optional: true,
         optionalMark: false,
-        showIf: ON_DEVICE(CU, [
-          {
-            sessionType: ['practice', 'qualifying', 'race', 'solo'],
-            ghost: ['beat', 'pacer', 'smart'],
-            ghostCar: ['device'],
-            ghostCu: ['cu', '']
-          }
-        ]),
+        showIf: CAN({ ghost: ['address'] }, [{ ...GHOST_DRIVEN[0], ghostCu: ['cu', ''] }]),
         hint: 'The trigger step it was taught at (1-15). Coding the ghost: CODE twice, the lane button of a controller, hold its trigger at the step, the lane button again.'
       },
       {
@@ -3014,14 +3017,7 @@ module.exports = {
           ['on', 'Known'],
           ['off', 'Not sure']
         ],
-        showIf: ON_DEVICE(CU, [
-          {
-            sessionType: ['practice', 'qualifying', 'race', 'solo'],
-            ghost: ['beat', 'pacer', 'smart'],
-            ghostCar: ['device'],
-            ghostCu: ['cu', '']
-          }
-        ]),
+        showIf: CAN({ ghost: ['address'] }, [{ ...GHOST_DRIVEN[0], ghostCu: ['cu', ''] }]),
         hint: 'Not sure of the level: SlotForge says how many levels faster or slower to teach it.'
       },
       {
@@ -3030,14 +3026,7 @@ module.exports = {
         label: 'Advice for the ghost car',
         type: 'ghostadvice',
         transient: true,
-        showIf: ON_DEVICE(CU, [
-          {
-            sessionType: ['practice', 'qualifying', 'race', 'solo'],
-            ghost: ['beat', 'pacer', 'smart'],
-            ghostCar: ['device'],
-            ghostCu: ['cu', '']
-          }
-        ]),
+        showIf: CAN({ ghost: ['address'] }, [{ ...GHOST_DRIVEN[0], ghostCu: ['cu', ''] }]),
         hint: 'The level to teach the ghost for the ghost lap time, from its clean laps on this track.'
       },
       {
@@ -3049,14 +3038,7 @@ module.exports = {
         max: 6,
         step: 1,
         default: 6,
-        showIf: [
-          {
-            sessionType: ['practice', 'qualifying', 'race', 'solo'],
-            ghost: ['beat', 'pacer', 'smart'],
-            ghostCar: ['device'],
-            ghostCu: ['throttle']
-          }
-        ],
+        showIf: CAN({ ghost: ['address'] }, [{ ...GHOST_DRIVEN[0], ghostCu: ['throttle'] }]),
         hint: 'Unplug the controller of this address: while the ghost drives it is ignored. Without SlotForge the car stops within a second.'
       },
       {
@@ -3068,14 +3050,7 @@ module.exports = {
         max: 15,
         step: 1,
         default: 8,
-        showIf: [
-          {
-            sessionType: ['practice', 'qualifying', 'race', 'solo'],
-            ghost: ['beat', 'pacer', 'smart'],
-            ghostCar: ['device'],
-            ghostCu: ['throttle']
-          }
-        ],
+        showIf: CAN({ ghost: ['address'] }, [{ ...GHOST_DRIVEN[0], ghostCu: ['throttle'] }]),
         hint: 'The ghost never gets more throttle than this: choose one it takes every corner at.'
       },
       {
@@ -3084,8 +3059,8 @@ module.exports = {
         label: 'Track Call Button',
         type: 'trackcallsummary',
         transient: true,
-        showIf: ON_DEVICE(NOT_CU),
-        hint: 'Set it in Start and flags › Track Call and the yellow flag. A Carrera controller has no call button the PC can see.'
+        showIf: CAN({ call: [true] }),
+        hint: 'Set it in Start and flags › Track Call and the yellow flag.'
       }
     ]
   },
@@ -3352,7 +3327,18 @@ module.exports = {
           ['drive', 'Drive-through'],
           ['points', 'Points only']
         ],
-        hint: 'Slowed on track: oXigen slows the car live. A Carrera car cannot be slowed by a few per cent: it gets a drive-through instead.'
+        // (a car that cannot be slowed while it drives gets a drive-through instead: penaltyrules.ts)
+        optionIf: { slow: { if: CAN({ slowCar: [true] }), kept: 'Slowed on track (here: a drive-through)' } },
+        per: [
+          {
+            if: CAN({ slowCar: [false] }),
+            set: {
+              default: 'drive',
+              hint: 'A drive-through is served through the pit lane. This timing hardware cannot slow one car as a penalty.'
+            }
+          }
+        ],
+        hint: 'Slowed on track: the car runs at a share of its top speed for some laps.'
       },
       {
         key: 'repeatPct',
@@ -3363,7 +3349,7 @@ module.exports = {
         max: 100,
         step: 1,
         default: 85,
-        showIf: [{ repeatAct: ['slow', ''] }]
+        showIf: CAN({ slowCar: [true] }, [{ repeatAct: ['slow', ''] }])
       },
       {
         key: 'repeatFor',
@@ -3373,7 +3359,7 @@ module.exports = {
         min: 1,
         step: 1,
         default: 2,
-        showIf: [{ repeatAct: ['slow', ''] }]
+        showIf: CAN({ slowCar: [true] }, [{ repeatAct: ['slow', ''] }])
       },
       {
         key: 'dtLaps',
@@ -3383,7 +3369,7 @@ module.exports = {
         min: 1,
         step: 1,
         default: 3,
-        hint: 'Served by driving from the pit entry to the pit exit: oXigen limits the speed in between, on Carrera Grid drives the car through.'
+        hint: 'Served by driving from the pit entry to the pit exit: oXigen limits the speed in between, on Carrera Grid drives the car through (firmware 3.38 or later). On Scalextric Pro the car stops 3 s in the pit zone.'
       },
       {
         key: 'dtStopGo',
@@ -3393,7 +3379,7 @@ module.exports = {
         min: 1,
         step: 1,
         default: 5,
-        hint: 'The car is held still in the pit lane for these seconds.'
+        hint: 'The car is held still in the pit lane for these seconds (on Carrera with Hold cars that must stand on; else the driver keeps it still).'
       },
       {
         key: 'dqOn',
@@ -3586,7 +3572,7 @@ module.exports = {
         min: 0,
         default: 1,
         showIf: [{ deslotMode: ['flat'] }],
-        hint: 'A deslot gives this many damage points: with oXigen when the car leaves the slot, otherwise a lap slower than the deslot time of the track (Tracks > Lap time limits). 0 = none.'
+        hint: 'A deslot gives this many damage points: on oXigen when the car leaves the slot, otherwise a lap slower than the deslot time of the track (Tracks > Lap time limits). 0 = none.'
       },
       { key: 'levels', group: 'levels', label: 'Levels', type: 'damagelevels', optional: true },
       { key: 'incidents', group: 'incidents', label: 'Incidents', type: 'damageincidents', optional: true },
@@ -3719,7 +3705,7 @@ module.exports = {
           ['stop', 'Stops where it is']
         ],
         showIf: [{ failuresOn: ['on'] }],
-        hint: 'Limps to the pit lane (oXigen car control): after a lap at its own top speed the car drives itself in at 15 %, the pit-side lane forced, and is held there. Stops where it is: the lap after it struck the car retires on the spot. On Carrera the car is held when it retires (Hold cars that must stand).'
+        hint: 'Limps to the pit lane (with car control, where a car can be made to drive itself: oXigen): after a lap at its own top speed the car drives itself in at 15 %, the pit-side lane forced, and is held there. Stops where it is: the lap after it struck the car retires on the spot. Carrera and Scalextric Pro always stop it where it is (on Carrera held with Hold cars that must stand on).'
       },
       {
         key: 'latePoints',
@@ -3741,7 +3727,7 @@ module.exports = {
         suffix: 'points',
         min: 0,
         default: 1,
-        hint: 'Only where the timing device cannot hold the car: oXigen, and Carrera with host-throttle holds, keep the car in the pit lane until the repair is done. The damage stays. It needs a penalty system in the race setup. 0 = none.'
+        hint: 'Only where the timing device cannot hold the car: oXigen, Scalextric Pro, and Carrera with Hold cars that must stand on, keep the car in the pit lane until the repair is done. The damage stays. It needs a penalty system in the race setup. 0 = none.'
       }
     ]
   },
@@ -4355,7 +4341,7 @@ module.exports = {
         max: 100,
         default: Sc.DEFAULTS.pace,
         tone: 'safetycar',
-        hint: "The dongle's pace speed for every car (oXigen). On Carrera the virtual Safety Car or the PACE CAR key holds the field."
+        hint: 'Where the timing hardware slows every car while it drives (oXigen, Scalextric Pro). On Carrera the virtual Safety Car or the PACE CAR key holds the field.'
       },
       {
         key: 'lanes',
@@ -4368,7 +4354,8 @@ module.exports = {
           ['free', 'Allowed'],
           ['locked', 'Locked']
         ],
-        hint: 'Locked: the lane-change buttons do nothing until green (oXigen race state 15). Carrera cannot lock the lanes.'
+        showIf: CAN({ lockLanes: [true] }),
+        hint: 'Locked: the lane-change buttons do nothing until green.'
       },
       {
         key: 'overtake',
@@ -4395,7 +4382,7 @@ module.exports = {
       {
         key: 'cuMode',
         group: 'held',
-        label: 'On Carrera the field is held by',
+        label: 'The field is held by',
         ui: 'seg',
         type: 'select',
         default: Sc.DEFAULTS.cuMode,
@@ -4403,6 +4390,7 @@ module.exports = {
           ['vsc', 'Virtual Safety Car'],
           ['pace', 'The PACE CAR key']
         ],
+        showIf: CAN({ topSpeed: ['program'] }),
         hint: 'Virtual Safety Car: every car one speed level down (J0), so the cars keep their own lines; it needs Car control › Reprogram the speed during a race, else the PACE CAR key holds the field. The PACE CAR key: the target lap below still applies.'
       },
       {
@@ -4418,7 +4406,7 @@ module.exports = {
           ['off', 'Off'],
           ['on', 'On']
         ],
-        hint: 'Only where the device does not hold the pace: on Carrera with the PACE CAR key, or a track without a timing device. On oXigen the dongle holds every car at the pace, so there is no target.'
+        hint: 'Only where the device does not hold the pace: on Carrera with the PACE CAR key, or a track without a timing device. oXigen and Scalextric Pro hold every car at the pace, so there is no target.'
       },
       {
         key: 'target',
@@ -4935,7 +4923,13 @@ module.exports = {
         type: 'select',
         default: Ps.DEFAULTS.effort,
         options: Ps.EFFORT,
-        hint: 'The trigger (oXigen): traffic and a deslot no longer look like saving. Carrera has no trigger: the lap time, as before.'
+        hint: 'The trigger: traffic and a deslot no longer look like saving.',
+        per: [
+          {
+            if: CAN({ effortTrigger: [false] }),
+            set: { hint: 'On this timing hardware the effort is always read from the lap time; the trigger is for oXigen.' }
+          }
+        ]
       },
       {
         key: 'trigPush',
@@ -4947,7 +4941,7 @@ module.exports = {
         min: 0.5,
         max: 100,
         step: 0.5,
-        showIf: [{ effort: ['trigger', ''] }]
+        showIf: CAN({ effortTrigger: [true] }, [{ effort: ['trigger', ''] }])
       },
       {
         key: 'trigSave',
@@ -4959,7 +4953,7 @@ module.exports = {
         min: 0.5,
         max: 100,
         step: 0.5,
-        showIf: [{ effort: ['trigger', ''] }]
+        showIf: CAN({ effortTrigger: [true] }, [{ effort: ['trigger', ''] }])
       },
       {
         key: 'pushFuel',
@@ -5389,7 +5383,7 @@ module.exports = {
           ['both', 'Both']
         ],
         showIf: [{ hinder: ['on'] }],
-        hint: 'Automatic: the speed where the cars are controlled (oXigen with car control), else the fuel. The speed uses the grip table above; the fuel uses the fuel handicap map below. The brake of the grip table always acts on a controlled car. On Carrera the rain slows every car one level instead (Car control › Reprogram the speed during a race).'
+        hint: 'Automatic: the speed where the cars are controlled (oXigen with car control), else the fuel (Scalextric Pro too). The speed uses the grip table above; the fuel uses the fuel handicap map below. The brake of the grip table always acts on a controlled car. On Carrera the rain slows every car one level instead (Car control › Reprogram the speed during a race).'
       },
       {
         key: 'wetTol',

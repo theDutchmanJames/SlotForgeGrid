@@ -2,6 +2,8 @@
 // (part of renderer/database.js: loaded just before it by index.html; the parts share the page's global scope)
 function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
   // any: its value as the form keeps it; any: what the form adds (the words, the race setup's parts, a value reader)
+  // (SlotForge Grid) a choice the timing hardware cannot do is left out, unless it is the one the record has (devicefacts.ts optionsFor)
+  if (f.optionIf) f = { ...f, options: DeviceFacts.optionsFor(f as Parameters<typeof DeviceFacts.optionsFor>[0], v, formDevice()) };
   if (f.ui && FormUI.has(f.ui))
     return FormUI.field(f as SF.DbFormField & SF.FormUISetting, v, {
       label: f.ask || ffl(f),
@@ -98,10 +100,10 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
       inp = `<p class="muted hint">The highest level a car has reached counts. A car must stand still in the pit lane for the seconds of its level: that repairs the damage (the points go back to 0), or retires or disqualifies the car. Leave a gap between the levels, so a hit does not skip one.</p><div id="rs-strip"></div><div id="dl-box">${dlRows((extra && extra.dlevels) || [])}</div><button type="button" class="btn" data-dladd="1">Add a level</button>`;
       break;
     case 'damageincidents':
-      inp = `<p class="muted hint">Buttons for the Race Director (on the race screen, the Race Director page and the phones): each gives a car these damage points. A deslot is counted by itself: on oXigen the car reports it; with Carrera and with laps counted by hand, a lap slower than the track's deslot time counts as one.</p><div id="di-box">${diRows((extra && extra.dincs) || [])}</div><button type="button" class="btn" data-diadd="1">Add an incident</button>`;
+      inp = `<p class="muted hint">Buttons for the Race Director (on the race screen, the Race Director page and the phones): each gives a car these damage points. A deslot is counted by itself: on oXigen the car reports it; on Carrera, on Scalextric Pro and with laps counted by hand, a lap slower than the track's deslot time counts as one.</p><div id="di-box">${diRows((extra && extra.dincs) || [])}</div><button type="button" class="btn" data-diadd="1">Add an incident</button>`;
       break;
     case 'carfailures':
-      inp = `<p class="muted hint">Each failure has a chance (in percent) that a car gets it, at a random moment of the race. It borrows the rules of a level: pit whenever you can or as fast as you can, the deadline in laps, and what the stop does (repair, retire or disqualify the car). Stand still is the time the car must stand still in the pit lane to clear it. A failure adds no damage points. What the car does (oXigen car control): caps the speed at its number, fades from its number by 5 % a lap to 80 %, drops the brake to its number, or runs at its number for a lap and then limps into the pit lane at 15 %.</p><div id="cf-box">${cfRows((extra && extra.cfails) || [], (extra && extra.dlevels) || [])}</div><button type="button" class="btn" data-cfadd="1">Add a failure</button> <button type="button" class="btn" data-cfstd="1">Add the standard failures</button>`;
+      inp = `<p class="muted hint">Each failure has a chance (in percent) that a car gets it, at a random moment of the race. It borrows the rules of a level: pit whenever you can or as fast as you can, the deadline in laps, and what the stop does (repair, retire or disqualify the car). Stand still is the time the car must stand still in the pit lane to clear it. A failure adds no damage points. What the car does (car control on): caps the speed at its number, fades from its number by 5 % a lap to 80 %, drops the brake to its number (oXigen), or runs at its number for a lap and then limps into the pit lane at 15 % (oXigen; elsewhere it retires where it is).</p><div id="cf-box">${cfRows((extra && extra.cfails) || [], (extra && extra.dlevels) || [])}</div><button type="button" class="btn" data-cfadd="1">Add a failure</button> <button type="button" class="btn" data-cfstd="1">Add the standard failures</button>`;
       break; // (1.43.0)
     case 'tyretemperature':
       inp = `<div id="tt-box">${TemperatureEditor.html(extra?.tt || {}, extra?.twt || {})}</div>`;
@@ -175,14 +177,11 @@ function fieldHtml(f: SF.DbFormField, v: any, extra: any) {
 }
 
 // A field with showIf is shown when any one of its conditions matches the current form values.
-// (SlotForge Grid) the condition `device` is the timing hardware chosen on this computer (App Settings), unless the form gives one itself
+// (SlotForge Grid) the condition `device` is the timing hardware chosen on this computer (App Settings), unless the form gives one itself; a
+// condition `can.…` is what that hardware can do (devicefacts.ts)
 const formDevice = () =>
   typeof DeviceWords !== 'undefined' && typeof state !== 'undefined' ? DeviceWords.chosen(state && state.settings) : 'none';
-const isShown = (f: { showIf?: Record<string, unknown[]>[] }, get: SF.FormGet) =>
-  !f.showIf ||
-  f.showIf.some((c: Record<string, unknown[]>) =>
-    Object.entries<unknown[]>(c).every(([k, vs]) => vs.includes((k === 'device' ? (get(k) ?? formDevice()) : get(k)) ?? ''))
-  ); // (a setting that has no value yet is empty: a race setup from before the setting existed)
+const isShown = (f: { showIf?: Record<string, unknown[]>[] }, get: SF.FormGet) => !f.showIf || DeviceFacts.shown(f, get, formDevice()); // (a setting that has no value yet is empty: a race setup from before the setting existed)
 // the note of a device field: its words now (the form's values, App Settings, the Control Unit's firmware while it is connected)
 function deviceNoteHtml(f: SF.DbFormField, get: SF.FormGet) {
   if (typeof DeviceWords === 'undefined') return '';

@@ -6,18 +6,21 @@ function openForm(e: string, item?: any, preset?: any) {
       manager?.e === 'slotcars' ? mountManager(manager.box, 'slotcars') : render()
     );
   const s = state.schema[e];
+  // (SlotForge Grid) what the timing hardware can do (devicefacts.ts): a field with words of its own on it (schema.ts per) has them
+  const hwId = DeviceWords.chosen(state.settings),
+    hwFacts = DeviceFacts.of(hwId);
   const fields = [
-    ...s.fields.map((f: SF.DbField) => ({ ...f, id: f.key, custom: false })),
+    ...s.fields.map((f: SF.DbField) => ({ ...DeviceFacts.forDevice(f, hwId), id: f.key, custom: false })),
     ...(e === 'slotcars' ? [...CAR_STATS, CAR_TRACKS] : []),
     ...(state.custom[e] || []).map((f: SF.DbCustomField) => ({ ...f, custom: true }))
   ];
-  // (Carrera) the Check Lanes time at most 3 sectors: while the timing hardware is the Control Unit, a track offers 3 (other devices keep
-  // the schema's 12, for the Race Director's "last seen in sector N")
-  if (e === 'tracks' && Hardware.timingChosen(state.settings) === 'carrera') {
+  // a device that times sectors (Carrera: the Check Lanes, at most 3): a track offers no more (other devices keep the schema's 12, for the
+  // Race Director's "last seen in sector N")
+  if (e === 'tracks' && hwFacts.sectors) {
     const f = fields.find(f => f.key === 'sectors');
     if (f) {
-      f.max = SectorTimes.CARRERA_MAX;
-      f.hint = `Carrera: sector times come from the Check Lanes, so a track has at most ${SectorTimes.CARRERA_MAX} sectors (the finish line and up to two Check Lanes). ${f.hint || ''}`;
+      f.max = hwFacts.sectors;
+      f.hint = `Carrera: sector times come from the Check Lanes, so a track has at most ${hwFacts.sectors} sectors (the finish line and up to two Check Lanes). ${f.hint || ''}`;
     }
   }
   if (e === 'racesetups') {

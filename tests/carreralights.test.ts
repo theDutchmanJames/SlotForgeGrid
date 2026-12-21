@@ -12,9 +12,7 @@ const DW = require('../renderer/devicewords.js'),
 type Rec = Record<string, any>; // any: the schema's fields and the words, read by name
 
 const shown = (f: Rec, device: string) =>
-  (f.showIf || [{}]).some((c: Rec) =>
-    Object.entries(c).every(([k, vs]) => (vs as unknown[]).includes(({ sessionType: 'race', device } as Rec)[k] ?? ''))
-  );
+  require('../renderer/devicefacts.js').shown(f, (k: string) => (({ sessionType: 'race' }) as Rec)[k], device);
 
 test('the Start lights part per device: the two times on oXigen, the Control Unit lights on Carrera; the stored times are kept', () => {
   const F: Rec[] = schema.racesetups.fields,
@@ -27,6 +25,12 @@ test('the Start lights part per device: the two times on oXigen, the Control Uni
     ['lightsMin', 'lightsMax', 'cuLightsNote'].filter(k => shown(by(k), 'carrera')),
     ['cuLightsNote']
   );
+  for (const device of ['arcpro', 'none'])
+    assert.deepEqual(
+      ['lightsMin', 'lightsMax', 'cuLightsNote'].filter(k => shown(by(k), device)),
+      ['lightsMin', 'lightsMax'],
+      device
+    );
   assert.equal(by('lightsMin').transient, undefined, 'the times stay settings of the setup (only hidden on a Carrera track)');
   assert.equal(by('cuLightsNote').transient, true);
   const g = schema.racesetups.groups.find((x: Rec) => x.id === 'culights');
