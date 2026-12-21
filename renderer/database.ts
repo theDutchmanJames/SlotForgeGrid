@@ -908,8 +908,8 @@ function openForm(e: string, item?: any, preset?: any) {
       const w = dlg.querySelector(`[data-key="${f.id}"]`);
       if (w) w.hidden = !isShown(f, getValue);
       // (a list whose choices depend on another field: what drives the ghost decides whether it can be a smart one)
-      const list = f.optionIf ? byId('f-' + f.id) : null;
-      if (list instanceof HTMLSelectElement) {
+      const list = f.optionIf ? (byId('f-' + f.id) as HTMLSelectElement | null) : null;
+      if (list && list.tagName === 'SELECT') {
         const want = DeviceFacts.optionsFor(f as Parameters<typeof DeviceFacts.optionsFor>[0], list.value, formDevice(), getValue);
         if (want.map(o => o.join('=')).join('|') !== [...list.options].map(o => `${o.value}=${o.text}`).join('|')) {
           const now = list.value;
@@ -1844,6 +1844,7 @@ function openForm(e: string, item?: any, preset?: any) {
         continue;
       }
       const el = byId('f-' + f.id);
+      if (f.askedOnly && !isShown(f, getValue) && !(item && f.key in item)) continue;
       let v;
       if (f.type === 'image') {
         v = imgs[f.id];

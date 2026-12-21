@@ -446,8 +446,9 @@ const PenaltyRulesLib = (function (root: any) {
   }
 
   // ---- what Race Control and the widgets show: the penalty state of a car ----
-  /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). t: the race's clock */
-  function chipsOf(c: SF.Car | null | undefined, t: number, o: { skip?: string[] } = {}): { text: string; kind: string }[] {
+  /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). t: the race's clock; zone: the pits
+   * are a zone after the line (Scalextric Pro), where a drive-through is a slow pass of it */
+  function chipsOf(c: SF.Car | null | undefined, t: number, o: { skip?: string[]; zone?: boolean } = {}): { text: string; kind: string }[] {
     if (!c) return [];
     const out: { text: string; kind: string }[] = [];
     const h = holdView(c, t, o.skip || []);
@@ -459,7 +460,7 @@ const PenaltyRulesLib = (function (root: any) {
         c.blockAt !== null && c.blockAt !== undefined
           ? { text: 'Drive-through · in the pit lane', kind: 'pit' }
           : {
-              text: `Drive-through due${left === null ? '' : left === 0 ? ' · this lap' : ` · ${left} lap${left === 1 ? '' : 's'} left`}`,
+              text: `Drive-through due${o.zone ? ' · slowly through the pit zone' : ''}${left === null ? '' : left === 0 ? ' · this lap' : ` · ${left} lap${left === 1 ? '' : 's'} left`}`,
               kind: 'call'
             }
       );

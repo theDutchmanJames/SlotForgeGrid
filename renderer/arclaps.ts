@@ -11,6 +11,9 @@
 // - crossings closer than the minimum lap time are ignored and keep the earlier baseline (a de-slot near the line)
 // - the pit lane (the device page's choice, pit): 'zone' (the default) a car that crossed the line and stands before the second sensor for
 //   pitStopMs (3 s: longer than one 1.8 s rotation of the reports) is in the pits, the second sensor ends the stop (it works whether that sensor is on the powerbase or at the pit-lane exit);
+//   Both sensors keep their times, so what one report brings afterwards is known too: a stop of 3 s that began and ended between two reports, and a
+//   slow pass, zonePassMs (1 s) or more from the line to the second sensor ('zonePass': a car at race speed takes a few tenths). That is how a
+//   drive-through is served here
 //   'around' the pit lane goes around the powerbase: a pass of the second sensor without the line just before it is a lap through the pit lane
 //   ('pitLap'); 'none' no pit events
 const ArcLapsLib = (function (root: any) {
@@ -50,6 +53,7 @@ const ArcLapsLib = (function (root: any) {
       sensorOrder: 'finishFirst',
       sensorDistanceM: null,
       pitStopMs: 3000,
+      zonePassMs: 1000,
       pit: 'zone',
       ...Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined))
     };
@@ -107,10 +111,19 @@ const ArcLapsLib = (function (root: any) {
       // ---- the second sensor
       if (c.sensor2 === null) c.sensor2 = s2.ticks;
       else if (s2.ticks > c.sensor2) {
+        const crossed = fin.ticks > c.sensor2; // (the line since its last pass of this sensor: not a line crossing that was missed)
         c.sensor2 = s2.ticks;
         const lineBefore = fin.ticks > 0 && fin.ticks <= s2.ticks ? s2.ticks - fin.ticks : null;
         events.push({ type: 'sensor2', car: p.car, atTicks: s2.ticks, lane: s2.lane, afterFinishTicks: lineBefore });
         speedTrap(p.car, fin.ticks, s2.ticks, events);
+        // (the pit zone) the time from the line to the second sensor: a stop no report showed while it lasted, or a slow pass
+        if (opts.pit === 'zone' && opts.sensorOrder === 'finishFirst' && crossed && c.pitSince === null && lineBefore !== null) {
+          const ms = lineBefore * TICK_MS;
+          if (ms >= opts.pitStopMs) {
+            c.pitSince = fin.ticks;
+            events.push({ type: 'pitStopStart', car: p.car, sinceTicks: fin.ticks });
+          } else if (ms >= opts.zonePassMs) events.push({ type: 'zonePass', car: p.car, sinceTicks: fin.ticks, atTicks: s2.ticks });
+        }
         // (the pit lane around the powerbase) the second sensor without the line just before it: the car came through the pit lane
         if (opts.pit === 'around' && (lineBefore === null || lineBefore > SAME_PASS_TICKS) && c.finish !== null && s2.ticks > c.finish) {
           const lapTicks = s2.ticks - c.finish;

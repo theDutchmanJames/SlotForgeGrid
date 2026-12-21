@@ -1750,7 +1750,15 @@ module.exports = {
         default: 2,
         min: 0,
         showIf: RACING,
-        hint: 'This prevents a passing car from being mistaken for a pit stop. It applies whether Service Stop is on or off.'
+        hint: 'This prevents a passing car from being mistaken for a pit stop. It applies whether Service Stop is on or off.',
+        per: [
+          {
+            if: [{ 'can.pit': ['zone'] }],
+            set: {
+              hint: 'This prevents a passing car from being mistaken for a pit stop. The powerbase sees a car that stands in the pit zone from 3 s on: a shorter stop does not count, also with a lower number here. It applies whether Service Stop is on or off.'
+            }
+          }
+        ]
       },
       {
         key: 'trackCallAction',
@@ -4362,6 +4370,7 @@ module.exports = {
           ['locked', 'Locked']
         ],
         showIf: CAN({ lockLanes: [true] }),
+        askedOnly: true,
         hint: 'Locked: the lane-change buttons do nothing until green.'
       },
       {

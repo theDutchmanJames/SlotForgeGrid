@@ -33,19 +33,9 @@ const ArcRaceLib = (function (root: any) {
   const RACING = ['countdown', 'running', 'paused'];
   type Link = ReturnType<typeof ArcLinkLib.createLink>;
   type Options = { pit?: () => SF.ArcPitMode; name?: string };
-  /** a lap the Race Director is asked about */
-  type Missed = { id: number; i: number; lap: number; ms: number; usualMs: number | null; gap: boolean };
-  const secs2 = (ms: number) => (ms / 1000).toFixed(2);
-  const esc = (s: unknown) =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!
-    );
-  /** the words of the Race Control card for a lap that may have been missed */
-  const missedText = (driver: string, m: { lap: number; ms: number; usualMs: number | null }) =>
-    m.usualMs
-      ? `${driver}, lap ${m.lap} took ${secs2(m.ms)} s (usually ${(m.usualMs / 1000).toFixed(1)} s): a lap may be missing.`
-      : `${driver}, lap ${m.lap} took ${secs2(m.ms)} s across a lost link: a lap may be missing.`;
+  const ML: typeof MissedLapsLib = typeof module !== 'undefined' ? require!('./missedlaps.js') : root.MissedLaps;
+  /** how a drive-through is served in the pit zone (the driver, and the race check: devicewords.ts) */
+  const THROUGH = 'cross the line, brake, and take at least 1 second to the second sensor';
   /** what the banner says (alarm) */
   const ALARM = {
     lost: 'Powerbase link lost: the cars may still be running. Switch the power off at the powerbase.',
@@ -55,15 +45,14 @@ const ArcRaceLib = (function (root: any) {
 
   function bind(link: Link, ctx: SF.DeviceRaceContext, o: Options = {}) {
     const name = o.name || NAME;
+    const pitMode = o.pit ? o.pit() : 'zone';
     let stopped = false,
       raced = false,
       power = true,
       lastPhase = '',
       lastEngine: unknown = null,
-      missedSeq = 0,
       redForFault = false;
     const held: { n: number; i: number; ms: number | null; doubt: boolean }[] = [],
-      missed: Missed[] = [],
       unknownSaid = new Set<number>(),
       outsideSaid = new Set<number>(),
       jumpSaid = new Set<number>();
@@ -72,6 +61,16 @@ const ArcRaceLib = (function (root: any) {
     const redraw = () => {
       if (ctx.redraw) ctx.redraw();
     };
+    /** the laps the Race Director is asked about (missedlaps.ts) */
+    const missed = ML.create({
+      eng: () => eng(),
+      now: () => ctx.now(),
+      log,
+      changed: () => {
+        devices();
+        redraw();
+      }
+    });
     const eng = () => {
       try {
         return ctx.eng();
@@ -99,7 +98,8 @@ const ArcRaceLib = (function (root: any) {
       for (let n = 1; n <= P.CAR_COUNT; n++) if (carOf(n) === i) return n;
       return 0;
     };
-    const running = () => ctx.phase() === 'running' && ctx.flag() !== 'red' && power;
+    // (the track power off while the race runs holds the cars, but the race and the base clock go on: a crossing counts)
+    const running = () => ctx.phase() === 'running' && ctx.flag() !== 'red';
 
     // ---- the laps ----
     /** doubt: a crossing may have been missed in this lap, or the link was gone: never an estimated deslot (the card asks what it was) */
@@ -158,8 +158,7 @@ const ArcRaceLib = (function (root: any) {
         count(h.i, ctx.now(), h.ms, h.doubt);
         if (c && Array.isArray(c.laps) && c.laps.length > before) {
           n++;
-          const pend = missed.find(m => m.i === h.i && m.lap === -1);
-          if (pend) pend.lap = c.laps.length;
+          missed.counted(h.i, c.laps.length);
         }
       }
       log('held-laps-counted', -1, { laps: n });
@@ -177,12 +176,12 @@ const ArcRaceLib = (function (root: any) {
           // (the first crossing after green, as on Carrera: no lap time of its own; the race starts the car's timing there)
           const lap = crossing(e.car, e.atTicks, e.first ? null : ms, e);
           if (e.flags.length) log('lap-flag', i, { car: e.car, ms, flags: e.flags, usualMs: usual });
-          if ((long || gap) && i >= 0) {
+          const c = i >= 0 ? carAt(i) : null,
+            pit = lap > 0 && !!c && (c.pitLaps || []).includes(lap - 1); // (a lap with a pit stop in it is long for that reason)
+          if ((long || gap) && i >= 0 && !pit) {
             const wasHeld = lap < 0 && held.some(h => h.i === i);
-            missed.push({ id: ++missedSeq, i, lap: wasHeld ? -1 : lap, ms, usualMs: usual, gap: e.flags.includes('acrossLinkGap') });
             log('missed-lap', i, { car: e.car, ms, usualMs: usual });
-            devices();
-            redraw();
+            missed.add({ i, lap: wasHeld ? -1 : lap, ms, usualMs: usual, gap: e.flags.includes('acrossLinkGap') });
           }
           return;
         }
@@ -214,6 +213,17 @@ const ArcRaceLib = (function (root: any) {
           devices();
           return;
         }
+        case 'zonePass': {
+          // (the pit zone) a slow pass of the pit zone serves a drive-through; for a car without one it is a lap as any
+          const i = carOf(e.car);
+          if (i >= 0 && running() && dueThrough(carAt(i))) {
+            log('drive-through', i, { car: e.car, ms: P.ticksToMs(e.atTicks - e.sinceTicks) });
+            ctx.pitEdge(i, true, link.hostOf(e.sinceTicks));
+            ctx.pitEdge(i, false, link.hostOf(e.atTicks));
+            devices();
+          }
+          return;
+        }
         case 'clockReset':
           log('clock-reset', carOf(e.car), { car: e.car });
           return;
@@ -223,6 +233,21 @@ const ArcRaceLib = (function (root: any) {
         default:
           return;
       }
+    }
+
+    const dueThrough = (c: SF.Car | null) => !!c && Array.isArray(c.pending) && !!c.pending[0] && c.pending[0].kind === 'drivethrough';
+    // a drive-through on a pit zone is a slow pass, and a driver cannot know that: said when it is given (once each)
+    const toldThrough = new Set<object>();
+    function tellThrough() {
+      const e = eng();
+      if (pitMode !== 'zone' || !e || !Array.isArray(e.cars)) return;
+      e.cars.forEach((c: SF.Car, i: number) => {
+        for (const p of (c && c.pending) || [])
+          if (p.kind === 'drivethrough' && !toldThrough.has(p)) {
+            toldThrough.add(p);
+            say(`${c.driverName || 'Car ' + (i + 1)}, drive-through: ${THROUGH}.`);
+          }
+      });
     }
 
     // ---- what the link says ----
@@ -317,7 +342,7 @@ const ArcRaceLib = (function (root: any) {
       e.cars.forEach((c: SF.Car, i: number) => {
         if (!c) return;
         const n = idOf(i),
-          m = missed.find(x => x.i === i),
+          m = missed.of(i),
           dev: SF.CarDevice = {
             kind: 'arcpro',
             link: !t || !n ? '' : t.controllerVersions[n - 1] !== null && link.connected ? 'on' : 'off',
@@ -338,6 +363,11 @@ const ArcRaceLib = (function (root: any) {
           ghost: null,
           held: false
         }));
+      // (the track power off while the race runs) every car stands: power 0, the base clock goes on, so the lap times stay whole
+      if (!power && ctx.phase() === 'running') {
+        ghostSent = null;
+        return want.map(w => ({ ...w, held: true }));
+      }
       if (ghost) {
         const live = ['running'].includes(ctx.phase()) && ctx.flag() !== 'red',
           v = live ? Math.max(0, Math.min(P.POWER_MAX, Math.round(ghost.speed()) || 0)) : 0,
@@ -420,7 +450,7 @@ const ArcRaceLib = (function (root: any) {
         if (!raced && lp !== 'countdown') run(() => link.beginCountdown());
         else if (raced && (lp === 'racing' || lp === 'countdown')) run(() => link.pause());
       } else if (phase === 'running') {
-        const stop = flag === 'red' || !power;
+        const stop = flag === 'red'; // (the power off: every car held, carsNow; the clock runs)
         if (lp === 'fault') {
           if (!stop)
             run(async () => {
@@ -430,7 +460,15 @@ const ArcRaceLib = (function (root: any) {
         } else if (stop) {
           if (lp === 'racing' || lp === 'countdown') run(() => link.pause());
         } else if (lp === 'countdown') run(() => link.go());
-        else if (lp === 'paused' || lp === 'idle') {
+        else if (lp === 'idle') {
+          // (a session without start lights, Time Tokens) the clock is zeroed first, as at any start: no lap reaches back into the last session
+          if (!busy)
+            run(async () => {
+              link.beginCountdown();
+              await link.whenIdle();
+              if (link.phase === 'countdown' && ctx.phase() === 'running' && ctx.flag() !== 'red') link.go();
+            });
+        } else if (lp === 'paused') {
           if (!busy) run(() => link.resume());
         }
         if (!stop) {
@@ -443,6 +481,7 @@ const ArcRaceLib = (function (root: any) {
       if (!RACING.includes(phase) && held.length) held.length = 0;
       link.setYellowCap(phase === 'running' && flag === 'yellow' ? Math.max(1, Math.round((P.POWER_MAX * yellowPct(e)) / 100)) : null);
       link.setCars(carsNow());
+      tellThrough();
       devices();
     }
     // the yellow flag's cap: the Safety Car's pace while it is out (the race setup's package), else half power
@@ -470,31 +509,6 @@ const ArcRaceLib = (function (root: any) {
       redraw();
       return true;
     }
-    function decide(id: number, add: boolean) {
-      const k = missed.findIndex(m => m.id === id);
-      if (k < 0) return false;
-      const m = missed.splice(k, 1)[0]!,
-        e = eng();
-      if (add && e && typeof e.adjust === 'function') e.adjust(m.i, { laps: 1 }, ctx.now());
-      // (a slow lap after all: one slower than the track's deslot time is an estimated deslot, held back until now)
-      if (!add && e && typeof e.slowLap === 'function' && m.lap > 0) e.slowLap(m.i, m.lap - 1, ctx.now());
-      log(add ? 'missed-lap-added' : 'missed-lap-slow', m.i, { lap: m.lap, ms: m.ms });
-      devices();
-      redraw();
-      return true;
-    }
-    /** the Race Control card(s): a lap that may have been missed */
-    function card() {
-      if (!missed.length) return '';
-      return missed
-        .map(m => {
-          const c = carAt(m.i),
-            who = (c && c.driverName) || 'Car ' + (m.i + 1),
-            lap = m.lap > 0 ? m.lap : c && Array.isArray(c.laps) ? c.laps.length + 1 : 0;
-          return `<div class="rc-call arc-missed" data-arc-missed="${m.id}"><div class="rc-cl-w"><h3>Missed lap? · ${esc(who)}</h3><p>${esc(missedText(who, { lap, ms: m.ms, usualMs: m.usualMs }))}</p></div><div class="rc-cl-acts"><button type="button" class="btn primary" data-arc-act="missedAdd" data-arc-id="${m.id}">Add the missed lap</button><button type="button" class="btn" data-arc-act="missedSlow" data-arc-id="${m.id}">It was a slow lap</button><span class="hint">Nothing changes the count until you decide.</span></div></div>`;
-        })
-        .join('');
-    }
     /** the banner over the race screen: a lost or unstable link ('' none) */
     function alarm() {
       if (link.lost || alarmKind === 'lost')
@@ -515,7 +529,7 @@ const ArcRaceLib = (function (root: any) {
         redraw();
         return true;
       }
-      if (nameOf === 'missedAdd' || nameOf === 'missedSlow') return decide(Number(arg), nameOf === 'missedAdd');
+      if (nameOf === 'missedAdd' || nameOf === 'missedSlow') return missed.decide(Number(arg), nameOf === 'missedAdd');
       return false;
     }
     function off() {
@@ -533,7 +547,6 @@ const ArcRaceLib = (function (root: any) {
         });
     }
     const ready = () => link.connected;
-    const pitMode = o.pit ? o.pit() : 'zone';
     link.laps.setOptions({ pit: pitMode, minLapMs: ctx.minLapMs ? Math.max(2000, ctx.minLapMs()) : 2000 });
     if (ghost && ctx.addressIndex(ghost.address) >= 0)
       say(
@@ -545,18 +558,19 @@ const ArcRaceLib = (function (root: any) {
       sync,
       power: powerFn,
       ready,
-      card,
+      /** the Race Control card(s): a lap that may have been missed */
+      card: () => missed.card(),
       act,
       alarm,
       stopAll,
       /** (tests) the laps waiting for the Race Director */
-      missed: () => missed.map(m => ({ ...m })),
+      missed: () => missed.all(),
       get redForFault() {
         return redForFault;
       }
     };
   }
-  const api = { bind, NAME, YELLOW_PCT, GAP_FACTOR, ALARM, missedText };
+  const api = { bind, NAME, YELLOW_PCT, GAP_FACTOR, ALARM, THROUGH, missedText: ML.text };
   root.ArcRace = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

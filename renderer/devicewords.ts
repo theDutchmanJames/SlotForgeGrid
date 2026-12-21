@@ -194,6 +194,17 @@ const DeviceWordsLib = (function (root: any) {
       if (s.serviceStop === 'on')
         out.push('The Service Stop does not hold a car on a pit lane around the powerbase: it is off in this race.');
     }
+    if (f.pit === 'zone') {
+      if (s.penaltySystem)
+        out.push(
+          'Drive-through in the pit zone: the car crosses the line, brakes and takes at least 1 second to the second sensor. At race speed the powerbase cannot tell it from a lap; the race screen tells the driver.'
+        );
+      const hold = s.pitHold === '' || s.pitHold === undefined || s.pitHold === null ? 2 : Number(s.pitHold);
+      if (work.length && hold < 3)
+        out.push(
+          `The powerbase sees a stop in the pit zone from 3 s on, so a shorter one does not count (${list(work)}), also with a pit hold time of ${hold} s.`
+        );
+    }
     // ---- the setup's settings that do nothing here (made for other hardware: the setup keeps them) ----
     const can = (u: SF.DeviceUse) => DF().use(f, u),
       p = x.penalty,

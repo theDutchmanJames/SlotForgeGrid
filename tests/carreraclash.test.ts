@@ -380,3 +380,39 @@ test('a full-throttle pass through the pit lane that shows in one status frame o
   assert.equal(x.R.cars[0].pending.length, 0, 'served by the pass');
   x.b.off();
 });
+
+test('a lap that may hold a missed crossing is never an estimated deslot by itself: Race Control asks, as on Scalextric Pro', () => {
+  const race = () => {
+    const x = rig();
+    x.R.cfg.deslotMs = 9000;
+    x.start();
+    const tracker = new P.EventTracker();
+    /** car 1 crosses `ms` after its last crossing */
+    const lap = (ms: number) => {
+      x.r.t += ms;
+      for (const e of tracker.push({ kind: 'timer', address: 1, time: x.r.t - 90000, sector: 1 }, x.r.t)) x.emit(e);
+    };
+    for (let k = 0; k < 5; k++) lap(5000);
+    return { ...x, lap, deslots: () => (x.R.cars[0].ledger?.e || []).filter((e: Rec) => e.k === 'deslot') };
+  };
+  const x = race();
+  const n = x.R.cars[0].laps.length;
+  x.lap(10100);
+  assert.equal(x.R.cars[0].laps.length, n + 1, 'the lap counts');
+  assert.equal(x.deslots().length, 0, 'and brings no deslot');
+  const card = x.b.card();
+  assert.match(card, /Missed lap\? · A/);
+  assert.match(card, /took 10\.10 s \(usually 5\.0 s\)/);
+  const id = Number(/data-arc-id="(\d+)"/.exec(card)![1]);
+  assert.equal(x.b.act('missedAdd', id), true);
+  assert.equal(x.R.lapsOf(x.R.cars[0]), n + 2, 'the missed lap is given');
+  assert.equal(x.deslots().length, 0);
+  assert.equal(x.b.card(), '');
+  x.b.off();
+  // it was a slow lap after all: slower than the track's deslot time, a deslot now
+  const y = race();
+  y.lap(10100);
+  y.b.act('missedSlow', Number(/data-arc-id="(\d+)"/.exec(y.b.card())![1]));
+  assert.equal(y.deslots().length, 1);
+  y.b.off();
+});

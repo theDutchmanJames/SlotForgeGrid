@@ -84,6 +84,7 @@ const CarreraRaceLib = (function (root: any) {
   const NAME = 'Carrera Control Unit';
   const DW: typeof DeviceWordsLib = typeof module !== 'undefined' ? require!('./devicewords.js') : root.DeviceWords;
   const FU: typeof CarreraFuelLib = typeof module !== 'undefined' ? require!('./carrerafuel.js') : root.CarreraFuel;
+  const ML = (): typeof MissedLapsLib => (typeof module !== 'undefined' ? require!('./missedlaps.js') : root.MissedLaps);
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
   const WGr = (): typeof WeatherGripLib | null => root.WeatherGrip || (typeof module !== 'undefined' ? require!('./weathergrip.js') : null);
@@ -254,6 +255,22 @@ const CarreraRaceLib = (function (root: any) {
       toHostClock = hostClock(); // per CU clock epoch: maps a CU time to the host clock (the offset and its rate)
     const log = (kind: string, i: number, data: Record<string, unknown>) => ctx.log('cu-' + kind, i, data);
     const say = (text: string) => ctx.notice(name + ': ' + text);
+    /** the laps the Race Director is asked about: one that may hold a missed crossing (missedlaps.ts) */
+    const missed = ML().create({
+      eng: () => {
+        try {
+          return ctx.eng();
+        } catch {
+          return null;
+        }
+      },
+      now: () => ctx.now(),
+      log,
+      changed: () => {
+        devices();
+        if (ctx.redraw) ctx.redraw();
+      }
+    });
     const keys = () => !!(link.versionInfo && link.versionInfo.keys);
     // a CU address → the index of its car in the race (-1: none)
     const pairedOf = (i: number) => {
@@ -643,14 +660,27 @@ const CarreraRaceLib = (function (root: any) {
         fresh = carSeq.get(e.address) !== runSeq;
       carSeq.set(e.address, runSeq);
       const measured = e.lapMs !== null && !e.spansEpoch && !fresh ? e.lapMs : undefined;
-      if (e.suspect) {
-        log('suspect', i, { address: e.address, lapMs: e.lapMs });
-        say(
-          `car ${e.address}: a lap of ${secs(e.lapMs || 0)} is far longer than its usual ones. A lap may have been missed: check its laps.`
-        );
-      }
+      if (e.suspect) log('suspect', i, { address: e.address, lapMs: e.lapMs });
       if (e.spansEpoch) log('epoch-lap', i, { address: e.address });
-      const counted = ctx.crossCar(i, at, false, measured !== undefined ? { measuredMs: measured } : undefined);
+      // (a lap that may hold a missed crossing, or one across a reset of the CU's clock, is never an estimated deslot by itself: the Race Director
+      // says what it was, as on Scalextric Pro)
+      const doubt = !!e.suspect || !!e.spansEpoch,
+        before = lapsOf(i);
+      const counted = ctx.crossCar(
+        i,
+        at,
+        false,
+        measured !== undefined || doubt
+          ? { ...(measured !== undefined ? { measuredMs: measured } : {}), ...(doubt ? { doubt: true } : {}) }
+          : undefined
+      );
+      // (a lap with a pit stop in it is long for that reason)
+      if (e.suspect && !(lapsOf(i) > before && pitLapOf(i))) {
+        say(
+          `car ${e.address}: a lap of ${secs(e.lapMs || 0)} is far longer than its usual ones. A lap may have been missed: Race Control asks.`
+        );
+        if (lapsOf(i) > before) missed.add({ i, lap: lapsOf(i), ms: e.lapMs || 0, usualMs: e.usualMs ?? null, gap: false });
+      }
       // (the finish line closes the car's lap of sector times; review: not a crossing the race rejected, such as a double count under the minimum lap)
       if (counted !== false) {
         sectorCross(i, e, at);
@@ -773,6 +803,15 @@ const CarreraRaceLib = (function (root: any) {
         return 0;
       }
     };
+    /** the last lap of car i had a pit stop in it */
+    const pitLapOf = (i: number) => {
+      try {
+        const c = ctx.eng().cars[i];
+        return !!c && Array.isArray(c.pitLaps) && c.pitLaps.includes(c.laps.length - 1);
+      } catch {
+        return false;
+      }
+    };
     const toGoOf = (i: number) => {
       try {
         const lim = Number(ctx.eng().lapLimit);
@@ -826,7 +865,8 @@ const CarreraRaceLib = (function (root: any) {
       return true;
     }
     function card() {
-      if (!jumpOpen || !['countdown', 'ready', 'between', 'paused'].includes(ctx.phase())) return '';
+      const laps = missed.card();
+      if (!jumpOpen || !['countdown', 'ready', 'between', 'paused'].includes(ctx.phase())) return laps;
       const name = (a: number) => {
         const i = carOf(a);
         try {
@@ -836,12 +876,17 @@ const CarreraRaceLib = (function (root: any) {
           return 'car ' + a;
         }
       };
-      return DW.jumpCardHtml(
-        [1, 2, 3, 4, 5, 6].filter(a => carOf(a) >= 0).map(a => ({ address: a, lamp: P.FALSE_START_LAMP[a - 1]!, name: name(a) })),
-        jumpRule(),
-        jumpSecs()
+      return (
+        DW.jumpCardHtml(
+          [1, 2, 3, 4, 5, 6].filter(a => carOf(a) >= 0).map(a => ({ address: a, lamp: P.FALSE_START_LAMP[a - 1]!, name: name(a) })),
+          jumpRule(),
+          jumpSecs()
+        ) + laps
       );
     }
+    /** (Race Control) the buttons of the missed-lap card */
+    const act = (what: string, arg?: unknown) =>
+      what === 'missedAdd' || what === 'missedSlow' ? missed.decide(Number(arg), what === 'missedAdd') : false;
 
     // ---- (C27) the fuel switch flickers for a moment: a mode change counts after 250 ms steady ----
     let modeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1001,6 +1046,7 @@ const CarreraRaceLib = (function (root: any) {
         finishedSent.clear();
         runSeq++;
         firstStart = true; // (C14: a new race or heat fills the tanks)
+        missed.clear();
         // a new race (or heat): the last one's positions come off the tower
         const s = tower.sent;
         if (s.lap !== null || s.high !== null || s.pos.size) tower.clear = true;
@@ -1403,6 +1449,7 @@ const CarreraRaceLib = (function (root: any) {
       startPaused,
       paceOut,
       card,
+      act,
       jumpPick,
       fuelOf,
       notes: () => notes.slice()

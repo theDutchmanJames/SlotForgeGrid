@@ -102,6 +102,8 @@ declare namespace SF {
         spansEpoch: boolean;
         /** the lap is much longer than the car's usual: a lap was probably lost (ring overwrite, a missed sensor) */
         suspect: boolean;
+        /** (suspect) the car's usual lap it is measured against */
+        usualMs?: number;
       }
     | { type: 'duplicate'; address: number; time: number; sector: number }
     | { type: 'out-of-order'; address: number; time: number; sector: number }

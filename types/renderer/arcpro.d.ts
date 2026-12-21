@@ -88,6 +88,8 @@ declare namespace SF {
     | { type: 'speedTrap'; car: number; metresPerSecond: number; atTicks: number }
     | { type: 'pitStopStart'; car: number; sinceTicks: number }
     | { type: 'pitStopEnd'; car: number; durationTicks: number; atTicks: number }
+    /** (pit zone) the car rolled slowly from the line to the second sensor, without a stop: a drive-through */
+    | { type: 'zonePass'; car: number; sinceTicks: number; atTicks: number }
     /** (pit lane around the powerbase) the car passed the second sensor without the line: a lap through the pit lane */
     | { type: 'pitLap'; car: number; lap: number; lapTicks: number; atTicks: number };
   interface ArcLapTrackerOptions {
@@ -98,8 +100,10 @@ declare namespace SF {
     sensorOrder?: 'finishFirst' | 'sensor2First';
     /** metres between the two sensors (the speed trap); null: unknown */
     sensorDistanceM?: number | null;
-    /** a car stopped between the two sensors longer than this (ms) is in the pits. Default 2000 */
+    /** a car stopped between the two sensors longer than this (ms) is in the pits. Default 3000 */
     pitStopMs?: number;
+    /** (pit zone) a car that takes at least this long from the line to the second sensor drove through the pits (ms). Default 1000 */
+    zonePassMs?: number;
     /** the device page's pit lane: 'zone' (after the line), 'around' (the pit lane bypasses the powerbase: a pass of the second sensor alone
      * is a lap), 'none' */
     pit?: ArcPitMode;

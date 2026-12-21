@@ -627,6 +627,8 @@ declare namespace SF {
     /** its own words (and default) on a device (devicefacts.ts forDevice), and choices only some devices do (optionsFor) */
     per?: { if: Record<string, unknown[]>[]; set: Record<string, unknown> }[];
     optionIf?: Record<string, { if: Record<string, unknown[]>[]; kept: string }>;
+    /** saved only when the form asks it (or the record has it): a default nobody saw is no choice (the race check says what a choice does not do) */
+    askedOnly?: boolean;
     [field: string]: unknown;
   }
 }

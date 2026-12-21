@@ -447,6 +447,7 @@
     "renderer/incidents.ts",
     "renderer/crossorder.ts",
     "renderer/incidentledger.ts",
+    "renderer/missedlaps.ts",
     "renderer/penaltyrules.ts",
     "tests/penaltyrules.test.ts",
     "renderer/weathergrip.ts",

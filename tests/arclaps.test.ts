@@ -157,3 +157,27 @@ test('no pit lane: no pit events', () => {
     false
   );
 });
+
+test('pit zone: a slow pass, 1 s or more from the line to the second sensor, is told from a lap; a stop that no report showed is a stop', () => {
+  const kinds = (e: any[]) => e.map(x => x.type).filter(k => /pit|zone/.test(k)); // any: events
+  const t = createTracker();
+  t.startRace(true);
+  assert.deepEqual(kinds(t.onSlot(slot(1, 600, 0, 612, 0))), [], 'race speed: 0.12 s');
+  const pass = t.onSlot(slot(1, 1200, 0, 1310, 0)).find((e: any) => e.type === 'zonePass'); // any: an event
+  assert.deepEqual([pass.sinceTicks, pass.atTicks], [1200, 1310], 'rolled through in 1.1 s');
+  const stop = t.onSlot(slot(1, 1800, 0, 2150, 0)).filter((e: any) => /pit/.test(e.type)); // any: events
+  assert.deepEqual(
+    stop.map((e: any) => [e.type, e.sinceTicks ?? e.durationTicks]), // any: events
+    [
+      ['pitStopStart', 1800],
+      ['pitStopEnd', 350]
+    ],
+    'stood 3.5 s between two reports'
+  );
+  assert.equal(t.inPit(1), false);
+  // a line crossing the powerbase missed: the second sensor alone, six seconds after the last line, is no stop
+  assert.deepEqual(kinds(t.onSlot(slot(1, 1800, 0, 2760, 0))), []);
+  const n = createTracker({ pit: 'none' });
+  n.startRace(true);
+  assert.deepEqual(kinds(n.onSlot(slot(1, 600, 0, 800, 0))), []);
+});

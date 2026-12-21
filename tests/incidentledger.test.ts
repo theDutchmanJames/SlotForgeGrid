@@ -632,12 +632,16 @@ test('Carrera with Check Lanes: a sector over 3 × its best is an estimated desl
   x.b.off();
 });
 
-test('Carrera without Check Lanes: the slow-lap guess, marked as estimated', () => {
+test('Carrera without Check Lanes: the slow-lap guess, once the Race Director says it was a slow lap (a crossing may have been missed), marked as estimated', () => {
   const x = cuRig({ checkLanes: 0, deslotMs: 9000, pitMs: 6000 });
   x.run(20000);
   const a = x.R.cars[0];
   x.sim.pit(1);
   x.run(20000);
+  assert.equal(IL.deslotsSince(a).length, 0, 'not by itself: the lap is about two laps long');
+  const card = x.b.card();
+  assert.match(card, /Missed lap\?/);
+  assert.equal(x.b.act('missedSlow', Number(/data-arc-id="(\d+)"/.exec(card)![1])), true);
   const d = IL.deslotsSince(a);
   assert.equal(d.length, 1);
   assert.deepEqual([d[0].src, d[0].how], ['estimate', 'lap']);

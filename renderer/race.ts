@@ -3254,7 +3254,7 @@ async function renderRace() {
           rcGhostDraw();
           update();
         }
-        if (arcAct(ev.target)) rcGhostDraw(); // (ARC Pro: a lap that may have been missed)
+        if (arcAct(ev.target)) rcGhostDraw(); // (ARC Pro, Carrera: a lap that may have been missed)
       };
     if (ui('finishreview'))
       ui('finishreview').addEventListener('click', (ev: MouseEvent & { target: Element }) => {
@@ -3721,7 +3721,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         // (race systems DP3, DP5, DP8, DP9) a contact card waiting, the hold in the pit lane, a drive-through or stop-go to serve
         if (eng.calls.some((k: SF.RaceCall) => k.open && k.contact && (k.car === i || k.contact.with === i)))
           chips.push({ text: 'Contact?', kind: 'call' });
-        chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'] })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
+        chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'], zone: eng.cfg.devicePit === 'zone' })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
         if (c.joined) chips.push({ text: `Joined lap ${c.joined.lap}${eng.joinPolicy === 'timed' ? ' · NC' : ''}`, kind: '' }); // (Carrera 3A: it hopped in)
         if (c.dev && c.dev.missed !== undefined) chips.push({ text: 'Missed lap?', kind: 'call' }); // (ARC Pro 4A: Race Control asks about it)

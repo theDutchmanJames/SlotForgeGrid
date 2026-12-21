@@ -342,7 +342,12 @@ test('the race check: a setup made for other hardware says in one line what does
   assert.match(cu[0], /the race systems slowing the cars, /);
   assert.deepEqual(DW.raceNotes(F.of('carrera', { sessionType: 'race' }), { sessionType: 'race' }), [], 'a plain race: nothing to say');
   assert.match(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on' })[0], /Balance of Power does nothing in this race/);
-  assert.deepEqual(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on', fuelRules: 'f' }), []);
+  assert.deepEqual(DW.raceNotes(F.of('arcpro'), { sessionType: 'race', bop: 'on', fuelRules: 'f', pitHold: 3 }), []);
+  // the Safety Car's locked lanes: only when a person chose them, not the package's own default
+  const sc = (safetyCar: Rec) => DW.raceNotes(F.of('arcpro'), { sessionType: 'race', safetyCar: 's' }, { safetyCar });
+  assert.deepEqual(sc({ name: 'SC' }), []);
+  assert.match(sc({ name: 'SC', lanes: 'locked' })[0], /lane changes locked behind the Safety Car/);
+  assert.equal(field('safetycarsystems', 'lanes').askedOnly, true, 'the form keeps it only when it asked it');
 });
 
 // ---- no new checks on a name ----

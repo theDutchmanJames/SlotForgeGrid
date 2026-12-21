@@ -396,3 +396,73 @@ test('a session that takes no car that joins: the other car IDs stand while it r
   await j.start();
   assert.equal(Number(j.sim.writes[j.sim.writes.length - 1][3]) & 63, 63, 'a session with joining cars: it drives');
 });
+
+test('the pit zone: a slow pass serves a drive-through; without one it is a lap as any; the driver is told how when it is given', async () => {
+  const t = rig();
+  await t.connect();
+  await t.start();
+  await t.clock.advance(5000);
+  t.sim.pitStop(1, 1500);
+  await t.clock.advance(12000);
+  assert.deepEqual(t.r.pits, [], 'nothing to serve: no pit visit');
+  t.cars[0]!.pending = [{ kind: 'drivethrough', name: 'Drive-through' }];
+  t.set('running');
+  t.set('running');
+  const said = t.r.notices.filter(n => /drive-through/.test(n));
+  assert.equal(said.length, 1);
+  assert.match(said[0]!, /Anna, drive-through: cross the line, brake, and take at least 1 second to the second sensor\./);
+  await t.clock.advance(13000);
+  assert.deepEqual(t.r.pits, [], 'passed at race speed: not served');
+  t.sim.pitStop(1, 1500);
+  await t.clock.advance(12000);
+  assert.deepEqual(
+    t.r.pits,
+    [
+      [0, true],
+      [0, false]
+    ],
+    'rolled through in 1.5 s'
+  );
+});
+
+test('the track power off while the race runs: every car stands, the base clock runs on and the lap keeps its whole time', async () => {
+  const t = rig({ cars: [{ lapMs: 6000 }] });
+  await t.connect();
+  await t.start();
+  await t.clock.advance(14000);
+  const n = t.cars[0]!.laps.length,
+    before = t.sim.writes.length;
+  t.b.power(false);
+  await t.clock.advance(4000);
+  assert.deepEqual([...new Set(states(t.sim).slice(before))], [3], 'state 3, never 4 (the clock would stand)');
+  assert.deepEqual(Array.from(t.sim.writes[t.sim.writes.length - 1].slice(1, 7)), [0, 0, 0, 0, 0, 0]);
+  assert.equal(t.sim.anyCarMoving(), false);
+  t.b.power(true);
+  await t.clock.advance(9000);
+  const lap = t.cars[0]!.laps[n]!;
+  assert.ok(lap > 9500 && lap < 10700, `the lap across it: its 6 s and the 4 s it stood, ${lap}`);
+  t.b.power(false);
+  t.set('running', 'red');
+  await t.clock.advance(500);
+  assert.equal(t.sim.currentState, 4, 'a red flag pauses the clock, as before');
+});
+
+test('a session without start lights (Time Tokens) starts from a zeroed clock: no lap of the last session, no "missed lap?"', async () => {
+  const t = rig();
+  await t.connect();
+  await t.start();
+  await t.clock.advance(20000);
+  t.set('finished');
+  await t.clock.advance(60000); // (the break)
+  t.cars.forEach(c => Object.assign(c, { laps: [], started: false }));
+  const before = t.sim.writes.length;
+  t.set('running'); // (Start: at once)
+  t.set('running');
+  await t.clock.advance(300);
+  const st = states(t.sim).slice(before);
+  assert.equal(st[0], 1, 'the clock zeroed');
+  assert.ok(st.includes(3));
+  await t.clock.advance(15000);
+  assert.equal(t.b.missed().length, 0);
+  assert.ok(t.cars[0]!.laps.length >= 1 && t.cars[0]!.laps.every(ms => ms < 7000), JSON.stringify(t.cars[0]!.laps));
+});

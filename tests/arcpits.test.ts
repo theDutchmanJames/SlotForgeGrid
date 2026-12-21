@@ -170,7 +170,8 @@ test('the race check says what the pit lane cannot do, and what happens instead'
     DW.raceNotes(f('through'), setup).join(' '),
     /whole pit stop \(refuelling, tyre changes and repairs\).*Service Stop does not hold/
   );
-  assert.deepEqual(DW.raceNotes(f('zone'), setup), []);
+  assert.deepEqual(DW.raceNotes(f('zone'), { ...setup, penaltySystem: '', pitHold: 3 }), [], 'a pit zone does it all');
+  assert.equal(DW.raceNotes(f('zone'), setup).length, 2, 'a drive-through and a short stop have their own words (below)');
   assert.deepEqual(DW.raceNotes(f('none'), { sessionType: 'race' }), [], 'nothing that needs the pits');
   const cu = DW.raceNotes(f('lane', 'device'), setup);
   assert.equal(cu.length, 1, 'one line');
@@ -190,4 +191,34 @@ test('the race setup form says whose fuel runs a Carrera race', () => {
   assert.equal(note(''), '');
   assert.match(note('f'), /Not used: the Control Unit's own fuel/);
   assert.match(note('f', 'slotforge'), /This Fuel System runs the race/);
+});
+
+test('the pit zone in the race: a drive-through is served by a slow pass of it, and the race check says how, and the shortest stop', () => {
+  const x = race('zone');
+  const { R } = x;
+  R.assign(0, 0, x.t);
+  assert.equal(R.cars[0].pending[0].kind, 'drivethrough');
+  assert.deepEqual(
+    PR.chipsOf(R.cars[0], x.t, { zone: true }).map((c: Rec) => c.text),
+    ['Drive-through due · slowly through the pit zone · 3 laps left']
+  );
+  x.laps(1);
+  R.block(0, x.t, true);
+  R.unblock(0, x.t + 1200);
+  assert.equal(R.cars[0].pending.length, 0, 'served');
+  assert.equal(ev(R, 'leftearly').length, 0);
+  assert.equal(R.cars[0].points, 0);
+  const DW = require('../renderer/devicewords.js'),
+    DF = require('../renderer/devicefacts.js');
+  const notes = (s: Rec) => DW.raceNotes(DF.of('arcpro'), { sessionType: 'race', ...s }).join(' ');
+  assert.match(
+    notes({ penaltySystem: 'p' }),
+    /Drive-through in the pit zone: the car crosses the line, brakes and takes at least 1 second/
+  );
+  assert.match(notes({ fuelRules: 'f' }), /sees a stop in the pit zone from 3 s on.*refuelling.*pit hold time of 2 s/);
+  assert.doesNotMatch(notes({ fuelRules: 'f', pitHold: 4 }), /pit zone/);
+  const schema = require('../schema.js'),
+    f = schema.racesetups.fields.find((k: Rec) => k.key === 'pitHold');
+  assert.match(DF.forDevice(f, 'arcpro').hint, /from 3 s on/);
+  assert.doesNotMatch(DF.forDevice(f, 'oxigen').hint, /3 s/);
 });

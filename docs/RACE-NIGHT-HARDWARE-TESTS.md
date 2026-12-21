@@ -167,20 +167,21 @@ Notes: ______________________________________________
 1. Race with the setup that has **Car control** on. On the Race Director, give car 1 a limit: **Hinder** (Balance of Power) on its card or row.
 2. Keep racing for a minute. Switch car 1's controller **off and on** while it is limited.
 3. Lift the limit. Then finish the race and start a new one.
-4. Optional: set the dongle page's *Maximum speed while racing* to about 200 and limit car 1 again.
+4. Set the dongle page's *Maximum speed while racing* to about 200 (78 %) and limit car 1 again, to about 90 %. Then Race Control › **Track power 60**.
 
 **Watch**
 
 - Car 1 really slows down and stays slow; the Live Race Leaderboard shows it in the device field **Limit**, with the reason (switch the field on under Customize → Device).
 - After the controller was off and on: is the limit still there?
 - After lifting it, and in the new race: full speed again.
-- Optional: is the car's limit a share of the dongle's maximum speed, or a second cap on top?
+- With the track power below 100 %: car 1 is a little slower than car 2, both slower than at 100 %, at once and also right after the start. The **Limit** column says what each car gets (about 70 % and 78 %). In the log: byte 1 of the race frames goes back to 255 within about a second, and each car has its own command 2.
 
 **What it means**
 
 - Grid sends every limit again every few seconds, so a lost limit should come back by itself within about 2 s. If it does not, tell me.
+- Grid puts the track power into every car's own value, so it works whether the dongle takes the lower of the two or a share of one. A car without a limit that drives faster than the track power, or a car that gets slower and slower at each change, means neither is right: keep the log.
 
-**Write down:** Slows? · after off/on · cleared? · share or cap
+**Write down:** Slows? · after off/on · cleared? · share or cap · track power 78 %: both cars right?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -274,16 +275,18 @@ Notes: ______________________________________________
 **Do**
 
 1. With 1, 2, 4 and then all your controllers switched on (cars on the track or not), wait 2 minutes each; save one log per step.
+2. A race with **Heats**: two cars in the heat, a third controller switched on with its car on the track. Pull its trigger during the heat, then in its own heat.
 
 **Watch**
 
 - The Cars tab, **Last seen**: about 0.3 s for every controller, or longer with more controllers?
+- The third car stands while the heat runs (`oxigen-outside` in the race log, no message), and drives in its own heat.
 
 **What it means**
 
 - How far towards 20 cars the laps still arrive in time.
 
-**Write down:** Last seen with 1 / 2 / 4 / all
+**Write down:** Last seen with 1 / 2 / 4 / all · car outside the heat stands?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -348,6 +351,7 @@ Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit
 2. Press **Yellow** (Y). Under yellow press the lane-change buttons of both controllers at a lane changer, three times each, with a note.
 3. Press Green. Press the lane-change buttons again.
 4. Then, in a second race, *Lane-change buttons while racing*: **Off** (or on Race Control, **Lock the lane-change buttons**) and drive a minute at full speed pressing the buttons.
+5. oXigen: two cars nose to tail under a plain yellow for ten laps, the same car always ahead. Then a race that ends with two cars side by side at the line.
 
 **Watch**
 
@@ -355,12 +359,14 @@ Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit
 - Does the controller show anything (a light, a flash) while the lanes are locked?
 - After Green: do the lane changes work again at once?
 - Buttons off while racing: full speed (byte 1 = 255) with no lane change? Or does state 15 always mean the pace speed?
+- No points while nobody passes: two crossings less than 0.3 s apart are not judged. In the log, note how far apart the two cars' lap records are when one is a car length behind.
+- The side-by-side finish: the final check says *Too close to call*. Does the order match what you saw?
 
 **What it means**
 
 - Locked under yellow and free after green: O3 is right. "Locked at full speed" works: R7 stays as it is; if the cars slow down, R7 needs the code ChronO2 uses (O18).
 
-**Write down:** Lanes locked under yellow? · free after green? · full speed with buttons off?
+**Write down:** Lanes locked under yellow? · free after green? · full speed with buttons off? · false points? · finish order right?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -408,18 +414,21 @@ Result: ☐ as expected ☐ different ☐ not done · see OS1
 2. Press **both lane buttons together** five times.
 3. Press the **round button** briefly five times, then hold it for a second five times.
 4. Repeat with an SCP-3 controller if you have one.
+5. Give a controller its **Power Amplifier** (SCP-3 PA) module if you have one, and press its round button briefly and long, five times each. Then a race with push-to-pass *The driver presses*, and a refuelling stop ended with the round button **held** for a second.
 
 **Watch**
 
 - The Monitor log: a "car 1 lane-up / lane-down / lanes-both / round" note for every press? How many taps are missing?
 - A held round button: first "round", then "trackcall"?
 - SCP-3: does the round button (the brake) show at all?
+- With the module: only "trackcall", never "round"; in the race log `oxigen-pa` once. Its press starts a push, and ends the refuelling.
+- The press that ends a refuelling brings no yellow flag, also when it is held.
 
 **What it means**
 
 - The shortest press that shows decides push-to-pass by button (O14 A), the lane-change counts (O15) and the call with both lane buttons (R9). Records come about every 300 ms per controller: a tap can fall between two.
 
-**Write down:** Taps seen of 10 · held seen · both together · round short / held · SCP-3
+**Write down:** Taps seen of 10 · held seen · both together · round short / held · SCP-3 · Power Amplifier: only track calls?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -885,6 +894,7 @@ Notes: ______________________________________________
 2. Press **R** (red flag), then resume.
 3. During the race, press **START on the Control Unit once** (the start-light hold), then START again to run the lights.
 4. If you have them on the track, watch the ghost and pace car during all of this.
+5. **Yellow first, then red** with *Under red: Power off: hold START*. And: press START on the Control Unit during the race, then **Resume** in Grid.
 
 **Watch**
 
@@ -892,6 +902,7 @@ Notes: ______________________________________________
 - START once: do **all cars lose power at once** (all red)? Does the Control Unit's clock reset (look at the first lap after the restart)? Are the tanks refilled?
 - START again: countdown, then GO, and the race goes on.
 - Do the ghost and pace car stop too?
+- Red after yellow: the pace car goes in, then all cars are held (START is pressed after PACE CAR). Resume after START: the lights run first, the race clock goes on at the GO; a driver on the throttle gets the jump-start card.
 
 **What it means**
 
@@ -900,7 +911,7 @@ Notes: ______________________________________________
 
 **C3+ (the firmware study, C11, C1):** during a race press START on the Control Unit once: all cars stop (all red)? The next lap time is sane (the clock was kept)? With the Control Unit's fuel, the tanks are not refilled? Then press PACE CAR / ESC: power back at once, no lights. Then the same with START. With *Power off: hold START* set, do both also after a plain **Pause** and Resume, and after red with *Start immediately*: with ESC the cars go at once, with START the race clock waits for the GO. With firmware 3.38/3.39, set *Under red: Hold every car* and press **R**: all six stop at once and drive again within a second after Resume. If all of this works, CU_POWER_OFF can be set to true (Power off: hold START).
 
-**Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop? · C3+: ESC back at once? · clock kept? · hold every car works?
+**Write down:** Pace car out? · power cut by START? · clock reset? · tanks refilled? · ghost/pace stop? · C3+: ESC back at once? · clock kept? · hold every car works? · red after yellow holds? · resume waits for the GO?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -940,6 +951,7 @@ Notes: ______________________________________________
 1. Race. Drive car 1 into the pit lane, stop, then leave. Do it 3 times.
 2. Drive a car that stops **before** the pit sensor.
 3. With the Control Unit's fuel: run car 1's tank empty and drive over the finish line.
+4. A drive-through at full throttle over the cable, then over Bluetooth, five times each.
 
 **Watch**
 
@@ -947,12 +959,13 @@ Notes: ______________________________________________
 - Is a lap counted by the pit sensor, on top of the finish line (a lap counted twice)?
 - No pit for the car that stopped before the sensor.
 - The empty-tank crossing: counted or not?
+- Does Grid see every pass (the drive-through is served)? If the pit lane reports a car as too fast: it crawls and its laps stop until it stands in the pit lane once. Note what triggers it.
 
 **What it means**
 
 - Decides how Grid avoids a pit lap counted twice, and how it treats empty-tank laps.
 
-**Write down:** Pit on/off · pit lap counted twice? · empty tank counted?
+**Write down:** Pit on/off · pit lap counted twice? · empty tank counted? · full-throttle passes seen of 5 · own penalty of the Control Unit?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1015,18 +1028,20 @@ Notes: ______________________________________________
 1. Program a car as the ghost car on the Control Unit (CODE twice, the lane button, wait for the blinking lights, hold the trigger at a level, the lane button again). Write down the level.
 2. Race Setup (Practice) → **Car control** → **Ghost car**: *Beat the Ghost*; *A real car on the timing hardware*; *Carrera: the ghost car (address 7)*; enter the level under *Ghost car speed now* (or *Not sure*).
 3. Run 10 laps. Then program the level Grid advises and run 5 laps more.
+4. Race setup › Ghost car: *Beat the Ghost* with the ghost car 7. Drive ten laps, some faster and some slower than the ghost.
 
 **Watch**
 
 - Its laps arrive as address 7 (Cars tab). Does it change lanes by itself?
 - After 3 clean laps the setup, the Ghost Car widget and Race Control name a level to program, and how sure (*Rough*, *Fair*, *Good*).
 - With the advised level: is the lap time near the ghost lap time?
+- The ghost widget says what the ghost laps in (the median of its last five clean laps), and a lap counts as beaten when it is faster than that, whatever the setup's lap time says.
 
 **What it means**
 
 - Checks Grid's table of level against lap time. If the advised level is far off, write down level and lap time pairs.
 
-**Write down:** Level set · laps as 7? · advised level · lap time after
+**Write down:** Level set · laps as 7? · advised level · lap time after · beaten laps right?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1039,16 +1054,20 @@ Notes: ______________________________________________
 **Do**
 
 1. Program a car as the pace car (address 8) and put it in the pit lane. Race, press **Y**, wait two laps, press **Y** again.
+2. During green press **PACE CAR on the Control Unit**, wait until the pace car crosses the line, then press **Y** and **Y** again in Grid.
+3. Under a yellow of Grid press **PACE CAR on the Control Unit** (it goes in), wait three laps, then press **Y** (green).
 
 **Watch**
 
 - It leaves the pit lane under yellow, its laps arrive as address 8, and it goes back in after yellow. Are the driver cars slowed while it is out?
+- Grid says the pace car is on the track; yellow leaves it out (no key), green takes it in. How many times does it still cross the line on its way in?
+- The second time Grid says it went in, and green does not send it out.
 
 **What it means**
 
 - A pace car that does not come out, or that stays out: keep the log.
 
-**Write down:** Comes out? · returns? · drivers slowed?
+**Write down:** Comes out? · returns? · drivers slowed? · crossings on the way in · Grid right both times?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1064,12 +1083,14 @@ Notes: ______________________________________________
 2. Race Setup (Practice) → **Ghost car**: *Smart ghost*; *A real car on the timing hardware*; *Carrera: A car under host throttle*, on address 2. Start.
 3. Pause, resume, then leave the race. Plug the controller in during the race and pull its trigger.
 4. Then on the track, 5 laps. Press START on the Control Unit during it.
+5. With the Control Unit's fuel and **Hold cars that must stand** on: a stop-go of 10 s for a car with a half-empty tank.
 
 **Watch**
 
 - The wheels turn while the race runs and stop within about 1 s after a pause, and when you leave the race.
 - The plugged-in controller is ignored while Grid drives, and drives again after the race.
 - On the track: lap times and whether it changes lanes. START on the Control Unit stops it.
+- The tank fills while the car is held (Cars tab, **Fuel**), and stops at 14. The car does not move or change lanes when it leaves.
 
 **What it means**
 
@@ -1077,7 +1098,7 @@ Notes: ______________________________________________
 - **Also answers: can Grid limit the speed in the Carrera pit lane?** The Control Unit has no pit-lane speed limit and no exit sensor (the pit bit clears when the driver opens the throttle past about half). If the plugged-in controller is ignored while Grid drives, Grid could take a car over at the pit-lane entry, drive it through at a fixed slow speed and hand it back. That would make a pit-lane limiter and properly policed drive-through penalties possible on Carrera.
 - **Extra step if time allows:** with the controller plugged in, while Grid drives address 2, let the driver pull the trigger hard. Then end Grid's control mid-lap. Does the driver get the car back at once, without a jump in speed?
 
-**Write down:** Stops within 1 s? · controller ignored? · lap times · START stops it? · hand-back clean (no jump)?
+**Write down:** Stops within 1 s? · controller ignored? · lap times · START stops it? · hand-back clean (no jump)? · refuels while held?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1352,11 +1373,13 @@ Notes: ______________________________________________
 
 1. Race Setup › Car control: *Reprogram the speed during a race (Carrera)* on. During a race press **Y** (Virtual Safety Car), then **Y** again.
 2. Press Start in Grid during the chase light.
+3. With *Reprogram the speed during a race* on and *Under red: Power off: hold START*: press **R** at the moment a car runs dry or the rain starts.
 
 **Watch**
 
 - Each car slows (level 4), then gets its own speed back. The chase light runs 1.5 s per word; does the pace car go in?
 - Laps still counted during the save? The START sent during the save acts after it?
+- The hold still comes (all red). In the log no J word goes out between Grid's START and the light.
 
 **What it means**
 
@@ -1500,12 +1523,13 @@ Notes: ______________________________________________
 
 - Monitor: `[slot]` lines one car each, about every 0.3 s. With 2 cars, do they still cycle through car IDs 1 to 6?
 - The statistics line counts the throttle packets (about 3 a second).
+- The longest time between a car crossing the line and its record: Grid waits 1.8 s for it before it judges a pass under yellow or ends a race. Two cars close together under yellow: no points for a car that was only reported first.
 
 **What it means**
 
 - I check the cadence and the round-robin from the log (each car about every 1.8 s).
 
-**Write down:** Slot cycles 1-6, or only the cars present?
+**Write down:** Slot cycles 1-6, or only the cars present? · latest report after a crossing
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1597,11 +1621,13 @@ Notes: ______________________________________________
 1. Connected, no race: try to drive a car.
 2. Start a race; during the lights squeeze a trigger.
 3. Green, then **Red**, Resume, **Pause**, Resume, then end the race. Hold the trigger while each one is pressed.
+4. A Time Token Session a few minutes after a race: start it and drive two laps.
 
 **Watch**
 
 - No car moves outside a race or during the lights.
 - Red, pause and the end stop the cars and the clock (power off, not "the last throttle kept"); Resume goes on with the same clock.
+- The session's first lap is not longer than it was, and no *Missed lap?* card comes (the clock was set to 0).
 
 **What it means**
 
@@ -1671,19 +1697,22 @@ Notes: ______________________________________________
 2. Push car 1 slowly by hand over the powerbase: which sensor fires first? Measure the distance between them.
 3. With a pit lane (C7014/C7015): drive through it 3 times.
 4. Stop car 1 just after the line for 5 s, then drive on.
+5. Give car 1 a **drive-through**. Pass the powerbase at race speed, then brake after the line and roll through slowly (1 s or more). Then a stop of about 2 s, and one of about 4 s.
 
 **Watch**
 
 - Step 1: does the second-sensor value change every lap, just after the line?
 - Step 3: is any lap counted, any signal at the pit entry? If not, try *My pit lane goes around the powerbase*.
 - Step 4: Race Control shows the car in the pits until it passes the second sensor.
+- At race speed the drive-through stays due; the slow pass serves it (`arc-drive-through` in the race log with its time). What time does a normal pass take between the two sensors (the `[slot]` lines)?
+- The 4 s stop is a pit stop, the 2 s one is not.
 
 **What it means**
 
 - Around the powerbase, Grid takes every lap through the pit lane as a whole pit stop (fuel, tyres, repair, penalties) and adds the time of that work: the race log says `pitpass`.
 - Settles the document's "end of pit lane" against the second powerbase sensor the other ARC apps use.
 
-**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen?
+**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen? · slow pass serves it? · normal time between the sensors
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 

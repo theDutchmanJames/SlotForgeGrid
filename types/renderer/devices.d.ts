@@ -233,7 +233,7 @@ declare namespace SF {
     /** (oXigen race rules) what the rules do now, for Race Control (OxigenRules.rcHtml) */
     rules?(): OxigenRulesStatus;
     /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop'; (ARC Pro)
-     * 'stopAll', 'reconnect', 'missedAdd' and 'missedSlow' (the id of the lap) */
+     * 'stopAll', 'reconnect'; (ARC Pro, Carrera) 'missedAdd' and 'missedSlow' (the id of the lap: missedlaps.ts) */
     act?(name: string, arg?: unknown): boolean;
     /** (oXigen speed, R5) car control live: set one car by hand, the brake of every car, the dongle's command slots */
     carControl?: DeviceCarControl;

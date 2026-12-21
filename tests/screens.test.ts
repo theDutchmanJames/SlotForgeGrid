@@ -9404,7 +9404,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
                   .sort()
                   .join()
               : '',
-            want = run("state.schema.safetycarsystems.fields.filter(f => f.type !== 'sctimeline').map(f => f.key).sort().join()");
+            want = run("state.schema.safetycarsystems.fields.filter(f => f.type !== 'sctimeline' && !f.askedOnly).map(f => f.key).sort().join()");
           say(
             '...saving stores the values as before: every setting under its own name, as edited, also the ones in the closed section and the ones that are not asked (the bar is not a setting and is not kept)',
             upd &&
@@ -9421,8 +9421,8 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
               Number(upd[3].rndTo) === 90
           );
           say(
-            '...the keys are the keys of the settings, no more and no less (16 and the name; no key for the bar)',
-            keys === want && !keys.split(',').includes('rndLine') && keys.split(',').length === 30 // (race systems rework: + pace, lanes, overtake, passPoints, cuMode)
+            '...the keys are the keys of the settings, no more and no less (16 and the name; no key for the bar, nor for the locked lanes, which are not asked without timing hardware that locks them)',
+            keys === want && !keys.split(',').includes('rndLine') && keys.split(',').length === 29 // (race systems rework: + pace, overtake, passPoints, cuMode)
           );
         }
       }

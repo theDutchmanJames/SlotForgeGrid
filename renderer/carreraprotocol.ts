@@ -479,13 +479,15 @@ const CarreraProtocolLib = (function (root: any) {
       let lapMs: number | null = null,
         splitMs: number | null = null,
         spansEpoch = false,
-        suspect = false;
+        suspect = false,
+        usualMs: number | null = null;
       if (sector === 1) {
         const last = car.lastFinish;
         if (last && last.epoch === epoch && cuMs > last.cuMs) {
           lapMs = cuMs - last.cuMs;
           const usual = car.laps.length >= 2 ? car.laps.reduce((a, b) => a + b, 0) / car.laps.length : 0;
           suspect = usual > 0 && lapMs > usual * this.opts.suspectFactor;
+          if (suspect) usualMs = Math.round(usual);
           if (!suspect) {
             car.laps.push(lapMs);
             if (car.laps.length > 5) car.laps.shift();
@@ -505,7 +507,8 @@ const CarreraProtocolLib = (function (root: any) {
         lapMs,
         splitMs,
         spansEpoch,
-        suspect
+        suspect,
+        ...(usualMs !== null ? { usualMs } : {})
       });
       return ev;
     }
