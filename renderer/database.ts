@@ -75,7 +75,9 @@ function openForm(e: string, item?: any, preset?: any) {
   const RS_REWORK: Record<string, string[]> = {
     safetycarsystems: ['pace', 'lanes', 'overtake', 'passPoints', 'cuMode'],
     pushsavesystems: ['effort', 'trigPush', 'trigSave', 'pushFuel', 'pushTyre'],
+    tracks: ['oxPitLaps'], // (a track of the setup guide has none: the race counts at the entry)
     racesetups: [
+      'oxYellowPace',
       'scAuto',
       'scAutoOff',
       'scAutoCars',

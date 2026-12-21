@@ -1582,7 +1582,7 @@ const Help = (() => {
           <li><b>All-in-One</b>: <b>Sector Bar</b> (a car's lap by sector, the one being driven outlined; the last lap), <b>Best Sectors</b> (its bests, the <b>ideal lap</b> they add up to) and <b>Sector Tower</b> (every car in race order).</li>
           <li>The <b>Sectors</b> folder: <b>Sector</b> and <b>Best Sector</b> (pick the sector in the settings).</li>
           <li><b>Purple</b> the session's best, <b>green</b> the car's own best, <b>yellow</b> slower, <b>grey</b> no time. A missed Check Lane leaves the two sectors around it grey. <b>Race states → Lap time colours</b> (the whole layout: <b>Widget appearance</b>, <b>Timing Colours</b>): the theme's shades or your own.</li>
-          <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen has no sector times; the virtual Control Unit has two Check Lanes.</li>
+          <li>The result keeps each car's best sectors; the race report has a <b>Sector times</b> page. oXigen and Scalextric Pro have no sector times: the widgets say <b>No sectors</b>, and the Layout Editor says it before the race. The virtual Control Unit has two Check Lanes.</li>
         </ul>`
         },
         {

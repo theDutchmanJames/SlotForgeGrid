@@ -465,7 +465,7 @@ function oxRender(box: HTMLElement) {
   const raceBody = `<div class="interface-fields">
       <div class="field"><label for="ox-max">Maximum speed while racing (0-255)</label><input type="number" id="ox-max" min="0" max="255" step="1" value="${o.maxSpeed}"><span class="muted hint">${pct(o.maxSpeed)} % · 255 is no limit</span></div>
       <div class="field"><label for="ox-pause">Laps driven while the race is paused</label>${sel('ox-pause', o.pauseLaps, [
-        ['drop', 'Do not count them (the race screen says how many)'],
+        ['drop', 'Do not count them'],
         ['count', 'Add them when the race resumes']
       ])}</div>
       <div class="field"><label for="ox-idle">When no race is on</label>${sel('ox-idle', o.idle, [
@@ -518,7 +518,7 @@ function oxRender(box: HTMLElement) {
         open: false,
         body: `<div id="ox-dongle">${oxDongleHtml()}</div>`
       },
-      { id: 'race', title: 'Race settings', icon: '⚑', note: 'Pit lane, speeds, pauses', open: false, body: raceBody },
+      { id: 'race', title: 'Race settings', icon: '⚑', note: 'The maximum speed, pauses, and when no race is on. The pace under yellow is in the race setup, the pit-lane laps are in the track', open: false, body: raceBody },
       {
         id: 'speed',
         title: 'Free driving and driver levels',

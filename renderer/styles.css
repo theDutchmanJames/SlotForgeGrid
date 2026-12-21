@@ -8387,6 +8387,10 @@ html[data-theme="light"] :is(.gw-pill,.gw-d,.yd,.gt){--gw-ok:var(--st-good,#1780
 .gc-seg>i.on{background:color-mix(in srgb,var(--ink) 75%,transparent)}
 .gc-hint{margin-left:auto;color:#f0b04a;font-weight:600}
 html[data-theme="light"] .gc-hint{color:#9a5b00}
+.sec-none{font-size:.75em;font-weight:600;letter-spacing:0;white-space:nowrap;opacity:.7}
+.lw>.lw-val:has(>.sec-none){container-type:size}
+.lw>.lw-val>.sec-none{font-size:clamp(10px,min(9.5cqw,30cqh),64px);line-height:1}
+.ws-quick>.ed-secnote{margin:8px 0 2px}
 .gc.gc-none{display:grid;place-items:center;color:var(--muted);font-size:.95em;text-align:center}
 /* 2 · Ghost vs the field: a timing tower */
 .gt{display:flex;flex-direction:column;gap:.22em;padding:.5em max(.75em,1.1cqw);box-sizing:border-box;overflow:hidden}
@@ -8937,9 +8941,9 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .oxr-rc{display:flex;flex-direction:column;gap:7px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .oxr-pills{display:flex;flex-wrap:wrap;gap:6px}
 .oxr-pill{padding:2px 9px;border-radius:999px;font:600 11.5px 'Segoe UI',system-ui,sans-serif;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
-.oxr-pill.pace{background:#f5c51833;color:#a57f00}
-.oxr-pill.lock{background:#e5484d26;color:#c2343a}
-.oxr-pill.warn{background:#ff7a3d2b;color:#c4521c}
+.oxr-pill.pace{background:#f5c51833;color:color-mix(in srgb,#d9a800 45%,var(--ink))}
+.oxr-pill.lock{background:#e5484d26;color:color-mix(in srgb,#e5484d 50%,var(--ink))}
+.oxr-pill.warn{background:#ff7a3d2b;color:color-mix(in srgb,#ff7a3d 45%,var(--ink))}
 .oxr-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .oxr-lbl{min-width:84px;font:600 12px 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
 .oxr-line .btn.sm{min-height:26px;height:26px;padding:0 9px;font-size:12px}

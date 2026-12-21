@@ -137,6 +137,14 @@ const DeviceWordsLib = (function (root: any) {
   const HW_WAIT: Record<string, [string, string]> = {
     oxbrake: ['T15', "Softer brakes: the car rolls further before it stops (command 5, the lower of every car's and its own value). "]
   };
+  /** (docs/previews/race-review-controls.html 13) the Layout Editor's note on a widget about sector times, while the timing hardware has none; card: a
+   * card, which says why in a line of its own; '' else */
+  function sectorNote(device: string | null | undefined, card = false) {
+    const f = DF().of(device);
+    if (!f.laps || f.sectors) return '';
+    const name = f.system || 'this timing hardware';
+    return `<div class="dvnote ed-secnote"><span class="dvt">${esc(f.tile || '–')}</span><b>No sector times on ${esc(name)}</b><p>Sector times come from Carrera Check Lanes. With ${esc(name)} as the timing hardware ${card ? 'this widget has no sectors to show; in a race it says why.' : 'this widget has nothing to show; in a race it says "No sectors".'}</p></div>`;
+  }
   /** (the user: no "waits for a hardware test" marks in the app; the tests are in docs/RACE-NIGHT-HARDWARE-TESTS.md only) */
   const hwTag = (_test: string) => '';
   function speedNote(k: string) {
@@ -274,6 +282,18 @@ const DeviceWordsLib = (function (root: any) {
       }
     ];
   }
+  /** the notes of the timing hardware over the final check: cars that are still held (DeviceBinding.heldNow), a finish too close to call */
+  function finalNotes(
+    eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined,
+    held?: { title: string; text: string } | null
+  ) {
+    const tile = `<span class="dvt">${esc(DF().of(eng?.cfg.device).tile || '–')}</span>`,
+      [title, ...rest] = closeFinish(eng).split(/(?<=\.) (?=The )/);
+    return [
+      held ? `<div class="dvnote warn">${tile}<b>${esc(held.title)}</b><p>${esc(held.text)}</p></div>` : '',
+      title ? `<div class="dvnote">${tile}<b>${esc(title)}</b><p>${esc(rest.join(' '))}</p></div>` : ''
+    ].join('');
+  }
   /** the neighbours of a result that crossed closer together than the device can tell apart (engine.ts closeFinish), '' when there are none */
   function closeFinish(eng: Pick<SF.Race, 'closeFinish' | 'cars' | 'crossClock' | 'cfg'> | null | undefined) {
     const close = eng && typeof eng.closeFinish === 'function' ? eng.closeFinish() : [];
@@ -305,6 +325,7 @@ const DeviceWordsLib = (function (root: any) {
   const api = {
     hwTag,
     HW_WAIT,
+    sectorNote,
     chosen,
     callRoute,
     CU,
@@ -314,6 +335,7 @@ const DeviceWordsLib = (function (root: any) {
     raceNotes,
     trackNotes,
     closeFinish,
+    finalNotes,
     GANTRY_SM,
     esc,
     jumpCardHtml,

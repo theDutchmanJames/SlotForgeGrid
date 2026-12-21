@@ -2143,6 +2143,16 @@ function sideHtml() {
       ? items.filter(i => !['pictureScale', 'gaugeScale'].includes(i.key))
       : items;
     const parts = WidgetPanel.content(d0.type, shown, (w0.opt || {}) as Record<string, unknown>, { '@iconSize': icon });
+    // (a widget about sector times, or a card with the ideal lap, on timing hardware without sectors: a note, race-review-controls 13)
+    const cells = ['cell0', 'cell1', 'cell2', 'cell3', 'cell4', 'cell5', 'cell6'],
+      sectors = sel.some(
+        (w: SF.Widget) =>
+          ['sector', 'bestsector'].includes(w.type) ||
+          /^aio\w*sector/.test(w.type) ||
+          cells.some(k => ['ideal', 'tofind'].includes(String((w.opt || {})[k])))
+      );
+    if (sectors)
+      parts.quick = (parts.quick || '') + DeviceWords.sectorNote(DeviceWords.chosen(state.settings), AllInOne.TYPES.has(d0.type));
     return panelFolder('opts', 'Content', { ...parts, state: parts.subs.length ? `${parts.subs.length} subjects` : '' });
   };
   const taskFolders = () => {

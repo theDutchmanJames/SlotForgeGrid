@@ -2228,7 +2228,8 @@ async function renderRace() {
               tokens.closedList().filter((x: SF.TokenClosedStint) => x.laps.length),
               { failed: live.tkFailed }
             )
-          : (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
+          : DeviceWords.finalNotes(eng, live.device?.heldNow?.()) +
+            (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
             Review.finishHtml(eng, {
               champ: champOf(),
               settings: state.settings,

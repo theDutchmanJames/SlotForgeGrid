@@ -16,6 +16,7 @@ const DeviceFactsLib = (function (root: any) {
   /** the values a fact can have: a list, 'flag' (true or false), 'number' (0 or more), 'text', or 'uses' (names of USES) */
   const SPEC: Record<keyof Facts, readonly string[] | 'flag' | 'number' | 'text' | 'uses'> = {
     system: 'text',
+    tile: 'text',
     unit: 'text',
     laps: 'flag',
     cars: 'number',
@@ -51,6 +52,7 @@ const DeviceFactsLib = (function (root: any) {
   };
   const DEFAULTS: Facts = {
     system: '',
+    tile: '',
     unit: 'the timing hardware',
     laps: true,
     cars: 0,
@@ -100,6 +102,7 @@ const DeviceFactsLib = (function (root: any) {
     // Slot.it oXigen (oxigenui.ts, oxigenlink.ts): the dongle caps every car live, the controllers report about three times a second
     oxigen: now => ({
       system: 'oXigen',
+      tile: 'OX',
       unit: 'the dongle',
       cars: 20,
       lateMs: 300,
@@ -132,6 +135,7 @@ const DeviceFactsLib = (function (root: any) {
         red = now?.setup ? s.cuRed : 'start'; // (no setup: a new one's standard)
       return {
         system: 'Carrera',
+        tile: 'CU',
         unit: 'the Control Unit',
         cars: 8, // (six drivers, the ghost car and the pace car)
         lateMs: 150,
@@ -158,6 +162,7 @@ const DeviceFactsLib = (function (root: any) {
       const pit = now?.options?.pit === 'around' ? 'through' : now?.options?.pit === 'none' ? 'none' : 'zone';
       return {
         system: 'Scalextric Pro',
+        tile: 'ARC',
         unit: 'the powerbase',
         cars: 6,
         lateMs: 1800, // (one car every 300 ms, six in turn)

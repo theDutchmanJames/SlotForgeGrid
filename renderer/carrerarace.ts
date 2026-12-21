@@ -695,6 +695,7 @@ const CarreraRaceLib = (function (root: any) {
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
       startSentAt = null; // (the CU took START)
+      if (phase === 'review' && ctx.redraw) ctx.redraw(); // (the final check says whether the cars are held)
       if (to === 1) holdSeen = true;
       if (to === 1) {
         paceReset('start'); // (START on the CU takes the pace car in)
@@ -1074,7 +1075,13 @@ const CarreraRaceLib = (function (root: any) {
         // (C21) a Virtual Safety Car slows the cars by the speed word instead of the pace car; (C11, C1) a held red needs no pace car
         vsc = vscNow(),
         want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
-      if (holdOn && !holdOverSaid && link.status && link.status.start === 1 && ['between', 'finished', 'review'].includes(phase)) {
+      if (holdOn && phase === 'finished' && link.status && link.status.start === 1) {
+        // (the results are saved: ESC gives the power back)
+        holdOn = false;
+        log('start-hold', -1, { on: false, how: 'over' });
+        void press(1);
+      }
+      if (holdOn && !holdOverSaid && phase === 'between' && link.status && link.status.start === 1) {
         holdOverSaid = true;
         say('the cars still stand at all red. To drive them in, press ESC on the Control Unit.'); // (stopped under red or in a pause)
       }
@@ -1436,6 +1443,14 @@ const CarreraRaceLib = (function (root: any) {
     sync();
     // (Race Control) the race is paused because START was pressed on the CU: its lights are at all red
     const startPaused = () => startPause && ctx.flag() !== 'red';
+    // (the final check) the race ended while the CU held every car at all red (stopped under red or in a pause): how to drive them in
+    const heldNow = () =>
+      holdOn && link.connected && !!link.status && link.status.start === 1 && ctx.phase() === 'review'
+        ? {
+            title: 'The cars still stand at all red.',
+            text: 'To drive them in, press ESC (PACE CAR) on the Control Unit. Finalize results gives the power back too.'
+          }
+        : null;
     // (Race Control) the pace car SlotForge put out (T1 is a toggle: PACE CAR pressed on the CU itself is not seen)
     const paceOut = () => paceOn;
     // (C2) the fuel strategy of an address (the screens read car.dev; the tests read this)
@@ -1459,6 +1474,7 @@ const CarreraRaceLib = (function (root: any) {
       resumeLights,
       heartbeat,
       startPaused,
+      heldNow,
       paceOut,
       card,
       act,

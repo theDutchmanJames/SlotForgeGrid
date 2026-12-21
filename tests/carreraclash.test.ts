@@ -553,6 +553,52 @@ test('a default race that ends under the START hold: the cars stay held and the 
   }
 });
 
+test('a default race stopped under red: the final check says the cars are held; saving the results gives the power back', async () => {
+  const x = rig(defaults());
+  x.start();
+  x.r.flag = 'red';
+  x.r.phase = 'paused';
+  x.b.sync();
+  await x.flush();
+  assert.equal(x.b.heldNow(), null, 'the race is not over');
+  x.light(0, 1);
+  x.r.phase = 'review';
+  x.b.sync();
+  await x.flush();
+  assert.deepEqual(x.presses(), [2]);
+  const DW = require('../renderer/devicewords.js');
+  assert.match(
+    DW.finalNotes(x.R, x.b.heldNow()),
+    /<span class="dvt">CU<\/span><b>The cars still stand at all red\.<\/b><p>To drive them in, press ESC/
+  );
+  x.r.phase = 'finished';
+  x.b.sync();
+  x.b.sync();
+  await x.flush();
+  assert.deepEqual(x.presses(), [2, 1], 'ESC, once');
+  x.light(1, 0);
+  x.b.off();
+  await x.flush();
+  assert.deepEqual(x.presses(), [2, 1]);
+  // ESC pressed on the Control Unit meanwhile: no note, and nothing pressed at the end
+  const y = rig(defaults());
+  y.start();
+  y.r.phase = 'paused';
+  y.b.sync();
+  await y.flush();
+  y.light(0, 1);
+  y.r.phase = 'review';
+  y.b.sync();
+  y.light(1, 0);
+  assert.equal(y.b.heldNow(), null);
+  assert.equal(DW.finalNotes(y.R, y.b.heldNow()), '');
+  y.r.phase = 'finished';
+  y.b.sync();
+  y.b.off();
+  await y.flush();
+  assert.deepEqual(y.presses(), [2]);
+});
+
 test('a Time Token Session with a new setup: a pause holds every car by START, and Resume gives the power back at once (its clocks do not wait for lights)', async () => {
   const x = rig(defaults({ sessionType: 'tokens' }), { tokens: true });
   x.start();

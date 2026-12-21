@@ -69,6 +69,8 @@ declare namespace SF {
     /** how it is named in words: 'oXigen', and the part that acts, 'the dongle' */
     system: string;
     unit: string;
+    /** its short mark on a note, 'OX' */
+    tile: string;
     /** it counts the laps (false: no device, the keys) */
     laps: boolean;
     /** the most cars it races at once (0: the track's) */
@@ -226,6 +228,8 @@ declare namespace SF {
     power?(on: boolean): void;
     /** (Carrera) the race paused because START was pressed on the Control Unit (cuStartKey 'pause'): its lights are at all red */
     startPaused?(): boolean;
+    /** (Carrera) the race is over and the Control Unit still holds every car: a note for the final check; null when it does not */
+    heldNow?(): { title: string; text: string } | null;
     /** (Carrera) SlotForge put the pace car out (PACE CAR, T1); a press on the Control Unit itself is not seen */
     paceOut?(): boolean;
     /** the device is connected and ready for a (re)start */

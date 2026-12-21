@@ -74,6 +74,25 @@ test('the header and the rail of a track, a driver and a team', () => {
   assert.deepEqual(S.describe('teams', { name: 'QA Racing' }, { members: () => [] }).ready, { ok: false, text: 'No drivers yet' });
 });
 
+test('the rail of a track says how a lap in the pit lane counts, on hardware that is told (oXigen)', () => {
+  const g = globalThis as Record<string, any>, // any: the page's globals, stood in
+    was = [g.Hardware, g.state];
+  g.state = { settings: {} };
+  try {
+    for (const [hw, rule, want] of [
+      ['oxigen', 'none', 'pit laps not counted'],
+      ['oxigen', 'exit', 'pit laps at the exit'],
+      ['oxigen', 'entry', 'The standard'],
+      ['carrera', 'none', 'The standard']
+    ]) {
+      g.Hardware = { timingChosen: () => hw };
+      assert.equal(S.rail('tracks', { lanes: 2, oxPitLaps: rule }, {}).laps.rail, want, hw + ' ' + rule);
+    }
+  } finally {
+    [g.Hardware, g.state] = was;
+  }
+});
+
 test('the record from the saved results: races, wins, best lap and its track, laps, track records', () => {
   const sessions = [
     {
