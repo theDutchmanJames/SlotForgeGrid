@@ -1459,7 +1459,7 @@ const SystemWordsLib = (function (root: any) {
       out: ReturnType<typeof T>[] = [];
     if (e.effort === 'trigger')
       out.push(
-        T(' On oXigen the effort is read from '),
+        T(' On oXigen and Scalextric Pro the effort is read from '),
         B('the trigger'),
         T(': a lap '),
         B(`${sign(e.trigPush)} above`),

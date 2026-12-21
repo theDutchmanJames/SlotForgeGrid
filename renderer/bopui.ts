@@ -141,8 +141,8 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     ],
     via: [
       ['fuel', 'Fuel', 'The fuel rules only. Needs a Fuel System.'],
-      ['speed', 'Top speed', "oXigen with Car control: the cars' own top speed, with or without fuel."],
-      ['both', 'Both', 'The fuel rules when the race has fuel, and the top speed on oXigen.']
+      ['speed', 'Top speed', "With Car control (oXigen, Scalextric Pro): the cars' own top speed, with or without fuel."],
+      ['both', 'Both', 'The fuel rules when the race has fuel, and the top speed where Car control is on.']
     ]
   };
   const lists = { mode: Bop.MODES, who: Bop.WHO, grade: Bop.GRADE, scale: Bop.SCALE, measure: Bop.MEASURE, via: Bop.VIA };
@@ -186,9 +186,10 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     ),
     speed: RailForm.grid(
       cards('via', 'Balance of Power works through') +
+        '<p class="muted hint full">Never chosen: Top speed on oXigen and Scalextric Pro with Car control on, Both elsewhere.</p>' +
         numberField('room', 'room', 'Room for helped cars (%)', 0, 30, 1, '%') +
         numberField('maxHinder', 'maxhinder', 'Most a car is hindered (%)', 1, 80, 1, '%') +
-        '<div class="bop-cap full" id="bop-cap"></div><p class="muted hint full">A top-speed cap can only lower a car, so helping a slow car needs room above the field. Drivers barely notice 6 %. Needs oXigen with Car control on.</p>'
+        '<div class="bop-cap full" id="bop-cap"></div><p class="muted hint full">A top-speed cap can only lower a car, so helping a slow car needs room above the field. Drivers barely notice 6 %. Needs Car control on, with oXigen or Scalextric Pro.</p>'
     ),
     auto: RailForm.grid(
       cards('measure', 'The pace of a car is its') +
@@ -213,7 +214,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
       id: 'speed',
       title: 'How it acts on the cars',
       railTitle: 'Fuel or speed',
-      ask: 'Through the fuel rules, the top speed (oXigen), or both?',
+      ask: 'Through the fuel rules, the top speed, or both?',
       icon: 'gauge'
     },
     {
@@ -237,7 +238,7 @@ async function renderBopSettings(box: HTMLElement & { bopPage?: unknown }, page?
     caption: 'Balance of Power',
     navLabel: 'The sections of Balance of Power',
     usedHtml:
-      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Turn Balance of Power on in a race setup (Race Setups &gt; Rules and systems &gt; Balance of Power). It works through the fuel rules (a Fuel System), or on oXigen with Car control through the top speed of the cars.</span></div>',
+      '<div class="rsused"><span class="rsrl">To use it</span><span class="muted">Turn Balance of Power on in a race setup (Race Setups &gt; Rules and systems &gt; Balance of Power). It works through the fuel rules (a Fuel System), or with Car control (oXigen, Scalextric Pro) through the top speed of the cars.</span></div>',
     say: sayHtml(BopSettings.describe(S)),
     sections: sections.map(x => ({
       ...x,

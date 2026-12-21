@@ -404,7 +404,7 @@ const PushSaveLib = (function (root: any) {
       if (!(e.pushFuel > 0 || e.pushTyre > 0)) return null;
       return {
         system: 'Push & Save',
-        incident: 'A push-to-pass (oXigen)',
+        incident: 'A push-to-pass',
         cost: [e.pushFuel > 0 ? `${e.pushFuel} fuel` : '', e.pushTyre > 0 ? `${e.pushTyre} % tyre` : ''].filter(Boolean).join(' and ')
       };
     });

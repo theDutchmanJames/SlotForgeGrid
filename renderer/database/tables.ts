@@ -366,7 +366,7 @@ const wxGripMap = (get: SF.FormGet) => {
     ).join('') +
     `</div>`;
   return `<div class="wxhprofiles"><span><b>Preset</b><small>Fills the table; every cell can still be changed.</small></span><div role="group" aria-label="Grip presets">${profiles}</div></div>${table}
-    <p class="muted hint">What a car gets in each weather on each tyre (oXigen car control: its top speed and its brake). Standard: slicks in the rain 78 % and brake 55.</p>`;
+    <p class="muted hint">What a car gets in each weather on each tyre (Car control: its top speed, and on oXigen its brake). Standard: slicks in the rain 78 % and brake 55.</p>`;
 };
 const wxCondTable = (vals: (key: string) => unknown, words: { temp: string; speed: string }) => {
   // the heading of a column, with the units (they follow the choice of units: data-condunit); on a narrow screen the heading row is hidden and every number has its own small heading (wxcl)
