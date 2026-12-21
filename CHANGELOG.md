@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.7 — unreleased
+
+- **Linux:** the running window belongs to Grid's menu entry, so it has the same icon in the dock.
+
 ## 1.1.6 — 2026-12-21
 
 - **Scalextric Pro: a missed lap no longer counts as a deslot.** A lap in which the powerbase missed a crossing is two laps long, so it brought damage, deslot points and even a drive-through. Such a lap now waits for the Race Director: *Add the missed lap* gives the lap and nothing else; *It was a slow lap* counts it as a deslot when it was slower than the track's deslot time.

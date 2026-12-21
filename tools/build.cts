@@ -80,9 +80,23 @@ function strip(text: string, rel: string) {
 }
 
 // the package.json of app/: what the app reads of it (the name, the version, main, the dependencies), not the settings of the installer
+// (desktopName: Linux joins the running window to its menu entry by it, Electron and the packager both read it here)
 function appPackage(text: string) {
   const p = JSON.parse(text);
-  const keep = ['name', 'version', 'description', 'author', 'license', 'homepage', 'repository', 'bugs', 'main', 'engines', 'dependencies'];
+  const keep = [
+    'name',
+    'desktopName',
+    'version',
+    'description',
+    'author',
+    'license',
+    'homepage',
+    'repository',
+    'bugs',
+    'main',
+    'engines',
+    'dependencies'
+  ];
   return JSON.stringify(Object.fromEntries(keep.filter(k => k in p).map(k => [k, p[k]])), null, 2) + '\n';
 }
 
