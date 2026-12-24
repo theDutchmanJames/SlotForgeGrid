@@ -352,7 +352,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(800);
       assert.match(
         await run(`return document.getElementById('arc-curves').textContent;`),
-        /Straight throttle curves on connect[\s\S]*Last written: straight, all six car IDs, at \d\d:\d\d\.[\s\S]*Write them again/
+        /Grid sets the throttle curves[\s\S]*Last written at \d\d:\d\d\.[\s\S]*Write them again/
       );
       await run(
         `const b = [...document.querySelectorAll('button,[role=tab]')].find(x => x.textContent.trim() === 'Connection'); if (b) b.click();`
@@ -369,6 +369,53 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       );
       await run(`document.getElementById('arc-curves-on').click();`);
       assert(await until(`return state.settings.arcOptions.curves === true;`, 5000), 'on again');
+      // ---- the rumble page, and Drive without a race (on the device page and on Home) ----
+      const deviceTab = async (name: string) => {
+        await run(`[...document.querySelectorAll('button,[role=tab]')].find(x => x.textContent.trim() === '${name}').click();`);
+        await wait(400);
+      };
+      assert.equal(await run(`return document.querySelectorAll('[data-arc-feel]').length;`), 10, 'ten signals');
+      await deviceTab('Rumble');
+      await run(`window.qaRum = []; const wc = ArcUi.sim.writeCommand; ArcUi.sim.writeCommand = function (b) { qaRum.push([...b.slice(7, 13)]); return wc.call(this, b); };
+        document.querySelector('[data-arc-feel="green"]').click();`);
+      assert(await until(`return qaRum.some(x => x.some(v => v > 100));`, 5000), 'the controllers rumble');
+      assert(await until(`return qaRum.length > 3 && qaRum.at(-1).every(v => v === 0);`, 6000), 'and stop again');
+      await into('#arc-rumble', 'center');
+      await themed('8-settings-rumble');
+      await run(`document.querySelector('[data-arc-rumble="rain"]').click();`);
+      assert(
+        await until(`return state.settings.arcOptions.rumble && !state.settings.arcOptions.rumble.off.includes('rain');`, 5000),
+        'the rain is on'
+      );
+      await run(`const s = document.getElementById('arc-rumble-on'); s.checked = false; s.onchange();`);
+      assert(
+        await until(`return state.settings.arcOptions.rumble.on === false && document.querySelector('[data-arc-feel]').disabled;`, 5000),
+        'off'
+      );
+      await run(`const s = document.getElementById('arc-rumble-on'); s.checked = true; s.onchange();`);
+      assert(await until(`return state.settings.arcOptions.rumble.on === true;`, 5000), 'on again');
+      assert(await until(`return ArcUi.link.link.curves.state === 'done';`, 20000), 'the curves are written');
+      await deviceTab('Cars');
+      await run(`document.querySelector('[data-arc-drive-go]').click();`);
+      assert(
+        await until(`return ArcUi.link.driving && /Stop the cars/.test(document.querySelector('[data-arc-drive]').textContent);`, 20000),
+        'the cars drive'
+      );
+      await into('[data-arc-drive]', 'center');
+      await themed('8-settings-drive');
+      await run(`state.tab = 'home'; await render();`);
+      await wait(800);
+      assert(await run(`return ArcUi.link.driving && !!document.querySelector('[data-arc-drive-go]');`), 'the same on Home');
+      await into('[data-arc-drive]', 'center');
+      await themed('8-home-drive');
+      await run(`document.querySelector('[data-arc-drive-go]').click();`);
+      assert(
+        await until(
+          `return !ArcUi.link.driving && /Let the cars drive/.test(document.querySelector('[data-arc-drive]').textContent);`,
+          5000
+        ),
+        'stopped'
+      );
       // ---- the race setup ----
       await run(`
         await api.update('tracks', qaTrack.id, { ...qaTrack, scale: '1:32', minLap: 2.5, maxLap: 30 });
@@ -417,6 +464,12 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(await shown('oxP2pCount'), 'the pushes a race');
       await into('[data-key="oxP2p"]', 'center');
       await themed('4-setup-push-to-pass');
+      await run(`document.querySelector('[data-pick="oxP2pGets"][data-val="kers"]').click();`);
+      for (const k of ['oxKersField', 'oxKersPush', 'oxKersHow', 'oxKersCharge', 'oxKersStart']) assert(await shown(k), k + ' is asked');
+      assert(!(await shown('oxP2pCount')), 'KERS has no number of pushes');
+      await into('[data-key="oxP2pGets"]', 'center');
+      await themed('8-setup-kers');
+      await run(`document.querySelector('[data-pick="oxP2pGets"][data-val="count"]').click();`);
       await run(`document.querySelector('[data-pick="oxP2p"][data-val="off"]').click();`);
       await rail('advanced');
       for (const k of [

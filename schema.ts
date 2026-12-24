@@ -19,6 +19,12 @@ const CAN = (what: Record<string, unknown[]>, conds: object[] = [{}]) =>
 const LIVE_SPEED = { topSpeed: ['live'] };
 // a controller without a call button of its own: a double-tap of the lane-change button calls, or gives a push (Scalextric Pro)
 const BY_TAP = CAN({ callHow: ['double'] });
+// push-to-pass with a fixed number of pushes or at the line, and KERS, where the button's push charges again
+const PUSHES = CAN({ pushToPass: [true] }, [
+  { ...RACING[0], oxP2p: ['gap'] },
+  { ...RACING[0], oxP2p: ['button'], oxP2pGets: ['count', ''] }
+]);
+const KERS = CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['button'], oxP2pGets: ['kers'] }]);
 // the Track Call's settings: where a controller can call, and (Scalextric Pro) the setup lets the drivers do it
 const CALLS = (extra: Record<string, unknown[]> = {}) => [
   ...CAN({ call: [true], callHow: ['button', 'none'] }, [extra]),
@@ -647,6 +653,21 @@ module.exports = {
         hint: 'The car ID this driver always uses. Grid puts the driver on it by itself. Two drivers may have the same one: Home asks when they race together.'
       },
       {
+        key: 'arcCurve',
+        group: 'basics',
+        label: 'Throttle curve (Scalextric Pro)',
+        type: 'select',
+        default: 'straight',
+        options: [
+          ['straight', 'Straight'],
+          ['gentle', 'Gentle'],
+          ['soft', 'Very gentle'],
+          ['direct', 'Direct']
+        ],
+        showIf: [{ device: AP, driverType: ['human', ''] }],
+        hint: 'How the car reacts to the trigger. Gentle: more feeling in slow corners. Very gentle: for children and slippery tracks. Direct: a lot of power early. Full trigger is always full power. Grid writes it before the race; who takes over a car during a race keeps its curve.'
+      },
+      {
         key: 'virtualRivalSystem',
         group: 'virtualrival',
         label: 'Virtual Rival System',
@@ -1193,9 +1214,11 @@ module.exports = {
         type: 'select',
         default: 'all',
         options: [
-          ['all', 'When every car has finished'],
-          ['leader', 'When the leader has finished']
+          ['all', 'Every car drives all laps'],
+          ['lap', 'Everyone finishes their lap'],
+          ['leader', 'At once']
         ],
+        hint: 'What happens when the winner has finished. Everyone finishes their lap: as in a real race, a car that is laps behind is ranked by the laps it has. At once: laps that are not complete do not count.',
         showIf: [
           { sessionType: ['race'], raceBy: ['laps', 'distance', ''] },
           { sessionType: ['endurance'], enduranceBy: ['laps', 'distance'] },
@@ -2237,7 +2260,22 @@ module.exports = {
           ['any', 'Any controller']
         ],
         showIf: ON_DEVICE(OX, RACING),
-        hint: "R10: a press under yellow ends the call and the race goes green. Red is always the Race Director's."
+        hint: 'A press under yellow ends the call and the race goes green.'
+      },
+      {
+        key: 'oxRedEnds',
+        group: 'call',
+        label: 'A red flag ends when',
+        ui: 'seg',
+        type: 'select',
+        default: 'director',
+        options: [
+          ['director', 'The Race Director'],
+          ['caller', 'The caller, again'],
+          ['any', 'Any controller']
+        ],
+        showIf: ON_DEVICE(OX, RACING),
+        hint: 'The start lights always run first, and a press in the first 3 seconds does nothing. The caller: the driver whose call brought out the red flag; a red flag of the Race Director stays theirs. The Race Director can always restart.'
       },
       // (SlotForge Grid) a Carrera track: no call button reaches the PC; what the flags do, and START pressed on the Control Unit
       {
@@ -2321,6 +2359,79 @@ module.exports = {
         ],
         hint: 'Within a second: at the finish line, from the lap times (no button, no limit per race). The driver presses: a short press of the round button (held half a second it is still a track call). A controller with the Power Amplifier module sends every press as a call: while the car has pushes left and no flag is out, it is a push.'
       },
+      // (docs/previews/kers-and-more.html 1) the button gives a fixed number of pushes, or KERS: a push that charges again
+      {
+        key: 'oxP2pGets',
+        group: 'rules',
+        label: 'The driver gets',
+        ui: 'seg',
+        type: 'select',
+        default: 'count',
+        options: [
+          ['count', 'A number of pushes'],
+          ['kers', 'KERS: it charges']
+        ],
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['button'] }]),
+        hint: 'KERS gives a car full power for a short time and then charges again, as often as the driver likes. Only a full KERS can be used.'
+      },
+      {
+        key: 'oxKersField',
+        group: 'rules',
+        label: 'Without KERS a car runs at (%)',
+        type: 'number',
+        default: 80,
+        min: 50,
+        max: 99,
+        showIf: KERS
+      },
+      {
+        key: 'oxKersPush',
+        group: 'rules',
+        label: 'KERS gives full power for (seconds)',
+        type: 'number',
+        default: 3,
+        min: 1,
+        max: 60,
+        showIf: KERS
+      },
+      {
+        key: 'oxKersHow',
+        group: 'rules',
+        label: 'It charges',
+        ui: 'seg',
+        type: 'select',
+        default: 'drive',
+        options: [
+          ['drive', 'While driving'],
+          ['lift', 'By lifting']
+        ],
+        showIf: KERS,
+        hint: 'By lifting: only while the trigger is released, so braking early pays off. It never charges under a flag or in a pit stop.'
+      },
+      {
+        key: 'oxKersCharge',
+        group: 'rules',
+        label: 'Empty to full in (seconds)',
+        type: 'number',
+        default: 12,
+        min: 1,
+        max: 300,
+        showIf: KERS,
+        hint: 'About two laps is a good start. By lifting: the time with the trigger released, so take less.'
+      },
+      {
+        key: 'oxKersStart',
+        group: 'rules',
+        label: 'The race starts with KERS',
+        ui: 'seg',
+        type: 'select',
+        default: 'empty',
+        options: [
+          ['empty', 'Empty'],
+          ['full', 'Full']
+        ],
+        showIf: KERS
+      },
       {
         key: 'oxP2pField',
         group: 'rules',
@@ -2329,7 +2440,7 @@ module.exports = {
         default: 95,
         min: 50,
         max: 100,
-        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
+        showIf: PUSHES
       },
       {
         key: 'oxP2pGap',
@@ -2351,7 +2462,7 @@ module.exports = {
         default: 5,
         min: 1,
         max: 60,
-        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
+        showIf: PUSHES
       },
       {
         key: 'oxP2pCount',
@@ -2361,7 +2472,7 @@ module.exports = {
         default: 6,
         min: 1,
         max: 99,
-        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['button'] }])
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['button'], oxP2pGets: ['count', ''] }])
       },
       {
         key: 'oxP2pNotLast',
@@ -2371,7 +2482,7 @@ module.exports = {
         default: 2,
         min: 0,
         max: 99,
-        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap', 'button'] }])
+        showIf: CAN({ pushToPass: [true] }, [{ ...RACING[0], oxP2p: ['gap'] }])
       },
       {
         key: 'fuelRules',

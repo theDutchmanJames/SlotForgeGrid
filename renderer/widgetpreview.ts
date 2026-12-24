@@ -116,10 +116,11 @@ const WidgetPreviewLib = (function (root: any) {
     });
     // (SlotForge Grid, O11) what the oXigen controllers report about the drivers: the trigger now, the last lap's mean and its trace; one car
     // flat out, one lifting, one standing (0)
+    if (scenario === 'driverdata') eng.logEvent('oxigen-p2p', -1, 1000, { mode: 'kers', field: 80, secs: 3 });
     if (scenario === 'driverdata') {
       const DSm = dep('devicestats', 'DeviceStats');
       eng.cars.forEach((car: SF.Car, lane: number) => {
-        car.dev = { kind: 'oxigen', link: 'on', ago: 0, low: false };
+        car.dev = { kind: 'oxigen', link: 'on', ago: 0, low: false, kers: [0, 65, 100, 30][lane % 4], ...(lane % 4 ? {} : { push: 2 }) };
         car.thr = [100, 85, 40, 0, 95, 70, 100, 55][lane % 8];
         if (DSm)
           for (let k = 0; k < 3; k++)
@@ -314,7 +315,7 @@ const WidgetPreviewLib = (function (root: any) {
                   ? 'ghost'
                   : ['oxrules', 'oxpush', 'oxcar'].includes(w.type)
                     ? 'oxrules'
-                    : ['throttles', 'throttle'].includes(w.type)
+                    : ['throttles', 'throttle', 'kersall', 'kers'].includes(w.type)
                       ? 'driverdata'
                       : 'race';
     // (2.4.0) a sample race that moves (play) comes in ready, through the options or the editor's preview context

@@ -14,6 +14,13 @@
 - **Scalextric Pro: a car ID can be written after a race.** The track had no power then, so the car never got it.
 - **Scalextric Pro: a track fault has one message with a Clear button**, before, during and after a race. A new start clears it too.
 - **Scalextric Pro: car calibration.** Give each car a slowest and a highest speed with two sliders while it drives (*Timing Hardware › Scalextric Pro › Car calibration*). A yellow flag, an empty tank or damage never slows it so far that it stops on the track, and a car that is too fast can be tamed. The speeds are kept with the car and stand in its form too.
+- **KERS that charges** (Scalextric Pro and oXigen). In the race setup, push-to-pass by the button can now be *KERS: it charges*: every car runs at 80 %, a full KERS gives full power for 3 seconds, and then it charges again, while driving or only when the driver lifts. All of it can be set. Two new widgets, *KERS* and *Car KERS*, show how full it is.
+- **The winner ends the race, everyone finishes their lap:** a new choice for *The race ends*, on every system. A car that is laps behind is ranked by the laps it has.
+- **Scalextric Pro: the controllers rumble** at the green light, in a pit stop, with a full, low or empty tank, new tyres, a failure, a full KERS and a flag. Choose which and how strong (*Timing Hardware › Scalextric Pro › Rumble*).
+- **Scalextric Pro: drive without a race.** *Let the cars drive* on Home gives the track power for some free driving. Nothing is saved, and a race stops it.
+- **Scalextric Pro: a throttle curve for each driver** (*Database › Drivers*): straight, gentle, very gentle or direct.
+- **oXigen: drivers can restart the race after a red flag** from their own controller, if the race setup allows it. The start lights always run first.
+- **oXigen: a car lifted out of the pit lane** gets a message: oXigen still sees it there until it drives out.
 - **Scalextric Pro: the speed trap** is only offered once your powerbase has shown a second sensor.
 - **oXigen: lap times are the controller's own**, the same as in Slot.it's Chrono. They were typically about 0.1 s off.
 - **oXigen: no Track Call from the pit lane**, where the round button is also the brake. A new choice, *Who can call*, limits calls to cars that are off the track.
@@ -24,7 +31,9 @@
 - **Carrera: a track without a pit lane or a pace car.** Say it once on the Connection card. Without a pit lane penalties add time; without a pace car a yellow flag slows every car one speed level.
 - **Carrera: REAL fuel** is recognised as the Control Unit's fuel mode.
 - **Carrera: corrected instructions** for coding the ghost and pace car, setting up a Check Lane (30371) and refuelling.
-- **The livery colours of a car** are kept when you save them in the car's form. They were lost before.
+- **The livery colours of a car** are kept when you save them in the car's form, for every car. They were lost before. A copy of a car keeps them too, and Grid says so when they could not be saved.
+- **A virtual rival that finished just before Grid stopped** still ends the race when you resume it.
+- **"SQLite request queue is full"** on a very busy computer: requests wait their turn now.
 - **Race Control's order list in a narrow window** (700 pixels or less, also by zooming in): the gap went to a second line, and with more than 8 cars the values stood in each other's columns. Each value has its own column now, and more than 20 cars stand in one list, so the names can be read.
 
 ## 1.1.8 — 2026-12-21

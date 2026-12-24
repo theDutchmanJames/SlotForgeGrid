@@ -399,7 +399,7 @@ const Help = (() => {
           <li>A race setup asks three short questions: the <b>Kind of session</b>, the <b>Format</b> of a race (<b>One race</b> or <b>Heats</b>) and <b>Teams swap drivers in the pits</b>. They replace the old Session type list; older setups open as they were.</li>
           <li><b>Free practice</b>: ranks the drivers by their best lap. It runs until you stop it, or for a time: then each car finishes the lap it is driving.</li>
           <li><b>Qualifying</b>: a timed session ranked by best lap. Two drivers with the same best lap: the one who set it first ranks higher. It sets the starting grid of the next race on the same track (Home).</li>
-          <li><b>Race</b>: over after laps, a distance or a time (<i>The race is over after</i>). Laps or distance: the first to reach them wins; the race ends when the lead car finishes, or when every car has (see Distance races). A time: when it is up every car finishes on its next crossing of the line (that lap counts), and the most laps wins, then the lowest total time (or <i>Cars are compared by</i> Distance, see Time races by distance).</li>
+          <li><b>Race</b>: over after laps, a distance or a time (<i>The race is over after</i>). Laps or distance: the first to reach them wins; then every car drives all its laps, or everyone finishes the lap they are on, or it ends at once (see Distance races). A time: when it is up every car finishes on its next crossing of the line (that lap counts), and the most laps wins, then the lowest total time (or <i>Cars are compared by</i> Distance, see Time races by distance).</li>
           <li>The <b>Format Heats</b>: several heats, each over after laps, time or distance; the overall result adds the heats up (see Heat races, below).</li>
           <li><b>Teams swap drivers in the pits</b>: a long race for teams, where the drivers of a team swap at the wheel in the pits (see Endurance Race, below).</li>
           <li><b>Time tokens</b>: not a race. You sell track time per car (see Time Token Sessions below).</li>
@@ -1566,13 +1566,26 @@ const Help = (() => {
           body: `<ul>
           <li><b>Race Control › Car control</b>: every car's power (0-63) and why; set one car's maximum by hand. <b>Car control</b> in the race setup lets damage, an empty tank, <b>Balance of Power</b>, weather and tyres lower it, with or without fuel. There is no brake.</li>
           <li><b>Pit stop</b>: stop and hold the <b>brake</b>. After 2 seconds (or 1 to 5, on the device page) it starts, anywhere on the track. Let go and pull the trigger to leave.</li>
-          <li><b>Lane-change button, double-tapped</b>: a Track Call, or a push when the race has <b>push-to-pass</b> by the button. A single press only changes lanes.</li>
+          <li><b>Lane-change button, double-tapped</b>: a Track Call, or a push when the race has <b>push-to-pass</b> or <b>KERS</b>. A single press only changes lanes.</li>
           <li><b>Refuelling</b>: the car is held until its tank is full; pull the trigger to leave with what is in. Fuel use and Push &amp; Save follow the <b>trigger</b>.</li>
           <li><b>Jump start</b>: a trigger over 15 % in the lights, also after a red flag, adds 5 s.</li>
           <li><b>Speed trap</b>, once your powerbase showed a second sensor: enter the distance from the line to the second sensor (Database, Tracks, <b>Lap timing</b>): results get a <b>Top speed</b>, the <b>Slotcar Speed</b> widget can show it.</li>
           <li><b>Pace car</b> (Car control, with a Safety Car System): the powerbase drives one car ID ahead of the field. <b>In this lap</b>: it stops after the line, then green. Keep its power low: a lost link does not stop it.</li>
           <li><b>Car calibration</b> (device page): a slowest and a highest speed, kept with the car. No slow-down goes below the slowest; a red flag still stops it.</li>
-          <li><b>Throttle curves</b>: Grid writes straight ones when it connects; a switch on the device page.</li>
+          </ul>`
+        },
+        {
+          id: 'digitalextras',
+          title: 'KERS, rumble and free driving',
+          note: 'KERS that charges, restarting after a red flag, and what the Scalextric Pro controllers can do',
+          body: `<ul>
+          <li><b>KERS</b> (oXigen, Scalextric Pro): Race systems › push-to-pass <i>The driver presses</i>, then <i>KERS: it charges</i>. Every car runs at 80 %; a full KERS gives full power for 3 seconds and charges again, while driving or only with the trigger released. Widgets: <b>KERS</b> and <b>Car KERS</b>.</li>
+          <li><b>After a red flag</b> (oXigen) a driver can restart the race from the controller, if the race setup allows it. The start lights always run first.</li>
+          <li><b>A car lifted out of the pit lane</b> (oXigen) stays in the pits for the dongle. Put it back there and let it drive out.</li>
+          <li><b>Throttle curves</b> (Scalextric Pro): straight, or the curve of the driver (Database › Drivers), written before the race. Who takes over a car in a race keeps its curve.</li>
+          <li><b>Rumble</b> (Scalextric Pro, device page): the controller tells about the green light, pit stop, fuel, tyres, failures, KERS and flags.</li>
+          <li><b>Drive without a race</b> (Scalextric Pro, on Home): the track gets power and nothing is saved. A race stops it.</li>
+          <li><b>False start</b> (Carrera): the Control Unit makes the LED of the car or controller flash.</li>
         </ul>`
         },
         {

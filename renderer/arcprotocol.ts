@@ -149,6 +149,15 @@ const ArcProtocolLib = (function (root: any) {
   // ---- the throttle curves ----
   /** the straight curve: each step of the trigger 4 more, up to 255 (the powerbase's own default) */
   const STRAIGHT_CURVE: readonly number[] = Array.from({ length: CURVE_POINTS }, (_, i) => (i + 1) * 4 - 1);
+  /** the curves a driver can have (Database > Drivers): how much of the power each step of the trigger gives. All end at full power */
+  const CURVES = { straight: 1, gentle: 1.6, soft: 2.4, direct: 0.6 } as const;
+  const curveKey = (v: unknown) =>
+    Object.prototype.hasOwnProperty.call(CURVES, String(v)) ? (String(v) as keyof typeof CURVES) : 'straight';
+  function curveTable(key: keyof typeof CURVES): readonly number[] {
+    return key === 'straight'
+      ? STRAIGHT_CURVE
+      : Array.from({ length: CURVE_POINTS }, (_, i) => Math.round(255 * ((i + 1) / CURVE_POINTS) ** CURVES[key]));
+  }
   /** a whole throttle curve as its four writes */
   function encodeCurve(table: readonly number[]): Uint8Array[] {
     if (table.length !== CURVE_POINTS) throw new ArcProtocolError(`a throttle curve has ${CURVE_POINTS} values, got ${table.length}`);
@@ -272,6 +281,8 @@ const ArcProtocolLib = (function (root: any) {
     CURVE_BLOCK_LENGTH,
     CURVE_POINTS,
     STRAIGHT_CURVE,
+    curveKey,
+    curveTable,
     encodeCurve,
     curveUuid,
     decodeThrottle,

@@ -155,8 +155,11 @@ const TimingLib = (function (root: any) {
     const i = S.eng.cars.indexOf(c),
       laps = S.eng.lapsOf ? S.eng.lapsOf(c) : c.laps.length,
       lap = smooth && !c.done ? Ds.expectedLap(c.laps, c.bad) : null;
-    return Ds.look(len, laps, limitFor(S, c), lap ? { lapMs: lap, sinceMs: i >= 0 ? S.eng.lapElapsed(i, S.now) : 0 } : null);
+    const l = Ds.look(len, laps, limitFor(S, c), lap ? { lapMs: lap, sinceMs: i >= 0 ? S.eng.lapElapsed(i, S.now) : 0 } : null);
+    return homeEarly(S, c) ? { ...l, left: l.left === null ? null : 0, lapsLeft: l.lapsLeft === null ? null : 0 } : l;
   }
+  /** (endRule 'lap') a car that has finished has nothing left to drive, also when it was lapped */
+  const homeEarly = (S: SF.TimingFrame, c: SF.Car) => !!c.done && S.eng.leadInMs != null;
   const distUnit = (S: SF.TimingFrame, opt: SF.WidgetOptions) => Ds.unitOf(opt, S.distUnit);
   const distLaneVars = (S: SF.TimingFrame, c: SF.Car) => {
     const l = distLook(S, c, true),
@@ -1462,6 +1465,8 @@ const TimingLib = (function (root: any) {
       }
       case 'oxpush':
         return { html: OXR.pushHtml(S.eng, c, t) }; // (SlotForge Grid, O14: push-to-pass of the car)
+      case 'kers':
+        return { html: OXR.kersHtml(S.eng, c) }; // (KERS of the car: its charge, READY, BOOST)
       case 'oxcar':
         return { html: OXR.carHtml(S.eng, c) }; // (SlotForge Grid: the INFO word, the pit limiter, a slow-down penalty)
       case 'ghostdelta':
@@ -1550,6 +1555,7 @@ const TimingLib = (function (root: any) {
         // the laps the car still has to drive; "Last lap" when it is on its last one
         const n = limitFor(S, c!) > 0 ? Math.max(0, limitFor(S, c!) - (S.eng.lapsOf ? S.eng.lapsOf(c!) : c!.laps.length)) : null;
         if (n === null) return { html: '\u2013' };
+        if (homeEarly(S, c!)) return { html: opt.show === 'number' ? '0' : 'Finished' };
         if (opt.show === 'number') return { html: String(n) };
         return { html: n === 0 ? 'Finished' : n === 1 && opt.lastLap !== false ? 'Last lap' : `${n} ${n === 1 ? 'lap' : 'laps'} to go` };
       }
@@ -1972,6 +1978,8 @@ const TimingLib = (function (root: any) {
       }
       case 'oxrules':
         return { html: OXR.rulesCardHtml(S.eng) }; // (SlotForge Grid: the oXigen race rules of the race)
+      case 'kersall':
+        return { html: OXR.kersTowerHtml(S.eng, opt) }; // (KERS of every car)
       case 'throttles':
         return { html: DSt().widgetTowerHtml(S.eng as never, opt) }; // (O11: every car's trigger now)
       case 'cufuel':

@@ -132,7 +132,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
     return link.tx;
   };
   const logs = (kind: string) => r.logs.filter(l => l[0] === kind);
-  return { link, r, b, go, cars, logs, stands };
+  return { link, r, b, go, cars, logs, stands, ctx };
 }
 const lapEv = (id: number, laps: number, atMs: number, more: Record<string, unknown> = {}) => ({
   type: 'lap',
@@ -390,6 +390,40 @@ test('O14 A: a short press of the round button pushes after 600 ms, a long press
   b.tick(1700);
   assert.equal(cars[0].ruleSlow, null);
   assert.equal(cars[0].dev && cars[0].dev.pushes, 0);
+});
+
+test('KERS on oXigen: a short press uses a full one, it charges again, not for a car off the track', () => {
+  const { link, b, go, cars, logs } = rig({ oxP2p: 'button', oxP2pGets: 'kers', oxKersCharge: 4, oxKersPush: 2 });
+  go('running');
+  const run = (from: number, to: number) => {
+    for (let t = from; t <= to; t += 250) b.tick(t);
+  };
+  run(0, 2000);
+  assert.deepEqual(cars[0]!.ruleSlow, { src: 'push', pct: 80 });
+  assert.equal(cars[0]!.dev!.kers, 50);
+  link.emit({ type: 'round', id: 1, atMs: 2000 });
+  run(2250, 4000);
+  assert.deepEqual(cars[0]!.ruleSlow, { src: 'push', pct: 80 }, 'not full: nothing happens');
+  assert.equal(cars[0]!.dev!.kers, 100);
+  assert(logs('kers-full').length > 0);
+  assert.equal(cars[0]!.dev!.pushes, undefined);
+});
+
+test("a red flag ended from the controller: only where the setup allows it, and never the Race Director's by the caller", () => {
+  for (const [setup, asked] of [
+    [{}, []],
+    [{ oxRedEnds: 'caller' }, [[0, 'caller']]],
+    [{ oxRedEnds: 'any' }, [[0, 'any']]]
+  ] as const) {
+    const { link, r, ctx, go } = rig(setup);
+    const got: unknown[] = [];
+    (ctx as Record<string, unknown>).resumeRed = (i: number, mode: string) => (got.push([i, mode]), 'yes');
+    go('running');
+    go('paused', 'red');
+    link.emit({ type: 'trackcall', id: 1, atMs: 9000 });
+    assert.deepEqual(got, asked);
+    assert.equal(r.calls.length, asked.length ? 0 : 1, 'the press is used up by the restart');
+  }
 });
 
 test('FF3: the press of the round button that ends a refuelling does nothing more: no call, no push, whichever bit comes first', () => {

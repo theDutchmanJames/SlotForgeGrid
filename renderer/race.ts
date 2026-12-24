@@ -93,6 +93,7 @@ function raceEntrants({
       ...(r.onTrack && Number.isInteger(x.lane) && x.lane >= 0 ? { lane: x.lane } : {}),
       raceClass: x.raceClass || '',
       driverId: x.driverId || '',
+      ...(d.arcCurve && d.arcCurve !== 'straight' ? { arcCurve: d.arcCurve } : {}), // (Scalextric Pro: its throttle curve)
       // (oXigen speed effects O8) the driver's level, or the one chosen on the Home grid row for this race (carcontrol.ts 'driver')
       ...(typeof CarControl !== 'undefined' && CarControl.levelEntry(x.level || d.level, state.settings)
         ? { ccLevel: CarControl.levelEntry(x.level || d.level, state.settings) }
@@ -3772,7 +3773,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
             text: `Slow ${c.ruleSlow.pct} %${c.ruleSlow.left ? ` · ${c.ruleSlow.left} lap${c.ruleSlow.left === 1 ? '' : 's'}` : ''}`,
             kind: 'pit'
           });
-        if (c.dev && Number(c.dev.push) > 0) chips.push({ text: `Push ${c.dev.push} s`, kind: 'call' });
+        if (c.dev && Number(c.dev.push) > 0)
+          chips.push({ text: `${c.dev.kers === undefined ? 'Push' : 'KERS'} ${c.dev.push} s`, kind: 'call' });
         // (FS1) a place gained under the Safety Car; (BC3) a rookie's earned speed; what holds the car in the pit lane is one chip (chipsOf above)
         if (typeof SafetyCarUi !== 'undefined') chips.push(...SafetyCarUi.chipsOf(eng, i, scv));
         if (c.rook) chips.push({ text: `${c.ccLevel ? c.ccLevel.name : 'Rookie'} ${Math.round(c.rook.pct)} %`, kind: 'slow' });
@@ -5386,7 +5388,11 @@ Undo puts it back while the race runs.`,
       // the Race Director's decision on a call: 'penalty' (one point) or 'dismiss'; with Race Control (2.4.0) also a lap given or taken, the red flag,
       // resume, with a note and racing resumed after the last call (o: { note, resume })
       if (!['running', 'paused'].includes(live.phase) || !eng.resolveCall(id, how, now(), o || {})) return;
-      if (how === 'red') syncPhase();
+      if (how === 'red') {
+        redBy = eng.calls.find((c: SF.RaceCall) => c.id === id)?.car ?? -1;
+        redAt = now();
+        syncPhase();
+      }
       if (eng.status === 'finished') engineFinished();
       else update();
     },
@@ -5494,6 +5500,9 @@ Undo puts it back while the race runs.`,
       if (eng.flag === 'red' && live.phase === 'paused' && !timingReady()) return;
       if (cancelRestart()) return;
       if (eng.flag === 'red' && live.phase === 'paused' && lightsFirst() && !tokens) return restartCountdown(); // lifting the red flag: restart with the lights
+      redBy = redNext;
+      redNext = -1;
+      redAt = now();
       eng.setFlag('red', now());
       syncPhase();
     }
@@ -5508,6 +5517,11 @@ Undo puts it back while the race runs.`,
     tokens,
     ui
   }); // the interface is told the lanes; the track starts with or without power
+  // who called the red flag (the index of a car; -1: the Race Director or the device), and when it came
+  let redBy = -1,
+    redNext = -1,
+    redAt = 0;
+  const RED_WAIT_MS = 3000;
   const callAts = new Map<number, number>(); // (review) per car (-1: a controller of no car): when its last first Trackcall press was
   let callLast = -1e9;
   // car (SlotForge Grid): the index of the car whose controller called (oXigen); with "Name the car that called" the call is that car's
@@ -5536,7 +5550,12 @@ Undo puts it back while the race runs.`,
       return power(live.pwWant);
     } // switches the track power, in any phase of the race screen
     if (route.act === 'yellow') return actions.yellow(); // (yellow flag on or off)
-    if (route.act === 'red') return actions.red(); // (the second press of the same controller; under red a controller's press is ignored)
+    if (route.act === 'red') {
+      redNext = who;
+      actions.red();
+      redNext = -1;
+      return;
+    } // (the second press of the same controller; under red a controller's press is ignored)
     if (route.act === 'call') {
       const c = eng.cars[car];
       if (eng.call(car, t, { kind: 'controller', ...(Number(c.address) > 0 ? { controller: Number(c.address) } : {}) })) update();
@@ -5771,7 +5790,13 @@ Undo puts it back while the race runs.`,
         // (oXigen race rules O4) a car off the track too long: the yellow flag naming it (a call card), or the red flag
         autoCall: (i: number, act: 'yellow' | 'red') => {
           if (live.phase !== 'running' || !eng.cars[i]) return;
-          if (act === 'red') return void (eng.flag !== 'red' && actions.red());
+          if (act === 'red') {
+            if (eng.flag === 'red') return;
+            redNext = i;
+            actions.red();
+            redNext = -1;
+            return;
+          }
           const c = eng.cars[i];
           if (eng.call(i, now(), { kind: 'auto', ...(Number(c.address) > 0 ? { controller: Number(c.address) } : {}) })) update();
         },
@@ -5782,6 +5807,17 @@ Undo puts it back while the race runs.`,
           open.forEach((c: SF.RaceCall) => eng.resolveCall(c.id, 'resume', now(), { note: 'ended from the controller', resume: true }));
           update();
           return true;
+        },
+        // (docs/previews/kers-and-more.html 4) after a red flag the caller (or any controller) presses: the race restarts, always with the start
+        // lights. Not in the first seconds: a second driver who calls for the same crash does not start the race again
+        resumeRed: (i: number, mode: 'caller' | 'any') => {
+          if (eng.flag !== 'red' || live.phase !== 'paused' || live.restarting) return live.restarting ? 'busy' : 'no';
+          if (now() - redAt < RED_WAIT_MS) return 'early';
+          if (mode === 'caller' && redBy !== i) return 'no';
+          if (!timingReady()) return 'no';
+          if (tokens) actions.red();
+          else restartCountdown();
+          return 'yes';
         },
         timingFault,
         redraw: () => updateSoon(), // (ARC Pro: its banner and cards follow the link)

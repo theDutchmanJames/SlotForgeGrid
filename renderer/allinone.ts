@@ -254,7 +254,7 @@ const AllInOneLib = (function (root: any) {
       physical = i >= 0 && !c.virtual;
     m.inPits = c.blockAt != null && e.status !== 'ready';
     m.laps = c.virtual ? c.lapsAll : e.lapsOf ? e.lapsOf(c) : c.laps.length;
-    m.togo = m.limit > 0 ? Math.max(0, m.limit - m.laps) : null;
+    m.togo = m.limit > 0 ? (c.done && e.leadInMs != null ? 0 : Math.max(0, m.limit - m.laps)) : null;
     m.best = fmt(c.best);
     // (the fastest legal lap of the race: the theme marks it)
     // (a virtual rival and a disqualified car do not count)

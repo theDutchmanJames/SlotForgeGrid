@@ -79,7 +79,13 @@ const SetupWordsLib = (function (root: any) {
   // the sentences about a race or a heat that ends by itself: say = a sentence of the plain words, card = the end of the line "Ends" of a card (it comes after "After 10 laps")
   function endsOne(by: string, s: any) {
     // any: the setup or the values of its form (every value may be text), read by name
-    const leader = s.endRule === 'leader';
+    const leader = s.endRule === 'leader',
+      lap = s.endRule === 'lap',
+      say = leader
+        ? 'It ends when the leader has finished.'
+        : lap
+          ? 'When the leader has finished, every other car finishes the lap it is on.'
+          : 'It ends when every car has finished.';
     if (by === 'time')
       return {
         card: '. Every car finishes on its next crossing of the line.',
@@ -91,17 +97,17 @@ const SetupWordsLib = (function (root: any) {
       const how = 'Every car drives the same distance: the laps it takes on the track length.';
       const cardHow = 'Every car drives the same distance.';
       return {
-        card: '. ' + cardHow + (leader ? ' It ends when the leader has finished.' : ''),
-        say:
-          how +
-          ' ' +
-          (leader ? 'It ends when the leader has finished.' : 'It ends when every car has finished.') +
-          (mx ? ` It lasts ${plural(mx, 'minute', 'minutes')} at most.` : '')
+        card: '. ' + cardHow + (leader || lap ? ' ' + say : ''),
+        say: how + ' ' + say + (mx ? ` It lasts ${plural(mx, 'minute', 'minutes')} at most.` : '')
       };
     }
     return {
-      card: leader ? ', when the leader has finished.' : ', when every car has finished.',
-      say: leader ? 'It ends when the leader has finished.' : 'It ends when every car has finished.'
+      card: leader
+        ? ', when the leader has finished.'
+        : lap
+          ? '. Then every car finishes the lap it is on.'
+          : ', when every car has finished.',
+      say
     };
   }
   // who wins a race (one race, not heats)

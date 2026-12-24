@@ -171,6 +171,11 @@
     availability: 6
   };
   const G = () => root.Garage;
+  // The id Grid knows a shared car by: its cards, lists, records and the car calibration read what Grid keeps of a car (GarageLooks) under it. A car that
+  // came from Grid's own database kept its old id there, and the library gave it another one. created: what a new car was saved with (it can bring its id)
+  const looksId = (loaded: any, car: { id: string }, created?: Record<string, any>): string =>
+    // any: the answer of the library's editor (shared-library-client.ts editor), and the changes that were sent
+    loaded.car ? loaded.timing?.binding?.localCarId || loaded.timing?.originalId || car.id : created?.timingExtras?.originalId || car.id;
   async function open(api: SF.Api, id: string | null, updated: () => unknown = () => {}, opts: { copyOf?: string } = {}) {
     const d = document.createElement('dialog');
     d.className = 'paddock-dialog shared-car-dialog bs-dialog';
@@ -278,7 +283,11 @@
       }
       looks = {
         colors: [],
-        ...(car && root.GarageLooks ? root.GarageLooks.of(car.id) : opts.copyOf && root.GarageLooks ? root.GarageLooks.of(opts.copyOf) : {})
+        ...(car && root.GarageLooks
+          ? root.GarageLooks.of(looksId(loaded, car))
+          : opts.copyOf && root.GarageLooks
+            ? root.GarageLooks.of(opts.copyOf)
+            : {})
       };
       const classes = typeof api.list === 'function' ? await api.list('raceclasses').catch(() => []) : [];
       q('h2').textContent = car ? 'Edit car' : opts.copyOf ? 'Duplicate car' : 'Add car';
@@ -329,7 +338,7 @@
             .join('')}${root.GarageLooks ? arcHtml() : ''}</div></section>`
         : '';
       const v = loaded.service && api.libraryService ? loaded.service.service : null;
-      const log = car && root.GarageLooks ? root.GarageLooks.of(car.id).log || [] : [];
+      const log = car && root.GarageLooks ? root.GarageLooks.of(looksId(loaded, car)).log || [] : [];
       const service = v
         ? `<section class="bs-sec" data-sec="service"><h3>Service</h3><p class="bs-q">How often the car needs a look, and when it had one.</p><div class="bs-g"><div class="bs-meter s6" data-bs-meter></div>${(f =>
             f
@@ -482,8 +491,11 @@
           });
           if (r.state !== 'committed') throw Error(r.error || 'Service save retained. Check Save history before repeating it.');
           if (action === 'reset' && root.GarageLooks)
-            await root.GarageLooks.log(car.id, { note: q('[data-log-note]')?.value || '', laps: Number(v.lapsSinceService) || 0 }).catch(
-              () => {}
+            await root.GarageLooks.log(looksId(loaded, car), {
+              note: q('[data-log-note]')?.value || '',
+              laps: Number(v.lapsSinceService) || 0
+            }).catch(
+              (x: Error) => void Dialog.alert('The service is recorded, but its line in the service log could not be saved: ' + x.message)
             );
           await load();
           await updated();
@@ -542,7 +554,7 @@
           if (car && !Object.keys(delta.set).length && !delta.clear.length && !extras && !delta.customValues) {
             const own = ownPatch();
             if (own || makeLogo?.changed()) {
-              if (own) await root.GarageLooks.set(car.id, own);
+              if (own) await root.GarageLooks.set(looksId(loaded, car), own);
               if (makeLogo) await makeLogo.save(now('marque'));
               dirty = false;
               d.close();
@@ -570,7 +582,7 @@
         };
     }
     // (Scalextric Pro, Car calibration) the car's slowest and highest speed, kept by Grid with its colours
-    const arcOf = (): { min?: number; max?: number } => (loaded.car && root.GarageLooks.of(loaded.car.id).arc) || {};
+    const arcOf = (): { min?: number; max?: number } => (loaded.car && root.GarageLooks.of(looksId(loaded, loaded.car)).arc) || {};
     function arcHtml() {
       const a = arcOf(),
         one = (k: 'min' | 'max', lo: number, hi: number, label: string, hint: string) =>
@@ -583,7 +595,10 @@
     /** what the form changed of the things Grid itself keeps of the car (null: nothing) */
     function ownPatch(): SF.CarLookRecord | null {
       if (!root.GarageLooks) return null;
-      const patch: SF.CarLookRecord = looks.changed ? { colors: looks.colors } : {},
+      const patch: SF.CarLookRecord =
+          looks.changed || (!loaded.car && looks.colors.length)
+            ? /* (a copy keeps the colours the form shows) */ { colors: looks.colors }
+            : {},
         now: { min?: number; max?: number } = {},
         was = arcOf();
       for (const x of d.querySelectorAll('[data-arc-speed]') as NodeListOf<HTMLInputElement>)
@@ -603,7 +618,13 @@
       if (r.state === 'committed') {
         const carId = (car && car.id) || r.receipt?.car?.id;
         const own = ownPatch();
-        if (own && carId) await root.GarageLooks.set(carId, own).catch(() => {});
+        if (own && carId)
+          await await root.GarageLooks.set(looksId(loaded, { id: carId }, delta), own).catch(
+            (x: Error) =>
+              void Dialog.alert(
+                'The car is saved, but its colours and speeds could not be saved: ' + x.message + ' Open the car and set them again.'
+              )
+          );
         if (makeLogo)
           await makeLogo
             .save(now('marque'))
@@ -703,6 +724,6 @@
     await draw();
     return d;
   }
-  root.PaddockShared = { open, saves, changes };
-  if (typeof module !== 'undefined') module.exports = { changes, timingChanges };
+  root.PaddockShared = { open, saves, changes, looksId };
+  if (typeof module !== 'undefined') module.exports = { changes, timingChanges, looksId };
 })(globalThis);

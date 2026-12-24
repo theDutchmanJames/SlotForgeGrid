@@ -468,6 +468,7 @@ const RaceEngineLib = (function (root: any) {
       endAt: 0,
       timeUp: false,
       finished: 0,
+      leadInMs: null, // (endRule 'lap') how long after the start the winner finished: from then on every car finishes at its next crossing
       endedBy: '',
       yellow: Y,
       yellowAt: null, // yellowAt: when the yellow flag that is up now went up (a lap that started before that is not a lap under yellow)
@@ -565,10 +566,11 @@ const RaceEngineLib = (function (root: any) {
       R.endDue = null;
       if (d) end(d.t, d.why);
     };
+    const lapRule = type === 'race' && cfg.endRule === 'lap'; // (the winner ends the race, the others finish the lap they are on)
     const checkEnd = (t: number) => {
       if (R.status !== 'running') return;
       if (R.endDue && t - R.endDue.t >= LATE + CO().SLACK) return endNow();
-      if (type === 'race' && cfg.endRule === 'leader' && R.finished > 0) {
+      if (type === 'race' && (cfg.endRule === 'leader' || (lapRule && R.leadInMs === null)) && R.finished > 0) {
         const lead = R.standings()[0]?.car;
         // (audit 2.2.5: the car that leads on scoring laps; a car that took the flag first but lost laps to penalties is not it. 2.4.0 review: and only
         // when no car still racing could pass it with its next crossing, as a car level on scoring laps with a penalised leader could; a race by distance
@@ -581,8 +583,10 @@ const RaceEngineLib = (function (root: any) {
             !DS &&
             R.cars.some((c: SF.Car) => c !== lead && !c.done && !c.retired && !c.dq && !joinedOut(c) && lapsOf(c) >= lapsOf(lead))
           )
-        )
-          return endSoon(t, 'The lead car finished', lead.last);
+        ) {
+          if (cfg.endRule === 'leader') return endSoon(t, 'The lead car finished', lead.last);
+          showFlag(lead.last);
+        }
         R.endDue = null; // (a crossing that came later put a car that still races in the lead)
       }
       // (a practice waits a minute for the last laps: a car that was put aside does not keep it open)
@@ -1143,6 +1147,28 @@ const RaceEngineLib = (function (root: any) {
         .filter((c: SF.Car) => c.place > 0 && c.done)
         .sort((a: SF.Car, b: SF.Car) => a.last - b.last || a.place - b.place)
         .forEach((c: SF.Car, k: number) => (c.place = k + 1));
+    /** car c has taken the flag at t: it is done, and the penalties given from then on come after its finish */
+    const flagged = (c: SF.Car, t: number) => {
+      c.done = true;
+      /* (audit 2.2.5: the time of the crossing decides, not whether the timer has already noticed time-up) */ c.place = ++R.finished;
+      placeByTime();
+      c.pending.forEach((p: SF.PendingPenalty) => {
+        if (!p.beforeResume && (p.since ?? p.at) >= t) p.afterFinish = true; // (one that was there before a resume was given before this crossing, whatever clock it was timed on)
+      });
+    };
+    /** (endRule 'lap') the winner has finished at `at`: from then on every other car finishes at its next crossing. A car that crossed after the
+     * winner but was reported before it has taken the flag there already */
+    const showFlag = (at: number) => {
+      if (R.leadInMs !== null) return;
+      R.leadInMs = at - R.t0;
+      log('chequered', -1, at);
+      R.cars.forEach((c: SF.Car, i: number) => {
+        if (c.done || c.dq || !c.laps.length || !(c.last >= at)) return;
+        flagged(c, c.last);
+        if (MAND) msJudge(c, i, c.last);
+      });
+    };
+    R.flagByRival = (t: number) => showFlag(t);
     // After the time is up, each car finishes on its next crossing, and that lap still counts.
     R.cross = (i: number, t: number, o?: SF.CrossOptions) => {
       if (R.status !== 'running') return false;
@@ -1339,14 +1365,13 @@ const RaceEngineLib = (function (root: any) {
         c.yellowFast.push(c.laps.length - 1);
         if (Y.points > 0 && R.addPoints(i, Y.points, t)) e.points = Y.points;
       }
-      if (!c.dq && ((limitOf(c) && finLaps(c) >= limitOf(c)) || (timeLimit && t - R.t0 >= timeLimit))) {
-        c.done = true;
-        /* (audit 2.2.5: the time of the crossing decides, not whether the timer has already noticed time-up) */ c.place = ++R.finished;
-        placeByTime();
-        c.pending.forEach((p: SF.PendingPenalty) => {
-          if (!p.beforeResume && (p.since ?? p.at) >= t) p.afterFinish = true; // (one that was there before a resume was given before this crossing, whatever clock it was timed on)
-        });
-      } // (a penalty stop given on the finishing lap can no longer be served) // a car disqualified on this lap (fuel points) has not finished
+      if (
+        !c.dq &&
+        ((limitOf(c) && finLaps(c) >= limitOf(c)) ||
+          (timeLimit && t - R.t0 >= timeLimit) ||
+          (R.leadInMs !== null && t - R.t0 >= R.leadInMs))
+      )
+        flagged(c, t); // (a penalty stop given on the finishing lap can no longer be served) // a car disqualified on this lap (fuel points) has not finished
       if (DM) {
         damageLap(c, R.cars.indexOf(c), t, deslot);
         flCheck(c, i, t);
@@ -3616,7 +3641,8 @@ const RaceEngineLib = (function (root: any) {
       'scSuggest',
       'scWhy',
       'scAt',
-      'endDue'
+      'endDue',
+      'leadInMs'
     ];
     R.resumes = 0; // how many times this race was continued after an interruption
     // (a car is kept as what differs from its entry: the names, the pictures and the roster of the entry are made again from the entry, so a snapshot stays small)
@@ -3860,7 +3886,7 @@ const RaceEngineLib = (function (root: any) {
             return prog(b) - prog(a) || eff(a) - eff(b) || x - y;
           }
           if (type === 'race' && (a.adjLaps || b.adjLaps) && lapsOf(a) !== lapsOf(b)) return lapsOf(b) - lapsOf(a); // (laps added or taken off in the review count before who finished first)
-          if (type === 'race' && a.done !== b.done) return lapsOf(b) - lapsOf(a) || (a.done ? -1 : 1); // (audit 2.2.5: a car that took the flag first but lost laps to penalties ranks behind a car with more scoring laps, whatever the end rule)
+          if (type === 'race' && a.done !== b.done) return lapsOf(b) - lapsOf(a) || (lapRule ? eff(a) - eff(b) : 0) || (a.done ? -1 : 1); // (audit 2.2.5: a car that took the flag first but lost laps to penalties ranks behind a car with more scoring laps, whatever the end rule)
           if (type === 'race' && a.done && b.done) return lapsOf(b) - lapsOf(a) || eff(a) - eff(b) || a.place - b.place; // (a car that lost a lap in the review, or that retired early, ranks behind the cars that drove more laps: the time only decides between equal laps)
           return (type === 'practice' || type === 'qualifying' ? byBest(a, b) : byLaps(a, b)) || x - y;
         });

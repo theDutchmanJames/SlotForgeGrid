@@ -156,6 +156,12 @@ declare namespace SF {
     /** the throttle curves were written, or could not be (arclink.ts curves) */
     | { type: 'curves'; state: ArcCurves['state'] }
     | { type: 'error'; error: unknown };
+  /** the rumble of the controllers (missing: on, 70 %, every signal but the rain): off holds the signals that are switched off */
+  interface ArcRumbleOptions {
+    on?: boolean;
+    strength?: number;
+    off?: string[];
+  }
   /** the throttle curves of the six car IDs: what Grid did with them since it connected */
   interface ArcCurves {
     /** 'left': not written (switched off), 'writing', 'done', 'waiting': a race began first, the rest is written after it, 'failed' */
@@ -184,6 +190,8 @@ declare namespace SF {
       curves?: boolean;
       /** when it last wrote them (Date.now()) */
       curvesAt?: number;
+      /** the controllers rumble (arcrumble.ts) */
+      rumble?: ArcRumbleOptions;
     };
   }
 }

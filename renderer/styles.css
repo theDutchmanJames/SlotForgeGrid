@@ -9089,6 +9089,16 @@ ol.gl-howto .vis{display:flex;align-items:center;gap:6px;justify-self:end}
 .oxw-charges{display:flex;align-items:center;gap:.25em}
 .oxw-charges i{width:.7em;height:.7em;border-radius:50%;background:var(--st-good-l,#3ecf8e)}
 .oxw-charges small,.oxw-p2p small{opacity:.7;font-size:.8em}
+/* KERS: amber while it charges, green when it can be used, the car's red while it boosts */
+.krs-c{align-items:center;text-align:center}
+.krs-t{font:800 1.15em 'SF Barlow Condensed','Segoe UI',sans-serif;letter-spacing:.02em;text-align:right;white-space:nowrap}
+.krs-c .krs-t{font-size:2em;text-align:center}
+.krs-t.full{color:var(--st-good-l,#3ecf8e)}.krs-t.on{color:var(--st-bad-l,#ff6b70)}
+.krs-bar{position:relative;display:block;width:100%;height:.6em;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden}
+.krs-bar>span{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:#f0b04a}
+.krs-bar.full>span{background:#3ecf8e}.krs-bar.on>span{background:#e5484d}
+.krs-r{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1.2fr) 4.6em;align-items:center;gap:.5em}
+.krs-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;text-align:left}
 .oxw-car{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}
 .oxw-chip{padding:.15em .55em;border-radius:999px;font-weight:700;background:#ffffff1a}
 .oxw-chip.on{background:#3ecf8e33;color:var(--st-good,#3ecf8e)}
@@ -9348,3 +9358,11 @@ html .rc-bar .rc-ctl .btn.rc-stopall:disabled{opacity:.45}
 .arc-cal-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .arc-cal-foot p{flex:1 1 200px;margin:0;font-size:13px;color:var(--muted)}
 @media(max-width:800px){.arc-cal{grid-template-columns:minmax(0,1fr)}.arc-cal-list{border-right:0;border-bottom:1px solid var(--line)}}
+/* (Scalextric Pro) the rumble signals: a row each, two or three columns */
+.arc-rumble-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 24px;padding:4px 16px 12px}
+.arc-rumble-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
+.arc-rumble-list label{display:flex;align-items:center;gap:10px;min-width:0;font-size:13.5px;cursor:pointer}
+.arc-rumble-list input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.arc-rumble-list small{display:block;color:var(--muted);font-size:12px}
+.arc-drive{margin-bottom:12px}
+.arc-rumble input[type="range"]{accent-color:var(--accent)}

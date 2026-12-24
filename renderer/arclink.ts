@@ -163,8 +163,16 @@ const ArcLinkLib = (function (root: any) {
     };
     /** (Car calibration) the one car that may drive while no race is on, and its power; every other phase ends it */
     let calibrating: { n: number; power: number } | null = null;
+    /** (Drive without a race) every car drives with its own trigger while no race is on, at its own highest speed; every other phase ends it */
+    let driving: { ranges: (SF.ArcSpeed | null)[] } | null = null;
+    const onlyRace = () => {
+      calibrating = null;
+      if (!driving) return;
+      driving = null;
+      notify();
+    };
     function setPhase(p: SF.ArcPhase) {
-      if (p !== 'idle') calibrating = null;
+      if (p !== 'idle') onlyRace();
       if (phase === p) return;
       phase = p;
       emit({ type: 'phase', phase: p });
@@ -180,6 +188,7 @@ const ArcLinkLib = (function (root: any) {
           cap = yellowCap,
           power = cap !== null ? Math.min(limits[i]!, cap) : limits[i]!;
         if (phase === 'idle' && calibrating?.n === i + 1) cars.push(P.car(calibrating.power, { rumble: rumble[i] }));
+        else if (phase === 'idle' && driving) cars.push(P.car(P.inRange(P.POWER_MAX, driving.ranges[i] ?? null), { rumble: rumble[i] }));
         else if (!live || held[i]) cars.push(P.car(0, { rumble: rumble[i] }));
         else if (g !== null) cars.push(P.car(cap !== null && !free[i] ? Math.min(g, cap) : g, { appDriven: true, rumble: rumble[i] }));
         else cars.push(P.car(P.inRange(power, ranges[i]), { rumble: rumble[i] }));
@@ -250,7 +259,7 @@ const ArcLinkLib = (function (root: any) {
     const writeNow = (frame: Uint8Array) => alone(() => writeOne(frame));
     /** every car held (proven), then the power off with the clock paused */
     async function stopCars() {
-      calibrating = null;
+      onlyRace();
       pending = null;
       await writeNow(P.Frames.holdAll());
       await writeNow(P.Frames.pause());
@@ -460,29 +469,33 @@ const ArcLinkLib = (function (root: any) {
     }
 
     // ---- the throttle curves ----
-    /** the car IDs still without their curve since connecting */
-    let curvesLeft: number[] = [];
+    /** the curve each car ID has (null: not known, or half written) and the one it should have: straight, or its driver's (wantCurves) */
+    const curveHas: (string | null)[] = Array(P.CAR_COUNT).fill(null),
+      curveWant = Array.from({ length: P.CAR_COUNT }, () => P.curveKey('straight'));
+    const curveNext = () => curveWant.findIndex((k, i) => curveHas[i] !== k);
     function curvesSay(s: SF.ArcCurves['state'], error = '') {
       link.curves = { state: s, at: s === 'done' ? Date.now() : link.curves.at, error };
       emit({ type: 'curves', state: s });
       notify();
     }
-    /** a straight curve to every car ID (all: from the first again, else what is left). False: it could not, or a race is on (what is left
+    /** its curve to every car ID (all: to every one again, else those that do not have it yet). False: it could not, or a race is on (what is left
      * waits for its end) */
     async function writeCurves(all = true) {
       if (link.curves.state === 'writing') return false;
-      if (phase !== 'idle') return false;
-      if (all || !curvesLeft.length) curvesLeft = Array.from({ length: P.CAR_COUNT }, (_, k) => k + 1);
+      if (phase !== 'idle' || driving) return false;
+      if (all) curveHas.fill(null);
+      if (curveNext() < 0) return true;
       curvesSay('writing');
-      const blocks = P.encodeCurve(P.STRAIGHT_CURVE);
       try {
-        while (curvesLeft.length) {
+        for (let i = curveNext(); i >= 0; i = curveNext()) {
           if ((phase as SF.ArcPhase) !== 'idle') {
             curvesSay('waiting');
             return false;
           }
-          const n = curvesLeft[0]!;
-          for (const b of blocks)
+          const n = i + 1,
+            key = curveWant[i]!;
+          curveHas[i] = null;
+          for (const b of P.encodeCurve(P.curveTable(key)))
             for (let attempt = 0; ; attempt++) {
               // (a race began: a car's curve is finished in the lights, never while the cars race)
               if ((phase as SF.ArcPhase) !== 'idle' && (phase as SF.ArcPhase) !== 'countdown') {
@@ -500,9 +513,9 @@ const ArcLinkLib = (function (root: any) {
                 await sleep(100 * 2 ** attempt);
               }
             }
-          curvesLeft.shift();
+          curveHas[i] = key;
         }
-        note('-- a straight throttle curve written to all six car IDs --');
+        note('-- the throttle curves of the six car IDs: ' + curveWant.join(', ') + ' --');
         curvesSay('done');
         return true;
       } catch (x) {
@@ -510,6 +523,18 @@ const ArcLinkLib = (function (root: any) {
         curvesSay('failed', errText(x));
         return false;
       }
+    }
+    /** the curve of each car ID's driver (missing: straight), written now, or when the race is over. Nothing where Grid leaves the curves alone */
+    async function wantCurves(keys: readonly unknown[]) {
+      if (!o.curves || !o.curves()) return false;
+      const next = curveWant.map((_, i) => P.curveKey(keys[i]));
+      if (next.every((k, i) => k === curveWant[i]) && curveNext() < 0) return true;
+      if (next.every((k, i) => k === curveWant[i]) && link.curves.state !== 'left' && link.curves.state !== 'done') return false; // (under way, waiting or refused already)
+      next.forEach((k, i) => (curveWant[i] = k));
+      if (link.curves.state === 'writing') return false; // (the writer goes on until every car has its own)
+      if (phase === 'idle' && !driving) return writeCurves(false);
+      if (curveNext() >= 0 && link.curves.state !== 'waiting') curvesSay('waiting');
+      return false;
     }
     // (a race that began first is over, or the link is back with no race on: the curves that were left)
     listeners.add(e => {
@@ -631,16 +656,41 @@ const ArcLinkLib = (function (root: any) {
         return;
       }
       if (phase !== 'idle') throw new Error('Cars are calibrated only when no race is on.');
+      driving = null;
       calibrating = { n: idx(n) + 1, power: P.powerOf(pct) };
       // (a race leaves the track without power)
       state = P.STATE.ready;
+      queue();
+    }
+    /** (Drive without a race) every car drives with its own trigger, at its own speeds (null: the cars stand again) */
+    function drive(ranges: (SF.ArcSpeed | null)[] | null) {
+      if (!ranges) {
+        if (!driving) return;
+        driving = null;
+        queue();
+        if (link.curves.state === 'waiting') void writeCurves(false);
+        return;
+      }
+      if (phase !== 'idle') throw new Error('The cars drive without a race only when no race is on.');
+      if (link.curves.state === 'writing') throw new Error('Grid is still writing the throttle curves. Try again in a few seconds.');
+      onlyRace();
+      driving = { ranges };
+      state = P.STATE.ready;
+      queue();
+      notify();
+    }
+    /** the rumble of car n's controller, 0..255 (arcrumble.ts) */
+    function setRumble(n: number, value: number) {
+      const v = Math.max(0, Math.min(255, Math.round(value) || 0));
+      if (rumble[idx(n)] === v) return;
+      rumble[idx(n)] = v;
       queue();
     }
     /** Car ID programming: EVERY digital car on the track takes the ID (only one car should be on it). Never during a race */
     async function programCarId(id: number, holdMs = 2000) {
       if (phase !== 'idle') throw new Error('Car IDs are written only when no race is on.');
       const f = P.encodeCarId(id);
-      calibrating = null;
+      onlyRace();
       if (link.curves.state === 'writing') throw new Error('Grid is still writing the throttle curves. Try again in a few seconds.');
       // (a race leaves the track without power, and a car without power takes no ID: the power on, every car held)
       state = P.STATE.ready;
@@ -724,7 +774,7 @@ const ArcLinkLib = (function (root: any) {
         emit({ type: 'reconnected', raceWasLive: raceLiveAtLoss });
         // (the powerbase may have been switched off and on: the curves again, after the race when one is on)
         if (o.curves && o.curves()) {
-          curvesLeft = [];
+          curveHas.fill(null);
           if ((phase as SF.ArcPhase) === 'idle') void writeCurves();
           else curvesSay('waiting');
         }
@@ -862,6 +912,15 @@ const ArcLinkLib = (function (root: any) {
         return calibrating ? calibrating.n : 0;
       },
       writeCurves,
+      wantCurves,
+      /** the clock its timers run on (the rumble uses it) */
+      clock,
+      drive,
+      /** the cars drive while no race is on */
+      get driving() {
+        return !!driving;
+      },
+      setRumble,
       reconnect,
       whenIdle,
       controllers,

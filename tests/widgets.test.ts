@@ -7,7 +7,7 @@ const W = Wd.U, H = 562;
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 
 // registry
-ok('121 widgets in the register (1.1.5: without Driver Results Card, Starting Grid, Lap Validity and Ideal Lap; 1.1.2: the Sectors folder (Sector, Best Sector) and the Sector Bar, Best Sectors and Sector Tower cards, for the Sector Times widget; Driver data: Throttle, Car Throttle; Carrera: CU Fuel Strategy, Box Call, Jump Start, Held Cars; oXigen race rules: Track Rules, Push-to-Pass, Car Rules; oXigen speed effects: Speed Limits, Speed Limit; phase 7: Ghost Car, Ghost vs the Field, You vs the Ghost; SlotForge Grid: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 121 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 121);
+ok('123 widgets in the register (KERS: + KERS, Car KERS; 1.1.5: without Driver Results Card, Starting Grid, Lap Validity and Ideal Lap; 1.1.2: the Sectors folder (Sector, Best Sector) and the Sector Bar, Best Sectors and Sector Tower cards, for the Sector Times widget; Driver data: Throttle, Car Throttle; Carrera: CU Fuel Strategy, Box Call, Jump Start, Held Cars; oXigen race rules: Track Rules, Push-to-Pass, Car Rules; oXigen speed effects: Speed Limits, Speed Limit; phase 7: Ghost Car, Ghost vs the Field, You vs the Ghost; SlotForge Grid: Car Identity, and the Lane Colour it replaces kept for older layouts; 2026-12: Gap Line, Endurance Clock, Stint Timeline; 2026-12: Race Control Banner, Fastest Lap Banner, Starting Grid; 2026-12: Car Make Logo; 2.5.5: Head to Head; 1.63.0: Total Time; 1.62.0: Next Heat; 1.54.0: Pace meter; 1.43.0: Car Failure; 1.41.0: Available Tyres; 1.40.0: Tyre Degradation; 1.35.1: Swap Signal; 1.35.0: Distance Driven, Distance To Go, Laps To Go; 1.29.0: Lap to Lap Delta; 1.10.0: Damage, Repair Timer; 1.3.0: Balance of Power; 1.5.0: Tyres, Weather Forecast, Track Conditions; 1.7.0: Heat List; 1.8.0: Team Name, Team Picture; 1.9.0: Current Driver, Next Driver, Swap Timer)', Wd.REGISTRY.length === 123 && new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.type)).size === 123);
 ok('every widget has sample content', Wd.REGISTRY.every((d: SF.WidgetKind) => ['gap','logo','lanecolor','carpicture','teampicture','imagelane','imagerace'].includes(d.type) ? true : String(Wd.sampleOf(d, 0)).length > 0));
 ok('lane widgets are marked per lane', Wd.def('bestlap').perLane && !Wd.def('clock').perLane && !Wd.def('start').perLane);
 ok('lap time retains its value hold; colours belong to shared Lap Highlights', Wd.def('laptime').options.map((o: SF.WidgetOptionSpec) => o.key).join() === 'holdSeconds');
@@ -246,7 +246,7 @@ ok('widget names and folders as chosen (15 folders, the Slotcar folder holds the
   Sectors: ['Sector', 'Best Sector'],
   'Ghost and Pace Car': ['Ghost Car', 'Ghost vs the Field', 'You vs the Ghost'],
   'Car Control': ['Speed Limits', 'Speed Limit'],
-  'Driver data': ['Throttle', 'Car Throttle'],
+  'Driver data': ['Throttle', 'Car Throttle', 'KERS', 'Car KERS'],
   'oXigen Race Rules': ['Track Rules', 'Push-to-Pass', 'Car Rules'],
   'Carrera Control Unit': ['CU Fuel Strategy', 'Box Call', 'Jump Start', 'Held Cars'],
   'Pit Stops': ['Service Stop', 'Penalty to Serve', 'Needs Attention', 'Recent Events'],
@@ -262,11 +262,11 @@ ok('1.42.1: the 19 widgets with a new name show the title they showed before (so
   const want = { nickname: 'Nickname', name: 'Name', callsign: 'Callsign', avatar: 'Avatar', swaptimer: 'Swap timer', swapsignal: 'Swap signal', carname: 'Slotcar', lap: 'Lap', laptime: 'Lap time', lastlap: 'Last lap', recordlap: 'Record lap time', dlaptime: 'Laptime delta', racelaps: 'Race laps', tyre: 'Tyres', start: 'Start', pause: 'Pause / Resume', stop: 'Stop', yellow: 'Yellow flag', red: 'Red flag' };
   return Object.keys(want).every(t => Wd.titleOf({ type: t, title: '' }) === (want as Record<string, string>)[t]) && Object.keys(want).length === 19;
 })());
-ok('1.42.1: every folder of the Add widget list is in the fixed order of the palette (none lands at the end), and there are 121 widgets', (() => {
+ok('1.42.1: every folder of the Add widget list is in the fixed order of the palette (none lands at the end), and there are 123 widgets', (() => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'renderer', 'editor.js'), 'utf8');
   const order = (src.match(/const GROUP_ORDER = \[([^\]]*)\]/) || [, ''])[1].split(',').map((x: string) => x.trim().replace(/^'|'$/g, '')).filter(Boolean);
   const groups = [...new Set(Wd.REGISTRY.map((d: SF.WidgetKind) => d.group))];
-  return Wd.REGISTRY.length === 121 && groups.every(g => order.includes(g)) && order.join() === 'All-in-One,Race,Driver,Slotcar,Team and Swaps,Position and Progress,Multi-Class,Lap Times and Records,Sectors,Ghost and Pace Car,Car Control,Driver data,oXigen Race Rules,Carrera Control Unit,Pit Stops,Delta Timers,Tyres,Push & Save,Weather,Charts,Plugins,Custom,Controls'
+  return Wd.REGISTRY.length === 123 && groups.every(g => order.includes(g)) && order.join() === 'All-in-One,Race,Driver,Slotcar,Team and Swaps,Position and Progress,Multi-Class,Lap Times and Records,Sectors,Ghost and Pace Car,Car Control,Driver data,oXigen Race Rules,Carrera Control Unit,Pit Stops,Delta Timers,Tyres,Push & Save,Weather,Charts,Plugins,Custom,Controls'
     && groups.join() === order.filter((g: string) => groups.includes(g)).join();
 })());
 // groups

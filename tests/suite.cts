@@ -410,5 +410,7 @@ module.exports = [
   ['clubnight.test.js', 'node-test'],
   ['fixedids.test.js', 'node-test'],
   ['arcpace.test.js', 'node-test'],
+  ['arcextras.test.js', 'node-test'],
+  ['endrule.test.js', 'node-test'],
   ['arcpits.test.js', 'node-test']
 ];

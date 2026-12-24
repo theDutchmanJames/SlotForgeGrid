@@ -450,9 +450,10 @@ test('review QA2: a hold (top speed 0) goes before the commands that wait; a low
     // a limit that goes up does not jump the queue: it waits behind the ones that go down
     link.carCommand(1, 'minLap', 30);
     for (let id = 2; id <= 20; id++) link.carCommand(id, 'maxSpeed', 150);
-    await wait(150);
-    assert.notEqual(sim.commands['1:1'], 30, 'the other command waits its turn');
-    assert.equal(sim.commands['2:2'], 150, 'the lower limits went first');
+    // (the order counts, not the time: a busy computer is late with both)
+    let first = '';
+    await until(() => (first ||= sim.commands['1:1'] === 30 ? 'the other command' : sim.commands['2:2'] === 150 ? 'a lower limit' : '') !== '', 3000);
+    assert.equal(first, 'a lower limit', 'the other command waits its turn');
   } finally {
     await link.close();
   }

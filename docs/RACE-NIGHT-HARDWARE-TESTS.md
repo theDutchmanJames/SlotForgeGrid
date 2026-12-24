@@ -654,6 +654,31 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+### [ ] O26 · Restart after a red flag, and a car lifted in the pit lane
+
+*Should · 10 min*
+
+**Do**
+
+1. Race setup: *A red flag ends when* › *Any controller*. In a race, call a red flag, wait 5 seconds and press the round button.
+2. Drive a car into the pit lane, stop, lift it off and wait 5 seconds. Put it back there and drive out.
+
+**Watch**
+
+- Do the start lights run, and do the cars stand until green?
+- Does Race Control say that the car was lifted out of the pit lane, and does that go away?
+- Are the next laps of that car right?
+
+**What it means**
+
+- If the press is not seen under red, the dongle does not report the button in that state.
+
+**Write down:** was the press seen? · laps after the lift
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## oXigen speed and per-car settings
 
 These need **Car control** on and a race on oXigen. Grid offers every one of them plainly; these tests check them on real hardware (the test number of the oXigen research checklist is under each title). Three of them also cover a race-rules test of the section above: OS1 is O14, OS2 is O22 and OS3 is O21.
@@ -1462,7 +1487,7 @@ Notes: ______________________________________________
 
 ## Scalextric Pro (ARC Pro)
 
-The ARC Pro powerbase over Bluetooth (from the ARC Pro hardware checklist, A0 to A17, and A18). **Safety:** a dropped link does not stop the cars: keep a hand on the powerbase's power switch in every test that drives a car, and use low speeds. Close the Scalextric app first: only one app can connect. **Do not update the powerbase firmware** for these tests. Grid never sends the firmware-update command.
+The ARC Pro powerbase over Bluetooth (from the ARC Pro hardware checklist, A0 to A17, and A18 to A20). **Safety:** a dropped link does not stop the cars: keep a hand on the powerbase's power switch in every test that drives a car, and use low speeds. Close the Scalextric app first: only one app can connect. **Do not update the powerbase firmware** for these tests. Grid never sends the firmware-update command.
 
 ### [ ] A0 · Identify the powerbase
 
@@ -1937,6 +1962,58 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+### [ ] A19 · KERS and the controller rumble
+
+*Should · 15 min*
+
+**Do**
+
+1. App Settings › Timing Hardware › Scalextric Pro › Rumble: press *Feel it* for every signal, at strength 20 %, 70 % and 100 %.
+2. Race setup: push-to-pass by the driver, *KERS: it charges*. Drive, wait for the two taps, then double-tap the lane-change button.
+3. In the same race: a pit stop, a yellow flag, and drive until the fuel is low.
+
+**Watch**
+
+- Is every signal felt, and can you tell them apart? Is 20 % still felt?
+- Does the rumble always stop?
+- Does the car get faster for 3 seconds, and slower again after it?
+
+**What it means**
+
+- Grid sends the strength as 0 to 255. If 20 % is not felt, the lowest choice has to go up.
+
+**Write down:** lowest strength you feel · signals that are hard to tell apart
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] A20 · Drive without a race, and a driver's throttle curve
+
+*Should · 10 min*
+
+**Do**
+
+1. Home: *Let the cars drive*. Drive two cars, then *Stop the cars*. Do it again and start a race.
+2. Database › Drivers: give one driver *Very gentle*, the other *Direct*. Start a race with both and compare half trigger.
+3. Swap the two drivers and start again.
+
+**Watch**
+
+- Do the cars drive with no race on, and stop at once?
+- Does the curve belong to the right car, also after the swap?
+- Is full trigger equally fast for both?
+
+**What it means**
+
+- If the cars do not move without a race, the ready state (1) holds them, as in A18.
+
+**Write down:** seconds between the choice of the driver and "Last written" on the device page
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## Damage and penalties from the device
 
 The race systems rework (docs/previews/race-systems-damage-penalties.html, DP1–DP11). Grid assumes these work; each test checks one thing the
@@ -2165,6 +2242,7 @@ Notes: ______________________________________________
 | O23 Send a car to the pit lane | | |
 | O24 Restart the dongle | | |
 | O25 The minimum lap time | | |
+| O26 Restart after a red flag, and a car lifted in the pit lane | | |
 | OS1 Brakes (command 5) | | |
 | OS2 The car panel: pit-lane speed of one car | | |
 | OS3 Five commands per car | | |
@@ -2229,5 +2307,7 @@ Notes: ______________________________________________
 | A16 Other firmware | | |
 | A17 Bluetooth on this computer | | |
 | A18 Car calibration | | |
+| A19 KERS and the controller rumble | | |
+| A20 Drive without a race, and a driver's throttle curve | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

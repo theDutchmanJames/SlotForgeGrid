@@ -166,7 +166,7 @@ test('(Grid) the widgets of the timing hardware and the ghost are fitted to thei
   try {
     g.Frame = { fitBlock: (v: unknown) => seen.push(v) };
     const V = require('../renderer/widgetview');
-    const types = ['ghostcar', 'ghostfield', 'ghostdelta', 'speedlimits', 'speedlimit', 'throttles', 'throttle', 'oxrules', 'oxpush', 'oxcar', 'cufuel', 'cubox', 'cujump', 'cuhold'];
+    const types = ['ghostcar', 'ghostfield', 'ghostdelta', 'speedlimits', 'speedlimit', 'throttles', 'throttle', 'kersall', 'kers', 'oxrules', 'oxpush', 'oxcar', 'cufuel', 'cubox', 'cujump', 'cuhold'];
     for (const type of types) V.adapters[V.kind({ type })]({ val: type, w: { type } });
     assert.deepEqual(seen, types);
   } finally {

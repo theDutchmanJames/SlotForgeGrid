@@ -287,6 +287,7 @@ declare namespace SF {
     cars: Car[];
     rivals?: Car[];
     status: Race['status'];
+    leadInMs?: number | null;
     flag: Race['flag'];
     endAt: number;
     type: string;

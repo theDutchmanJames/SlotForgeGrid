@@ -201,7 +201,7 @@ test('persistent worker migrates, serializes operations, returns bounded reads a
   await assert.rejects(client.open(f.destination), /already open/);
   await assert.rejects(client.request('exec', 'DROP TABLE records'), /Unsupported/);
   assert.equal((await client.page('drivers')).length, 1);
-  const jobs = Array.from({ length: 32 }, () => client.get('drivers', 'd'));
+  const jobs = Array.from({ length: 300 }, () => client.get('drivers', 'd')); // (more than the 32 that used to be the limit: they wait their turn)
   const closed = client.close(); await Promise.all(jobs); await closed; await client.close();
   await assert.rejects(client.page('drivers'), /closing|exited/);
 });

@@ -146,7 +146,7 @@ const WB_VAR_GROUPS = [
   ['Endurance', ['nextdriver', 'swap', 'stint']],
   ['Race', ['timeleft', 'elapsed', 'flag', 'weather', 'session', 'track', 'heat', 'heats', 'time', 'clock']],
   ['Ghost & pace car', ['ghosttarget', 'ghostlast', 'ghostlaps', 'ghostgap', 'ghoststate', 'pacecar', 'ghostdelta', 'ghostbeaten']],
-  ['oXigen race rules', ['oxlanes', 'oxpower', 'oxinfo', 'oxpush']]
+  ['oXigen race rules', ['oxlanes', 'oxpower', 'oxinfo', 'oxpush', 'kers']]
 ];
 const wbGroupOf = (key: string) => (WB_VAR_GROUPS.find(g => g[1].includes(key)) || ['More'])[0];
 // Play a race (2.4.0): the sample race of the preview, k laps further on (every car its own pace, the fuel going down); returns how to put it back

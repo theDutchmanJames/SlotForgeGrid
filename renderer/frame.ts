@@ -946,6 +946,7 @@ const FrameLib = (function (root: any) {
     // (SlotForge Grid) the widgets of the timing hardware and the ghost: rows or blocks that fill the widget (fitBlock)
     'speedlimits',
     'throttles',
+    'kersall',
     'ghostfield',
     'oxrules',
     'cufuel',
@@ -954,6 +955,7 @@ const FrameLib = (function (root: any) {
     'ghostdelta',
     'speedlimit',
     'throttle',
+    'kers',
     'oxpush',
     'oxcar',
     'cubox',

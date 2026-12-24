@@ -28,7 +28,8 @@ const OxigenRulesLib = (function (root: any) {
   const pick = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
   /** the race rules of a race setup, with the defaults for anything missing */
   function options(setup: Record<string, unknown> | null | undefined) {
-    const s = setup || {};
+    const s = setup || {},
+      kers = s.oxP2p === 'button' && s.oxP2pGets === 'kers';
     return {
       start: pick(s.oxStart, ['green', 'yellow'] as const, 'green'),
       yellowPct: DF().yellowPct(s),
@@ -39,15 +40,20 @@ const OxigenRulesLib = (function (root: any) {
       callWith: pick(s.oxCallWith, ['round', 'lanes', 'either'] as const, 'round'),
       callFrom: pick(s.oxCallFrom, ['any', 'off'] as const, 'any'),
       callEnds: pick(s.oxCallEnds, ['director', 'caller', 'any'] as const, 'director'),
+      redEnds: pick(s.oxRedEnds, ['director', 'caller', 'any'] as const, 'director'),
       pitLimit: s.oxPitLimit !== 'off',
       pitPct: num(s.oxPitSpeed, 35, 5, 100),
       pitSide: pick(s.oxPitSide, ['down', 'up'] as const, 'down'),
       sendPct: num(s.oxSendSpeed, 30, 5, 100),
       bringPct: num(s.oxBringSpeed, 12, 5, 100),
       push: pick(s.oxP2p, ['off', 'gap', 'button'] as const, 'off'),
-      pushField: num(s.oxP2pField, 95, 50, 100),
+      kers, // (the push by the button is KERS: it charges again, kersOf)
+      kersMs: Math.round(num(s.oxKersCharge, 12, 1, 300) * 1000),
+      kersLift: s.oxKersHow === 'lift',
+      kersFull: s.oxKersStart === 'full',
+      pushField: kers ? num(s.oxKersField, 80, 50, 99) : num(s.oxP2pField, 95, 50, 100),
       pushGapMs: Math.round(num(s.oxP2pGap, 1, 0.1, 10) * 1000),
-      pushMs: Math.round(num(s.oxP2pPush, 5, 1, 60) * 1000),
+      pushMs: Math.round((kers ? num(s.oxKersPush, 3, 1, 60) : num(s.oxP2pPush, 5, 1, 60)) * 1000),
       pushCount: Math.round(num(s.oxP2pCount, 6, 1, 99)),
       pushNotLast: Math.round(num(s.oxP2pNotLast, 2, 0, 99))
     };
@@ -115,6 +121,38 @@ const OxigenRulesLib = (function (root: any) {
       )
     ];
   }
+  /** KERS of every car (by its lane, 0 empty to 1 full): it charges while the binding says so and is used only when it is full */
+  function kersOf(o: Pick<Opts, 'kersMs' | 'kersFull'>) {
+    const charge = new Map<number, number>();
+    let last: number | null = null;
+    const at = (lane: number) => charge.get(lane) ?? (o.kersFull ? 1 : 0);
+    return {
+      full: (lane: number) => at(lane) >= 1,
+      /** in steps of 5, and 100 only when it can be used (every second screen gets it) */
+      pct: (lane: number) => (at(lane) >= 1 ? 100 : Math.min(95, Math.floor(at(lane) * 20 + 1e-6) * 5)),
+      use(lane: number) {
+        if (at(lane) < 1) return false;
+        charge.set(lane, 0);
+        return true;
+      },
+      /** the time since the last step goes to the lanes that charge; returns the lanes that became full. A long silence charges 3 s at most */
+      step(t: number, lanes: number[]) {
+        const dt = last === null ? 0 : Math.max(0, Math.min(3000, t - last));
+        last = t;
+        return lanes.filter(lane => {
+          const was = at(lane);
+          if (was >= 1) return false;
+          const now = Math.min(1, was + dt / o.kersMs);
+          charge.set(lane, now > 1 - 1e-9 ? 1 : now);
+          return now > 1 - 1e-9;
+        });
+      },
+      clear() {
+        charge.clear();
+        last = null;
+      }
+    };
+  }
   /** the speed source of a car for car control (carcontrol.ts 'ruleSlow'): a slow-down penalty (O7) and the push-to-pass field cap (O14) */
   function slowOf(
     car: { slowPen?: SF.CarSlowPenalty | null; laps?: number[]; done?: boolean } | null | undefined,
@@ -170,7 +208,7 @@ const OxigenRulesLib = (function (root: any) {
       pit: pit && Number(pit.pct) > 0 ? Number(pit.pct) : null,
       startYellow: !!(sy && sy.on),
       bringIn: !!(br && br.on),
-      push: pp ? { mode: String(pp.mode || ''), field: Number(pp.field) || 100 } : null
+      push: pp ? { mode: String(pp.mode || ''), field: Number(pp.field) || 100, secs: Number(pp.secs) || 0 } : null
     };
   }
 
@@ -187,7 +225,15 @@ const OxigenRulesLib = (function (root: any) {
       st.startYellow ? pill('Start under yellow', 'pace') : '',
       st.pit !== null ? pill(`Pit limit ${st.pit} %`, 'plain') : '',
       st.push !== 'off' ? pill(`Push-to-pass · field ${st.pushField} %`, 'plain') : '',
-      ...st.offTrack.map(o => pill(`Car ${o.num} off track ${Math.floor(o.ms / 1000)} s`, 'warn'))
+      ...st.offTrack.map(o =>
+        o.pit
+          ? pill(
+              `Car ${o.num} lifted out of the pit lane`,
+              'warn',
+              'oXigen still sees it in the pit lane. Put it back in the pit lane and let it drive out, else its laps can go wrong.'
+            )
+          : pill(`Car ${o.num} off track ${Math.floor(o.ms / 1000)} s`, 'warn')
+      )
     ].join('');
     const powers = [100, 90, 80, 70, 60]
       .map(
@@ -242,12 +288,47 @@ ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
     const d = c.dev || ({} as SF.CarDevice),
       left = Number.isFinite(d.push) ? (d.push as number) : 0;
     void now;
+    if (s.push.mode === 'kers') return kersHtml(eng, c);
     const big = left > 0 ? `<b class="oxw-push on">PUSH ${left} s</b>` : `<b class="oxw-push">${s.push.field} %</b>`;
     const charges =
       s.push.mode === 'button' && Number.isFinite(d.pushes)
         ? `<span class="oxw-charges">${Array.from({ length: Math.min(12, (d.pushes as number) || 0) }, () => '<i></i>').join('')}<small>${d.pushes} left</small></span>`
         : `<small>${s.push.mode === 'gap' ? 'within a second at the line' : ''}</small>`;
     return `<div class="oxw oxw-p2p">${big}${charges}</div>`;
+  }
+  /** KERS: how full it is and what it does now. bar: its charge, or what is left of the push */
+  function kersNow(s: ReturnType<typeof stateOf>, c: SF.Car | null | undefined) {
+    const d = c && c.dev;
+    if (!d || !s.push || s.push.mode !== 'kers' || !Number.isFinite(d.kers)) return null;
+    const left = Number(d.push) > 0 ? Number(d.push) : 0,
+      pct = Number(d.kers);
+    return left
+      ? { key: 'on', text: `BOOST ${left} s`, bar: Math.min(100, (left / (s.push.secs || left)) * 100) }
+      : pct >= 100
+        ? { key: 'full', text: 'READY', bar: 100 }
+        : { key: 'load', text: `${pct} %`, bar: pct };
+  }
+  const kersBar = (k: { key: string; bar: number }) =>
+    `<span class="krs-bar ${k.key}"><span style="width:${Math.round(k.bar)}%"></span></span>`;
+  const NO_KERS = '<div class="oxw oxw-none">No KERS in this race</div>';
+  /** the KERS widget of one car */
+  function kersHtml(eng: Eng, c: SF.Car | null | undefined) {
+    const k = kersNow(stateOf(eng), c);
+    return k ? `<div class="oxw krs-c"><b class="krs-t ${k.key}">${k.text}</b>${kersBar(k)}</div>` : NO_KERS;
+  }
+  /** the KERS widget of every car */
+  function kersTowerHtml(eng: Eng, opt?: { rows?: unknown } | null) {
+    const s = stateOf(eng),
+      max = Math.max(1, Math.min(39, Math.round(Number(opt?.rows)) || 8));
+    const rows = (((eng && eng.cars) || []) as (SF.Car | null)[]).flatMap((c: SF.Car | null, i: number) => {
+      const k = kersNow(s, c);
+      return k
+        ? [
+            `<div class="krs-r"><span class="car-roundel" data-car="${i + 1}"></span><span class="krs-n">${esc(c!.driverName || 'Car ' + (i + 1))}</span>${kersBar(k)}<b class="krs-t ${k.key}">${k.text}</b></div>`
+          ]
+        : [];
+    });
+    return rows.length ? `<div class="oxw krs">${rows.slice(0, max).join('')}</div>` : NO_KERS;
   }
   /** Car Rules of a car: the INFO word, the pit limiter in the pit lane, a slow-down penalty, sent to the pit lane */
   function carHtml(eng: Eng, c: SF.Car | null | undefined) {
@@ -274,6 +355,8 @@ ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
   function laneVars(c: SF.Car | null | undefined) {
     const d = c && c.dev;
     return {
+      kers:
+        d && Number.isFinite(d.kers) ? (Number(d.push) > 0 ? `BOOST ${d.push} s` : Number(d.kers) >= 100 ? 'READY' : `${d.kers} %`) : '',
       oxinfo: info(d, !!c && c.blockAt !== null && c.blockAt !== undefined).text,
       oxpush: d && Number(d.push) > 0 ? `PUSH ${d.push} s` : ''
     };
@@ -294,12 +377,15 @@ ${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
     raceState,
     pushAtLine,
     pushersAtLine,
+    kersOf,
     slowOf,
     info,
     stateOf,
     rcHtml,
     rulesCardHtml,
     pushHtml,
+    kersHtml,
+    kersTowerHtml,
     carHtml,
     raceVars,
     laneVars,

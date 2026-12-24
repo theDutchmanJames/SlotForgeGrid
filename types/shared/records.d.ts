@@ -126,6 +126,8 @@ declare namespace SF {
     carreraId?: "" | "1" | "2" | "3" | "4" | "5" | "6";
     /** Car ID (Scalextric Pro) */
     arcproId?: "" | "1" | "2" | "3" | "4" | "5" | "6";
+    /** Throttle curve (Scalextric Pro) */
+    arcCurve?: "straight" | "gentle" | "soft" | "direct";
     /** Virtual Rival System */
     virtualRivalSystem?: string;
     /** Date of birth */
@@ -205,7 +207,7 @@ declare namespace SF {
     /** Cars are compared by */
     compareBy?: "laps" | "distance";
     /** The race ends */
-    endRule?: "all" | "leader";
+    endRule?: "all" | "lap" | "leader";
     /** A car that joins during a race */
     cuJoin?: "races" | "after" | "timed";
     /** The overall winner is */
@@ -360,6 +362,8 @@ declare namespace SF {
     oxCallFrom?: "any" | "off";
     /** A yellow call ends when */
     oxCallEnds?: "director" | "caller" | "any";
+    /** A red flag ends when */
+    oxRedEnds?: "director" | "caller" | "any";
     /** Flags on a Carrera track */
     cuFlagsNote?: unknown;
     /** START pressed on the Control Unit during a race */
@@ -370,6 +374,18 @@ declare namespace SF {
     cuJumpSecs?: Num;
     /** A push starts when */
     oxP2p?: "off" | "gap" | "button";
+    /** The driver gets */
+    oxP2pGets?: "count" | "kers";
+    /** Without KERS a car runs at (%) */
+    oxKersField?: Num;
+    /** KERS gives full power for (seconds) */
+    oxKersPush?: Num;
+    /** It charges */
+    oxKersHow?: "drive" | "lift";
+    /** Empty to full in (seconds) */
+    oxKersCharge?: Num;
+    /** The race starts with KERS */
+    oxKersStart?: "empty" | "full";
     /** The field runs at (%) */
     oxP2pField?: Num;
     /** Within (seconds) of the car ahead */

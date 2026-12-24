@@ -163,7 +163,8 @@ const WidgetsLib = (function (root: any) {
     ['ghostdelta', "Last lap minus the ghost car's pace (−0.212: faster; a dash without a ghost)"],
     ['ghostbeaten', 'Laps that beat the ghost car, of the laps driven (9/13)'],
     ['oxinfo', 'What the oXigen controller says: On track, In the pit lane, Off the track 3 s (empty without oXigen)'],
-    ['oxpush', 'Push-to-pass now (PUSH 4 s; empty when not pushing)']
+    ['oxpush', 'Push-to-pass now (PUSH 4 s; empty when not pushing)'],
+    ['kers', 'KERS of the car (65 %, READY, BOOST 3 s; empty without KERS)']
   ];
   const TEXT_RACE_VARS = [
     ['clock', 'Race clock (counting up)'],
@@ -2286,6 +2287,15 @@ const WidgetsLib = (function (root: any) {
       options: [{ key: 'rows', label: 'Cars shown', type: 'number', default: 8, min: 1, max: 39, step: 1 }]
     }),
     T('throttle', 'Car Throttle', 'Driver data', { title: 'Trigger', perLane: true, w: 220, h: 130, textSize: 10 }),
+    // ---- KERS (push-to-pass that charges again, oxigenrules.ts kersOf): Scalextric Pro and oXigen ----
+    T('kersall', 'KERS', 'Driver data', {
+      title: 'KERS per car',
+      w: 340,
+      h: 220,
+      textSize: 10,
+      options: [{ key: 'rows', label: 'Cars shown', type: 'number', default: 8, min: 1, max: 39, step: 1 }]
+    }),
+    T('kers', 'Car KERS', 'Driver data', { title: 'KERS', perLane: true, w: 220, h: 110, textSize: 10 }),
     // ---- oXigen Race Rules (the rules the controllers enforce; oxigenrules.ts reads the race log and car.dev, as every screen gets them) ----
     T('oxrules', 'Track Rules', 'oXigen Race Rules', { title: 'Track rules', w: 260, h: 150, textSize: 10 }),
     T('oxpush', 'Push-to-Pass', 'oXigen Race Rules', { title: 'Push-to-pass', perLane: true, w: 180, h: 100, textSize: 10 }),
@@ -2714,7 +2724,7 @@ const WidgetsLib = (function (root: any) {
     chart: ['racechart'],
     ghost: ['ghostcar', 'ghostfield', 'ghostdelta', 'cufuel', 'cubox', 'cujump', 'cuhold'],
     carcontrol: ['speedlimits', 'speedlimit', 'throttles', 'throttle'], // (the Throttle widgets are laid out the same way: blocks in em)
-    oxrules: ['oxrules', 'oxpush', 'oxcar'],
+    oxrules: ['oxrules', 'oxpush', 'oxcar', 'kersall', 'kers'],
     flow: ['heatlist', 'nextheat', 'sessionrecord', 'trackrecord', 'classname'],
     pitcontrol: ['needsattention', 'recentevents']
   };

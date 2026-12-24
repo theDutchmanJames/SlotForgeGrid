@@ -6512,7 +6512,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 196
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 203
     ); // (Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + the automatic Safety Car's 5, rookie protection's 9; race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box; Carrera hop-in: + cuJoin)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6811,7 +6811,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 195 && // (oXigen: + who can call; how a practice ends; Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
+        sch.fields.length === 202 && // (KERS: + 6; oXigen: + who ends a red flag, oXigen: + who can call; how a practice ends; Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -7201,7 +7201,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Basics',
           'Name, nickname and the three-letter callsign',
           1,
-          ['name', 'nickname', 'callsign', 'color', 'retired', 'driverType', 'raceClass', 'level', 'oxigenId', 'carreraId', 'arcproId']
+          ['name', 'nickname', 'callsign', 'color', 'retired', 'driverType', 'raceClass', 'level', 'oxigenId', 'carreraId', 'arcproId', 'arcCurve']
         ],
         ['virtualrival', 'Virtual Rival', 'The recorded sequence loaded when this virtual driver is selected', 1, ['virtualRivalSystem']],
         ['personal', 'Personal details', 'Date of birth and country flag', 1, ['dateOfBirth', 'flag']],
@@ -7630,7 +7630,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     say(
       'the driver and slot car tables list every field in the order of the form (as before the groups)',
       run('state.schema.drivers.fields.map(f=>f.key).join()') ===
-        'name,nickname,callsign,color,retired,driverType,raceClass,level,oxigenId,carreraId,arcproId,virtualRivalSystem,dateOfBirth,flag,avatar' &&
+        'name,nickname,callsign,color,retired,driverType,raceClass,level,oxigenId,carreraId,arcproId,arcCurve,virtualRivalSystem,dateOfBirth,flag,avatar' &&
         run('state.schema.slotcars.fields.map(f=>f.key).join()') ===
           'raceClass,brand,manufacturer,model,number,colour,availability,scale,motor,tyres,tyreCompound,damageFactor,failureFactor,gearing,weight,carreraSpeed,carreraBrake,carreraTank,carreraProgrammed,picture,extraPictures,serviceInterval,lapsDriven,lapsSinceService,serviceDate,servicesDone'
     );

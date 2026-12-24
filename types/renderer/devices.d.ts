@@ -214,6 +214,9 @@ declare namespace SF {
     /** (oXigen race rules R10) a controller pressed again under yellow: end the call of car i ('caller') or every open call ('any') and go
      * green; false when there was nothing to end */
     resumeCall?(i: number, mode: 'caller' | 'any'): boolean;
+    /** (oXigen) a controller presses under red: 'yes' the restart lights run, 'early' in its first seconds, 'busy' they run already, 'no' it is not
+     * for this driver */
+    resumeRed?(i: number, mode: 'caller' | 'any'): 'yes' | 'early' | 'busy' | 'no';
   }
   /** where a press of a call button goes (DeviceWords.callRoute) */
   interface CallRouteInput {

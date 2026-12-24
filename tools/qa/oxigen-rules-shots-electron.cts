@@ -166,14 +166,19 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(600);
       assert.equal(
         await run(`return qaSim.maxSpeed;`),
-        128 /* still the pace speed under yellow */,
-        'R4: under yellow the pace speed stays'
+        102 /* the pace speed is a share (50 %) of the track power: a yellow is never faster than green */,
+        'R4: under yellow the pace follows the track power'
       );
       await run(
         `qaSim.deslot(4, false); live.engine().calls.filter(c => c.open).forEach(c => live.actions.callResolve(c.id, 'resume', { resume: true }));`
       );
       await wait(1500);
-      assert.equal(await run(`return qaSim.maxSpeed;`), 204, 'R4: green at 80 % of 255');
+      // (the track power is in each car's own limit while the race is green; the dongle's own maximum is back at full then)
+      assert.deepEqual(
+        await run(`return [qaSim.maxSpeed, qaSim.speedOf(1)];`),
+        [255, 194],
+        'R4: green at 80 % of 255, less the 95 % of the push-to-pass field, in the car itself'
+      );
       await shot('racecontrol-green');
       // the Info column of Live Race
       if (!liveWin) await run(`api.liveOpen();`);

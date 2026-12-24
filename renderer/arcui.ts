@@ -18,6 +18,7 @@ const ArcUiLib = (function (root: any) {
   const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
   const L: typeof ArcLinkLib = typeof module !== 'undefined' ? require!('./arclink.js') : root.ArcLink;
   const R: typeof ArcRaceLib = typeof module !== 'undefined' ? require!('./arcrace.js') : root.ArcRace;
+  const RU: typeof ArcRumbleLib = typeof module !== 'undefined' ? require!('./arcrumble.js') : root.ArcRumble;
   const B: typeof ArcBleLib = typeof module !== 'undefined' ? require!('./arcble.js') : root.ArcBle;
   const S: typeof ArcSimLib = typeof module !== 'undefined' ? require!('./arcsim.js') : root.ArcSim;
   const DF: typeof DeviceFactsLib = typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts;
@@ -78,6 +79,7 @@ const ArcUiLib = (function (root: any) {
         tell(listeners);
         paintConnect();
         paintSoon();
+        paintDrive();
       }),
       l.on(e => {
         if (e.type === 'lapEvent' && (e.event.type === 'lap' || e.event.type === 'firstCrossing')) tell(presses, e.event.car);
@@ -207,16 +209,16 @@ const ArcUiLib = (function (root: any) {
   function curvesText() {
     const c = link && link.connected ? link.link.curves : null,
       at = (c && c.at) || options().curvesAt || 0;
-    if (c && c.state === 'writing') return 'Writing a straight curve to all six car IDs…';
+    if (c && c.state === 'writing') return 'Writing the throttle curves…';
     if (c && c.state === 'waiting') return 'A race is on: Grid writes the rest when it is over.';
     if (c && c.state === 'failed') return `Not written: ${c.error}.`;
-    return at ? `Last written: straight, all six car IDs, ${clockText(at)}.` : 'Not written yet.';
+    return at ? `Last written ${clockText(at)}.` : 'Not written yet.';
   }
   function curvesHtml() {
     const on = options().curves !== false,
       busy = !!link && link.connected && link.link.curves.state === 'writing',
       can = !!link && link.phase === 'idle' && !busy;
-    return `<div class="ss-sheet arc-curves" id="arc-curves" data-ss-raw="1"><div class="ss-row ss-switchrow"><div class="ss-t"><b>Straight throttle curves on connect</b><span class="ss-hint">Every car ID gets a plain, even curve each time Grid connects, so a curve set in another app can't make one car faster or slower. Grid's own limits do the rest.</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-curves-on" aria-label="Straight throttle curves on connect"${on ? ' checked' : ''}><span class="ss-swl">${on ? 'On' : 'Off'}</span></div></div>
+    return `<div class="ss-sheet arc-curves" id="arc-curves" data-ss-raw="1"><div class="ss-row ss-switchrow"><div class="ss-t"><b>Grid sets the throttle curves</b><span class="ss-hint">Every car ID gets a straight curve each time Grid connects, so a curve set in another app can't make one car faster or slower. In a race a car gets the curve of its driver (Database › Drivers).</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-curves-on" aria-label="Grid sets the throttle curves"${on ? ' checked' : ''}><span class="ss-swl">${on ? 'On' : 'Off'}</span></div></div>
       <div class="ss-row"><div class="ss-t"><b>Throttle curves</b><span class="ss-hint" role="status">${esc(curvesText())}</span></div><div class="ss-ctl"><button type="button" class="btn sm" id="arc-curves-write"${can ? '' : ' disabled'}>${busy ? 'Writing…' : 'Write them again'}</button></div></div></div>`;
   }
   async function savePit(o: NonNullable<SF.Settings['arcOptions']>) {
@@ -471,6 +473,123 @@ const ArcUiLib = (function (root: any) {
     }
     paintCal();
   }
+  // ---- Drive without a race (docs/previews/kers-and-more.html 5): the track has power, every car drives at its own speeds and with the curve of the
+  // driver chosen on Home. Nothing is timed or saved. A race screen, a calibration, a lost link and Stop all cars end it
+  let driveMsg = '',
+    driveBusy = false;
+  const driveBlocked = () =>
+    driveBusy ? '' : idBlocked().replace('car IDs are never written during a race', 'the cars drive in the race');
+  async function driveGo() {
+    if (!link || driveBusy) return;
+    driveMsg = '';
+    if (link.driving) {
+      link.drive(null);
+      return paintDrive();
+    }
+    driveBusy = true;
+    paintDrive();
+    try {
+      calStop();
+      const drivers = typeof api !== 'undefined' ? ((await api.list('drivers')) as SF.Driver[]) : [],
+        at = (n: number) => settings().arcCars?.[String(n)],
+        ids = [1, 2, 3, 4, 5, 6];
+      await link.wantCurves(ids.map(n => drivers.find(d => d.id === at(n)?.driverId)?.arcCurve));
+      if (!link.driving && !idBlocked()) link.drive(ids.map(n => calRange(homeCar(n))));
+    } catch (x) {
+      driveMsg = String((x as Error)?.message || x);
+    }
+    driveBusy = false;
+    paintDrive();
+  }
+  function driveHtml() {
+    const on = !!link && link.driving,
+      why = driveBlocked();
+    return `<div class="ss-sheet arc-drive" data-arc-drive data-ss-raw="1"><div class="ss-row"><div class="ss-t"><b>Drive without a race</b><span class="ss-hint" role="status">${esc(
+      driveMsg ||
+        why ||
+        (on
+          ? 'The cars can drive. No laps are saved. A race stops this.'
+          : 'The track has no power until a race starts. This switches it on for some free driving.')
+    )}</span></div><div class="ss-ctl"><button type="button" class="btn ${on ? 'danger' : 'ghost'}" data-arc-drive-go${why || driveBusy ? ' disabled' : ''}>${on ? 'Stop the cars' : driveBusy ? 'Starting…' : 'Let the cars drive'}</button></div></div></div>`;
+  }
+  // (on the device page and on Home, which draws itself again often: one listener for both)
+  if (typeof document !== 'undefined' && document.addEventListener)
+    document.addEventListener('click', ev => {
+      const b = (ev.target as Element | null)?.closest?.('[data-arc-drive-go]') as HTMLButtonElement | null;
+      if (b && !b.disabled) void driveGo();
+    });
+  function paintDrive() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll<HTMLElement>('[data-arc-drive]').forEach(el => {
+      const html = driveHtml();
+      if (el.outerHTML === html) return;
+      const had = el.contains(document.activeElement),
+        box = document.createElement('div');
+      box.innerHTML = html;
+      const next = box.firstElementChild as HTMLElement;
+      el.replaceWith(next);
+      if (had) next.querySelector<HTMLElement>('button')?.focus();
+    });
+  }
+
+  // ---- the rumble of the controllers (arcrumble.ts) ----
+  const rumbleNow = () => RU.options(settings().arcOptions?.rumble);
+  function rumbleHtml() {
+    const r = rumbleNow(),
+      dis = r.on ? '' : ' disabled';
+    return `<div class="ss-sheet arc-rumble" id="arc-rumble" data-ss-raw="1"><div class="ss-row ss-switchrow"><div class="ss-t"><b>Controller rumble</b><span class="ss-hint">The driver feels what happens, without looking at a screen.</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-rumble-on" aria-label="Controller rumble"${r.on ? ' checked' : ''}></div></div>
+      <div class="ss-row"><div class="ss-t"><b>Strength</b><span class="ss-hint" id="arc-rumble-pct">${r.strength} %</span></div><div class="ss-ctl"><input type="range" id="arc-rumble-strength" min="20" max="100" step="5" value="${r.strength}" aria-label="Strength"${dis}></div></div>
+      <div class="arc-rumble-list">${RU.SIGNALS.map(
+        s =>
+          `<div><label><input type="checkbox" data-arc-rumble="${s.key}"${r.off.includes(s.key) ? '' : ' checked'}${dis}><span>${esc(s.name)}<small>${esc(s.feel)}${s.own ? '. Not in the Scalextric app' : ''}</small></span></label><button type="button" class="btn sm" data-arc-feel="${s.key}" aria-label="Feel it: ${esc(s.name)}"${dis}>Feel it</button></div>`
+      ).join('')}</div></div>`;
+  }
+  let tryPlayer: { on: Link; p: ReturnType<typeof ArcRumbleLib.createPlayer> } | null = null;
+  /** a signal on every controller that is switched on */
+  function feel(key: string) {
+    const l = link;
+    if (!l || !l.connected || !l.throttle) return;
+    if (tryPlayer?.on !== l)
+      tryPlayer = { on: l, p: RU.createPlayer({ clock: l.clock, set: (n, v) => l.setRumble(n, v), options: rumbleNow }) };
+    l.throttle.controllerVersions.forEach((v, k) => {
+      if (v !== null) tryPlayer!.p.play(k + 1, key, true);
+    });
+  }
+  function bindRumble() {
+    const el: HTMLElement | null = $('arc-rumble');
+    if (!el) return;
+    const put = async (o: SF.ArcRumbleOptions) => {
+      await save({ arcOptions: { ...(settings().arcOptions || {}), rumble: { ...rumbleNow(), ...o } } });
+    };
+    const again = () => {
+      const now = $('arc-rumble');
+      if (!now) return;
+      now.outerHTML = rumbleHtml();
+      bindRumble();
+    };
+    const on = $('arc-rumble-on') as HTMLInputElement | null,
+      st = $('arc-rumble-strength') as HTMLInputElement | null;
+    if (on)
+      on.onchange = async () => {
+        await put({ on: on.checked });
+        again();
+        $('arc-rumble-on')?.focus();
+      };
+    if (st) {
+      st.oninput = () => {
+        const p = $('arc-rumble-pct');
+        if (p) p.textContent = st.value + ' %';
+      };
+      st.onchange = () => void put({ strength: Number(st.value) }).then(() => feel('kers'));
+    }
+    el.querySelectorAll<HTMLInputElement>('[data-arc-rumble]').forEach(c => {
+      c.onchange = () =>
+        void put({
+          off: [...el.querySelectorAll<HTMLInputElement>('[data-arc-rumble]')].filter(x => !x.checked).map(x => x.dataset.arcRumble!)
+        });
+    });
+    el.querySelectorAll<HTMLElement>('[data-arc-feel]').forEach(b => (b.onclick = () => feel(b.dataset.arcFeel!)));
+  }
   const calText = (c: Cal) =>
     c.msg ||
     (link && link.calibrating === c.n
@@ -574,7 +693,7 @@ const ArcUiLib = (function (root: any) {
     const connection = `<div id="arc-page">${connectHtml()}</div>${link && on && link.phase === 'fault' ? `<div class="dvnote warn" role="alert"><span class="dvt">ARC</span><b>Track fault</b><p>The powerbase cut the power: a short circuit or a crash? Clear the track first. <button type="button" class="btn" id="arc-clear-fault">Clear</button></p></div>` : ''}<p id="arc-msg" class="muted" role="status">${esc(message)}</p>${curvesHtml()}
       <p class="muted">ARC Pro talks Bluetooth only. One app at a time can be connected: close the Scalextric app on phones and tablets first. Grid notices a silent link after 1.5 s and counts it as lost after 3 s; it then reconnects by itself, stops every car first and keeps the race paused until you resume.</p>
       <div class="dvnote warn"><span class="dvt">ARC</span><b>A lost link does not stop the cars</b><p>The powerbase keeps the cars going when the link drops. Grid shows a red banner and pauses the race: switch the power off at the powerbase.</p></div>`;
-    const cars = `<table class="tm-table"><thead><tr><th>Car ID</th><th>Controller</th><th>Drives</th><th>Laps</th><th>Last lap (s)</th><th>Pit</th></tr></thead><tbody id="arc-cars">${carsRows()}</tbody></table>
+    const cars = `${driveHtml()}<table class="tm-table"><thead><tr><th>Car ID</th><th>Controller</th><th>Drives</th><th>Laps</th><th>Last lap (s)</th><th>Pit</th></tr></thead><tbody id="arc-cars">${carsRows()}</tbody></table>
       <p class="muted">Car ID 1 drives Car 1, car ID 2 Car 2 and so on; Home shows a card for each car whose controller is switched on, where you name the driver and the car. A car that joins during a race gets a row. Lap times come from the powerbase's clock, to 0.01 s.</p>`;
     const pitOpt = (v: SF.ArcPitMode, b: string, small: string) =>
       `<label class="cu-howopt${opt.pit === v ? ' on' : ''}"><input type="radio" name="arc-pit" value="${v}" data-arc-pit${opt.pit === v ? ' checked' : ''}><span><b>${esc(b)}</b><small>${esc(small)}</small></span></label>`;
@@ -630,6 +749,14 @@ const ArcUiLib = (function (root: any) {
           body: pit
         },
         {
+          id: 'rumble',
+          title: 'Rumble',
+          icon: '≈',
+          note: rumbleNow().on ? 'What the driver feels in the controller' : 'Off',
+          optional: true,
+          body: rumbleHtml()
+        },
+        {
           id: 'calibration',
           title: 'Car calibration',
           icon: '◐',
@@ -654,6 +781,7 @@ const ArcUiLib = (function (root: any) {
     bindConnect(el.querySelector<HTMLElement>('[data-arc-connect]'));
     bindCurves();
     bindCal();
+    bindRumble();
     el.querySelectorAll<HTMLInputElement>('[data-arc-pit]').forEach(r => {
       r.onchange = async () => {
         await savePit({ pit: r.value === 'none' ? 'none' : 'brake' });
@@ -762,6 +890,7 @@ const ArcUiLib = (function (root: any) {
         pit: () => options().pit,
         beside: () => options().pitBeside,
         brakeS: () => options().pitBrakeS,
+        rumble: () => settings().arcOptions?.rumble,
         name: NAME
       });
       const off = b.off;
@@ -794,6 +923,8 @@ const ArcUiLib = (function (root: any) {
     closing,
     connectHtml,
     bindConnect,
+    /** Home: Drive without a race */
+    driveHtml,
     renderPage,
     writeCarId,
     idBlocked

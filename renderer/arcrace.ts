@@ -47,9 +47,18 @@ const ArcRaceLib = (function (root: any) {
   const RACING = ['countdown', 'running', 'paused'];
   /** (push-to-pass at the line) a crossing this long ago can still turn out to be close behind another: the powerbase's latest report (ms) */
   const RECENT_MS = 2500;
+  /** the share of the tank at which the controller says that the fuel is low */
+  const LOW_FUEL = 0.2;
+  const ArcR = (): typeof ArcRumbleLib => root.ArcRumble || (typeof module !== 'undefined' ? require!('./arcrumble.js') : null);
   type Link = ReturnType<typeof ArcLinkLib.createLink>;
   /** pit, beside, brakeS: the device page's pit lane (arcOptions); beside: every pit stop is a lap the powerbase does not see */
-  type Options = { pit?: () => SF.ArcPitMode; beside?: () => boolean; brakeS?: () => number; name?: string };
+  type Options = {
+    pit?: () => SF.ArcPitMode;
+    beside?: () => boolean;
+    brakeS?: () => number;
+    rumble?: () => SF.ArcRumbleOptions | null | undefined;
+    name?: string;
+  };
   const ML: typeof MissedLapsLib = typeof module !== 'undefined' ? require!('./missedlaps.js') : root.MissedLaps;
   /** how a drive-through is served (said to the driver when it is given) */
   const through = (s: number) => `stop in the pit lane, hold the brake for ${s} second${s === 1 ? '' : 's'}, then drive on`;
@@ -327,6 +336,16 @@ const ArcRaceLib = (function (root: any) {
       });
     }
 
+    /** the throttle curve of each car's driver, for this race or heat (the powerbase takes them only while no race is on) */
+    function driverCurves() {
+      const e = eng(),
+        keys: unknown[] = Array(P.CAR_COUNT).fill('straight');
+      if (e && Array.isArray(e.cars))
+        e.cars.forEach((c: SF.Car | null, i: number) => {
+          if (c && idOf(i) > 0) keys[idOf(i) - 1] = c.arcCurve;
+        });
+      void link.wantCurves(keys);
+    }
     /** a throttle curve that could not be written: said, and the race goes on */
     function curvesFailed() {
       log('curves-failed', -1, { error: link.link.curves.error });
@@ -385,6 +404,12 @@ const ArcRaceLib = (function (root: any) {
         }
         case 'curves':
           if (e.state === 'failed') curvesFailed();
+          else if (
+            e.state === 'waiting' &&
+            RACING.includes(ctx.phase()) &&
+            (eng()?.cars || []).some((c: SF.Car | null) => P.curveKey(c?.arcCurve) !== 'straight')
+          )
+            say('the start came before every throttle curve was written: a driver may race with the curve the car had before.');
           return;
         case 'writeError':
           log('write-error', -1, { error: String((e.error as Error)?.message || e.error) });
@@ -425,7 +450,42 @@ const ArcRaceLib = (function (root: any) {
           over = true;
         }
       if (over) powers();
+      charge(t);
+      feel(p);
       devices();
+    }
+
+    // ---- the rumble of the controllers (arcrumble.ts): what the race log says since the last look, and a tank that runs low ----
+    const player = ArcR().createPlayer({
+      clock: link.clock,
+      set: (n, v) => link.setRumble(n, v),
+      options: () => ArcR().options(o.rumble ? o.rumble() : null)
+    });
+    let heard = -1; // (the events of the race already felt; -1: a race that was there before, its log is not played again)
+    const lowSaid = new Set<number>();
+    function feel(p: SF.ArcThrottlePacket) {
+      const e = eng(),
+        list = (e && Array.isArray(e.events) ? e.events : []) as { type: string; car?: number }[],
+        on = (n: number) => n > 0 && p.controllerVersions[n - 1] !== null;
+      if (heard < 0 || heard > list.length) heard = list.length;
+      for (const ev of list.slice(heard)) {
+        const key = ArcR().ofEvent(ev);
+        if (!key) continue;
+        if (Number.isInteger(ev.car) && ev.car! >= 0) {
+          if (on(idOf(ev.car!))) player.play(idOf(ev.car!), key);
+        } else (e.cars as unknown[]).forEach((_, i) => on(idOf(i)) && player.play(idOf(i), key));
+      }
+      heard = list.length;
+      if (!e || !e.fuel || !e.fuel.on || typeof e.tankOf !== 'function' || !running()) return;
+      (e.cars as (SF.Car | null)[]).forEach((c, i) => {
+        const share = c && Number(c.fuel) / (Number(e.tankOf(i)) || 1);
+        if (share === null || !Number.isFinite(share)) return;
+        if (share > LOW_FUEL + 0.05) lowSaid.delete(i);
+        else if (share <= LOW_FUEL && share > 0 && !lowSaid.has(i)) {
+          lowSaid.add(i);
+          if (on(idOf(i))) player.play(idOf(i), 'low');
+        }
+      });
     }
 
     // ---- the jump start: a trigger over the setup's % while the lights are red, also in the restart lights after a red flag ----
@@ -495,7 +555,7 @@ const ArcRaceLib = (function (root: any) {
       if (!c || !green() || c.pitHold || link.laps.inPit(n) || (pushUntil.get(i) || 0) > ctx.now()) return;
       const left = pushesOf(i);
       if (left <= 0) return;
-      if (push(i)) pushesLeft.set(c.lane, left - 1);
+      if (push(i) && !kers?.use(c.lane)) pushesLeft.set(c.lane, left - 1);
       devices();
     }
 
@@ -505,7 +565,25 @@ const ArcRaceLib = (function (root: any) {
       pushedAt = new Map<number, number>(); // (car index → the laps it had at its last push at the line)
     let ruled = false;
     const green = () => ctx.phase() === 'running' && !ctx.flag();
-    const pushesOf = (i: number) => pushesLeft.get(carAt(i)?.lane ?? i) ?? rules.pushCount;
+    const kers = rules.kers ? OR.kersOf(rules) : null;
+    const pushesOf = (i: number) => {
+      const lane = carAt(i)?.lane ?? i;
+      return kers ? (kers.full(lane) ? 1 : 0) : (pushesLeft.get(lane) ?? rules.pushCount);
+    };
+    /** KERS charges while the race is green: a car that races, is not boosting and stands in no pit stop ("By lifting": its trigger released) */
+    function charge(t: number) {
+      const e = eng();
+      if (!kers || !e || !Array.isArray(e.cars)) return;
+      const lanes = (e.cars as (SF.Car | null)[]).flatMap((c, i) => {
+        const n = idOf(i);
+        if (!c || !n || !green() || c.done || c.retired || c.pitHold || link.laps.inPit(n) || (pushUntil.get(i) || 0) > t) return [];
+        return !rules.kersLift || c.thr === 0 ? [c.lane] : [];
+      });
+      for (const lane of kers.step(t, lanes)) {
+        const i = e.cars.findIndex((c: SF.Car | null) => c?.lane === lane);
+        ctx.log('kers-full', i, {});
+      }
+    }
     function push(i: number) {
       if (ctx.pushCharge && !ctx.pushCharge(i)) {
         ctx.log('oxigen-push-none', i, { by: rules.push });
@@ -616,7 +694,7 @@ const ArcRaceLib = (function (root: any) {
             ...(m ? { missed: m.lap > 0 ? m.lap : null } : {}),
             ...(n && link.laps.inPit(n) ? { pitStop: true } : {}),
             ...((pushUntil.get(i) || 0) > ctx.now() ? { push: Math.ceil(((pushUntil.get(i) || 0) - ctx.now()) / 1000) } : {}),
-            ...(rules.push === 'button' ? { pushes: pushesOf(i) } : {})
+            ...(rules.push === 'button' ? (kers ? { kers: kers.pct(c.lane) } : { pushes: pushesOf(i) }) : {})
           };
         if (!c.dev || JSON.stringify(c.dev) !== JSON.stringify(dev)) c.dev = dev;
       });
@@ -738,6 +816,9 @@ const ArcRaceLib = (function (root: any) {
         jumpSaid.clear();
         pushUntil.clear();
         pushesLeft.clear();
+        kers?.clear();
+        heard = -1;
+        lowSaid.clear();
         pushedAt.clear();
         forgetTriggers();
         ruled = false;
@@ -748,18 +829,31 @@ const ArcRaceLib = (function (root: any) {
           jumpWords.length = 0;
           forgetTriggers();
         }
+        if (phase === 'running' && lastPhase === 'countdown' && link.throttle) {
+          const t = link.throttle;
+          if (e && Array.isArray(e.cars))
+            e.cars.forEach(
+              (_: unknown, i: number) => idOf(i) > 0 && t.controllerVersions[idOf(i) - 1] !== null && player.play(idOf(i), 'green')
+            );
+        }
         if (phase === 'running' && jumpWords.length) ctx.notice(jumpWords.splice(0).join(' '));
         lastPhase = phase;
       }
       if (phase === 'running' && !ruled) {
         ruled = true;
-        if (rules.push !== 'off') ctx.log('oxigen-p2p', -1, { mode: rules.push, field: rules.pushField });
+        if (rules.push !== 'off')
+          ctx.log('oxigen-p2p', -1, {
+            mode: kers ? 'kers' : rules.push,
+            field: rules.pushField,
+            secs: rules.pushMs / 1000
+          });
       }
       pace();
       slowCars();
       if (phase === 'running') raced = true;
       else if (!RACING.includes(phase)) raced = false;
       if (link.lost || !link.connected) return devices();
+      if (!RACING.includes(phase)) driverCurves();
       const lp = link.phase;
       // what the powerbase should be doing now
       if (phase === 'countdown') {
@@ -898,9 +992,11 @@ const ArcRaceLib = (function (root: any) {
       stopped = true;
       offEvent();
       offStatus();
+      player.stopAll();
       held.length = 0;
       // (the race is left: the cars held, the power off, then state 0)
       if (link.connected && link.phase !== 'idle') void link.finish().catch(() => {});
+      void link.wantCurves([]);
       const e = eng();
       if (e && Array.isArray(e.cars))
         e.cars.forEach((c: SF.Car) => {
@@ -919,6 +1015,7 @@ const ArcRaceLib = (function (root: any) {
         `car ID ${ghost.address} drives the ghost car in this race, but a car of the race is paired with it too: its laps go to the ghost.`
       );
     if (link.link.curves.state === 'failed') curvesFailed();
+    link.drive(null); // (Drive without a race ends when a race screen opens)
     sync();
     return {
       off,

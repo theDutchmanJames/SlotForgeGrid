@@ -1503,7 +1503,8 @@ const OxigenLinkLib = (function (root: any) {
         const ruled = Object.keys(ctx.setup || {}).some(k => /^ox[A-Z]/.test(k));
         if (ruled) ctx.log('oxigen-autocall', -1, { on: autoOn(), ms: r.autoMs });
         if (r.pitLimit) ctx.log('oxigen-pitlimit', -1, { pct: r.pitPct });
-        if (r.push !== 'off') ctx.log('oxigen-p2p', -1, { mode: r.push, field: r.pushField });
+        if (r.push !== 'off') ctx.log('oxigen-p2p', -1, { mode: kers ? 'kers' : r.push, field: r.pushField, secs: r.pushMs / 1000 });
+        kers?.clear();
         if (r.push === 'button') for (const c of (eng() || { cars: [] }).cars || []) if (c) pushesLeft.set(c.lane, r.pushCount);
       }
       const top = trackTop(),
@@ -1580,7 +1581,8 @@ const OxigenLinkLib = (function (root: any) {
       if (row && row.inPit) d.pit = true;
       if (sent.has(i)) d.send = true;
       if (until > t) d.push = Math.ceil((until - t) / 1000);
-      if (r.push === 'button') d.pushes = pushesLeft.get(c ? c.lane : i) ?? r.pushCount;
+      if (kers) d.kers = kers.pct(c ? c.lane : i);
+      else if (r.push === 'button') d.pushes = pushesOf(i);
       if (c && c.laneChanges) d.lanes = c.laneChanges.up + c.laneChanges.down;
       return d;
     }
@@ -1640,7 +1642,7 @@ const OxigenLinkLib = (function (root: any) {
         ctx.log('oxigen-pa', i, { id: e.id });
       }
       if (pa && i >= 0 && r.push === 'button' && ctx.phase() === 'running' && !ctx.flag() && pushesOf(i) > 0) {
-        pushesLeft.set(laneOf(i), pushesOf(i) - 1);
+        spend(i);
         push(i);
         return;
       }
@@ -1651,6 +1653,11 @@ const OxigenLinkLib = (function (root: any) {
       if (ctx.flag() === 'yellow' && r.callEnds !== 'director' && i >= 0 && ctx.resumeCall && ctx.resumeCall(i, r.callEnds)) {
         ctx.log('oxigen-resume', i, { id: e.id, by: r.callEnds });
         return;
+      }
+      if (ctx.flag() === 'red' && r.redEnds !== 'director' && i >= 0 && ctx.resumeRed) {
+        const done = ctx.resumeRed(i, r.redEnds);
+        if (done === 'yes') ctx.log('oxigen-restart', i, { id: e.id, by: r.redEnds });
+        if (done !== 'no') return; // (too soon, or the lights are on already: that press does nothing more)
       }
       // the round button is the hand brake of an SCP-3 too: a car that stops in the pit lane calls nobody, and with "off the track" only a car that
       // is off the track calls (the maker's own advice, protocol 4.06 p. 9)
@@ -1673,7 +1680,38 @@ const OxigenLinkLib = (function (root: any) {
       const c = carOf(i);
       return c ? c.lane : i;
     };
-    const pushesOf = (i: number) => pushesLeft.get(laneOf(i)) ?? rules().pushCount;
+    const kers = rules().kers ? OR.kersOf(rules()) : null;
+    const pushesOf = (i: number) => (kers ? (kers.full(laneOf(i)) ? 1 : 0) : (pushesLeft.get(laneOf(i)) ?? rules().pushCount));
+    const spend = (i: number) => {
+      if (kers) kers.use(laneOf(i));
+      else pushesLeft.set(laneOf(i), pushesOf(i) - 1);
+    };
+    /** KERS charges while the race is green: a car that races on the track and is not boosting ("By lifting": its trigger released) */
+    function charge(t: number) {
+      const e = eng();
+      if (!kers || !e || !Array.isArray(e.cars)) return;
+      const green = ctx.phase() === 'running' && !ctx.flag() && !startYellow,
+        lift = rules().kersLift;
+      const lanes = (e.cars as (SF.Car | null)[]).flatMap((c, i) =>
+        c &&
+        green &&
+        !c.done &&
+        !c.retired &&
+        !c.pitHold &&
+        !inPitLane(i) &&
+        !offAt.has(i) &&
+        !((pushUntil.get(i) || 0) > t) &&
+        (!lift || c.thr === 0)
+          ? [c.lane]
+          : []
+      );
+      for (const lane of kers.step(t, lanes))
+        ctx.log(
+          'kers-full',
+          e.cars.findIndex((c: SF.Car | null) => c?.lane === lane),
+          {}
+        );
+    }
     /** (race systems rework FF3) the round button of a car held for its refuelling ends it, the car leaves with what is in. True: this press (seen as
      * the button, as the track call it becomes when it is held, or both) is used up by that */
     function endedRefuel(i: number, e: SF.OxigenEvent) {
@@ -1721,7 +1759,15 @@ const OxigenLinkLib = (function (root: any) {
           (typeof IncidentLedger !== 'undefined' && IncidentLedger.inPitSince(c) !== null))
       );
     };
+    /** the dongle says a car is in the pit lane and off the slot at once: it was picked up there (a second: not a loose braid) */
+    const liftedInPit = (i: number, t: number) => {
+      const from = offAt.get(i),
+        c = carOf(i);
+      return from !== undefined && t - from >= 1000 && !!(c && c.dev && c.dev.pit);
+    };
+    const liftSaid = new Set<number>();
     function offTrack(i: number, off: boolean, at: number) {
+      if (!off) liftSaid.delete(i);
       if (off) offAt.set(i, at);
       else {
         offAt.delete(i);
@@ -1755,11 +1801,8 @@ const OxigenLinkLib = (function (root: any) {
       for (const [i, from] of pushWait)
         if (t - from >= PUSH_WAIT_MS) {
           pushWait.delete(i);
-          const c = carOf(i),
-            k = c ? c.lane : i,
-            left = pushesLeft.get(k) ?? r.pushCount;
-          if (left > 0) {
-            pushesLeft.set(k, left - 1);
+          if (pushesOf(i) > 0) {
+            spend(i);
             push(i);
           }
         }
@@ -1767,6 +1810,15 @@ const OxigenLinkLib = (function (root: any) {
         if (until <= t) {
           pushUntil.delete(i);
           change = true;
+        }
+      charge(t);
+      for (const i of offAt.keys())
+        if (!liftSaid.has(i) && ctx.phase() === 'running' && t - offAt.get(i)! >= 3000 && liftedInPit(i, t)) {
+          liftSaid.add(i);
+          ctx.log('oxigen-lifted', i, {});
+          ctx.notice?.(
+            `${carOf(i)?.driverName || 'Car ' + (i + 1)} was lifted out of the pit lane. oXigen still sees the car there: put it back in the pit lane and let it drive out.`
+          );
         }
       if (startYellow && lastRace === 'run') change = true; // (the start frame went: now the flagged state)
       if (lastRace === 'run' && !buttonsOn() && !bringing && RACING.includes(ctx.phase())) change = true; // (R7: the start frame went, now state 15)
@@ -1778,7 +1830,7 @@ const OxigenLinkLib = (function (root: any) {
       minLapCars(RACING.includes(ctx.phase())); // (a controller said its version since the last sync: a reconnect)
       topSpeed();
       if (change) sync();
-      else if (offAt.size || sent.size || pushUntil.size) devices();
+      else if (offAt.size || sent.size || pushUntil.size || kers) devices();
       throttle();
       standstill(t);
       jumpCheck(t);
@@ -1887,7 +1939,7 @@ const OxigenLinkLib = (function (root: any) {
           onTrack
         },
         sent: [...sent.keys()],
-        offTrack: [...offAt].map(([i, from]) => ({ i, num: i + 1, ms: t - from }))
+        offTrack: [...offAt].map(([i, from]) => ({ i, num: i + 1, ms: t - from, ...(liftedInPit(i, t) ? { pit: true } : {}) }))
       };
     }
     /** a Race Control action (R4, O4, R7, R6, O5 per car, O16) -> done? */

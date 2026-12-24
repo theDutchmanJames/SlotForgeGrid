@@ -159,6 +159,8 @@ declare namespace SF {
     send?: boolean;
     push?: number | null;
     pushes?: number | null;
+    /** (KERS) how full it is: 0-100 in steps of 5, 100 only when it can be used */
+    kers?: number;
     lanes?: number;
   }
   /** (SlotForge Grid, O12, devicestats.ts) the trigger records of a race added up: how many, their sum (0-127 each), how many at full trigger,
@@ -495,6 +497,8 @@ declare namespace SF {
     damageFactor?: number | string;
     /** (Scalextric Pro) the car's own slowest and highest speed, null: not calibrated */
     arcSpeed?: { min: number; max: number } | null;
+    /** (Scalextric Pro) the throttle curve of its driver (ArcProtocol.CURVES; missing: straight) */
+    arcCurve?: string;
     virtualRival?: unknown;
     virtual?: boolean;
   }
@@ -772,6 +776,9 @@ declare namespace SF {
     elapsed(t: number): number;
     lapElapsed(i: number, t: number): number;
     finishByRival(t: number): void;
+    /** (endRule 'lap') how long after the start the winner finished (ms), null: not yet. Every other car finishes at its next crossing from then on */
+    leadInMs: number | null;
+    flagByRival?(t: number): void;
     // laps and crossings
     cross(i: number, t: number, o?: unknown): boolean;
     block(i: number, t: number, crossed?: unknown): boolean;

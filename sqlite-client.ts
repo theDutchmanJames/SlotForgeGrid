@@ -2,6 +2,9 @@
 const { Worker } = require('node:worker_threads');
 const path = require('node:path');
 // One persistent worker; synchronous SQLite work stays off the main event loop.
+// The worker answers one request after the other, in the order they came, so a request behind others waits. The limit only stops a fault that keeps
+// asking for ever (it was 32: two pages drawn at once on a busy computer reached it, and the next request was refused).
+const MAX_PENDING = 1000;
 class SqliteClient {
   // (TypeScript: the fields the methods set, type-only; typed later)
   declare cancelled: Error | null;
@@ -129,7 +132,7 @@ class SqliteClient {
     return this.send(operation, args);
   }
   send(operation: string, args: unknown[]) {
-    if (operation !== 'close' && this.pending.size >= 32) return Promise.reject(Error('SQLite request queue is full.'));
+    if (operation !== 'close' && this.pending.size >= MAX_PENDING) return Promise.reject(Error('SQLite request queue is full.'));
     return new Promise((resolve, reject) => {
       const id = ++this.sequence,
         job = { resolve, reject, timer: null };
