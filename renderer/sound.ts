@@ -802,7 +802,7 @@ const SoundLib = (function (root: any) {
     const after = last.after;
     last.after = () => {
       if (after) after();
-      then();
+      whenQuiet(then); // (another call may have come in since)
     };
   }
   // everything ends: what follows a call that was still waiting does not happen (the start lights of a start that is left)

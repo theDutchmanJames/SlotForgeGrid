@@ -180,9 +180,10 @@ const E = (n: number) => Array.from({ length: n }, (_, i) => ({ lane: i, driverI
     ok('...and the urgent call is being said (the old file did not release the queue)', events[events.length - 1] === 'speak:Red flag' && Sound.state.busy === true);
     Sound.say(set, 'winner', {}); Sound.say(set, 'newleader', {});
     ok('...the calls after it wait their turn (only the red flag is spoken so far)', events.filter(e => e.startsWith('speak:')).length === 1);
-    utter!.onend(); ok('...what follows the call that was cut off is done once, after the urgent call', after === 1);
+    utter!.onend(); ok('...what follows the call that was cut off waits for the calls after it too', after === 0);
     ok('...and go on one at a time when the voice has finished', events.filter(e => e.startsWith('speak:')).length === 2 && events[events.length - 1] === 'speak:Alex wins');
-    Sound.stop(); ok('Stop empties the queue and cancels the voice', Sound.state.queue.length === 0 && Sound.state.busy === false && events.includes('cancel'));
+    utter!.onend(); ok('...still one call to go', after === 0); utter!.onend(); ok('...and is done once, when it is quiet', after === 1);
+    Sound.say(set, 'winner', {}); Sound.stop(); ok('Stop empties the queue and cancels the voice', Sound.state.queue.length === 0 && Sound.state.busy === false && events.includes('cancel'));
     reset(); Sound.say(set, 'overtake', {}); Sound.stop();
     ok('Stop also pauses a recorded file that plays', events.includes('pause'));
     reset(); for (let i = 0; i < 500; i++) Sound.state.log.push('x'); Sound.say(set, 'winner', {});

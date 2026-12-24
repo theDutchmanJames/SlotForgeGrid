@@ -2,7 +2,7 @@
 
 ## 1.2.0 — unreleased
 
-- **The start lights wait until the last call is finished.** With a weather system on, an important call just before the start could let the lights begin too early and cut off what was being said.
+- **The start lights wait until every call has been said,** at the start and at a restart after a red flag. An important call that came in just before could be cut off by the lights.
 
 ## 1.1.9 — 2026-12-24
 

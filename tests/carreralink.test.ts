@@ -7,7 +7,18 @@ const assert = require('node:assert/strict');
 const P = require('../renderer/carreraprotocol.js');
 const H = require('../renderer/hardware.js');
 const { createSim } = require('../renderer/carrerasim.js');
-const { createLink, supports } = require('../renderer/carreralink.js');
+const CL = require('../renderer/carreralink.js');
+const { supports } = CL;
+// every link is closed after its test, also when a check failed: an open one keeps polling, and the test run would never end
+const opened: ReturnType<typeof CL.createLink>[] = [];
+const createLink: typeof CL.createLink = (...a: Parameters<typeof CL.createLink>) => {
+  const link = CL.createLink(...a);
+  opened.push(link);
+  return link;
+};
+test.afterEach(async () => {
+  for (const link of opened.splice(0)) await link.close();
+});
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function until(f: () => boolean, ms = 2000) {
