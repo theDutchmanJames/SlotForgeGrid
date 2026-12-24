@@ -4,28 +4,36 @@ const SoundLib = (function (root: any) {
   // any: the page's window or Node's globalThis, given its global by name
   const A = typeof module !== 'undefined' ? require!('./announcer.js') : root.Announcer;
   const MAX_FILE = 10000000; // bytes of a sound file (10 MB: about ten minutes of MP3). Sound files are saved inside the database, so there has to be some limit (it was 1.5 MB before 1.1.0)
-  const URGENT = [
+  // (2.13.0) How soon a call is said (AudioCalls.rank): 1 right away, 2 must be heard, 3 news, 4 extra. A call of 1 cuts off news and extras, and
+  // an older call of 1 about the same thing; it waits for a call of 2 that is being said, and then goes first.
+  const rank = A.catalogue.rank;
+  // the calls of the start are tied to the lights: they cut off everything
+  const START = [
     'prerace',
+    'qualystart',
+    'practicestart',
+    'restart',
+    'startaborted',
     'countdown5',
     'countdown4',
     'countdown3',
     'countdown2',
     'countdown1',
     'lightsout',
-    'yellowflag',
-    'redflag',
-    'greenflag',
-    'finished',
-    'heatend',
-    'finalend',
-    'hardwarelost',
-    // (SlotForge Grid) the device calls that cannot wait: the start is stopped, the pace car, a lost controller, a Control Unit asleep
-    'falsestart',
-    'paceout',
-    'pacein',
-    'ctrllost',
-    'cuasleep'
+    'falsestart'
   ];
+  const LINK = ['hardwarelost', 'hardwareback', 'cuasleep'];
+  // (SlotForge Grid) calls that come with a flag and are about something else: they do not cut it off, and it does not cut them off
+  const POWER = ['trackfault', 'trackfaultclear'];
+  const HELP = ['trackcall', 'ctrllost'];
+  const PACE = ['paceout', 'pacein'];
+  // what is only true under the yellow flag that was up: not said any more after the next flag
+  const YELLOW = ['yellowtarget', 'yellowfast'];
+  const about = (id: string) => (LINK.includes(id) ? 'link' : POWER.includes(id) ? 'power' : PACE.includes(id) ? 'pace' : 'race');
+  // the call of one driver never takes the place of the call of another
+  const same = (a: string, b: string) => !HELP.includes(a) && !HELP.includes(b) && about(a) === about(b);
+  // news that is not dropped when it gets busy, and does not get too old: everybody waits for it
+  const KEEP = ['heatpoints', 'roundpoints'];
   const num = (v: string | number | null | undefined, d: number, lo: number, hi: number) => {
     const n = Number(v);
     return Number.isFinite(n) && v !== '' && v !== null ? Math.max(lo, Math.min(hi, n)) : d;
@@ -59,8 +67,53 @@ const SoundLib = (function (root: any) {
       ...A.catalogue.cleanSettings({}),
       serviceCountdown: '10,5',
       summaryMode: 'laps',
+      callsVersion: 2,
       calls
     };
+  }
+  // is this sentence one of the ready-made ones of before 2.13.0, untouched?
+  const isStock = (id: string, l: SF.AudioLine) =>
+    !l.file && !hasOnly(l.only) && (!l.mode || l.mode === 'text') && (A.catalogue.OLD_LINES[id] || []).includes(l.text);
+  // (2.13.0) A set saved before the new calls: ready-made sentences become the new ones, a call stays on or off as it was, and a new call is on
+  // when the call it belongs to is. A sentence or recording of the user's own is never touched: a call that has one keeps all its sentences.
+  function upgrade(calls: Record<string, SF.AudioCall>, saved: Record<string, SF.AudioCall>) {
+    const { LIKE, OLD_OFF, variablesFor } = A.catalogue,
+      wasOn = (id: string) => (saved[id] ? saved[id].on !== false : !OLD_OFF.includes(id)),
+      own = (id: string) => (saved[id] && saved[id].lines && saved[id].lines!.some(l => l && !isStock(id, l)) ? saved[id].lines! : null);
+    A.CALLS.forEach((c: (typeof Announcer.CALLS)[number]) => {
+      const like = LIKE[c.id],
+        lines = () => c.lines.map((text: string) => ({ text, file: '' }));
+      if (saved[c.id]) {
+        const had = saved[c.id].lines || [];
+        if (had.length && !own(c.id)) calls[c.id] = { ...calls[c.id], lines: lines() };
+      } else if (like) {
+        const words = variablesFor(c),
+          mine = (like[1] && own(like[0])) || [],
+          silent = mine.length > 0 && mine.every((l: SF.AudioLine) => !l.file && !String(l.text || '').trim()), // (emptied: it says nothing)
+          fits = mine.filter(
+            (l: SF.AudioLine) =>
+              [...String(l.text || '').matchAll(/\{(\w+)\}/g)].every(m => words.includes(m[1])) && (l.file || String(l.text || '').trim())
+          );
+        calls[c.id] = {
+          on: c.defaultOn !== false && wasOn(like[0]),
+          lines: fits.length || silent ? JSON.parse(JSON.stringify(fits)) : lines()
+        };
+      } else calls[c.id] = { on: wasOn(c.id), lines: lines() };
+    });
+    // Profiles used to switch the penalty call off next to the one that says what it costs; that one is now only said when it costs something
+    if (saved.penaltyconsequence && saved.penaltyconsequence.on !== false && saved.penalty) calls.penalty.on = true;
+    // the two calls of the Trackmate are now the calls of every timing system
+    [
+      ['trackmatelost', 'hardwarelost'],
+      ['trackmateback', 'hardwareback']
+    ].forEach(([was, now]) => {
+      if (saved[was]) {
+        const on = calls[now].on !== false && !!saved[now];
+        calls[now] = { ...calls[now], on: on || saved[was].on !== false };
+        if (!on && !own(now) && own(was)) calls[now].lines = own(was)!;
+      }
+      delete calls[was];
+    });
   }
   // Replace only exact stock sentences. Custom commentary and recordings stay intact.
   function normalize(saved: any) {
@@ -90,57 +143,35 @@ const SoundLib = (function (root: any) {
     if (copy.calls && copy.calls.lanecall && !copy.calls.trackcall) copy.calls.trackcall = copy.calls.lanecall;
     if (copy.calls) delete copy.calls.lanecall;
     d.calls = { ...defaultSet().calls, ...(copy.calls || {}) };
-    Object.values<SF.AudioCall>(d.calls).forEach(c =>
-      (c.lines || []).forEach((l: SF.AudioLine) => {
-        if ((replacements as Record<string, string>)[l.text]) l.text = (replacements as Record<string, string>)[l.text];
-      })
-    );
+    const old = !!copy.calls && !(copy.callsVersion >= 2);
+    if (old) {
+      Object.values<SF.AudioCall>(copy.calls).forEach(c =>
+        (c.lines || []).forEach((l: SF.AudioLine) => {
+          if ((replacements as Record<string, string>)[l.text]) l.text = (replacements as Record<string, string>)[l.text];
+        })
+      );
+      upgrade(d.calls, copy.calls);
+    }
+    d.callsVersion = 2;
     delete d.id;
     return d;
   }
   function profile(set: unknown, name: string) {
     const d = normalize(set),
-      essential = new Set([
-        'prerace',
-        'countdown5',
-        'countdown4',
-        'countdown3',
-        'countdown2',
-        'countdown1',
-        'lightsout',
-        'yellowflag',
-        'redflag',
-        'greenflag',
-        'finished',
-        'heatend',
-        'finalend',
-        'outoffuel',
-        'tyreworn',
-        'disqualified',
-        'hardwarelost',
-        'hardwareback',
-        'falsestart',
-        'paceout',
-        'pacein',
-        'ctrllost',
-        'cuasleep',
-        'serviceready',
-        'resultsfinal',
-        'finalwinner'
-      ]);
+      essential = new Set(['outoffuel', 'tyreworn', 'cufuelempty', 'disqualified', 'serviceready', 'pole', 'finalwinner']),
+      never = ['resultsfinal']; // (said by another call as well)
     A.CALLS.forEach((c: (typeof Announcer.CALLS)[number]) => {
       const cc = d.calls[c.id];
       cc.on =
+        rank(c.id) === 1 ||
         essential.has(c.id) ||
-        (name !== 'Essential' &&
-          (c.defaultOn !== false || ['penaltyconsequence', 'serviceearly', 'tyreunavailable', 'tyrefallback'].includes(c.id))) ||
-        name === 'Broadcast';
-      if (!URGENT.includes(c.id) && name === 'Broadcast' && !(cc.cooldown > 0)) {
+        (name !== 'Essential' && c.defaultOn !== false) ||
+        (name === 'Broadcast' && !never.includes(c.id));
+      if (rank(c.id) > 2 && name === 'Broadcast' && !(cc.cooldown > 0)) {
         cc.cooldown = 20;
         cc.coolFor = 'driver';
       }
     });
-    if (d.calls.penaltyconsequence.on) d.calls.penalty.on = false;
     return d;
   }
   const diagnostics: { call: string; why: string }[] = [];
@@ -198,8 +229,14 @@ const SoundLib = (function (root: any) {
             })())
       ),
       special = fit.filter((l: SF.AudioLine) => hasOnly(l.only)),
-      pool = special.length ? special : fit;
-    if (!pool.length) return null;
+      calm = vars && vars.norace ? fit.filter((l: SF.AudioLine) => !/\b(race|racing)\b/i.test(l.text || '')) : [], // (no "race" in a practice or a qualifying)
+      pool = special.length ? special : calm.length ? calm : fit;
+    if (!pool.length) {
+      // a penalty without a reason: the ready-made sentences all say why
+      if (callId === 'penalty' && def && vars && vars.driver && lines.every((l: SF.AudioLine) => !l.file && def.lines.includes(l.text)))
+        return { text: A.fill('Penalty for {driver}.', vars) };
+      return null;
+    }
     const l = pool[Math.min(pool.length - 1, Math.floor((rnd || Math.random)() * pool.length))];
     return l.file && String(l.file).startsWith('data:') && l.mode !== 'text'
       ? { file: l.file, ...(l.mode === 'both' ? { text: A.fill(l.text, vars) } : {}) }
@@ -300,8 +337,22 @@ const SoundLib = (function (root: any) {
           const a = new root.Audio(url);
           a.volume = o.volume;
           toSink(a);
-          const c = { a, done, t: null };
+          const c: { a: HTMLAudioElement; done: () => void; t: ReturnType<typeof setTimeout> | null } = { a, done, t: null };
           cur = c;
+          // a recording that stands still for 5 seconds is given up: it would hold up every call after it
+          let at = -1;
+          const watch = () => {
+            if (cur !== c) return;
+            const now = Number(a.currentTime) || 0;
+            if (now === at) {
+              a.onended = a.onerror = null;
+              a.pause();
+              return end(c);
+            }
+            at = now;
+            c.t = setTimeout(watch, 5000);
+          };
+          c.t = setTimeout(watch, 5000);
           a.onended = a.onerror = () => end(c);
           const p = a.play();
           if (p && p.catch) p.catch(() => end(c));
@@ -335,6 +386,8 @@ const SoundLib = (function (root: any) {
       return next();
     }
     S.busy = true;
+    S.cur = it;
+    S.since = S.now();
     ambDuck(true);
     let over = false;
     const gen = S.gen; // (while a call is said, the ambient sounds are lowered, when the set says so)
@@ -685,40 +738,61 @@ const SoundLib = (function (root: any) {
       note(callId, 'Minimum repeat interval');
       return null;
     }
-    if (URGENT.includes(callId)) {
-      S.queue = [];
-      S.gen++;
-      if (be().stop) be().stop!();
-      S.busy = false;
+    let dropped: SF.SoundQueueItem[] = []; // (calls that are not said any more: what waits for them goes on)
+    const n = rank(callId),
+      important = n <= 2 || KEEP.includes(callId);
+    if (n === 1) {
+      const start = START.includes(callId),
+        now = S.busy ? S.cur : null,
+        waiting = S.queue;
+      S.queue = start
+        ? []
+        : S.queue.filter(
+            (x: SF.SoundQueueItem) =>
+              x.important && (rank(x.callId) !== 1 || !same(x.callId, callId)) && !(YELLOW.includes(x.callId) && about(callId) === 'race')
+          );
+      dropped = waiting.filter((x: SF.SoundQueueItem) => !S.queue.includes(x));
+      const long = callId === 'redflag' && S.now() - (S.since || 0) > 6000; // (a long recording does not hold up a red flag)
+      if (start || long || !now || rank(now.callId) > 2 || (rank(now.callId) === 1 && same(now.callId, callId))) {
+        S.gen++;
+        if (be().stop) be().stop!();
+        S.busy = false;
+      }
     } else if (S.queue.length > 3) {
-      const old = S.queue.findIndex((x: SF.SoundQueueItem) => !x.important);
+      let old = S.queue.findIndex((x: SF.SoundQueueItem) => rank(x.callId) === 4);
+      if (old < 0 && n < 4) old = S.queue.findIndex((x: SF.SoundQueueItem) => !x.important);
       if (old >= 0) {
         note(S.queue[old].callId, 'Replaced by newer commentary');
-        S.queue.splice(old, 1);
+        dropped = S.queue.splice(old, 1);
+      } else if (n === 4) {
+        note(callId, 'Too busy for an extra call');
+        return null;
       }
     }
-    const age = num(set.queueAge, 12, 0, 120),
-      important =
-        URGENT.includes(callId) ||
-        [
-          'resultsfinal',
-          'serviceready',
-          'serviceearly',
-          'disqualified',
-          'penaltyconsequence',
-          'penaltyupgrade',
-          'finalwinner',
-          'roundpoints',
-          'heatpoints',
-          'champleader',
-          'champwinner'
-        ].includes(callId);
+    const age = num(set.queueAge, 12, 0, 120);
     const item = { set, what, after, callId, important, expiry: age && !important ? S.now() + age * 1000 : 0 };
-    const first = important ? S.queue.findIndex((x: SF.SoundQueueItem) => !x.important) : -1;
+    const first = n <= 2 ? S.queue.findIndex((x: SF.SoundQueueItem) => (n === 1 ? rank(x.callId) > 1 : !x.important)) : -1;
     if (first >= 0) S.queue.splice(first, 0, item);
     else S.queue.push(item);
     next();
+    dropped.forEach(x => {
+      try {
+        if (x.after) x.after();
+      } catch (e) {
+        /* a sound problem never stops the race */
+      }
+    });
     return what;
+  }
+  // called once when nothing is being said or waiting any more
+  function whenQuiet(then: () => void) {
+    const last = S.queue[S.queue.length - 1] || (S.busy ? S.cur : null);
+    if (!last) return then();
+    const after = last.after;
+    last.after = () => {
+      if (after) after();
+      then();
+    };
   }
   function stop() {
     S.queue = [];
@@ -770,9 +844,9 @@ const SoundLib = (function (root: any) {
   }
 
   const api = {
+    rank,
     sink,
     MAX_FILE,
-    URGENT,
     reportText,
     distances,
     counts,
@@ -786,6 +860,7 @@ const SoundLib = (function (root: any) {
     hasOnly,
     say,
     resetCool,
+    whenQuiet,
     stop,
     voices,
     pauseOf,

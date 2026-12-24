@@ -31,6 +31,10 @@
 - **Carrera: a track without a pit lane or a pace car.** Say it once on the Connection card. Without a pit lane penalties add time; without a pace car a yellow flag slows every car one speed level.
 - **Carrera: REAL fuel** is recognised as the Control Unit's fuel mode.
 - **Carrera: corrected instructions** for coding the ghost and pace car, setting up a Check Lane (30371) and refuelling.
+- **The audio calls are new from start to finish.** Shorter sentences, 48 new calls and 168 of the 214 on in a new audio set. New are a power cut, all cars stopped, a driver called into the pits, a full KERS, paused and resumed, an aborted start and the leader finishing first. Qualifying and practice are no longer told as a race.
+- **The important calls are always heard.** The start, flags, Track Calls and a lost connection are said right away. Warnings, penalties and results wait their turn; a flag could wipe out a disqualification before. News gives way when it gets busy, and with more than 8 cars only the first five places are news.
+- **One event is one call.** An oXigen Track Call was said twice. A penalty now says why, and what it costs only when it costs something.
+- **Your own audio sets** get the new ready-made sentences. Your own sentences and recordings stay, and a call that was off stays off.
 - **The livery colours of a car** are kept when you save them in the car's form, for every car. They were lost before. A copy of a car keeps them too, and Grid says so when they could not be saved.
 - **A virtual rival that finished just before Grid stopped** still ends the race when you resume it.
 - **"SQLite request queue is full"** on a very busy computer: requests wait their turn now.

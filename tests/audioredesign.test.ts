@@ -6,16 +6,15 @@ const race=(cfg={})=>{const r=E.createRace({type:'race',laps:100,entries,...cfg}
 const opts=(...ids: string[])=>({calls:Object.fromEntries(ids.map(id=>[id,{on:true}]))});
 const watch=(r: SF.Race,o: object)=>{const a: SF.AnnouncerTestHandle=A.create(o);a.observe(r,{phase:'running',now:0});return (t: number,phase='running',extra={})=>a.observe(r,{phase,now:t,...extra});};
 const has=(es: SF.ObservedCall[],id: string)=>es.filter((e)=>e.call===id);
-test('new calls are unique, documented and quiet in new and old audio sets',()=>{
- // (SlotForge Grid: 42 + the 26 calls of the digital devices that have a source (product plan §6.2; the lane-change lock has one since the race rules; one waits in C.WAITING); the ones the plan wants heard are on by their sixth item)
- assert.equal(C.definitions.length,76); // (race systems rework: + scauto, scinlap, scpass; race systems: + contactcard, repeatoffender, drivethrough, jumpstart, yellowpass)
-assert.equal(new Set(A.CALLS.map((c: SF.AnnouncerTestCall)=>c.id)).size,A.CALLS.length);
- C.definitions.forEach(([id,,,,,onByDefault]: [string, ...unknown[]])=>{assert.equal(S.defaultSet().calls[id].on,!!onByDefault);if(!onByDefault)assert.equal(S.choose({calls:{}},id,A.SAMPLE),null);});
+test('the calls are unique and documented; those of 2.9.0 stay quiet in an old audio set',()=>{
+ assert.equal(C.definitions.length,124);assert.equal(new Set(A.CALLS.map((c: SF.AnnouncerTestCall)=>c.id)).size,A.CALLS.length);
+ const old=S.normalize({calls:{winner:{on:true,lines:[]}}});// (SlotForge Grid: the calls of the digital devices and the race rules that were always on speak in an old set too)
+ const was=C.OLD_OFF;C.definitions.filter(([id]: [string, ...unknown[]])=>was.includes(id)&&!C.LIKE[id]&&id!=='hardwarelost'&&id!=='hardwareback').forEach(([id]: [string, ...unknown[]])=>{assert.equal(S.choose(old,id,A.SAMPLE),null,id);});
  A.CALLS.forEach((c: SF.AnnouncerTestCall)=>c.lines.forEach((t: string)=>assert.deepEqual(C.inspect(t,c,A.SAMPLE),{unknown:[],missing:[]})));
 });
 test('normalisation preserves recordings, custom wording, conditions and settings',()=>{
  const old={id:'old',name:'Club',futureOption:42,calls:{tyrenew:{on:false,lines:[{text:'Custom tyres!',file:'data:audio/wav;base64,AA',only:{driver:'a'}}]},winner:{on:true,lines:[{text:'{driver} wins the race!'}]}}};
- const d=S.normalize(old);assert.equal(d.futureOption,42);assert.deepEqual(d.calls.tyrenew,old.calls.tyrenew);assert.equal(d.calls.winner.lines[0].text,'{driver} leads the provisional results');assert.equal(old.calls.winner.lines[0].text,'{driver} wins the race!');
+ const d=S.normalize(old);assert.equal(d.futureOption,42);assert.deepEqual(d.calls.tyrenew,old.calls.tyrenew);assert.equal(d.calls.winner.lines[0].text,'{driver} is first, but wait for the final results.');assert.equal(old.calls.winner.lines[0].text,'{driver} wins the race!');
  assert.equal(S.profile(d,'Broadcast').calls.tyrenew.lines[0].file,old.calls.tyrenew.lines[0].file);
 });
 test('unsupported or missing values choose a valid fallback; heat/final concatenation remains compatible',()=>{
@@ -50,7 +49,7 @@ test('ready announcements allow departure without claiming unfinished work is co
   c.fuel=50;r.pitSensor(0,true,10000);r.block(0,10000);r.tick(11000);w(11000);
   r.tick(13000);
   const es=has(w(13000),'serviceready');assert.equal(es.length,1);assert.ok(c.fuel<100,'refuelling has not finished');
-  const d=S.defaultSet();d.calls.serviceready.on=true;assert.equal(S.choose(d,'serviceready',es[0].vars).text,'Alex, you may leave the pits.');
+  const d=S.defaultSet();d.calls.serviceready.on=true;assert.equal(S.choose(d,'serviceready',es[0].vars,()=>0).text,'Alex, go, go, go!');
   assert.equal(has(w(14000),'serviceready').length,0,'readiness is announced once');
  }
  const custom={calls:{serviceready:{on:true,lines:[{text:'Custom ready call'}]}}};assert.equal(S.normalize(custom).calls.serviceready.lines[0].text,'Custom ready call');
@@ -79,12 +78,12 @@ test('one tyre fitting produces one ambient effect while the car remains in the 
  assert.ok(r.cars[0].pit);assert.equal(has(es,'tyrenew').length,1);assert.equal(has(es,'tyrechange').length,0);
  const d=S.defaultSet(),before=S.state.amb.log.length;d.calls.ambtyres={on:true,lines:[{file:'data:audio/wav;base64,AA'}]};S.state.ambBackend={play:()=>({stop(){},volume(){}})};
  es.forEach((e: SF.ObservedCall)=>S.ambientFor(d,e.call,e.vars,e.facts));assert.equal(S.state.amb.log.slice(before).filter((x: { id: string })=>x.id==='ambtyres').length,1);
- assert.match(S.choose(d,'tyrenew',has(es,'tyrenew')[0].vars,()=>0).text,/fitted/);
+ assert.match(S.choose(d,'tyrenew',has(es,'tyrenew')[0].vars,()=>0).text,/^New Hard tyres/);
 });
 test('penalty escalation replaces the unserved tier and suppresses duplicate generic calls',()=>{
  const r=race({penalty:E.penaltyConfig({ruleMode:'custom',rules:[{from:1,pit:8},{from:3,pit:15}]})}),w=watch(r,opts('penaltyconsequence','penaltyupgrade'));
  r.addPoints(0,1,1000);let es=w(1000);assert.equal(has(es,'penaltyconsequence').length,1);assert.equal(has(es,'penalty').length,0);assert.equal(has(es,'specialpenalty').length,0);
- r.addPoints(0,2,2000);es=w(2000);assert.equal(has(es,'penaltyupgrade')[0].vars.requiredstop,'15 seconds');assert.equal(r.cars[0].pending.length,1);assert.equal(has(es,'penaltyconsequence')[0].vars.pointstotal,3);
+ r.addPoints(0,2,2000);es=w(2000);assert.equal(has(es,'penaltyupgrade')[0].vars.requiredstop,'15 seconds');assert.equal(r.cars[0].pending.length,1);assert.equal(has(es,'penaltyconsequence').length+has(es,'penalty').length,0,'the longer stop has a call of its own');
 });
 test('low-fuel warning uses configurable levels and resets only above the reset level',()=>{
  const r=race({fuel:{on:true,tank:100,perLap:1}}),c=r.cars[0],w=watch(r,{fuelLow:20,fuelReset:40});
@@ -112,7 +111,7 @@ test('final results and championship calls use saved classification and awarded 
 test('sound then speech completes in order; expired commentary cannot displace a service call',()=>{
  const d=S.defaultSet(),played: string[]=[],pending: (() => void)[]=[];let clock=0;S.state.now=()=>clock;S.state.backend={stop(){},file(_u: string,_o: unknown,done: () => void){played.push('file');pending.push(done);},speak(t: string,_o: unknown,done: () => void){played.push(t);pending.push(done);}};
  d.calls.newleader.lines=[{text:'{driver}',file:'data:audio/wav;base64,AA',mode:'both'}];S.say(d,'newleader',{driver:'Alex'});assert.deepEqual(played,['file']);pending.shift()!();assert.deepEqual(played,['file','Alex']);
- S.say(d,'overtake',{driver:'Sam',other:'Alex',position:'first'});d.calls.serviceready.on=true;S.say(d,'serviceready',{driver:'Alex'});clock=20000;pending.shift()!();assert.match(played.at(-1)!,/you may leave the pits/);pending.shift()!();assert.equal(played.length,3);assert.ok(S.diagnostics.some((x: { why: string })=>x.why==='Expired while waiting'));S.state.now=()=>Date.now();
+ S.say(d,'overtake',{driver:'Sam',other:'Alex',position:'first'});d.calls.serviceready.on=true;S.say(d,'serviceready',{driver:'Alex'});clock=20000;pending.shift()!();assert.match(played.at(-1)!,/^(Alex, (go, go, go|you can go)!|Stop done, Alex\. Go!)$/);pending.shift()!();assert.equal(played.length,3);assert.ok(S.diagnostics.some((x: { why: string })=>x.why==='Expired while waiting'));S.state.now=()=>Date.now();
 });
 test('loop red-flag fade respects opt-in and resumes without starting duplicate players',()=>{
  const d=S.defaultSet();d.calls.ambcrowd={on:true,lines:[{file:'data:audio/wav;base64,AA'}],redPause:true,fadeIn:0,fadeOut:0};let players=0,vol;
@@ -121,7 +120,7 @@ test('loop red-flag fade respects opt-in and resumes without starting duplicate 
 test('results finalisation preserves heat-point announcements already waiting',()=>{
  const d=S.defaultSet(),played: string[]=[],next: (() => void)[]=[];['heatpoints','resultsfinal','finalwinner'].forEach(id=>d.calls[id].on=true);
  S.state.backend={stop(){},speak(t: string,_o: unknown,done: () => void){played.push(t);next.push(done);}};
- S.say(d,'heatpoints',{driver:'Alex',heatpoints:10});S.say(d,'heatpoints',{driver:'Sam',heatpoints:8});S.say(d,'resultsfinal',{});S.say(d,'finalwinner',{driver:'Alex'});
- while(next.length)next.shift()!();assert.deepEqual(played,['Alex, 10 heat points.','Sam, 8 heat points.','The results are now final.','The confirmed winner is Alex.']);
+ const r0=()=>0;S.say(d,'heatpoints',{driver:'Alex',heatpoints:10},r0);S.say(d,'heatpoints',{driver:'Sam',heatpoints:8},r0);S.say(d,'resultsfinal',{},r0);S.say(d,'finalwinner',{driver:'Alex'},r0);
+ while(next.length)next.shift()!();assert.deepEqual(played,['10 points for Alex.','8 points for Sam.','The results are final.','It is official: Alex wins!']);
 });
 S.stop();console.log(`${count} audio redesign integration groups passed`);

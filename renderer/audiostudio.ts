@@ -104,7 +104,9 @@ const AUDIO_CAT_ICONS = {
   'Endurance & driver swaps': 'users',
   'Race control': 'director',
   'Resource Systems': 'resources',
-  'Controllers & Control Unit': 'gauge'
+  'Controllers & Control Unit': 'gauge',
+  'Sector times': 'timing',
+  'Qualifying & practice': 'star'
 };
 function audioStudio(box: HTMLElement, d: SF.AudioStudioDraft) {
   if (box.nodeType !== 1) return;
@@ -569,6 +571,12 @@ function audioTrigger(c: { id: string }, d: SF.AudioStudioDraft) {
         ? `<label>Automatic summary<select data-audio-setting="summaryMode"><option value="laps"${d.summaryMode !== 'time' ? ' selected' : ''}>Every N laps</option><option value="time"${d.summaryMode === 'time' ? ' selected' : ''}>Every N seconds</option></select></label>` +
           field('summarySeconds', 'Seconds between summaries')
         : '');
+  if (['leadgap', 'order'].includes(c.id))
+    html = field('leadEvery', 'Every N laps of the leader', 'Shared by Lead of the leader and Top three. Not said in the last lap.');
+  if (c.id === 'qualytime') html = '<p>Said at the minutes that are set under Minutes remaining (Progress &amp; milestones).</p>';
+  if (c.id.startsWith('sector')) html = '<p>Needs Check Lanes on a Carrera track.</p>';
+  if (['overtake', 'closing', 'battle', 'personalbest'].includes(c.id))
+    html += '<p>With more than 8 cars this is only said for the first five places.</p>';
   if (c.id === 'servicecountdown')
     html = `<label>Announce at remaining seconds<input data-audio-setting="serviceCountdown" value="${esc(d.serviceCountdown ?? '10,5')}"><small>Comma-separated, e.g. 10, 5. Includes additive penalty time.</small></label>`;
   if (c.id === 'serviceready')

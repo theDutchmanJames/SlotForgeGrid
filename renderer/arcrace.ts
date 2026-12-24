@@ -590,7 +590,11 @@ const ArcRaceLib = (function (root: any) {
         return false;
       }
       pushUntil.set(i, ctx.now() + rules.pushMs);
-      ctx.log('oxigen-push', i, { s: rules.pushMs / 1000, by: rules.push }); // (the rules' own log, which every screen reads: oxigenrules.ts)
+      ctx.log('oxigen-push', i, {
+        s: rules.pushMs / 1000,
+        by: rules.push,
+        ...(!kers && rules.push === 'button' ? { left: pushesOf(i) - 1 } : {})
+      }); // (the rules' own log, which every screen reads: oxigenrules.ts)
       powers();
       return true;
     }

@@ -452,7 +452,10 @@ test('review QA2: a hold (top speed 0) goes before the commands that wait; a low
     for (let id = 2; id <= 20; id++) link.carCommand(id, 'maxSpeed', 150);
     // (the order counts, not the time: a busy computer is late with both)
     let first = '';
-    await until(() => (first ||= sim.commands['1:1'] === 30 ? 'the other command' : sim.commands['2:2'] === 150 ? 'a lower limit' : '') !== '', 3000);
+    await until(
+      () => (first ||= sim.commands['1:1'] === 30 ? 'the other command' : sim.commands['2:2'] === 150 ? 'a lower limit' : '') !== '',
+      3000
+    );
     assert.equal(first, 'a lower limit', 'the other command waits its turn');
   } finally {
     await link.close();

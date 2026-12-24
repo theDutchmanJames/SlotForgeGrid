@@ -1620,7 +1620,7 @@ const OxigenLinkLib = (function (root: any) {
         return;
       }
       pushUntil.set(i, tnow() + r.pushMs);
-      ctx.log('oxigen-push', i, { s: r.pushMs / 1000, by: r.push });
+      ctx.log('oxigen-push', i, { s: r.pushMs / 1000, by: r.push, ...(!kers && r.push === 'button' ? { left: pushesOf(i) } : {}) }); // (left: what the driver has after it)
       limitCars(RACING.includes(ctx.phase()));
       devices();
     }

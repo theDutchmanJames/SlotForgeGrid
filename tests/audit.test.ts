@@ -170,9 +170,9 @@ const E = (n: number) => Array.from({ length: n }, (_, i) => ({ lane: i, driverI
     (global as Record<string, unknown>).speechSynthesis = { cancel() { events.push('cancel'); }, speak(u: { text: string; onend(): void }) { utter = u; events.push('speak:' + u.text); }, getVoices: () => [] };
     (global as any).SpeechSynthesisUtterance = function (t: string) { this.text = t; }; // any: a page global sound.js reads, a constructor whose this is untyped (not declared for the tests)
     const reset = () => { Sound.state.backend = null; Sound.state.queue = []; Sound.state.busy = false; events.length = 0; };
-    const set = { id: 's', name: 's', calls: { podium: { on: true, lines: [{ text: '', file: 'data:audio/wav;base64,AAAA' }] }, redflag: { on: true, lines: [{ text: 'Red flag' }] }, winner: { on: true, lines: [{ text: 'Alex wins' }] }, newleader: { on: true, lines: [{ text: 'Kim leads' }] } } };
+    const set = { id: 's', name: 's', calls: { overtake: { on: true, lines: [{ text: '', file: 'data:audio/wav;base64,AAAA' }] }, redflag: { on: true, lines: [{ text: 'Red flag' }] }, winner: { on: true, lines: [{ text: 'Alex wins' }] }, newleader: { on: true, lines: [{ text: 'Kim leads' }] } } };
     reset(); let after = 0;
-    Sound.say(set, 'podium', {}, undefined, () => { after++; });
+    Sound.say(set, 'overtake', {}, undefined, () => { after++; });
     ok('a recorded file plays', events.join() === 'play' && Sound.state.busy === true);
     Sound.say(set, 'redflag', {});
     ok('an urgent call stops the file that plays (it used to play on, over the call)', events.includes('pause') && events.includes('cancel'));
@@ -182,7 +182,7 @@ const E = (n: number) => Array.from({ length: n }, (_, i) => ({ lane: i, driverI
     ok('...the calls after it wait their turn (only the red flag is spoken so far)', events.filter(e => e.startsWith('speak:')).length === 1);
     utter!.onend(); ok('...and go on one at a time when the voice has finished', events.filter(e => e.startsWith('speak:')).length === 2 && events[events.length - 1] === 'speak:Alex wins');
     Sound.stop(); ok('Stop empties the queue and cancels the voice', Sound.state.queue.length === 0 && Sound.state.busy === false && events.includes('cancel'));
-    reset(); Sound.say(set, 'podium', {}); Sound.stop();
+    reset(); Sound.say(set, 'overtake', {}); Sound.stop();
     ok('Stop also pauses a recorded file that plays', events.includes('pause'));
     reset(); for (let i = 0; i < 500; i++) Sound.state.log.push('x'); Sound.say(set, 'winner', {});
     ok('the log of what was said does not grow without limit', Sound.state.log.length <= 201);

@@ -140,7 +140,7 @@ const P = people(3);
 
 // ---- the announcer ----
 { const call = Ann.CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'lineup');
-  ok('there is a line-up call, off in a new set, that has the heat and the line-up as variables', call && call.defaultOn === false && call.vars.includes('lineup') && call.vars.includes('heat') && call.lines.every((l: string) => l.includes('{lineup}')));
+  ok('there is a line-up call, on in a new set since 2.13.0, that has the heat and the line-up as variables', call && call.defaultOn !== false && call.vars.includes('lineup') && call.vars.includes('heat') && call.lines.every((l: string) => l.includes('{lineup}')));
   const mk = (over: Record<string, unknown> = {}) => Ann.create({ trackName: 'Living room', ...over });
   const eng = E.createRace({ type: 'race', laps: 3, entries: [{ lane: 0, driverId: 'a', driverName: 'Alex' }, { lane: 1, driverId: 's', driverName: 'Sam' }] });
   const names = (ev: SF.ObservedCall[]) => ev.map((e) => e.call).join();

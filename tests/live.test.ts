@@ -1640,7 +1640,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     say('a race setup without an audio set starts at once, as before', spoken.length === 0 && phase() === 'countdown' && run('live.calling') === false); await until(() => phase() === 'running'); key('s'); await wait(60);
     // an audio set from before this version has no pre-race call: it says the ready-made one
     await open('PR7', { id: 'AU2', name: 'Old', rate: 1, pitch: 1, volume: 1, driverBy: 'name', calls: { winner: { on: true, lines: [{ text: 'x', file: '' }] } } }); key(' '); await wait(40);
-    say('an audio set made before this version says the ready-made sentence too', spoken[0] === 'Drivers, get ready. The race is about to start!' && phase() === 'ready'); holds.shift()(); await until(() => phase() === 'running'); key('s'); await wait(60);
+    say('an audio set made before this version says the ready-made sentence of the practice too', run<string[]>("Announcer.CALLS.find(c => c.id === 'practicestart').lines").includes(spoken[0]) && phase() === 'ready'); holds.shift()(); await until(() => phase() === 'running'); key('s'); await wait(60);
     // leaving the race screen during the call: the call stops and the start does not happen later
     await open('PR8', mkSet(call)); key(' '); await wait(40); const late = holds[0];
     run('live.leave()'); late(); await wait(120);
@@ -1743,7 +1743,7 @@ const openRace = async (setup: Record<string, unknown>, track: unknown, r: unkno
     await openRace({ name: 'SF3', sessionType: 'practice', layout: '', lightsMin: 0, lightsMax: 0, audioSet: 'AU4' }, store.tracks[0], rows(1, 2));
     run('live.engine().call(1, performance.now())'); key(' '); await until(() => phase() === 'running', 3000);
     run('live.engine().call(0, performance.now())'); await wait(60); key('1'); await wait(60); key('1'); await wait(6000);
-    say('a set from before these calls says none of them, though it has a flag call (they are off unless the set has them)', marks().join() === 'MARK ready' && spoken.some(t => t.startsWith('Yellow flag')) && spoken.every(t => !/marshal|No lap from|stuck|Trackmate|track record/i.test(t)), spoken.join(' | '));
+    say('a set from before these calls says none of them, though it has a flag call (they are off unless the set has them)', marks().join() === 'MARK ready' && spoken.some(t => run<string[]>("Announcer.CALLS.find(c => c.id === 'yellowflag').lines").includes(t)) && spoken.every(t => !/marshal|No lap from|stuck|Trackmate|track record/i.test(t)), spoken.join(' | '));
     key('s'); await wait(60); ctx.Sound.stop(); spoken.length = 0; store.audiosets = keepSets; store.laps = keepLaps; run('state.rand = null'); E('sim').checked = false; // (as before this block)
   }
 

@@ -793,10 +793,20 @@ declare namespace SF {
     phase: string;
     lights?: number;
     now?: number;
-    heat?: { idx: number; count: number; total?: number; final?: string } | null;
+    heat?: {
+      idx: number;
+      count: number;
+      total?: number;
+      final?: string;
+      /** the seconds of the break that are left */
+      breakLeft?: number;
+      /** between two heats: who leads over all heats, in words */
+      leader?: Record<string, unknown> | null;
+    } | null;
     hardware?: AudioHardware | null;
     lineup?: AnnouncerLineupEntry[];
-    trackmate?: boolean;
+    /** the call before the start is being said */
+    calling?: boolean;
     idle?: (c: Car, i: number) => boolean;
   }
   /** the timing device the announcer is told about (race.ts audioHardware; audiocalls.ts monitor): its link lost and back, and a dongle refused for old firmware */
@@ -829,6 +839,8 @@ declare namespace SF {
     call: string;
     vars: Record<string, unknown>;
     facts?: AnnouncerFacts;
+    /** another call is said instead: only the background sounds of this one play */
+    quiet?: boolean;
   }
   /** the race as the announcer looked at it last: the engine, and the gaps and standings worked out once per look (announcer.ts create) */
   interface AnnouncerLook {
@@ -858,7 +870,10 @@ declare namespace SF {
     near: ({ other: number; laps: number; said: boolean; battle: boolean } | null)[];
     half: boolean[];
     stuck: number[];
-    tm: boolean | undefined;
+    /** what the penalty points of each car cost so far: time (ms), laps, and the stop still to make (seconds) */
+    pen: { ms: number; laps: number; stop: number }[];
+    /** the yellow flag that is up came with the Safety Car, and its call was said */
+    sc?: boolean;
     condFor?: Race;
     lights?: number;
     soon?: boolean;

@@ -735,7 +735,7 @@ function drawAudioSetEditor(box: HTMLElement) {
       else {
         const spec = (AudioCalls.SETTINGS as Record<string, number[]>)[k] || [1, 0.1, 30];
         d[k] = Sound.bounded(t.value, ...(spec as [number, number, number]));
-        if (k === 'spokenDecimals') d[k] = Math.round(d[k]);
+        if (k === 'spokenDecimals' || k === 'leadEvery') d[k] = Math.round(d[k]);
         if (k === 'fuelLow' || k === 'fuelReset') d.fuelReset = Math.max(d.fuelLow + 1, d.fuelReset);
       }
       step();

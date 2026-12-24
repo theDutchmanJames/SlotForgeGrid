@@ -717,6 +717,16 @@ const CarreraRaceLib = (function (root: any) {
         }
       }
     }
+    // START on the CU goes on with the race: its lights run already while the race takes them over (race.ts restartCountdown)
+    let ownLights = false;
+    const withLights = (act: () => void) => {
+      ownLights = true;
+      try {
+        act();
+      } finally {
+        ownLights = false;
+      }
+    };
     function startLight(from: number | null, to: number) {
       const phase = ctx.phase();
       startSentAt = null; // (the CU took START)
@@ -746,7 +756,7 @@ const CarreraRaceLib = (function (root: any) {
       // (START on the CU paused the race) START pressed on it again: its lights run, and the race goes on with them
       if (startPause && from === 1 && to >= 2 && to <= 6 && phase === 'paused' && ctx.flag() !== 'red') {
         log('start-key', -1, { from, to, act: 'resume' });
-        ctx.actions.pause();
+        withLights(ctx.actions.pause);
         return;
       }
       // START pressed on the CU itself: the race counts down with it (not SlotForge's own START hold, C11)
@@ -757,7 +767,7 @@ const CarreraRaceLib = (function (root: any) {
           cuStartedAt = ctx.now();
           ctx.actions.start();
         } else if (act === 'restart')
-          ctx.actions.red(); // (a restart after a red flag)
+          withLights(ctx.actions.red); // (a restart after a red flag)
         else if (act === 'pause') {
           startPause = true; // (resumeLights: going on runs the CU's lights first)
           ctx.actions.pause();
@@ -1515,6 +1525,7 @@ const CarreraRaceLib = (function (root: any) {
       power,
       ready,
       startLights,
+      lightsRunning: () => ownLights,
       resumeLights,
       heartbeat,
       startPaused,

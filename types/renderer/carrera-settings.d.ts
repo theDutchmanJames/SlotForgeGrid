@@ -46,6 +46,8 @@ declare namespace SF {
     /** the device runs the start lights (the Carrera Control Unit): the race's countdown shows its lights with show(n) (0-5; false: the countdown
      * is over) and starts the race with go() at the device's GO, instead of running its own timed lights */
     startLights?(show: (n: number) => boolean, go: () => void): void;
+    /** (Carrera) START was pressed on the device: its lights run already, so the restart does not wait for a call */
+    lightsRunning?(): boolean;
     /** (Carrera) the start lights wait at all red for act('go') */
     waitsGo?(): boolean;
     /** true: a restart after a red flag must not run the device's start lights; the race counts down itself. (The Carrera Control Unit no longer

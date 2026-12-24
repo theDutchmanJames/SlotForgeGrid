@@ -398,7 +398,7 @@ const A = require('../renderer/announcer.js');
   const r = race(REC); look(r, 'countdown'); look(r, 'running');
   const cs = said.filter(x => x.call === 'weatherconditions');
   ok('the conditions are said at lights out, right after the lights call, with the weather and the words for the numbers (dry: 30 and 24 degrees, 10 kilometres per hour, from the south west)', same(said.slice(0, 2).map(x => x.call), ['lightsout', 'weatherconditions']) && cs.length === 1 && same(cs[0].vars, { ...cs[0].vars, weather: 'dry', tracktemp: '30 degrees', airtemp: '24 degrees', windspeed: '10 kilometres per hour', winddir: 'south west' }) && cs[0].facts!.driverId === '');
-  ok('...the sentence of the call is filled with them', A.fill(A.CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'weatherconditions').lines[0], cs[0].vars) === 'Track temperature 30 degrees, air temperature 24 degrees, wind 10 kilometres per hour from the south west');
+  ok('...the sentence of the call is filled with them', A.fill(A.CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'weatherconditions').lines[0], cs[0].vars) === A.CALLS.find((c: SF.AnnouncerTestCall) => c.id === 'weatherconditions').lines[0].replace('{weather}', 'dry').replace('{tracktemp}', '30 degrees').replace('{airtemp}', '24 degrees').replace('{windspeed}', '10 kilometres per hour').replace('{winddir}', 'south west'));
   look(r, 'paused'); look(r, 'running');
   ok('...once in a race: not again when the race is paused and goes on', said.filter(x => x.call === 'weatherconditions').length === 1);
   at(r, 0, 10000); at(r, 1, 10000); look(r, 'running'); at(r, 0, 20000); look(r, 'running');

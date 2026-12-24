@@ -446,6 +446,7 @@
     "tools/qa/crash-recovery-electron.cts",
     "tests/carcontrol.test.ts",
     "renderer/carcontrol.ts",
+    "tests/commentary.test.ts",
     "tests/devicecalls.test.ts",
     "renderer/incidents.ts",
     "renderer/crossorder.ts",
