@@ -40,7 +40,7 @@ async function race(o: Opt = {}): Promise<Rec> {
     }),
     link = createLink(sim, { clock, ...(o.curves === undefined ? {} : { curves: () => o.curves }) }),
     setup: Rec = { sessionType: 'race', ...o.setup },
-    pit = o.pit || 'zone';
+    pit = o.pit || 'brake';
   // (the pit lane is the device page's: the list reads it through the device)
   g.Devices = { get: () => ({ facts: () => F.LIST.arcpro({ setup, options: { pit } }) }) };
   const facts = F.of('arcpro', setup);

@@ -95,7 +95,7 @@ test('FF2: on Carrera the fuel of the Control Unit is the default; FF4 its fuel 
 test('FF3 on the virtual oXigen dongle: the stop starts at standstill, the car is held until full; the round button ends it early', () => {
   const x = oxRig({ cfg: { fuel: FUEL(), grip: { refuelHold: true } }, setup: { carControl: 'off' } });
   x.start();
-  x.run(30000);
+  x.run(60000);
   const a = x.R.cars[0];
   const before = a.fuel;
   assert.ok(before < 115, 'some fuel used: ' + before);
@@ -103,8 +103,8 @@ test('FF3 on the virtual oXigen dongle: the stop starts at standstill, the car i
   x.run(1500);
   assert.equal(a.pit, null, 'in the pit lane, still rolling: no stop yet (no 2 s block)');
   x.sim.throttle(1, 0);
-  x.run(600);
-  assert.ok(a.pit, 'standing still: the stop starts');
+  x.run(1500);
+  assert.ok(a.pit, 'standing still for a second: the stop starts');
   assert.ok(a.holds && a.holds.refuel, 'held for the refuelling (the shared hold API)');
   assert.equal(x.last(1, 'maxSpeed'), 0, 'held at 0 % (also with car control off)');
   assert.ok(x.R.events.some((e: Rec) => e.type === 'refuelhold' && e.car === 0));
@@ -118,11 +118,11 @@ test('FF3 on the virtual oXigen dongle: the stop starts at standstill, the car i
   x.sim.pit(1, false);
   x.run(8000);
   // again, ended early with the round button
-  x.run(20000);
+  x.run(60000);
   x.sim.pit(1);
   x.run(1000);
   x.sim.throttle(1, 0);
-  x.run(1000);
+  x.run(1500);
   assert.ok(a.holds && a.holds.refuel);
   const at = a.fuel;
   x.sim.press(1, 'round', 200);

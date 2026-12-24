@@ -160,7 +160,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       console.log('Carrera');
       await run(`await setTimingHw('none'); await Devices.get('carrera').useVirtual();`);
       await wait(2000);
-      await run(`CarreraUi.sim.setMode(0); await setTimingHw('carrera');`);
+      await run(
+        `CarreraUi.sim.setMode(0); await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });`
+      );
       await wait(1500);
       const cu = await race('Carrera evening', `qaDrivers.slice(0, 2).map((d, i) => ({ driverId: d.id, carId: qaCars[i].id }))`, 4);
       console.log('  saved:', JSON.stringify(cu).slice(0, 500));

@@ -1,12 +1,13 @@
 'use strict';
 // Timer accuracy: the lap-time path from the device clock to the engine (a permanent check; performance review 2026-12).
-//  A. oXigen: a lap across the 24-bit race-timer wrap (46.6 h), with the record's delay byte (instant = timer - delay) on both sides.
+//  A. oXigen: the race timer's time of a lap (used after a pause; the lap time is the controller's own) across the 24-bit race-timer wrap (46.6 h), with the record's delay byte (instant = timer - delay) on both sides.
 //  B. oXigen: a race in virtual time with the dongle's clock exact and 0.24 % slow (the drift a race log showed): measured lap times against
 //     the true lap times (host clock), the host time of a lap against the true crossing time.
 //  C. Carrera: a lap across the 32-bit CU clock wrap (49.7 days), a CU clock reset mid-race (a new epoch: that lap has no CU time).
 //  D. Carrera: a race with the CU clock exact, 50 ppm, 500 ppm and 0.24 % slow and 0.24 % fast: the host time each crossing is given to the
 //     race (carrerarace.ts hostClock) against the true crossing time, and the measured lap times against the true ones.
-// Limits (pass/fail): every wrap and epoch case of A and C; B with the dongle exact: no lap time error; D: the host time of a crossing within
+// Limits (pass/fail): every wrap and epoch case of A and C; B with the dongle exact: a lap time within one step of the controller's clock (99.25 a second: 5 ms
+// either way); D: the host time of a crossing within
 // DRIFT_MS of the true time in the last 5 minutes and never more than twice that late, at every clock rate.
 // Run (npm run build first): npm run perf:timers   (node tools/qa/perf/timer-accuracy.cjs [--minutes 20] [--drift-ms 50])
 const { createClock } = require('./lib/vclock.js');
@@ -39,7 +40,7 @@ const ok = (name, cond, extra = '') => L.ok(name, cond, extra);
     tr.push(rec(10, t1, d1, 500), 0); // (first record: the baseline is the instant of its last lap)
     const ev = tr.push(rec(11, t2, d2, 545), 1000).find(e => e.type === 'lap');
     const want = ((((t2 - d2 - (t1 - d1)) % W) + W) % W) * 10;
-    ok(`oXigen 24-bit wrap: timer ${t1}-${d1} -> ${t2}-${d2}`, ev && ev.lapMs === want, `lapMs ${ev && ev.lapMs}, want ${want}`);
+    ok(`oXigen 24-bit wrap: timer ${t1}-${d1} -> ${t2}-${d2}`, ev && ev.deltaMs === want, `deltaMs ${ev && ev.deltaMs}, want ${want}`);
   }
 }
 // ---- C ----
@@ -220,8 +221,8 @@ async function cuDrift(rate) {
   table(d);
   const exact = b.find(x => x.clock === 'dongle exact');
   L.ok(
-    'oXigen, the dongle clock exact: every lap time is the true one',
-    exact && exact.lapErrMinMs === 0 && exact.lapErrMaxMs === 0,
+    'oXigen, the dongle clock exact: every lap time within one step of the controller’s clock',
+    exact && exact.lapErrMinMs >= -6 && exact.lapErrMaxMs <= 6,
     exact && `${exact.lapErrMinMs}..${exact.lapErrMaxMs} ms`
   );
   for (const x of d) {

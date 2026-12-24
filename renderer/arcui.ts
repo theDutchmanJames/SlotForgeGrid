@@ -7,8 +7,8 @@
 //   controllers that are switched on. The setup guide's hardware step and the page's Connection draw the same card (connectHtml)
 //   Under it the throttle curves (docs/previews/race-review-controls.html 7): a switch, on by default (arcOptions.curves), Grid writes a straight
 //   curve to every car ID on connect (arclink.ts writeCurves); when it last did, and "Write them again". A failed write is said on the card
-// - Cars: car ID 1-6, its controller, the car of the grid it drives, laps, the pit zone
-// - Pit lane (5): a pit zone after the line (the default), a pit lane around the powerbase, no pit lane (arcOptions.pit)
+// - Cars: car ID 1-6, its controller, the car of the grid it drives, laps, the pit stop
+// - Pit stops (5): with the brake button (the default), or none (arcOptions.pit)
 // - Car ID: programs the ID of the one car on the track (never during a race)
 // - Monitor: the capture log (Copy, Save, Clear), as the other devices
 // Bluetooth needs a click to choose the powerbase, so it never connects by itself at start; a lost link reconnects by itself (arclink.ts).
@@ -30,7 +30,16 @@ const ArcUiLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!
     );
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
-  const options = () => ({ pit: 'zone' as SF.ArcPitMode, curves: true, ...(settings().arcOptions || {}) });
+  const options = () => ({
+    curves: true,
+    ...(settings().arcOptions || {}),
+    pit: (settings().arcOptions?.pit === 'none' ? 'none' : 'brake') as SF.ArcPitMode,
+    sensor2: sensor2Now || settings().arcOptions?.sensor2 === true,
+    pitBeside: settings().arcOptions?.pitBeside === true,
+    pitBrakeS: DF.brakeSeconds(settings().arcOptions)
+  });
+  /** the pit lane for the lap tracker */
+  const lapOptions = () => ({ pit: options().pit, pitStopMs: options().pitBrakeS * 1000 });
   const save = async (patch: Partial<SF.Settings>) => {
     try {
       const s = typeof api !== 'undefined' ? await api.setSettings(patch) : null;
@@ -39,6 +48,7 @@ const ArcUiLib = (function (root: any) {
       /* not remembered; the connection goes on */
     }
   };
+  let sensor2Now = false; // (a virtual powerbase's: not remembered)
   type Link = ReturnType<typeof ArcLinkLib.createLink>;
   let link: Link | null = null,
     sim: ReturnType<typeof ArcSimLib.createSim> | null = null,
@@ -61,7 +71,7 @@ const ArcUiLib = (function (root: any) {
   // a new link on a transport (Bluetooth or the virtual powerbase): the page and the chips follow it
   function attach(t: SF.ArcTransport) {
     offLink.forEach(f => f());
-    link = L.createLink(t, { curves: () => options().curves !== false });
+    link = L.createLink(t, { curves: () => options().curves !== false, laps: lapOptions() });
     const l = link;
     offLink = [
       l.onStatus(() => {
@@ -77,6 +87,11 @@ const ArcUiLib = (function (root: any) {
             void save({ arcOptions: { ...(settings().arcOptions || {}), curvesAt: l.link.curves.at || Date.now() } });
           paintConnect();
           paintCurves();
+        }
+        // (the speed trap is offered once a second sensor gave a time)
+        if (e.type === 'lapEvent' && e.event.type === 'sensor2' && e.event.atTicks > 0) {
+          if (l.virtual) sensor2Now = true;
+          else if (!settings().arcOptions?.sensor2) void save({ arcOptions: { ...(settings().arcOptions || {}), sensor2: true } });
         }
         if (e.type === 'phase' || e.type === 'connected' || e.type === 'reconnected') redraw();
         else if (e.type === 'throttle' || e.type === 'lapEvent') paintSoon();
@@ -204,6 +219,11 @@ const ArcUiLib = (function (root: any) {
     return `<div class="ss-sheet arc-curves" id="arc-curves" data-ss-raw="1"><div class="ss-row ss-switchrow"><div class="ss-t"><b>Straight throttle curves on connect</b><span class="ss-hint">Every car ID gets a plain, even curve each time Grid connects, so a curve set in another app can't make one car faster or slower. Grid's own limits do the rest.</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-curves-on" aria-label="Straight throttle curves on connect"${on ? ' checked' : ''}><span class="ss-swl">${on ? 'On' : 'Off'}</span></div></div>
       <div class="ss-row"><div class="ss-t"><b>Throttle curves</b><span class="ss-hint" role="status">${esc(curvesText())}</span></div><div class="ss-ctl"><button type="button" class="btn sm" id="arc-curves-write"${can ? '' : ' disabled'}>${busy ? 'Writing…' : 'Write them again'}</button></div></div></div>`;
   }
+  async function savePit(o: NonNullable<SF.Settings['arcOptions']>) {
+    await save({ arcOptions: { ...(settings().arcOptions || {}), ...o } });
+    if (link) link.laps.setOptions(lapOptions());
+    redraw();
+  }
   function bindCurves() {
     const sw = $('arc-curves-on') as HTMLInputElement | null,
       again = $('arc-curves-write');
@@ -301,7 +321,7 @@ const ArcUiLib = (function (root: any) {
             : c && c.lastSeenAt !== null
               ? `off · ${((t - c.lastSeenAt) / 1000).toFixed(0)} s ago`
               : 'off';
-      return `<tr data-arc-car="${n}"><td>${n}</td><td>${ctl}</td><td>${esc(drives || 'Car ' + n)}</td><td>${c ? c.laps || 0 : 0}</td><td>${fmt(c ? c.lastLapMs : null)}</td><td>${c && c.inPit ? 'in the pit zone' : ''}</td></tr>`;
+      return `<tr data-arc-car="${n}"><td>${n}</td><td>${ctl}</td><td>${esc(drives || 'Car ' + n)}</td><td>${c ? c.laps || 0 : 0}</td><td>${fmt(c ? c.lastLapMs : null)}</td><td>${c && c.inPit ? 'in the pits' : ''}</td></tr>`;
     }).join('');
   }
   function statsText() {
@@ -341,6 +361,7 @@ const ArcUiLib = (function (root: any) {
   let raceCtx: SF.DeviceRaceContext | null = null;
   function idBlocked() {
     if (!connected()) return 'Connect the powerbase first.';
+    if (link && link.phase === 'fault') return 'The powerbase cut the power. Clear the track fault first (Connection).';
     let phase = '';
     try {
       phase = raceCtx ? raceCtx.phase() : '';
@@ -362,7 +383,7 @@ const ArcUiLib = (function (root: any) {
     paint();
     try {
       await link.programCarId(id);
-      idMsg = `Car ID ${id} written. Drive the car over the line: it shows as car ID ${id}.`;
+      idMsg = `Car ID ${id} written. The car shows as car ID ${id} the next time it crosses the line.`;
       return true;
     } catch (x) {
       idMsg = 'Not written: ' + String((x as Error)?.message || x);
@@ -377,15 +398,21 @@ const ArcUiLib = (function (root: any) {
       opt = options(),
       lost = !!link && link.lost,
       th = link ? link.throttle : null;
-    const connection = `<div id="arc-page">${connectHtml()}</div><p id="arc-msg" class="muted" role="status">${esc(message)}</p>${curvesHtml()}
+    const connection = `<div id="arc-page">${connectHtml()}</div>${link && on && link.phase === 'fault' ? `<div class="dvnote warn" role="alert"><span class="dvt">ARC</span><b>Track fault</b><p>The powerbase cut the power: a short circuit or a crash? Clear the track first. <button type="button" class="btn" id="arc-clear-fault">Clear</button></p></div>` : ''}<p id="arc-msg" class="muted" role="status">${esc(message)}</p>${curvesHtml()}
       <p class="muted">ARC Pro talks Bluetooth only. One app at a time can be connected: close the Scalextric app on phones and tablets first. Grid notices a silent link after 1.5 s and counts it as lost after 3 s; it then reconnects by itself, stops every car first and keeps the race paused until you resume.</p>
       <div class="dvnote warn"><span class="dvt">ARC</span><b>A lost link does not stop the cars</b><p>The powerbase keeps the cars going when the link drops. Grid shows a red banner and pauses the race: switch the power off at the powerbase.</p></div>`;
     const cars = `<table class="tm-table"><thead><tr><th>Car ID</th><th>Controller</th><th>Drives</th><th>Laps</th><th>Last lap (s)</th><th>Pit</th></tr></thead><tbody id="arc-cars">${carsRows()}</tbody></table>
       <p class="muted">Car ID 1 drives Car 1, car ID 2 Car 2 and so on; Home shows a card for each car whose controller is switched on, where you name the driver and the car. A car that joins during a race gets a row. Lap times come from the powerbase's clock, to 0.01 s.</p>`;
     const pitOpt = (v: SF.ArcPitMode, b: string, small: string) =>
       `<label class="cu-howopt${opt.pit === v ? ' on' : ''}"><input type="radio" name="arc-pit" value="${v}" data-arc-pit${opt.pit === v ? ' checked' : ''}><span><b>${esc(b)}</b><small>${esc(small)}</small></span></label>`;
-    const pit = `<div class="cu-how arc-pit" role="radiogroup" aria-label="The pit lane">${pitOpt('zone', 'Pit zone after the line', 'The usual way: a car that stops between the line and the second sensor for more than 3 s is in the pits; the second sensor ends the stop. A drive-through: cross the line, brake, and take at least 1 second to the second sensor.')}${pitOpt('around', 'My pit lane goes around the powerbase', 'A lap through it is a whole pit stop: the powerbase cannot see the car stand. The time of the work is added to the race time.')}${pitOpt('none', 'No pit lane', 'No car can stop: nothing is refuelled, changed or repaired, and a stop-and-go adds its seconds.')}</div>
-      <div class="dvnote"><span class="dvt">ARC</span><b>Pit stops and penalties</b><p>Fuel, tyres and stop-go penalties work as on oXigen and Carrera. A stop-go holds the car where it is (power 0) while the clock runs.</p></div>`;
+    const pit = `<div class="cu-how arc-pit" role="radiogroup" aria-label="Pit stops">${pitOpt('brake', 'With the brake button', 'As in the Scalextric app: stop, and hold the brake. After a moment the pit stop starts, anywhere on the track. It ends when the driver lets go of the brake and pulls the trigger.')}${pitOpt('none', 'No pit stops', 'No car can stop: nothing is refuelled, changed or repaired, and a stop-and-go adds its seconds.')}</div>${
+      opt.pit === 'none'
+        ? ''
+        : `
+      <div class="ss-sheet arc-curves" data-ss-raw="1"><div class="ss-row"><div class="ss-t"><b>Hold the brake for</b><span class="ss-hint">Then the pit stop starts. 2 seconds in the Scalextric app.</span></div><div class="ss-ctl"><select id="arc-pit-brake" aria-label="Hold the brake for">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === opt.pitBrakeS ? ' selected' : ''}>${n} second${n === 1 ? '' : 's'}</option>`).join('')}</select></div></div>
+      <div class="ss-row ss-switchrow"><div class="ss-t"><b>My pit lane runs beside the powerbase</b><span class="ss-hint">Every pit stop counts the lap the powerbase cannot see. So stop in the pit lane only: a stop on the track counts one too.</span></div><div class="ss-ctl"><input type="checkbox" class="ss-switch" id="arc-pit-beside" aria-label="My pit lane runs beside the powerbase"${opt.pitBeside ? ' checked' : ''}><span class="ss-swl">${opt.pitBeside ? 'On' : 'Off'}</span></div></div></div>`
+    }
+      <div class="dvnote"><span class="dvt">ARC</span><b>Pit stops and penalties</b><p>Best is a powerbase before or after the pit lane: then it counts every lap. Is it beside the pit lane, switch that on above. Without the switch, and when a car drives through without stopping, Race Control asks about a lap that was about twice as long. Fuel, tyres and stop-go penalties work as on oXigen and Carrera. A stop-go holds the car where it is (power 0) while the clock runs.</p></div>`;
     const blocked = idBlocked();
     const carId = `<p class="muted">Put only one car on the track: every digital car on it takes the ID. Never during a race.</p>
       <div class="row"><label>Car ID <select id="arc-id">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label><button type="button" class="btn primary" id="arc-id-write"${blocked ? ' disabled' : ''}>Write the car ID</button></div>
@@ -426,7 +453,7 @@ const ArcUiLib = (function (root: any) {
           id: 'pit',
           title: 'Pit lane',
           icon: '⚑',
-          note: opt.pit === 'around' ? 'Around the powerbase' : opt.pit === 'none' ? 'No pit lane' : 'Pit zone after the line',
+          note: opt.pit === 'none' ? 'No pit stops' : 'With the brake button',
           body: pit
         },
         {
@@ -447,16 +474,30 @@ const ArcUiLib = (function (root: any) {
     bindCurves();
     el.querySelectorAll<HTMLInputElement>('[data-arc-pit]').forEach(r => {
       r.onchange = async () => {
-        const v = r.value === 'around' || r.value === 'none' ? r.value : 'zone';
-        await save({ arcOptions: { ...(settings().arcOptions || {}), pit: v } });
-        if (link) link.laps.setOptions({ pit: v });
-        redraw();
+        await savePit({ pit: r.value === 'none' ? 'none' : 'brake' });
       };
     });
+    const beside = $('arc-pit-beside') as HTMLInputElement | null,
+      brake = $('arc-pit-brake') as HTMLSelectElement | null;
+    if (beside) beside.onchange = () => void savePit({ pitBeside: beside.checked });
+    if (brake) brake.onchange = () => void savePit({ pitBrakeS: Number(brake.value) });
     const b = (id: string, f: () => unknown) => {
       const e = $(id);
       if (e) e.onclick = () => void f();
     };
+    b('arc-clear-fault', async () => {
+      if (!link) return;
+      await link.clearFault().catch(() => {});
+      // (no race on: the track stands ready again; a race goes on by its own sync)
+      let on = '';
+      try {
+        on = raceCtx ? raceCtx.phase() : '';
+      } catch {
+        /* the race is gone */
+      }
+      if (!['countdown', 'running', 'paused'].includes(on)) await link.finish().catch(() => {});
+      redraw();
+    });
     b('arc-id-write', () => writeCarId(Number(($('arc-id') as HTMLSelectElement).value) || 1));
     const text = () =>
       Hardware.capture(
@@ -535,7 +576,12 @@ const ArcUiLib = (function (root: any) {
     bind: (ctx: SF.DeviceRaceContext) => {
       raceCtx = ctx;
       const l = link || attach(B.createTransport());
-      const b = R.bind(l, ctx, { pit: () => options().pit, name: NAME });
+      const b = R.bind(l, ctx, {
+        pit: () => options().pit,
+        beside: () => options().pitBeside,
+        brakeS: () => options().pitBrakeS,
+        name: NAME
+      });
       const off = b.off;
       b.off = () => {
         if (raceCtx === ctx) raceCtx = null;

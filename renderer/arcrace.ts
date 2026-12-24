@@ -6,22 +6,25 @@
 //   held and counted when it runs again: the base timed them
 // - the start lights are Grid's: the countdown holds every car at power 0 (state 1 zeroes the clock), green is state 3. A restart after a red
 //   flag or a pause keeps the clock (the countdown stays at state 4)
-// - the power follows the flags: red, pause and the end of the race cut it (hold every car, then state 4); a yellow flag caps every car at half
-//   power. Stop all cars (Race Control) cuts it at once, ahead of anything queued, and pauses the race
+// - the power follows the flags: red, pause and the end of the race cut it (hold every car, then state 4); a yellow flag caps every car at
+//   the setup's pace speed. Stop all cars (Race Control) cuts it at once, ahead of anything queued, and pauses the race
 // - the cars: each car's power multiplier (0..63) is its car-control limit (carcontrol.ts: Balance of Power, damage, a failure, fuel, the Race
 //   Director's own value, a driver level…); a car that must stand (a held Service Stop, a stop-go, a Time Token car without time) is held at 0
 //   while the clock runs. The ghost (ctx.ghost, drive 'arcpro') is app-driven at its constant speed. Race Control sets one car's maximum by hand
 //   (carControl.setManual); a slow-down penalty and push-to-pass act through the power too (car.ruleSlow, oxigenrules.ts slowOf)
 // - the controllers (the Throttle packet, about every 0.3 s): the trigger of each car (c.thr), its mean over a lap for the fuel and Push & Save
 //   (crossCar throttle); a trigger over the setup's % in the lights is a jump start (ctx.jumpStart), in the restart lights after a red flag too;
-//   a double-tap of the lane-change button is a Track Call (a single press only changes lanes); the brake button ends a held refuelling
-//   (ctx.refuelEnd), and on the track it is a push where the race has push-to-pass by the button
+//   a double-tap of the lane-change button is a push where the race has push-to-pass by the button (as KERS in Scalextric's own app), else a Track
+//   Call; a single press only changes lanes. The brake button is the pit stop (below); the trigger pulled in a held refuelling ends it
+//   (ctx.refuelEnd): the car leaves with what is in
 // - the speed trap: the track says how far the second sensor is from the line (ctx.trapM); each lap gets the car's speed there (car.trap, trapLaps)
 // - the pace car (arcPace, with a Safety Car system): a car ID the powerbase drives while the Safety Car is out. It is never a car of the race and
 //   its laps never count; when the Safety Car comes in it stops at its next crossing, and the green flag waits for that (eng.scPaceCarOut), or it
 //   laps on until the Race Director stops it (act 'paceStop'). Red, a pause, Stop all cars and the track power off stop it as every other car
-// - the pit lane (the device page): a stop in the pit zone after the line → ctx.pitEdge / ctx.pitStand; a pit lane around the powerbase: a pass
-//   of the second sensor is a lap through the pit lane (counted) and a pit visit; no pit lane: nothing
+// - the pit stop (arclaps.ts, as in Scalextric's own app): the brake held for 2 s with the trigger released → ctx.pitEdge / ctx.pitStand, anywhere
+//   on the track; brake off and trigger pulled ends it. A pit lane beside the powerbase takes the car around the line: a lap with a stop in it that
+//   is still about two laps long, without the stop, holds that missed lap, and it is added at once. With "My pit lane runs beside the powerbase"
+//   (the device page) every stop gives that lap as it starts, one a lap. Pit stops off: nothing
 // - a lost link: the race is paused (its clock stopped) and a red banner says the cars may still be running (alarm(): over the race screen, the
 //   full-screen view and the second screens), with Reconnect. The link reconnects by itself; back, it has stopped every car first, and the race
 //   stays paused until the Race Director resumes. 1.5 s of silence: "link unstable"
@@ -34,21 +37,22 @@ const ArcRaceLib = (function (root: any) {
   const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
   const CCl = (): typeof CarControlLib | null =>
     root.CarControl || (typeof module !== 'undefined' ? (require!('./carcontrol.js') as typeof CarControlLib) : null);
+  const AL: typeof ArcLapsLib = typeof module !== 'undefined' ? require!('./arclaps.js') : root.ArcLaps;
   const OR: typeof OxigenRulesLib = typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules;
   const PRl = (): typeof PenaltyRulesLib => root.PenaltyRules || require!('./penaltyrules.js');
   const NAME = 'Scalextric Pro (ARC Pro)';
-  /** the yellow flag caps every car at this share of full power */
-  const YELLOW_PCT = 50;
+  const DF = (): typeof DeviceFactsLib => root.DeviceFacts || require!('./devicefacts.js');
   /** a lap across a link drop is asked about when it is this much longer than the car's best clean lap (or the car has no best yet) */
   const GAP_FACTOR = 1.5;
   const RACING = ['countdown', 'running', 'paused'];
   /** (push-to-pass at the line) a crossing this long ago can still turn out to be close behind another: the powerbase's latest report (ms) */
   const RECENT_MS = 2500;
   type Link = ReturnType<typeof ArcLinkLib.createLink>;
-  type Options = { pit?: () => SF.ArcPitMode; name?: string };
+  /** pit, beside, brakeS: the device page's pit lane (arcOptions); beside: every pit stop is a lap the powerbase does not see */
+  type Options = { pit?: () => SF.ArcPitMode; beside?: () => boolean; brakeS?: () => number; name?: string };
   const ML: typeof MissedLapsLib = typeof module !== 'undefined' ? require!('./missedlaps.js') : root.MissedLaps;
-  /** how a drive-through is served in the pit zone (the driver, and the race check: devicewords.ts) */
-  const THROUGH = 'cross the line, brake, and take at least 1 second to the second sensor';
+  /** how a drive-through is served (said to the driver when it is given) */
+  const through = (s: number) => `stop in the pit lane, hold the brake for ${s} second${s === 1 ? '' : 's'}, then drive on`;
   /** the pace car of a race setup: its car ID, its power, and what it does when the Safety Car comes in; null when the setup has none */
   function paceOptions(setup: Record<string, unknown> | null | undefined) {
     const s = setup || {},
@@ -61,6 +65,8 @@ const ArcRaceLib = (function (root: any) {
       after: s.arcPaceIn === 'laps' ? 'laps' : 'stop'
     };
   }
+  const FAULT =
+    'track fault: the powerbase cut the power itself (a short circuit or a crash?). Clear the track, then press Clear on Race Control.';
   /** what the banner says (alarm) */
   const ALARM = {
     lost: 'Powerbase link lost: the cars may still be running. Switch the power off at the powerbase.',
@@ -70,9 +76,10 @@ const ArcRaceLib = (function (root: any) {
 
   function bind(link: Link, ctx: SF.DeviceRaceContext, o: Options = {}) {
     const name = o.name || NAME;
-    const pitMode = o.pit ? o.pit() : 'zone';
+    const pitMode = o.pit ? o.pit() : 'brake';
     let stopped = false,
       raced = false,
+      started = false, // (the laps of this race have begun: green was given to the powerbase)
       power = true,
       lastPhase = '',
       lastEngine: unknown = null,
@@ -80,7 +87,9 @@ const ArcRaceLib = (function (root: any) {
     const held: { n: number; i: number; ms: number | null; doubt: boolean }[] = [],
       unknownSaid = new Set<number>(),
       outsideSaid = new Set<number>(),
-      jumpSaid = new Set<number>();
+      jumpSaid = new Set<number>(),
+      /** (a pit lane beside the powerbase) the cars whose stop gave its lap, and when that stop began (ticks), until their next crossing after it */
+      gave = new Map<number, number>();
     const log = (kind: string, i: number, data: Record<string, unknown>) => ctx.log('arc-' + kind, i, data);
     const say = (text: string) => ctx.notice(name + ': ' + text);
     const redraw = () => {
@@ -216,6 +225,13 @@ const ArcRaceLib = (function (root: any) {
       log('held-laps-counted', -1, { laps: n });
       if (n) say(`${n} lap${n === 1 ? '' : 's'} the powerbase timed while the race was stopped ${n === 1 ? 'was' : 'were'} counted.`);
     }
+    /** did a stop before this crossing give its lap? (a crossing before the stop can be reported after it began: that lap is not the one) */
+    function gaveIn(car: number, atTicks: number) {
+      const since = gave.get(car);
+      if (since === undefined || atTicks < since) return false;
+      gave.delete(car);
+      return true;
+    }
     function lapEvent(e: SF.ArcLapEvent) {
       if (stopped) return;
       switch (e.type) {
@@ -227,34 +243,34 @@ const ArcRaceLib = (function (root: any) {
           const i = carOf(e.car);
           // (the first crossing after green, as on Carrera: no lap time of its own; the race starts the car's timing there)
           const lap = crossing(e.car, e.atTicks, e.first ? null : ms, e);
+          // (its missed lap was given at the stop)
+          if (gaveIn(e.car, e.atTicks) && !gap) return;
           if (e.flags.length) log('lap-flag', i, { car: e.car, ms, flags: e.flags, usualMs: usual });
           const c = i >= 0 ? carAt(i) : null,
             pit = lap > 0 && !!c && (c.pitLaps || []).includes(lap - 1); // (a lap with a pit stop in it is long for that reason)
           // (a lap driven slowed, under a yellow flag or on an empty tank, is long for that reason)
+          // (a lap with a pit stop in it, about two laps long without the stop: a pit lane beside the powerbase, or a crash. The Race Director is asked)
+          const pitLap = !!e.stoodTicks && long;
           const asked = missed.asks(i, ms, link.hostOf(e.atTicks), usual, gap ? GAP_FACTOR : undefined);
           if ((long || gap) && i >= 0 && !pit && !asked) log('slowed-lap', i, { car: e.car, ms, usualMs: usual });
-          if ((long || gap) && i >= 0 && !pit && asked) {
+          if ((long || gap) && i >= 0 && (!pit || pitLap) && asked) {
             const wasHeld = lap < 0 && held.some(h => h.i === i);
             log('missed-lap', i, { car: e.car, ms, usualMs: usual });
-            missed.add({ i, lap: wasHeld ? -1 : lap, ms, usualMs: usual, gap: e.flags.includes('acrossLinkGap') });
+            missed.add({
+              i,
+              lap: wasHeld ? -1 : lap,
+              ms,
+              usualMs: usual,
+              gap: e.flags.includes('acrossLinkGap'),
+              ...(pitLap ? { pit: true } : {})
+            });
           }
           return;
         }
         case 'firstCrossing':
           crossing(e.car, e.atTicks, null, e);
+          gaveIn(e.car, e.atTicks);
           return;
-        case 'pitLap': {
-          // (the pit lane around the powerbase) a lap through the pit lane: a whole pit stop at once (engine.ts pitPass), then the lap, which
-          // is the car's pit lap (never an estimated deslot)
-          const i = carOf(e.car);
-          if (i >= 0 && running()) {
-            const at = link.hostOf(e.atTicks);
-            log('pit-lap', i, { car: e.car, ms: P.ticksToMs(e.lapTicks) });
-            if (ctx.pitPass) ctx.pitPass(i, at);
-          }
-          crossing(e.car, e.atTicks, P.ticksToMs(e.lapTicks), e);
-          return;
-        }
         case 'pitStopStart':
         case 'pitStopEnd': {
           const i = carOf(e.car),
@@ -264,19 +280,13 @@ const ArcRaceLib = (function (root: any) {
           if (i >= 0 && RACING.includes(ctx.phase())) {
             ctx.pitEdge(i, on, at);
             if (ctx.pitStand) ctx.pitStand(i, on, at);
+            if (on && o.beside && o.beside() && !gave.has(e.car)) {
+              const c = carAt(i);
+              if (missed.give(i, c && Array.isArray(c.laps) ? c.laps.length + 1 : 0, 0)) gave.set(e.car, e.sinceTicks);
+            }
+            sync(); // (its time in the pits is no slow driving: missed.slowed)
           }
           devices();
-          return;
-        }
-        case 'zonePass': {
-          // (the pit zone) a slow pass of the pit zone serves a drive-through; for a car without one it is a lap as any
-          const i = carOf(e.car);
-          if (i >= 0 && running() && dueThrough(carAt(i))) {
-            log('drive-through', i, { car: e.car, ms: P.ticksToMs(e.atTicks - e.sinceTicks) });
-            ctx.pitEdge(i, true, link.hostOf(e.sinceTicks));
-            ctx.pitEdge(i, false, link.hostOf(e.atTicks));
-            devices();
-          }
           return;
         }
         case 'speedTrap': {
@@ -292,6 +302,7 @@ const ArcRaceLib = (function (root: any) {
           return;
         }
         case 'clockReset':
+          gave.delete(e.car);
           log('clock-reset', carOf(e.car), { car: e.car });
           return;
         case 'ignoredShortLap':
@@ -302,17 +313,16 @@ const ArcRaceLib = (function (root: any) {
       }
     }
 
-    const dueThrough = (c: SF.Car | null) => !!c && Array.isArray(c.pending) && !!c.pending[0] && c.pending[0].kind === 'drivethrough';
-    // a drive-through on a pit zone is a slow pass, and a driver cannot know that: said when it is given (once each)
+    /** the drive-throughs the driver was told how to serve */
     const toldThrough = new Set<object>();
     function tellThrough() {
       const e = eng();
-      if (pitMode !== 'zone' || !e || !Array.isArray(e.cars)) return;
+      if (pitMode === 'none' || !e || !Array.isArray(e.cars)) return;
       e.cars.forEach((c: SF.Car, i: number) => {
         for (const p of (c && c.pending) || [])
           if (p.kind === 'drivethrough' && !toldThrough.has(p)) {
             toldThrough.add(p);
-            say(`${c.driverName || 'Car ' + (i + 1)}, drive-through: ${THROUGH}.`);
+            say(`${c.driverName || 'Car ' + (i + 1)}, drive-through: ${through(o.brakeS ? o.brakeS() : 2)}.`);
           }
       });
     }
@@ -370,7 +380,7 @@ const ArcRaceLib = (function (root: any) {
             redForFault = true;
             ctx.actions.red();
           }
-          say('track fault (a short or a crash?): the powerbase cut the power itself. Clear the track, then lift the red flag.');
+          say(FAULT);
           return redraw();
         }
         case 'curves':
@@ -454,34 +464,35 @@ const ArcRaceLib = (function (root: any) {
 
     // ---- the buttons of the controllers. The powerbase says what is held every 0.3 s: a press is a button that was not held before ----
     const rules = OR.options(ctx.setup),
-      heldNow = Array.from({ length: P.CAR_COUNT }, () => ({ tap: false, brake: false }));
+      heldNow = Array.from({ length: P.CAR_COUNT }, () => ({ tap: false }));
+    /** a double-tap calls: where the setup lets the drivers call, and it is not the push of push-to-pass */
+    const tapCalls = () => (ctx.setup || {}).arcCallWith !== 'none' && rules.push !== 'button';
     function buttons(p: SF.ArcThrottlePacket) {
       p.cars.forEach((c, k) => {
         const was = heldNow[k]!,
-          tap = c.doubleTap && !was.tap,
-          brake = c.brake && !was.brake;
+          tap = c.doubleTap && !was.tap;
         was.tap = c.doubleTap;
-        was.brake = c.brake;
         if (p.controllerVersions[k] === null || k + 1 === paceId() || (ghost && k + 1 === ghost.address)) return;
         const i = carOf(k + 1);
-        if (tap && (ctx.setup || {}).arcCallWith !== 'none') {
+        if (i >= 0 && !c.brake && c.level >= AL.TRIGGER_ON) refuelEnd(i, k + 1);
+        if (tap && rules.push === 'button') {
+          if (i >= 0) pushPress(i, k + 1);
+        } else if (tap && tapCalls()) {
           log('trackcall', i, { id: k + 1 }); // (id: the event's own `car` is the car of the race)
           ctx.trackcall(i);
         }
-        if (brake && i >= 0) brakePress(i, k + 1);
       });
     }
-    function brakePress(i: number, n: number) {
+    /** the driver wants to go while the car is held for its refuelling: it leaves with what is in */
+    function refuelEnd(i: number, n: number) {
       const c = carAt(i);
-      if (!c) return;
-      if (c.holds && c.holds.refuel) {
-        if (ctx.refuelEnd && ctx.refuelEnd(i)) {
-          log('refuel-end', i, { id: n });
-          powers(); // (the car may go at once)
-        }
-        return;
-      }
-      if (rules.push !== 'button' || !green() || c.pitHold || link.laps.inPit(n) || (pushUntil.get(i) || 0) > ctx.now()) return;
+      if (!c || !c.holds || !c.holds.refuel || !link.laps.inPit(n) || !ctx.refuelEnd || !ctx.refuelEnd(i)) return;
+      log('refuel-end', i, { id: n });
+      powers(); // (the car may go at once)
+    }
+    function pushPress(i: number, n: number) {
+      const c = carAt(i);
+      if (!c || !green() || c.pitHold || link.laps.inPit(n) || (pushUntil.get(i) || 0) > ctx.now()) return;
       const left = pushesOf(i);
       if (left <= 0) return;
       if (push(i)) pushesLeft.set(c.lane, left - 1);
@@ -691,6 +702,14 @@ const ArcRaceLib = (function (root: any) {
         log('error', -1, { error: String((x as Error)?.message || x) });
       }
     };
+    /** green without start lights before it: the clock and the laps from zero */
+    const startFresh = async () => {
+      link.beginCountdown();
+      await link.whenIdle();
+      if (link.phase !== 'countdown' || ctx.phase() !== 'running' || ctx.flag() === 'red') return;
+      started = true;
+      link.go();
+    };
     function sync() {
       if (stopped) return;
       const phase = ctx.phase(),
@@ -700,6 +719,7 @@ const ArcRaceLib = (function (root: any) {
         lastEngine = e;
         raced = false;
         held.length = 0;
+        gave.clear();
         missed.clear(); // (a card of the last heat would give its lap in this one)
         jumpSaid.clear();
         pushUntil.clear();
@@ -729,29 +749,37 @@ const ArcRaceLib = (function (root: any) {
       const lp = link.phase;
       // what the powerbase should be doing now
       if (phase === 'countdown') {
-        if (!raced && lp !== 'countdown') run(() => link.beginCountdown());
+        if (!raced) started = false;
+        if (!raced && lp === 'fault') {
+          if (!busy)
+            run(async () => {
+              await link.clearFault();
+              if (ctx.phase() === 'running') await startFresh();
+              else if (ctx.phase() === 'countdown') link.beginCountdown();
+            });
+        } else if (!raced && lp !== 'countdown') run(() => link.beginCountdown());
         else if (raced && (lp === 'racing' || lp === 'countdown')) run(() => link.pause());
       } else if (phase === 'running') {
         const stop = flag === 'red'; // (the power off: every car held, carsNow; the clock runs)
         if (lp === 'fault') {
-          if (!stop)
+          if (!stop && !busy)
             run(async () => {
               await link.clearFault();
-              link.resume();
+              if (started) link.resume();
+              else await startFresh(); // (the fault came in the start lights: the laps have not begun)
             });
         } else if (stop) {
           if (lp === 'racing' || lp === 'countdown') run(() => link.pause());
-        } else if (lp === 'countdown') run(() => link.go());
+        } else if (lp === 'countdown')
+          run(() => {
+            started = true;
+            link.go();
+          });
         else if (lp === 'idle') {
           // (a session without start lights, Time Tokens) the clock is zeroed first, as at any start: no lap reaches back into the last session
-          if (!busy)
-            run(async () => {
-              link.beginCountdown();
-              await link.whenIdle();
-              if (link.phase === 'countdown' && ctx.phase() === 'running' && ctx.flag() !== 'red') link.go();
-            });
+          if (!busy) run(startFresh);
         } else if (lp === 'paused') {
-          if (!busy) run(() => link.resume());
+          if (!busy) run(() => (started ? link.resume() : startFresh()));
         }
         if (!stop) {
           redForFault = false;
@@ -767,12 +795,12 @@ const ArcRaceLib = (function (root: any) {
       link.setCars(cars);
       cars.forEach((w, k) => {
         const i = carOf(k + 1);
-        if (i >= 0) missed.slowed(i, w.held ? 0 : Math.min(cap, (w.limit ?? P.POWER_MAX) / P.POWER_MAX));
+        if (i >= 0) missed.slowed(i, w.held || link.laps.inPit(k + 1) ? 0 : Math.min(cap, (w.limit ?? P.POWER_MAX) / P.POWER_MAX));
       });
       tellThrough();
       devices();
     }
-    // the yellow flag's cap: the Safety Car's pace while it is out (the race setup's package), else half power
+    // the yellow flag's cap: the Safety Car's pace while it is out (the race setup's package), else the setup's pace speed
     function yellowPct(e: any) {
       // any: the race engine (its Safety Car view, scState)
       try {
@@ -781,12 +809,12 @@ const ArcRaceLib = (function (root: any) {
       } catch {
         /* no Safety Car system */
       }
-      return YELLOW_PCT;
+      return DF().yellowPct(ctx.setup);
     }
     /** does the setup's Track Call stop the cars under yellow (race.ts powerFollow)? */
     const callStops = () => {
       const s = ctx.setup || {};
-      return s.arcCallWith !== 'none' && !['power', 'none'].includes(String(s.trackCallAction || 'yellowred'));
+      return tapCalls() && !['power', 'none'].includes(String(s.trackCallAction || 'yellowred'));
     };
     function powerFn(on: boolean) {
       power = on;
@@ -814,7 +842,25 @@ const ArcRaceLib = (function (root: any) {
       if (alarmKind === 'unstable' && link.unstable) return { kind: 'unstable', text: ALARM.unstable, reconnecting: false, sub: '' };
       return null;
     }
+    /** the powerbase cut the power: one card, before, during and after a race */
+    const faultCard = () =>
+      link.phase === 'fault'
+        ? `<div class="rc-call arc-missed" data-arc-fault><div class="rc-cl-w"><h3>Track fault</h3><p>The powerbase cut the power: a short circuit or a crash? Clear the track first.</p></div><div class="rc-cl-acts"><button type="button" class="btn primary" data-arc-act="clearFault">Clear</button></div></div>`
+        : '';
     function act(nameOf: string, arg?: unknown) {
+      if (nameOf === 'clearFault') {
+        if (link.phase !== 'fault') return false;
+        void link
+          .clearFault()
+          .then(() => {
+            log('track-fault-cleared', -1, {});
+            if (stopped) return;
+            sync();
+            redraw();
+          })
+          .catch(() => {});
+        return true;
+      }
       if (nameOf === 'stopAll') return stopAll();
       if (nameOf === 'reconnect') {
         if (!link.lost) return false;
@@ -864,7 +910,7 @@ const ArcRaceLib = (function (root: any) {
       power: powerFn,
       ready,
       /** the Race Control card(s): a lap that may have been missed */
-      card: () => missed.card(),
+      card: () => faultCard() + missed.card(),
       act,
       alarm,
       stopAll,
@@ -885,12 +931,13 @@ const ArcRaceLib = (function (root: any) {
       },
       /** (tests) the laps waiting for the Race Director */
       missed: () => missed.all(),
+      lapEvent, // (the tests)
       get redForFault() {
         return redForFault;
       }
     };
   }
-  const api = { bind, NAME, YELLOW_PCT, GAP_FACTOR, ALARM, THROUGH, paceOptions, missedText: ML.text };
+  const api = { bind, NAME, GAP_FACTOR, ALARM, through, paceOptions, missedText: ML.text };
   root.ArcRace = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

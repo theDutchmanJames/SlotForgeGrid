@@ -138,6 +138,8 @@
     "tests/devicefacts.test.ts",
     "renderer/portpicker.ts",
     "renderer/pairing.ts",
+    "renderer/fixedids.ts",
+    "tests/fixedids.test.ts",
     "renderer/carreraprotocol.ts",
     "renderer/carrerasim.ts",
     "tests/carreraprotocol.test.ts",

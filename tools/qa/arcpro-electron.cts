@@ -2,7 +2,7 @@
 // - the setup guide's Connect card (three steps, Connect, a virtual one), then connected with the firmware and the controllers that are on
 // - the device page: the Connect card, the pit lane, the car ID tool, the capture log
 // - Home "On the track": a card per car ID whose controller is on
-// - a race: laps from the simulated Slot packets with the powerbase's lap times; a pit stop in the pit zone; Stop all cars (state 4); a lost
+// - a race: laps from the simulated Slot packets with the powerbase's lap times; a pit stop with the brake button; Stop all cars (state 4); a lost
 //   link: the red banner, the race paused, the reconnect stops the cars first (state 3 with every power 0, then state 4) and the race stays
 //   paused; a lap that may have been missed: the "Missed lap?" flag and Race Control's card, and Add the missed lap gives the lap
 // - what the powerbase offers (docs/previews/race-review-controls.html 1 to 8), with a picture of each control in the dark and the light theme:
@@ -105,8 +105,18 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(await run(`return !!document.querySelector('[data-arc-connect="page"]');`), 'the device page has the Connect card');
       const page = await run(`return document.querySelector('.arc-setup').textContent;`);
       assert(
-        /Pit zone after the line/.test(page) && /My pit lane goes around the powerbase/.test(page) && /No pit lane/.test(page),
-        'the pit lane choices'
+        /With the brake button/.test(page) && /No pit stops/.test(page) && !/Pit zone|goes around the powerbase/.test(page),
+        'the pit stop choices'
+      );
+      await run(`const b = document.getElementById('arc-pit-brake'); b.value = '1'; b.onchange();`);
+      assert(
+        await until(`return state.settings.arcOptions?.pitBrakeS === 1 && document.getElementById('arc-pit-brake').value === '1';`, 5000),
+        'the brake time is kept'
+      );
+      await run(`document.getElementById('arc-pit-beside').click();`);
+      assert(
+        await until(`return state.settings.arcOptions?.pitBeside === true && document.getElementById('arc-pit-beside').checked;`, 5000),
+        'beside the powerbase'
       );
       assert(/Write the car ID/.test(page), 'the car ID tool');
       assert(!/untested|hardware test/i.test(page), 'no word of hardware tests in the app');
@@ -158,10 +168,11 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         for (const ms of laps[k]) assert(Math.abs(ms - want) <= 40, `car ${k + 1}: a lap of ${ms} (powerbase clock ${want})`);
       await wait(800);
       await shot('3-race');
-      // a pit stop in the zone after the line
+      // a pit stop with the brake button
       await run(`ArcUi.sim.pitStop(2, 5000);`);
       assert(await until(`return live.engine().events.some(e => e.type === 'arc-pit' && e.inPit === true);`, 20000), 'the pit stop seen');
       assert(await until(`return live.engine().events.some(e => e.type === 'arc-pit' && e.inPit === false);`, 20000), 'the pit stop ended');
+      assert.equal(await run(`return live.engine().cars[1].adjLaps;`), 1, 'the stop counted the lap beside the powerbase');
       // Stop all cars: state 4 and every power 0, ahead of anything queued; the race pauses
       await run(`document.querySelector('[data-rc="stopall"]').click();`);
       assert(await until(`return ArcUi.sim.currentState === 4 && !ArcUi.sim.anyCarMoving();`, 5000), 'Stop all cars: state 4');
@@ -215,7 +226,12 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         'the flag and the card'
       );
       const card = await run(`return document.querySelector('.arc-missed').innerText;`);
-      assert(/, lap \d+ took \d+\.\d\d s (\(usually \d+\.\d s\)|across a lost link): a lap may be missing\./.test(card), card);
+      assert(
+        /, lap \d+ took \d+\.\d\d s (with a pit stop in it )?(\(usually \d+\.\d s\)|across a lost link)(: a lap may be missing|\. Does .* a lap is missing)\./.test(
+          card
+        ),
+        card
+      );
       assert(/Add the missed lap/.test(card) && /It was a slow lap/.test(card), 'the two answers');
       await shot('5-missed-lap');
       const who = await run(
@@ -321,9 +337,10 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert(!(await shown('oxCallWith')) && !(await shown('oxStart')), 'nothing of the dongle');
       assert.equal(await run(`return document.getElementById('f-oxJumpRule').value;`), 'time', 'time added by default');
       assert(
-        await run(`return document.querySelector('[data-pick="oxJumpRule"][data-val="drive"]').disabled;`),
-        'no drive-through on the pit zone'
+        !(await run(`return document.querySelector('[data-pick="oxJumpRule"][data-val="drive"]').disabled;`)),
+        'a drive-through can be chosen'
       );
+      assert(await shown('oxYellowPace'), 'the speed under yellow is asked');
       await into('[data-key="arcCallWith"]', 'start');
       await themed('4-setup-track-call');
       await into('[data-key="oxJumpRule"]', 'center');
@@ -389,7 +406,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(600);
       await rail('laps');
       await run(`document.querySelectorAll('dialog details.rssec').forEach(d => (d.open = true));`);
-      assert(await shown('trapCm'), 'the distance to the second sensor is asked');
+      assert(await shown('trapCm'), 'the distance to the second sensor is asked: this powerbase showed one');
       await run(
         `const i = document.getElementById('f-trapCm'); i.value = '14'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));`
       );
@@ -487,13 +504,12 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await wait(500);
       assert(!/pace car goes in/.test(await run(`return document.getElementById('msg').textContent;`)), 'its message is gone');
       assert(await run(`return !live.device.paceCar() && (ArcUi.sim.writes.at(-1)[6] & 63) === 0;`), 'the pace car stands');
-      // ---- 5: a held refuelling, ended by the brake button; a slow-down ----
-      await run(`live.engine().cars[1].fuel = 10; ArcUi.sim.pitStop(2, 4000);`);
+      // ---- 5: a held refuelling, ended by the driver; a slow-down ----
+      await run(`live.engine().cars[1].fuel = 10; ArcUi.sim.pitStop(2, 6000);`);
       assert(await until(`return !!(live.engine().cars[1].holds && live.engine().cars[1].holds.refuel);`, 25000), 'held while it refuels');
       await wait(500);
       await themed('5-race-refuelling');
-      await run(`ArcUi.sim.press(2, 'brake', 400);`);
-      assert(await until(`return !(live.engine().cars[1].holds && live.engine().cars[1].holds.refuel);`, 3000), 'the brake button ends it');
+      assert(await until(`return !(live.engine().cars[1].holds && live.engine().cars[1].holds.refuel);`, 8000), 'the trigger ends it');
       await run(`live.actions.assign(2, 0);`);
       assert(await until(`return (ArcUi.sim.writes.at(-1)[3] & 63) === 38;`, 4000), 'a slow-down: 60 % power');
       await wait(9000);
@@ -509,6 +525,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       for (let k = 0; k < 8 && !(await run(`return !!document.querySelector('#subview .rr-class');`)); k++) {
         await wait(1500);
         await run(`const b = document.querySelector('[data-open-race]'); if (b) b.click();`);
+        await until(`return !!document.querySelector('#subview .rr-class');`, 8000);
       }
       await run(`document.querySelectorAll('#subview details').forEach(d => (d.open = true));`);
       assert(

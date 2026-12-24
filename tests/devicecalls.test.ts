@@ -141,7 +141,7 @@ test('oXigen: a controller lost and back, a car reset, a deslot and back on trac
   link.emit({ type: 'online', id: 2 });
   assert.deepEqual(r.calls(), [], 'a controller that was not lost is not "back"');
   link.emit({ type: 'reset', id: 2 });
-  assert.deepEqual(r.calls(), ['carreset: Sam has reset the car']);
+  assert.deepEqual(r.calls(), ['carreset: Sam lost power']);
   link.emit({ type: 'off-track', id: 2 });
   assert.deepEqual(r.calls(), ['deslot: Sam is off!']);
   link.emit({ type: 'on-track', id: 2 });

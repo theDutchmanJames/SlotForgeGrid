@@ -228,7 +228,7 @@ const AudioCallsLib = (function (root: any) {
     ],
     ['ctrllost', CTRL, 'Controller link lost (oXigen)', ['driver', 'controller'], '{driver}, controller link lost', true],
     ['ctrlback', CTRL, 'Controller link back (oXigen)', ['driver', 'controller'], "{driver}'s controller is back", true],
-    ['carreset', CTRL, 'A car was reset on its controller (oXigen)', ['driver', 'controller'], '{driver} has reset the car', true],
+    ['carreset', CTRL, 'A car lost power for a moment (oXigen)', ['driver', 'controller'], '{driver} lost power', true],
     ['deslot', CTRL, 'A car leaves the slot (oXigen)', ['driver', 'controller'], '{driver} is off!', true],
     ['ontrack', CTRL, 'A car is back in the slot after a deslot (oXigen)', ['driver', 'controller'], '{driver} is back on track'],
     [

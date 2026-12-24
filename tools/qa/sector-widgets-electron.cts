@@ -89,7 +89,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await Devices.get('carrera').useVirtual();`);
       await wait(2000);
       await run(
-        `await setTimingHw('carrera'); CarreraUi.sim.setCars([1, 2, 3, 4].map((address, i) => ({ address, lapMs: 4800 + i * 260, noise: 260 })));`
+        `await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } }); CarreraUi.sim.setCars([1, 2, 3, 4].map((address, i) => ({ address, lapMs: 4800 + i * 260, noise: 260 })));`
       );
       // the layout: the three cards and the Sectors folder
       const layoutOf = (theme: string) =>

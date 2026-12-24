@@ -11,17 +11,18 @@ const RACING = [{ sessionType: ['practice', 'qualifying', 'shootout', 'race', 'h
 // optionIf: a choice only some devices do
 const CU = ['carrera'];
 const OX = ['oxigen'];
+const AP = ['arcpro'];
 const ON_DEVICE = (device: string[], conds: object[] = [{}]) => conds.map(c => ({ ...c, device }));
 const CAN = (what: Record<string, unknown[]>, conds: object[] = [{}]) =>
   conds.map(c => ({ ...c, ...Object.fromEntries(Object.entries(what).map(([k, v]) => ['can.' + k, v])) }));
 // a car's top speed while it drives, and a car that has to be reprogrammed for it (Carrera, "Reprogram the speed during a race")
 const LIVE_SPEED = { topSpeed: ['live'] };
-// a controller without a call button of its own: a double-tap of the lane-change button calls, and the brake button is the other one (Scalextric Pro)
+// a controller without a call button of its own: a double-tap of the lane-change button calls, or gives a push (Scalextric Pro)
 const BY_TAP = CAN({ callHow: ['double'] });
 // the Track Call's settings: where a controller can call, and (Scalextric Pro) the setup lets the drivers do it
 const CALLS = (extra: Record<string, unknown[]> = {}) => [
   ...CAN({ call: [true], callHow: ['button', 'none'] }, [extra]),
-  ...CAN({ call: [true], callHow: ['double'] }, [{ ...extra, arcCallWith: ['double', ''] }])
+  ...CAN({ call: [true], callHow: ['double'] }, [{ ...extra, arcCallWith: ['double', ''], oxP2p: ['off', 'gap', ''] }])
 ];
 // a car that a device drives as the pace car, in a race with a Safety Car System ('*': any one)
 const PACE_DRIVEN = [{ sessionType: ['race', 'heats', 'endurance'], safetyCar: ['*'] }];
@@ -613,6 +614,37 @@ module.exports = {
         ],
         showIf: [{ driverType: ['human', ''] }],
         hint: "Kid 50 % with a minimum speed of 8 %, Rookie 75 %, Club 90 %, Pro 100 % (App Settings › Timing Hardware › oXigen). Used when the race setup uses the drivers' levels (Car control); Home can change it for one race."
+      },
+      // (SlotForge Grid, docs/previews/fixed-controller-id.html) the driver's own controller, a field per system (renderer/fixedids.ts)
+      {
+        key: 'oxigenId',
+        group: 'basics',
+        label: 'Controller ID (oXigen)',
+        type: 'select',
+        default: '',
+        options: [['', 'None: any controller'], ...Array.from({ length: 39 }, (_, k): [string, string] => [String(k + 1), String(k + 1)])],
+        showIf: [{ device: OX, driverType: ['human', ''] }],
+        hint: 'The controller this driver always uses. Grid puts the driver on it by itself. Two drivers may have the same one: Home asks when they race together.'
+      },
+      {
+        key: 'carreraId',
+        group: 'basics',
+        label: 'Address (Carrera)',
+        type: 'select',
+        default: '',
+        options: [['', 'None: any address'], ...Array.from({ length: 6 }, (_, k): [string, string] => [String(k + 1), String(k + 1)])],
+        showIf: [{ device: CU, driverType: ['human', ''] }],
+        hint: 'The car address this driver always uses. Grid puts the driver on it by itself. Two drivers may have the same one: Home asks when they race together.'
+      },
+      {
+        key: 'arcproId',
+        group: 'basics',
+        label: 'Car ID (Scalextric Pro)',
+        type: 'select',
+        default: '',
+        options: [['', 'None: any car ID'], ...Array.from({ length: 6 }, (_, k): [string, string] => [String(k + 1), String(k + 1)])],
+        showIf: [{ device: AP, driverType: ['human', ''] }],
+        hint: 'The car ID this driver always uses. Grid puts the driver on it by itself. Two drivers may have the same one: Home asks when they race together.'
       },
       {
         key: 'virtualRivalSystem',
@@ -1822,9 +1854,9 @@ module.exports = {
         hint: 'This prevents a passing car from being mistaken for a pit stop. It applies whether Service Stop is on or off.',
         per: [
           {
-            if: [{ 'can.pit': ['zone'] }],
+            if: [{ 'can.pit': ['stop'] }],
             set: {
-              hint: 'This prevents a passing car from being mistaken for a pit stop. The powerbase sees a car that stands in the pit zone from 3 s on: a shorter stop does not count, also with a lower number here. It applies whether Service Stop is on or off.'
+              hint: 'A pit stop starts when the driver holds the brake for the time in App Settings › Scalextric Pro (2 seconds by itself): a shorter one does not count, also with a lower number here. It applies whether Service Stop is on or off.'
             }
           }
         ]
@@ -1842,7 +1874,7 @@ module.exports = {
           ['double', 'Double-tapping the lane-change button'],
           ['none', 'Not at all']
         ],
-        showIf: CAN({ call: [true], callHow: ['double'] }, RACING),
+        showIf: CAN({ call: [true], callHow: ['double'] }, [{ ...RACING[0], oxP2p: ['off', 'gap', ''] }]),
         hint: 'A single press still changes lanes. Race Control names the car that called.'
       },
       {
@@ -1923,10 +1955,19 @@ module.exports = {
         max: 100,
         step: 1,
         default: 50,
-        showIf: ON_DEVICE(OX, [
-          { ...RACING[0], trackCallYellowPower: ['on', ''] },
-          { ...RACING[0], oxStart: ['yellow'] }
-        ]),
+        showIf: [
+          ...ON_DEVICE(OX, [
+            { ...RACING[0], trackCallYellowPower: ['on', ''] },
+            { ...RACING[0], oxStart: ['yellow'] }
+          ]),
+          ...ON_DEVICE(AP, RACING)
+        ],
+        per: [
+          {
+            if: BY_TAP,
+            set: { suffix: '% of full power', hint: "The Scalextric app uses 5 %. The Safety Car's pace replaces it while it is out." }
+          }
+        ],
         hint: "Always at most the maximum speed while racing. The Safety Car's pace replaces it while it is out."
       },
       {
@@ -1990,15 +2031,15 @@ module.exports = {
             if: BY_TAP,
             set: {
               default: 'time',
-              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts; a drive-through is served by a lap through the pit lane.'
+              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts; a drive-through is served by a pit stop with the brake button.'
             }
           },
           {
-            if: CAN({ callHow: ['double'], pit: ['zone', 'none'] }),
+            if: CAN({ callHow: ['double'], pit: ['none'] }),
             set: {
               disable: ['drive'],
-              disableWhy: 'Only with a pit lane around the powerbase',
-              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts. A drive-through needs a pit lane around the powerbase (App Settings › Scalextric Pro › Pit lane): at race speed the pit zone cannot see a car drive through.'
+              disableWhy: 'Only with pit stops',
+              hint: 'A jump start: the trigger pressed while the lights are red, also in the restart after a red flag. The powerbase holds every car at 0 in the lights, so it is the trigger that counts. Given when the race starts. A drive-through needs pit stops (App Settings › Scalextric Pro).'
             }
           }
         ]
@@ -2170,6 +2211,20 @@ module.exports = {
         hint: 'R9: both lane-change buttons pressed together are a call too, useful where the round button is the brake (SCP-3).'
       },
       {
+        key: 'oxCallFrom',
+        group: 'call',
+        label: 'Who can call',
+        ui: 'seg',
+        type: 'select',
+        default: 'any',
+        options: [
+          ['any', 'Any car'],
+          ['off', 'Only a car off the track']
+        ],
+        showIf: ON_DEVICE(OX, RACING),
+        hint: 'A car in the pit lane never calls. On an SCP-3 the round button can also be the brake: choose both lane buttons, or only a car off the track, when drivers brake with it.'
+      },
+      {
         key: 'oxCallEnds',
         group: 'call',
         label: 'A yellow call ends when',
@@ -2258,9 +2313,9 @@ module.exports = {
               options: [
                 ['off', 'Off'],
                 ['gap', 'A car is within a second'],
-                ['button', 'The driver presses the brake button']
+                ['button', 'The driver double-taps lane change']
               ],
-              hint: 'The field runs a little under full power and a push gives a car the rest for a few seconds. Within a second: at the finish line, from the lap times. In the pit zone the brake button ends a refuelling instead.'
+              hint: 'The field runs a little under full power and a push gives a car the rest for a few seconds. Within a second: at the finish line, from the lap times. A double-tap works like KERS in the Scalextric app, and then it is no Track Call.'
             }
           }
         ],
@@ -2637,7 +2692,7 @@ module.exports = {
         ui: 'switch',
         on: 'on',
         type: 'select',
-        default: 'off',
+        default: 'on',
         options: [
           ['off', 'Off'],
           ['on', 'On']
@@ -2668,7 +2723,7 @@ module.exports = {
           ['up', 'Arrow up side']
         ],
         showIf: CAN({ minSpeed: [true] }, RACING),
-        hint: 'For a car that drives itself to the pit lane (Send to the pit lane on Race Control, Bring the cars in): which lane-change button turns it into the pit lane.'
+        hint: "For a car that drives itself to the pit lane (Send to the pit lane on Race Control, Bring the cars in): which lane-change button turns it into the pit lane. It needs lane changers that switch for one car: Slot.it's own do."
       },
       {
         key: 'oxSendSpeed',
@@ -3032,7 +3087,7 @@ module.exports = {
           {
             if: BY_TAP,
             set: {
-              hint: 'The car is held at 0 % in the pit zone while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The brake button of its controller ends the refuelling early: it leaves with what is in. Needs a Fuel System and the pit zone; a Service Stop holds the car its own way.'
+              hint: 'The car is held at 0 % in its pit stop while the fuel goes in, and released when the tank is full (and the repair and tyres of the stop are done). The driver ends the refuelling early by letting go of the brake and pulling the trigger: it leaves with what is in. Needs a Fuel System; a Service Stop holds the car its own way.'
             }
           }
         ]
@@ -3287,7 +3342,7 @@ module.exports = {
           ['laps', 'Laps on until you stop it']
         ],
         showIf: CAN({ paceCarOut: [true], paceCar: ['drive'] }, [{ ...PACE_DRIVEN[0], arcPace: ['on'] }]),
-        hint: 'Stops after the line: at its next crossing it stands in the pit zone, and a marshal lifts it off. The green flag waits until it has stopped. Off the Safety Car it stands at 0.'
+        hint: 'Stops after the line: at its next crossing it stands just after the line, and a marshal lifts it off. The green flag waits until it has stopped. Off the Safety Car it stands at 0.'
       }
     ]
   },
@@ -3596,7 +3651,7 @@ module.exports = {
         min: 1,
         step: 1,
         default: 3,
-        hint: 'Served by driving from the pit entry to the pit exit: oXigen limits the speed in between, on Carrera Grid drives the car through (firmware 3.38 or later). On Scalextric Pro the car stops 3 s in the pit zone.'
+        hint: 'Served by driving from the pit entry to the pit exit: oXigen limits the speed in between, on Carrera Grid drives the car through (firmware 3.38 or later). On Scalextric Pro the driver stops and holds the brake until the pit stop starts.'
       },
       {
         key: 'dtStopGo',

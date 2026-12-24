@@ -258,7 +258,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await api.setSettings({ cuOptions: { fuelSource: 'cu', tower: true } }); state.settings = await api.getSettings();
         await Devices.get('carrera').useVirtual();`);
       await wait(2500);
-      await run(`CarreraUi.sim.setMode(5); CarreraUi.sim.programGhost(8); await setTimingHw('carrera');`);
+      await run(
+        `CarreraUi.sim.setMode(5); CarreraUi.sim.programGhost(8); await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });`
+      );
       await wait(1500);
       const layout = await ghostLayout(2);
       await run(`

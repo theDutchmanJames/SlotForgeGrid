@@ -2,6 +2,27 @@
 
 ## 1.1.9 — unreleased
 
+- **A fixed controller for every driver.** *Database › Drivers* has a **Controller ID** (oXigen), **Address** (Carrera) or **Car ID** (Scalextric Pro), one for each system, with who already has each number. Switch the controller on and its driver is on Home.
+- **A lock on Home:** closed, the driver is the one of the database. Open it to let someone else drive, or to use another controller, for now: the database never changes, and closing the lock (or restarting Grid) brings the fixed driver back. On a controller nobody has, choose the driver and close the lock: that saves it.
+- **Two drivers with the same number** in one race: Home names them and offers the free numbers, and the race starts when one of them has another one. Heats and the groups of a Qualy Shootout keep them apart by themselves, and everyone races every heat on their own controller. When two meet in a final, the better placed keeps the number.
+- **A car that joins during a race** has its driver's name at once when its controller belongs to one.
+- **Scalextric Pro: pit stops with the brake button**, as in the Scalextric app. Stop, hold the brake, and after 2 seconds (or 1 to 5, your choice) the pit stop starts, anywhere on the track; let go and pull the trigger to leave. Grid waited for a stop between two sensors before, which is how the ARC One works. It also serves a drive-through.
+- **Scalextric Pro: a pit lane beside the powerbase** takes a car around the line. Switch on *My pit lane runs beside the powerbase* and every pit stop counts that lap at once. Without the switch, or when a car drives through without a stop, Race Control asks about the long lap.
+- **Scalextric Pro: "No pit stops"** still holds after Grid is started again.
+- **Scalextric Pro: push-to-pass by a double-tap of the lane-change button**, as KERS in the Scalextric app, no longer by the brake. In such a race the double-tap is no Track Call.
+- **Scalextric Pro: the speed under a yellow flag** can be set in the race setup (50 % by itself, down to the 5 % of the Scalextric app).
+- **Scalextric Pro: a car ID can be written after a race.** The track had no power then, so the car never got it.
+- **Scalextric Pro: a track fault has one message with a Clear button**, before, during and after a race. A new start clears it too.
+- **Scalextric Pro: the speed trap** is only offered once your powerbase has shown a second sensor.
+- **oXigen: lap times are the controller's own**, the same as in Slot.it's Chrono. They were typically about 0.1 s off.
+- **oXigen: no Track Call from the pit lane**, where the round button is also the brake. A new choice, *Who can call*, limits calls to cars that are off the track.
+- **oXigen: a pit stop starts after the trigger is released for a second**, so a short lift is no stop.
+- **oXigen: the pit-lane speed limit is on by itself** (35 %), and switching it off really takes it off the cars.
+- **oXigen: "Controller reset"** now says what happened: the car lost power for a moment and is back.
+- **Carrera: the start waits at all red** while you put the cars on the grid and the drivers choose their starting fuel. *Go*, or START on the Control Unit, runs the lights. *Timing Hardware › Carrera › Race* switches the wait off.
+- **Carrera: a track without a pit lane or a pace car.** Say it once on the Connection card. Without a pit lane penalties add time; without a pace car a yellow flag slows every car one speed level.
+- **Carrera: REAL fuel** is recognised as the Control Unit's fuel mode.
+- **Carrera: corrected instructions** for coding the ghost and pace car, setting up a Check Lane (30371) and refuelling.
 - **Race Control's order list in a narrow window** (700 pixels or less, also by zooming in): the gap went to a second line, and with more than 8 cars the values stood in each other's columns. Each value has its own column now, and more than 20 cars stand in one list, so the names can be read.
 
 ## 1.1.8 — 2026-12-21

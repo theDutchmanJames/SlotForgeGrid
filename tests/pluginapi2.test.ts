@@ -321,7 +321,7 @@ test('the speed-cap output reaches car control and the oXigen car', () => {
   b.sync();
   assert.deepEqual(cmds, [[5, 'maxSpeed', CC.speedValue(40)]]);
   assert.deepEqual(
-    logs.map(([k, i, d]) => [k, i, d.pct, d.why]),
+    logs.filter(l => l[0] === 'carcontrol-limit').map(([k, i, d]) => [k, i, d.pct, d.why]),
     [['carcontrol-limit', 0, 40, ['rule']]]
   );
   b.off();

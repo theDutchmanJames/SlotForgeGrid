@@ -39,7 +39,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         assert(ok, id + ': the virtual device connects');
         await wait(2500);
         assert(await run(`return Devices.get('${id}').connected();`), id + ': connected');
-        await run(`await setTimingHw('${id}');state.hwSub='${id}';await render();`);
+        await run(`await setTimingHw('${id}'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } }); state.hwSub='${id}';await render();`);
         await wait(1500);
         await shot(id + '-connected');
         assert.equal(await run(`return Hardware.timingChosen(state.settings);`), id, id + ': in use');

@@ -294,12 +294,12 @@ test('oXigen: a repair holds the car in the pit lane for exactly its time from t
   assert.equal(a.holds, undefined, 'driving in the pit lane: not held yet');
   x.sim.throttle(1, 0); // (the driver stops)
   const standAt = x.t;
-  x.run(600);
+  x.run(1500); // (a second with the trigger released)
   assert.ok(a.holds && a.holds.repair, 'standing: held for the repair');
   assert.equal(x.lastCmd(1, 'maxSpeed'), 0, 'held at 0 % (command 2)');
   assert.ok(a.ccLimit.why.some((w: Rec) => w.src === 'pithold'));
   x.sim.car(1).power = undefined; // (the driver pulls the trigger: the car cannot move)
-  x.run(8000);
+  x.run(7000);
   assert.ok(a.holds, 'still held after 8 s');
   // (the hold never ends before the engine's repair: a car that stood at once is held until the stop's own time is up too)
   x.run(2000);
@@ -322,7 +322,7 @@ test('oXigen: a car that stands at once is held until the repair is done, then l
   x.R.addDamage(0, 3, x.t);
   x.sim.pit(1);
   x.sim.throttle(1, 0); // (it stops the moment it enters)
-  x.run(600);
+  x.run(1500);
   assert.ok(a.holds);
   x.sim.car(1).power = undefined;
   // the driver leaves the moment the hold ends
@@ -466,7 +466,7 @@ test('oXigen: a drive-through not served within 3 laps becomes a 5 s stop-go, he
   x.sim.pit(1);
   x.run(1000);
   x.sim.throttle(1, 0);
-  x.run(600);
+  x.run(1500);
   assert.ok(a.holds && a.holds.stopgo, 'held for the stop-go');
   assert.equal(x.lastCmd(1, 'maxSpeed'), 0);
   x.sim.car(1).power = undefined;
@@ -502,7 +502,7 @@ test('crash recovery: the contact card, the hold and the penalty state come back
   x.sim.pit(1);
   x.run(800);
   x.sim.throttle(1, 0);
-  x.run(1000);
+  x.run(1500);
   assert.ok(x.R.cars[0].holds);
   const snap = JSON.parse(JSON.stringify(x.R.snapshot(x.t)));
   x.b.off();
@@ -941,7 +941,7 @@ test('review DP4: the pit-work hold takes up work that starts later in the stop 
   y.sim.pit(1);
   y.run(300);
   y.sim.throttle(1, 0);
-  y.run(500);
+  y.run(1500);
   y.sim.car(1).power = undefined; // (the driver wants to go)
   for (let k = 0; k < 120 && b.blockAt !== null; k++) {
     y.run(100);

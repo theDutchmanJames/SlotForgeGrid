@@ -51,7 +51,7 @@ const CarreraSimLib = (function (root: any) {
       /** mode bits: 1 fuel, 2 real fuel, 4 pit-lane adapter, 8 lap counter */
       mode?: number;
       display?: number;
-      /** Check Lanes (30356): each lap also crosses sensor 2 (1 Check Lane), or 2 and 3 (2 Check Lanes, or true), at equal parts of the lap */
+      /** Check Lanes (30371): each lap also crosses sensor 2 (1 Check Lane), or 2 and 3 (2 Check Lanes, or true), at equal parts of the lap */
       checkLanes?: boolean | number;
       /** Bluetooth: the version reply keeps its '0' (as Heß saw it), instead of the 5 characters carreralib reads */
       bleVersionLetter?: boolean;

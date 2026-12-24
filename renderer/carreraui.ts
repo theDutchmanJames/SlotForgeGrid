@@ -44,6 +44,16 @@ const CarreraUiLib = (function (root: any) {
   const settings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
   // (race systems rework FF2) the Control Unit's own tank is the fuel by default
   const options = () => ({ fuelSource: 'cu' as 'cu' | 'slotforge', tower: true, ...(settings().cuOptions || {}) });
+  let adapterSeen: boolean | null = null; // (the Control Unit's last word on its pit-lane adapter)
+  /** what the track has: the person's answer on the Connection card; until then the pit lane as the Control Unit reports its adapter, and a
+   * pace car wherever there is a pit lane for it */
+  function trackHas() {
+    const o = settings().cuOptions || {},
+      st = link.connected ? link.status : null;
+    if (st) adapterSeen = !!(st.mode & 4);
+    const pitLane = o.pitLane ?? adapterSeen ?? true;
+    return { pitLane, paceCar: pitLane && o.paceCar !== false };
+  }
   const save = async (patch: Partial<SF.Settings>) => {
     try {
       const s = await api.setSettings(patch);
@@ -89,7 +99,7 @@ const CarreraUiLib = (function (root: any) {
   async function useVirtual() {
     if (typeof CarreraSim === 'undefined') return false;
     if (link.connected) await close();
-    const sim = CarreraSim.createSim({ mode: 0, checkLanes: 2 }); // (phase 7: two Check Lanes, so the sector times show too)
+    const sim = CarreraSim.createSim({ mode: 4, checkLanes: 2 }); // (phase 7: two Check Lanes, so the sector times show too)
     cu.sim = sim;
     return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars, 2 Check Lanes)', true);
   }
@@ -222,6 +232,13 @@ const CarreraUiLib = (function (root: any) {
       'Bluetooth is on for this computer.'
     ]
   };
+  // (the Control Unit cannot say whether there is a pace car, and its adapter only hints at the pit lane: the person says it once)
+  function trackHtml() {
+    const h = trackHas(),
+      box = (k: string, on: boolean, off: boolean, b: string, small: string) =>
+        `<label class="cu-howopt${on ? ' on' : ''}"><input type="checkbox" data-cu-c="${k}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${b}</b><small>${small}</small></span></label>`;
+    return `<p class="cu-q">What does your track have?</p><div class="cu-how">${box('pitLane', h.pitLane, false, 'A pit lane', 'Pit Lane 30356 with its adapter. Without it: no pit stops, and penalties add time')}${box('paceCar', h.paceCar, !h.pitLane, 'A pace car', 'Without it a yellow flag slows every car one speed level')}</div>`;
+  }
   /** the Connect card (the setup guide's hardware step, the device page's Connection). guide: the guide draws it */
   function connectHtml(o: { guide?: boolean } = {}) {
     const via = B.linkChoice(settings()),
@@ -263,7 +280,7 @@ const CarreraUiLib = (function (root: any) {
         : `<button type="button" class="btn primary" data-cu-c="connect"${busy || !can ? ' disabled' : ''}>${busy ? 'Looking…' : 'Connect'}</button><button type="button" class="btn" data-cu-c="virtual"${busy ? ' disabled' : ''}>No track at hand: a virtual one</button>`;
     return `<div class="cu-connect${o.guide ? ' guide' : ''}" data-cu-connect="${o.guide ? 'guide' : 'page'}" data-ss-raw="1">${o.guide ? '<h3>Connect your Control Unit</h3>' : ''}<p class="cu-q">How is the Control Unit connected to this computer?</p>
       <div class="cu-how" role="radiogroup" aria-label="How the Control Unit is connected">${opt('cable', '🔌', 'USB cable', "PC-Unit 30349 in the Control Unit's PC socket")}${opt('ble', 'ᛒ', 'Bluetooth', 'AppConnect 30369 · close the Carrera app on your phone first')}</div>
-      ${status}<div class="row cu-cacts">${acts}</div>${on || busy || conn.state === 'none' ? '' : `<p class="muted cu-chint">${via === 'ble' ? 'Grid scans for the Control Unit (Control_Unit) and connects to it.' : 'Grid looks for the PC-Unit on the USB ports and asks the Control Unit its version.'} It reconnects by itself next time.</p>`}</div>`;
+      ${status}<div class="row cu-cacts">${acts}</div>${o.guide && !on ? '' : trackHtml()}${on || busy || conn.state === 'none' ? '' : `<p class="muted cu-chint">${via === 'ble' ? 'Grid scans for the Control Unit (Control_Unit) and connects to it.' : 'Grid looks for the PC-Unit on the USB ports and asks the Control Unit its version.'} It reconnects by itself next time.</p>`}</div>`;
   }
   // every Connect card on screen follows the state; a click on one: the question, Connect, Try again, Choose it myself, a virtual one
   let connectDone: ((ok: boolean) => void) | null = null;
@@ -280,6 +297,11 @@ const CarreraUiLib = (function (root: any) {
     if (!el) return;
     el.onchange = async ev => {
       const r = ev.target as HTMLInputElement;
+      if (r && r.dataset && (r.dataset.cuC === 'pitLane' || r.dataset.cuC === 'paceCar')) {
+        await save({ cuOptions: { ...(settings().cuOptions || {}), ...trackHas(), [r.dataset.cuC]: r.checked } });
+        paintConnect();
+        return;
+      }
       if (r && r.dataset && r.dataset.cuC === 'link') {
         conn.state = 'idle';
         conn.error = '';
@@ -451,7 +473,7 @@ const CarreraUiLib = (function (root: any) {
         who = a === 7 ? 'ghost car' : a === 8 ? 'pace car' : 'car ' + a,
         drives = typeof Pairing !== 'undefined' ? Pairing.pairedText(settings(), ID, a) : '',
         seen = c && c.seenAt !== null ? ((t - c.seenAt) / 1000).toFixed(1) + ' s ago' : 'Not yet',
-        fuel = st && st.mode & 1 && a <= 6 ? (st.fuel[k] === 0 ? 'EMPTY · no laps' : String(st.fuel[k]) + ' / 14') : '–',
+        fuel = st && st.mode & 3 && a <= 6 ? (st.fuel[k] === 0 ? 'EMPTY · no laps' : String(st.fuel[k]) + ' / 14') : '–',
         pit = st && (st.pitMask >> k) & 1 ? 'in the pit lane' : '';
       return `<tr data-cu-car="${a}"><td>${a}</td><td>${who}</td><td>${esc(drives || (a <= 6 ? 'Not paired' : 'Not raced'))}</td><td>${seen}</td><td>${fmt(c ? c.lastMs : null)}</td><td>${c ? c.laps : 0}</td><td>${fuel}</td><td>${pit}</td></tr>`;
     }).join('');
@@ -469,7 +491,7 @@ const CarreraUiLib = (function (root: any) {
         laps: c.laps,
         lastLapMs: c.lastMs,
         inPit: !!(st && (st.pitMask >> (a - 1)) & 1),
-        fuel: st && st.mode & 1 && a <= 6 ? st.fuel[a - 1] : null
+        fuel: st && st.mode & 3 && a <= 6 ? st.fuel[a - 1] : null
       }));
   }
   function statsText() {
@@ -599,7 +621,7 @@ const CarreraUiLib = (function (root: any) {
           [
             'SPEED',
             'Check Lanes and pit-lane counting',
-            'step with SPEED: L1 off, L1-2 on, L1-3 sector 1, L1-4 sector 2; then START and pass the sensor'
+            'step with SPEED: L1 off, L1-2 on, L1-3 sector 1, L1-4 sector 2; then drive a car over the sensor, and press START to save'
           ],
           ['BRAKE', 'Position Tower: 6 or 8 cars', 'L2 on = 8: the ghost and pace car on the tower'],
           ['FUEL', 'Automatic power-off on / off', 'one beep = off: for long events'],
@@ -643,21 +665,23 @@ const CarreraUiLib = (function (root: any) {
       <h4>Code a car <small class="muted">CODE: ×1 a driver car, ×2 teach the ghost car, ×3 the pace car</small></h4>
       <div class="row"><label>Kind <select id="cu-code-kind"><option value="1">Driver car</option><option value="2">Ghost car (teach it)</option><option value="3">Pace car (needs the pit lane 30356)</option></select></label>
       <button class="btn" id="cu-code"${dis(!on || !!programBlocked(true) || !vi || !vi.keys)}>Code this car…</button></div>
-      <p class="muted">Put only this car on the track. SlotForge presses CODE; press the lane button of the controller whose address the car must take (throttle released); the car blinks; drive it over the line: its crossing confirms the address. <span id="cu-code-msg" role="status">${esc(codeMsg)}</span></p>`;
+      <p class="muted">Put only this car on the track. SlotForge presses CODE; press the lane button of the controller whose address the car must take (throttle released); the car blinks. For the ghost and the pace car, then set the speed with the controller and press the lane button again to save it; the pace car drives on into the pit lane by itself. Then let the car cross the line: its crossing confirms the address. <span id="cu-code-msg" role="status">${esc(codeMsg)}</span></p>`;
     const warn = R.fuelWarning(opt.fuelSource, st ? st.mode : null, false);
     const race = `<div class="field" style="max-width:560px"><label for="cu-fuel">Fuel in a race</label><select id="cu-fuel"><option value="slotforge"${opt.fuelSource === 'cu' ? '' : ' selected'}>SlotForge fuel (fuel mode off on the Control Unit)</option><option value="cu"${opt.fuelSource === 'cu' ? ' selected' : ''}>The fuel of the Control Unit (fuel mode on, with a pit-lane adapter)</option></select>
       <span class="muted hint">Never both. Before a start SlotForge warns when the Control Unit's fuel mode does not match this choice${st ? ': now ' + esc(modeText(st.mode)) : ''}.</span></div>
       ${warn ? `<p class="warn" role="status">${esc(warn)}</p>` : ''}
       <div class="field" style="max-width:560px"><label for="cu-fill">Fill the tanks (the fuel of the Control Unit)</label><select id="cu-fill"><option value="new"${opt.fill === 'every' ? '' : ' selected'}>Only at a new race (not after red)</option><option value="every"${opt.fill === 'every' ? ' selected' : ''}>At every start</option></select>
       <span class="muted hint">With SlotForge connected START does not refill the tanks by itself: SlotForge sends the Control Unit's "refill at the start" word before START. On the armed grid each driver can lower the starting fuel with the lane button: 14, 12, 10 … (shown on Race Control).</span></div>
-      <div class="dvnote"><span class="dvt">CU</span><b>Why a car stops scoring</b><p>With an empty tank the Control Unit slows the car and does not count its laps until it has refuelled in the pit lane. SlotForge says so on the car (EMPTY · no laps).</p><p>It also has a pit-lane penalty of its own: a car the pit lane reports as too fast gets two thirds of its throttle and its laps are not counted, until it stops in the pit lane. The Control Unit does not tell SlotForge which car: when a car crawls and its laps stay away, let it stop in the pit lane once. The next start clears it too.</p></div>
+      <div class="dvnote"><span class="dvt">CU</span><b>Why a car stops scoring</b><p>With an empty tank the Control Unit slows the car and does not count its laps until it has refuelled: stop in the pit lane and hold the lane-change button. SlotForge says so on the car (EMPTY · no laps).</p><p>It also has a pit-lane penalty of its own: a car the pit lane reports as too fast gets two thirds of its throttle and its laps are not counted, until it stops in the pit lane. The Control Unit does not tell SlotForge which car: when a car crawls and its laps stay away, let it stop in the pit lane once. The next start clears it too.</p></div>
+      <div class="field" style="max-width:560px"><label><input type="checkbox" id="cu-wait"${opt.startWait !== false ? ' checked' : ''}> Wait at all red before the first start of a race</label>
+      <span class="muted hint">The lights stay all red while you put the cars on the grid and the drivers choose their starting fuel. Press Go on Race Control, or START on the Control Unit, and the lights run. Off: the lights run at once.</span></div>
       <div class="field" style="max-width:560px"><label><input type="checkbox" id="cu-tower"${opt.tower !== false ? ' checked' : ''}${dis(!!vi && !vi.words)}> Show the race on the Position Tower and the lap display</label>
       <span class="muted hint">While a race runs, SlotForge sends its positions (P1-P8) and the leader's lap to the Position Tower 30357 and the lap display of the Control Unit: the same order as the race screen, with its penalties. Only what changed is sent, one word every 0.15 s. ${vi && !vi.words ? 'This Control Unit (hardware 8) ignores these words.' : 'The Control Unit also sends its own positions when its order changes: SlotForge sends the race’s again after every lap.'}</span></div>
       <ol class="muted"><li>The Control Unit runs the start lights: Start in SlotForge presses START on it, and the race starts when its lights go out. START pressed on the Control Unit starts the race's countdown too.</li>
       <li>Lap times come from the Control Unit's own clock, the same for every car.</li><li>A jump start: the Control Unit blinks the lamp of the car that moved (L1 car 1, L2 car 2, L4 car 3, L5 car 4, L3 car 5 or 6). Race Control shows a card to name it; press Start (after a pause, Resume) to run the lights again.</li>
       <li>PACE CAR pressed on the Control Unit itself: SlotForge sees it when the pace car crosses the line, and does not press the key the wrong way.</li>
       <li>With <em>Hold cars that must stand</em> on, a car held in the pit lane for its work is refuelled by the Control Unit meanwhile.</li>
-      <li>Yellow sends the pace car out (PACE CAR), unless the race setup uses the speed word for a Virtual Safety Car. Red and Pause press START: the lights go all red and every car is held (firmware 3.31 or later). The race setup can hold them by host throttle instead (3.38/3.39), or send the pace car out: then the Control Unit keeps the power on, and you stop the cars at the track.</li>
+      <li>Yellow sends the pace car out (PACE CAR), unless the race setup uses the speed word for a Virtual Safety Car. Without a pace car every car is slowed one speed level. Red and Pause press START: the lights go all red and every car is held (firmware 3.31 or later). The race setup can hold them by host throttle instead (3.38/3.39), or send the pace car out: then the Control Unit keeps the power on, and you stop the cars at the track.</li>
       <li>A lost link stops the race (red flag). SlotForge reconnects by itself; check the laps before restarting.</li></ol>`;
     const monitor = `<div class="row"><button class="btn" id="cu-copy">Copy log</button><button class="btn primary" id="cu-save">Save log</button><button class="btn" id="cu-clear">Clear</button></div>
       <p id="cu-stats" class="muted" role="status">${esc(statsText())}</p>
@@ -754,6 +778,8 @@ const CarreraUiLib = (function (root: any) {
     const opts = (patch: Record<string, unknown>) => save({ cuOptions: { ...(settings().cuOptions || {}), ...patch } });
     const awake = $('cu-awake') as HTMLInputElement | null;
     if (awake) awake.onchange = () => void opts({ keepAwake: awake.checked });
+    const wait = $('cu-wait') as HTMLInputElement | null;
+    if (wait) wait.onchange = () => void opts({ startWait: wait.checked });
     const fill = $('cu-fill') as HTMLSelectElement | null;
     if (fill) fill.onchange = () => void opts({ fill: fill.value === 'every' ? 'every' : 'new' });
     b('cu-sensor', () => (sensor.on ? sensorStop() : sensorStart()));
@@ -921,7 +947,10 @@ const CarreraUiLib = (function (root: any) {
       }
       await pause(KEY_GAP);
     }
-    codeMsg = 'Press the lane button of the controller (throttle released), then drive the car over the line.';
+    codeMsg =
+      times > 1
+        ? 'Press the lane button of the controller (throttle released). Then set the speed with the controller, press the lane button again to save it, and let the car cross the line.'
+        : 'Press the lane button of the controller (throttle released), then drive the car over the line.';
     paintSoon();
     const address = await new Promise<number | null>(res => {
       const t = setTimeout(() => {
@@ -1021,7 +1050,11 @@ const CarreraUiLib = (function (root: any) {
     // (devicefacts.ts: the list) whose fuel runs the race, and what the connected firmware can do
     facts: (setup?: Record<string, unknown> | null) => {
       const vi = link.connected ? link.versionInfo : null;
-      return DF.LIST.carrera({ setup, options: options(), ...(vi ? { throttle: !!vi.throttle, keys: !!vi.keys } : {}) });
+      return DF.LIST.carrera({
+        setup,
+        options: { ...options(), ...trackHas() },
+        ...(vi ? { throttle: !!vi.throttle, keys: !!vi.keys } : {})
+      });
     },
     cars: () => 8,
     grid: () => 6, // (the six driver addresses: whoever drives; the track's lanes only draw it)
@@ -1046,6 +1079,8 @@ const CarreraUiLib = (function (root: any) {
         fuelSource: () => options().fuelSource,
         tower: () => options().tower !== false,
         fill: () => (options().fill === 'every' ? 'every' : 'new'),
+        wait: () => options().startWait !== false,
+        pace: () => trackHas().paceCar,
         name: NAME
       });
       const off = b.off;

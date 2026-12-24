@@ -13,6 +13,7 @@ const ALWAYS = [
   'cars.js',
   'dialogs.js',
   'devicefacts.js',
+  'fixedids.js',
   'incidents.js',
   'incidentledger.js',
   'crossorder.js',

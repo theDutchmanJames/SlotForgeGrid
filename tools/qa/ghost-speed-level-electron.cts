@@ -100,7 +100,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         window.qaDrivers = [await api.add('drivers', { name: 'Sanne de Vries' }), await api.add('drivers', { name: 'Pieter Jansen' })];
         await Devices.get('carrera').useVirtual();`);
       await wait(2500);
-      await run(`await setTimingHw('carrera');`);
+      await run(
+        `await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });`
+      );
       await wait(800);
       // a layout with the Ghost Car widget on the race screen
       const layout = await run(`

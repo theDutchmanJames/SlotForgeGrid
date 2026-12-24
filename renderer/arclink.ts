@@ -294,7 +294,7 @@ const ArcLinkLib = (function (root: any) {
         p.cars.forEach((c, i) => {
           if (c.level > 0 && p.controllerVersions[i] !== null) emit({ type: 'jumpStart', car: i + 1, level: c.level });
         });
-      lapEvents(laps.updateClock(p.timestampTicks));
+      lapEvents(laps.updateClock(p.timestampTicks, p.cars, held));
     }
     function onSlot(d: DataView) {
       alive();
@@ -350,7 +350,7 @@ const ArcLinkLib = (function (root: any) {
       });
     }
     listeners.add(e => {
-      if (e.type !== 'lapEvent' || (e.event.type !== 'lap' && e.event.type !== 'pitLap')) return;
+      if (e.type !== 'lapEvent' || e.event.type !== 'lap') return;
       const c = cars.get(e.event.car);
       if (!c) return;
       c.laps++;
@@ -617,6 +617,9 @@ const ArcLinkLib = (function (root: any) {
       if (phase !== 'idle') throw new Error('Car IDs are written only when no race is on.');
       const f = P.encodeCarId(id);
       if (link.curves.state === 'writing') throw new Error('Grid is still writing the throttle curves. Try again in a few seconds.');
+      // (a race leaves the track without power, and a car without power takes no ID: the power on, every car held)
+      state = P.STATE.ready;
+      await writeNow(frameNow());
       await alone(() => {
         logBytes('->', f, 'car id');
         return transport.writeCarId(f);

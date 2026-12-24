@@ -870,8 +870,8 @@ test('review FS11: in free mode a pass of the pit lane is no swap: held only onc
   x.sim.pit(1);
   x.run(600);
   assert.ok(!(a.holds && a.holds.swap), 'rolling through the pit lane: not held');
-  x.sim.throttle(1, 0); // (it stops of its own accord)
-  x.run(600);
+  x.sim.throttle(1, 0); // (it stops of its own accord: a second with the trigger released)
+  x.run(1500);
   assert.ok(a.holds && a.holds.swap, 'standing still: the swap holds it');
   x.b.off();
 });

@@ -47,11 +47,11 @@ const PenaltyRulesLib = (function (root: any) {
     pitPct: 35
   };
 
-  /** the jump start rule of a setup on a device: a drive-through where a pit lane sees a car drive through it (the default there); on a pit zone
-   * or without a pit lane time added, also for a setup made for other hardware (Scalextric Pro; around the powerbase it can be chosen) */
+  /** the jump start rule of a setup on a device: a drive-through where a pit lane sees a car drive through it (the default there);
+   * Scalextric Pro adds time unless the setup says otherwise, and always without pit stops */
   function jumpRuleOf(v: unknown, f: SF.DeviceRaceFacts) {
     const rule = pick(v, ['none', 'time', 'drive', 'points'] as const, f.pit === 'lane' ? 'drive' : 'time');
-    return rule === 'drive' && (f.pit === 'zone' || f.pit === 'none') ? 'time' : rule;
+    return rule === 'drive' && f.pit === 'none' ? 'time' : rule;
   }
 
   // ---- the setup ----
@@ -455,7 +455,11 @@ const PenaltyRulesLib = (function (root: any) {
   // ---- what Race Control and the widgets show: the penalty state of a car ----
   /** the chips of a car's penalty state (Race Control's running order, the Race Director page, the penalty widget). t: the race's clock; zone: the pits
    * are a zone after the line (Scalextric Pro), where a drive-through is a slow pass of it */
-  function chipsOf(c: SF.Car | null | undefined, t: number, o: { skip?: string[]; zone?: boolean } = {}): { text: string; kind: string }[] {
+  function chipsOf(
+    c: SF.Car | null | undefined,
+    t: number,
+    o: { skip?: string[]; brake?: boolean } = {}
+  ): { text: string; kind: string }[] {
     if (!c) return [];
     const out: { text: string; kind: string }[] = [];
     const h = holdView(c, t, o.skip || []);
@@ -467,7 +471,7 @@ const PenaltyRulesLib = (function (root: any) {
         c.blockAt !== null && c.blockAt !== undefined
           ? { text: 'Drive-through · in the pit lane', kind: 'pit' }
           : {
-              text: `Drive-through due${o.zone ? ' · slowly through the pit zone' : ''}${left === null ? '' : left === 0 ? ' · this lap' : ` · ${left} lap${left === 1 ? '' : 's'} left`}`,
+              text: `Drive-through due${o.brake ? ' · hold the brake' : ''}${left === null ? '' : left === 0 ? ' · this lap' : ` · ${left} lap${left === 1 ? '' : 's'} left`}`,
               kind: 'call'
             }
       );

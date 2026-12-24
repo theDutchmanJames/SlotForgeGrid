@@ -9,19 +9,18 @@
 //   becomes the car's best. Crossings the base held through a drop are counted on reconnect, against the baselines kept from before it
 // - the first lap from a zeroed start (green) is timed from green, but it starts where the car stood on the grid: it is never the car's best
 // - crossings closer than the minimum lap time are ignored and keep the earlier baseline (a de-slot near the line)
-// - the pit lane (the device page's choice, pit): 'zone' (the default) a car that crossed the line and stands before the second sensor for
-//   pitStopMs (3 s: longer than one 1.8 s rotation of the reports) is in the pits, the second sensor ends the stop (it works whether that sensor is on the powerbase or at the pit-lane exit);
-//   Both sensors keep their times, so what one report brings afterwards is known too: a stop of 3 s that began and ended between two reports, and a
-//   slow pass, zonePassMs (1 s) or more from the line to the second sensor ('zonePass': a car at race speed takes a few tenths). That is how a
-//   drive-through is served here
-//   'around' the pit lane goes around the powerbase: a pass of the second sensor without the line just before it is a lap through the pit lane
-//   ('pitLap'); 'none' no pit events
+// - the pit stop (Scalextric's ARC PRO guide, "Pit lane guide"): the driver stops and holds the brake button; after pitStopMs (2 s) with the trigger
+//   released it is a pit stop, anywhere on the track, and it began when the brake was pressed. It lasts until the brake is released and the trigger
+//   pulled, and not while Grid holds the car (updateClock held). pit 'none': no pit events
+// - a pit lane beside the powerbase takes the car around the line: the lap it stopped in is then about two laps long. The time it stood comes off
+//   first (lap stoodTicks), so 'possibleMissedLap' on a lap with a stop in it is that missed lap, not the stop
 const ArcLapsLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
   const TICK_MS = P.TICK_MS;
-  /** a pass of the second sensor this soon after the line is the same pass through the powerbase (ticks: 2 s) */
-  const SAME_PASS_TICKS = 200;
+  /** a trigger up to this (of 63) is released; from TRIGGER_ON on it is pulled */
+  const TRIGGER_OFF = 2,
+    TRIGGER_ON = 5;
   /** (the speed trap) the sensors less than this many ticks apart (20 ms) say nothing about a speed: the clock counts in steps of one tick */
   const TRAP_MIN_TICKS = 2;
   type CarState = {
@@ -34,7 +33,12 @@ const ArcLapsLib = (function (root: any) {
     gapPending: boolean;
     /** the next lap is the first from a zeroed start (green): it is timed from green, never the best, never flagged */
     firstLap: boolean;
+    /** the brake is held with the trigger released since then (ticks) */
+    brakeSince: number | null;
+    /** in a pit stop since then */
     pitSince: number | null;
+    /** the stops that ended since the last crossing taken */
+    stood: { from: number; to: number }[];
   };
   const freshCar = (): CarState => ({
     finish: null,
@@ -43,7 +47,9 @@ const ArcLapsLib = (function (root: any) {
     bestLapTicks: null,
     gapPending: false,
     firstLap: false,
-    pitSince: null
+    brakeSince: null,
+    pitSince: null,
+    stood: []
   });
   const newest = (pair: readonly [number, number]): { ticks: number; lane: 1 | 2 } =>
     pair[1] > pair[0] ? { ticks: pair[1], lane: 2 } : { ticks: pair[0], lane: 1 };
@@ -54,13 +60,11 @@ const ArcLapsLib = (function (root: any) {
       suspectFactor: 1.8,
       sensorOrder: 'finishFirst',
       sensorDistanceM: null,
-      pitStopMs: 3000,
-      zonePassMs: 1000,
-      pit: 'zone',
+      pitStopMs: 2000,
+      pit: 'brake',
       ...Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined))
     };
-    let cars: CarState[] = Array.from({ length: P.CAR_COUNT }, freshCar),
-      clockTicks = 0;
+    let cars: CarState[] = Array.from({ length: P.CAR_COUNT }, freshCar);
 
     /** a race starts. zeroedClock: the clock was zeroed by state 1, so every baseline is 0 and the first crossing after green is lap 1, timed from
      * the start; else the first crossing only starts the timing */
@@ -79,12 +83,41 @@ const ArcLapsLib = (function (root: any) {
     function markLinkGap() {
       for (const c of cars) c.gapPending = true;
     }
-    /** the base clock (Throttle, every 300 ms): it drives the pit-zone stops */
-    function updateClock(nowTicks: number): SF.ArcLapEvent[] {
-      clockTicks = nowTicks;
+    /** every Throttle packet (300 ms): the base clock, and the brake and trigger of each car, which make the pit stops. held: the cars Grid holds at
+     * power 0 now: their stop goes on, whatever the driver presses */
+    function updateClock(nowTicks: number, pads: { level: number; brake: boolean }[] = [], held: boolean[] = []): SF.ArcLapEvent[] {
       const events: SF.ArcLapEvent[] = [];
-      cars.forEach((c, i) => checkPit(i + 1, c, events));
+      if (opts.pit === 'none') return events;
+      pads.forEach((p, k) => {
+        const c = cars[k];
+        if (!c) return;
+        // (the clock was zeroed: what was held before counts from now)
+        if (c.brakeSince !== null && c.brakeSince > nowTicks) c.brakeSince = null;
+        if (c.pitSince !== null) {
+          if (c.pitSince > nowTicks) c.pitSince = null;
+          else if (!p.brake && p.level >= TRIGGER_ON && !held[k]) {
+            events.push({ type: 'pitStopEnd', car: k + 1, durationTicks: nowTicks - c.pitSince, atTicks: nowTicks });
+            c.stood.push({ from: c.pitSince, to: nowTicks });
+            c.pitSince = null;
+            c.brakeSince = null;
+          }
+          return;
+        }
+        if (!p.brake || p.level > TRIGGER_OFF) c.brakeSince = null;
+        else if (c.brakeSince === null) c.brakeSince = nowTicks;
+        else if ((nowTicks - c.brakeSince) * TICK_MS >= opts.pitStopMs) {
+          c.pitSince = c.brakeSince;
+          events.push({ type: 'pitStopStart', car: k + 1, sinceTicks: c.pitSince });
+        }
+      });
       return events;
+    }
+    /** how long the car stood in pit stops before a crossing at these ticks (a stop after it belongs to the next lap: the crossing is reported late) */
+    function stoodBefore(c: CarState, at: number) {
+      let n = c.pitSince !== null && c.pitSince < at ? at - c.pitSince : 0;
+      for (const s of c.stood) if (s.from < at) n += Math.min(s.to, at) - s.from;
+      c.stood = c.stood.filter(s => s.from >= at);
+      return n;
     }
     /** every Slot packet */
     function onSlot(p: SF.ArcSlotPacket): SF.ArcLapEvent[] {
@@ -103,6 +136,8 @@ const ArcLapsLib = (function (root: any) {
         c.finish = fin.ticks;
         c.sensor2 = s2.ticks;
         c.pitSince = null;
+        c.brakeSince = null;
+        c.stood = [];
         events.push({ type: 'clockReset', car: p.car, atTicks: fin.ticks });
         return events;
       } else if (fin.ticks > c.finish) {
@@ -113,74 +148,46 @@ const ArcLapsLib = (function (root: any) {
       // ---- the second sensor
       if (c.sensor2 === null) c.sensor2 = s2.ticks;
       else if (s2.ticks > c.sensor2) {
-        const crossed = fin.ticks > c.sensor2; // (the line since its last pass of this sensor: not a line crossing that was missed)
         c.sensor2 = s2.ticks;
         const lineBefore = fin.ticks > 0 && fin.ticks <= s2.ticks ? s2.ticks - fin.ticks : null;
         events.push({ type: 'sensor2', car: p.car, atTicks: s2.ticks, lane: s2.lane, afterFinishTicks: lineBefore });
         speedTrap(p.car, fin.ticks, s2.ticks, events);
-        // (the pit zone) the time from the line to the second sensor: a stop no report showed while it lasted, or a slow pass
-        if (opts.pit === 'zone' && opts.sensorOrder === 'finishFirst' && crossed && c.pitSince === null && lineBefore !== null) {
-          const ms = lineBefore * TICK_MS;
-          if (ms >= opts.pitStopMs) {
-            c.pitSince = fin.ticks;
-            events.push({ type: 'pitStopStart', car: p.car, sinceTicks: fin.ticks });
-          } else if (ms >= opts.zonePassMs) events.push({ type: 'zonePass', car: p.car, sinceTicks: fin.ticks, atTicks: s2.ticks });
-        }
-        // (the pit lane around the powerbase) the second sensor without the line just before it: the car came through the pit lane
-        if (opts.pit === 'around' && (lineBefore === null || lineBefore > SAME_PASS_TICKS) && c.finish !== null && s2.ticks > c.finish) {
-          const lapTicks = s2.ticks - c.finish;
-          if (lapTicks * TICK_MS >= opts.minLapMs) {
-            c.laps += 1;
-            c.finish = s2.ticks; // (the next lap is timed from the pit exit)
-            c.gapPending = false;
-            c.firstLap = false;
-            events.push({ type: 'pitLap', car: p.car, lap: c.laps, lapTicks, atTicks: s2.ticks });
-          }
-        }
       }
-      // ---- the pit zone: the stop ends when the exit sensor fires after it began
-      if (opts.pit === 'zone' && c.pitSince !== null) {
-        const exited = opts.sensorOrder === 'finishFirst' ? (c.sensor2 ?? 0) : (c.finish ?? 0);
-        if (exited > c.pitSince) {
-          events.push({ type: 'pitStopEnd', car: p.car, durationTicks: exited - c.pitSince, atTicks: exited });
-          c.pitSince = null;
-        }
-      }
-      checkPit(p.car, c, events);
       return events;
     }
     function lap(n: number, c: CarState, lapTicks: number, at: number, lane: 1 | 2, events: SF.ArcLapEvent[]) {
       const flags: SF.ArcLapFlag[] = [],
-        first = c.firstLap;
+        first = c.firstLap,
+        stood = stoodBefore(c, at);
       if (c.gapPending) flags.push('acrossLinkGap');
-      if (!first && c.bestLapTicks !== null && lapTicks > c.bestLapTicks * opts.suspectFactor) flags.push('possibleMissedLap');
+      if (!first && c.bestLapTicks !== null && lapTicks - stood > c.bestLapTicks * opts.suspectFactor) flags.push('possibleMissedLap');
       const best = c.bestLapTicks;
       c.laps += 1;
       // (the first lap from green starts where the car stood on the grid: never the best)
-      if (!first && !flags.length && (c.bestLapTicks === null || lapTicks < c.bestLapTicks)) c.bestLapTicks = lapTicks;
+      if (!first && !stood && !flags.length && (c.bestLapTicks === null || lapTicks < c.bestLapTicks)) c.bestLapTicks = lapTicks;
       c.finish = at;
       c.gapPending = false;
       c.firstLap = false;
-      events.push({ type: 'lap', car: n, lap: c.laps, lapTicks, atTicks: at, lane, flags, bestTicks: best, first });
+      events.push({
+        type: 'lap',
+        car: n,
+        lap: c.laps,
+        lapTicks,
+        atTicks: at,
+        lane,
+        flags,
+        bestTicks: best,
+        first,
+        ...(stood ? { stoodTicks: stood } : {})
+      });
     }
     function speedTrap(n: number, finishTicks: number, sensor2Ticks: number, events: SF.ArcLapEvent[]) {
       const d = opts.sensorDistanceM;
       if (d === null || !(d > 0) || finishTicks <= 0) return;
       const dt = opts.sensorOrder === 'finishFirst' ? sensor2Ticks - finishTicks : finishTicks - sensor2Ticks;
-      // (only a pass straight through the powerbase is a speed: a car that stopped in the pit zone has none)
+      // (only a pass straight through the powerbase is a speed: a car that stopped on it has none)
       if (dt < TRAP_MIN_TICKS || dt * TICK_MS > 2000) return;
       events.push({ type: 'speedTrap', car: n, metresPerSecond: d / ((dt * TICK_MS) / 1000), atTicks: sensor2Ticks });
-    }
-    /** between the two sensors for longer than pitStopMs: a pit stop */
-    function checkPit(n: number, c: CarState, events: SF.ArcLapEvent[]) {
-      if (opts.pit !== 'zone' || c.pitSince !== null || c.finish === null || c.sensor2 === null) return;
-      const entered = opts.sensorOrder === 'finishFirst' ? c.finish : c.sensor2,
-        exited = opts.sensorOrder === 'finishFirst' ? c.sensor2 : c.finish;
-      if (entered <= 0 || entered <= exited) return; // (not in the zone)
-      if ((clockTicks - entered) * TICK_MS >= opts.pitStopMs) {
-        c.pitSince = entered;
-        events.push({ type: 'pitStopStart', car: n, sinceTicks: entered });
-      }
     }
     const at = (n: number) => cars[n - 1] || freshCar();
     return {
@@ -190,7 +197,7 @@ const ArcLapsLib = (function (root: any) {
       onSlot,
       lapsOf: (n: number) => at(n).laps,
       bestLapTicksOf: (n: number) => at(n).bestLapTicks,
-      /** the car stands in the pit zone now */
+      /** the car is in a pit stop now */
       inPit: (n: number) => at(n).pitSince !== null,
       /** the minimum lap time and the pit lane can change between races (the track, the device page) */
       setOptions(o: Partial<SF.ArcLapTrackerOptions>) {
@@ -203,7 +210,7 @@ const ArcLapsLib = (function (root: any) {
       }
     };
   }
-  const api = { createTracker, SAME_PASS_TICKS };
+  const api = { createTracker, TRIGGER_OFF, TRIGGER_ON };
   root.ArcLaps = api;
   if (typeof module !== 'undefined') module.exports = api;
   return api;

@@ -8,7 +8,7 @@
 const MissedLapsLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   /** lap: its number in the car's list, -1 while it is held (the race did not run when it came); gap: across a lost link */
-  type Missed = { id: number; i: number; lap: number; ms: number; usualMs: number | null; gap: boolean };
+  type Missed = { id: number; i: number; lap: number; ms: number; usualMs: number | null; gap: boolean; pit?: boolean };
   type Host = {
     /** any: the race engine (its adjust and slowLap), null before there is one */
     eng(): any;
@@ -26,10 +26,12 @@ const MissedLapsLib = (function (root: any) {
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!
     );
   /** the words of the card */
-  const text = (driver: string, m: { lap: number; ms: number; usualMs: number | null }) =>
-    m.usualMs
-      ? `${driver}, lap ${m.lap} took ${secs2(m.ms)} s (usually ${(m.usualMs / 1000).toFixed(1)} s): a lap may be missing.`
-      : `${driver}, lap ${m.lap} took ${secs2(m.ms)} s across a lost link: a lap may be missing.`;
+  const text = (driver: string, m: { lap: number; ms: number; usualMs: number | null; pit?: boolean }) =>
+    m.usualMs && m.pit
+      ? `${driver}, lap ${m.lap} took ${secs2(m.ms)} s with a pit stop in it (usually ${(m.usualMs / 1000).toFixed(1)} s). Does the pit lane run beside the powerbase? Then a lap is missing.`
+      : m.usualMs
+        ? `${driver}, lap ${m.lap} took ${secs2(m.ms)} s (usually ${(m.usualMs / 1000).toFixed(1)} s): a lap may be missing.`
+        : `${driver}, lap ${m.lap} took ${secs2(m.ms)} s across a lost link: a lap may be missing.`;
   function create(h: Host) {
     const list: Missed[] = [];
     /** what each car could drive, newest last: from when, at which share of full speed (1: all of it) */
@@ -77,6 +79,15 @@ const MissedLapsLib = (function (root: any) {
         list.length = 0;
         shares.clear();
       },
+      /** a missed lap that is known (a pit lane around the powerbase): given at once, nobody is asked */
+      give(i: number, lap: number, ms: number) {
+        const e = h.eng();
+        if (!e || typeof e.adjust !== 'function') return false;
+        e.adjust(i, { laps: 1 }, h.now());
+        h.log('missed-lap-added', i, { lap, ms, by: 'pit' });
+        h.changed();
+        return true;
+      },
       decide(id: number, add: boolean) {
         const k = list.findIndex(m => m.id === id);
         if (k < 0) return false;
@@ -96,7 +107,7 @@ const MissedLapsLib = (function (root: any) {
             const c = carAt(m.i),
               who = (c && c.driverName) || 'Car ' + (m.i + 1),
               lap = m.lap > 0 ? m.lap : c && Array.isArray(c.laps) ? c.laps.length + 1 : 0;
-            return `<div class="rc-call arc-missed" data-arc-missed="${m.id}"><div class="rc-cl-w"><h3>Missed lap? · ${esc(who)}</h3><p>${esc(text(who, { lap, ms: m.ms, usualMs: m.usualMs }))}</p></div><div class="rc-cl-acts"><button type="button" class="btn primary" data-arc-act="missedAdd" data-arc-id="${m.id}">Add the missed lap</button><button type="button" class="btn" data-arc-act="missedSlow" data-arc-id="${m.id}">It was a slow lap</button><span class="hint">Nothing changes the count until you decide.</span></div></div>`;
+            return `<div class="rc-call arc-missed" data-arc-missed="${m.id}"><div class="rc-cl-w"><h3>Missed lap? · ${esc(who)}</h3><p>${esc(text(who, { lap, ms: m.ms, usualMs: m.usualMs, ...(m.pit ? { pit: true } : {}) }))}</p></div><div class="rc-cl-acts"><button type="button" class="btn primary" data-arc-act="missedAdd" data-arc-id="${m.id}">Add the missed lap</button><button type="button" class="btn" data-arc-act="missedSlow" data-arc-id="${m.id}">It was a slow lap</button><span class="hint">Nothing changes the count until you decide.</span></div></div>`;
           })
           .join('')
     };

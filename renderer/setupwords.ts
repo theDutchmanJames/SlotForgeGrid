@@ -781,15 +781,17 @@ const SetupWordsLib = (function (root: any) {
           : make(
               cleanParts([
                 cuDev ? 'Lights: the Control Unit' : span ? `Lights ${span} s` : '',
-                dev.paceCar === 'key' ? 'Yellow: pace car' : callDev ? `Track Call ${call}` : ''
+                dev.paceCar === 'key' ? 'Yellow: pace car' : cuDev ? 'Yellow: cars slower' : callDev ? `Track Call ${call}` : ''
               ]),
               cleanParts([
                 cuDev ? 'the Control Unit runs the start lights' : span ? `lights out after ${span} seconds` : '',
                 dev.paceCar === 'key'
                   ? `yellow sends the pace car out; START on the Control Unit ${startKey}`
-                  : callDev
-                    ? `Track Call: ${call}`
-                    : ''
+                  : cuDev
+                    ? `yellow slows every car; START on the Control Unit ${startKey}`
+                    : callDev
+                      ? `Track Call: ${call}`
+                      : ''
               ]),
               did.length ? 'ok' : cuDev ? 'dev' : 'plain'
             );

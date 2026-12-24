@@ -41,6 +41,7 @@ const DeviceWordsLib = (function (root: any) {
     callNote: 'The controllers have no call button the PC can see.',
     callHow: 'A driver’s call is made by the Race Director: Ctrl + the car number, or Call on the Race Director page.',
     yellow: 'The pace car comes out (SlotForge presses PACE CAR). The cars follow it; Yellow again brings it in.',
+    yellowSlow: 'Every car runs one speed level slower (this track has no pace car). Yellow again gives the speed back.',
     red: 'The pace car comes out and the screen says "stop the cars". The Control Unit keeps the power on.',
     redWarn: 'Red does not switch a Carrera track off.',
     redWarnSub: 'Red and Pause send the pace car out; the cars keep their power. Stop them at the track. The race screen says so.',
@@ -49,6 +50,7 @@ const DeviceWordsLib = (function (root: any) {
     redStart: "Red and Pause press START: the Control Unit's lights go all red and every car is held.",
     redHeldSub: 'The cars get their power back when the race resumes. Crossings while held are not counted.',
     stopCars: 'stop the cars at the track: the pace car is out; the Control Unit keeps the power on.',
+    stopCarsNoPace: 'stop the cars at the track: the Control Unit keeps the power on.',
     // (C14) with SlotForge connected START keeps the Control Unit's clock and the tanks [FW §3.1]
     startKeyHint:
       "START puts the Control Unit's lights at all red and holds every car (no power). Resume runs its start lights again: the tanks are kept, its own clock and lap count start again, and the race keeps Grid's.",
@@ -56,6 +58,13 @@ const DeviceWordsLib = (function (root: any) {
     rcRed: 'The pace car is out; the Control Unit keeps the power on. Stop the cars at the track. Resume brings the pace car in.',
     rcPaused: 'The race clock stops; the cars do not: the pace car is out. Stop them at the track. Resume brings the pace car in.',
     rcYellow: 'The pace car is out: the cars follow it. Yellow again (or Y) brings it in and goes green.',
+    // (a track without a pace car)
+    rcRedNoPace: 'The Control Unit keeps the power on. Stop the cars at the track, then Resume.',
+    rcPausedNoPace: 'The race clock stops; the cars do not. Stop them at the track, then Resume.',
+    rcYellowSlow: 'Every car runs one speed level slower. Yellow again (or Y) goes green.',
+    // (the start waits at all red)
+    rcWait:
+      'All red: put the cars on the grid. Drivers can lower their starting fuel with the lane-change button. Go (or START on the Control Unit) runs the lights.',
     rcStartKey: 'The Control Unit is at all red: the cars have no power. Resume runs its start lights (START twice).',
     // the Race Director page, after Red
     notice: '<b>Red flag: stop the cars at the track.</b> The pace car is out; a Carrera track keeps its power.',
@@ -65,12 +74,13 @@ const DeviceWordsLib = (function (root: any) {
 
   // the Race Director page's strip on a Carrera track: what each button does, under its name (the long words go on a phone)
   // (held: red and a pause hold the cars, devicefacts.ts redStops)
-  const directorSub = (cmd: string, held = false): string =>
+  // (pace: the track has a pace car)
+  const directorSub = (cmd: string, held = false, pace = true): string =>
     (
       ({
-        pause: held ? 'cars held' : 'pace car<span class="dir-lg"> out</span>',
-        yellow: 'pace car<span class="dir-lg"> out</span>',
-        red: held ? 'cars held' : '<span class="dir-lg">pace car · </span>stop the cars'
+        pause: held ? 'cars held' : pace ? 'pace car<span class="dir-lg"> out</span>' : 'stop the cars',
+        yellow: pace ? 'pace car<span class="dir-lg"> out</span>' : 'cars slower',
+        red: held ? 'cars held' : `${pace ? '<span class="dir-lg">pace car · </span>' : ''}stop the cars`
       }) as Record<string, string>
     )[cmd] || '';
 
@@ -79,6 +89,7 @@ const DeviceWordsLib = (function (root: any) {
   function yellowEffect(device: string, yellowPower: string | null | undefined, setup?: Record<string, unknown> | null) {
     const f = DF().of(device, setup);
     if (f.paceCar === 'key') return 'the pace car is out';
+    if (f.topSpeed === 'program') return 'every car runs slower';
     if (f.topSpeed !== 'live') return '';
     return yellowPower === 'off' ? 'the cars are stopped' : `the cars run at the pace speed (${f.yellowPace}\u00a0%)`;
   }
@@ -98,10 +109,12 @@ const DeviceWordsLib = (function (root: any) {
     if (sp) return sp;
     if (k === 'oxred')
       return `<div class="dv-ask"><span class="fu-q">Under red the cars</span><span class="hint">Always stop (the dongle's PAUSE); laps driven then are held. Nothing to set.</span></div>`;
+    const pace = ((o.settings || {}).cuOptions || {}).paceCar !== false && ((o.settings || {}).cuOptions || {}).pitLane !== false;
     // (under red the Control Unit: a firmware that takes no key from the PC cannot be held at START, and sends the pace car out)
-    const how = o.get('cuRed') === 'start' && o.firmware && !o.firmware.keys ? 'pace' : o.get('cuRed');
+    const how =
+      o.get('cuRed') === 'start' && o.firmware && !o.firmware.keys ? 'pace' : !pace && o.get('cuRed') === 'pace' ? 'start' : o.get('cuRed');
     if (k === 'cuflags')
-      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(CU.yellow)}</span></li><li><span>Red flag, Pause</span><span>${esc(how === 'start' ? CU.redStart : how === 'hold' ? CU.redHold : CU.red)}</span></li></ul></div>`;
+      return `<div class="dvnote"><span class="dvt">CU</span><b>${esc(CU.callNote)}</b><p>${esc(CU.callHow)}</p><ul class="facts"><li><span>Yellow flag</span><span>${esc(pace ? CU.yellow : CU.yellowSlow)}</span></li><li><span>Red flag, Pause</span><span>${esc(how === 'start' ? CU.redStart : how === 'hold' ? CU.redHold : CU.red)}</span></li></ul></div>`;
     if (k === 'culights') {
       // (docs/previews/carrera-start-lights.html A) the Control Unit's lights: START from the PC needs firmware 3.31 or later
       const fw = o.firmware || null,
@@ -196,24 +209,16 @@ const DeviceWordsLib = (function (root: any) {
         out.push(
           'Without a pit lane a stop-and-go adds its seconds to the race time, and so does a drive-through (the seconds of its stop-and-go).'
         );
-    } else if (f.pit === 'through') {
-      const w = work.filter(x => x !== 'the Service Stop');
-      if (w.length || s.penaltySystem)
-        out.push(
-          `Pit lane around the powerbase: a lap through it is a whole pit stop${w.length ? ` (${list(w)})` : ''}. The time that work takes is added to the race time${s.penaltySystem ? '; it also serves a stop-and-go, with its seconds, or a drive-through' : ''}.`
-        );
-      if (s.serviceStop === 'on')
-        out.push('The Service Stop does not hold a car on a pit lane around the powerbase: it is off in this race.');
-    }
-    if (f.pit === 'zone') {
+    } else if (f.pit === 'stop') {
+      const secs = (n: number) => `${n} second${n === 1 ? '' : 's'}`;
       if (s.penaltySystem)
         out.push(
-          'Drive-through in the pit zone: the car crosses the line, brakes and takes at least 1 second to the second sensor. At race speed the powerbase cannot tell it from a lap; the race screen tells the driver.'
+          'A drive-through is served as a short pit stop: the driver stops, holds the brake for ' + secs(f.pitBrakeS) + ' and drives on.'
         );
       const hold = s.pitHold === '' || s.pitHold === undefined || s.pitHold === null ? 2 : Number(s.pitHold);
-      if (work.length && hold < 3)
+      if (work.length && hold < f.pitBrakeS)
         out.push(
-          `The powerbase sees a stop in the pit zone from 3 s on, so a shorter one does not count (${list(work)}), also with a pit hold time of ${hold} s.`
+          `A pit stop starts when the brake is held for ${secs(f.pitBrakeS)} (${list(work)}), also with a pit hold time of ${hold} s.`
         );
     }
     // ---- the setup's settings that do nothing here (made for other hardware: the setup keeps them) ----
@@ -253,7 +258,6 @@ const DeviceWordsLib = (function (root: any) {
         ...(s.trackCallYellowPower === 'off' && !can('call') ? ['stopping the cars under yellow'] : []),
         ...(s.oxStart === 'yellow' && !can('paceStart') ? ['the start under yellow'] : []),
         ...((s.oxP2p === 'gap' || s.oxP2p === 'button') && !can('pushToPass') ? ['push-to-pass'] : []),
-        ...(s.oxPitLimit === 'on' && f.pitSpeed !== 'limit' ? ['the speed limit in the pit lane'] : []),
         ...(s.cuPitLimit === 'on' && f.pitSpeed === 'none' ? ['the pit-lane limiter'] : [])
       ];
     if (dead.length)

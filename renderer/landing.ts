@@ -262,7 +262,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     const g = OnTrack.live(otDev) ? VirtualRival.ghostOptions(rawSetup, otDev) : null;
     OnTrack.ghostFor(g && g.drive !== 'virtual' ? Number(g.id) || 0 : 0);
   }
-  const cuCards = cuGrid ? OnTrack.homeCards(state.settings) : [];
+  if (cuGrid) OnTrack.driversFor(allDrivers); // (their own controllers: fixedids.ts)
+  const cuCards = cuGrid ? OnTrack.homeCards(state.settings) : [],
+    cuClash = cuGrid ? OnTrack.clashList(otDev) : [];
   const allowRival = !cuGrid && !tokens && !withTeam && !endu && !seats && !solo && !shoot; // (2.7.1: a Qualy Shootout races real drivers only; its groups could be all rivals)
   const laneDrivers = allowRival ? allDrivers.filter((d: SF.Driver) => !d.retired) : drivers; // (2.4.0 review: the virtual rivals, but no retired driver)
   if (!withTeam)
@@ -288,6 +290,24 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       carId: known(cars, x.carId)
     }));
   if (cuGrid) rows = onTrackRows(cuCards);
+  // (fixedids.ts) rows and heats of drivers: a driver with a controller of their own races on it (not a team, nor Swap Seats: those cars are shared)
+  const fxDev =
+      !cuGrid && !!track && lanes > 0 && !withTeam && !seats && typeof FixedIds !== 'undefined' && typeof Pairing !== 'undefined'
+        ? Pairing.deviceIdOf(state.settings)
+        : '',
+    fx = fxDev && FixedIds.isDev(fxDev) ? fxDev : '',
+    fxOf = (r: SF.HomeLaneRow) => drivers.find((d: SF.Driver) => d.id === r.driverId) || null,
+    fxIdsNow = () => rows.map((r: SF.HomeLaneRow) => (fx ? FixedIds.rowId(fxOf(r), fx) : 0));
+  if (fx && shoot && rows.length > lanes) {
+    // (a Qualy Shootout: the groups follow the order of the drivers, so two with one controller change the order)
+    const groups = Shootout.plan(rows.length, lanes, [1]).map(g => g.map(e => e.p)),
+      next = FixedIds.apart(groups, fxIdsNow()),
+      was = rows;
+    rows = [...was];
+    groups.forEach((g, k) => g.forEach((p, j) => (rows[p] = was[next[k]![j]!]!)));
+  }
+  const fxIds = fxIdsNow(),
+    fxTwice = fxIds.some((x: number, i: number) => !!x && fxIds.indexOf(x) !== i);
   // (a prepared card is no car yet: it is ready once its controller is on, or its car was seen)
   const cuOn = new Set(cuCards.filter(c => c.state === 'on').map(c => c.address)),
     cuWait = cuGrid ? rows.length - cuOn.size : 0;
@@ -543,10 +563,10 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           );
       }
     }
-    const key = Heats.planKey({ count: rows.length, lanes, setup, seed, ranks }),
+    const key = Heats.planKey({ count: rows.length, lanes, setup, seed, ranks, ...(fxTwice ? { extra: fxIds } : {}) }),
       edit = (saved.heatEdits || {})[setupId];
     const edited = !!(edit && edit.key === key && Heats.fits(edit.schedule, rows.length, lanes)); // a plan you changed by hand is kept as long as nothing it was made from changes
-    const schedule = edited ? edit.schedule : Heats.plan({ count: rows.length, lanes, setup, seed, ranks });
+    const schedule = edited ? edit.schedule : Heats.plan({ count: rows.length, lanes, setup, seed, ranks, ids: fxIds });
     if (edited) notes.push('You changed this plan by hand. "Reset my changes" brings back the plan that was made.');
     const names = rows.map((r: SF.HomeLaneRow, i: number) => whoIs(r) || (byTeam ? 'Team ' : 'Driver ') + (i + 1));
     heatPlan = {
@@ -587,6 +607,45 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           pause: Heats.breakOf(Shootout.effective(setup)).seconds
         }
       : null;
+  // (fixedids.ts) the controller of everyone, for the whole race and in every heat: only when somebody has one of their own
+  const fxPlan: SF.HeatSlot[][] = !fxIds.some(Boolean)
+      ? []
+      : heatPlan
+        ? heatPlan.schedule
+        : shootPlan
+          ? shootPlan.groups
+          : listed
+            ? []
+            : [rows.map((_: SF.HomeLaneRow, i: number) => ({ p: i, lane: i })).filter((e: SF.HeatSlot) => !isRival(rows[e.p]!))],
+    fxMax = fx ? FixedIds.MAX[fx as keyof typeof FixedIds.MAX] : 0,
+    fxSlot = (lane: number) => (fx && lane >= 0 ? Pairing.addressFor(state.settings, fx, lane).address || 0 : 0),
+    fxLanes = fxPlan.length ? Heats.numbersOf(fxPlan, rows.length) : [],
+    fxNums = fxPlan.length ? FixedIds.numbers(fxPlan, fxIds, (p: number) => fxSlot(fxLanes[p]!), fxMax) : null,
+    fxHeats = fxPlan.map(
+      h =>
+        new Map(
+          FixedIds.seat(
+            h.map(e => ({ ...e, ...(fxNums![e.p] ? { address: fxNums![e.p]! } : {}) })),
+            (e: SF.HeatSlot) => fxSlot(e.lane),
+            fxMax
+          ).map((e: SF.HeatSlot & { address?: number }) => [e.p, e.address || 0] as [number, number])
+        )
+    ),
+    fxWord = fx ? Pairing.specOf(fx)!.word : '',
+    fxClash = fxPlan.length
+      ? FixedIds.clashes(
+          fxPlan.map(h => h.map(e => e.p)),
+          fxIds
+        ).map(c => ({ id: c.id, people: c.ps.map(p => ({ id: String(rows[p]!.driverId), name: whoIs(rows[p]!) })) }))
+      : [],
+    fxFree = () => {
+      const g = typeof VirtualRival !== 'undefined' ? VirtualRival.ghostOptions(rawSetup, fx) : null;
+      return FixedIds.free(fx, drivers, [...fxIds.filter(Boolean), ...(g && g.drive !== 'virtual' && Number(g.id) ? [Number(g.id)] : [])]);
+    };
+  for (const c of cuGrid ? cuClash : fxClash)
+    issues.push(
+      `${FixedIds.andList(c.people.map(x => x.name))} have the same ${(cuGrid ? OnTrack.word(otDev) : fxWord).replace(/^\w/, (x: string) => x.toLowerCase())} (${c.id}). Give one of them another number.`
+    );
   // Swap Seats: how often every driver races, and with which car (the drivers change cars on purpose)
   const seatTable = () => {
     if (!heatPlan || !seats || display) return '';
@@ -721,10 +780,26 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       : heats || shoot
         ? Array.from({ length: lanes }, (_, s) => s)
         : rows.map((r: SF.HomeLaneRow, i: number) => (isRival(r) ? -1 : slotOfRow(i))).filter((s: number) => s >= 0),
-    pairRow = (i: number) =>
-      pairOn && slotOfRow(i) >= 0 && !isRival(rows[i])
-        ? Pairing.rowControl(state.settings, slotOfRow(i), { slots: pairSlots, disabled: raceOn })
-        : '';
+    // the controller of row i, on this slot: the driver's own behind a closed lock, else the one of the slot (which can be paired by hand)
+    pairCtl = (i: number, slot: number) => {
+      const d = fx ? fxOf(rows[i]!) : null,
+        own = d ? FixedIds.of(d, fx) : 0,
+        n = fxNums ? fxNums[i]! : 0,
+        on = !!fxIds[i],
+        lock = d
+          ? FixedIds.lockHtml({
+              on,
+              attr: `data-fx-row="${i}:${slot}"`,
+              about: `${fxWord.toLowerCase()} of ${whoIs(rows[i]!)}`,
+              disabled: raceOn
+            })
+          : '';
+      if (!on && !(n && n !== fxSlot(slot)))
+        return `<span class="fx-pair">${Pairing.rowControl(state.settings, slot, { slots: pairSlots, disabled: raceOn })}${lock}</span>`;
+      const home = d ? FixedIds.saved(d, fx) : 0;
+      return `<span class="fx-pair"><span class="hs-pair"><small class="hs-pairk">${esc(fxWord)}</small><b>${n || own}</b>${on && home !== own ? `<small class="muted">for now: the database keeps ${home}</small>` : ''}</span>${lock}</span>`;
+    },
+    pairRow = (i: number) => (pairOn && slotOfRow(i) >= 0 && !isRival(rows[i]) ? pairCtl(i, slotOfRow(i)) : '');
   if (pairOn)
     Pairing.setNames(
       heats || shoot
@@ -737,7 +812,12 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     );
   const pairHtml = pairOn
     ? `${seats ? `<details class="hp-ctl"><summary>Controllers · the controller of every car</summary>${Pairing.stripHtml(state.settings, lanes, raceOn)}</details>` : ''}${Pairing.message() ? `<p class="hint2" role="status" id="hs-pairmsg">${esc(Pairing.message())}</p>` : ''}${(() => {
-        const w = Pairing.warnings(state.settings, pairSlots);
+        // (heats: the controllers of the first one, as the others are best switched off)
+        const w = Pairing.warnings(
+          state.settings,
+          pairSlots,
+          fxNums ? new Map(fxPlan[0]!.map(e => [e.lane, fxHeats[0]!.get(e.p) || 0] as [number, number])) : null
+        );
         return w.length ? `<ul class="issues hs-pairwarn">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       })()}`
     : '';
@@ -811,9 +891,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           ? ''
           : `<label>Car (optional)${sel2('car', `<select data-k="carId" aria-label="Car of ${esc(whoIs(r))}">${optionsOf('slotcars', MultiClass.carsFor(r, mc, { cars, drivers, teams }), r.carId, mc?.assignment === 'roster' ? 'Choose a matching car' : 'No car', takenBy('carId', i))}</select>`)}</label>`
     }${levelRow(r, i)}${
-      pairOn && !rival && !seats && lane >= 0
-        ? `<div class="hp-ctlrow">${Pairing.rowControl(state.settings, lane, { slots: pairSlots, disabled: raceOn })}</div>`
-        : ''
+      pairOn && !rival && !seats && lane >= 0 ? `<div class="hp-ctlrow">${pairCtl(i, lane)}</div>` : ''
     }<div class="row">${!rival && !seats && typeof PaddockBrowser !== 'undefined' ? `<button type="button" class="btn sm hs-paddock-pick" data-paddock-pick="${i}"${raceOn ? ' disabled' : ''}>Browse cars</button>` : ''}<button type="button" class="btn sm" data-remove="${i}"${raceOn ? ' disabled' : ''}>Not racing</button><button type="button" class="btn sm primary" data-hp-close>Done</button></div></div>`;
   };
   const heatPageHtml = () => {
@@ -839,7 +917,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       lines: heatPlan
         ? [
             ...Heats.summary({ stats: heatPlan.stats, setup, names: heatPlan.names, unit: Speed.distUnitOf(state.settings) }).filter(
-              (t, k) => (k > 0 || / in total/.test(t)) && !/^Every driver races /.test(t)
+              (t, k) =>
+                (k > 0 || / in total/.test(t)) && !/^Every driver races /.test(t) && !(fxNums && /another controller in a heat/.test(t)) // (they have their own)
             ),
             ...heatPlan.notes
           ]
@@ -856,7 +935,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ink: onLane,
       display: !!display,
       disabled: raceOn,
-      seats: !!seats
+      seats: !!seats,
+      number: fxNums ? (p: number, heat: number) => (heat < 0 ? fxNums[p] || 0 : fxHeats[heat]!.get(p) || 0) : null
     });
   };
   // (SlotForge Grid, phase 6) an old race setup that chose a rotation setup, or the plan "Every lane once": lane rotations are gone, so its heats
@@ -1044,9 +1124,11 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
               penalty: (sysLists.penaltySystem || []).find((x: SF.RecordBase) => x.id === setup.penaltySystem),
               safetyCar: (sysLists.safetyCar || []).find((x: SF.RecordBase) => x.id === setup.safetyCar),
               // (the car IDs that race: the paired one of each car, else its own number; heats use every car slot)
-              ids: (heats
-                ? Array.from({ length: lanes || 0 }, (_, lane) => ({ lane }))
-                : rows.flatMap((r: SF.HomeLaneRow, lane: number) => (filled.includes(r) && !isRival(r) ? [{ lane }] : []))
+              ids: (fxNums
+                ? fxNums.filter(Boolean).map((n: number) => ({ lane: n - 1, address: n }))
+                : heats
+                  ? Array.from({ length: lanes || 0 }, (_, lane) => ({ lane }))
+                  : rows.flatMap((r: SF.HomeLaneRow, lane: number) => (filled.includes(r) && !isRival(r) ? [{ lane }] : []))
               ).map(e => {
                 const a =
                   typeof Pairing !== 'undefined' ? Number(Pairing.withAddresses([e as SF.RaceEntry], state.settings)[0].address) : 0;
@@ -1265,10 +1347,14 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
               levels:
                 typeof CarControl !== 'undefined' ? CarControl.levelTable(state.settings).map(l => ({ key: l.key, name: l.name })) : [],
               flash: OnTrack.flashNow(),
+              lock: c => OnTrack.lockOf(c, otDev),
+              clash: OnTrack.clashHtml(raceOn || !!display),
+              ownerOf: a => OnTrack.ownerNames(a),
               disabled: raceOn || !!display
             })
           : ''
       }
+      ${fxClash.length ? FixedIds.clashHtml(fxClash, fxFree(), fxWord, raceOn || !!display) : ''}
       ${track && lanes && !cuGrid && !listed ? `${tokens || enduSingle || solo ? `<div class="hs-sub"><span class="hs-label hs-muted">${solo ? 'Solo' : 'Cars'}</span><span class="muted">${esc(laneSub)}</span></div>` : ''}<div class="hs-lanes" data-cols="${laneCols(rows.length)}" role="group" aria-label="${esc(laneSub)}">${rows.map(rowHtml).join('')}</div>${pairHtml}` : ''}
       ${track && lanes && listed ? heatPageHtml() + pairHtml : ''}
       ${mcHtml}${seatTable()}
@@ -1448,6 +1534,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     if (sharedSelecting) return;
     if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => renderHome()))) return; // (SlotForge Grid: a car's controller)
     if (cuGrid && (await OnTrack.onChange(ev.target, () => renderHome()))) return; // ("On the track": a card's driver, car or level)
+    if (fx && FixedIds.onChange(ev.target)) return; // (another number for one of two with the same)
     if (ev.target.dataset?.ccLevel !== undefined) {
       rows[Number(ev.target.dataset.ccLevel)].level = ev.target.value; // (O8: this race's level for the driver of the row)
       persist();
@@ -1654,7 +1741,38 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     }
     if (sharedSelecting) return;
     if (typeof Pairing !== 'undefined' && (await Pairing.onClick(ev.target, () => renderHome()))) return; // (SlotForge Grid: Pair, a virtual controller)
-    if (cuGrid && (await OnTrack.onClick(ev.target, () => renderHome()))) return; // ("On the track": Leave out, prepare a card)
+    const fresh = () => {
+      homeLists = null; // (a lock that was closed may have saved a driver)
+      return renderHome();
+    };
+    if (cuGrid && (await OnTrack.onClick(ev.target, fresh))) return; // ("On the track": Leave out, prepare a card, a lock)
+    const fxBtn = fx && ev.target.closest ? (ev.target.closest('[data-fx-row],[data-fx-use]') as HTMLElement | null) : null;
+    if (fxBtn && fxBtn.dataset.fxUse !== undefined) {
+      FixedIds.use(fxClash, fxFree(), fx, drivers, fxWord);
+      return renderHome();
+    }
+    if (fxBtn) {
+      // the lock of a row or of a name in a heat: open, the driver races on the number of the place; closed, on their own
+      const [i, slot] = String(fxBtn.dataset.fxRow).split(':').map(Number),
+        d = fxOf(rows[i!]!);
+      if (!d) return;
+      if (FixedIds.of(d, fx)) FixedIds.setLoose(fx, d.id, !FixedIds.isLoose(fx, d.id));
+      else {
+        // (a driver without a number: closing the lock saves the one they race on, unless it is somebody's)
+        const n = (fxNums && fxNums[i!]) || fxSlot(slot!),
+          who = n ? FixedIds.owners(drivers, fx, n) : [];
+        if (!n || who.length) {
+          await Dialog.alert(
+            n
+              ? `${fxWord} ${n} belongs to ${FixedIds.andList(who.map((x: SF.Driver) => titleOf('drivers', x)))}. Choose a number for ${titleOf('drivers', d)} in the Database (Drivers).`
+              : 'Choose a controller first, then close the lock.'
+          );
+          return;
+        }
+        await api.update('drivers', d.id, { [FixedIds.KEY[fx as keyof typeof FixedIds.KEY] as string]: String(n) });
+      }
+      return fresh();
+    }
     const b = ev.target.closest('button');
     if (!b) return;
     // (2.4.0) the class of an entry, chosen in its lane; a car without that class label is taken off the lane (in a system with driver assignments)
@@ -2010,6 +2128,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       // ("On the track") the cars as the device sees them now: a controller switched on since Home was drawn races too (2A)
       let go = cuGrid ? onTrackRows(OnTrack.homeCards(state.settings)) : rows;
       if (cuGrid && !go.length) return;
+      if (fxNums) go = rows.map((r: SF.HomeLaneRow, i: number) => (fxNums[i] && !isRival(r) ? { ...r, address: fxNums[i] } : r)); // (their own controllers)
       if (enduSingle) {
         // the driver who starts for every team: the one that was chosen, else the next of the team who is not starting for another team (or one picked by lot)
         const taken = new Set(rows.map((r: SF.HomeLaneRow) => r.driverId).filter(Boolean)),

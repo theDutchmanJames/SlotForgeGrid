@@ -7,7 +7,7 @@
 //   Pit          in the pit lane (car.blockAt, from the dongle's pit bit or the Control Unit's pit mask)
 //   Limit        oXigen with car control on: the speed the car is held at and why (CarControl.limitOf). Carrera: a car held still by host
 //                throttle (C1, car.dev.held: "stop"), driven through the pit lane (the pit limiter) or slowed by a speed word (C21)
-//   Info         oXigen (R11): ChronO2's INFO words (On track, Off the track 3 s, In the pit lane, Controller reset, Controller off), with the
+//   Info         oXigen (R11): ChronO2's INFO words (On track, Off the track 3 s, In the pit lane, Car lost power, Controller off), with the
 //                race rules of the car: PUSH 4 s (push-to-pass), SLOW 80 % (a slow-down penalty)
 //   Throttle     oXigen (O11, design preview device-statistics §3 A): the controller's trigger now as a live bar and its %, about three
 //                times a second (car.thr); 0 in red (the car stands). Carrera reports no trigger: no such column

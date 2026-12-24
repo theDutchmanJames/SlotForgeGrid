@@ -59,7 +59,7 @@ declare namespace SF {
     /** the race setup (missing: its standard values) */
     setup?: Record<string, unknown> | null;
     /** the device's own settings (App Settings: oxOptions, cuOptions, arcOptions) */
-    options?: { maxSpeed?: unknown; fuelSource?: unknown; pit?: unknown } | null;
+    options?: { maxSpeed?: unknown; fuelSource?: unknown; pit?: unknown; pitBrakeS?: unknown; pitLane?: unknown; paceCar?: unknown; sensor2?: unknown } | null;
     /** (Carrera) its firmware has host throttle, and takes START from the PC; missing: not connected, taken as yes */
     throttle?: boolean;
     keys?: boolean;
@@ -80,11 +80,12 @@ declare namespace SF {
     /** two crossings closer together than this cannot be put in order (ms): oXigen stamps a crossing as its record arrives, about 300 ms apart
      * per controller; the others give the time on their own clock */
     precisionMs: number;
-    /** how it sees the pits: 'lane' a pit lane with its entry and exit, where a car can stand (oXigen, Carrera, no device: the keys); 'zone' a
-     * stop counted after the car stood in the zone after the line (Scalextric Pro); 'through' a pit lane driven through, entry and exit at one
-     * instant (Scalextric Pro around the powerbase); 'none' no pit lane at all */
-    pit: 'lane' | 'zone' | 'through' | 'none';
-    /** a car that stands in the pit lane: 'seen' it says when the car stands (oXigen), 'entry' it counts from the pit entry (Carrera, the zone
+    /** how it sees the pits: 'lane' a pit lane with its entry and exit, where a car can stand (oXigen, Carrera, no device: the keys); 'stop' a pit
+     * stop the driver makes with the brake button, wherever the car stands (Scalextric Pro); 'none' no pit stops at all */
+    pit: 'lane' | 'stop' | 'none';
+    /** (pit 'stop') the driver holds the brake this many seconds to start a pit stop */
+    pitBrakeS: number;
+    /** a car that stands in the pit lane: 'seen' it says when the car stands (oXigen), 'entry' it counts from the pit entry (Carrera, the brake
      * of Scalextric Pro), 'none' it says nothing */
     pitStand: 'seen' | 'entry' | 'none';
     /** the pit exit: 'seen' by a sensor, 'throttle' taken from the throttle that opens (Carrera), 'none' */

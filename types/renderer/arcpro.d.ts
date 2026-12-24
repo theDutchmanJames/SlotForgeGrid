@@ -80,6 +80,8 @@ declare namespace SF {
         bestTicks: number | null;
         /** the first lap from green (a zeroed start): it starts where the car stood on the grid */
         first?: boolean;
+        /** the car stood this long in a pit stop in this lap */
+        stoodTicks?: number;
       }
     | { type: 'firstCrossing'; car: number; atTicks: number; lane: 1 | 2 }
     | { type: 'ignoredShortLap'; car: number; lapTicks: number; atTicks: number }
@@ -87,11 +89,7 @@ declare namespace SF {
     | { type: 'sensor2'; car: number; atTicks: number; lane: 1 | 2; afterFinishTicks: number | null }
     | { type: 'speedTrap'; car: number; metresPerSecond: number; atTicks: number }
     | { type: 'pitStopStart'; car: number; sinceTicks: number }
-    | { type: 'pitStopEnd'; car: number; durationTicks: number; atTicks: number }
-    /** (pit zone) the car rolled slowly from the line to the second sensor, without a stop: a drive-through */
-    | { type: 'zonePass'; car: number; sinceTicks: number; atTicks: number }
-    /** (pit lane around the powerbase) the car passed the second sensor without the line: a lap through the pit lane */
-    | { type: 'pitLap'; car: number; lap: number; lapTicks: number; atTicks: number };
+    | { type: 'pitStopEnd'; car: number; durationTicks: number; atTicks: number };
   interface ArcLapTrackerOptions {
     /** crossings closer than this are ignored (ms). Default 2000 */
     minLapMs?: number;
@@ -100,15 +98,12 @@ declare namespace SF {
     sensorOrder?: 'finishFirst' | 'sensor2First';
     /** metres between the two sensors (the speed trap); null: unknown */
     sensorDistanceM?: number | null;
-    /** a car stopped between the two sensors longer than this (ms) is in the pits. Default 3000 */
+    /** the brake held this long (ms), with the trigger released, is a pit stop. Default 2000 (Scalextric's own) */
     pitStopMs?: number;
-    /** (pit zone) a car that takes at least this long from the line to the second sensor drove through the pits (ms). Default 1000 */
-    zonePassMs?: number;
-    /** the device page's pit lane: 'zone' (after the line), 'around' (the pit lane bypasses the powerbase: a pass of the second sensor alone
-     * is a lap), 'none' */
+    /** the device page's pit stops: 'brake' (hold the brake button), 'none' */
     pit?: ArcPitMode;
   }
-  type ArcPitMode = 'zone' | 'around' | 'none';
+  type ArcPitMode = 'brake' | 'none';
   /** the link's own clock (tests give a virtual one) */
   interface ArcClock {
     now(): number;
@@ -172,8 +167,14 @@ declare namespace SF {
     arcCars?: Record<string, { driverId?: string; carId?: string; level?: string; prepared?: boolean }>;
     /** the Scalextric Pro (ARC Pro) device page (arcui.ts) */
     arcOptions?: {
-      /** the pit lane: a zone after the line (the default), a pit lane around the powerbase, none */
+      /** pit stops with the brake button (the default), or none */
       pit?: ArcPitMode;
+      /** the pit lane runs beside the powerbase, which misses the lap: every pit stop counts it (missing: no) */
+      pitBeside?: boolean;
+      /** the brake held this long starts a pit stop (seconds, 1-5; missing: 2) */
+      pitBrakeS?: number;
+      /** a second sensor of the powerbase gave a time once: the speed trap is offered */
+      sensor2?: boolean;
       /** Grid writes a straight throttle curve to every car ID when it connects (missing: it does) */
       curves?: boolean;
       /** when it last wrote them (Date.now()) */

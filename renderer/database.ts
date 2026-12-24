@@ -23,6 +23,16 @@ function openForm(e: string, item?: any, preset?: any) {
       f.hint = `Carrera: sector times come from the Check Lanes, so a track has at most ${hwFacts.sectors} sectors (the finish line and up to two Check Lanes). ${f.hint || ''}`;
     }
   }
+  // (fixedids.ts) a driver's own controller: every number says who has it (read when the form is open)
+  if (e === 'drivers' && typeof FixedIds !== 'undefined')
+    void api.list('drivers').then((list: SF.Driver[]) =>
+      fields.forEach(f => {
+        const el = document.getElementById('f-' + f.id) as HTMLSelectElement | null;
+        if (!el || el.tagName !== 'SELECT' || !(Object.values(FixedIds.KEY) as string[]).includes(f.key)) return;
+        const text = new Map(FixedIds.choices(f.options, f.key, list, item && item.id));
+        [...el.options].forEach(x => (x.text = text.get(x.value) ?? x.text));
+      })
+    );
   if (e === 'racesetups') {
     const f = fields.find(f => f.key === 'rulePlugin');
     if (f) {

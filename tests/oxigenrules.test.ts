@@ -92,6 +92,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
     refuels: [] as number[],
     lapLimit: 0
   };
+  const stands: [number, boolean][] = [];
   const ctx = {
     eng: () => ({ cars, lapLimit: r.lapLimit, setInvalid() {} }),
     phase: () => r.phase,
@@ -112,6 +113,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
       c.last = t;
     },
     pitEdge() {},
+    pitStand: (i: number, on: boolean) => stands.push([i, on]),
     trackcall: (i: number) => r.calls.push(i),
     autoCall: (i: number, act: string) => r.autos.push([i, act]),
     refuelEnd: (i: number) => (delete cars[i].holds, r.refuels.push(i), true),
@@ -130,7 +132,7 @@ function rig(setup: Record<string, unknown> = {}, options: Record<string, unknow
     return link.tx;
   };
   const logs = (kind: string) => r.logs.filter(l => l[0] === kind);
-  return { link, r, b, go, cars, logs };
+  return { link, r, b, go, cars, logs, stands };
 }
 const lapEv = (id: number, laps: number, atMs: number, more: Record<string, unknown> = {}) => ({
   type: 'lap',
@@ -510,6 +512,58 @@ test('R9: a call with both lane-change buttons when set; R10: under yellow the c
   b.link.emit({ type: 'trackcall', id: 2, atMs: 0 });
   assert.deepEqual(b.r.resumed, [[1, 'caller']]);
   assert.equal(b.r.calls.length, 0);
+});
+
+test('a car in the pit lane calls nobody (the round button is the hand brake too), and with "off the track" only a car that is off calls', () => {
+  const at = (o: Partial<Row>) => [{ id: 1, inPit: false, onTrack: true, online: true, power: 0, lastSeenAt: 0, ...o } as unknown as Row];
+  const { link, r, go, logs } = rig({});
+  link.rows = at({ inPit: true });
+  go('running');
+  link.emit({ type: 'trackcall', id: 1, atMs: 0 });
+  assert.deepEqual(r.calls, []);
+  assert.equal(logs('oxigen-trackcall-pit').length, 1);
+  link.rows = at({});
+  link.emit({ type: 'trackcall', id: 1, atMs: 5000 });
+  assert.deepEqual(r.calls, [0], 'on the track: as in ChronO2');
+  const b = rig({ oxCallFrom: 'off' });
+  b.link.rows = at({});
+  b.go('running');
+  b.link.emit({ type: 'trackcall', id: 1, atMs: 0 });
+  assert.deepEqual(b.r.calls, []);
+  b.link.rows = at({ onTrack: false });
+  b.link.emit({ type: 'trackcall', id: 1, atMs: 5000 });
+  assert.deepEqual(b.r.calls, [0]);
+});
+
+test('a car stands in the pit lane after a second with the trigger released: a short lift is no stop', () => {
+  const { link, r, b, go, stands } = rig({});
+  const row = (power: number, inPit = true) =>
+    (link.rows = [{ id: 1, inPit, onTrack: true, online: true, power, lastSeenAt: 0 } as unknown as Row]);
+  const tick = (t: number) => b.tick((r.t = t));
+  go('running');
+  row(0);
+  tick(1000);
+  tick(1600);
+  row(40);
+  tick(1900);
+  row(0);
+  tick(2200);
+  tick(3100);
+  assert.deepEqual(stands, [], 'lifted twice, never for a second');
+  tick(3200);
+  assert.deepEqual(stands, [[0, true]]);
+  row(40);
+  tick(3500);
+  assert.deepEqual(stands.at(-1), [0, false]);
+});
+
+test('the pit-lane speed is sent in every race: 35 % unless set, and full speed when the limit is off', () => {
+  const a = rig({});
+  a.go('running');
+  assert.deepEqual(a.link.globals.filter((g: unknown[]) => g[0] === 'pitSpeed').at(-1), ['pitSpeed', OR.value(35)]);
+  const b = rig({ oxPitLimit: 'off' });
+  b.go('running');
+  assert.deepEqual(b.link.globals.filter((g: unknown[]) => g[0] === 'pitSpeed').at(-1), ['pitSpeed', 255]);
 });
 
 test('R3: the radio power is sent at the start when it is not full; the Race Control row shows the rules and their hardware marks', () => {

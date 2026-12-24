@@ -380,13 +380,16 @@ const HeatsLib = (function (root: any) {
     lanes,
     setup,
     seed,
-    ranks
+    ranks,
+    ids
   }: {
     count: number | string;
     lanes: number | string;
     setup?: Partial<SF.RaceSetup> | null;
     seed?: number | string;
     ranks?: number[] | null;
+    /** the participants' own controllers (fixedids.ts; 0 none): two with the same one race in different heats where that works */
+    ids?: number[] | null;
   }) {
     count = whole(count, 0, 0, 1000);
     lanes = whole(lanes, 1, 1, 64);
@@ -405,6 +408,7 @@ const HeatsLib = (function (root: any) {
           : groupsManual({ count, lanes, heats: o.heats, mode, ranks, rnd });
     if (!groups) return E.buildSchedule({ count, lanes, plan: 'manual', heats: o.heats, rnd }); // (cannot happen with sensible numbers: the plan of the engine is the safety net)
     if (mode === 'speed' && (o.plan === 'manual' || o.plan === 'perdriver')) groups.reverse(); // the heat of the best drivers comes last
+    if (ids && ids.some(Boolean)) groups = ((root.FixedIds || require!('./fixedids.js')) as typeof FixedIds).apart(groups, ids);
     return seatsOf(setup) ? assignLanes(groups, lanes, rnd) : keepNumbers(groups, lanes, rnd);
   }
 

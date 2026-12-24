@@ -288,9 +288,13 @@ const SafetyCarLib = (function (root: any) {
     device: string | null | undefined,
     setup: Record<string, unknown> | null | undefined
   ) =>
-    sc && sc.cuMode === 'vsc' && !(setup && setup.cuSlow === 'on') && DF().of(device).topSpeed === 'program'
-      ? { ...sc, cuMode: 'pace' as const }
-      : sc;
+    !sc || DF().of(device).topSpeed !== 'program'
+      ? sc
+      : DF().of(device).paceCar === 'none'
+        ? { ...sc, cuMode: 'vsc' as const } // (a track without a pace car: the cars are slowed)
+        : sc.cuMode === 'vsc' && !(setup && setup.cuSlow === 'on')
+          ? { ...sc, cuMode: 'pace' as const }
+          : sc;
 
   // ---- (FS3) the Safety Car comes by itself ----
   const AUTO_DEFAULTS = { offS: 10, cars: 2, withinS: 3, then: 'flag' };

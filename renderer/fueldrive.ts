@@ -140,7 +140,7 @@ const FuelDriveLib = (function (root: any) {
       if (s.refuelHold !== 'off' && fits('refuelHold'))
         out.push(
           !none && f.callHow === 'double'
-            ? { system: 'Fuel', incident: 'A refuelling stop', cost: 'held until the tank is full; the brake button ends it' }
+            ? { system: 'Fuel', incident: 'A refuelling stop', cost: 'held until the tank is full; the trigger ends it' }
             : { system: 'Fuel', incident: 'A refuelling stop (oXigen)', cost: 'held until the tank is full; the round button ends it' }
         );
       return out;

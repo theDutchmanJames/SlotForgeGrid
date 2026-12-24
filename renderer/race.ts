@@ -388,8 +388,8 @@ function raceHardwareSetup({ actions, annBase, finalize, finalizeTokens, reviewC
   };
   // (where no controller can make a call, devicefacts.ts 'call', the setup does not show these settings: "Under yellow the cars stop" of another
   // device's setup does not switch the power off here)
-  // (nor where the drivers cannot call in this race: Scalextric Pro, "A driver calls by: Not at all")
-  const noCall = DeviceFacts.of(hwUse).callHow === 'double' && setup.arcCallWith === 'none';
+  // (nor where the drivers cannot call in this race: Scalextric Pro, "A driver calls by: Not at all", or the double-tap is the push of push-to-pass)
+  const noCall = DeviceFacts.of(hwUse).callHow === 'double' && (setup.arcCallWith === 'none' || setup.oxP2p === 'button');
   const trackCall = {
     ...trackCallSettings(setup),
     ...(DeviceFacts.use(hwUse, 'call') ? {} : { yellow: 'on' }),
@@ -432,7 +432,7 @@ function raceButtonsAndKeys({ actions, crossLane, lanes, layout, togglePit, ui, 
     if (ev.key === ' ') {
       ev.preventDefault();
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      if (live.phase === 'ready' || live.phase === 'between') actions.start();
+      if (live.phase === 'ready' || live.phase === 'between' || (live.phase === 'countdown' && live.device?.waitsGo?.())) actions.start();
       else actions.pause();
       return;
     }
@@ -935,10 +935,8 @@ async function renderRace() {
       virtualRivals: rivalEntries,
       ...(typeof RaceSystems !== 'undefined' ? RaceSystems.raceConfig(setup) : {}),
       // (Service Stop holds a car that stands in the pits: none can on a pit lane around the powerbase or without one, devices.ts facts)
-      ...(typeof PitHold !== 'undefined' && (devFacts.pit === 'lane' || devFacts.pit === 'zone' || !deviceLaps)
-        ? PitHold.raceConfig(setup)
-        : {}),
-      devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts pitPass, noPits)
+      ...(typeof PitHold !== 'undefined' && (devFacts.pit !== 'none' || !deviceLaps) ? PitHold.raceConfig(setup) : {}),
+      devicePit: deviceLaps ? devFacts.pit : 'lane', // (engine.ts noPits)
       redFlagSeconds: Number(setup.redFlagSeconds) || 0,
       device: raceDevice, // (SlotForge Grid: what the flags do on this device, and what it can do: devicefacts.ts)
       redStops: devFacts.redStops, // (for the Race Director's page on another screen, which does not know the firmware)
@@ -3612,7 +3610,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
     if (!bar || !live.rc) return;
     // (at most about seven times a second, unless the phase, the flag or the calls change: the clock does not need more, the race needs the time)
     const scv = scView(),
-      quick = `${live.phase}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open && !c.contact).length}|${scv ? [scv.out, scv.ending, scv.plain, !!scv.suggest].join() : ''}`,
+      quick = `${live.phase}${waitsGo() ? '-go' : ''}|${eng.flag}|${!!live.restarting}|${eng.calls.filter((c: SF.RaceCall) => c.open && !c.contact).length}|${scv ? [scv.out, scv.ending, scv.plain, !!scv.suggest].join() : ''}`,
       wall = typeof performance !== 'undefined' ? performance.now() : Date.now();
     rcGhostDraw();
     rcOxDraw();
@@ -3679,6 +3677,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       lapLine,
       rounds: !!shootout,
       cuStart,
+      waitsGo: waitsGo(),
       // (Carrera C1, C11) with the cars held under red (host throttle, or START held) the generic words are right: the cars are stopped
       device: raceDevice,
       setup
@@ -3762,7 +3761,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         // (race systems DP3, DP5, DP8, DP9) a contact card waiting, the hold in the pit lane, a drive-through or stop-go to serve
         if (eng.calls.some((k: SF.RaceCall) => k.open && k.contact && (k.car === i || k.contact.with === i)))
           chips.push({ text: 'Contact?', kind: 'call' });
-        chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'], zone: eng.cfg.devicePit === 'zone' })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
+        chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'], brake: eng.cfg.devicePit === 'stop' })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
         if (c.joined) chips.push({ text: `Joined lap ${c.joined.lap}${eng.joinPolicy === 'timed' ? ' · NC' : ''}`, kind: '' }); // (Carrera 3A: it hopped in)
         if (c.dev && c.dev.missed !== undefined) chips.push({ text: 'Missed lap?', kind: 'call' }); // (ARC Pro 4A: Race Control asks about it)
@@ -5119,6 +5118,8 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
       syncPhase();
     }, true);
   }
+  // (Carrera) the start lights wait at all red for Go: the cars are placed
+  const waitsGo = () => !!(live.phase === 'countdown' && live.device && live.device.waitsGo && live.device.waitsGo());
   // (Carrera C11) the device gives the cars back only with its start lights (the START hold)
   const deviceLights = () => !!(live.device && live.device.resumeLights && live.device.resumeLights());
   // lifting a red flag runs the lights: the setup's choice, or the device needs them
@@ -5212,6 +5213,10 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
     },
     start(): void | Promise<void> {
       if (live.restoring) return; // (2.4.0 review: the question about the earlier session is still open)
+      if (live.phase === 'countdown' && waitsGo()) {
+        live.device!.act!('go');
+        return update();
+      }
       if (!timingReady()) return;
       if (!((live.phase === 'ready' || live.phase === 'between') && !live.calling)) return;
       if (tokens) {
@@ -5564,23 +5569,21 @@ Undo puts it back while the race runs.`,
       lane = 0;
       while (taken.has(lane)) lane++;
     }
-    const name = idWord + ' ' + address,
+    // (fixedids.ts) the controller of a driver of the database, or who has it for now: named at once, unless that driver races already
+    const known = typeof OnTrack !== 'undefined' ? find(drivers, OnTrack.driverAt(address, drivers)) : null,
+      who = known && !known.retired && !eng.cars.some((c: SF.Car) => c.driverId === known.id) ? known : null;
+    const name = who ? titleOf('drivers', who) : idWord + ' ' + address,
       // (oXigen) the driver level remembered for this controller on Home: the car drives at it from the moment it joins
       lvl =
         typeof OnTrack !== 'undefined' && typeof CarControl !== 'undefined'
-          ? CarControl.levelEntry(OnTrack.levelOf(address), state.settings)
+          ? CarControl.levelEntry(OnTrack.levelOf(address) || (who && who.level), state.settings)
           : null;
     const i = eng.join(
       {
         lane,
         address,
         ...(lvl ? { ccLevel: lvl } : {}),
-        driverId: '',
-        driverName: name,
-        nickname: '',
-        callsign: '',
-        flag: '',
-        avatar: '',
+        ...(who ? personOf(who.id) : { driverId: '', driverName: name, nickname: '', callsign: '', flag: '', avatar: '' }),
         carId: '',
         carName: '',
         carPicture: ''
@@ -5589,8 +5592,8 @@ Undo puts it back while the race runs.`,
     );
     if (i < 0) return -1;
     ui('msg').textContent = eng.cars[i].joined
-      ? `${name} ${idWord === 'Controller' ? 'joined' : 'hopped in'} on lap ${eng.cars[i].joined.lap}: it is timed from its first crossing. Name its driver on its card.`
-      : `${name} is on the track: it races too. Name its driver on its card.`;
+      ? `${name} ${idWord === 'Controller' ? 'joined' : 'hopped in'} on lap ${eng.cars[i].joined.lap}: it is timed from its first crossing.${who ? '' : ' Name its driver on its card.'}`
+      : `${name} is on the track: it races too.${who ? '' : ' Name its driver on its card.'}`;
     if (carreraRows) {
       layout = Widgets.defaultLayout(
         lanes,
@@ -5762,17 +5765,6 @@ Undo puts it back while the race runs.`,
               else update();
             }
           } else unblockCar(i, at);
-        },
-        // (Scalextric Pro, a pit lane around the powerbase) a lap through the pit lane: a whole pit stop at once (engine.ts pitPass)
-        pitPass: (i: number, at: number) => {
-          if (i < 0 || tokens) return;
-          const t = Math.min(at, now());
-          eng.ledgerPit(i, true, t);
-          eng.ledgerPit(i, false, t);
-          if (live.phase === 'running' && eng.pitPass(i, t)) {
-            if (eng.status === 'finished') engineFinished();
-            else update();
-          }
         },
         trackcall,
         // (oXigen race rules O4) a car off the track too long: the yellow flag naming it (a call card), or the red flag

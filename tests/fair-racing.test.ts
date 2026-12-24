@@ -82,7 +82,7 @@ test('Service Stop on oXigen: the stop starts when the car stands still in the p
   assert.equal(a.pit, null, 'no stop while it rolls');
   x.sim.throttle(1, 0);
   const standAt = x.t;
-  x.run(600);
+  x.run(1500);
   assert.ok(a.pit, 'the stop started');
   assert.ok(Math.abs(a.pit.start - standAt) <= 400, `at the standstill: ${a.pit.start} vs ${standAt}`);
   assert.ok(a.pitHold, 'the Service Stop holds it');

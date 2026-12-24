@@ -2796,6 +2796,9 @@ button.hp-name:hover,.hp-who.open>.hp-name,.hp .hpcell:hover{border-color:var(--
 .hp-lines{margin:0;padding:0 0 0 18px;font-size:13px;color:var(--muted);display:grid;gap:3px}
 .hp-pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(340px,86vw);display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 14px 36px rgba(0,0,0,.4);font-size:14px;white-space:normal}
 .hp-heat:last-child:not(:first-child) .hp-pop{left:auto;right:0}
+/* (the card of a driver low in a heat would be cut off at the edge of Start a race) */
+#hmc-start.hpage:has(.hp-pop){overflow:visible}
+#hmc-start.hpage:has(.hp-pop)>.hs-head{border-radius:16px 0 0 0}
 .hp-pop>b{font:italic 700 20px/1 'SF Barlow Condensed','Bahnschrift',sans-serif;text-transform:uppercase}
 .hp-pop p{margin:0;font-size:13px}
 .hp-pop label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
@@ -9225,6 +9228,25 @@ html .mc-caps input{width:70px}
 .cu-card-picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cu-card-picks .hs-sel select{font-size:14px;padding:6px 10px}
 .cu-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+/* a driver's own controller (fixedids.ts, docs/previews/fixed-controller-id.html): the name behind a closed lock, the lock, the same number twice */
+.fx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0}
+.fx-row>.hs-sel{min-width:0}
+.fx-name{display:flex;align-items:center;min-width:0;padding:0 10px;border-radius:8px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-lock{display:inline-grid;place-items:center;flex:none;width:34px;min-height:32px;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);cursor:pointer}
+.fx-lock:hover:not(:disabled){border-color:var(--muted);color:var(--ink)}
+.fx-lock svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fx-lock.on{color:var(--hs-ok,#3ecf8e);border-color:color-mix(in srgb,var(--hs-ok,#3ecf8e) 50%,var(--line));background:color-mix(in srgb,var(--hs-ok,#3ecf8e) 12%,var(--panel))}
+.fx-lock:disabled{opacity:.6;cursor:default}
+.fx-pair{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ot-table .fx-row{display:inline-grid;min-width:150px}
+.ot-table .fx-name{font-size:12.5px}
+.ot-table .fx-lock{width:28px;min-height:26px}
+.fx-dup{display:grid;gap:10px;max-width:760px;margin:0;padding:12px 16px;border:1px solid color-mix(in srgb,var(--hs-warn,#f0b04a) 60%,var(--line));border-left-width:4px;border-radius:10px;background:color-mix(in srgb,var(--hs-warn,#f0b04a) 8%,var(--panel))}
+#hmc-start>.fx-dup{margin-bottom:16px}
+.fx-dup p{margin:0;font-size:13.5px}
+.fx-dl{display:grid;gap:8px}
+.fx-dl label{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:14.5px}
+.fx-dl select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 .cu-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cu-chip{font:inherit;font-size:12.5px;padding:3px 11px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .cu-chip:hover:not(:disabled){border-color:var(--muted);color:var(--ink)}

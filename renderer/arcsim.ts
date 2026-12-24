@@ -8,7 +8,7 @@
 // - test hooks: dropLink (the link goes, the cars keep going), silence (the notifications stop without a disconnect), injectFault (over-current),
 //   setThrottle and press (the trigger; the lane-change button, its double press, the brake button), writeCurve (a throttle curve bends what the
 //   trigger, or a power Grid drives a car at, gives) with failCurves (the write is refused),
-//   pitStop (the car stops in the pit zone after the line), skipReports (the round-robin leaves a car out: a lap is lost)
+//   pitStop (its driver stops after the line with the brake held), pitLane (the same in a pit lane around the powerbase), skipReports (the round-robin leaves a car out: a lap is lost)
 const ArcSimLib = (function (root: any) {
   // any: the page's window or Node's globalThis, which the module hangs its global on
   const P: typeof ArcProtocolLib = typeof module !== 'undefined' ? require!('./arcprotocol.js') : root.ArcProtocol;
@@ -21,12 +21,12 @@ const ArcSimLib = (function (root: any) {
     throttle: number;
     /** laps travelled: each whole number is a start/finish crossing (0.5: half a lap before the line) */
     position: number;
-    /** (pitStop) stop in the pit zone at the next line, for this long */
+    /** (pitStop) stop after the next line with the brake held, for this long */
     pitArmed: number;
-    /** standing in the pit zone until this time */
+    /** standing with the brake held until this time */
     stopUntil: number;
-    /** (pitLane) its next lap goes through a pit lane around the powerbase: the line does not see it, the second sensor does */
-    pitLane: boolean;
+    /** (pitLane) at its next line it is in a pit lane around the powerbase, which sees nothing of it, and stops there this long (null: no) */
+    pitLane: number | null;
     /** its driver squeezes the trigger before green (a jump start); else the trigger reads 0 until the track has power */
     eager: boolean;
     /** its controller is switched on (false: nobody holds one, a car Grid drives) */
@@ -68,7 +68,7 @@ const ArcSimLib = (function (root: any) {
             pad: c.pad !== false,
             pitArmed: 0,
             stopUntil: 0,
-            pitLane: false,
+            pitLane: null,
             brakeUntil: 0,
             laneUntil: 0,
             tapUntil: 0
@@ -154,7 +154,7 @@ const ArcSimLib = (function (root: any) {
               pad: c.pad !== false,
               pitArmed: 0,
               stopUntil: 0,
-              pitLane: false,
+              pitLane: null,
               brakeUntil: 0,
               laneUntil: 0,
               tapUntil: 0
@@ -175,15 +175,15 @@ const ArcSimLib = (function (root: any) {
         else c.laneUntil = until;
         if (what === 'double') c.tapUntil = until;
       },
-      /** the car stops in the pit zone (between the line and the second sensor) at its next crossing of the line, for ms */
+      /** car n stops just after its next crossing of the line, its driver holding the brake for ms, then drives on */
       pitStop(n: number, ms: number) {
         const c = cars[n - 1];
         if (c) c.pitArmed = ms;
       },
-      /** the next lap of car n goes through a pit lane around the powerbase (only the second sensor sees it) */
-      pitLane(n: number) {
+      /** at its next line car n is in a pit lane around the powerbase (no sensor sees it), and stops there for ms (0: drives through) */
+      pitLane(n: number, ms = 4000) {
         const c = cars[n - 1];
-        if (c) c.pitLane = true;
+        if (c) c.pitLane = ms;
       },
       /** the round-robin leaves car n out for this many rotations (each about 1.8 s) */
       skipReports(n: number, rotations: number) {
@@ -320,16 +320,18 @@ const ArcSimLib = (function (root: any) {
         const at = (frac: number) => (runs ? Math.floor(startTicks + (((frac - before) / (after - before)) * dt) / P.TICK_MS) : clockTicks);
         for (let line = Math.ceil(before); line <= after; line++) {
           if (line <= before) continue;
-          if (c.pitLane) {
-            c.pitLane = false;
+          if (c.pitLane !== null) {
+            c.stopUntil = now + c.pitLane;
+            c.pitLane = null;
             sim.trueLaps[i]! += 1;
-            sensor2[i]![c.lane - 1] = Math.max(1, at(line));
-            continue;
+            after = line + s2Frac; // (past the powerbase, and its second sensor says nothing)
+            c.position = after;
+            return;
           }
           finish[i]![c.lane - 1] = Math.max(1, at(line));
           sim.trueLaps[i]! += 1;
           if (c.pitArmed > 0) {
-            // (pitStop) it stops in the zone between the line and the second sensor
+            // (pitStop) it stops just after the line
             c.stopUntil = now + c.pitArmed;
             c.pitArmed = 0;
             after = line + s2Frac / 2;
@@ -351,8 +353,9 @@ const ArcSimLib = (function (root: any) {
       b[0] = throttleSeq++ & 0xff;
       for (let i = 0; i < P.CAR_COUNT; i++) {
         const c = cars[i];
-        b[1 + i] = c && c.pad && (c.eager || state === 2 || state === 3) ? c.throttle & 0x3f : 0; // (the drivers wait for green)
-        if (c && c.brakeUntil > clock.now()) b[1 + i]! |= 0x40;
+        const stops = !!c && c.stopUntil > clock.now(); // (its driver holds the brake, the trigger released)
+        b[1 + i] = c && c.pad && !stops && (c.eager || state === 2 || state === 3) ? c.throttle & 0x3f : 0; // (the drivers wait for green)
+        if (c && (stops || c.brakeUntil > clock.now())) b[1 + i]! |= 0x40;
         if (c && c.laneUntil > clock.now()) b[1 + i]! |= 0x80;
         if (c && c.tapUntil > clock.now()) flags |= 0x04 << i;
         b[14 + i] = c && c.pad ? 0x13 : 0xff;

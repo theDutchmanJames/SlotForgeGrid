@@ -296,6 +296,19 @@ test('car ID programming: only with no race on, the ID then 0', async () => {
   await assert.rejects(() => s.link.programCarId(2), /no race is on/);
 });
 
+test('car ID programming after a race: the power is on, every car held, before the ID is written', async () => {
+  const s = await raceStarted();
+  const f = s.link.finish();
+  await s.clock.advance(500);
+  await f;
+  assert.equal(s.base.writes.at(-1)[0], 4, 'a race ends without power');
+  const p = s.link.programCarId(4);
+  await s.clock.advance(3000);
+  await p;
+  assert.deepEqual([...s.base.writes.at(-1).slice(0, 7)], [1, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(s.base.carIdWrites, [4, 0]);
+});
+
 test('close: the cars held and the power off before disconnecting', async () => {
   const s = await raceStarted();
   const p = s.link.close();

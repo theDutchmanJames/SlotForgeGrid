@@ -98,7 +98,13 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         [3, 2, 'Ben'],
         [5, 4, 'Address 5']
       ], 'Car N on address N; a car without a driver races as its address');
+      // the start waits at all red: Race Control says so, with a Go button
       await run(`live.actions.start();`);
+      assert(await until(`return /place the cars/i.test(document.getElementById('rcbar').innerText);`, 20000), 'the start waits for Go');
+      await shot('4-start-waits');
+      assert.equal(await run(`return live.phase;`), 'countdown');
+      assert.match(await run(`return document.querySelector('#rcbar [data-rc="start"]').innerText.trim();`), /^go/i);
+      await run(`document.querySelector('#rcbar [data-rc="start"]').click();`);
       assert(await until(`return live.phase === 'running' && live.engine().cars.some(c => c.laps.length >= 2);`, 60000), 'the race runs, laps count');
       await run(`CarreraUi.sim.setCars([{ address: 1, lapMs: 5200, noise: 60 }, { address: 3, lapMs: 5500, noise: 60 }, { address: 5, lapMs: 5800, noise: 60 }, { address: 4, lapMs: 4900, noise: 60 }]);`);
       assert(await until(`return live.engine().cars.some(c => c.address === 4 && c.laps.length >= 1);`, 30000), 'address 4 joined and is timed');

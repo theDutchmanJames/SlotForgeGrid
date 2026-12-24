@@ -19,6 +19,11 @@ declare namespace SF {
       tower?: boolean;
       /** (C14) with the CU's fuel: fill the tanks (J6091 before START) at the first start of a race only ('new', the default) or every start */
       fill?: 'new' | 'every';
+      /** what the track has, asked on the Connection card; missing: not answered yet */
+      pitLane?: boolean;
+      paceCar?: boolean;
+      /** the first start of a race waits at all red until Go (default: on) */
+      startWait?: boolean;
       /** (C19) press an empty key (T3) every 15 minutes when nothing moved, so the CU does not switch itself off (default: on) */
       keepAwake?: boolean;
       /** (C17) the speed and brake levels (1-10) the CU's keys last wrote: where SPEED and BRAKE open */
@@ -41,6 +46,8 @@ declare namespace SF {
     /** the device runs the start lights (the Carrera Control Unit): the race's countdown shows its lights with show(n) (0-5; false: the countdown
      * is over) and starts the race with go() at the device's GO, instead of running its own timed lights */
     startLights?(show: (n: number) => boolean, go: () => void): void;
+    /** (Carrera) the start lights wait at all red for act('go') */
+    waitsGo?(): boolean;
     /** true: a restart after a red flag must not run the device's start lights; the race counts down itself. (The Carrera Control Unit no longer
      * asks for it: with SlotForge connected START neither refills the tanks nor resets its clock [FW §3.1], C14) */
     softRestart?(): boolean;

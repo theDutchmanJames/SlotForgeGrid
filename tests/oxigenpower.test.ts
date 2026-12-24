@@ -124,7 +124,7 @@ test('20 cars at 80 % track power: each gets its own limit × 80 %, whether the 
       true
     );
     // one slot a car, as any top speed
-    assert.deepEqual(x.link.slotsOf(5), [2]);
+    assert.deepEqual(x.link.slotsOf(5), [1, 2], 'beside the pit-lane speed, which every race sends');
   } finally {
     await x.end();
   }
@@ -138,7 +138,7 @@ test('full track power sends a car without a limit nothing, as before', async ()
     await x.go('running');
     assert.equal(await until(() => x.sim.commands['1:2'] === 204), true);
     await wait(30);
-    assert.deepEqual(Object.keys(x.sim.commands), ['1:2']);
+    assert.deepEqual(Object.keys(x.sim.commands).sort(), ['1', '1:2'], 'and the pit-lane speed of every car');
     assert.equal(x.sim.maxSpeed, 255);
   } finally {
     await x.end();

@@ -240,13 +240,13 @@ test('the race setup form per device: oXigen asks the call and the yellow, Carre
   );
   assert.deepEqual(
     [...ox, ...cu].filter(k => shown(k, 'arcpro')),
-    ox.slice(0, 4),
-    'Scalextric Pro (a double-tap calls): the call, the window, Name the car, Under yellow; nothing of the dongle'
+    ox.slice(0, 5),
+    'Scalextric Pro (a double-tap calls): the call, the window, Name the car, Under yellow, the pace speed; nothing of the dongle'
   );
   assert.deepEqual(
     [...ox, ...cu].filter(k => shown(k, 'arcpro', { arcCallWith: 'none' })),
-    [],
-    '...and none of it where the drivers do not call'
+    ['oxYellowPace'],
+    '...and only the speed under yellow where the drivers do not call'
   );
   assert.deepEqual(
     [...ox, ...cu].filter(k => shown(k, 'none')),

@@ -51,7 +51,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await mode('dark');
     };
     const hw = async (d: string) => {
-      await run(`await setTimingHw('${d}'); state.settings = await api.getSettings();`);
+      await run(
+        `await setTimingHw('${d}'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });`
+      );
     };
     const toField = (key: string) =>
       run(

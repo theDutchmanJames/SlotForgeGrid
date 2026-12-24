@@ -162,15 +162,15 @@ test('the restart lights after a red flag are checked too', async () => {
   assert.equal(r.eng.cars[1].extraMs || 0, 0);
 });
 
-test('the jump start rule: a drive-through only around the powerbase; "Nothing" only says it; a practice has no rule', async () => {
+test('the jump start rule: a drive-through only with pit stops; "Nothing" only says it; a practice has no rule', async () => {
   const drive = { setup: { oxJumpRule: 'drive' }, cars: eager };
-  const zone = await race(drive);
-  await zone.go();
-  assert.equal(zone.eng.cars[0].extraMs, 5000, 'the pit zone: time added instead');
-  const around = await race({ ...drive, pit: 'around' });
-  await around.go();
-  assert.equal(around.eng.cars[0].extraMs || 0, 0);
-  assert.equal(around.eng.cars[0].pending[0].kind, 'drivethrough');
+  const off = await race({ ...drive, pit: 'none' });
+  await off.go();
+  assert.equal(off.eng.cars[0].extraMs, 5000, 'no pit stops: time added instead');
+  const on = await race(drive);
+  await on.go();
+  assert.equal(on.eng.cars[0].extraMs || 0, 0);
+  assert.equal(on.eng.cars[0].pending[0].kind, 'drivethrough');
   const none = await race({ cars: eager, setup: { oxJumpRule: 'none' } });
   await none.go();
   assert.equal(none.eng.cars[0].extraMs || 0, 0);
@@ -209,30 +209,30 @@ test('a double-tap of the lane-change button calls, once a press; a single press
 });
 
 const FUEL = { on: true, tank: 20, perLap: 2, rate: 2, empty: 'warn', pitHold: 2000 };
-test('a held refuelling: the car stands in the pit zone at power 0 until the tank is full; the brake button ends it', async () => {
-  for (const button of [false, true]) {
+test('a held refuelling: the car stands at power 0 until the tank is full; the driver ends it with the trigger', async () => {
+  for (const early of [false, true]) {
     const r = await race({ cfg: { fuel: { ...FUEL } } });
     await r.go();
     r.eng.cars[0].fuel = 6;
-    r.sim.pitStop(1, 4000);
+    r.sim.pitStop(1, early ? 4000 : 15000);
     assert.equal(await r.run(15000, () => !!r.eng.cars[0].holds?.refuel), true, 'held');
-    await r.run(600);
-    assert.equal(r.power(1), 0, 'the trigger is pulled: the powerbase holds it');
-    if (button) {
-      r.sim.press(1, 'brake', 400);
+    await r.run(300);
+    assert.equal(r.power(1), 0, 'the powerbase holds it');
+    if (early) {
+      assert.equal(await r.run(4000, () => !r.eng.cars[0].holds?.refuel), true, 'the trigger pulled: ended');
       await r.run(700);
-      assert.equal(r.eng.cars[0].holds?.refuel, undefined, 'ended');
-      await r.run(500);
       assert.equal(r.power(1), 63);
       await r.run(4000);
       const f = r.eng.cars[0].fuel;
       assert(f < 18 && f > 5, 'it leaves with what is in: ' + f);
       assert.equal(r.kinds('oxigen-push').length, 0);
     } else {
-      assert.equal(await r.run(20000, () => !r.eng.cars[0].holds?.refuel), true, 'released');
+      assert.equal(await r.run(14000, () => !r.eng.cars[0].holds?.refuel), true, 'released');
       const e = r.eng.events.filter((x: Rec) => x.type === 'refuelfull').at(-1);
       assert.equal(Math.round(e.fuel), 20, 'the tank is full');
-      await r.run(1500);
+      assert.equal(r.link.laps.inPit(1), true, 'the brake is still held');
+      await r.run(9000);
+      assert.equal(r.link.laps.inPit(1), false);
       assert.equal(r.power(1), 63);
     }
   }
@@ -245,18 +245,16 @@ test('a held refuelling: the car stands in the pit zone at power 0 until the tan
     'a stop'
   );
   assert(!off.eng.events.some((x: Rec) => x.type === 'refuelhold'), 'switched off: nothing holds it');
-  // (no pit zone: no car stands in front of the powerbase)
-  for (const pit of ['around', 'none'])
-    assert.equal(F.use({ ...F.DEFAULTS, ...F.LIST.arcpro({ options: { pit } }) }, 'refuelHold'), false, pit);
+  assert.equal(F.use({ ...F.DEFAULTS, ...F.LIST.arcpro({ options: { pit: 'none' } }) }, 'refuelHold'), false);
 });
 
-test('push-to-pass by the brake button: a push frees a car for its seconds, so many a race, never in the pit zone or under yellow', async () => {
+test('push-to-pass by a double-tap: a push frees a car for its seconds, so many a race, never in a pit stop or under yellow, and no call', async () => {
   const r = await race({ setup: { oxP2p: 'button', oxP2pField: 90, oxP2pPush: 3, oxP2pCount: 2 } });
   await r.go();
   await r.run(500);
   assert.deepEqual([r.power(1), r.power(2)], [P.powerOf(90), P.powerOf(90)]);
   assert.equal(r.eng.cars[0].dev.pushes, 2);
-  r.sim.press(1, 'brake', 400);
+  r.sim.press(1, 'double', 400);
   await r.run(800);
   assert.deepEqual([r.power(1), r.power(2)], [63, P.powerOf(90)]);
   assert(r.eng.cars[0].dev.push > 0);
@@ -264,20 +262,21 @@ test('push-to-pass by the brake button: a push frees a car for its seconds, so m
   assert.equal(r.power(1), P.powerOf(90), 'over');
   assert.equal(r.eng.cars[0].dev.push, undefined);
   for (let k = 0; k < 3; k++) {
-    r.sim.press(1, 'brake', 400);
+    r.sim.press(1, 'double', 400);
     await r.run(4500);
   }
   assert.equal(r.kinds('oxigen-push').length, 2, 'two a race');
   r.sim.pitStop(2, 6000);
   assert.equal(await r.run(15000, () => r.link.laps.inPit(2)), true);
-  r.sim.press(2, 'brake', 400);
+  r.sim.press(2, 'double', 400);
   await r.run(800);
-  assert.equal(r.kinds('oxigen-push').length, 2, 'none in the pit zone');
+  assert.equal(r.kinds('oxigen-push').length, 2, 'none in a pit stop');
   await r.run(5000);
   r.yellow();
-  r.sim.press(2, 'brake', 400);
+  r.sim.press(2, 'double', 400);
   await r.run(800);
   assert.equal(r.kinds('oxigen-push').length, 2, 'none under yellow');
+  assert.deepEqual(r.calls, [], 'a push is no Track Call');
   // off (the default): the brake button brakes
   const off = await race();
   await off.go();
@@ -285,6 +284,20 @@ test('push-to-pass by the brake button: a push frees a car for its seconds, so m
   await off.run(800);
   assert.equal(off.kinds('oxigen-push').length, 0);
   assert.equal(off.power(1), 63);
+});
+
+test('the yellow flag slows the cars to the pace speed of the setup, 50 % by itself, down to 5 %', async () => {
+  for (const [setup, pct] of [
+    [{}, 50],
+    [{ oxYellowPace: 5 }, 5]
+  ] as const) {
+    const r = await race({ setup });
+    await r.go();
+    r.yellow();
+    await r.run(800);
+    assert.equal(r.power(1), P.powerOf(pct));
+    assert.equal(F.of('arcpro', setup).yellowPace, pct);
+  }
 });
 
 test('push-to-pass within a second at the line: the car behind gets it, also when the car ahead is reported after it', async () => {
@@ -389,7 +402,7 @@ test('a slow-down penalty takes the power down for its laps, with car control of
 });
 
 // ---- 6: the speed trap ----
-test('the speed trap: each lap the speed at the line; a lap that ends with a stop in the pit zone has none; an empty distance: nothing', async () => {
+test('the speed trap: each lap the speed at the line; a lap that ends with a stop has none; an empty distance: nothing', async () => {
   const r = await race({ trapM: 0.3, sensor2: 0.02, cars: [{ lapMs: 6000 }, { lapMs: 8000, lane: 2 }] });
   await r.go();
   await r.run(40000);
@@ -444,16 +457,21 @@ test('the settings are asked on Scalextric Pro in its own words, and on oXigen i
   assert.equal(on('trackCallAction', 'oxigen', { arcCallWith: 'none' }), true);
   assert.equal(arc('trackCallAction').label, 'When a driver calls');
   assert.equal(ox('trackCallAction').label, 'When a driver presses the call button');
-  assert.equal(arc('oxP2p').options[2][1], 'The driver presses the brake button');
+  assert.equal(arc('oxP2p').options[2][1], 'The driver double-taps lane change');
   assert.equal(ox('oxP2p').options[2][1], 'The driver presses');
-  assert.deepEqual([arc('oxJumpRule').default, arc('oxJumpRule').disable], ['time', ['drive']]);
+  assert.deepEqual([arc('oxJumpRule').default, arc('oxJumpRule').disable], ['time', undefined]);
+  assert.equal(on('arcCallWith', 'arcpro', { oxP2p: 'button' }), false, 'the double-tap is the push');
+  assert.equal(on('trackCallAction', 'arcpro', { oxP2p: 'button' }), false);
+  assert.equal(on('trackCallAction', 'oxigen', { oxP2p: 'button' }), true);
+  assert.equal(on('oxYellowPace', 'arcpro'), true);
+  assert.match(arc('oxYellowPace').hint, /5 %/);
   assert.deepEqual([ox('oxJumpRule').default, ox('oxJumpRule').disable], ['drive', undefined]);
   assert.equal(on('refuelHold', 'arcpro'), true);
-  g.Devices = { get: () => ({ facts: () => F.LIST.arcpro({ options: { pit: 'around' } }) }) };
-  assert.deepEqual([arc('oxJumpRule').default, arc('oxJumpRule').disable], ['time', undefined], 'the drive-through comes back');
+  g.Devices = { get: () => ({ facts: () => F.LIST.arcpro({ options: { pit: 'none' } }) }) };
+  assert.deepEqual([arc('oxJumpRule').default, arc('oxJumpRule').disable], ['time', ['drive']], 'no pit stops: no drive-through');
   assert.equal(on('refuelHold', 'arcpro'), false);
   g.Devices = null;
-  assert.match(arc('refuelHold').hint, /brake button/);
+  assert.match(arc('refuelHold').hint, /pulling the trigger/);
   assert.match(ox('refuelHold').hint, /round button/);
   const any = { safetyCar: 'any' };
   assert.equal(on('arcPace', 'arcpro'), false, 'without a Safety Car System');
@@ -464,6 +482,7 @@ test('the settings are asked on Scalextric Pro in its own words, and on oXigen i
   assert.equal(on('arcPaceId', 'arcpro', { ...any, arcPace: 'off' }), false);
   assert.deepEqual(
     ['arcpro', 'oxigen', 'carrera'].map(d => on('trapCm', d, {}, 'tracks')),
-    [true, false, false]
+    [false, false, false],
+    'offered once a second sensor gave a time'
   );
 });

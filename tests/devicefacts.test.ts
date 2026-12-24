@@ -94,10 +94,15 @@ test('facts that follow the setup, the settings and the firmware', () => {
   const old = F.LIST.carrera({ setup: { cuHold: 'on', cuRed: 'start' }, throttle: false, keys: false });
   assert.deepEqual([old.stopCar, old.redStops, old.startFromPc, old.pitSpeed], [false, false, false, 'none'], 'older firmware');
   assert.deepEqual(
-    ['zone', 'around', 'none'].map(pit => F.LIST.arcpro({ options: { pit } }).pit),
-    ['zone', 'through', 'none']
+    ['brake', 'none'].map(pit => F.LIST.arcpro({ options: { pit } }).pit),
+    ['stop', 'none']
   );
-  assert.equal(F.LIST.arcpro({ options: { pit: 'around' } }).pitStand, 'none');
+  assert.equal(F.LIST.arcpro({ options: { pit: 'none' } }).pitStand, 'none');
+  assert.deepEqual(
+    [undefined, 1, 5, 0, 6, 'x', '3'].map(v => F.LIST.arcpro({ options: { pitBrakeS: v } }).pitBrakeS),
+    [2, 1, 5, 2, 2, 2, 3],
+    'the brake time of the device page'
+  );
   assert.equal(F.of('oxigen').yellowPace, 50, 'the standard pace');
   assert.equal(F.of('oxigen', { oxYellowPace: 25 }).yellowPace, 25, 'the pace of the race setup');
   assert.deepEqual(
@@ -115,7 +120,8 @@ test('Scalextric Pro: every use the powerbase allows is on, but the start under 
   assert.equal(f.callButton, true);
   assert.equal(f.callHow, 'double');
   assert.equal(f.powerSteps, 63);
-  assert.equal(f.speedTrap, true);
+  assert.equal(f.speedTrap, false, 'only once a second sensor gave a time');
+  assert.equal(F.LIST.arcpro({ options: { sensor2: true } }).speedTrap, true);
   assert.deepEqual(f.later, ['paceStart']);
   assert.deepEqual(
     Object.keys(F.USES).filter(u => !F.use('arcpro', u)),
@@ -167,6 +173,7 @@ test('each corrected setting is shown where it does something, and only there', 
     ['arcCallWith', {}, 'arcpro'],
     ['arcPace', { safetyCar: 'sc' }, 'arcpro'],
     ['oxPitLimit', {}, 'oxigen'],
+    ['oxCallFrom', {}, 'oxigen'],
     ['carControl', {}, 'oxigen arcpro'],
     ['carControl', { cuSlow: 'on' }, 'oxigen carrera arcpro'],
     ['ccEmpty', { carControl: 'on', cuSlow: 'on' }, 'oxigen arcpro'],
@@ -201,7 +208,15 @@ test('each corrected setting is shown where it does something, and only there', 
   assert.equal(where('penaltysystems', 'repeatPct', { repeatAct: 'slow' }), 'oxigen arcpro');
   assert.equal(where('penaltysystems', 'repeatFor', { repeatAct: 'slow' }), 'oxigen arcpro');
   assert.equal(where('pushsavesystems', 'trigPush'), 'oxigen arcpro');
-  assert.equal(where('tracks', 'trapCm'), 'arcpro');
+  assert.equal(where('tracks', 'trapCm'), '', 'no second sensor seen');
+});
+
+test('Carrera: a track without a pit lane has no pit rules; without a pace car a yellow flag slows the cars and red holds them', () => {
+  const of = (options: Rec) => F.LIST.carrera({ setup: { cuRed: 'pace' }, options });
+  const all = of({});
+  assert.deepEqual([all.pit, all.paceCar, all.redStops], ['lane', 'key', false]);
+  const no = of({ pitLane: false, paceCar: false });
+  assert.deepEqual([no.pit, no.pitStand, no.pitExit, no.pitSpeed, no.paceCar, no.redStops], ['none', 'none', 'none', 'none', 'none', true]);
 });
 
 test('no label names one device where others do it too; a field has its own words on a device', () => {
@@ -273,7 +288,11 @@ test('the schema asks only facts and uses that exist, and every condition can ho
           const name = k.slice(4);
           assert(name in F.USES || name in F.SPEC, `${e}.${f.key}: ${k}`);
           assert(
-            [...IDS, 'fourth'].some(id => vs.includes(F.value(F.of(id), name))),
+            [
+              ...IDS.map((id: string) => F.of(id)),
+              F.of('fourth'),
+              { ...F.DEFAULTS, ...F.LIST.arcpro({ options: { pit: 'none', sensor2: true } }) }
+            ].some(x => vs.includes(F.value(x, name))),
             `${e}.${f.key}: ${k} ${vs}`
           );
         }
@@ -360,7 +379,7 @@ test('the race check: a setup made for other hardware says in one line what does
   const ox = { sessionType: 'race', carControl: 'on', oxLaneButtons: 'off', oxPitLimit: 'on', oxP2p: 'gap', trackCallYellowPower: 'off' };
   assert.deepEqual(DW.raceNotes(F.of('oxigen', ox), ox), []);
   assert.deepEqual(DW.raceNotes(F.of('arcpro', ox), ox), [
-    'Not on this timing hardware, so without effect in this race: the lane-change buttons off and the speed limit in the pit lane. The setup keeps the settings.'
+    'Not on this timing hardware, so without effect in this race: the lane-change buttons off. The setup keeps the setting.'
   ]);
   const cu = DW.raceNotes(F.of('carrera', ox), { ...ox, damageSystem: 'd' });
   assert.equal(cu.length, 1);
@@ -400,11 +419,12 @@ test('the race check: a track whose pit lane does not count laps says that every
 // A device's own module, and the list itself, name their device. Everywhere else a check asks the list; what is left is a device's own page,
 // words, colours or protocol, with the number of lines that name one. A new line fails here: ask DeviceFacts, or say why it cannot
 const ALLOWED: Record<string, [number, string]> = {
-  'schema.ts': [2, "the Control Unit's and the dongle's own rules and notes (cu…, ox… fields that only their link reads)"],
+  'schema.ts': [3, "the devices' own rules, notes and driver numbers (cu…, ox… fields that only their link reads)"],
   'renderer/audiocalls.ts': [1, 'the Control Unit falls asleep: its own call'],
   'renderer/championshipui.ts': [1, 'programs the chips of Carrera cars'],
   'renderer/devicefields.ts': [7, "the leaderboard's columns of each device, and the oXigen link and battery"],
   'renderer/devicewords.ts': [1, 'the link to a device page in its note'],
+  'renderer/fixedids.ts': [1, "a driver's own number is a field per device"],
   'renderer/garage.ts': [2, 'which cars are Carrera cars (their chip is programmed)'],
   'renderer/ghostview.ts': [10, "the ghost's drive ('oxigen', 'arcpro') in its own words, and the oXigen pace card"],
   'renderer/help.ts': [3, 'the help pages of the devices'],

@@ -120,6 +120,12 @@ declare namespace SF {
     raceClass?: string;
     /** Level (oXigen) */
     level?: "" | "kid" | "rookie" | "club" | "pro";
+    /** Controller ID (oXigen) */
+    oxigenId?: "" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "11" | "12" | "13" | "14" | "15" | "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23" | "24" | "25" | "26" | "27" | "28" | "29" | "30" | "31" | "32" | "33" | "34" | "35" | "36" | "37" | "38" | "39";
+    /** Address (Carrera) */
+    carreraId?: "" | "1" | "2" | "3" | "4" | "5" | "6";
+    /** Car ID (Scalextric Pro) */
+    arcproId?: "" | "1" | "2" | "3" | "4" | "5" | "6";
     /** Virtual Rival System */
     virtualRivalSystem?: string;
     /** Date of birth */
@@ -350,6 +356,8 @@ declare namespace SF {
     scAutoThen?: "flag" | "card";
     /** A driver calls with */
     oxCallWith?: "round" | "lanes" | "either";
+    /** Who can call */
+    oxCallFrom?: "any" | "off";
     /** A yellow call ends when */
     oxCallEnds?: "director" | "caller" | "any";
     /** Flags on a Carrera track */

@@ -278,6 +278,84 @@ test('the race follows the CU start lights and goes at its GO, phase 7 (C8); the
   assert.equal(link.sent.filter((x: Rec) => x.cmd.cmd === 'mask').length, 0, 'never an ignore mask, nor one to clear');
 });
 
+test('the first start waits at all red: Go or START on the Control Unit runs the lights; a start that is called off gives the power back', async () => {
+  const wait = async (o: Rec = {}) => {
+    const link = fakeLink(),
+      r = fakeCtx(),
+      b = bind(link, r.ctx, { wait: () => true, ...o });
+    r.phase = 'countdown';
+    b.sync();
+    b.startLights(
+      () => r.phase === 'countdown',
+      () => {}
+    );
+    await flush();
+    light(link, 0, 1);
+    await flush();
+    return { link, r, b };
+  };
+  const a = await wait();
+  assert.equal(a.b.waitsGo(), true);
+  assert.deepEqual(a.link.presses(), [2], 'all red, and no further');
+  assert.equal(a.b.act('go'), true);
+  await flush();
+  assert.deepEqual(a.link.presses(), [2, 2]);
+  assert.equal(a.b.waitsGo(), false);
+  assert.equal(a.b.act('go'), false);
+  a.b.off();
+  // START on the Control Unit
+  const c = await wait();
+  light(c.link, 1, 2);
+  await new Promise(res => setTimeout(res, 300));
+  assert.equal(c.b.waitsGo(), false);
+  assert.deepEqual(c.link.presses(), [2], 'nothing is pressed for it');
+  c.b.off();
+  // called off
+  const d = await wait();
+  d.r.phase = 'ready';
+  d.b.sync();
+  await new Promise(res => setTimeout(res, 300));
+  assert.deepEqual(d.link.presses(), [2, 1], 'ESC');
+  d.b.off();
+  // the race left
+  const e = await wait();
+  e.b.off();
+  assert.deepEqual(e.link.presses(), [2, 1]);
+  // the quick start
+  const q = await wait({ wait: () => false });
+  assert.deepEqual(q.link.presses(), [2, 2]);
+  q.b.off();
+});
+
+test('a track without a pace car: yellow slows every car by the speed word, red holds them, PACE CAR is never pressed', async () => {
+  const link = fakeLink(),
+    r = fakeCtx();
+  r.ctx.setup = { cuRed: 'pace' };
+  const b = bind(link, r.ctx, { pace: () => false });
+  r.phase = 'running';
+  r.flag = 'yellow';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), []);
+  assert.ok(
+    link.sent.some((x: Rec) => x.cmd.cmd === 'program' && x.cmd.setting === 'speed'),
+    'the speed word'
+  );
+  r.flag = 'green';
+  b.sync();
+  await flush();
+  r.flag = 'red';
+  b.sync();
+  await flush();
+  assert.deepEqual(link.presses(), [2], 'START holds every car');
+  b.off();
+});
+
+test('REAL fuel alone (mode bit 2) is fuel mode too', () => {
+  assert.equal(fuelWarning('cu', 2 | 4, false), '');
+  assert.notEqual(fuelWarning('slotforge', 2 | 4, true), '');
+});
+
 test('C7: START again when the light does not move; C25: the pace car in before START; C12: best-lap ranking in qualifying', async () => {
   const link = fakeLink(),
     r = fakeCtx();

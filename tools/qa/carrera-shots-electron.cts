@@ -61,7 +61,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         await Devices.get('carrera').useVirtual();`);
       await wait(2000);
       await run(
-        `CarreraUi.sim.setMode(5); await setTimingHw('carrera'); state.tab='settings'; state.settingsSub='hardware'; state.hwSub='carrera'; await render();`
+        `CarreraUi.sim.setMode(5); await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } }); state.tab='settings'; state.settingsSub='hardware'; state.hwSub='carrera'; await render();`
       );
       await wait(1500);
       // ---- the device page ----

@@ -36,7 +36,7 @@ const OxigenLinkLib = (function (root: any) {
       maxSpeed: speed(o.maxSpeed, 255),
       pauseLaps: o.pauseLaps === 'count' ? 'count' : 'drop',
       idle: o.idle === 'free' ? 'free' : 'stop',
-      lapTime: o.lapTime === 'field' ? 'field' : 'timer',
+      lapTime: o.lapTime === 'timer' ? 'timer' : 'field',
       rfPower:
         Number.isInteger(Number(o.rfPower)) && Number(o.rfPower) >= 0 && Number(o.rfPower) <= 3 && o.rfPower !== null
           ? Number(o.rfPower)
@@ -114,7 +114,7 @@ const OxigenLinkLib = (function (root: any) {
       bytesIn: 0,
       framesOut: 0,
       records: 0,
-      lapTime: 'timer' as 'timer' | 'field',
+      lapTime: 'field' as 'timer' | 'field',
       /** (R3) the radio power of the controllers (command 4, global, 0-3): sent again after every connect */
       rf: 3,
       on(cb: (e: SF.OxigenEvent) => void) {
@@ -506,7 +506,7 @@ const OxigenLinkLib = (function (root: any) {
       link.virtual = !!(o.virtual || p.virtual);
       const pi = p.getInfo ? p.getInfo() : {};
       link.portInfo = { ...pi, ...(o.name ? { portName: o.name } : {}) };
-      link.lapTime = o.lapTime === 'field' ? 'field' : 'timer';
+      link.lapTime = o.lapTime === 'timer' ? 'timer' : 'field';
       framer = new P.Framer();
       const again = reconnect && trackers.opts.lapTime === link.lapTime,
         resume = again && midRace; // (kept until a connection is made: a reopen that fails is tried again as a reconnect)
@@ -1005,7 +1005,8 @@ const OxigenLinkLib = (function (root: any) {
         }
       } else if (e.type === 'reset' || e.type === 'link') {
         ctx.log('oxigen-' + e.type, i, { id: e.id });
-        if (i >= 0 && RACING.includes(phase) && e.type === 'reset') say(`controller ${e.id} was reset; its next lap has no lap time.`);
+        if (i >= 0 && RACING.includes(phase) && e.type === 'reset')
+          say(`the car of controller ${e.id} lost power for a moment and is back.`);
       } else if (ghost && e.id === ghost.address && (e.type === 'off-track' || e.type === 'on-track')) {
         ghost.deslot(e.type === 'off-track'); // (it stands until it is back: ghostSpeed below)
         ghostSpeed(RACING.includes(phase));
@@ -1530,7 +1531,7 @@ const OxigenLinkLib = (function (root: any) {
       const r = rules(),
         o = opts();
       if (!link.globalCommand) return;
-      const pit = racing && r.pitLimit ? OR.value(r.pitPct) : null;
+      const pit = racing ? (r.pitLimit ? OR.value(r.pitPct) : 255) : null; // (off is said too: a dongle keeps the last value it got)
       if (pit !== null && pit !== pitSent) {
         if (link.globalCommand('pitSpeed', pit)) pitSent = pit;
         else fullAll('pitSpeed');
@@ -1651,6 +1652,17 @@ const OxigenLinkLib = (function (root: any) {
         ctx.log('oxigen-resume', i, { id: e.id, by: r.callEnds });
         return;
       }
+      // the round button is the hand brake of an SCP-3 too: a car that stops in the pit lane calls nobody, and with "off the track" only a car that
+      // is off the track calls (the maker's own advice, protocol 4.06 p. 9)
+      const row = link.cars ? link.cars().find((c: SF.OxigenCarRow) => c.id === e.id) : null;
+      if (row && row.inPit) {
+        ctx.log('oxigen-trackcall-pit', i, { id: e.id });
+        return;
+      }
+      if (r.callFrom === 'off' && (!row || row.onTrack !== false)) {
+        ctx.log('oxigen-trackcall-ontrack', i, { id: e.id });
+        return;
+      }
       ctx.log('oxigen-trackcall', i, { id: e.id, ...(kind === 'lanes' ? { by: 'lanes' } : {}) });
       ctx.trackcall(i); // (the car of that controller: the call can name it; a controller of no car in this race calls for the whole race)
     }
@@ -1687,6 +1699,7 @@ const OxigenLinkLib = (function (root: any) {
       const c = carOf(i);
       if (e.type === 'round') {
         if (endedRefuel(i, e) || callAt.get(i) === e.atMs) return; // (held long enough already in this record: it is the call)
+        if (c && c.dev && c.dev.pit) return; // (the brake of an SCP-3 in the pit lane is no push)
         if (rules().push === 'button' && ctx.phase() === 'running' && !ctx.flag() && pushesOf(i) > 0) pushWait.set(i, tnow());
         return;
       }
@@ -1791,7 +1804,8 @@ const OxigenLinkLib = (function (root: any) {
           ctx.jumpStart(i, t);
         }
     }
-    /** (race systems) a car that stands still in the pit lane: the pit bit with the trigger at 0, or the car held at 0 % (it cannot move).
+    /** (race systems) a car that stands still in the pit lane: the pit bit with the trigger at 0 for STAND_MS (nothing says that a car stands, and
+     * one that only lifts still rolls), or the car held at 0 % (it cannot move).
      * Each change goes to the incident ledger (ctx.pitStand) */
     function standstill(t: number) {
       if (!ctx.pitStand) return;
@@ -1801,12 +1815,18 @@ const OxigenLinkLib = (function (root: any) {
         for (const { i, row } of raceRows()) {
           const c = carOf(i),
             held = !!(c && c.ccLimit && c.ccLimit.pct === 0);
-          if (row.inPit && row.online && row.lastSeenAt !== null && (row.power === 0 || held)) now.add(i);
+          const lifted = row.inPit && row.online && row.lastSeenAt !== null && (row.power === 0 || held);
+          if (!lifted) liftedAt.delete(i);
+          else {
+            if (!liftedAt.has(i)) liftedAt.set(i, t);
+            if (held || standing.has(i) || t - (liftedAt.get(i) as number) >= STAND_MS) now.add(i);
+          }
         }
+      else liftedAt.clear();
       for (const i of now)
         if (!standing.has(i)) {
           standing.add(i);
-          ctx.pitStand(i, true, t);
+          ctx.pitStand(i, true, liftedAt.get(i) ?? t); // (from the moment the trigger was let go: the second of waiting counts)
         }
       for (const i of [...standing])
         if (!now.has(i)) {
@@ -1814,6 +1834,8 @@ const OxigenLinkLib = (function (root: any) {
           ctx.pitStand(i, false, t);
         }
     }
+    const STAND_MS = 1000, // (three records of a controller)
+      liftedAt = new Map<number, number>(); // (car index → since when its trigger is at 0 in the pit lane)
     const PUSH_WAIT_MS = 600,
       REFUEL_PRESS_MS = 3000; // (a press held to end a refuelling becomes a track call after 0.5 s, reported up to a second later)
     // the cars of the race on the dongle: { i, row }

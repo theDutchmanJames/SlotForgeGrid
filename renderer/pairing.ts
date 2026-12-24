@@ -19,6 +19,7 @@ const PairingLib = (function (root: any) {
       /[&<>"']/g,
       c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]
     );
+  const FI = () => (root.FixedIds || require!('./fixedids.js')) as typeof FixedIds;
   const devices = (): typeof DevicesLib | null => root.Devices || null;
   const deviceOf = (id: string) => {
     const D = devices();
@@ -87,6 +88,16 @@ const PairingLib = (function (root: any) {
     const id = deviceIdOf(settings),
       spec = specOf(id);
     if (!spec || !Array.isArray(entries)) return entries;
+    // (fixedids.ts) a driver with a controller of their own races on it, in any slot; nobody else in the race gets that number
+    const placed = entries.filter(e => e && Number.isInteger(e.lane) && (e.lane as number) >= 0);
+    if (placed.some(e => Number.isInteger(e.address))) {
+      const at = new Map(
+        FI()
+          .seat(placed, e => addressFor(settings, id, e.lane as number, spec).address || 0, spec.drivers)
+          .map((e, k) => [placed[k], e])
+      );
+      return entries.map(e => at.get(e) || e);
+    }
     return entries.map(e => {
       if (!e || Number.isInteger(e.address) || !Number.isInteger(e.lane) || (e.lane as number) < 0) return e;
       const a = addressFor(settings, id, e.lane as number, spec).address;
@@ -297,12 +308,16 @@ const PairingLib = (function (root: any) {
       .map(s => `<span class="hs-pairslot"><b>${esc(carName(s))}</b>${rowControl(settings, s, { slots, disabled })}</span>`)
       .join('')}</div>`;
   }
-  /** what is wrong with the pairing of these slots, in words (for under the rows) */
-  function warnings(settings: SF.Settings | null | undefined, slots: number[]) {
+  /** what is wrong with the pairing of these slots, in words (for under the rows). own: the numbers the cars race on when a driver has one of
+   * their own (slot → number, 0 none) */
+  function warnings(settings: SF.Settings | null | undefined, slots: number[], own: Map<number, number> | null = null) {
     const id = deviceIdOf(settings),
       spec = specOf(id);
     if (!spec) return [];
-    const rows = rowsOf(settings, id, slots, seenOf(id), spec),
+    const seen = seenOf(id),
+      rows = own
+        ? [...own].map(([slot, a]) => ({ slot, address: a || null, dup: [] as number[], unseen: !!a && !!seen && !seen.includes(a) }))
+        : rowsOf(settings, id, slots, seen, spec),
       out: string[] = [];
     const said = new Set<number>();
     rows.forEach(r => {

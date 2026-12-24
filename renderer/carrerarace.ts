@@ -51,7 +51,7 @@
 // - (C21, opt-in cuSlow) slow-downs by the speed word J 0: a Virtual Safety Car (the yellow flag), a car that ran dry, a finished car, fuel
 //   weight. Each word makes the CU save for 1.5 s: coalesced per car, never while the start lights are on, restored when the race ends
 // - (C27) the fuel-switch flicker: a mode change is taken after 250 ms steady before the fuel warning; (C6) the start check words
-// - (phase 7) sector times: every crossing of a car, the finish line (sensor 1) and the Check Lanes 30356 (2 and 3), goes to ctx.sectorCross
+// - (phase 7) sector times: every crossing of a car, the finish line (sensor 1) and the Check Lanes 30371 (2 and 3), goes to ctx.sectorCross
 //   with the CU's time on the host clock (sectortimes.ts makes the splits), logged as 'cu-sector' for a Check Lane. fresh: the race was not
 //   running since the car's last crossing (a pause, a new heat, a lost link). The ghost and the pace car have no sector times
 const CarreraRaceLib = (function (root: any) {
@@ -79,6 +79,10 @@ const CarreraRaceLib = (function (root: any) {
     fill?: () => 'new' | 'every';
     /** how long the start walk waits for the light to move before START goes again (ms) */
     startRetryMs?: number;
+    /** the first start of a race waits at all red for Go on Race Control, or START on the Control Unit (default: no) */
+    wait?: () => boolean;
+    /** the track has a pace car (default: yes); without one a yellow flag slows every car instead */
+    pace?: () => boolean;
     name?: string;
   };
   const NAME = 'Carrera Control Unit';
@@ -116,7 +120,7 @@ const CarreraRaceLib = (function (root: any) {
   // what the race should be told about the fuel before a start ('' = all is well). mode: the CU's mode bits; sfFuel: SlotForge's fuel system is on
   function fuelWarning(source: 'cu' | 'slotforge', mode: number | null, sfFuel: boolean) {
     if (mode === null) return '';
-    const fuel = !!(mode & 1),
+    const fuel = !!(mode & 3), // (bit 2: REAL fuel, set beside bit 1 or instead of it)
       adapter = !!(mode & 4);
     if (source === 'cu') {
       if (!fuel)
@@ -534,6 +538,21 @@ const CarreraRaceLib = (function (root: any) {
       return t === 'practice' || t === 'qualifying';
     };
     let walking = 0;
+    // the start waits at all red: the cars are placed and each driver can lower the starting fuel, as with Carrera's own PC program
+    let waitsGo: (() => void) | null = null;
+    async function waitGo(live: () => boolean) {
+      log('start-wait', -1, { on: true });
+      let gone = false;
+      waitsGo = () => (gone = true);
+      if (lightsRun) lightsRun.show(0); // (Race Control draws its Go button)
+      while (live() && !gone && lightNow() === 1) await waitLight(x => x !== 1 || gone || !live(), 250);
+      waitsGo = null;
+      log('start-wait', -1, { on: false, how: gone ? 'go' : live() ? 'cu' : 'off' });
+      if (live()) return gone && lightNow() === 1;
+      // (the start was called off, or the race left: ESC gives the cars their power back)
+      if (!stopped && link.connected && lightNow() === 1 && ctx.phase() !== 'countdown') void press(1);
+      return false;
+    }
     // (C7, C25, C14, C12) the keys of a start, one at a time
     async function walk(run: number) {
       const live = () => !stopped && walking === run && lightsRun !== null;
@@ -565,6 +584,7 @@ const CarreraRaceLib = (function (root: any) {
       if (!live() || lightNow() !== 1) return;
       // all red: the crossings are ignored now, so the CU's clock, laps and ranks start afresh (its tower words then match the race's order)
       await link.send({ cmd: 'reset', clear: true, best: bestLap() }, '=');
+      if (firstStart && o.wait && o.wait() && !(await waitGo(live))) return;
       for (let tries = 0; tries < 3 && live() && lightNow() === 1; tries++) {
         await press(2);
         if (await waitLight(x => x !== 1, retryMs)) return;
@@ -783,7 +803,7 @@ const CarreraRaceLib = (function (root: any) {
       const st = link.status,
         cu = fuelSource() === 'cu';
       // (with SlotForge fuel the CU's own fuel still runs when its fuel mode is on: an empty car is said all the same)
-      if (!st || (!cu && !(Number(st.mode) & 1))) return;
+      if (!st || (!cu && !(Number(st.mode) & 3))) return;
       for (let a = 1; a <= 6; a++) {
         const f = (fuel || st.fuel)[a - 1];
         if (f === undefined) continue;
@@ -892,7 +912,14 @@ const CarreraRaceLib = (function (root: any) {
       );
     }
     /** (Race Control) the buttons of the missed-lap card */
-    const act = (what: string, arg?: unknown) =>
+    const act = (what: string, arg?: unknown) => {
+      if (what !== 'go') return missedAct(what, arg);
+      if (!waitsGo) return false;
+      waitsGo();
+      wakeWaiters();
+      return true;
+    };
+    const missedAct = (what: string, arg?: unknown) =>
       what === 'missedAdd' || what === 'missedSlow' ? missed.decide(Number(arg), what === 'missedAdd') : false;
 
     // ---- (C27) the fuel switch flickers for a moment: a mode change counts after 250 ms steady ----
@@ -1079,7 +1106,7 @@ const CarreraRaceLib = (function (root: any) {
         redHow = redMode(),
         // (C21) a Virtual Safety Car slows the cars by the speed word instead of the pace car; (C11, C1) a held red needs no pace car
         vsc = vscNow(),
-        want = racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
+        want = hasPace() && racing && ((flag === 'yellow' && !vsc) || (stop && redHow === 'pace'));
       if (holdOn && phase === 'finished' && link.status && link.status.start === 1) {
         // (the results are saved: ESC gives the power back)
         holdOn = false;
@@ -1113,7 +1140,7 @@ const CarreraRaceLib = (function (root: any) {
       startHold(stop && redHow === 'start'); // (after the pace car's key: START is not read while the pace car is out)
       if (stop && !stopSaid && !startPause && redHow === 'pace') {
         stopSaid = true;
-        say(DW.CU.stopCars); // (the same words as Race Control and the Race Director page)
+        say(hasPace() ? DW.CU.stopCars : DW.CU.stopCarsNoPace); // (the same words as Race Control and the Race Director page)
       } else if (!stop) stopSaid = false;
       // the "finished" lights of the tower (J word 7)
       if (eng && Array.isArray(eng.cars) && link.versionInfo && link.versionInfo.words)
@@ -1136,9 +1163,16 @@ const CarreraRaceLib = (function (root: any) {
     }
     // ---- (C11) red and pause: how the cars stop ----
     // 'pace' (the pace car, as before), 'hold' (C1: all six held by host throttle, 3.38/3.39), 'start' (the START hold, CU_POWER_OFF)
+    const hasPace = () => !o.pace || o.pace();
     const redMode = (): 'pace' | 'hold' | 'start' => {
       const r = ctx.setup && ctx.setup.cuRed;
-      return r === 'start' && keys() ? 'start' : r === 'hold' && !!(link.versionInfo && link.versionInfo.throttle) ? 'hold' : 'pace';
+      return r === 'start' && keys()
+        ? 'start'
+        : r === 'hold' && !!(link.versionInfo && link.versionInfo.throttle)
+          ? 'hold'
+          : !hasPace() && keys()
+            ? 'start'
+            : 'pace';
     };
     // (a Time Token Session has no start lights and its clocks run on: the power comes back at once)
     const resumeMode = () => (ctx.tokenState || (ctx.setup && ctx.setup.cuResume === 'esc') ? 'esc' : 'start');
@@ -1203,6 +1237,7 @@ const CarreraRaceLib = (function (root: any) {
     // (FS5) a race with a Safety Car system: while the Safety Car is out it is the virtual Safety Car by default (every car one speed level down,
     // J0), the PACE CAR key when the system says so or the speed is not reprogrammed during a race (cuSlow off: SafetyCar.onDevice); a plain
     // yellow (FS3) follows the setup's own choice (cuSlowVsc), as before
+    // (a track without a pace car: always the speed word, whatever the setup says)
     const vscNow = () => {
       let sc: SF.SafetyCarView | null = null;
       try {
@@ -1211,6 +1246,7 @@ const CarreraRaceLib = (function (root: any) {
       } catch {
         sc = null;
       }
+      if (!hasPace()) return !!(link.versionInfo && link.versionInfo.words);
       if (sc && sc.out) return sc.cuMode === 'vsc' && slowAll();
       return slowOn('vsc');
     };
@@ -1426,6 +1462,7 @@ const CarreraRaceLib = (function (root: any) {
       slowSent.clear();
       if (modeTimer !== null) clearTimeout(modeTimer);
       modeTimer = null;
+      if (waitsGo && link.connected && lightNow() === 1) void press(1); // (left while the start waited: ESC gives the power back)
       stopped = true;
       wakeWaiters();
       if (beatTimer) clearInterval(beatTimer);
@@ -1485,6 +1522,7 @@ const CarreraRaceLib = (function (root: any) {
       paceOut,
       card,
       act,
+      waitsGo: () => !!waitsGo,
       jumpPick,
       fuelOf,
       notes: () => notes.slice()

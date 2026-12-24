@@ -368,7 +368,7 @@ test('controller offline, reset and a low battery are said on the race screen wh
   link.emit({ type: 'battery-low', id: 3, atMs: 400 });
   assert.equal(r.notices.length, 3);
   assert.match(r.notices[0], /controller 2 sent nothing for 15 seconds/);
-  assert.match(r.notices[1], /controller 2 was reset/);
+  assert.match(r.notices[1], /the car of controller 2 lost power/);
   assert.match(r.notices[2], /battery of controller 3 is low/);
 });
 

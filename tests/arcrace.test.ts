@@ -3,7 +3,7 @@
 // in virtual time and a fake race screen. The countdown holds the cars, green races them, laps go to the right car with the base's lap time, a
 // car ID that is not in the race joins it; car control and the holds become power multipliers; the flags cut or cap the power; Stop all cars;
 // a lost link pauses the race with the banner, the reconnect stops the cars first and the race stays paused; a lap that may have been missed
-// waits for the Race Director (Add the missed lap / It was a slow lap); the pit zone and the pit lane around the powerbase.
+// waits for the Race Director (Add the missed lap / It was a slow lap); the pit stop and the pit lane around the powerbase.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fakeClock } = require('./support/arcclock.js');
@@ -13,7 +13,7 @@ const R = require('../renderer/arcrace.js');
 
 type Car = { lane: number; address?: number; laps: number[]; driverName: string; started?: boolean; [k: string]: unknown };
 
-function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any; joins?: boolean } = {}) {
+function rig(o: { cars?: any[]; race?: Car[]; pit?: string; beside?: boolean; brakeS?: number; ghost?: any; joins?: boolean } = {}) {
   // any: the sim's cars and the ghost hook (tests)
   const clock = fakeClock();
   const sim = createSim({ clock, cars: o.cars || [{ lapMs: 6000 }, { lapMs: 6400, lane: 2 }] });
@@ -29,7 +29,6 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any; joins?:
     logs: [] as [string, number, Record<string, unknown>][],
     pits: [] as [number, boolean][],
     stands: [] as [number, boolean][],
-    passes: [] as [number, number][],
     doubts: [] as [number, number][],
     joins: [] as number[],
     adjust: [] as [number, unknown][],
@@ -72,7 +71,6 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any; joins?:
       return true;
     },
     pitEdge: (i: number, on: boolean) => r.pits.push([i, on]),
-    pitPass: (i: number) => r.passes.push([i, cars[i]!.laps.length]),
     pitStand: (i: number, on: boolean) => r.stands.push([i, on]),
     trackcall: () => {},
     timingFault: (_n: string, m: string) => r.faults.push(m),
@@ -112,7 +110,7 @@ function rig(o: { cars?: any[]; race?: Car[]; pit?: string; ghost?: any; joins?:
       const p = link.connect();
       await clock.advance(1000);
       assert.equal(await p, true);
-      binding = R.bind(link, ctx, { pit: () => o.pit || 'zone' });
+      binding = R.bind(link, ctx, { pit: () => o.pit || 'brake', beside: () => !!o.beside, brakeS: () => o.brakeS || 2 });
       return binding;
     },
     get b() {
@@ -294,7 +292,7 @@ test('a lap that may have been missed waits for the Race Director: Add the misse
   assert.equal(t.r.adjust.length, 1, 'a slow lap: no lap given');
 });
 
-test('the pit zone: a car that stops after the line is in the pits until the second sensor', async () => {
+test('the pit stop: a car whose driver holds the brake for 2 s is in the pits until it drives on', async () => {
   const t = rig();
   await t.connect();
   await t.start();
@@ -317,26 +315,101 @@ test('the pit zone: a car that stops after the line is in the pits until the sec
   );
 });
 
-test('the pit lane around the powerbase: a pass of the second sensor alone is a whole pit stop (pitPass), then the lap', async () => {
-  const t = rig({ pit: 'around', cars: [{ lapMs: 6000 }] });
+test('a pit lane around the powerbase without its switch: the lap it missed is asked about, after a stop and driven through', async () => {
+  const t = rig({ cars: [{ lapMs: 6000 }] });
   await t.connect();
   await t.start();
-  await t.clock.advance(10000);
-  t.sim.pitLane(1);
-  await t.clock.advance(9000);
-  assert.equal(t.link.laps.options.pit, 'around');
-  assert.ok(
-    t.r.logs.some(([k]) => k === 'arc-pit-lap'),
-    'a lap through the pit lane'
-  );
-  assert.deepEqual(t.r.pits, [], 'no pit entry and exit at one instant');
-  assert.equal(t.r.passes.length, 1);
-  assert.ok(t.cars[0]!.laps.length > t.r.passes[0]![1], 'the stop first, then the lap that is its pit lap');
-  await t.clock.advance(4000);
-  assert.ok(
-    t.cars[0]!.laps.length >= t.sim.trueLaps[0] - 2,
-    `every lap counted, the pit lap too: ${t.cars[0]!.laps.length} of ${t.sim.trueLaps[0]}`
-  );
+  await t.clock.advance(16000);
+  t.sim.pitLane(1, 7000);
+  await t.clock.advance(23000);
+  assert.deepEqual(t.r.adjust, [], 'nothing is added by itself: it could be a crash');
+  assert.equal(t.r.pits.length, 2, 'one stop');
+  assert.equal(t.b.missed().length, 1);
+  assert.match(t.b.card(), /with a pit stop in it .*Does the pit lane run beside the powerbase/);
+  assert.equal(t.b.act('missedAdd', t.b.missed()[0].id), true);
+  assert.deepEqual(t.r.adjust, [[0, { laps: 1 }]]);
+  const counted = () => t.cars[0]!.laps.length + t.r.adjust.length;
+  assert.ok(counted() >= t.sim.trueLaps[0] - 1, `${counted()} of ${t.sim.trueLaps[0]}`);
+  // no stop: it could be a long deslot as well
+  t.sim.pitLane(1, 0);
+  await t.clock.advance(16000);
+  assert.equal(t.r.adjust.length, 1);
+  assert.equal(t.b.missed().length, 1);
+  // a long stop on a lap that crossed the line is one lap
+  const n = rig({ cars: [{ lapMs: 6000 }] });
+  await n.connect();
+  await n.start();
+  await n.clock.advance(16000);
+  n.sim.pitStop(1, 20000);
+  await n.clock.advance(40000);
+  assert.equal(n.r.pits.length, 2);
+  assert.deepEqual([n.r.adjust.length, n.b.missed().length], [0, 0]);
+});
+
+test('a track fault: Race Control has one card with Clear, before a race, in it and after it; Clear gives the powerbase back', async () => {
+  const t = rig({ cars: [{ lapMs: 6000 }] });
+  await t.connect();
+  const fault = async () => {
+    t.sim.injectFault(1);
+    await t.clock.advance(500);
+    assert.equal(t.link.phase, 'fault');
+    assert.match(t.b.card(), /Track fault.*data-arc-act="clearFault"/);
+    assert.equal(t.b.act('clearFault'), true);
+    await t.clock.advance(1000);
+    assert.doesNotMatch(t.b.card(), /Track fault/);
+    assert.equal(t.b.act('clearFault'), false);
+  };
+  await fault();
+  assert.equal(t.link.phase, 'idle');
+  // (left as it is, the start lights clear it)
+  t.sim.injectFault(1);
+  await t.clock.advance(500);
+  await t.start();
+  await t.clock.advance(20000);
+  assert.equal(t.link.phase, 'racing');
+  assert.ok(t.cars[0]!.laps.length >= 2, 'the laps are counted');
+});
+
+test('"My pit lane runs beside the powerbase": a stop counts its lap at once, one a lap, also on the first lap; the long lap after it asks nothing', async () => {
+  const t = rig({ cars: [{ lapMs: 6000 }], beside: true });
+  await t.connect();
+  t.link.laps.setOptions({ pitStopMs: 1000 });
+  await t.start();
+  t.sim.pitLane(1, 5000); // (no lap yet: nothing to compare with)
+  for (let k = 0; k < 60 && !t.r.pits.length; k++) await t.clock.advance(200);
+  assert.equal(t.cars[0]!.laps.length, 0);
+  assert.deepEqual([t.r.pits.length, t.r.adjust], [1, [[0, { laps: 1 }]]], 'during the stop');
+  await t.clock.advance(12000);
+  const counted = () => t.cars[0]!.laps.length + t.r.adjust.length;
+  assert.ok(counted() >= t.sim.trueLaps[0] - 1 && counted() <= t.sim.trueLaps[0], `${counted()} of ${t.sim.trueLaps[0]}`);
+  await t.clock.advance(12000);
+  const n = t.r.adjust.length;
+  t.sim.pitLane(1, 3000);
+  await t.clock.advance(20000);
+  assert.equal(t.r.adjust.length, n + 1);
+  assert.equal(t.b.missed().length, 0, 'nobody is asked');
+  // twice in one lap: brake, a short go, brake
+  const m = t.r.adjust.length;
+  for (const type of ['pitStopStart', 'pitStopStart'] as const) t.b.lapEvent({ type, car: 1, sinceTicks: 1e6 });
+  assert.equal(t.r.adjust.length, m + 1);
+  // a crossing from before the stop, reported after it began, does not use the stop up
+  t.b.lapEvent({ type: 'lap', car: 1, lap: 9, lapTicks: 600, atTicks: 1e6 - 5, lane: 1, flags: [], bestTicks: 600 });
+  t.b.lapEvent({ type: 'pitStopStart', car: 1, sinceTicks: 1e6 + 300 });
+  assert.equal(t.r.adjust.length, m + 1);
+  t.b.lapEvent({
+    type: 'lap',
+    car: 1,
+    lap: 10,
+    lapTicks: 1500,
+    atTicks: 1e6 + 1495,
+    lane: 1,
+    flags: ['possibleMissedLap'],
+    bestTicks: 600,
+    stoodTicks: 200
+  });
+  assert.equal(t.r.adjust.length, m + 1, 'given already');
+  t.b.lapEvent({ type: 'pitStopStart', car: 1, sinceTicks: 1e6 + 1600 });
+  assert.equal(t.r.adjust.length, m + 2, 'the next lap');
 });
 
 test('a lap that may hold a missed crossing is no estimated deslot: no damage and no penalty; Add gives the lap only, a slow lap counts the deslot', () => {
@@ -397,32 +470,25 @@ test('a session that takes no car that joins: the other car IDs stand while it r
   assert.equal(Number(j.sim.writes[j.sim.writes.length - 1][3]) & 63, 63, 'a session with joining cars: it drives');
 });
 
-test('the pit zone: a slow pass serves a drive-through; without one it is a lap as any; the driver is told how when it is given', async () => {
+test('a drive-through: the driver is told how once; a stop too short is none, 2 s with the brake held serves it', async () => {
   const t = rig();
   await t.connect();
   await t.start();
-  await t.clock.advance(5000);
-  t.sim.pitStop(1, 1500);
-  await t.clock.advance(12000);
-  assert.deepEqual(t.r.pits, [], 'nothing to serve: no pit visit');
   t.cars[0]!.pending = [{ kind: 'drivethrough', name: 'Drive-through' }];
   t.set('running');
   t.set('running');
   const said = t.r.notices.filter(n => /drive-through/.test(n));
   assert.equal(said.length, 1);
-  assert.match(said[0]!, /Anna, drive-through: cross the line, brake, and take at least 1 second to the second sensor\./);
-  await t.clock.advance(13000);
-  assert.deepEqual(t.r.pits, [], 'passed at race speed: not served');
-  t.sim.pitStop(1, 1500);
+  assert.match(said[0]!, /Anna, drive-through: stop in the pit lane, hold the brake for 2 seconds, then drive on\./);
+  t.sim.pitStop(1, 1200);
   await t.clock.advance(12000);
-  assert.deepEqual(
-    t.r.pits,
-    [
-      [0, true],
-      [0, false]
-    ],
-    'rolled through in 1.5 s'
-  );
+  assert.deepEqual(t.r.pits, []);
+  t.sim.pitStop(1, 2600);
+  await t.clock.advance(12000);
+  assert.deepEqual(t.r.pits, [
+    [0, true],
+    [0, false]
+  ]);
 });
 
 test('the track power off while the race runs: every car stands, the base clock runs on and the lap keeps its whole time', async () => {

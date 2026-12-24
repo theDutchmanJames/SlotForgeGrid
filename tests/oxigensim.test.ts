@@ -111,9 +111,9 @@ test('a race round trip: laps from the totals, timed by the dongle race timer, n
       Array.from({ length: c.laps }, (_, i) => i + 1)
     );
     for (const e of laps) {
-      assert.equal(e.source, 'timer');
+      assert.equal(e.source, 'field');
       assert.ok((e.lapMs as number) >= 4000 && (e.lapMs as number) <= 7000, `lap time ${e.lapMs}`);
-      assert.ok(Math.abs((e.fieldMs as number) - (e.lapMs as number)) <= 20, 'the lap field agrees with the timer');
+      assert.ok(Math.abs((e.deltaMs as number) - (e.lapMs as number)) <= 20, 'the lap field agrees with the timer');
       assert.equal(e.raceState, 'run');
       assert.equal(e.missed, 0);
     }

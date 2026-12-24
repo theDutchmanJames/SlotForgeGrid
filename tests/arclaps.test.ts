@@ -1,7 +1,7 @@
 'use strict';
 // Scalextric Pro (ARC Pro): the laps rebuilt from the round-robin "latest crossing" (renderer/arclaps.ts). Lane switches, round-robin repeats,
-// gaps (a lap far longer than the best), epochs (the clock reset), the minimum lap time, the held crossings after a link drop, the pit zone,
-// the pit lane around the powerbase and no pit lane.
+// gaps (a lap far longer than the best), epochs (the clock reset), the minimum lap time, the held crossings after a link drop, the pit
+// stop with the brake button, and a pit lane around the powerbase (a lap missed in a lap with a stop).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createTracker } = require('../renderer/arclaps.js');
@@ -105,79 +105,79 @@ test('the speed trap from the two sensors', () => {
   assert.ok(s && Math.abs(s.metresPerSecond - 3) < 1e-9);
 });
 
-test('pit zone: a car stopped between the line and the second sensor for 3 s is in the pits; the second sensor ends it', () => {
+const GO = { level: 63, brake: false },
+  BRAKE = { level: 0, brake: true },
+  FREE = { level: 0, brake: false };
+type Tracker = ReturnType<typeof createTracker>;
+/** the Throttle packets of car 1 from one time to another, every 300 ms */
+const pad = (t: Tracker, from: number, to: number, p: typeof GO, held = false) => {
+  const out: any[] = []; // any: events
+  for (let k = from; k <= to; k += 30) out.push(...t.updateClock(k, [p], [held]));
+  return out;
+};
+
+test('the pit stop: the brake held for 2 seconds with the trigger released; it began with the brake, and the trigger ends it', () => {
   const t = createTracker();
   t.startRace(true);
-  t.onSlot(slot(1, 600, 0, 605, 0)); // (a normal pass)
-  t.onSlot(slot(1, 1200, 0, 605, 0)); // crossed the line, not the second sensor yet
-  assert.equal(t.updateClock(1490).length, 0, '2.9 s: not yet');
-  const start = t.updateClock(1500);
-  assert.equal(start[0].type, 'pitStopStart');
+  assert.deepEqual(pad(t, 0, 570, GO), []);
+  assert.deepEqual(pad(t, 600, 780, BRAKE), [], '1.8 s: not yet');
+  assert.equal(t.inPit(1), false);
+  assert.deepEqual(pad(t, 810, 900, BRAKE), [{ type: 'pitStopStart', car: 1, sinceTicks: 600 }]);
   assert.equal(t.inPit(1), true);
-  const e = t.onSlot(slot(1, 1200, 0, 2000, 0)).find((x: any) => x.type === 'pitStopEnd'); // any: an event
-  assert.ok(e && e.durationTicks === 800);
+  assert.deepEqual(pad(t, 930, 990, FREE), [], 'the brake let go: it still stands');
+  assert.deepEqual(pad(t, 1020, 1020, GO), [{ type: 'pitStopEnd', car: 1, durationTicks: 420, atTicks: 1020 }]);
   assert.equal(t.inPit(1), false);
 });
 
-test('pit zone: a normal pass caught between the sensors by one snapshot is not a stop', () => {
+test('no pit stop: a short brake, a brake with the trigger pulled, a brake let go in between, and pit stops switched off', () => {
   const t = createTracker();
   t.startRace(true);
-  t.onSlot(slot(1, 600, 0, 0, 0)); // (the snapshot came between the line and the second sensor)
-  assert.equal(t.updateClock(780).length, 0); // the next rotation, 1.8 s later
-  t.onSlot(slot(1, 600, 0, 603, 0));
-  assert.equal(t.updateClock(2000).length, 0);
-});
-
-test('pit lane around the powerbase: the second sensor without the line is a lap through the pit lane', () => {
-  const t = createTracker({ pit: 'around' });
-  t.startRace(true);
-  t.onSlot(slot(1, 600));
-  const ev = t.onSlot(slot(1, 600, 0, 1250, 0)); // (the car took the pit lane: the line did not see it)
-  const pl = ev.find((e: any) => e.type === 'pitLap'); // any: an event
-  assert.ok(pl, 'a lap through the pit lane');
-  assert.equal(pl.lapTicks, 650);
-  assert.equal(t.lapsOf(1), 2);
-  assert.equal(laps(t.onSlot(slot(1, 1850, 0, 1250, 0)))[0].lapTicks, 600, 'the next lap is timed from the pit exit');
-  // a normal pass through the powerbase (the second sensor just after the line) is no pit lap
-  assert.equal(
-    t.onSlot(slot(1, 2450, 0, 2453, 0)).some((e: any) => e.type === 'pitLap'), // any: an event
-    false
-  );
-  assert.equal(t.updateClock(5000).length, 0, 'no pit-zone stops in this mode');
-});
-
-test('no pit lane: no pit events', () => {
-  const t = createTracker({ pit: 'none' });
-  t.startRace(true);
-  t.onSlot(slot(1, 600, 0, 605, 0));
-  t.onSlot(slot(1, 1200, 0, 605, 0));
-  assert.equal(t.updateClock(3000).length, 0);
-  assert.equal(
-    t.onSlot(slot(1, 1200, 0, 2000, 0)).some((e: any) => e.type === 'pitLap' || e.type === 'pitStopEnd'), // any: an event
-    false
-  );
-});
-
-test('pit zone: a slow pass, 1 s or more from the line to the second sensor, is told from a lap; a stop that no report showed is a stop', () => {
-  const kinds = (e: any[]) => e.map(x => x.type).filter(k => /pit|zone/.test(k)); // any: events
-  const t = createTracker();
-  t.startRace(true);
-  assert.deepEqual(kinds(t.onSlot(slot(1, 600, 0, 612, 0))), [], 'race speed: 0.12 s');
-  const pass = t.onSlot(slot(1, 1200, 0, 1310, 0)).find((e: any) => e.type === 'zonePass'); // any: an event
-  assert.deepEqual([pass.sinceTicks, pass.atTicks], [1200, 1310], 'rolled through in 1.1 s');
-  const stop = t.onSlot(slot(1, 1800, 0, 2150, 0)).filter((e: any) => /pit/.test(e.type)); // any: events
-  assert.deepEqual(
-    stop.map((e: any) => [e.type, e.sinceTicks ?? e.durationTicks]), // any: events
-    [
-      ['pitStopStart', 1800],
-      ['pitStopEnd', 350]
-    ],
-    'stood 3.5 s between two reports'
-  );
-  assert.equal(t.inPit(1), false);
-  // a line crossing the powerbase missed: the second sensor alone, six seconds after the last line, is no stop
-  assert.deepEqual(kinds(t.onSlot(slot(1, 1800, 0, 2760, 0))), []);
+  assert.deepEqual(pad(t, 0, 180, BRAKE), []);
+  assert.deepEqual(pad(t, 210, 210, FREE), []);
+  assert.deepEqual(pad(t, 240, 420, BRAKE), [], 'counted from the second press');
+  assert.deepEqual(pad(t, 450, 900, { level: 40, brake: true }), []);
   const n = createTracker({ pit: 'none' });
   n.startRace(true);
-  assert.deepEqual(kinds(n.onSlot(slot(1, 600, 0, 800, 0))), []);
+  assert.deepEqual(pad(n, 0, 900, BRAKE), []);
+});
+
+test('the pit stop: it goes on while Grid holds the car, whatever the driver presses', () => {
+  const t = createTracker();
+  t.startRace(true);
+  pad(t, 0, 300, BRAKE);
+  assert.deepEqual(pad(t, 330, 600, GO, true), []);
+  assert.equal(t.inPit(1), true);
+  assert.equal(pad(t, 630, 630, GO)[0].type, 'pitStopEnd');
+});
+
+test('the brake held in the lights does not count: the clock stands still, and a zeroed clock starts again', () => {
+  const t = createTracker();
+  for (let k = 0; k < 20; k++) assert.deepEqual(t.updateClock(5000, [BRAKE]), []);
+  t.startRace(true);
+  assert.deepEqual(pad(t, 0, 180, BRAKE), []);
+  assert.equal(pad(t, 210, 210, BRAKE)[0].sinceTicks, 0);
+});
+
+test('a pit lane around the powerbase: the time in the stop comes off, and a lap that is still about two laps long missed one', () => {
+  const t = createTracker();
+  t.startRace(true);
+  t.onSlot(slot(1, 600));
+  t.onSlot(slot(1, 1200));
+  // a stop of 20 s in a lap that crossed the line: one lap
+  pad(t, 1230, 3210, BRAKE);
+  pad(t, 3240, 3240, GO);
+  let l = laps(t.onSlot(slot(1, 3850)))[0];
+  assert.deepEqual([l.lapTicks, l.stoodTicks, l.flags], [2650, 2010, []]);
+  // the same stop with the line passed by on the way: two laps
+  pad(t, 4300, 6310, BRAKE);
+  pad(t, 6340, 6340, GO);
+  l = laps(t.onSlot(slot(1, 3850 + 1250 + 2040)))[0];
+  assert.deepEqual([l.stoodTicks, l.flags], [2040, ['possibleMissedLap']]);
+  assert.equal(t.bestLapTicksOf(1), 600, 'a lap with a stop is never the best');
+  // a stop after the crossing that is reported late belongs to the next lap
+  pad(t, 7800, 8100, BRAKE);
+  l = laps(t.onSlot(slot(1, 7740)))[0];
+  assert.equal(l.stoodTicks, undefined);
+  pad(t, 8130, 8130, GO);
+  assert.equal(laps(t.onSlot(slot(1, 8700)))[0].stoodTicks, 330);
 });

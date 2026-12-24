@@ -18,6 +18,8 @@
 //   heard again after that)
 // - Start race uses every card that is on and every prepared one (raceRows: lane = number - 1, the number on the entry as its address, the
 //   level for this race); during the race a car that joins is added (race.ts joinCar)
+// - a driver with a fixed controller in the database (fixedids.ts, docs/previews/fixed-controller-id.html) is on it without being chosen, behind a closed
+//   lock. An open lock lends the controller to someone else: kept in memory only (lent), never in the setting or the database
 // on() says when Home uses it: the timing hardware is the Carrera Control Unit or the oXigen dongle and the race setup is one of single cars
 // (a race, a timed race, a practice or a qualifying: not heats, a Qualy Shootout, Time Tokens, Solo, an Endurance Race or a Multi-Class race).
 // Every other Home is unchanged. Pure apart from the Home controls at the end (they use the app's api, state and Devices); tested in Node.
@@ -230,7 +232,15 @@ const OnTrackLib = (function (root: any) {
     Math.min(PROFILE[dev].max, Number((root.DeviceFacts || require!('./devicefacts.js')).of(dev).cars) || PROFILE[dev].max);
   /** "Choose drivers…": the memory with exactly these drivers on the numbers. A driver who is on a card stays there; the others go to the
    * controllers that are on and have no driver, then to the lowest free numbers, whose cards wait. A waiting card without one of them goes */
-  function withDrivers(memory: Memory, list: Card[], ids: string[], dev: Dev, ghost = 0): Memory {
+  function withDrivers(
+    memory: Memory,
+    list: Card[],
+    ids: string[],
+    dev: Dev,
+    ghost = 0,
+    /** the fixed number of a driver (0: none), the numbers that belong to someone, and (filled here) the drivers whose number is taken */
+    fixed: { own: (id: string) => number; owned: Set<number>; clash: string[] } = { own: () => 0, owned: new Set(), clash: [] }
+  ): Memory {
     const all: Memory = {},
       want = new Set(ids),
       placed = new Set<string>(),
@@ -250,14 +260,24 @@ const OnTrackLib = (function (root: any) {
       if (c.driverId && want.has(c.driverId) && !placed.has(c.driverId)) give(c.address, c.driverId, c.state === 'waiting');
       else if (c.state === 'on') delete (all[String(c.address)] || {}).driverId;
     });
+    ids.forEach(id => {
+      const n = placed.has(id) ? 0 : fixed.own(id);
+      if (!n || n === ghost) return;
+      if (!used.has(n)) return give(n, id, !racing.some(c => c.address === n && c.state === 'on'));
+      fixed.clash.push(id);
+      placed.add(id);
+    });
     const rest = ids.filter(id => !placed.has(id)),
-      on = racing.filter(c => c.state === 'on' && !used.has(c.address)).map(c => c.address);
+      on = racing.filter(c => c.state === 'on' && !used.has(c.address) && !fixed.owned.has(c.address)).map(c => c.address);
     on.forEach(a => {
       const id = rest.shift();
       if (id) give(a, id, false);
       used.add(a);
     });
-    for (let a = 1; a <= PROFILE[dev].max && rest.length; a++) if (!used.has(a)) give(a, rest.shift()!, true);
+    // (a number that belongs to someone who is not racing only when there is no other)
+    for (const owned of [false, true])
+      for (let a = 1; a <= PROFILE[dev].max && rest.length; a++)
+        if (!used.has(a) && fixed.owned.has(a) === owned) give(a, rest.shift()!, !racing.some(c => c.address === a && c.state === 'on'));
     Object.keys(all).forEach(k => {
       if (!all[k]!.driverId && !all[k]!.carId && !all[k]!.level) delete all[k];
     });
@@ -316,6 +336,12 @@ const OnTrackLib = (function (root: any) {
     ghostId?: number;
     /** (oXigen) the controllers whose button was just pressed */
     flash?: Set<number>;
+    /** the lock of a card: closed (its driver is the one of the database), and what it says */
+    lock?: (c: Card) => { on: boolean; why: string };
+    /** two drivers with one number (fixedids.ts clashHtml) */
+    clash?: string;
+    /** who has a number in the database ('' nobody) */
+    ownerOf?: (address: number) => string;
   };
   /** the "On the track" part of Start a race */
   function homeHtml(o: HomeInput) {
@@ -337,7 +363,15 @@ const OnTrackLib = (function (root: any) {
             `<option value="${esc(x.id)}"${x.id === cur ? ' selected' : ''}${taken.has(x.id) ? ' disabled' : ''}>${esc(x.name)}${taken.has(x.id) ? ' · ' + esc(taken.get(x.id)) : ''}</option>`
         )
         .join('')}`;
-    const pick = (c: Card, key: 'driverId' | 'carId', table = false) => {
+    const pick = (c: Card, key: 'driverId' | 'carId', table = false): string => {
+      const lock = key === 'driverId' && o.lock ? o.lock(c) : null;
+      if (!lock) return pickList(c, key, table);
+      const name = (o.drivers.find(d => d.id === c.driverId) || { name: '' }).name;
+      return `<span class="fx-row"${table && lock.why ? ` title="${esc(lock.why)}"` : ''}>${lock.on ? `<span class="fx-name" data-fx-name="${c.address}">${esc(name)}</span>` : pickList(c, key, table)}${FI().lockHtml(
+        { on: lock.on, attr: `data-fx-card="${c.address}"`, about: `the driver of ${W.toLowerCase()} ${c.address}`, disabled: o.disabled }
+      )}</span>`;
+    };
+    const pickList = (c: Card, key: 'driverId' | 'carId', table = false) => {
       const isDriver = key === 'driverId',
         blank = c.state === 'on' && !c[key] ? (isDriver ? 'Who drives?' : 'Which car?') : isDriver ? '(no driver)' : '(no car)',
         sel = `<select data-cu-addr="${c.address}" data-cu-k="${key}" aria-label="${isDriver ? 'Driver' : 'Car'} of ${W.toLowerCase()} ${c.address}"${dis}>${opts(isDriver ? o.drivers : o.cars, c[key], blank, used(key, c.address))}</select>`;
@@ -380,7 +414,7 @@ const OnTrackLib = (function (root: any) {
         <div class="cu-card-head">${o.roundel(c.address - 1, col)}<span class="cu-card-t"><b>${W} ${c.address}</b><small data-cu-seen="${c.address}">${esc(seenText(c, o.now, dev, lit))}</small></span>${P.many ? battery(c) : ''}${tagOf(c)}</div>
         <div class="cu-card-picks${live(dev) ? ' three' : ''}">${pick(c, 'driverId')}
         ${pick(c, 'carId')}${live(dev) ? levelPick(c) : ''}</div>
-        <div class="cu-card-foot"><small class="muted">${c.driverId ? '' : `Races as ${W} ${c.address}`}</small>${outBtn(c)}</div></div>`;
+        <div class="cu-card-foot"><small class="muted fx-why">${esc((o.lock && o.lock(c).why) || (c.driverId ? '' : `Races as ${W} ${c.address}`))}</small>${outBtn(c)}</div></div>`;
     };
     // (oXigen, 9 controllers or more) one row each: roundel, controller, driver, car, level, state
     const rowHtml = (c: Card) => {
@@ -414,7 +448,7 @@ const OnTrackLib = (function (root: any) {
           const prep = full
             ? `<span class="cu-chip special">${most(dev)} cars is the most at once</span>`
             : free.length
-              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}</option>`).join('')}</select></label>`
+              ? `<label class="cu-prepsel"><select data-cu-prepsel aria-label="Prepare a card for a ${W.toLowerCase()}"${dis}><option value="">Prepare a card…</option>${free.map(a => `<option value="${a}">${W} ${a}${o.ownerOf && o.ownerOf(a) ? ' · ' + esc(o.ownerOf(a)) : ''}</option>`).join('')}</select></label>`
               : '';
           const ghost = o.ghostId
             ? [`<span class="cu-chip special">Ghost car · ${W.toLowerCase()} ${o.ghostId} · ${esc(o.ghost || 'off')}</span>`]
@@ -434,7 +468,149 @@ const OnTrackLib = (function (root: any) {
     const foot = live(dev)
       ? `<p class="cu-ot-foot muted"><b>${racing} controller${racing === 1 ? '' : 's'} on</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`
       : `<p class="cu-ot-foot muted"><b>${racing} car${racing === 1 ? '' : 's'} on the track</b>${waiting ? ` · ${waiting} waiting` : ''} · anyone can join during the session</p>`;
-    return `<section class="cu-ontrack${live(dev) ? ' ox' : ''}" id="cu-ontrack" data-cu-dev="${dev}">${head}${body}<div class="cu-chips">${chips}</div>${foot}</section>`;
+    return `<section class="cu-ontrack${live(dev) ? ' ox' : ''}" id="cu-ontrack" data-cu-dev="${dev}">${head}${o.clash || ''}${body}<div class="cu-chips">${chips}</div>${foot}</section>`;
+  }
+
+  // ---- the fixed controllers (fixedids.ts) ----
+  const FI = () => (root.FixedIds || require!('./fixedids.js')) as typeof FixedIds;
+  type Entry = Memory[string];
+  let people: SF.Driver[] = [];
+  /** (Home) the drivers of the database, with their fixed numbers */
+  const driversFor = (list: SF.Driver[]) => {
+    people = (list || []).filter(d => !d.retired && d.driverType !== 'virtual');
+  };
+  // the numbers whose lock is open for someone else: number → who drives it for now
+  const lentOf: Record<Dev, Map<number, Entry>> = { carrera: new Map(), oxigen: new Map(), arcpro: new Map() };
+  // the drivers chosen for this race whose number another chosen driver has, until one of them takes another number
+  const clashOf: Record<Dev, string[]> = { carrera: [], oxigen: [], arcpro: [] };
+  let saidAt = 0,
+    said = ''; // (why a lock could not be closed, on its card)
+  const personOf = (id: string | undefined) => people.find(d => d.id === id) || null,
+    nameOf = (d: SF.Driver | null | undefined) => (d && d.name) || '(unnamed)',
+    idOf = (id: string | undefined, dev: Dev) => FI().of(personOf(id), dev),
+    ownersOf = (a: number, dev: Dev) => FI().owners(people, dev, a);
+  /** the memory as it counts now: the driver of the database on their number, or who has it for now (seen: the numbers the device reports) */
+  function resolved(memory: Memory, seen: Seen[] | null, dev: Dev): Memory {
+    if (!people.length) return memory;
+    const all: Memory = { ...memory };
+    new Set([...Object.keys(memory).map(Number), ...(seen || []).map(x => x.address), ...lentOf[dev].keys()]).forEach(a => {
+      const m = memory[String(a)] || {},
+        lent = lentOf[dev].get(a),
+        own = ownersOf(a, dev);
+      let next: Entry = m;
+      if (lent) next = { ...lent, ...(m.prepared ? { prepared: true } : {}) };
+      else if (own.length) {
+        const d = own.find(x => x.id === m.driverId) || (own.length === 1 ? own[0] : null);
+        // (the car and the level belong to who drove it last)
+        if (!d || d.id !== m.driverId) next = { ...(d ? { driverId: d.id } : {}), ...(m.prepared ? { prepared: true } : {}) };
+      } else if (idOf(m.driverId, dev)) next = m.prepared ? { prepared: true } : {}; // (that driver has another number)
+      if (Object.keys(next).length) all[String(a)] = next;
+      else delete all[String(a)];
+    });
+    return all;
+  }
+  /** what is kept of a memory as it counts now: a number that belongs to someone else is lent, in memory only */
+  function kept(memory: Memory, next: Memory, dev: Dev): Memory {
+    if (!people.length) return next;
+    const all: Memory = {};
+    new Set([...Object.keys(memory), ...Object.keys(next)]).forEach(k => {
+      const a = Number(k),
+        n = next[k],
+        own = ownersOf(a, dev),
+        { prepared: _p, ...was } = memory[k] || {},
+        lent = lentOf[dev];
+      const others = !!n && !!n.driverId && (own.length ? !own.some(d => d.id === n.driverId) : !!idOf(n.driverId, dev));
+      let keep: Entry | undefined = n;
+      if (n && (others || (own.length && lent.has(a)))) {
+        const { prepared: _q, ...entry } = n;
+        lent.set(a, entry);
+        keep = { ...was, ...(n.prepared ? { prepared: true } : {}) };
+      } else if (!own.length) lent.delete(a);
+      if (keep && Object.keys(keep).length) all[k] = keep;
+    });
+    return all;
+  }
+  /** the lock of a card, and the line under it */
+  function lockOf(c: Card, dev: Dev = devNow()) {
+    const own = ownersOf(c.address, dev),
+      W = PROFILE[dev].word.toLowerCase(),
+      lent = lentOf[dev].has(c.address),
+      on = !lent && own.some(d => d.id === c.driverId),
+      d = personOf(c.driverId);
+    if (said && saidAt === c.address) return { on, why: said };
+    if (on) {
+      const home = FI().saved(d, dev);
+      return { on, why: home !== c.address ? `For now: the database keeps ${W} ${home}` : `${nameOf(d)}'s own ${W}` };
+    }
+    if (lent && own.length)
+      return { on, why: `${own.some(x => x.id === c.driverId) ? 'Open' : 'For now'}: the database keeps ${FI().andList(own.map(nameOf))}` };
+    if (own.length) return { on, why: `${FI().andList(own.map(nameOf))} have this ${W}: who drives?` };
+    if (d)
+      return {
+        on,
+        why: lent ? `For now: the database keeps ${W} ${FI().saved(d, dev)}` : `Close the lock to keep ${W} ${c.address} for ${nameOf(d)}`
+      };
+    return { on, why: '' };
+  }
+  /** a click on a lock. Closing it on a number nobody has saves the number with its driver */
+  async function lockClick(a: number, dev: Dev) {
+    said = '';
+    saidAt = a;
+    const c = homeCards(settingsNow()).find(x => x.address === a),
+      own = ownersOf(a, dev),
+      W = PROFILE[dev].word.toLowerCase();
+    if (!c) return;
+    if (lockOf(c, dev).on) {
+      lentOf[dev].set(a, {
+        driverId: c.driverId,
+        ...(c.carId ? { carId: c.carId } : {}),
+        ...(c.level ? { level: c.level } : {})
+      });
+      return;
+    }
+    if (own.length && lentOf[dev].has(a)) {
+      lentOf[dev].delete(a);
+      return;
+    }
+    const d = personOf(c.driverId);
+    if (!d) said = 'Choose the driver first, then close the lock.';
+    else if (FI().saved(d, dev)) said = `${nameOf(d)} has ${W} ${FI().saved(d, dev)}. Change it in the Database (Drivers).`;
+    else if (typeof api !== 'undefined' && api.update) {
+      const made = (await api.update('drivers', d.id, { [FI().KEY[dev]]: String(a) })) as SF.Driver | null;
+      people = people.map(x => (x.id === d.id ? { ...x, ...(made || {}), [FI().KEY[dev]]: String(a) } : x));
+    }
+  }
+  /** the numbers two chosen drivers have: [{ id, people }] */
+  function clashList(dev: Dev = devNow()) {
+    const cards = homeCards(settingsNow()).filter(c => c.state === 'on' || c.state === 'waiting'),
+      by = new Map<number, SF.Driver[]>();
+    clashOf[dev] = clashOf[dev].filter(id => idOf(id, dev) && !cards.some(c => c.driverId === id));
+    clashOf[dev].forEach(id => {
+      const n = idOf(id, dev),
+        there = cards.find(c => c.address === n),
+        first = there && personOf(there.driverId);
+      by.set(n, [...(by.get(n) || (first ? [first] : [])), personOf(id)!]);
+    });
+    return [...by].map(([id, ds]) => ({ id, people: ds.map(d => ({ id: d.id, name: nameOf(d) })) }));
+  }
+  const freeNow = (dev: Dev) =>
+    FI().free(dev, people, [
+      ...homeCards(settingsNow())
+        .filter(c => c.state === 'on' || c.state === 'waiting')
+        .map(c => c.address),
+      ...(live(dev) && ghostId ? [ghostId] : [])
+    ]);
+  const clashHtml = (disabled = false) => {
+    const dev = devNow();
+    return FI().clashHtml(clashList(dev), freeNow(dev), PROFILE[dev].word, disabled);
+  };
+  /** the driver a number has when its controller joins a race ('' not known): who has it for now, else the one of the database */
+  function driverAt(address: number, drivers: SF.Driver[], settings: SF.Settings | null | undefined = settingsNow()) {
+    const dev = devNow(settings),
+      lent = lentOf[dev].get(address);
+    if (lent) return lent.driverId || '';
+    const own = FI().owners(drivers, dev, address);
+    return own.length === 1 ? own[0]!.id : '';
   }
 
   // ---- Home: the device, the clicks, the changes ----
@@ -461,7 +637,7 @@ const OnTrackLib = (function (root: any) {
       seen = seenNow(dev);
     // (oXigen) a controller left out that is switched off comes back as soon as it is switched on again
     if (live(dev) && seen) for (const a of [...leftOf[dev].keys()]) if (!seen.some(x => x.address === a && x.online)) leftOf[dev].delete(a);
-    return cards(seen, memoryOf(settings, dev), nowMs(), leftOf[dev], dev, live(dev) ? ghostId : 0);
+    return cards(seen, resolved(memoryOf(settings, dev), seen, dev), nowMs(), leftOf[dev], dev, live(dev) ? ghostId : 0);
   };
   /** Carrera: the ghost car 7 and the pace car 8, in words; oXigen: the ghost car's controller */
   function specials() {
@@ -479,7 +655,11 @@ const OnTrackLib = (function (root: any) {
       pace: p ? (p.inPit ? 'in the pit lane' : t - Number(p.lastSeenAt) < 30000 ? 'on the track' : 'in the pit lane') : 'in the pit lane'
     };
   }
-  async function save(memory: Memory, dev: Dev = devNow()) {
+  /** the memory as it counts now, for a change */
+  const memNow = (dev: Dev) => resolved(memoryOf(settingsNow(), dev), seenNow(dev), dev);
+  async function save(next: Memory, dev: Dev = devNow()) {
+    const memory = kept(memoryOf(settingsNow(), dev), next, dev);
+    said = '';
     if (typeof api === 'undefined' || !api.setSettings) return;
     const s = await api.setSettings({ [PROFILE[dev].setting]: memory } as Partial<SF.Settings>);
     if (s && typeof state !== 'undefined') state.settings = s;
@@ -489,10 +669,11 @@ const OnTrackLib = (function (root: any) {
     const el = target as HTMLSelectElement | null;
     if (!el || !el.dataset) return false;
     const dev = devNow();
+    if (FI().onChange(el)) return true;
     if (el.dataset.cuPrepsel !== undefined) {
       const a = Number(el.value);
       if (!(Number.isInteger(a) && a >= 1)) return true;
-      const mem = memoryOf(settingsNow(), dev),
+      const mem = memNow(dev),
         was = mem[String(a)] || {};
       await save({ ...mem, [String(a)]: { ...was, prepared: true, driverId: was.driverId || '' } }, dev);
       prepOpen.add(a);
@@ -504,18 +685,32 @@ const OnTrackLib = (function (root: any) {
       k = el.dataset.cuK === 'carId' ? 'carId' : el.dataset.cuK === 'level' ? 'level' : 'driverId',
       c = homeCards(settingsNow()).find(x => x.address === a);
     // (a card that is not on: the pick prepares it, so it waits for its car; a greyed "last seen" card keeps what it was)
-    await save(
-      withPick(memoryOf(settingsNow(), dev), a, k, el.value, c && (c.state === 'waiting' || c.state === 'off') ? true : undefined),
-      dev
-    );
+    await save(withPick(memNow(dev), a, k, el.value, c && (c.state === 'waiting' || c.state === 'off') ? true : undefined), dev);
     redraw();
     return true;
   }
   /** Leave out, Remove, a chip that prepares a card. true when it was one */
   async function onClick(target: Element | null, redraw: () => void) {
-    const b = target && target.closest ? (target.closest('[data-cu-out],[data-cu-unprep],[data-cu-prep]') as HTMLElement | null) : null;
+    const b =
+      target && target.closest
+        ? (target.closest('[data-cu-out],[data-cu-unprep],[data-cu-prep],[data-fx-card],[data-fx-use]') as HTMLElement | null)
+        : null;
     if (!b) return false;
     const dev = devNow();
+    if (b.dataset.fxCard !== undefined) {
+      const a = Number(b.dataset.fxCard);
+      await lockClick(a, dev);
+      redraw();
+      return true;
+    }
+    if (b.dataset.fxUse !== undefined) {
+      const list = clashList(dev),
+        racing = chosenDrivers();
+      if (FI().use(list, freeNow(dev), dev, people, PROFILE[dev].word))
+        await chooseDrivers([...racing, ...list.flatMap(c => c.people.map(x => x.id)).filter(id => !racing.includes(id))], true);
+      redraw();
+      return true;
+    }
     if (b.dataset.cuOut !== undefined) {
       const a = Number(b.dataset.cuOut),
         s = live(dev) ? (seenNow(dev) || []).find(x => x.address === a) : null;
@@ -524,7 +719,7 @@ const OnTrackLib = (function (root: any) {
       return true;
     }
     const a = Number(b.dataset.cuUnprep ?? b.dataset.cuPrep),
-      mem = memoryOf(settingsNow(), dev),
+      mem = memNow(dev),
       was = mem[String(a)] || {};
     if (b.dataset.cuUnprep !== undefined) {
       prepOpen.delete(a);
@@ -551,10 +746,28 @@ const OnTrackLib = (function (root: any) {
     homeCards(settingsNow())
       .filter(c => (c.state === 'on' || c.state === 'waiting') && c.driverId)
       .map(c => c.driverId);
-  async function chooseDrivers(ids: string[]) {
+  async function chooseDrivers(ids: string[], numbersTaken = false) {
     const dev = devNow(),
       s = settingsNow();
-    const next = withDrivers(memoryOf(s, dev), homeCards(s), ids, dev, live(dev) ? ghostId : 0);
+    // (a number taken for now is over for who does not race)
+    if (!numbersTaken) people.forEach(d => ids.includes(d.id) || FI().forget(dev, d.id));
+    const list = homeCards(s),
+      clash: string[] = [],
+      next = withDrivers(memNow(dev), list, ids, dev, live(dev) ? ghostId : 0, {
+        own: id => idOf(id, dev),
+        owned: new Set(people.map(d => FI().of(d, dev)).filter(Boolean)),
+        clash
+      });
+    clashOf[dev] = clash;
+    list.forEach(c => {
+      if ((next[String(c.address)] || {}).driverId) {
+        leftOf[dev].delete(c.address);
+        return;
+      }
+      lentOf[dev].delete(c.address);
+      // (the controller of a driver who does not race is not in the race either)
+      if (c.state === 'on' && ownersOf(c.address, dev).length) leftOf[dev].set(c.address, live(dev) ? c.laps : nowMs());
+    });
     prepOpen.clear();
     await save(next, dev);
   }
@@ -562,12 +775,12 @@ const OnTrackLib = (function (root: any) {
   async function started(rows: { address?: number; driverId?: string; carId?: string; level?: string }[]) {
     prepOpen.clear();
     const dev = devNow();
-    await save(afterStart(memoryOf(settingsNow(), dev), rows), dev);
+    await save(afterStart(memNow(dev), rows), dev);
   }
   /** (race.ts) the Race Director named the driver of a car that joined: offered for that number next time (its level stays) */
   async function remember(address: number, driverId: string, carId: string) {
     const dev = devNow(),
-      mem = memoryOf(settingsNow(), dev),
+      mem = memNow(dev),
       level = (mem[String(address)] || {}).level;
     await save(
       { ...mem, [String(address)]: { ...(driverId ? { driverId } : {}), ...(carId ? { carId } : {}), ...(level ? { level } : {}) } },
@@ -576,7 +789,11 @@ const OnTrackLib = (function (root: any) {
   }
   /** (race.ts) the level remembered for a number ('' none): a controller that joins drives at it */
   const levelOf = (address: number, settings: SF.Settings | null | undefined = settingsNow()) =>
-    live(devNow(settings)) ? String((memoryOf(settings, devNow(settings))[String(address)] || {}).level || '') : '';
+    live(devNow(settings))
+      ? String(
+          (resolved(memoryOf(settings, devNow(settings)), seenNow(devNow(settings)), devNow(settings))[String(address)] || {}).level || ''
+        )
+      : '';
 
   // (oXigen) a button pressed on a controller lights its card or row for a few seconds
   const flashed = new Map<number, number>();
@@ -606,7 +823,12 @@ const OnTrackLib = (function (root: any) {
   let fresh: ReturnType<typeof setInterval> | null = null,
     freshKey = '';
   const keyOf = (list: Card[]) =>
-    list.map(c => c.address + c.state + (c.isNew ? 'n' : '') + (c.batteryLow ? 'b' : '') + (c.inPit ? 'p' : '')).join(',');
+    list
+      .map(
+        c =>
+          c.address + c.state + (people.length ? c.driverId : '') + (c.isNew ? 'n' : '') + (c.batteryLow ? 'b' : '') + (c.inPit ? 'p' : '')
+      )
+      .join(',');
   function keepFresh(redraw: () => void) {
     freshKey = keyOf(homeCards(settingsNow()));
     if (typeof document === 'undefined') return;
@@ -664,6 +886,20 @@ const OnTrackLib = (function (root: any) {
     homeCards,
     specials,
     ghostFor,
+    driversFor,
+    lockOf,
+    clashList,
+    clashHtml,
+    driverAt,
+    ownerNames: (a: number) => FI().andList(ownersOf(a, devNow()).map(nameOf)),
+    /** forgets the open locks and the doubles (a test) */
+    resetLocks: () => {
+      (Object.keys(lentOf) as Dev[]).forEach(d => {
+        lentOf[d].clear();
+        clashOf[d] = [];
+      });
+      said = '';
+    },
     onChange,
     onClick,
     started,

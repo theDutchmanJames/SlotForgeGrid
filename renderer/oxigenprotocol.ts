@@ -467,6 +467,7 @@ const OxigenProtocolLib = (function (root: any) {
     declare offline: boolean;
     declare raceState: SF.OxigenRaceState | null;
     declare resumed: boolean;
+    declare halted: boolean;
     declare glitches: number;
     declare powerSum: number;
     declare powerN: number;
@@ -478,7 +479,7 @@ const OxigenProtocolLib = (function (root: any) {
       this.id = id;
       this.opts = {
         offlineMs: o.offlineMs ?? OFFLINE_MS,
-        lapTime: o.lapTime === 'field' ? 'field' : 'timer',
+        lapTime: o.lapTime === 'timer' ? 'timer' : 'field',
         layout: o.layout === 'v3' ? 'v3' : 'v4'
       };
       this.filter = new LapFilter();
@@ -488,6 +489,7 @@ const OxigenProtocolLib = (function (root: any) {
       this.offline = false;
       this.raceState = null;
       this.resumed = false;
+      this.halted = false;
       this.glitches = 0;
       // (SlotForge Grid, O10) the power byte (b7: the trigger, unless the PC asked for PWM) of the records since the last lap, for its mean
       this.powerSum = 0;
@@ -503,10 +505,12 @@ const OxigenProtocolLib = (function (root: any) {
     restart() {
       this.filter.restart();
       this.lastInstantCs = 0;
+      this.halted = false;
     }
     /** the race state the PC sent; a pause or stop that ends marks the next lap (a burst of laps held in the pause shows as one step) */
     setRaceState(state: SF.OxigenRaceState | null) {
       if (RUNNING.includes(state) && !RUNNING.includes(this.raceState) && this.raceState !== null) this.resumed = true;
+      if (state === 'pause') this.halted = true;
       this.raceState = state;
     }
     status(): SF.OxigenCarStatus {
@@ -605,7 +609,9 @@ const OxigenProtocolLib = (function (root: any) {
         source: 'timer' | 'field' | null = null;
       // missed laps have no time (both fields cover more, or only the last, lap); after a controller reset the time is not valid
       if (!missed && !resetLap) {
-        const field = this.opts.lapTime === 'field' || deltaMs === null;
+        // the controller times the lap itself (protocol 4.06 p. 7, note 1), as Slot.it's own Chrono shows it; the race timer moves only as a record
+        // arrives, up to 0.3 s late. The controller's clock goes on in a pause and ends at 65535 ticks (11 minutes): such a lap is timed by the timer
+        const field = deltaMs === null || (this.opts.lapTime === 'field' && !this.halted && r.lapTicks < 0xffff);
         lapMs = field ? fieldMs : deltaMs;
         source = field ? 'field' : 'timer';
       }
@@ -617,6 +623,7 @@ const OxigenProtocolLib = (function (root: any) {
       this.powerN = 0;
       this.powers = [];
       this.lastInstantCs = r.instantCs;
+      if (this.raceState !== 'pause') this.halted = false;
       return this.event('lap', atMs, {
         step,
         missed,

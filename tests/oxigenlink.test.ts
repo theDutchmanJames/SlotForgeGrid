@@ -94,14 +94,14 @@ test('refusal() and options(): the version matrix and the defaults', () => {
     maxSpeed: 255,
     pauseLaps: 'drop',
     idle: 'stop',
-    lapTime: 'timer',
+    lapTime: 'field',
     rfPower: 3
   }); // (rfPower: R3, the radio power)
-  assert.deepEqual(OL.options({ maxSpeed: 300, pauseLaps: 'count', idle: 'free', lapTime: 'field' }), {
+  assert.deepEqual(OL.options({ maxSpeed: 300, pauseLaps: 'count', idle: 'free', lapTime: 'timer' }), {
     maxSpeed: 255,
     pauseLaps: 'count',
     idle: 'free',
-    lapTime: 'field',
+    lapTime: 'timer',
     rfPower: 3
   });
 });
@@ -125,8 +125,8 @@ test('the race state goes out once per change (no duplicates), and the trackers 
     const lap = events.find(e => e.type === 'lap' && e.id === 2)!;
     assert.equal(lap.laps, 1);
     assert.equal(lap.step, 1);
-    assert.equal(lap.source, 'timer');
-    assert.ok((lap.lapMs as number) > 0, 'the dongle timer measured the lap');
+    assert.equal(lap.source, 'field');
+    assert.ok((lap.lapMs as number) > 0, 'the controller measured the lap');
     assert.equal(lap.raceState, 'run');
     s.pit(3, true);
     await until(() => events.some(e => e.type === 'pit-in' && e.id === 3));

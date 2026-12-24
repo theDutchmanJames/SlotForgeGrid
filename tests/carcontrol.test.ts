@@ -150,7 +150,7 @@ test('the binding: a car command when a limit changes, a log line with the reaso
     [5, 'maxSpeed', 179]
   ]);
   assert.deepEqual(
-    t.logs.map(([k, i, d]) => [k, i, d.id, d.pct, d.why, d.was]),
+    t.logs.filter(l => l[0] === 'carcontrol-limit').map(([k, i, d]) => [k, i, d.id, d.pct, d.why, d.was]),
     [
       ['carcontrol-limit', 2, 3, 30, ['fuel'], 100],
       ['carcontrol-limit', 0, 5, 70, ['damage'], 100]
@@ -161,7 +161,7 @@ test('the binding: a car command when a limit changes, a log line with the reaso
   t.cars[2].outOfFuel = false;
   t.go('running');
   assert.deepEqual(t.cmds[2], [3, 'maxSpeed', 255], 'refuelled: full speed');
-  assert.equal(t.logs[2][2].pct, 100);
+  assert.equal(t.logs[3][2].pct, 100);
   t.go('done');
   assert.deepEqual(t.cmds[3], [5, 'maxSpeed', 255], 'the race is over: the last limited car gets full speed');
   assert.equal(t.cmds.length, 4);
@@ -191,7 +191,7 @@ test('a held Service Stop holds the car at 0 %, also with car control off, and l
   t.go('running');
   assert.deepEqual(t.cmds, [[5, 'maxSpeed', 0]], 'only the held car: car control is off');
   assert.deepEqual(
-    t.logs.map(([k, i, d]) => [k, i, d.why]),
+    t.logs.filter(l => l[0] === 'carcontrol-limit').map(([k, i, d]) => [k, i, d.why]),
     [['carcontrol-limit', 0, ['pithold']]]
   );
   t.cars[0].pitHold = null;

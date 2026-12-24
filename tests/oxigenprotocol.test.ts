@@ -490,8 +490,8 @@ test('CarTracker: online, laps with device time, duplicates idempotent', () => {
   assert.equal(lap1.step, 1);
   assert.equal(lap1.missed, 0);
   assert.equal(lap1.deltaMs, 5200, 'first lap: race timer since START');
-  assert.equal(lap1.lapMs, 5200);
-  assert.equal(lap1.source, 'timer');
+  assert.equal(lap1.lapMs, lap1.fieldMs, 'the controller timed the lap');
+  assert.equal(lap1.source, 'field');
   assert.equal(lap1.fieldMs, Math.round((516 * 1000) / 99.25));
   assert.equal(lap1.instantCs, 520);
   assert.equal(lap1.raceState, 'run');
@@ -499,7 +499,10 @@ test('CarTracker: online, laps with device time, duplicates idempotent', () => {
   const [lap2] = feed(t, { laps: 2, lapTicks: 500, timerCs: 1025, delayCs: 2 }, 10400);
   assert.equal(lap2.deltaMs, 5030, 'instant less the trigger delay');
   assert.equal(t.status().laps, 2);
-  // the controller lap field as the source
+  // the race timer as the source, on request
+  const w = new P.CarTracker(1, { lapTime: 'timer' });
+  feed(w, { laps: 4, lapTicks: 400, timerCs: 100 }, 0);
+  assert.equal(feed(w, { laps: 5, lapTicks: 993, timerCs: 1100 }, 1)[0].lapMs, 10000);
   const u = new P.CarTracker(1, { lapTime: 'field' });
   feed(u, { laps: 4, lapTicks: 400, timerCs: 100 }, 0);
   const [l] = feed(u, { laps: 5, lapTicks: 993, timerCs: 1100 }, 1);
@@ -513,9 +516,23 @@ test("CarTracker: joined mid-race: baseline, no lap; the first lap is timed from
   assert.deepEqual(types(first), ['online']);
   assert.equal(first[0].laps, 40);
   const [lap] = feed(t, { id: 3, laps: 41, lapTicks: 610, timerCs: 9610 }, 6000);
-  assert.equal(lap.source, 'timer');
+  assert.equal(lap.source, 'field');
   assert.equal(lap.deltaMs, 6100);
   assert.equal(lap.laps, 41);
+});
+test('CarTracker: a lap with a pause in it, and one over 11 minutes, are timed by the race timer', () => {
+  const t = new P.CarTracker(1);
+  t.setRaceState('run');
+  feed(t, { laps: 1, lapTicks: 1000, timerCs: 1000 }, 0);
+  t.setRaceState('pause');
+  feed(t, { laps: 1, lapTicks: 1000, timerCs: 1000 }, 300);
+  t.setRaceState('run');
+  const [lap] = feed(t, { laps: 2, lapTicks: 10500, timerCs: 2100 }, 90000);
+  assert.deepEqual([lap.source, lap.lapMs], ['timer', 11000], "the controller's clock went on in the pause");
+  const [next] = feed(t, { laps: 3, lapTicks: 1000, timerCs: 3130 }, 100300);
+  assert.deepEqual([next.source, next.lapMs], ['field', Math.round((1000 * 1000) / 99.25)], 'the next lap is the controller again');
+  const [long] = feed(t, { laps: 4, lapTicks: 65535, timerCs: 103130 }, 1100300);
+  assert.deepEqual([long.source, long.lapMs], ['timer', 1000000]);
 });
 test('CarTracker: missed laps are credited, flagged, with no time', () => {
   const t = new P.CarTracker(1);
@@ -556,7 +573,7 @@ test('CarTracker: controller reset: reset edge, the next lap counts with lap tim
   assert.equal(lap.deltaMs, 6000, 'the dongle timer is still logged');
   // and the next lap is timed again
   const [next] = feed(t, { laps: 22, lapTicks: 500, timerCs: 2100 }, 11000);
-  assert.equal(next.lapMs, 5000);
+  assert.equal(next.lapMs, 5038);
 });
 test('CarTracker: pit in/out, deslot, battery, track call and link edges', () => {
   const t = new P.CarTracker(1);
@@ -606,7 +623,7 @@ test('CarTracker: short-lap flag', () => {
   feed(t, { laps: 3, lapTicks: 500, timerCs: 100 }, 0);
   const [lap] = feed(t, { laps: 4, lapTicks: 1800, timerCs: 1900, shortLaps: true }, 1);
   assert.equal(lap.shortLaps, true);
-  assert.equal(lap.lapMs, 18000);
+  assert.equal(lap.lapMs, 18136);
   const [next] = feed(t, { laps: 5, lapTicks: 500, timerCs: 2400 }, 2);
   assert.equal(next.shortLaps, false);
 });
@@ -626,7 +643,7 @@ test('CarTracker: laps during a pause carry the race state; a burst on resume is
   assert.equal(burst.raceState, 'run');
   const [after] = feed(t, { laps: 10, lapTicks: 500, timerCs: 5100 }, 14000);
   assert.equal(after.burst, false);
-  assert.equal(after.lapMs, 5000);
+  assert.equal(after.lapMs, 5038);
   // a single lap on resume is not a burst
   const u = new P.CarTracker(1);
   u.setRaceState('run');
@@ -654,7 +671,7 @@ test('CarTrackers: one tracker per ID; Start after Stop restarts them all', () =
   assert.deepEqual(ts.push(dec({ id: 1, laps: 0, timerCs: 0 }), 20), []);
   const [lap] = ts.push(dec({ id: 1, laps: 1, lapTicks: 520, timerCs: 523 }), 5300);
   assert.equal(lap.laps, 1);
-  assert.equal(lap.lapMs, 5230);
+  assert.equal(lap.lapMs, 5239);
   // stale records from before the reset (30 laps) are a glitch, then nothing
   assert.deepEqual(ts.push(dec({ id: 2, laps: 12, lapTicks: 700, timerCs: 20010 }), 30), []);
   const evs = ts.push(dec({ id: 2, laps: 0, timerCs: 10 }), 40);

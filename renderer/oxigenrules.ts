@@ -37,8 +37,9 @@ const OxigenRulesLib = (function (root: any) {
       autoMs: Math.round(num(s.oxAutoCall, 2000, 0, 60000)),
       autoAct: pick(s.oxAutoAct, ['yellow', 'red'] as const, 'yellow'),
       callWith: pick(s.oxCallWith, ['round', 'lanes', 'either'] as const, 'round'),
+      callFrom: pick(s.oxCallFrom, ['any', 'off'] as const, 'any'),
       callEnds: pick(s.oxCallEnds, ['director', 'caller', 'any'] as const, 'director'),
-      pitLimit: s.oxPitLimit === 'on',
+      pitLimit: s.oxPitLimit !== 'off',
       pitPct: num(s.oxPitSpeed, 35, 5, 100),
       pitSide: pick(s.oxPitSide, ['down', 'up'] as const, 'down'),
       sendPct: num(s.oxSendSpeed, 30, 5, 100),
@@ -134,7 +135,7 @@ const OxigenRulesLib = (function (root: any) {
   function info(d: SF.CarDevice | null | undefined, pit?: boolean): { key: string; text: string } {
     if (!d || d.kind !== 'oxigen') return { key: '', text: '' };
     if (d.link === 'off') return { key: 'ctl', text: `Controller off${Number.isFinite(d.ago) ? ' ' + d.ago + ' s' : ''}` };
-    if (d.reset) return { key: 'rst', text: 'Controller reset' };
+    if (d.reset) return { key: 'rst', text: 'Car lost power' };
     if (d.send) return { key: 'send', text: 'Driving to the pit lane' };
     if (d.pit || pit) return { key: 'pit', text: 'In the pit lane' };
     if (d.track === 'off') return { key: 'off', text: `Off the track${Number.isFinite(d.off) ? ' ' + d.off + ' s' : ''}` };

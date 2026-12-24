@@ -1233,7 +1233,9 @@ Notes: ______________________________________________
 1. The Control Unit's fuel (fuel mode, pit-lane adapter), device page › Race: *Fill the tanks: Only at a new race*. Drive a few laps.
 2. Red flag, then restart: watch the fuel (Cars tab).
 3. Leave the race, start a new one.
-4. Then on the armed grid (all red) press car 1's lane button twice.
+4. Then on the armed grid (the start waits at all red) press car 1's lane button twice, then **Go** on Race Control. Start once more with START on the Control Unit instead of Go.
+5. Fuel switch on REAL: does Grid still see the fuel mode? Refuel with the lane button held in the pit lane.
+6. Take the pit-lane adapter off (if you can): the Connection card says no pit lane.
 
 **Watch**
 
@@ -1697,36 +1699,35 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
-### [ ] A9 · What the second sensor measures
+### [ ] A9 · The pit stop with the brake button
 
 *Must · 25 min · from ARC A9*
 
 **Do**
 
-1. Device page › Pit lane: *Pit zone after the line*. Drive car 1 normally; watch the `[slot]` lines.
-2. Push car 1 slowly by hand over the powerbase: which sensor fires first? Measure the distance between them.
-3. With a pit lane (C7014/C7015): drive through it 3 times.
-4. Stop car 1 just after the line for 5 s, then drive on.
-5. Give car 1 a **drive-through**. Pass the powerbase at race speed, then brake after the line and roll through slowly (1 s or more). Then a stop of about 2 s, and one of about 4 s.
-6. Enter the distance of step 2 under Database › Tracks › Lap timing (centimetres). Race 5 laps, and stop once in the pit zone. Results: the *Top speed* column and the speeds under the lap times; a *Slotcar Speed* widget on *Speed trap at the line*.
-7. With a Fuel System: stop in the pit zone. The car is held while it refuels; the second time press the **brake button** before the tank is full. Roll through the zone once in about 2.5 s without stopping.
+1. Device page › Pit stops: *With the brake button*. Drive car 1 normally for 5 laps; watch the `[slot]` lines.
+2. Push car 1 slowly by hand over the powerbase: does a second sensor fire at all? If so, measure the distance between the two.
+3. In a race: stop car 1 on a straight, hold the **brake** for 5 s, let go, wait 2 s, pull the trigger. Then a stop with the brake held for only 1 s.
+4. The same with the brake held while the car rolls, and once with the trigger pulled a little.
+5. With the powerbase **beside** the pit lane (C7014/C7015): one lap through the pit lane with a stop of 5 s, one straight through. Do both with *My pit lane runs beside the powerbase* on, then off. Then the same with the powerbase before or after the pit lane.
+6. Give car 1 a **drive-through**: stop, hold the brake for 2 s, drive on.
+7. With a Fuel System: hold the brake until the tank is full; the second time let go and pull the trigger before it is.
+8. Only when step 2 found a second sensor: enter the distance under Database › Tracks › Lap timing (centimetres) and race 5 laps. Results: the *Top speed* column.
 
 **Watch**
 
-- Step 1: does the second-sensor value change every lap, just after the line?
-- Step 3: is any lap counted, any signal at the pit entry? If not, try *My pit lane goes around the powerbase*.
-- Step 4: Race Control shows the car in the pits until it passes the second sensor.
-- At race speed the drive-through stays due; the slow pass serves it (`arc-drive-through` in the race log with its time). What time does a normal pass take between the two sensors (the `[slot]` lines)?
-- The 4 s stop is a pit stop, the 2 s one is not.
-- The trap speeds are believable (1:32: about 150 to 400 km/h), the fastest car has the highest, and the lap with the stop has none. If the second sensor is a pit exit, the speed trap means nothing: leave the distance empty.
-- The car goes when the tank is full, or at the brake button with what is in. The slow roll is not taken for a stop (the car would stand for a moment).
+- Step 1: does the second-sensor value change every lap, just after the line? If it stays 0, the ARC Pro has none and the speed trap does nothing.
+- Step 3: Race Control shows the car in the pits after 2 s, until the trigger is pulled. The stop of 1 s is none. Does the powerbase itself hold or slow the car?
+- Step 5: with the powerbase beside the pit lane the stop counts its lap at once with the switch on; with it off, Race Control asks about it. The one straight through is asked about both times. Before or after it, every lap counts once.
+- The drive-through is served by the stop.
+- The car goes when the tank is full, or at the trigger with what is in.
 
 **What it means**
 
-- Around the powerbase, Grid takes every lap through the pit lane as a whole pit stop (fuel, tyres, repair, penalties) and adds the time of that work: the race log says `pitpass`.
-- Settles the document's "end of pit lane" against the second powerbase sensor the other ARC apps use.
+- The brake held for 2 s is how Scalextric's own ARC PRO guide starts a pit stop; the stop between two sensors belongs to the ARC One.
+- Settles whether the ARC Pro has a second sensor.
 
-**Write down:** Which reading · sensor distance · pit pass counted? · pit stop seen? · slow pass serves it? · normal time between the sensors · trap speeds · held refuelling and brake button
+**Write down:** Second sensor? · distance · stop seen after 2 s? · ends at the trigger? · laps beside the pit lane · drive-through served? · held refuelling · trap speeds
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -1739,10 +1740,11 @@ Notes: ______________________________________________
 **Do**
 
 1. Only if a crash causes one: do not provoke a fault beyond a brief deslot across the rails.
+2. Press **Clear** on Race Control when the track is clear, then lift the red flag.
 
 **Watch**
 
-- Grid says *track fault* and shows the red flag; lifting the red flag clears it and the race goes on.
+- Grid shows the *Track fault* card and the red flag; after Clear and Resume the race goes on.
 
 **What it means**
 
@@ -1762,9 +1764,9 @@ Notes: ______________________________________________
 
 1. Live Race › Leaderboard › Customize: switch on **Throttle**. Press brake and lane change on controller 1.
 2. Start a race and squeeze a trigger during the lights.
-3. In a race press the lane-change button of controller 1 once, several times; then **double-tap** it. Do the same with the brake button. Then race over a lane changer with a double-tap.
+3. In a race press the lane-change button of controller 1 once, several times; then **double-tap** it. Press the brake button twice as well. Then race over a lane changer with a double-tap.
 4. Red flag, Resume, and squeeze a trigger in the restart lights. In both starts rest a finger lightly on the trigger of controller 2.
-5. Race setup › Race systems: *A push starts when: The driver presses the brake button*. Press it on the track, once short, once held for half a second.
+5. Race setup › Race systems: *A push starts when: The driver double-taps lane change*. Double-tap it on the track, once fast, once slowly.
 
 **Watch**
 
@@ -1792,10 +1794,11 @@ Notes: ______________________________________________
 
 1. One car on the track. Device page › Car ID: write ID 3, then drive it over the line.
 2. Two cars on the track: write ID 4.
+3. Drive a short race to its end, leave it, then write ID 5 to one car.
 
 **Watch**
 
-- The car shows as car ID 3 on Home. With two cars both take the ID (expected).
+- The car shows as car ID 3 on Home. With two cars both take the ID (expected). After the race the car takes ID 5 too.
 
 **What it means**
 
@@ -2191,7 +2194,7 @@ Notes: ______________________________________________
 | A6 The states and the power | | |
 | A7 Power multiplier | | |
 | A8 The ghost car (app-driven) | | |
-| A9 What the second sensor measures | | |
+| A9 The pit stop with the brake button | | |
 | A10 Track fault | | |
 | A11 Controller bits and jump starts | | |
 | A12 Car ID programming | | |

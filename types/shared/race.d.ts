@@ -127,7 +127,7 @@ declare namespace SF {
     /** (ARC Pro, docs/previews/arc-pro-in-grid.html 4A) a lap that may have been missed waits for the Race Director (its lap number; null: not
      * counted yet) */
     missed?: number | null;
-    /** (ARC Pro) the car stands in the pit zone after the line */
+    /** (ARC Pro) the car is in a pit stop (the brake button) */
     pitStop?: boolean;
     link?: 'on' | 'off' | '';
     ago?: number | null;

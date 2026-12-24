@@ -49,7 +49,12 @@ const HeatPageLib = (function (root: any) {
     disabled?: boolean;
     /** Swap Seats: the drivers change cars on purpose */
     seats?: boolean;
+    /** the controller of a participant in a heat (-1: usually), when some have one of their own (fixedids.ts); else it is the place */
+    number?: ((p: number, heat: number) => number) | null;
   };
+  /** does somebody take another controller in a heat? */
+  const changes = (o: Input) =>
+    !!o.number && !!o.schedule && o.schedule.some((h, k) => h.some(e => o.number!(e.p, k) !== o.number!(e.p, -1)));
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
   /** does everyone race in every heat? */
   const everyone = (schedule: Place[][] | null, count: number) =>
@@ -63,7 +68,7 @@ const HeatPageLib = (function (root: any) {
       return `${g > 1 ? `${g} groups, each drives every round` : 'everyone drives every round'} · the fastest lap counts${o.display ? '' : ' · click a name for the car or the controller'}`;
     }
     const st = Hs().stats(o.schedule, o.people.length, o.lanes),
-      moves = st.per.some(x => x.lanes.filter((n: number) => n > 0).length > 1);
+      moves = o.number ? changes(o) : st.per.some(x => x.lanes.filter((n: number) => n > 0).length > 1);
     const heats = everyone(o.schedule, o.people.length)
       ? o.schedule.length === 1
         ? 'everyone races'
@@ -81,10 +86,12 @@ const HeatPageLib = (function (root: any) {
   function nameHtml(o: Input, p: number, heat: number, lane: number, usual: number) {
     const x = o.people[p]!,
       open = !!o.open && o.open.p === p && o.open.heat === heat,
-      no = lane >= 0 ? `<span class="hp-n">${lane + 1}</span>` : '',
+      own = o.number && lane >= 0 ? o.number(p, heat) : lane + 1,
+      often = o.number && usual >= 0 ? o.number(p, -1) : usual + 1,
+      no = lane >= 0 ? `<span class="hp-n">${own || '?'}</span>` : '',
       other =
-        !o.seats && heat >= 0 && usual >= 0 && usual !== lane
-          ? `<small title="This number is taken in this heat">usually ${usual + 1}</small>`
+        !o.seats && heat >= 0 && often > 0 && often !== own
+          ? `<small title="This number is taken in this heat">usually ${often}</small>`
           : x.sub && heat < 0
             ? `<small>${esc(x.sub)}</small>`
             : '',
@@ -127,7 +134,7 @@ const HeatPageLib = (function (root: any) {
             `<section class="hp-heat">${heatHead(o, k, plural(h.length, 'car'))}<ol>${Array.from({ length: o.lanes }, (_, l) => {
               const e = h.find(x => x.lane === l),
                 on = !!o.sel && o.sel.heat === k && o.sel.lane === l;
-              return `<li class="hp-who${e ? '' : ' empty'}" style="${tone(o, l)}"><button type="button" class="hpcell${on ? ' sel' : ''}" data-hp="${k}:${l}" aria-pressed="${on}" draggable="${!!e}" title="Click this place, then another one, to swap the two"><span class="hp-n">${l + 1}</span><span class="hp-t">${e ? esc(o.people[e.p]!.name) : '<span class="muted">free</span>'}</span></button></li>`;
+              return `<li class="hp-who${e ? '' : ' empty'}" style="${tone(o, l)}"><button type="button" class="hpcell${on ? ' sel' : ''}" data-hp="${k}:${l}" aria-pressed="${on}" draggable="${!!e}" title="Click this place, then another one, to swap the two"><span class="hp-n">${e && o.number ? o.number(e.p, k) || '?' : l + 1}</span><span class="hp-t">${e ? esc(o.people[e.p]!.name) : '<span class="muted">free</span>'}</span></button></li>`;
             }).join('')}</ol></section>`
         )
         .join('')}</div>`;
@@ -137,7 +144,7 @@ const HeatPageLib = (function (root: any) {
       .map(
         (h, k) =>
           `<section class="hp-heat${k ? '' : ' first'}">${heatHead(o, k, k ? plural(h.length, 'car') : 'starts first')}<ol>${[...h]
-            .sort((a, b) => a.lane - b.lane)
+            .sort((a, b) => (o.number ? o.number(a.p, k) - o.number(b.p, k) : a.lane - b.lane))
             .map(e => nameHtml(o, e.p, k, e.lane, own[e.p]!))
             .join('')}</ol></section>`
       )

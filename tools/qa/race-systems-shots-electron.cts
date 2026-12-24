@@ -237,7 +237,9 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       await run(`document.querySelectorAll('dialog[open]').forEach(d => d.close());`);
       await run(`const ox = Devices.get('oxigen'); if (ox && ox.close) await ox.close(); await Devices.get('carrera').useVirtual();`);
       await wait(2000);
-      await run(`CarreraUi.sim.setMode(5); await setTimingHw('carrera');`);
+      await run(
+        `CarreraUi.sim.setMode(5); await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });`
+      );
       await wait(1200);
       await run(`
         window.qaHeats = await api.add('racesetups', { name: 'Club heats', sessionType: 'heats', heatBy: 'laps', laps: 4, track: qaTrack.id, bop: 'on', rookie: 'on' });

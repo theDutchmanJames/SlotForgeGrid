@@ -27,11 +27,13 @@ const RaceControlLib = (function (root: any) {
   const carWord = (slot: number) => `car ${Math.floor(Number(slot)) + 1}`;
   // what the race is doing, in words: { key, kicker, title, sub } from what race.js knows
   // o = { phase, flag, restarting, calls: [{ lane, name, at }], lapLine, leader }
-  function stateOf(o: SF.RaceControlInput) {
+  function stateOf(o: SF.RaceControlInput): { key: string; kicker: string; title: string; sub: string; go?: boolean } {
     const call = (o.calls || [])[0],
       more = (o.calls || []).length > 1 ? ` (and ${(o.calls || []).length - 1} more)` : '';
     if (o.phase === 'ready')
       return { key: 'ready', kicker: 'Ready', title: 'Grid is set', sub: 'Press Start or Space: five lights, then the race is on.' };
+    if (o.phase === 'countdown' && o.waitsGo)
+      return { key: 'countdown', kicker: 'All red', title: 'Place the cars', sub: DW.CU.rcWait, go: true };
     if (o.phase === 'countdown' || o.restarting)
       return {
         key: 'countdown',
@@ -42,10 +44,12 @@ const RaceControlLib = (function (root: any) {
     // (SlotForge Grid, docs/previews/carrera-track-power.html A) a Carrera track keeps its power: the words say what happened and what to do
     // (only where red does not stop them: the PACE CAR key, devicefacts.ts)
     const f = DF.of(o.device, o.setup),
-      cu = f.paceCar === 'key' && !f.redStops;
+      pace = f.paceCar === 'key',
+      cu = f.topSpeed === 'program' && !f.redStops,
+      slow = f.topSpeed === 'program' && !pace;
     if (o.flag === 'red')
       return cu
-        ? { key: 'red', kicker: 'Red flag', title: 'Stop the cars', sub: DW.CU.rcRed }
+        ? { key: 'red', kicker: 'Red flag', title: 'Stop the cars', sub: pace ? DW.CU.rcRed : DW.CU.rcRedNoPace }
         : { key: 'red', kicker: 'Red flag', title: 'Race stopped', sub: 'The cars are stopped. Resume starts the race again.' };
     if (o.phase === 'paused' && o.cuStart)
       return { key: 'paused', kicker: 'Paused', title: 'START on the Control Unit', sub: DW.CU.rcStartKey }; // (cuStartKey 'pause')
@@ -58,7 +62,9 @@ const RaceControlLib = (function (root: any) {
         sub: call
           ? `Clear the Track Call of ${carWord(call.lane)}${more} below first; then Resume (or Space) and the race goes on.`
           : cu
-            ? DW.CU.rcPaused
+            ? pace
+              ? DW.CU.rcPaused
+              : DW.CU.rcPausedNoPace
             : 'Resume (or Space) and the race goes on.'
       };
     if (o.flag === 'yellow')
@@ -73,7 +79,7 @@ const RaceControlLib = (function (root: any) {
             key: 'yellow',
             kicker: 'Yellow flag',
             title: 'Caution',
-            sub: cu ? DW.CU.rcYellow : 'The cars hold their places. Yellow again (or Y) goes green.'
+            sub: slow ? DW.CU.rcYellowSlow : cu ? DW.CU.rcYellow : 'The cars hold their places. Yellow again (or Y) goes green.'
           };
     if (o.phase === 'running') return { key: 'green', kicker: 'Green flag', title: 'Racing', sub: o.lapLine || '' };
     if (o.phase === 'between')
@@ -108,6 +114,7 @@ const RaceControlLib = (function (root: any) {
       return [b('pause', 'Pause', 'Space'), ...flags(o.flag), ...fin, stop];
     }
     if (k === 'ready') return [b('start', 'Start', 'Space', 'primary'), ...flags(''), b('home', 'Back to Home', '', 'rc-quiet')];
+    if (k === 'countdown' && st.go) return [b('start', 'Go', 'Space', 'primary'), ...flags(''), { ...stop, disabled: false }];
     if (k === 'countdown') return [b('start', 'Start', 'Space', '', true), ...flags(''), stop];
     if (k === 'red') return [b('red', 'Resume', 'R', 'primary'), ...flags('red'), stop];
     if (k === 'paused') return [b('pause', 'Resume', 'Space', 'primary'), ...flags(''), stop];

@@ -42,7 +42,7 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         window.qaTrack = await api.add('tracks', { name: 'Club track', lanes: 2, length: 14 });
         window.qaDrivers = [];
         for (const n of ['Anna', 'Ben', 'Cleo']) qaDrivers.push(await api.add('drivers', { name: n }));
-        await setTimingHw('carrera');
+        await setTimingHw('carrera'); state.settings = await api.setSettings({ cuOptions: { ...(state.settings.cuOptions || {}), startWait: false } });
         window.qaSetup = await api.add('racesetups', { ...SetupWizard.setupRecord(state.schema, qaTrack.id), name: 'Club race', laps: 40 });
         await api.setSettings({ lastSetupId: qaSetup.id, cuAddresses: { '1': { driverId: qaDrivers[0].id }, '3': { driverId: qaDrivers[1].id }, '5': { driverId: qaDrivers[2].id } } });
         state.settings = await api.getSettings(); state.tab = 'home'; await render();`);

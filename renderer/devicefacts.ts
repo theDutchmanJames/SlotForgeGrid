@@ -23,9 +23,10 @@ const DeviceFactsLib = (function (root: any) {
     lateMs: 'number',
     precisionMs: 'number',
     minLap: 'flag',
-    pit: ['lane', 'zone', 'through', 'none'],
+    pit: ['lane', 'stop', 'none'],
     pitStand: ['seen', 'entry', 'none'],
     pitExit: ['seen', 'throttle', 'none'],
+    pitBrakeS: 'number',
     pitLapRule: 'flag',
     fuel: ['grid', 'device'],
     topSpeed: ['live', 'program', 'none'],
@@ -53,6 +54,11 @@ const DeviceFactsLib = (function (root: any) {
     ghostSpeed: 'flag',
     later: 'uses'
   };
+  /** (Scalextric Pro) the brake held this long starts a pit stop: 1-5 s of the device page, else 2 */
+  const brakeSeconds = (o: { pitBrakeS?: unknown } | null | undefined) => {
+    const n = Math.round(Number(o?.pitBrakeS));
+    return n >= 1 && n <= 5 ? n : 2;
+  };
   const DEFAULTS: Facts = {
     system: '',
     tile: '',
@@ -65,6 +71,7 @@ const DeviceFactsLib = (function (root: any) {
     pit: 'lane',
     pitStand: 'none',
     pitExit: 'none',
+    pitBrakeS: 0,
     pitLapRule: false,
     fuel: 'grid',
     topSpeed: 'none',
@@ -96,7 +103,7 @@ const DeviceFactsLib = (function (root: any) {
     const n = v === undefined || v === null || v === '' ? NaN : Number(v);
     return Number.isFinite(n) && n >= 0 && n <= 255 ? Math.round((n / 255) * 100) : d;
   };
-  /** the pace speed under a yellow flag a race setup asks for, in % of the race's maximum speed (oXigen: oxYellowPace, 5-100, standard 50) */
+  /** the pace speed under a yellow flag a race setup asks for, in % of the race's maximum speed (oxYellowPace, 5-100, standard 50) */
   const yellowPct = (setup: Record<string, unknown> | null | undefined) => {
     const v = setup ? setup.oxYellowPace : undefined;
     return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? 50 : Math.max(5, Math.min(100, Number(v)));
@@ -139,7 +146,9 @@ const DeviceFactsLib = (function (root: any) {
       const s = now?.setup || {},
         host = now?.throttle !== false,
         keys = now?.keys !== false,
-        red = now?.setup ? s.cuRed : 'start'; // (no setup: a new one's standard)
+        red = now?.setup ? s.cuRed : 'start', // (no setup: a new one's standard)
+        pit = now?.options?.pitLane !== false, // (what the track has: the Connection card asks it)
+        pace = now?.options?.paceCar !== false;
       return {
         system: 'Carrera',
         tile: 'CU',
@@ -147,26 +156,27 @@ const DeviceFactsLib = (function (root: any) {
         cars: 8, // (six drivers, the ghost car and the pace car)
         lateMs: 150,
         precisionMs: 10, // (the Control Unit's own clock)
-        pitStand: 'entry', // (it says when a car is in the pit lane, not when it stands)
-        pitExit: 'throttle', // (no sensor at the exit: the car left when its throttle opened)
+        pit: pit ? 'lane' : 'none',
+        pitStand: pit ? 'entry' : 'none', // (it says when a car is in the pit lane, not when it stands)
+        pitExit: pit ? 'throttle' : 'none', // (no sensor at the exit: the car left when its throttle opened)
         fuel: now?.options?.fuelSource === 'slotforge' ? 'grid' : 'device',
         topSpeed: 'program',
         brake: 'program',
-        pitSpeed: host ? 'drive' : 'none',
+        pitSpeed: host && pit ? 'drive' : 'none',
         stopCar: host && s.cuHold === 'on',
-        redStops: (host && red === 'hold') || (keys && red === 'start'),
+        redStops: (host && red === 'hold') || (keys && (red === 'start' || !pace)),
         sectors: 3, // (the finish line and up to two Check Lanes)
         startLights: 'device',
         startFromPc: keys,
         jumpStart: 'device', // (it stops the start and blinks a lamp: a person names the car)
-        paceCar: 'key',
+        paceCar: pace ? 'key' : 'none', // (none: a yellow flag slows every car one speed level)
         ghost: 'address',
         ghostSpeed: s.ghostCu === 'throttle' // (the ghost car 7 laps at the speed it was taught on the Control Unit)
       };
     },
     // Scalextric Pro (arcui.ts, arcrace.ts): the ARC Pro powerbase sets each car's power, no brake and no minimum
     arcpro: now => {
-      const pit = now?.options?.pit === 'around' ? 'through' : now?.options?.pit === 'none' ? 'none' : 'zone';
+      const pit = now?.options?.pit === 'none' ? 'none' : 'stop'; // (the brake button: arclaps.ts)
       return {
         system: 'Scalextric Pro',
         tile: 'ARC',
@@ -176,18 +186,19 @@ const DeviceFactsLib = (function (root: any) {
         precisionMs: 10, // (the powerbase's own clock, in 10 ms ticks)
         minLap: true,
         pit,
-        pitStand: pit === 'zone' ? 'entry' : 'none', // (its stop starts as the car stands: the entry and the standstill are one moment)
-        pitExit: pit === 'zone' ? 'seen' : 'none',
+        pitStand: pit === 'stop' ? 'entry' : 'none', // (its stop starts as the car stands: the entry and the standstill are one moment)
+        pitExit: pit === 'stop' ? 'throttle' : 'none',
+        pitBrakeS: pit === 'stop' ? brakeSeconds(now?.options) : 0,
         topSpeed: 'live',
         stopCar: true,
         redStops: true,
-        yellowPace: 50,
+        yellowPace: yellowPct(now?.setup),
         trigger: true,
         controllersOn: true,
         callButton: true, // (the double-tap of the lane-change button)
         callHow: 'double',
         powerSteps: 63,
-        speedTrap: true,
+        speedTrap: now?.options?.sensor2 === true, // (only once its second sensor gave a time: not every powerbase has one)
         startFromPc: true,
         jumpStart: 'car',
         paceCar: 'drive',
@@ -207,7 +218,7 @@ const DeviceFactsLib = (function (root: any) {
     /** the fuel follows the trigger (fueldrive.ts raceConfig, race.ts fuelThrottle) */
     fuelTrigger: f => f.trigger,
     /** a car is held while it refuels, and released when the tank is full (fueldrive.ts raceConfig): where it can be seen standing in the pits */
-    refuelHold: f => f.topSpeed === 'live' && f.stopCar && (f.pit === 'lane' || f.pit === 'zone'),
+    refuelHold: f => f.topSpeed === 'live' && f.stopCar && f.pit !== 'none',
     /** Push & Save reads the effort from the trigger (pushsave.ts) */
     effortTrigger: f => f.trigger,
     /** the car table's Trigger column (lanecards.ts) */
@@ -319,6 +330,7 @@ const DeviceFactsLib = (function (root: any) {
     USES,
     KEYS,
     yellowPct,
+    brakeSeconds,
     valid,
     isDevice,
     chosen,

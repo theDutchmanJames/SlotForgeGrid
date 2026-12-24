@@ -2260,7 +2260,7 @@ const RaceEngineLib = (function (root: any) {
       }
       if (TWC && pitJob(c, 'tyrewear') && R.status === 'running' && c.pit && TWC.changeMs > 0 && c.twDoneAt !== c.blockAt)
         log('tyreearly', i, t, { tyre: c.tyre, life: Math.round(c.twLife), lap: c.laps.length }); // left before the tyres were changed: the car keeps its worn tyres
-      if (c.pending.length && (heldPits || !c.servedNow) && R.status === 'running' && !passing) {
+      if (c.pending.length && (heldPits || !c.servedNow) && R.status === 'running') {
         // left before the penalty was served
         const p = c.pending[0];
         log('leftearly', i, t, { name: p.name, extra: p.extra });
@@ -2268,7 +2268,6 @@ const RaceEngineLib = (function (root: any) {
       }
       if (
         DM &&
-        !passing &&
         pitJob(c, 'damage') &&
         R.status === 'running' &&
         c.pit &&
@@ -2286,50 +2285,6 @@ const RaceEngineLib = (function (root: any) {
         if (extra > 0) R.addPoints(i, extra, t, lv ? 'damage' : 'failure');
       }
       closePit(i, t);
-      return true;
-    };
-    // (Scalextric Pro with its pit lane around the powerbase: race.ts devicePit 'through') the powerbase sees a lap through the pit lane, never
-    // a car standing in it. Such a lap is a whole pit stop at once: the tank filled, fresh tyres, a repair, a driver swap that is due, a
-    // stop-go or a drive-through served; the time that work takes in a stop (after the pit hold time, as any stop) is added to the car's race
-    // time. Nothing is left early. The stop is put in the past so that its work is done now; a lap with no work costs nothing
-    let passing = false;
-    R.pitPass = (i: number, t: number) => {
-      const c = R.cars[i];
-      if (R.status !== 'running' || !c || c.done || c.blockAt !== null || heldPits) return false;
-      const scf = scFactor(),
-        rate = (F.rate * fx(c).rate) / (scf || 1),
-        need = F.on && systemOn('fuel') ? Math.max(0, tankOf(c) - c.fuel) : 0,
-        lv = dmgLevel(c),
-        fj = flJob(c),
-        most =
-          F.pitHold +
-          (need > 0 && rate > 0 ? (need / rate) * 1000 : 0) +
-          (TWC ? TWC.changeMs * scf : 0) +
-          Math.max(lv ? lv.ms : 0, fj ? fj.ms : 0) * scf +
-          (EN ? EN.seconds * 1000 : 0) +
-          c.pending.reduce((n: number, p: SF.PendingPenalty) => n + (p.kind === 'stopgo' ? p.seconds * 1000 : 0), 0) +
-          1000;
-      if (!R.block(i, t - most, true)) return false;
-      c.rndPitExit = false; // (no Random Flag holds a car that never stops)
-      pitCheck(i, t);
-      const s = R.cars[i].blockAt ?? t - most, // (when the stop began)
-        first = c.pending[0],
-        other = c.pit ? otherDoneAt(c) : null, // (the tank full, a driver swap made)
-        jobs = [
-          other !== null && c.pit && other > c.pit.start ? other : null,
-          repairAt(c),
-          twAt(c),
-          first && first.kind === 'stopgo' ? s + first.seconds * 1000 : null
-        ].filter((x): x is number => x !== null && Number.isFinite(x));
-      const ms = jobs.length ? Math.max(0, Math.round(Math.max(F.pitHold + s, ...jobs) - s)) : 0;
-      passing = true;
-      try {
-        R.unblock(i, t);
-      } finally {
-        passing = false;
-      }
-      if (ms > 0) c.extraMs = (c.extraMs || 0) + ms;
-      log('pitpass', i, t, { ms });
       return true;
     };
     // (Scalextric Pro without a pit lane: race.ts devicePit 'none') no car can stop, so a stop-go or a drive-through cannot be served: it is its

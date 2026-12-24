@@ -39,9 +39,7 @@ test('what the device does for a race (facts): its pit choice of App Settings, a
   try {
     g.state = { settings: {} };
     const { pit, minLap } = U.def.facts();
-    assert.deepEqual([pit, minLap], ['zone', true], 'the pit zone after the line (the default)');
-    g.state = { settings: { arcOptions: { pit: 'around' } } };
-    assert.equal(U.def.facts().pit, 'through', 'a pit lane around the powerbase: driven through');
+    assert.deepEqual([pit, minLap], ['stop', true], 'pit stops with the brake button (the default)');
     g.state = { settings: { arcOptions: { pit: 'none' } } };
     assert.equal(U.def.facts().pit, 'none');
   } finally {

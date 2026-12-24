@@ -686,6 +686,8 @@ declare namespace SF {
     rounds?: boolean;
     /** (SlotForge Grid) the race is paused because START was pressed on the Carrera Control Unit */
     cuStart?: boolean;
+    /** (Carrera) the start waits at all red for Go */
+    waitsGo?: boolean;
     /** the timing device in use, and the race setup: whether red stops the cars (devicefacts.ts redStops) */
     device?: string;
     setup?: Record<string, unknown> | null;
