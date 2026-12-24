@@ -126,10 +126,72 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       );
       await wait(500);
       await shot('1-device-page-pit-lane');
+      // ---- Car calibration: only the chosen car drives, at the slider's speed; saved with the car; leaving the page stops it ----
+      await run(`const lib = libraryEditorApi(), sc = (await lib.paddockSharedCar(null)).schema;
+        const made = await lib.paddockSharedSave({ databaseId: sc.databaseId, recoveryId: sc.recoveryId, action: 'create', set: { name: 'Calibration GT' }, clear: [] });
+        if (made.state !== 'committed') throw new Error(JSON.stringify(made));
+        window.qaCalCar = made.receipt.car;
+        state.tab = 'home'; await render(); state.tab = 'settings'; await render();`);
+      await wait(800);
+      await run(
+        `const b = [...document.querySelectorAll('button,[role=tab]')].find(x => x.textContent.trim() === 'Car calibration'); if (b) b.click(); else document.querySelectorAll('details').forEach(d => { if (d.querySelector('#arc-cal')) d.open = true; });`
+      );
+      await wait(500);
+      const last = () => run(`return [...ArcUi.sim.writes.at(-1).slice(0, 7)];`);
+      assert(await run(`return document.getElementById('arc-cal').getClientRects().length > 0;`), 'the calibration section is open');
+      await run(`document.querySelector('[data-arc-cal="2"]').click();`);
+      await wait(300);
+      assert(
+        (await last()).slice(1).every((v: number) => v === 0),
+        'no car chosen: every car stands'
+      );
+      await run(`const s = document.getElementById('arc-cal-car'); s.value = qaCalCar.id; s.onchange();`);
+      assert(await until(`return ArcUi.sim.writes.at(-1)[2] === 16;`, 4000), 'it drives at 25 %');
+      await run(`const s = document.getElementById('arc-cal-min'); s.value = '30'; s.oninput();`);
+      assert(await until(`return ArcUi.sim.writes.at(-1)[2] === 19;`, 4000), 'it follows the slider');
+      assert.deepEqual(await last(), [1, 0, 19, 0, 0, 0, 0], 'only car 2, with the power on');
+      await run(`const s = document.getElementById('arc-cal-max'); s.value = '80'; s.oninput();`);
+      assert(await until(`return ArcUi.sim.writes.at(-1)[2] === 50;`, 4000), 'the highest speed');
+      await shot('1-device-page-calibration');
+      await run(`document.getElementById('arc-cal-save').click();`);
+      assert(await until(`return /Saved with this car/.test(document.getElementById('arc-cal-msg').textContent);`, 4000), 'saved');
+      const kept = await run(`const a = GarageLooks.of(qaCalCar.id).arc; return [a.min, a.max];`);
+      assert.deepEqual(kept, [30, 80], 'kept with the car');
+      assert(
+        await until(
+          `return /30% to 80%/.test(document.querySelector('[data-arc-cal="2"]').textContent) || !document.querySelector('[data-arc-cal="2"]').textContent.includes('Calibration');`,
+          3000
+        ),
+        'the list says it'
+      );
+      // (the car's form shows them, and changes them)
+      await run(`void PaddockShared.open(libraryEditorApi(), qaCalCar.id, () => {});`);
+      assert(
+        await until(
+          `return document.getElementById('bs-arc-min')?.value === '30' && document.getElementById('bs-arc-max').value === '80';`,
+          8000
+        ),
+        'the car form has both speeds'
+      );
+      await run(`document.getElementById('bs-arc-min').scrollIntoView({ block: 'center' });`);
+      await wait(500);
+      await shot('1-car-form-speeds');
+      await run(
+        `document.querySelector('.bs-looks [data-look]').click(); const i = document.getElementById('bs-arc-min'); i.value = '28'; i.dispatchEvent(new Event('input', { bubbles: true })); i.closest('form').requestSubmit();`
+      );
+      assert(
+        await until(
+          `return GarageLooks.of(qaCalCar.id).arc.min === 28 && GarageLooks.of(qaCalCar.id).colors?.length === 1 && !document.getElementById('bs-arc-min');`,
+          8000
+        ),
+        'the speed and a livery colour are saved from the form'
+      );
+      await run(`state.tab = 'home'; await render();`);
+      assert(await until(`return [...ArcUi.sim.writes.at(-1).slice(1, 7)].every(v => v === 0);`, 4000), 'leaving the page stops the car');
       // ---- 2: Home "On the track" ----
       await run(`
         window.qaSetup = await api.add('racesetups', { ...SetupWizard.setupRecord(state.schema, qaTrack.id), name: 'Club race', laps: 60 });
-        await api.setSettings({ lastSetupId: qaSetup.id, arcCars: { '1': { driverId: qaDrivers[0].id }, '2': { driverId: qaDrivers[1].id }, '3': { driverId: qaDrivers[2].id } } });
+        await api.setSettings({ lastSetupId: qaSetup.id, arcCars: { '1': { driverId: qaDrivers[0].id }, '2': { driverId: qaDrivers[1].id }, '3': { driverId: qaDrivers[2].id }, '4': { carId: qaCalCar.id } } });
         state.settings = await api.getSettings(); state.tab = 'home'; homeLists = null; await render();`);
       await wait(1500);
       assert.equal(
@@ -161,10 +223,12 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
         'the cars held at power 0 in the lights'
       );
       assert(await until(`return live.phase === 'running';`, 20000), 'green');
+      assert(await until(`return ArcUi.sim.writes.at(-1)[4] === 50;`, 4000), 'the calibrated car races at its highest speed, 80 %');
       assert(await until(`return ArcUi.sim.currentState === 3;`, 5000), 'state 3');
       assert(await until(`return live.engine().cars.filter(c => c.laps.length >= 2).length >= 3;`, 60000), 'laps count');
       const laps = await run(`return live.engine().cars.map(c => c.laps.slice(0, 4));`);
-      for (const [k, want] of [6200, 6500, 6800, 7100].entries())
+      // (car 4 is the calibrated one: 80 % of its power)
+      for (const [k, want] of [6200, 6500, 6800, Math.round((7100 * 63) / 50)].entries())
         for (const ms of laps[k]) assert(Math.abs(ms - want) <= 40, `car ${k + 1}: a lap of ${ms} (powerbase clock ${want})`);
       await wait(800);
       await shot('3-race');

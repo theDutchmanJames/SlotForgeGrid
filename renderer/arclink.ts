@@ -86,6 +86,7 @@ const ArcLinkLib = (function (root: any) {
       // what the race wants of each car (the frame is built from these and the phase)
       limits: number[] = Array(P.CAR_COUNT).fill(P.POWER_MAX),
       ghosts: (number | null)[] = Array(P.CAR_COUNT).fill(null),
+      ranges: (SF.ArcSpeed | null)[] = Array(P.CAR_COUNT).fill(null),
       held: boolean[] = Array(P.CAR_COUNT).fill(false),
       rumble: number[] = Array(P.CAR_COUNT).fill(0),
       yellowCap: number | null = null,
@@ -160,7 +161,10 @@ const ArcLinkLib = (function (root: any) {
         }
       }
     };
+    /** (Car calibration) the one car that may drive while no race is on, and its power; every other phase ends it */
+    let calibrating: { n: number; power: number } | null = null;
     function setPhase(p: SF.ArcPhase) {
+      if (p !== 'idle') calibrating = null;
       if (phase === p) return;
       phase = p;
       emit({ type: 'phase', phase: p });
@@ -175,9 +179,10 @@ const ArcLinkLib = (function (root: any) {
         const g = ghosts[i] ?? null,
           cap = yellowCap,
           power = cap !== null ? Math.min(limits[i]!, cap) : limits[i]!;
-        if (!live || held[i]) cars.push(P.car(0, { rumble: rumble[i] }));
+        if (phase === 'idle' && calibrating?.n === i + 1) cars.push(P.car(calibrating.power, { rumble: rumble[i] }));
+        else if (!live || held[i]) cars.push(P.car(0, { rumble: rumble[i] }));
         else if (g !== null) cars.push(P.car(cap !== null && !free[i] ? Math.min(g, cap) : g, { appDriven: true, rumble: rumble[i] }));
-        else cars.push(P.car(power, { rumble: rumble[i] }));
+        else cars.push(P.car(P.inRange(power, ranges[i]), { rumble: rumble[i] }));
       }
       return P.encodeCommand({ state, cars });
     }
@@ -245,6 +250,7 @@ const ArcLinkLib = (function (root: any) {
     const writeNow = (frame: Uint8Array) => alone(() => writeOne(frame));
     /** every car held (proven), then the power off with the clock paused */
     async function stopCars() {
+      calibrating = null;
       pending = null;
       await writeNow(P.Frames.holdAll());
       await writeNow(P.Frames.pause());
@@ -577,19 +583,23 @@ const ArcLinkLib = (function (root: any) {
     };
     const clampPower = (v: number, min: number) => Math.max(min, Math.min(P.POWER_MAX, Math.round(v)));
     /** what the race wants of every car at once: limit 1..63 (null: full), ghost speed (null: its controller), held (stands, the clock runs).
-     * free: a car Grid drives keeps its power under the cap of a yellow flag (the pace car). One frame for all of it; nothing is written when nothing changed */
-    function setCars(want: { limit?: number | null; ghost?: number | null; held?: boolean; free?: boolean }[]) {
+     * free: a car Grid drives keeps its power under the cap of a yellow flag (the pace car); range: the car's own slowest and highest speed.
+     * One frame for all of it; nothing is written when nothing changed */
+    function setCars(want: { limit?: number | null; ghost?: number | null; held?: boolean; free?: boolean; range?: SF.ArcSpeed | null }[]) {
       let changed = false;
       want.slice(0, P.CAR_COUNT).forEach((w, i) => {
         const l = w.limit === null || w.limit === undefined ? P.POWER_MAX : clampPower(w.limit, 1),
           g = w.ghost === null || w.ghost === undefined ? null : clampPower(w.ghost, 1),
           h = !!w.held,
-          f = !!w.free;
-        if (limits[i] !== l || ghosts[i] !== g || held[i] !== h || free[i] !== f) changed = true;
+          f = !!w.free,
+          r = w.range ?? null;
+        if (limits[i] !== l || ghosts[i] !== g || held[i] !== h || free[i] !== f || ranges[i]?.min !== r?.min || ranges[i]?.max !== r?.max)
+          changed = true;
         limits[i] = l;
         ghosts[i] = g;
         held[i] = h;
         free[i] = f;
+        ranges[i] = r;
       });
       if (changed) queue();
       return changed;
@@ -612,10 +622,25 @@ const ArcLinkLib = (function (root: any) {
       ghosts[idx(n)] = speed === null ? null : clampPower(speed, 1);
       queue();
     }
+    /** (Car calibration) car n drives at this power (%) with its own trigger while no race is on, every other car stands; null: it stands too */
+    function calibrate(n: number, pct: number | null) {
+      if (pct === null) {
+        if (!calibrating) return;
+        calibrating = null;
+        queue();
+        return;
+      }
+      if (phase !== 'idle') throw new Error('Cars are calibrated only when no race is on.');
+      calibrating = { n: idx(n) + 1, power: P.powerOf(pct) };
+      // (a race leaves the track without power)
+      state = P.STATE.ready;
+      queue();
+    }
     /** Car ID programming: EVERY digital car on the track takes the ID (only one car should be on it). Never during a race */
     async function programCarId(id: number, holdMs = 2000) {
       if (phase !== 'idle') throw new Error('Car IDs are written only when no race is on.');
       const f = P.encodeCarId(id);
+      calibrating = null;
       if (link.curves.state === 'writing') throw new Error('Grid is still writing the throttle curves. Try again in a few seconds.');
       // (a race leaves the track without power, and a car without power takes no ID: the power on, every car held)
       state = P.STATE.ready;
@@ -831,6 +856,11 @@ const ArcLinkLib = (function (root: any) {
       holdCar,
       setGhost,
       programCarId,
+      calibrate,
+      /** the car that is being calibrated (its car ID), 0: none */
+      get calibrating() {
+        return calibrating ? calibrating.n : 0;
+      },
       writeCurves,
       reconnect,
       whenIdle,

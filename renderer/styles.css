@@ -9327,3 +9327,24 @@ html .rc-bar .rc-ctl .btn.rc-stopall:disabled{opacity:.45}
 /* (Scalextric Pro, 4A) a lap that may have been missed, on Race Control */
 .rc-call.arc-missed{--c:#f5c518}
 .rc-call.arc-missed .hint{align-self:center}
+/* (Scalextric Pro, docs/previews/arc-calibration.html) Car calibration: the car IDs beside the two sliders */
+.arc-cal{display:grid;grid-template-columns:250px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.arc-cal-list{display:flex;flex-direction:column;gap:4px;padding:8px;border-right:1px solid var(--line)}
+.arc-cal-it{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.arc-cal-it:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.arc-cal-it[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 11%,var(--panel))}
+.arc-cal-it:disabled{opacity:.55;cursor:default}
+.arc-cal-it i{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:color-mix(in srgb,var(--ink) 14%,var(--panel));font:700 14px 'SF Roboto Mono',Consolas,monospace}
+.arc-cal-it b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.arc-cal-it small{display:block;color:var(--muted);font-size:12px}
+.arc-cal-body{min-width:0;padding:16px 20px}
+.arc-cal-body h4{margin:0;font-size:16px}
+.arc-cal-body select{max-width:100%}
+.arc-cal-f{margin-top:18px}
+.arc-cal-f label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;font-weight:600}
+.arc-cal-f output{font:700 20px 'SF Roboto Mono',Consolas,monospace}
+.arc-cal-f input[type=range]{display:block;width:100%;height:24px;margin:8px 0 2px;accent-color:var(--accent)}
+.arc-cal-f span{display:block;font-size:12.5px;color:var(--muted)}
+.arc-cal-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.arc-cal-foot p{flex:1 1 200px;margin:0;font-size:13px;color:var(--muted)}
+@media(max-width:800px){.arc-cal{grid-template-columns:minmax(0,1fr)}.arc-cal-list{border-right:0;border-bottom:1px solid var(--line)}}

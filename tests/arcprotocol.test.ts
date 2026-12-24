@@ -117,6 +117,16 @@ test('model and name checks: the ARC Pro only, never the update mode', () => {
   assert.equal(P.isConnectableName(undefined), false);
 });
 
+test('a car’s own speeds: the slowest under the highest', () => {
+  assert.equal(P.speedRange(null), null);
+  assert.equal(P.speedRange({ min: '', max: null }), null, 'not calibrated');
+  assert.deepEqual(P.speedRange({ min: 20 }), { min: 20, max: 100 });
+  assert.deepEqual(P.speedRange({ max: '80' }), { min: 0, max: 80 });
+  assert.deepEqual(P.speedRange({ min: 60, max: 30 }), { min: 25, max: 30 });
+  assert.equal(P.inRange(63, null), 63);
+  assert.equal(P.inRange(1, { min: 0, max: 80 }), 1, 'a car that moves keeps some power');
+});
+
 test('lap times show the real 0.01 s resolution', () => {
   assert.equal(P.formatTicks(5408), '54.08');
   assert.equal(P.formatTicks(6123), '1:01.23');

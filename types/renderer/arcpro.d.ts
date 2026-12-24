@@ -3,6 +3,11 @@
 declare namespace SF {
   /** Command byte 0. 5 (a firmware update of the track CPU) is not one of them: it cannot be built */
   type ArcState = 0 | 1 | 2 | 3 | 4;
+  /** a car's own speeds (Car calibration), % of full power: the slowest (0: not set) and the highest */
+  interface ArcSpeed {
+    min: number;
+    max: number;
+  }
   /** one car of a Command frame */
   interface ArcCarCommand {
     /** 0..63; with appDriven the speed the app drives the car at */

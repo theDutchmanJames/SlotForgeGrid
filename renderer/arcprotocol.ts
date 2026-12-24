@@ -51,6 +51,24 @@ const ArcProtocolLib = (function (root: any) {
   const POWER_MAX = 0x3f;
   /** the power for a share (%) of full power: never 0, which is a car that stands */
   const powerOf = (pct: number) => Math.max(1, Math.min(POWER_MAX, Math.round((POWER_MAX * pct) / 100)));
+  // ---- a car's own speeds (Car calibration) ----
+  /** a car's slowest and highest speed in % from what Grid keeps of it (settings.garage, CarLookRecord.arc), or null: neither is set. The slowest stays under the highest */
+  function speedRange(car: { min?: unknown; max?: unknown } | null | undefined): SF.ArcSpeed | null {
+    const n = (v: unknown, lo: number, hi: number) =>
+      v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))
+        ? null
+        : Math.max(lo, Math.min(hi, Number(v)));
+    const min = n(car?.min, 0, 60),
+      max = n(car?.max, 30, 100);
+    if (min === null && max === null) return null;
+    return { min: Math.min(min ?? 0, (max ?? 100) - 5), max: max ?? 100 };
+  }
+  /** the power of a car that moves (1..63) within its own speeds: a share of its highest, never under its slowest */
+  const inRange = (power: number, r: SF.ArcSpeed | null | undefined) =>
+    r ? Math.max(r.min > 0 ? powerOf(r.min) : 1, Math.min(POWER_MAX, Math.round((power * r.max) / 100))) : power;
+  /** the same for a slow-down in %: what the car keeps of its own highest speed */
+  const shareInRange = (pct: number, r: SF.ArcSpeed | null | undefined) =>
+    r && pct > 0 ? Math.max(pct, Math.min(100, Math.round((r.min / r.max) * 100))) : pct;
   /** the app drives this car (ghost, pace car) */
   const POWER_APP_DRIVEN = 0x80;
   /** the states that can be written (5, a firmware update, is not one) */
@@ -237,6 +255,9 @@ const ArcProtocolLib = (function (root: any) {
     COMMAND_LENGTH,
     POWER_MAX,
     powerOf,
+    speedRange,
+    inRange,
+    shareInRange,
     POWER_APP_DRIVEN,
     STATE,
     ArcProtocolError,

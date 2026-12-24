@@ -627,11 +627,14 @@ const ArcRaceLib = (function (root: any) {
     function carsNow() {
       const e = eng(),
         cc = CCl(),
-        want: { limit: number | null; ghost: number | null; held: boolean; free?: boolean }[] = Array.from({ length: P.CAR_COUNT }, () => ({
-          limit: null,
-          ghost: null,
-          held: false
-        }));
+        want: { limit: number | null; ghost: number | null; held: boolean; free?: boolean; range?: SF.ArcSpeed | null }[] = Array.from(
+          { length: P.CAR_COUNT },
+          () => ({
+            limit: null,
+            ghost: null,
+            held: false
+          })
+        );
       // (the track power off while the race runs) every car stands: power 0, the base clock goes on, so the lap times stay whole
       if (!power && ctx.phase() === 'running') {
         ghostSent = null;
@@ -681,8 +684,19 @@ const ArcRaceLib = (function (root: any) {
         const w = want[n - 1]!;
         if (st.pct <= 0) w.held = true;
         else if (st.pct < 100) w.limit = P.powerOf(st.pct);
+        w.range = c.arcSpeed ?? null;
         // (what the car really gets: the powerbase has no brake, no minimum speed and no pit-lane speed)
-        const next: SF.CarControlState = { ...st, slots: 0, brake: 100, brakeWhy: [], min: 0, minSrc: '', lane: '', pit: 100 };
+        const next: SF.CarControlState = {
+          ...st,
+          pct: P.shareInRange(st.pct, w.range),
+          slots: 0,
+          brake: 100,
+          brakeWhy: [],
+          min: 0,
+          minSrc: '',
+          lane: '',
+          pit: 100
+        };
         if (JSON.stringify(c.ccLimit || null) !== JSON.stringify(next)) c.ccLimit = next;
       }
       return want;
@@ -795,7 +809,9 @@ const ArcRaceLib = (function (root: any) {
       link.setCars(cars);
       cars.forEach((w, k) => {
         const i = carOf(k + 1);
-        if (i >= 0) missed.slowed(i, w.held || link.laps.inPit(k + 1) ? 0 : Math.min(cap, (w.limit ?? P.POWER_MAX) / P.POWER_MAX));
+        // (its share of its own highest speed, at least its slowest)
+        const share = Math.max(Math.min(cap, (w.limit ?? P.POWER_MAX) / P.POWER_MAX), w.range ? w.range.min / w.range.max : 0);
+        if (i >= 0) missed.slowed(i, w.held || link.laps.inPit(k + 1) ? 0 : share);
       });
       tellThrough();
       devices();

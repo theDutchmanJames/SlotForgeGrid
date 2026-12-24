@@ -13,6 +13,7 @@
 - **Scalextric Pro: the speed under a yellow flag** can be set in the race setup (50 % by itself, down to the 5 % of the Scalextric app).
 - **Scalextric Pro: a car ID can be written after a race.** The track had no power then, so the car never got it.
 - **Scalextric Pro: a track fault has one message with a Clear button**, before, during and after a race. A new start clears it too.
+- **Scalextric Pro: car calibration.** Give each car a slowest and a highest speed with two sliders while it drives (*Timing Hardware › Scalextric Pro › Car calibration*). A yellow flag, an empty tank or damage never slows it so far that it stops on the track, and a car that is too fast can be tamed. The speeds are kept with the car and stand in its form too.
 - **Scalextric Pro: the speed trap** is only offered once your powerbase has shown a second sensor.
 - **oXigen: lap times are the controller's own**, the same as in Slot.it's Chrono. They were typically about 0.1 s off.
 - **oXigen: no Track Call from the pit lane**, where the round button is also the brake. A new choice, *Who can call*, limits calls to cars that are off the track.
@@ -23,6 +24,7 @@
 - **Carrera: a track without a pit lane or a pace car.** Say it once on the Connection card. Without a pit lane penalties add time; without a pace car a yellow flag slows every car one speed level.
 - **Carrera: REAL fuel** is recognised as the Control Unit's fuel mode.
 - **Carrera: corrected instructions** for coding the ghost and pace car, setting up a Check Lane (30371) and refuelling.
+- **The livery colours of a car** are kept when you save them in the car's form. They were lost before.
 - **Race Control's order list in a narrow window** (700 pixels or less, also by zooming in): the gap went to a second line, and with more than 8 cars the values stood in each other's columns. Each value has its own column now, and more than 20 cars stand in one list, so the names can be read.
 
 ## 1.1.8 — 2026-12-21

@@ -1462,7 +1462,7 @@ Notes: ______________________________________________
 
 ## Scalextric Pro (ARC Pro)
 
-The ARC Pro powerbase over Bluetooth (from the ARC Pro hardware checklist, A0 to A17). **Safety:** a dropped link does not stop the cars: keep a hand on the powerbase's power switch in every test that drives a car, and use low speeds. Close the Scalextric app first: only one app can connect. **Do not update the powerbase firmware** for these tests. Grid never sends the firmware-update command.
+The ARC Pro powerbase over Bluetooth (from the ARC Pro hardware checklist, A0 to A17, and A18). **Safety:** a dropped link does not stop the cars: keep a hand on the powerbase's power switch in every test that drives a car, and use low speeds. Close the Scalextric app first: only one app can connect. **Do not update the powerbase firmware** for these tests. Grid never sends the firmware-update command.
 
 ### [ ] A0 · Identify the powerbase
 
@@ -1911,6 +1911,32 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
+### [ ] A18 · Car calibration
+
+*Must · 10 min*
+
+**Do**
+
+1. App Settings › Timing Hardware › Scalextric Pro › Car calibration: one car on the track, choose its car ID and the car.
+2. Keep the trigger fully pressed and move *Slowest speed* from 2 % up, until the car gets through every corner. Then move *Highest speed*. Save.
+3. Start a race with a yellow flag at 5 %. Call a yellow flag, then a red one.
+
+**Watch**
+
+- Does the car drive with no race on, and follow the slider at once?
+- Does it stand still when the trigger is let go, and after *Stop the car*?
+- Under yellow: does it keep rolling at its slowest speed? Under red: does it stand still?
+
+**What it means**
+
+- Grid gives the car power in the powerbase's ready state (1), which should not hold the cars. If the car does not move there, that state holds them.
+
+**Write down:** slowest speed per car · rolls under yellow?
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
 ## Damage and penalties from the device
 
 The race systems rework (docs/previews/race-systems-damage-penalties.html, DP1–DP11). Grid assumes these work; each test checks one thing the
@@ -2202,5 +2228,6 @@ Notes: ______________________________________________
 | A15 Six cars, 30 minutes | | |
 | A16 Other firmware | | |
 | A17 Bluetooth on this computer | | |
+| A18 Car calibration | | |
 
 Left out on purpose: the raw protocol checks Grid never depends on, which need a terminal program instead of Grid (oXigen T2 timer bytes, T6 DTR and the 32-byte limit, T7 the yellow dongle; Carrera T3 request checksums, T5 the extra status characters, T8b the fuel key from the PC, T12 hardware 8, T13). They stay in the research checklists in the Oxigen and Carrera folders.

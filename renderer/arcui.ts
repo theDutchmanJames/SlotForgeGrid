@@ -392,7 +392,180 @@ const ArcUiLib = (function (root: any) {
       redraw();
     }
   }
+  // ---- Car calibration (docs/previews/arc-calibration.html): a car's slowest and highest speed, kept with the car (GarageLooks arc) ----
+  // One car drives with its own trigger at the speed of the slider that was moved last; every other car stands. It ends with Stop the car, a race,
+  // a lost link, and when the page is left.
+  type Cal = { n: number; carId: string; min: number; max: number; at: 'min' | 'max'; dirty: boolean; msg: string };
+  const CAL_MIN = 25; // (a first slowest speed for a car that has none)
+  let cal: Cal | null = null,
+    calCars: SF.Slotcar[] | null = null,
+    calReading = false,
+    calWatch: ReturnType<typeof setInterval> | null = null;
+  const calTitle = (c: SF.Slotcar) => (typeof titleOf === 'function' ? titleOf('slotcars', c) : c.name) || 'Car';
+  /** the car chosen on Home for a car ID */
+  const homeCar = (n: number) => settings().arcCars?.[String(n)]?.carId || '';
+  const calCar = (id: string) => (calCars || []).find(c => c.id === id) || null;
+  const calRange = (id: string) => P.speedRange(typeof GarageLooks !== 'undefined' && id ? GarageLooks.of(id).arc : null);
+  function calRead() {
+    if (calReading || typeof api === 'undefined') return;
+    calReading = true;
+    void api
+      .list('slotcars')
+      .then(l => {
+        calCars = (l as SF.Slotcar[]).filter(c => !c.paddock?.archived);
+      })
+      .catch(() => {
+        calCars = calCars || [];
+      })
+      .then(() => {
+        calReading = false;
+        paintCal();
+      });
+  }
+  const calBlocked = () => idBlocked().replace('car IDs are never written during a race', 'calibrate when it is over');
+  function calStop() {
+    if (calWatch !== null) clearInterval(calWatch);
+    calWatch = null;
+    if (link) link.calibrate(0, null);
+  }
+  /** the car drives at the slider's speed (its driver keeps the trigger) */
+  function calDrive() {
+    if (!cal || !cal.carId || !link) return;
+    try {
+      link.calibrate(cal.n, cal[cal.at]);
+    } catch (x) {
+      cal.msg = String((x as Error)?.message || x);
+      return;
+    }
+    // (the page is left, closed or covered by another one: the car stands)
+    if (calWatch === null)
+      calWatch = setInterval(() => {
+        const el = $('arc-cal');
+        if (!el || !el.getClientRects().length || !link || !link.calibrating) {
+          calStop();
+          paintCal();
+        }
+      }, 500);
+  }
+  function calTake(n: number, carId: string) {
+    const r = calRange(carId);
+    cal = { n, carId, min: r && r.min > 0 ? r.min : CAL_MIN, max: r ? r.max : 100, at: 'min', dirty: false, msg: '' };
+    calStop();
+    calDrive();
+    paintCal();
+  }
+  async function calSave(clear: boolean) {
+    const c = cal;
+    if (!c || !c.carId) return;
+    try {
+      await GarageLooks.set(c.carId, { arc: clear ? {} : { min: c.min, max: c.max } });
+      c.dirty = false;
+      c.msg = clear ? 'Cleared: this car is not calibrated.' : 'Saved with this car.';
+      if (clear) {
+        c.min = CAL_MIN;
+        c.max = 100;
+        calDrive();
+      }
+    } catch (x) {
+      c.msg = 'Not saved: ' + String((x as Error)?.message || x);
+    }
+    paintCal();
+  }
+  const calText = (c: Cal) =>
+    c.msg ||
+    (link && link.calibrating === c.n
+      ? c.dirty
+        ? 'The car follows the slider straight away. Not saved yet.'
+        : `The car has ${c[c.at]}% now, with its trigger fully pressed.`
+      : 'The car stands still. Move a slider to drive it.');
+  function calHtml() {
+    const why = calBlocked(),
+      on = link && link.connected ? link.controllers() : [];
+    const list = Array.from({ length: P.CAR_COUNT }, (_, k) => {
+      const n = k + 1,
+        online = on.some(x => x.address === n && x.online),
+        car = calCar(cal && cal.n === n ? cal.carId : homeCar(n)),
+        r = calRange(car ? car.id : ''),
+        who = typeof Pairing !== 'undefined' ? Pairing.pairedText(settings(), ID, n) : '';
+      return `<button type="button" class="arc-cal-it" data-arc-cal="${n}" aria-pressed="${!!cal && cal.n === n}"${online && !why ? '' : ' disabled'}><i aria-hidden="true">${n}</i><span><b>${esc(online ? (car ? calTitle(car) : 'No car chosen') : 'Controller off')}</b>${online ? `<small>${esc([who, r ? `${r.min}% to ${r.max}%` : 'not calibrated'].filter(Boolean).join(' · '))}</small>` : ''}</span></button>`;
+    }).join('');
+    const c = why ? null : cal,
+      cars = calCars || [];
+    const slider = (k: 'min' | 'max', lo: number, hi: number, label: string, hint: string) =>
+      `<div class="arc-cal-f"><label for="arc-cal-${k}">${label}<output id="arc-cal-${k}-o">${c![k]}%</output></label><input type="range" id="arc-cal-${k}" min="${lo}" max="${hi}" value="${c![k]}"><span>${hint}</span></div>`;
+    const body = why
+      ? `<p class="muted" role="status">${esc(why)}</p>`
+      : !c
+        ? '<h4>Choose a car</h4><p class="muted">Put only that car on the track. It moves as soon as its driver pulls the trigger.</p>'
+        : `<div class="row"><label>Car on the track <select id="arc-cal-car"><option value="">Choose the car…</option>${cars.map(x => `<option value="${esc(x.id)}"${x.id === c.carId ? ' selected' : ''}>${esc(calTitle(x))}</option>`).join('')}</select></label></div>${
+            !c.carId
+              ? `<p class="muted">The speeds are saved with a car of your database.${calCars && !cars.length ? ' There is none yet: add it under Database, Slot cars.' : ''}</p>`
+              : `<p class="muted">Put only this car on the track. Its driver uses controller ${c.n} and keeps the trigger fully pressed; letting go stops it.</p>
+      ${slider('min', 2, 60, '1. Slowest speed', 'Start low. Move it up until the car gets through every corner and lane changer without stopping.')}
+      ${slider('max', 30, 100, '2. Highest speed', 'Leave it at 100% unless the car is too fast, for example for children.')}
+      <div class="arc-cal-foot"><p role="status" id="arc-cal-msg">${esc(calText(c))}</p><button type="button" class="btn ghost" id="arc-cal-stop"${link && link.calibrating ? '' : ' disabled'}>Stop the car</button><button type="button" class="btn ghost" id="arc-cal-clear"${calRange(c.carId) ? '' : ' disabled'}>Clear</button><button type="button" class="btn primary" id="arc-cal-save">Save for this car</button></div>`
+          }`;
+    return `<div class="arc-cal" id="arc-cal" data-ss-raw="1"><div class="arc-cal-list" role="group" aria-label="Car ID">${list}</div><div class="arc-cal-body">${body}</div></div>`;
+  }
+  function paintCal() {
+    const el = $('arc-cal');
+    if (!el) return;
+    const had = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null,
+      n = (had as HTMLElement | null)?.dataset.arcCal,
+      id = had?.id;
+    el.outerHTML = calHtml();
+    bindCal();
+    if (had) (n ? document.querySelector<HTMLElement>(`[data-arc-cal="${n}"]`) : id ? $(id) : null)?.focus();
+  }
+  function bindCal() {
+    const el: HTMLElement | null = $('arc-cal');
+    if (!el) return;
+    el.querySelectorAll<HTMLElement>('[data-arc-cal]').forEach(b => {
+      b.onclick = () => calTake(Number(b.dataset.arcCal), homeCar(Number(b.dataset.arcCal)));
+    });
+    const pick = $('arc-cal-car') as HTMLSelectElement | null;
+    if (pick) pick.onchange = () => cal && calTake(cal.n, pick.value);
+    for (const k of ['min', 'max'] as const) {
+      const s = $('arc-cal-' + k) as HTMLInputElement | null;
+      if (!s) continue;
+      s.oninput = () => {
+        if (!cal) return;
+        cal[k] = Number(s.value);
+        // (the slowest stays under the highest)
+        if (cal.min > cal.max - 5) {
+          if (k === 'min') cal.max = Math.min(100, cal.min + 5);
+          else cal.min = cal.max - 5;
+        }
+        Object.assign(cal, { at: k, dirty: true, msg: '' });
+        calDrive();
+        for (const q of ['min', 'max'] as const) {
+          ($('arc-cal-' + q) as HTMLInputElement).value = String(cal[q]);
+          $(`arc-cal-${q}-o`)!.textContent = cal[q] + '%';
+        }
+        $('arc-cal-msg')!.textContent = calText(cal);
+        ($('arc-cal-stop') as HTMLButtonElement).disabled = !link || !link.calibrating;
+      };
+    }
+    const b = (id: string, f: () => unknown) => {
+      const e = $(id);
+      if (e) e.onclick = () => void f();
+    };
+    b('arc-cal-stop', () => {
+      calStop();
+      if (cal) cal.msg = '';
+      paintCal();
+    });
+    b('arc-cal-clear', () => calSave(true));
+    b('arc-cal-save', () => calSave(false));
+  }
+
   function renderPage(el: HTMLElement) {
+    // (the page is opened again, not only redrawn: the cars may have changed)
+    if (!$('arc-cal')) {
+      cal = null;
+      calRead();
+    }
+    if (cal && idBlocked()) cal = null;
     box = el;
     const on = connected(),
       opt = options(),
@@ -457,6 +630,14 @@ const ArcUiLib = (function (root: any) {
           body: pit
         },
         {
+          id: 'calibration',
+          title: 'Car calibration',
+          icon: '◐',
+          note: 'A slowest and a highest speed for each car',
+          optional: true,
+          body: calHtml()
+        },
+        {
           id: 'carid',
           title: 'Car ID',
           icon: '⚙',
@@ -472,6 +653,7 @@ const ArcUiLib = (function (root: any) {
     paint();
     bindConnect(el.querySelector<HTMLElement>('[data-arc-connect]'));
     bindCurves();
+    bindCal();
     el.querySelectorAll<HTMLInputElement>('[data-arc-pit]').forEach(r => {
       r.onchange = async () => {
         await savePit({ pit: r.value === 'none' ? 'none' : 'brake' });

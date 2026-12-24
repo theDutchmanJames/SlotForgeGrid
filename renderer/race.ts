@@ -62,6 +62,7 @@ function raceEntrants({
       carScale: (find(cars, x.carId) || {}).scale || '',
       ...makeBits((find(cars, x.carId) || {}).manufacturer), // (2026-12: the Car Make Logo widget)
       tyre: (find(cars, x.carId) || {}).tyreCompound || '', // (the tyre the car races on when it is dry: the weather changes it in the pits)
+      arcSpeed: typeof ArcProtocol !== 'undefined' ? ArcProtocol.speedRange(state.settings?.garage?.cars?.[x.carId || '']?.arc) : null, // (Scalextric Pro: Car calibration)
       ...(find(cars, x.carId) &&
       Number.isFinite(Number(find(cars, x.carId).damageFactor)) &&
       String(find(cars, x.carId).damageFactor).trim() !== ''

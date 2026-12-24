@@ -15,6 +15,7 @@ const GarageLooks = {
     const next = { ...(cars[id] || {}), ...patch };
     if (Array.isArray(next.colors) && !next.colors.length) delete next.colors;
     if (Array.isArray(next.log) && !next.log.length) delete next.log;
+    if (next.arc && next.arc.min === undefined && next.arc.max === undefined) delete next.arc;
     if (Object.keys(next).length) cars[id] = next;
     else delete cars[id];
     state.settings = await api.setSettings({ garage: { ...g, cars } });
@@ -23,6 +24,8 @@ const GarageLooks = {
     await GarageLooks.set(id, { log: Garage.logAdd(GarageLooks.of(id).log, { date: new Date().toISOString(), ...entry }) });
   }
 };
+// (a const of a page script is not on the window: the car editor, paddockshared.ts, looks for it there)
+if (typeof window !== 'undefined') Object.assign(window, { GarageLooks });
 // the lane colours as swatches (the field type 'color' of a form, and the livery of a car): a click sets the hidden box, and tells the form it changed
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', (ev: MouseEvent) => {

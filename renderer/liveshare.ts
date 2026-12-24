@@ -375,6 +375,7 @@ const LiveShare = (() => {
     'repairMs',
     'repairedAt',
     'damageFactor',
+    'arcSpeed',
     'fail',
     'failN',
     'failures',

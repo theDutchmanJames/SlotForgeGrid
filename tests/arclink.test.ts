@@ -309,6 +309,34 @@ test('car ID programming after a race: the power is on, every car held, before t
   assert.deepEqual(s.base.carIdWrites, [4, 0]);
 });
 
+test('car calibration: one car drives at the slider’s speed with no race on, the others stand; it ends with a stop and with a race', async () => {
+  const s = await raceStarted();
+  assert.throws(() => s.link.calibrate(1, 30), /no race is on/);
+  const f = s.link.finish();
+  await s.clock.advance(500);
+  await f;
+  s.link.calibrate(2, 30);
+  await s.clock.advance(500);
+  assert.deepEqual([...s.base.writes.at(-1).slice(0, 7)], [1, 0, 19, 0, 0, 0, 0], 'the power on again, only car 2 at 30 %');
+  assert.equal(s.link.calibrating, 2);
+  s.link.calibrate(2, null);
+  await s.clock.advance(500);
+  assert.equal(s.base.anyCarMoving(), false, 'stopped');
+  s.link.calibrate(1, 50);
+  await s.clock.advance(500);
+  const p = s.link.stopAll();
+  await s.clock.advance(500);
+  await p;
+  assert.equal(s.base.anyCarMoving(), false, 'Stop all cars stops it too');
+  s.link.calibrate(1, 50);
+  await s.clock.advance(500);
+  assert.equal(s.base.anyCarMoving(), true);
+  s.link.beginCountdown();
+  await s.clock.advance(500);
+  assert.equal(s.link.calibrating, 0);
+  assert.equal(s.base.anyCarMoving(), false, 'a race starts: every car is held');
+});
+
 test('close: the cars held and the power off before disconnecting', async () => {
   const s = await raceStarted();
   const p = s.link.close();

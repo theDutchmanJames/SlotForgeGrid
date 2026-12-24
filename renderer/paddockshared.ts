@@ -326,7 +326,7 @@
                   : `<input id="bs-t-${f.key}" data-timing="${f.key}" type="number" min="${f.min}" step="${f.step}" value="${esc(value)}">`;
               return `<div class="bs-f s3"><label for="bs-t-${f.key}">${esc(f.label.replace(/\s*\(for .*\)$/, ''))}</label>${input}<small>${esc(f.hint)}</small></div>`;
             })
-            .join('')}</div></section>`
+            .join('')}${root.GarageLooks ? arcHtml() : ''}</div></section>`
         : '';
       const v = loaded.service && api.libraryService ? loaded.service.service : null;
       const log = car && root.GarageLooks ? root.GarageLooks.of(car.id).log || [] : [];
@@ -540,8 +540,9 @@
             }
           if (Object.keys(customValues.set).length || customValues.clear.length) delta.customValues = customValues;
           if (car && !Object.keys(delta.set).length && !delta.clear.length && !extras && !delta.customValues) {
-            if ((looks.changed && root.GarageLooks) || makeLogo?.changed()) {
-              if (looks.changed && root.GarageLooks) await root.GarageLooks.set(car.id, { colors: looks.colors });
+            const own = ownPatch();
+            if (own || makeLogo?.changed()) {
+              if (own) await root.GarageLooks.set(car.id, own);
               if (makeLogo) await makeLogo.save(now('marque'));
               dirty = false;
               d.close();
@@ -568,6 +569,28 @@
           if (d.isConnected && loaded === here) run(() => save(car.archived ? 'restore' : 'archive', {})); // (still the same record)
         };
     }
+    // (Scalextric Pro, Car calibration) the car's slowest and highest speed, kept by Grid with its colours
+    const arcOf = (): { min?: number; max?: number } => (loaded.car && root.GarageLooks.of(loaded.car.id).arc) || {};
+    function arcHtml() {
+      const a = arcOf(),
+        one = (k: 'min' | 'max', lo: number, hi: number, label: string, hint: string) =>
+          `<div class="bs-f s3"><label for="bs-arc-${k}">${label}</label><input id="bs-arc-${k}" data-arc-speed="${k}" type="number" min="${lo}" max="${hi}" step="1" value="${esc(a[k] ?? '')}"><small>${hint}</small></div>`;
+      return (
+        one('min', 2, 60, 'Scalextric slowest speed (%)', 'No slow-down goes below it. Empty: not calibrated. Kept by Grid.') +
+        one('max', 30, 100, 'Scalextric highest speed (%)', 'Lower it for a car that is too fast. Empty: full speed. Kept by Grid.')
+      );
+    }
+    /** what the form changed of the things Grid itself keeps of the car (null: nothing) */
+    function ownPatch(): SF.CarLookRecord | null {
+      if (!root.GarageLooks) return null;
+      const patch: SF.CarLookRecord = looks.changed ? { colors: looks.colors } : {},
+        now: { min?: number; max?: number } = {},
+        was = arcOf();
+      for (const x of d.querySelectorAll('[data-arc-speed]') as NodeListOf<HTMLInputElement>)
+        if (x.value !== '') now[x.dataset.arcSpeed as 'min' | 'max'] = Number(x.value);
+      if (d.querySelector('[data-arc-speed]') && (now.min !== was.min || now.max !== was.max)) patch.arc = now;
+      return Object.keys(patch).length ? patch : null;
+    }
     async function save(action: string, delta: Record<string, unknown>) {
       const { schema, car } = loaded,
         r = await api.paddockSharedSave({
@@ -579,7 +602,8 @@
         });
       if (r.state === 'committed') {
         const carId = (car && car.id) || r.receipt?.car?.id;
-        if (looks.changed && carId && root.GarageLooks) await root.GarageLooks.set(carId, { colors: looks.colors }).catch(() => {});
+        const own = ownPatch();
+        if (own && carId) await root.GarageLooks.set(carId, own).catch(() => {});
         if (makeLogo)
           await makeLogo
             .save(now('marque'))

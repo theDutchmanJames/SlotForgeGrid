@@ -493,6 +493,8 @@ declare namespace SF {
     tyre?: string;
     failureFactor?: number | string;
     damageFactor?: number | string;
+    /** (Scalextric Pro) the car's own slowest and highest speed, null: not calibrated */
+    arcSpeed?: { min: number; max: number } | null;
     virtualRival?: unknown;
     virtual?: boolean;
   }

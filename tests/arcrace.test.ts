@@ -183,6 +183,33 @@ test('car control: the limit becomes the multiplier, a held car stands at 0, the
   assert.equal(t.sim.writes.at(-1)[2], 63);
 });
 
+test('car calibration: slow-downs count from the car’s highest speed and never go under its slowest; a car that must stand stands', async () => {
+  const t = rig();
+  t.cars[0]!.arcSpeed = { min: 20, max: 80 };
+  t.cars[0]!.ccManual = { max: 50 };
+  await t.connect();
+  await t.start();
+  const power = async () => {
+    t.b.sync();
+    await t.clock.advance(500);
+    return [...t.sim.writes.at(-1).slice(1, 3)];
+  };
+  assert.deepEqual(await power(), [26, 63], '50 % of its 80 %; a car without calibration as always');
+  t.cars[0]!.ccManual = { max: 5 };
+  assert.deepEqual(await power(), [13, 63], 'never under its 20 %');
+  assert.equal((t.cars[0]!.ccLimit as { pct: number }).pct, 25, 'shown as its share of its own highest speed');
+  delete t.cars[0]!.ccManual;
+  assert.deepEqual(await power(), [50, 63], 'its highest speed');
+  t.ctx.setup = { oxYellowPace: 5 };
+  t.set('running', 'yellow');
+  assert.deepEqual(await power(), [13, 3], 'under a 5 % yellow flag it keeps rolling');
+  t.cars[0]!.pitHold = true;
+  assert.deepEqual(await power(), [0, 3], 'held: it stands');
+  delete t.cars[0]!.pitHold;
+  t.set('running', 'red');
+  assert.deepEqual(await power(), [0, 0], 'a red flag: every car stands');
+});
+
 test('red flag, pause and the end of the race cut the power (state 4); resume goes on with the same clock', async () => {
   const t = rig();
   await t.connect();
