@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.9 — unreleased
+## 1.1.9 — 2026-12-24
 
 - **A fixed controller for every driver.** *Database › Drivers* has a **Controller ID** (oXigen), **Address** (Carrera) or **Car ID** (Scalextric Pro), one for each system, with who already has each number. Switch the controller on and its driver is on Home.
 - **A lock on Home:** closed, the driver is the one of the database. Open it to let someone else drive, or to use another controller, for now: the database never changes, and closing the lock (or restarting Grid) brings the fixed driver back. On a controller nobody has, choose the driver and close the lock: that saves it.
