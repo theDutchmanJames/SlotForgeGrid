@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.10 — unreleased
+
+- **The start lights wait until the last call is finished.** With a weather system on, an important call just before the start could let the lights begin too early and cut off what was being said.
+
 ## 1.1.9 — 2026-12-24
 
 - **A fixed controller for every driver.** *Database › Drivers* has a **Controller ID** (oXigen), **Address** (Carrera) or **Car ID** (Scalextric Pro), one for each system, with who already has each number. Switch the controller on and its driver is on Home.

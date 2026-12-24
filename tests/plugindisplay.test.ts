@@ -25,7 +25,7 @@ const S=Preview.state({}),snapshot=D.cleanSnapshot(D.snapshot(S));assert.equal(s
 const widget={...W.newWidget('pluginlane',0,0,0),opt:{pluginView:'example.race-display/pace',plugin_target:12,plugin_heading:'My pace'}};
 const req=D.request(widget);assert.equal(req.settings.target,12);assert.match(T.content(widget,{...S,pluginViews:{}}).html,/unavailable/);
 assert.deepEqual(D.request(JSON.parse(JSON.stringify(widget))),req,'Saved layouts retain stable selection and options');
-const root=path.resolve(__dirname,'../.tmp-test/plugin-display-'+process.pid),store=new Store(root,'1.99.2');
+const root=path.resolve(__dirname,'../.tmp-test/plugin-display-'+process.pid+'-'+Date.now()),store=new Store(root,'1.99.2');
 const DB=require('../db'),Transfer=require('../transfer'),Packs=require('../contentpacks');
 const source=new DB(path.join(root,'source.json')),target=new DB(path.join(root,'target.json'));
 const layout=source.add('layouts',{name:'Plugin layout',ratioW:10,ratioH:6,widgets:[widget]});

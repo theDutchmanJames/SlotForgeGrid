@@ -376,13 +376,14 @@ const SoundLib = (function (root: any) {
     };
   }
   const be = (): SF.SoundBackend => S.backend || (S.backend = browser());
+  let cut: (() => void)[] | null = null; // while say cuts off a call: what follows that call
   function next() {
     if (S.busy) return;
     const it = S.queue.shift();
     if (!it) return;
     if (it.expiry && S.now() > it.expiry) {
       note(it.callId, 'Expired while waiting');
-      if (it.after) it.after();
+      if (it.after) whenQuiet(it.after);
       return next();
     }
     S.busy = true;
@@ -396,6 +397,8 @@ const SoundLib = (function (root: any) {
       over = true;
       const mine = gen === S.gen;
       if (mine) S.busy = false;
+      // (cut off by another call: what follows waits for that one, see say)
+      if (!mine && it.after) return cut ? void cut.push(it.after) : whenQuiet(it.after);
       if (typeof it.after === 'function') {
         try {
           it.after();
@@ -738,24 +741,29 @@ const SoundLib = (function (root: any) {
       note(callId, 'Minimum repeat interval');
       return null;
     }
-    let dropped: SF.SoundQueueItem[] = []; // (calls that are not said any more: what waits for them goes on)
+    const waited = S.queue;
+    let follow: (() => void)[] = [];
     const n = rank(callId),
       important = n <= 2 || KEEP.includes(callId);
     if (n === 1) {
       const start = START.includes(callId),
-        now = S.busy ? S.cur : null,
-        waiting = S.queue;
+        now = S.busy ? S.cur : null;
       S.queue = start
         ? []
         : S.queue.filter(
             (x: SF.SoundQueueItem) =>
               x.important && (rank(x.callId) !== 1 || !same(x.callId, callId)) && !(YELLOW.includes(x.callId) && about(callId) === 'race')
           );
-      dropped = waiting.filter((x: SF.SoundQueueItem) => !S.queue.includes(x));
       const long = callId === 'redflag' && S.now() - (S.since || 0) > 6000; // (a long recording does not hold up a red flag)
       if (start || long || !now || rank(now.callId) > 2 || (rank(now.callId) === 1 && same(now.callId, callId))) {
         S.gen++;
-        if (be().stop) be().stop!();
+        cut = [];
+        try {
+          if (be().stop) be().stop!();
+        } finally {
+          follow = cut;
+          cut = null;
+        }
         S.busy = false;
       }
     } else if (S.queue.length > 3) {
@@ -763,37 +771,41 @@ const SoundLib = (function (root: any) {
       if (old < 0 && n < 4) old = S.queue.findIndex((x: SF.SoundQueueItem) => !x.important);
       if (old >= 0) {
         note(S.queue[old].callId, 'Replaced by newer commentary');
-        dropped = S.queue.splice(old, 1);
+        S.queue = S.queue.filter((_x: SF.SoundQueueItem, i: number) => i !== old);
       } else if (n === 4) {
         note(callId, 'Too busy for an extra call');
         return null;
       }
     }
+    const dropped = waited.filter((x: SF.SoundQueueItem) => x.after && !S.queue.includes(x));
     const age = num(set.queueAge, 12, 0, 120);
     const item = { set, what, after, callId, important, expiry: age && !important ? S.now() + age * 1000 : 0 };
     const first = n <= 2 ? S.queue.findIndex((x: SF.SoundQueueItem) => (n === 1 ? rank(x.callId) > 1 : !x.important)) : -1;
     if (first >= 0) S.queue.splice(first, 0, item);
     else S.queue.push(item);
     next();
-    dropped.forEach(x => {
-      try {
-        if (x.after) x.after();
-      } catch (e) {
-        /* a sound problem never stops the race */
-      }
-    });
+    // what follows a call that will not be said any more (the start lights) goes on when it is quiet, so it does not cut off what is said instead
+    [...follow, ...dropped.map((x: SF.SoundQueueItem) => x.after!)].forEach(whenQuiet);
     return what;
   }
   // called once when nothing is being said or waiting any more
   function whenQuiet(then: () => void) {
     const last = S.queue[S.queue.length - 1] || (S.busy ? S.cur : null);
-    if (!last) return then();
+    if (!last) {
+      try {
+        then();
+      } catch (e) {
+        /* what follows a call never breaks the sound */
+      }
+      return;
+    }
     const after = last.after;
     last.after = () => {
       if (after) after();
       then();
     };
   }
+  // everything ends: what follows a call that was still waiting does not happen (the start lights of a start that is left)
   function stop() {
     S.queue = [];
     S.busy = false;

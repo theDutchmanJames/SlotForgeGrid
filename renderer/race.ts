@@ -5068,6 +5068,7 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
         (Sound.pauseOf(audioSet) * 1000) / speed
       );
     };
+    const quiet = () => Sound.whenQuiet(done); // (a call that came in meanwhile is said first: the lights would cut it off)
     L.calling = true;
     let said = null;
     try {
@@ -5086,12 +5087,12 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
               final: heats && heat.isFinal() ? heat.raceName(heat.idx).slice(6) : ''
             },
             undefined,
-            wx ? undefined : done
+            wx ? undefined : quiet
           )
         : null;
       if (wx)
         said =
-          Sound.say(audioSet, 'weatherconditions', { ...audioCommon(), ...wx }, undefined, done) ||
+          Sound.say(audioSet, 'weatherconditions', { ...audioCommon(), ...wx }, undefined, quiet) ||
           (said ? (Sound.whenQuiet(done), said) : null);
     } catch (x) {
       said = null;
@@ -5175,7 +5176,9 @@ Import it later in App Settings, Backups and storage. ${live.rescue ? 'Retry sav
     let said = null;
     try {
       said = audioSet
-        ? Sound.say(audioSet, 'restart', audioCommon(), undefined, () => setTimeout(lights, (Sound.pauseOf(audioSet) * 1000) / speed))
+        ? Sound.say(audioSet, 'restart', audioCommon(), undefined, () =>
+            Sound.whenQuiet(() => setTimeout(lights, (Sound.pauseOf(audioSet) * 1000) / speed))
+          )
         : null;
     } catch (x) {
       said = null;

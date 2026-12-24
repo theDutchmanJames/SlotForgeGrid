@@ -176,11 +176,12 @@ const E = (n: number) => Array.from({ length: n }, (_, i) => ({ lane: i, driverI
     ok('a recorded file plays', events.join() === 'play' && Sound.state.busy === true);
     Sound.say(set, 'redflag', {});
     ok('an urgent call stops the file that plays (it used to play on, over the call)', events.includes('pause') && events.includes('cancel'));
-    ok('...the call that was cut off is finished (what follows it is done)', after === 1);
+    ok('...what follows the call that was cut off waits for the urgent call', after === 0);
     ok('...and the urgent call is being said (the old file did not release the queue)', events[events.length - 1] === 'speak:Red flag' && Sound.state.busy === true);
     Sound.say(set, 'winner', {}); Sound.say(set, 'newleader', {});
     ok('...the calls after it wait their turn (only the red flag is spoken so far)', events.filter(e => e.startsWith('speak:')).length === 1);
-    utter!.onend(); ok('...and go on one at a time when the voice has finished', events.filter(e => e.startsWith('speak:')).length === 2 && events[events.length - 1] === 'speak:Alex wins');
+    utter!.onend(); ok('...what follows the call that was cut off is done once, after the urgent call', after === 1);
+    ok('...and go on one at a time when the voice has finished', events.filter(e => e.startsWith('speak:')).length === 2 && events[events.length - 1] === 'speak:Alex wins');
     Sound.stop(); ok('Stop empties the queue and cancels the voice', Sound.state.queue.length === 0 && Sound.state.busy === false && events.includes('cancel'));
     reset(); Sound.say(set, 'overtake', {}); Sound.stop();
     ok('Stop also pauses a recorded file that plays', events.includes('pause'));

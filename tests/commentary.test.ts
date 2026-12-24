@@ -266,6 +266,129 @@ test('whenQuiet comes once, after everything that waits', () => {
   assert.equal(n, 2);
 });
 
+test('what follows a call that is dropped goes on once, when it is quiet', () => {
+  const follow = (id: string, urgent: string[], quiet = false) => {
+    S.stop();
+    S.resetCool();
+    const d = setOf(['weatherconditions']),
+      v = voice();
+    let went = 0;
+    const at: number[] = [],
+      go = () => {
+        went++;
+        at.push(v.said.length);
+      };
+    say(d, id);
+    S.say(d, 'weatherconditions', { ...A.SAMPLE }, () => 0, quiet ? undefined : go);
+    if (quiet) S.whenQuiet(go);
+    urgent.forEach(x => say(d, x));
+    assert.equal(went, 0, 'not while something is being said');
+    for (let i = 0; i < 12; i++) v.next();
+    assert.equal(went, 1, `${id}, ${urgent}`);
+    assert.equal(at[0], v.said.length, 'after the last call');
+    return v.said;
+  };
+  assert.match(follow('prerace', ['hardwarelost'])[1], /./);
+  follow('prerace', ['hardwarelost', 'hardwareback']); // (dropped, and then the call it was hung on is dropped too)
+  follow('prerace', ['hardwarelost'], true);
+  follow('prerace', ['redflag']);
+  // (too old when its turn comes, with another call still waiting)
+  const d = setOf(['weatherconditions']),
+    v = voice();
+  let t = 0,
+    went = 0;
+  S.stop();
+  S.resetCool();
+  S.state.now = () => t;
+  say(d, 'prerace');
+  S.say(
+    d,
+    'weatherconditions',
+    { ...A.SAMPLE },
+    () => 0,
+    () => went++
+  );
+  say(d, 'fuellow');
+  S.state.queue.reverse(); // (the old one first)
+  t = 13000;
+  v.next();
+  assert.deepEqual([v.said.length, went], [2, 0]);
+  v.next();
+  assert.equal(went, 1);
+  assert.equal(follow('prerace', ['fuellow', 'tyreworn', 'penalty', 'lastlap']).length, 5, 'made way when it got busy');
+});
+
+test('the start waits for a call that came in during the pre-race call', () => {
+  const d = setOf(),
+    v = voice();
+  let went = 0;
+  S.say(
+    d,
+    'prerace',
+    { ...A.SAMPLE },
+    () => 0,
+    () => S.whenQuiet(() => went++)
+  );
+  say(d, 'hardwareback');
+  v.next();
+  assert.deepEqual([v.said.length, went], [2, 0], 'the connection call is being said');
+  v.next();
+  assert.equal(went, 1);
+});
+
+test('what follows a call that is cut off goes on once, after the call that cut it off; at once when all is stopped', () => {
+  // (a sound file ends at once when it is cut off, the voice of the computer says so a moment later)
+  for (const late of [false, true]) {
+    S.stop();
+    S.resetCool();
+    let end: (() => void) | null = null,
+      gone: (() => void) | null = null,
+      went = 0;
+    S.state.backend = {
+      stop() {
+        const e = end;
+        end = null;
+        if (late) gone = e;
+        else if (e) e();
+      },
+      file() {},
+      speak(_t: string, _o: unknown, done: () => void) {
+        end = done;
+      }
+    };
+    const over = () => {
+      const e = end;
+      end = null;
+      e?.();
+    };
+    const d = setOf(['weatherconditions']);
+    S.say(
+      d,
+      'weatherconditions',
+      { ...A.SAMPLE },
+      () => 0,
+      () => went++
+    );
+    say(d, 'hardwarelost');
+    (gone as (() => void) | null)?.();
+    assert.equal(went, 0, 'the connection call is being said');
+    over();
+    assert.equal(went, 1);
+    over();
+    gone = null;
+    S.say(
+      d,
+      'weatherconditions',
+      { ...A.SAMPLE },
+      () => 0,
+      () => went++
+    );
+    S.stop();
+    (gone as (() => void) | null)?.();
+    assert.equal(went, 2, 'stopped: nothing to wait for');
+  }
+});
+
 test('a set of before: ready-made sentences are renewed, own ones and the switches stay', () => {
   const old = {
     name: 'Club',
@@ -645,26 +768,13 @@ test('a track call and a power cut do not take the place of the flag that comes 
   assert.equal(v.said.length, 4, v.said.join(' | '));
 });
 
-test('the pace car does not take the place of the flag, and what waited for a dropped call goes on', () => {
+test('the pace car does not take the place of the flag', () => {
   const d = setOf(),
     v = voice();
   say(d, 'yellowflag');
   say(d, 'paceout');
   v.next();
   assert.equal(v.said.length, 2, v.said.join(' | '));
-  S.stop();
-  const w = voice();
-  let went = 0;
-  say(d, 'prerace');
-  S.say(
-    d,
-    'weatherconditions',
-    { ...A.SAMPLE },
-    () => 0,
-    () => went++
-  );
-  say(d, 'redflag');
-  assert.equal(went, 1, w.said.join(' | '));
 });
 
 test('a sentence of your own stays, a ready-made one from before is renewed, and what was off stays off', () => {
