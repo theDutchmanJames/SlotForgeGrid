@@ -333,16 +333,70 @@ test('O5: the pit-lane speed goes to every car at the start (command 1, global) 
   assert.deepEqual(link.cmds.at(-1), [1, 'pitSpeed', 255], 'cleared: the race value again');
 });
 
-test('R6: send a car to the pit lane (minimum speed with the forced lane), handed back at its pit entry', () => {
-  const { link, b, go, logs, cars } = rig({ oxSendSpeed: 30, oxPitSide: 'down' });
+test('R6: a car sent to the pit lane drives itself, no faster than its speed, and stops past the entry until Race Control lets it go', () => {
+  const { link, b, go, logs, cars } = rig({ oxSendSpeed: 30, oxPitSide: 'down', oxPitSpeed: 25, oxSendRoll: 0.5 });
+  const sent = (code: string) => link.cmds.filter((c: unknown[]) => c[0] === 2 && c[1] === code).at(-1)?.[2];
   go('running');
   assert.equal(b.act('send', { i: 1 }), true);
-  assert.deepEqual(link.cmds.at(-1), [2, 'minSpeed', P.minSpeedValue(OR.minSpeed(30), { down: true })]);
+  assert.equal(sent('minSpeed'), P.minSpeedValue(OR.minSpeed(30), { down: true }));
+  assert.equal(sent('maxSpeed'), OR.value(30), 'its driver cannot go faster');
   assert.equal(cars[1].dev && cars[1].dev.send, true);
+  // the speed on Race Control works at once
+  b.act('sendPct', 18);
+  assert.equal(sent('minSpeed'), P.minSpeedValue(OR.minSpeed(18), { down: true }));
+  assert.equal(sent('maxSpeed'), OR.value(18));
+  assert.equal(b.rules().sendPct, 18);
+  // past the entry: it rolls on for half a second, then it stands
   link.emit({ type: 'pit-in', id: 2, atMs: 100 });
-  assert.deepEqual(link.cmds.at(-1), [2, 'minSpeed', 0]);
   assert.equal(logs('oxigen-sendpit').at(-1)![2].why, 'pit-in');
   assert.deepEqual(b.rules().sent, []);
+  assert.equal(sent('maxSpeed'), OR.value(18));
+  b.tick(100000);
+  assert.deepEqual([sent('minSpeed'), sent('maxSpeed')], [0, 0], 'stopped');
+  assert.equal(cars[1].dev!.sentIn, 'stop');
+  assert.deepEqual(b.rules().held, [{ i: 1, leaving: false }]);
+  b.tick(200000);
+  assert.equal(sent('maxSpeed'), 0, 'and it stays there');
+  // let go: at the pit-lane speed until it is out
+  assert.equal(b.act('letgo', { i: 1 }), true);
+  assert.equal(sent('maxSpeed'), OR.value(25));
+  assert.equal(b.act('letgo', { i: 1 }), false, 'once');
+  link.emit({ type: 'pit-out', id: 2, atMs: 300 });
+  assert.equal(sent('maxSpeed'), 255);
+  assert.deepEqual(b.rules().held, []);
+  assert.equal(cars[1].dev!.sentIn, undefined);
+});
+
+test('R6: a car that rolls out of a short pit lane is not left standing on the track; the setup can hand it back at the entry', () => {
+  const short = rig({});
+  short.go('running');
+  short.b.act('send', { i: 1 });
+  short.link.emit({ type: 'pit-in', id: 2, atMs: 100 });
+  short.b.tick(100000);
+  short.link.emit({ type: 'pit-out', id: 2, atMs: 200 });
+  assert.deepEqual(short.link.cmds.filter((c: unknown[]) => c[0] === 2 && c[1] === 'maxSpeed').at(-1), [2, 'maxSpeed', 255]);
+  const drive = rig({ oxSendThen: 'drive', oxPitSpeed: 25 });
+  drive.go('running');
+  drive.b.act('send', { i: 1 });
+  drive.link.emit({ type: 'pit-in', id: 2, atMs: 100 });
+  drive.b.tick(100000);
+  assert.deepEqual(drive.link.cmds.filter((c: unknown[]) => c[0] === 2 && c[1] === 'maxSpeed').at(-1), [2, 'maxSpeed', OR.value(25)]);
+  // lifted out of the pit lane: its exit is never seen, so Race Control frees it
+  const lift = rig({ oxPitSpeed: 25 });
+  lift.go('running');
+  lift.b.act('send', { i: 1 });
+  lift.link.emit({ type: 'pit-in', id: 2, atMs: 100 });
+  lift.b.tick(100000);
+  lift.b.act('letgo', { i: 1 });
+  assert.equal(lift.b.act('sendback', { i: 1 }), true);
+  assert.deepEqual(lift.link.cmds.filter((c: unknown[]) => c[0] === 2 && c[1] === 'maxSpeed').at(-1), [2, 'maxSpeed', 255]);
+  assert.deepEqual(lift.b.rules().held, []);
+  // the race ends while a car stands there: it is free for the next one
+  short.b.act('send', { i: 1 });
+  short.link.emit({ type: 'pit-in', id: 2, atMs: 300 });
+  short.b.tick(300000);
+  short.go('review');
+  assert.deepEqual([short.b.rules().sent, short.b.rules().held], [[], []]);
 });
 
 test('O16: bring the cars in only after the finish with every car on the track: Run at the pace speed with a global minimum speed and lane', () => {

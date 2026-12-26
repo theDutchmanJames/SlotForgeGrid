@@ -989,6 +989,7 @@ const OxigenLinkLib = (function (root: any) {
       if (e.type === 'pit-in' || e.type === 'pit-out') {
         if (i >= 0) ctx.log('oxigen-pit', i, { id: e.id, inPit: e.type === 'pit-in' }); // (the pit-lane calls, audiocalls.ts)
         if (i >= 0) ctx.pitEdge(i, e.type === 'pit-in', e.atMs);
+        if (i >= 0 && e.type === 'pit-out') pitOut(i);
         if (i >= 0 && e.type === 'pit-in') pitIn(i); // (race rules R6/O16: a car driving itself is handed back at the pit entry)
       } else if (e.type === 'trackcall' || e.type === 'lanes-both') {
         callPress(e, i); // (race rules R9/R10: the round button or both lane-change buttons; the call can name the car of that controller)
@@ -1082,7 +1083,11 @@ const OxigenLinkLib = (function (root: any) {
       const phase = ctx.phase(),
         flag = ctx.flag();
       if (phase === 'running') raced = true;
-      else if (!RACING.includes(phase)) raced = false;
+      else if (!RACING.includes(phase)) {
+        raced = false;
+        sent.clear(); // (a car on its way to the pit lane, or standing in it: free again for the next heat)
+        pitHold.clear();
+      }
       const rs = raceState(stateFor(phase, flag, power, raced), phase),
         race = rs.race;
       if (lastRace === 'stop' && (race === 'run' || race === 'flag' || race === 'flag-nolane')) forget();
@@ -1180,9 +1185,22 @@ const OxigenLinkLib = (function (root: any) {
       // (race rules) what Race Control asks of a car beside car control: R6 sent to the pit lane (it drives itself: a minimum speed with the
       // pit-side lane forced, over the car's own), O5 its own pit-lane speed (the lower of it and car control's). One map of what each car holds.
       const sendTo = new Map<number, number>();
-      if (sent.size) {
-        const v = P.minSpeedValue(OR.minSpeed(rules().sendPct), lane());
-        for (const sid of sent.values()) sendTo.set(sid, v);
+      // Its top speed is that speed too, or its driver could still go faster. Past the pit entry it stops (0) until Race Control lets it go, and
+      // then keeps to the pit-lane speed until it is out: a cap of its own, for a controller that does not keep to command 1.
+      const capTo = new Map<number, number>();
+      if (racing) {
+        const v = P.minSpeedValue(OR.minSpeed(sendPct()), lane());
+        for (const sid of sent.values()) {
+          sendTo.set(sid, v);
+          capTo.set(sid, OR.value(sendPct()));
+        }
+        for (const h of pitHold.values()) {
+          if (h.stage === 'roll') sendTo.set(h.id, v);
+          capTo.set(
+            h.id,
+            h.stage === 'stop' ? 0 : h.stage === 'roll' ? OR.value(sendPct()) : Math.min(OR.value(rules().pitPct), carPit.get(h.id) ?? 255)
+          );
+        }
       }
       for (let id = 1; id <= P.MAX_ID; id++) {
         if (ghost && id === ghost.address) continue; // (the ghost's speed is ghostSpeed's)
@@ -1198,7 +1216,7 @@ const OxigenLinkLib = (function (root: any) {
                 })
               : null,
           outside = i < 0 && !!cc && closed() && (online.has(id) || limited.get(id) === 0),
-          value = st ? st.values.maxSpeed : outside ? 0 : 255,
+          value = Math.min(st ? st.values.maxSpeed : outside ? 0 : 255, capTo.get(id) ?? 255),
           was = limited.has(id) ? limited.get(id)! : 255;
         if (value !== was && link.carCommand(id, 'maxSpeed', value)) {
           if (value === 255) limited.delete(id);
@@ -1451,6 +1469,10 @@ const OxigenLinkLib = (function (root: any) {
       pitSent: number | null = null,
       rfSent: number | null = null;
     // (R6 and O5 are car commands: limitCars sends them with car control's, in one map of what each car holds, sentCar)
+    // a car that was sent to the pit lane and is past its entry: it rolls on a little (clear of the entry), stops, and leaves at the pit-lane speed
+    const pitHold = new Map<number, { id: number; at: number; stage: 'roll' | 'stop' | 'leave' }>();
+    let liveSend: number | null = null; // (Race Control's speed for a car sent to the pit lane, over the setup's)
+    const sendPct = () => liveSend ?? rules().sendPct;
     const sent = new Map<number, number>(), // (R6) car index -> controller ID of a car sent to the pit lane
       carPit = new Map<number, number>(), // (O5) controller ID -> its own pit-lane speed (0-255)
       offAt = new Map<number, number>(), // (O4) car index -> when it left the slot
@@ -1580,6 +1602,8 @@ const OxigenLinkLib = (function (root: any) {
       if (row && row.reset) d.reset = true;
       if (row && row.inPit) d.pit = true;
       if (sent.has(i)) d.send = true;
+      const h = pitHold.get(i);
+      if (h) d.sentIn = h.stage === 'leave' ? 'leave' : 'stop';
       if (until > t) d.push = Math.ceil((until - t) / 1000);
       if (kers) d.kers = kers.pct(c ? c.lane : i);
       else if (r.push === 'button') d.pushes = pushesOf(i);
@@ -1780,8 +1804,28 @@ const OxigenLinkLib = (function (root: any) {
       if (id === undefined) return;
       sent.delete(i);
       ctx.log('oxigen-sendpit', i, { id, on: false, why: 'pit-in' });
+      if (rules().sendStop) pitHold.set(i, { id, at: tnow(), stage: 'roll' });
+      else if (rules().pitLimit) pitHold.set(i, { id, at: tnow(), stage: 'leave' });
       limitCars(RACING.includes(ctx.phase())); // (its minimum speed back to car control's, 0 for most cars)
       devices();
+    }
+    /** a car that was sent to the pit lane is out of it again (or rolled out of a short one): its driver has it back */
+    function pitOut(i: number) {
+      const h = pitHold.get(i);
+      if (!h) return;
+      pitHold.delete(i);
+      ctx.log('oxigen-pithold', i, { id: h.id, on: false, why: 'pit-out' });
+      limitCars(RACING.includes(ctx.phase()));
+      devices();
+    }
+    /** Race Control lets a stopped car go: at the pit-lane speed until it is out of the pit lane */
+    function letGo(i: number) {
+      const h = pitHold.get(i);
+      if (!h || h.stage === 'leave') return false;
+      if (rules().pitLimit) h.stage = 'leave';
+      else pitHold.delete(i);
+      ctx.log('oxigen-pithold', i, { id: h.id, on: false, why: 'director' });
+      return true;
     }
     /** every quarter second: the automatic call (O4), a push that ends (O14), a round press that stayed short (O14 A), the start frame (R12) */
     function tick(at?: number) {
@@ -1812,6 +1856,12 @@ const OxigenLinkLib = (function (root: any) {
           change = true;
         }
       charge(t);
+      for (const [i, h] of pitHold)
+        if (h.stage === 'roll' && t - h.at >= rules().sendRollMs) {
+          h.stage = 'stop';
+          ctx.log('oxigen-pithold', i, { id: h.id, on: true });
+          change = true;
+        }
       for (const i of offAt.keys())
         if (!liftSaid.has(i) && ctx.phase() === 'running' && t - offAt.get(i)! >= 3000 && liftedInPit(i, t)) {
           liftSaid.add(i);
@@ -1830,7 +1880,7 @@ const OxigenLinkLib = (function (root: any) {
       minLapCars(RACING.includes(ctx.phase())); // (a controller said its version since the last sync: a reconnect)
       topSpeed();
       if (change) sync();
-      else if (offAt.size || sent.size || pushUntil.size || kers) devices();
+      else if (offAt.size || sent.size || pitHold.size || pushUntil.size || kers) devices();
       throttle();
       standstill(t);
       jumpCheck(t);
@@ -1866,7 +1916,7 @@ const OxigenLinkLib = (function (root: any) {
       if (racing)
         for (const { i, row } of raceRows()) {
           const c = carOf(i),
-            held = !!(c && c.ccLimit && c.ccLimit.pct === 0);
+            held = !!(c && c.ccLimit && c.ccLimit.pct === 0) || pitHold.get(i)?.stage === 'stop';
           const lifted = row.inPit && row.online && row.lastSeenAt !== null && (row.power === 0 || held);
           if (!lifted) liftedAt.delete(i);
           else {
@@ -1939,7 +1989,14 @@ const OxigenLinkLib = (function (root: any) {
           onTrack
         },
         sent: [...sent.keys()],
-        offTrack: [...offAt].map(([i, from]) => ({ i, num: i + 1, ms: t - from, ...(liftedInPit(i, t) ? { pit: true } : {}) }))
+        sendPct: sendPct(),
+        held: [...pitHold].map(([i, h]) => ({ i, leaving: h.stage === 'leave' })),
+        offTrack: [...offAt].map(([i, from]) => ({
+          i,
+          num: (carOf(i)?.lane ?? i) + 1,
+          ms: t - from,
+          ...(liftedInPit(i, t) ? { pit: true } : {})
+        }))
       };
     }
     /** a Race Control action (R4, O4, R7, R6, O5 per car, O16) -> done? */
@@ -1958,10 +2015,22 @@ const OxigenLinkLib = (function (root: any) {
       else if (name === 'send' && racing && Number.isInteger(a.i)) {
         const id = idOf(a.i!);
         if (!id) return false;
+        if (pitHold.has(a.i!)) return false; // (it is there)
         sent.set(a.i!, id);
-        ctx.log('oxigen-sendpit', a.i!, { id, on: true, pct: rules().sendPct });
+        ctx.log('oxigen-sendpit', a.i!, { id, on: true, pct: sendPct() });
+        if (carOf(a.i!)?.dev?.pit) pitIn(a.i!); // (it is in the pit lane already: it stops there)
+      } else if (name === 'sendPct' && racing && Number.isFinite(Number(arg)) && Number(arg) > 0) {
+        liveSend = Math.max(5, Math.min(100, Math.round(Number(arg))));
+        ctx.log('oxigen-sendspeed', -1, { pct: liveSend });
+      } else if (name === 'letgo' && Number.isInteger(a.i)) {
+        if (!letGo(a.i!)) return false;
       } else if (name === 'sendback' && Number.isInteger(a.i)) {
         const id = sent.get(a.i!);
+        // (stopped there: it leaves at the pit-lane speed; leaving already: free at once, for a car whose pit exit was never seen)
+        if (id === undefined && (letGo(a.i!) || pitHold.delete(a.i!))) {
+          sync();
+          return true;
+        }
         if (id === undefined) return false;
         sent.delete(a.i!); // (sync below: limitCars sends car control's minimum speed again)
         ctx.log('oxigen-sendpit', a.i!, { id, on: false, why: 'director' });
@@ -2036,6 +2105,7 @@ const OxigenLinkLib = (function (root: any) {
         // (race rules) every car its own driver's again: no minimum speed, no global herding (limitCars below sends each car's neutral values)
         if (bringSent && link.globalCommand) link.globalCommand('minSpeed', 0);
         sent.clear();
+        pitHold.clear();
         carPit.clear();
         offEvent();
         offStatus();

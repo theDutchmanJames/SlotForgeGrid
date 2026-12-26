@@ -9334,6 +9334,16 @@ html .rc-bar .rc-ctl .btn.rc-stopall:disabled{opacity:.45}
 .arc-alarm-t{flex:1;display:flex;flex-direction:column;gap:2px}
 .arc-alarm-t small{opacity:.9;font-size:12.5px}
 .arc-alarm .btn{background:#fff;color:#b4232a;border-color:#fff;font-weight:700}
+/* a car that is not counted (missingcars.ts), on Race Control */
+html .rc-call.miss-card{display:block;border-color:color-mix(in srgb,#ff7a3d 60%,var(--line));border-left-color:#ff7a3d;background:color-mix(in srgb,#ff7a3d 11%,var(--panel))}
+.miss-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:8px 20px;margin-top:10px}
+.miss-r{display:flex;align-items:center;gap:12px;min-width:0}
+.miss-r .car-roundel{font-size:24px;flex:none}
+.miss-n{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.miss-n small{display:block;color:var(--muted);font-size:13px}
+.miss-t{color:#ff9a6b;font-weight:600;white-space:nowrap}
+.car-missing{box-shadow:inset 0 0 0 2px #ff7a3d,inset 0 0 0 200em rgb(255 122 61/.2)!important}
+html .rc-chip.miss{background:#ff7a3d;color:#1d0b00}
 /* (Scalextric Pro, 4A) a lap that may have been missed, on Race Control */
 .rc-call.arc-missed{--c:#f5c518}
 .rc-call.arc-missed .hint{align-self:center}

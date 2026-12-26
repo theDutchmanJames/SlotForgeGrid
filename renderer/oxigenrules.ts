@@ -44,7 +44,9 @@ const OxigenRulesLib = (function (root: any) {
       pitLimit: s.oxPitLimit !== 'off',
       pitPct: num(s.oxPitSpeed, 35, 5, 100),
       pitSide: pick(s.oxPitSide, ['down', 'up'] as const, 'down'),
-      sendPct: num(s.oxSendSpeed, 30, 5, 100),
+      sendPct: num(s.oxSendSpeed, 20, 5, 100),
+      sendStop: s.oxSendThen !== 'drive',
+      sendRollMs: Math.round(num(s.oxSendRoll, 0.5, 0, 10) * 1000),
       bringPct: num(s.oxBringSpeed, 12, 5, 100),
       push: pick(s.oxP2p, ['off', 'gap', 'button'] as const, 'off'),
       kers, // (the push by the button is KERS: it charges again, kersOf)
@@ -175,6 +177,7 @@ const OxigenRulesLib = (function (root: any) {
     if (d.link === 'off') return { key: 'ctl', text: `Controller off${Number.isFinite(d.ago) ? ' ' + d.ago + ' s' : ''}` };
     if (d.reset) return { key: 'rst', text: 'Car lost power' };
     if (d.send) return { key: 'send', text: 'Driving to the pit lane' };
+    if (d.sentIn === 'stop') return { key: 'send', text: 'Stopped in the pit lane' };
     if (d.pit || pit) return { key: 'pit', text: 'In the pit lane' };
     if (d.track === 'off') return { key: 'off', text: `Off the track${Number.isFinite(d.off) ? ' ' + d.off + ' s' : ''}` };
     if (d.track === 'on') return { key: 'on', text: 'On track' };
@@ -216,6 +219,7 @@ const OxigenRulesLib = (function (root: any) {
   /** st: the binding's rules() and the cars of the race ({ i, name, car }) */
   function rcHtml(st: SF.OxigenRulesStatus | null | undefined, cars: { i: number; name: string; num: number }[]) {
     if (!st) return '';
+    const num = (i: number) => cars.find(c => c.i === i)?.num ?? i + 1; // (the number on the car: not its place in the list of cars)
     const pill = (text: string, tone: string, title = '') =>
       `<span class="oxr-pill ${tone}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
     const pills = [
@@ -245,8 +249,15 @@ const OxigenRulesLib = (function (root: any) {
       `<label class="oxr-sw"><input type="checkbox" data-oxr="${key}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(label)}</span></label>`;
     const opts = cars.map(c => `<option value="${c.i}">Car ${c.num} · ${esc(c.name)}</option>`).join('');
     const sent = st.sent.length
-      ? `<span class="muted">Driving to the pit lane: ${st.sent.map(i => esc(`car ${i + 1}`)).join(', ')}</span>`
+      ? `<span class="muted">Driving to the pit lane: ${st.sent.map(i => esc(`car ${num(i)}`)).join(', ')}</span>`
       : '';
+    const held = (st.held || [])
+      .map(h =>
+        h.leaving
+          ? `<span class="muted">Car ${num(h.i)} leaves the pit lane</span><button type="button" class="btn sm" data-oxr="sendback" data-i="${h.i}" title="It is out of the pit lane, or it was lifted out: full speed again.">Full speed again</button>`
+          : `<button type="button" class="btn sm primary" data-oxr="letgo" data-i="${h.i}">Let car ${num(h.i)} go</button><small class="muted">stopped in the pit lane</small>`
+      )
+      .join('');
     const bring = st.bringIn.on
       ? `<button type="button" class="btn danger" data-oxr="bringstop">Stop the cars</button><span class="muted">The cars drive themselves in at ${st.bringPct} % and turn into the pit lane.</span>`
       : st.bringIn.can
@@ -256,8 +267,9 @@ const OxigenRulesLib = (function (root: any) {
 <div class="oxr-line"><span class="oxr-lbl">Track power</span>${powers}<button type="button" class="btn sm" data-oxr="power" data-v=""${st.power === st.setPower || !st.racing ? ' disabled' : ''}>Back to ${st.setPower} %</button>
 ${sw('auto', st.auto.on, `Automatic call (${(st.auto.ms / 1000).toFixed(1)} s)`, !st.auto.ms)}${sw('lanebuttons', !st.laneButtons, 'Lock the lane-change buttons')}</div>
 <div class="oxr-line"><span class="oxr-lbl">Car</span><select data-oxr="car" aria-label="Car">${opts}</select><button type="button" class="btn sm" data-oxr="send"${st.racing ? '' : ' disabled'}>Send to the pit lane</button><button type="button" class="btn sm" data-oxr="sendback">Back to the driver</button>
+<label class="oxr-num" title="A car sent to the pit lane drives itself at this speed, and no faster. A change works at once, also for a car on its way.">Drives in at <input type="number" min="5" max="100" step="1" data-oxr="sendpct" value="${st.sendPct}" aria-label="Speed of a car sent to the pit lane (%)"${st.racing ? '' : ' disabled'}> %</label>
 <label class="oxr-num">Pit-lane speed <input type="number" min="5" max="100" step="5" data-oxr="carpit" placeholder="${st.pit ?? 'race'}" aria-label="Pit-lane speed of this car (%)"> %</label><button type="button" class="btn sm" data-oxr="carpitset">Set</button>${sent}</div>
-${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
+${held ? `<div class="oxr-line">${held}</div>` : ''}${bring ? `<div class="oxr-line">${bring}</div>` : ''}</div>`;
   }
 
   // ---- the widgets (Layout Editor, oXigen Race Rules) ----

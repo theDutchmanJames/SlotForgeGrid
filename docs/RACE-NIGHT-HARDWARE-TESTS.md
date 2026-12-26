@@ -584,21 +584,25 @@ Result: ☐ as expected ☐ different ☐ not done · see OS2
 
 **Do**
 
-1. Race Setup → **Pits and service**: *The pit lane leaves the track on the*: the side of your track; *A car sent to the pit lane drives at* **30 %**.
+1. Race Setup → **Pits and service**: *The pit lane leaves the track on the*: the side of your track; *A car sent to the pit lane drives at* **20 %**; *Past the pit entry*: **Stops until Race Control lets it go**.
 2. Race. Leave controller 3 on the table (nobody drives car 3). On Race Control choose *Car* 3 and press **Send to the pit lane**.
 3. Watch until it is in the pit lane. Try the other side setting if it takes the wrong lane.
+4. On the way in, change *Drives in at* to 15 %. Then drive car 3 yourself with the trigger fully pressed and send it again.
+5. When it stands in the pit lane, press **Let car 3 go** and drive it out with the trigger fully pressed.
 
 **Watch**
 
 - Car 3 drives by itself and turns into the pit lane at the lane changer.
-- At the pit entry Grid hands it back (the log: "minSpeed 0"); how long from the entry until it stands?
+- With the trigger fully pressed it goes no faster than *Drives in at*, and 15 % works at once.
+- Past the pit entry it stops and stays there; how far from the entry does it stand?
+- After *Let car 3 go* it keeps to the pit-lane speed until it is out, then it has its full speed again.
 - With *Back to the driver* the car stops driving by itself at once?
 
 **What it means**
 
 - A car that does not turn in, or keeps driving in the pit lane: keep the log and the film.
 
-**Write down:** Drives itself? · turns in (which side)? · handed back at the entry?
+**Write down:** Drives itself? · turns in (which side)? · stops, how far from the entry? · slow until it is out?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 

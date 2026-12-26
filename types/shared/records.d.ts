@@ -454,10 +454,18 @@ declare namespace SF {
     oxPitLimit?: "off" | "on";
     /** Speed in the pit lane (%) */
     oxPitSpeed?: Num;
+    /** Warn when a car is not counted */
+    missCars?: "auto" | "seconds" | "off";
+    /** Seconds without a lap */
+    missSeconds?: Num;
     /** The pit lane leaves the track on the */
     oxPitSide?: "down" | "up";
     /** A car sent to the pit lane drives at (%) */
     oxSendSpeed?: Num;
+    /** Past the pit entry, a car that was sent in */
+    oxSendThen?: "stop" | "drive";
+    /** It rolls on before it stops (seconds) */
+    oxSendRoll?: Num;
     /** Bringing the cars in after the flag (%) */
     oxBringSpeed?: Num;
     /** Race screen — Main */

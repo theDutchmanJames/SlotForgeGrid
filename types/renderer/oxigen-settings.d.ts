@@ -98,6 +98,9 @@ declare namespace SF {
     bringPct: number;
     bringIn: { can: boolean; on: boolean; onTrack: number };
     sent: number[];
+    /** the speed (%) a car sent to the pit lane drives at now, and the cars past the entry: stopped, or leaving */
+    sendPct: number;
+    held: { i: number; leaving: boolean }[];
     /** pit: it was lifted in the pit lane, where the dongle still sees it */
     offTrack: { i: number; num: number; ms: number; pit?: boolean }[];
   }

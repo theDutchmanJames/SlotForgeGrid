@@ -1288,6 +1288,19 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'missingcars',
+          title: 'A car that is not counted',
+          note: 'A loose magnet sensor, or a car that nobody sees stopping',
+          body: `<ul>
+          <li>When a car has not crossed the line for too long, Race Control names it, and its row lights up orange on the race screens.</li>
+          <li>By itself: after two and a half of its usual laps, at least 10 seconds. Twice as long under a yellow flag. Or choose a time, or switch it off: race setup, <b>Pits and service</b>.</li>
+          <li>On oXigen the warning says what the dongle knows: its controller is off, it is off the track, or it is on the track but not counted. In the last case, check its magnet sensor.</li>
+          <li><b>Seen</b>: no more warning for that car until it crosses the line again. Use it for a car that is being repaired.</li>
+          <li>No warning for a car in the pit lane, out of the race or finished.</li>
+          <li>To hear it as well, switch on <b>A car has not completed a lap for a while</b> in the audio set. That call has a time of its own.</li>
+        </ul>`
+        },
+        {
           id: 'recordedvoices',
           title: 'Recorded voices',
           note: 'Heart, Emma, Michael and George',
@@ -1509,6 +1522,19 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'oxigensendpit',
+          title: 'Send a car to the pit lane',
+          note: 'oXigen: the car drives itself in, stops, and waits for Race Control',
+          body: `<ul>
+          <li>On Race Control choose the car and press <b>Send to the pit lane</b>. It drives itself in, and its driver cannot go faster. It needs Slot.it's lane changers.</li>
+          <li><b>Drives in at</b>: its speed. Change it at any moment; it works at once, also for a car on its way.</li>
+          <li>Past the pit entry it rolls on for a moment and stops. Press <b>Let car go</b>: it keeps to the pit-lane speed until it is out.</li>
+          <li><b>Full speed again</b>: for a car that was lifted out of the pit lane, so its exit was never seen.</li>
+          <li><b>Back to the driver</b>: when you change your mind while it is on its way.</li>
+          <li>Race setup, <b>Pits and service</b>: the side of the pit lane, the speed to begin with, how long it rolls on, and whether it stops or goes back to its driver at the entry.</li>
+        </ul>`
+        },
+        {
           id: 'oxigenrules',
           title: 'oXigen race rules',
           note: 'Lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, bringing the cars in',
@@ -1518,7 +1544,7 @@ const Help = (() => {
           <li><b>Laps in the pit lane</b> belong to the track (Database › Tracks › Lap timing): counted at the pit entry, at the pit exit, or not. With <b>Do not count</b> every pit stop costs a lap; the check on Home says so.</li>
           <li><b>Pits and service:</b> a pit-lane speed limit; the side of the pit lane; the speeds of a car sent in and of bringing the cars in.</li>
           <li><b>Push-to-pass</b> (Race systems): the field runs at 95 %; a car close behind at the line, or a short press of the round button, gets full speed for a few seconds. With the Power Amplifier module a press arrives as a track call: Grid takes it as the push while pushes are left. A named penalty can <b>slow down</b> a car for some laps.</li>
-          <li><b>Race Control</b>: track power 100 to 60 % (each car's own limit is a share of it), the automatic call, the lane buttons, Send to the pit lane (needs Slot.it's lane changers), a car's own pit speed, Bring the cars in.</li>
+          <li><b>Race Control</b>: track power 100 to 60 % (each car's own limit is a share of it), the automatic call, the lane buttons, Send to the pit lane, a car's own pit speed, Bring the cars in.</li>
           <li><b>Live Race</b>: the Leaderboard's <b>Info</b> field; widgets in <b>oXigen Race Rules</b>: Track Rules, Push-to-Pass, Car Rules.</li>
         </ul>`
         },

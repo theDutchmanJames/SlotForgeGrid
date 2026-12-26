@@ -135,6 +135,7 @@ const LapHighlightsLib = (function (root: any) {
       }
     const hidden = root.document?.hidden || n.el.isConnected === false;
     const cars = rows ? [...(S.eng?.cars || []), ...(S.eng?.rivals || [])] : [S.carByLane?.(n.w.lane)].filter(Boolean);
+    if (bound && !rows) n.el.classList?.toggle('car-missing', !!cars[0]?.missing); // (SlotForge Grid, missingcars.ts: its boxes light up too)
     for (const c of cars) {
       const f = eventFor(c, S),
         previous = n.lapSeen.get(c.lane),

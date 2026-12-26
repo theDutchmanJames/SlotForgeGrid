@@ -157,6 +157,8 @@ declare namespace SF {
     pit?: boolean;
     /** (the race rules) sent to the pit lane (R6), seconds of push left (O14), pushes left (O14 button), lane-change presses (O15) */
     send?: boolean;
+    /** (R6) it was sent there and is past the pit entry: stopped until Race Control lets it go, or leaving at the pit-lane speed */
+    sentIn?: 'stop' | 'leave';
     push?: number | null;
     pushes?: number | null;
     /** (KERS) how full it is: 0-100 in steps of 5, 100 only when it can be used */
@@ -298,6 +300,8 @@ declare namespace SF {
     slowPen?: CarSlowPenalty | null;
     /** (Scalextric Pro) the laps that may hold a missed crossing and were slower than the deslot time: lap index → ms over the best (R.slowLap) */
     doubtLaps?: Record<number, number | null>;
+    /** (SlotForge Grid, missingcars.ts) it has not crossed the line for much longer than its usual lap */
+    missing?: boolean;
     /** (SlotForge Grid, oxigenrules.ts) the race rules' speed cap of the car (carcontrol.ts reads it) */
     ruleSlow?: CarRuleSlow | null;
     /** (SlotForge Grid, O17/R11) the laps (0-based) that hold a short lap, and the laps after a controller reset (oXigen) */

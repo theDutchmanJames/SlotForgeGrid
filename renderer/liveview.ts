@@ -264,6 +264,7 @@ const LiveView = (() => {
     }
   };
   function draw(fresh: boolean) {
+    MissingCars.paint(live() ? (S().standings?.() || []).map((x: { car?: SF.Car }) => x.car) : null); // (the rows of cars that are not counted)
     const body = $('lv-body');
     if (!body) return;
     const timingResults = page === 'timing' && live() && ['review', 'finished'].includes(V.dyn().phase);

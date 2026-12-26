@@ -253,7 +253,7 @@ declare namespace SF {
     jumpPick?(address: number): boolean;
     /** (oXigen race rules) what the rules do now, for Race Control (OxigenRules.rcHtml) */
     rules?(): OxigenRulesStatus;
-    /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendback', 'carPit', 'bring', 'bringstop'; (ARC Pro)
+    /** (oXigen race rules) a Race Control action: 'power', 'auto', 'laneButtons', 'send', 'sendPct', 'letgo', 'sendback', 'carPit', 'bring', 'bringstop'; (ARC Pro)
      * 'stopAll', 'reconnect'; (ARC Pro, Carrera) 'missedAdd' and 'missedSlow' (the id of the lap: missedlaps.ts) */
     act?(name: string, arg?: unknown): boolean;
     /** (Scalextric Pro) the real pace car: its car ID and what it does now; null: this race has none, or it stands ('in') */

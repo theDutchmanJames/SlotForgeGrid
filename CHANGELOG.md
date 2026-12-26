@@ -4,6 +4,8 @@
 
 - **Four recorded voices: Heart, Emma, Michael and George.** They come with the app, need no internet and are the first choice for a new audio set. They call a driver by the number of the car on the race screen ("Car 12 takes the lead!"), Car 1 to Car 39, on oXigen, Carrera and Scalextric Pro. Your saved audio sets keep their voice.
 - **Only English voices.** Without a chosen voice, Grid used the voice of Windows: on a Dutch or German computer that voice read the English calls. Now it takes an English voice of the computer, and says so when there is none. The list offers only English voices, and a saved audio set with a voice of another language gets an English one.
+- **A car that is no longer counted stands out.** Race Control names a car that has not crossed the line for too long, with what the timing device knows about it, and its row lights up on every race screen. By itself after two and a half usual laps (at least 10 seconds), after a time you choose, or off.
+- **oXigen, Send to the pit lane:** the car now drives at a real top speed, so its driver cannot go faster, and 20 % instead of 30 % to begin with. You change the speed on Race Control during the race. Past the pit entry the car stops until Race Control lets it go, and it leaves at the pit-lane speed. **Full speed again** frees a car that was lifted out of the pit lane.
 - **The start lights wait until every call has been said,** at the start and at a restart after a red flag. An important call that came in just before could be cut off by the lights.
 
 ## 1.1.9 — 2026-12-24

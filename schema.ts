@@ -2823,6 +2823,31 @@ module.exports = {
         hint: 'About walking pace on most tracks.'
       },
       {
+        key: 'missCars',
+        group: 'service',
+        label: 'Warn when a car is not counted',
+        ui: 'seg',
+        type: 'select',
+        default: 'auto',
+        options: [
+          ['auto', 'By itself'],
+          ['seconds', 'After a set time'],
+          ['off', 'Off']
+        ],
+        showIf: RACING,
+        hint: 'Race Control names a car that has not crossed the line for too long, and its row lights up on the race screens. By itself: two and a half of its usual laps, at least 10 seconds. Twice as long under a yellow flag.'
+      },
+      {
+        key: 'missSeconds',
+        group: 'service',
+        label: 'Seconds without a lap',
+        type: 'number',
+        default: 30,
+        min: 3,
+        max: 600,
+        showIf: [{ missCars: ['seconds'] }]
+      },
+      {
         key: 'oxPitSide',
         group: 'service',
         label: 'The pit lane leaves the track on the',
@@ -2841,11 +2866,37 @@ module.exports = {
         group: 'service',
         label: 'A car sent to the pit lane drives at (%)',
         type: 'number',
-        default: 30,
+        default: 20,
         min: 5,
         max: 100,
         showIf: CAN({ minSpeed: [true] }, RACING),
-        hint: 'R6: its minimum speed with the lane forced towards the pit lane; its driver has it again at the pit entry.'
+        hint: 'The car drives itself at this speed, and its driver cannot go faster. Too fast for the tight corners: lower it, also during the race on Race Control.'
+      },
+      {
+        key: 'oxSendThen',
+        group: 'service',
+        label: 'Past the pit entry, a car that was sent in',
+        ui: 'seg',
+        type: 'select',
+        default: 'stop',
+        options: [
+          ['stop', 'Stops until Race Control lets it go'],
+          ['drive', 'Goes back to its driver']
+        ],
+        showIf: CAN({ minSpeed: [true] }, RACING),
+        hint: 'After that it keeps to the pit-lane speed until it is out of the pit lane.'
+      },
+      {
+        key: 'oxSendRoll',
+        group: 'service',
+        label: 'It rolls on before it stops (seconds)',
+        type: 'number',
+        default: 0.5,
+        min: 0,
+        max: 10,
+        step: 0.1,
+        showIf: CAN({ minSpeed: [true] }, RACING),
+        hint: 'So that it does not block the pit entry. Shorter for a short pit lane.'
       },
       {
         key: 'oxBringSpeed',

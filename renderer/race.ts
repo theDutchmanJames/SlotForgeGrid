@@ -545,6 +545,7 @@ function raceShowAndLeave({ syncPerfLine, update }: any) {
   }; // the Race tab is shown again: everything is drawn once more (a leaderboard fits its text to the size it has now)
   // leaving the race screen (before the start, or after the end): the keys and the Race Director buttons stop working on the other pages
   live.leave = () => {
+    MissingCars.paint(null);
     if (live.rcFitObs) live.rcFitObs.disconnect(); // (2026-12: the S / M race screen fit)
     if (live.awake && api.raceAwake) api.raceAwake(false).catch(() => {}); // (2.5.2: the computer may sleep again)
     live.awake = false;
@@ -1238,7 +1239,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><div id="joincard" class="gl-rc rc-join" role="group" aria-label="Cars that hopped in" hidden></div>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcmiss" class="gl-rc" hidden></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><div id="joincard" class="gl-rc rc-join" role="group" aria-label="Cars that hopped in" hidden></div>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -2393,6 +2394,7 @@ async function renderRace() {
     if (tokens && live.phase === 'running' && now() - (live.tkAt || -1e9) > 10000) persistTokens(true); // (the clocks that run: kept every ten seconds)
     ui('back').disabled = raceActive();
     ui('stopbtn').disabled = !(live.phase === 'running' || live.phase === 'paused' || live.phase === 'between');
+    missDraw(); // (SlotForge Grid: the cars that are not counted)
     if (live.rc)
       rcDraw(); // (2.4.0: Race Control)
     else cuCardDraw(); // (SlotForge Grid, Carrera C20: the jump-start card on the classic race screen)
@@ -3438,6 +3440,44 @@ async function renderRace() {
     if (done === rows.length) S.status = `${done} car${done === 1 ? '' : 's'} programmed with their class.`;
     rcGhostDraw();
   }
+  // (SlotForge Grid, missingcars.ts) the cars that have not crossed the line for too long: the card on Race Control, and car.missing for every screen.
+  // Seen: no more warning for that car until its next crossing.
+  const missOpt = MissingCars.options(setup),
+    missWatch = MissingCars.watch(missOpt);
+  function missDraw() {
+    if (!missOpt.on) return;
+    const run = live.phase === 'running' && eng.flag !== 'red',
+      open = run
+        ? missWatch.list(eng.cars, now(), {
+            slow: eng.flag === 'yellow',
+            idle: (c: SF.Car) => !!tokens && ['idle', 'out'].includes(tokens.stateOf(c.lane, raceT()))
+          })
+        : [];
+    eng.cars.forEach((c: SF.Car, i: number) => {
+      const on = open.some(m => m.i === i);
+      if (on !== !!c.missing) c.missing = on; // (false, not away: a web screen keeps what it is not told)
+    });
+    MissingCars.paint(eng.cars);
+    const box = ui('rcmiss');
+    if (!box) return;
+    // (the seconds go by five: a button never changes under a finger while it is pressed)
+    const html = MissingCars.card(
+      eng.cars,
+      open.map(m => ({ ...m, ms: Math.floor(m.ms / 5000) * 5000 })),
+      (c: SF.Car) => Cars.roundel(c.lane, roColor(c.lane))
+    );
+    if (box.dataset.html === html) return;
+    box.dataset.html = html;
+    box.innerHTML = html;
+    box.hidden = !html;
+    box.onclick = (ev: MouseEvent) => {
+      const b = (ev.target as Element).closest?.('[data-miss-ok]') as HTMLElement | null,
+        i = b ? Number(b.dataset.missOk) : -1;
+      if (!b || !eng.cars[i]) return;
+      missWatch.seen(i);
+      update();
+    };
+  }
   function rcGhostDraw() {
     const box = ui('rcghost');
     if (!box) return;
@@ -3467,13 +3507,21 @@ async function renderRace() {
             .filter((x: { i: number }) => eng.cars[x.i])
         )
       : '';
+    // (a number that is being typed is not wiped by a second that passes)
+    const typing = document.activeElement as HTMLInputElement | null;
+    const inBox = typing?.type === 'number' && box.contains?.(typing) ? typing.dataset.oxr : '';
+    if (inBox && typing!.dataset.typing) return;
     if (box.dataset.html !== html) {
       const sel = box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null,
-        keep = sel ? sel.value : '';
+        keep = sel ? sel.value : '',
+        own = (box.querySelector('[data-oxr="carpit"]') as HTMLInputElement | null)?.value;
       box.dataset.html = html;
       box.innerHTML = html;
-      const sel2 = box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null;
+      const sel2 = box.querySelector('[data-oxr="car"]') as HTMLSelectElement | null,
+        own2 = box.querySelector('[data-oxr="carpit"]') as HTMLInputElement | null;
       if (sel2 && keep) sel2.value = keep;
+      if (own2 && own) own2.value = own; // (typed, and not set yet)
+      if (inBox) (box.querySelector(`[data-oxr="${inBox}"]`) as HTMLElement | null)?.focus();
     }
     box.hidden = !html;
     if (!box.dataset.bound) {
@@ -3487,16 +3535,23 @@ async function renderRace() {
         if (!b || b.disabled) return;
         const k = b.dataset.oxr;
         if (k === 'power') go('power', b.dataset.v === '' ? null : Number(b.dataset.v));
-        else if (k === 'send' || k === 'sendback') go(k, { i: carOf() });
+        else if (k === 'send' || k === 'sendback') go(k, { i: b.dataset.i ? Number(b.dataset.i) : carOf() });
+        else if (k === 'letgo') go(k, { i: Number(b.dataset.i) });
         else if (k === 'carpitset') {
           const f = box.querySelector('[data-oxr="carpit"]') as HTMLInputElement | null,
             v = f && f.value !== '' ? Number(f.value) : null;
           go('carPit', { i: carOf(), pct: v });
         } else if (k === 'bring' || k === 'bringstop') go(k);
       });
+      box.addEventListener('input', (ev: Event) => {
+        const f = ev.target as HTMLInputElement;
+        if (f.type === 'number') f.dataset.typing = '1';
+      });
       box.addEventListener('change', (ev: Event) => {
         const f = ev.target as HTMLInputElement;
-        if (f.dataset.oxr === 'auto') go('auto', f.checked);
+        delete f.dataset.typing;
+        if (f.dataset.oxr === 'sendpct') go('sendPct', Number(f.value));
+        else if (f.dataset.oxr === 'auto') go('auto', f.checked);
         else if (f.dataset.oxr === 'lanebuttons') go('laneButtons', !f.checked);
       });
     }
@@ -3791,6 +3846,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
           chips.push({ text: 'Contact?', kind: 'call' });
         chips.push(...PenaltyRules.chipsOf(c, t, { skip: ['refuel'], brake: eng.cfg.devicePit === 'stop' })); // (the refuelling has its own chip, with Release: WeatherGrip.chips)
         if (c.pit) chips.push({ text: 'Pit', kind: 'pit' });
+        if (c.missing) chips.push({ text: 'Not counted', kind: 'miss' }); // (missingcars.ts)
         if (c.joined) chips.push({ text: `Joined lap ${c.joined.lap}${eng.joinPolicy === 'timed' ? ' · NC' : ''}`, kind: '' }); // (Carrera 3A: it hopped in)
         if (c.dev && c.dev.missed !== undefined) chips.push({ text: 'Missed lap?', kind: 'call' }); // (ARC Pro 4A: Race Control asks about it)
         // (oXigen race rules) a slow-down penalty counting down, a push, the pit limiter, a car driving itself to the pit lane
@@ -3806,6 +3862,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
         if (c.rook) chips.push({ text: `${c.ccLevel ? c.ccLevel.name : 'Rookie'} ${Math.round(c.rook.pct)} %`, kind: 'slow' });
         if (c.engWorn) chips.push({ text: 'Engine used up · 90 %', kind: 'slow' });
         if (c.dev && c.dev.send) chips.push({ text: 'To the pit lane', kind: 'pit' });
+        if (c.dev && c.dev.sentIn === 'stop') chips.push({ text: 'Stopped in the pits', kind: 'pit' });
         if (typeof WeatherGrip !== 'undefined') chips.push(...WeatherGrip.chips(eng, i, t)); // (race systems rework: refuelling, failures, grip)
         if (c.dq) chips.push({ text: 'DQ', kind: 'dq' });
         else if (c.retired) chips.push({ text: c.retiredBy === 'director' ? 'DNF' : 'Out', kind: 'out' });
