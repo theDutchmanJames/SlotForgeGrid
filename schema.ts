@@ -1225,6 +1225,26 @@ module.exports = {
           ...HEATED({ heatBy: ['laps', 'distance'] })
         ]
       },
+      // (SlotForge Grid) one event: practice, qualifying and the race in one setup (raceevent.ts)
+      ...(
+        [
+          ['evPractice', 'Practice before the race (minutes)', 'The same drivers, cars and controllers practice first. 0 = no practice.'],
+          [
+            'evQualifying',
+            'Qualifying before the race (minutes)',
+            'The best laps set the starting grid of the race. 0 = no qualifying. Home goes from one part to the next, and you can skip a part there.'
+          ]
+        ] as const
+      ).map(([key, label, hint]) => ({
+        key,
+        group: 'length',
+        label,
+        type: 'number',
+        default: 0,
+        min: 0,
+        showIf: [{ sessionType: ['race'] }, { sessionType: ['endurance'], enduranceBy: ['time', 'laps', 'distance', ''] }],
+        hint
+      })),
       // (SlotForge Grid, docs/previews/carrera-connect-and-join.html 3A) a car hops in during the session: it joins at once (engine.ts
       // R.join); this says what it is in the result. Practice: it always races with its laps
       {

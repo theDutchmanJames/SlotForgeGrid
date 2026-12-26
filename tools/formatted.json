@@ -115,6 +115,7 @@
     "renderer/drivergrid.ts",
     "renderer/driverprogress.ts",
     "renderer/driverresults.ts",
+    "renderer/raceevent.ts",
     "renderer/editor.ts",
     "renderer/editorcanvas.ts",
     "renderer/editordata.ts",
@@ -549,6 +550,7 @@
     "tests/recorded.test.ts",
     "tests/missingcars.test.ts",
     "tests/raceextras.test.ts",
-    "tests/driverresults.test.ts"
+    "tests/driverresults.test.ts",
+    "tests/raceevent.test.ts"
   ]
 }

@@ -10,6 +10,9 @@
 - **Tyre changes that are made by hand:** give the number in the race setup and tick each car on Race Control. The race screen shows who still has to, and the final check names who did not.
 - **A lap that does not count because the tank is empty gives a short sound.** Switch it off in the Fuel System.
 - **oXigen, Radio link and firmware:** Race Control shows how often each car lost its link or its power, and who has other firmware than the rest. Home warns about different firmware before the race.
+- **One event: practice, qualifying and the race in one race setup.** Give the minutes of the practice and the qualifying in the setup of a race or an Endurance Race. You choose the drivers, cars and controllers once; Home and the finish screen go on to the next part. The qualifying sets the starting grid, the teams of an Endurance Race can swap drivers in every part, and the results and the PDF of the race show the parts before it.
+- **Home keeps its teams:** when Home was drawn twice within three seconds, its list of teams could be empty the second time, and the teams chosen for the race were gone from the screen.
+- **Start always counts:** when Home redrew itself at the moment you pressed Start (a car that crossed the line, a controller that was switched on), nothing happened.
 - **Results per driver in a team,** for an Endurance Race with driver swaps and for heats raced by teams: time driven, stints, laps, average, best lap and off-tracks, with every lap of a driver in a chart. All drivers of all teams in one list, and a page for each driver in the PDF.
 - **Driver swaps on Race Control** show the average and the off-tracks of the driver at the wheel, and who still has to drive how long.
 - **A swap that was pressed too late can be put on the right lap** in the final check, so every lap goes to the driver who drove it.

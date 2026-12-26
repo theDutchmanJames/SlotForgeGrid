@@ -400,9 +400,25 @@ const Help = (() => {
           <li><b>Free practice</b>: ranks the drivers by their best lap. It runs until you stop it, or for a time: then each car finishes the lap it is driving.</li>
           <li><b>Qualifying</b>: a timed session ranked by best lap. Two drivers with the same best lap: the one who set it first ranks higher. It sets the starting grid of the next race on the same track (Home).</li>
           <li><b>Race</b>: over after laps, a distance or a time (<i>The race is over after</i>). Laps or distance: the first to reach them wins; then every car drives all its laps, or everyone finishes the lap they are on, or it ends at once (see Distance races). A time: when it is up every car finishes on its next crossing of the line (that lap counts), and the most laps wins, then the lowest total time (or <i>Cars are compared by</i> Distance, see Time races by distance).</li>
-          <li>The <b>Format Heats</b>: several heats, each over after laps, time or distance; the overall result adds the heats up (see Heat races, below).</li>
+          <li><b>One event</b>: a race with its own practice and qualifying.</li>
+          <li>The <b>Format Heats</b>: several heats, each over after laps, time or distance; the overall result adds them up (see Heat races).</li>
           <li><b>Teams swap drivers in the pits</b>: a long race for teams, where the drivers of a team swap at the wheel in the pits (see Endurance Race, below).</li>
           <li><b>Time tokens</b>: not a race. You sell track time per car (see Time Token Sessions below).</li>
+        </ul>`
+        },
+        {
+          id: 'raceevent',
+          title: 'One event: practice, qualifying and race',
+          note: 'One race setup for the whole event',
+          body: `
+        <ul>
+          <li>In the race setup of a <b>Race</b> or an <b>Endurance Race</b> (not in heats), give <b>Practice before the race</b> and <b>Qualifying before the race</b> a number of minutes. 0 leaves a part out.</li>
+          <li><b>Home</b> shows the parts. You choose the drivers, cars and controllers once, for all of them. <b>Start</b> runs the part marked <b>Next</b>; when its results are saved, the finish screen goes on to the next one.</li>
+          <li>Click another part to <b>skip</b> one or to run one again: the last run counts. <b>Start over</b> begins a new event.</li>
+          <li>The qualifying sets the <b>starting grid</b> of the race. When you skip it, the race has no grid.</li>
+          <li>The teams of an Endurance Race can swap drivers in the practice and the qualifying too, with <b>Swap done</b>: no swap is due and there are no penalties.</li>
+          <li>The results and the PDF of the race show the practice and the qualifying before it. Each part is also saved on its own.</li>
+          <li>In a championship only the race of the event counts: its qualifying gives no pole points. A <b>Resource System</b> counts for the race only.</li>
         </ul>`
         },
         {

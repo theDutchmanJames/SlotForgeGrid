@@ -208,6 +208,10 @@ declare namespace SF {
     compareBy?: "laps" | "distance";
     /** The race ends */
     endRule?: "all" | "lap" | "leader";
+    /** Practice before the race (minutes) */
+    evPractice?: Num;
+    /** Qualifying before the race (minutes) */
+    evQualifying?: Num;
     /** A car that joins during a race */
     cuJoin?: "races" | "after" | "timed";
     /** The overall winner is */

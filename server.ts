@@ -300,6 +300,7 @@ const PUBLIC_SETTINGS = new Set([
   'rules',
   'champId',
   'champTag',
+  'eventTags',
   'lastSetupId',
   'laneCars',
   'qualGrid',

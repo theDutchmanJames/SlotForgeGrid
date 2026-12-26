@@ -138,6 +138,44 @@ declare namespace SF {
   }
 
   /** the tag a session of a championship carries (renderer/championship.ts tagOf; champpoints.ts adds off and awarded) */
+  type EventPartKey = 'practice' | 'qualifying' | 'race';
+  /** a part of an event made as one race setup (raceevent.ts): minutes is 0 for the race itself */
+  interface EventPart {
+    part: EventPartKey;
+    label: string;
+    minutes: number;
+  }
+  /** what is kept of a finished part: its saved session and the result in short */
+  interface EventDone {
+    part: EventPartKey;
+    sessionId: string;
+    rows: { name: string; driverId: string; teamId?: string; laps: number; best: number | null }[];
+  }
+  /** an entry of the setting eventTags: the event under way, and the part that is next */
+  interface EventTag {
+    id: string;
+    setupId: string;
+    part: EventPartKey;
+    before: EventDone[];
+  }
+  /** the event as Home shows it (raceevent.ts stateOf) */
+  interface EventState {
+    id: string;
+    parts: EventPart[];
+    now: EventPart;
+    before: EventDone[];
+    started: boolean;
+  }
+  /** the part that is raced now (state.race.event) */
+  interface EventRun extends EventTag {
+    parts: EventPart[];
+  }
+  /** the event a saved session is a part of */
+  interface SessionEvent {
+    id: string;
+    part: EventPartKey;
+    before: EventDone[];
+  }
   interface ChampTag {
     /** the championship (a saved one: tagOf copies its id) */
     id: string;
@@ -194,6 +232,8 @@ declare namespace SF {
     compareBy?: 'distance';
     endedBy?: string;
     champ?: ChampTag;
+    /** the event (practice, qualifying, race in one race setup) it is a part of */
+    raceEvent?: SessionEvent;
     correction?: Correction[];
     weatherNote?: string;
     solo?: boolean;

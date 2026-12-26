@@ -12,6 +12,7 @@ const ReportLib = (function (root: any) {
   const SS = typeof module !== 'undefined' ? require!('./heats/swapseats.js') : root.SwapSeats; // (2.5.0: Swap Seats, the cars of the lanes)
   const RR = typeof module !== 'undefined' ? require!('./racereport.js') : root.RaceReport; // (2.4.0: the look of the race report on paper)
   const DR: typeof DriverResultsLib = typeof module !== 'undefined' ? require!('./driverresults.js') : root.DriverResults;
+  const EV: typeof RaceEventLib = typeof module !== 'undefined' ? require!('./raceevent.js') : root.RaceEvent;
   const DSr = (): typeof DeviceStatsLib | undefined => (typeof module !== 'undefined' ? require!('./devicestats.js') : root.DeviceStats); // (SlotForge Grid: the controllers' figures)
   const esc = (s: string | number | null | undefined) =>
     String(s ?? '').replace(
@@ -208,6 +209,7 @@ const ReportLib = (function (root: any) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(session.setupName)}</title><style>
       ${RR ? RR.css(mono) : '@page { size: A4; margin: 15mm; } thead { display: table-header-group; } .page2 { page-break-before: always; }'}
       ${DR.PRINT}
+      ${EV.PRINT}
       .tys-row { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; border-bottom: 1px solid #ccc; page-break-inside: avoid; } .tys-head { color: #666; font-size: 8pt; padding-bottom: 2px; }
       .tys-nm { flex: none; width: 70px; font-weight: bold; padding-top: 4px; } .tys-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .tys-grp { font-size: 8pt; color: #666; }
       .tys-strip { display: flex; gap: 3px; } .tys-seg { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -220,6 +222,7 @@ const ReportLib = (function (root: any) {
       ${racing && opt.results ? RR.podium(session, rows, figs) : ''}
       ${standings ? '<section class="rp-class"><h2>' + ((session.virtualRivals as unknown[] | undefined)?.length ? 'Physical-field standings' : 'Results') + '</h2>' + standings + '</section>' : ''}
       ${racing && opt.results ? RR.middle(F, rows, session, mono) : ''}
+      ${opt.results && EV.resultsHtml(session.raceEvent) ? '<section><h2>Before the race</h2>' + EV.resultsHtml(session.raceEvent) + '</section>' : ''}
       <div class="rp-extra">${opt.results && VR ? VR.historyHtml(session) : ''}${opt.results ? (typeof module !== 'undefined' ? require!('./multiclass.js') : MultiClass).resultsHtml(session.classStandings || [], session.multiclass) : ''}${heatSummary ? `<section class="rp-heats">${heatSummary}</section>` : ''}${soloSheet && opt.results ? `<section class="rp-section">${soloSheet}</section>` : ''}${stintSheet ? `<section class="rp-section">${stintSheet}</section>` : ''}${tyreSheet ? `<section class="rp-section">${tyreSheet}</section>` : ''}</div>
       <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every ${teamPages.length ? 'team and ' : ''}driver follows (${drivers.length + teamPages.length})` : ''}</span></footer></main>
       ${drivers.map(({ x, i }: { x: SF.Standing; i: number }) => RR.driverPage({ session, x, i, rows, fig: figs[i], F, count: drivers.length, raceTitle: session.setupName || 'Race', mono })).join('')}

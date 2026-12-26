@@ -508,7 +508,9 @@ const RaceOverLib = (function (root: any) {
     // (2.4.0) what the review changed: for the desk, not for the room
     if (!o.tv) add('checked', 'Changes', checkedHtml(o.checked));
     const goLabel = ch && ch.next ? `Go to ${ch.next.short || 'the next round'}` : '';
-    const first = goLabel ? btn('champ-next', goLabel, true) + btn('home', 'Back to Home') : btn('home', 'Back to Home', true);
+    const first = o.goPart
+      ? btn('event-next', o.goPart, true)
+      : goLabel ? btn('champ-next', goLabel, true) + btn('home', 'Back to Home') : btn('home', 'Back to Home', true);
     const bar = o.tv
       ? tvFoot(o.foot)
       : barHtml(mainActions({ ...o, again: o.again && !ch }, first), moreActions(o), o.saved, views, o.view); // (a championship goes on to its next session: Go to … instead of Race again)

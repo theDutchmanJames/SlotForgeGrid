@@ -30,6 +30,8 @@ declare namespace SF {
     lastSetupId?: string;
     champId?: string | null;
     champTag?: ChampHomeTag | null;
+    /** per race setup: the event (practice, qualifying, race in one race setup) that is under way: its next part and what is kept of the parts before (raceevent.ts) */
+    eventTags?: Record<string, EventTag>;
     /** per race setup: which driver drives in which lane */
     // (assignments: typed with the renderer, types/renderer/state.d.ts: its shape is made of the page's types)
     /** per race setup: the heats edited by hand (landing.ts), kept while the plan they were made from (key) is the same */

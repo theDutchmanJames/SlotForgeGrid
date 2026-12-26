@@ -337,7 +337,7 @@ const RaceEngineLib = (function (root: any) {
     const Y = SCC ? { target: scTarget(), points: SCC.points } : { target: 0, points: 0, ...(cfg.yellow || {}) }; // the yellow flag target lap time (ms; 0 = none) and the penalty points for a full lap under yellow that is faster
     // Endurance Race (cfg.endurance, see endurance.js): only in a race or a timed race. A car whose entry has a roster of two drivers or more swaps drivers; the state of its swaps is car.en.
     const EN =
-        cfg.endurance && cfg.endurance.on && (type === 'race' || type === 'timed')
+        cfg.endurance && cfg.endurance.on && ['race', 'timed', 'practice', 'qualifying'].includes(type)
           ? { ...cfg.endurance, ...(cfg.devicePit === 'none' ? { confirm: 'button' } : {}) } // (no pit lane: the Race Director confirms a swap)
           : null,
       enRnd = cfg.rnd || Math.random;

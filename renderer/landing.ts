@@ -21,6 +21,7 @@ const optionsOf = (
 // homeRun prevents late statistics or pictures from painting over a newer draw.
 let homeLaps: Promise<SF.Lap[]> | null = null,
   homeRun = 0,
+  homeStartRetry = 0, // (when Start was pressed again by itself, so it is not done over and over)
   homeDraw = 0; // (homeDraw numbers the drawings of Home: the one that is slow does not paint over another tab, or over a newer Home)
 // 1.26.0: a line of text or a number in Customize is saved when you leave the field. Home is drawn again a moment later (HOME_SOFT_MS), so that a click or a Tab that comes next
 // is not lost to a page that changes under it, and the control that has the cursor then keeps it. While you are typing in a field (an input without its change yet) nothing is drawn.
@@ -64,6 +65,22 @@ async function timingReady(_lanes: number) {
   return true;
 }
 let homeLists: SF.HomeListsCache | null = null; // (audit 2026-11: the lists of the last drawing of Home, see renderHome)
+// Start was pressed on a drawing of Home that is being replaced: it is pressed on the new one, once it is there and can start, when that still shows
+// the same race setup and the same part of the event (at most 4 seconds, and not again within 5 seconds)
+function startAgain(old: Element, setupId: string, part: string) {
+  if (Date.now() - homeStartRetry < 5000) return;
+  homeStartRetry = Date.now();
+  let tries = 0;
+  const look = () => {
+    if (state.tab !== 'home' || (typeof raceActive === 'function' && raceActive()) || ++tries > 27) return;
+    const b = document.getElementById('start') as HTMLButtonElement | null;
+    if (!b || b === old) return void setTimeout(look, 150);
+    const same =
+      (document.getElementById('setup') as HTMLSelectElement | null)?.value === setupId || state.settings.lastSetupId === setupId;
+    if (same && !b.disabled && (document.querySelector<HTMLElement>('.ev-part.now')?.dataset.evpart || '') === part) b.click();
+  };
+  setTimeout(look, 150);
+}
 // 2.5.0: opts.into: Home drawn read-only into that element for the audience (the second screen, liveview.js): no controls, no handlers, nothing saved
 async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const into = opts.into || null,
@@ -129,6 +146,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
     : typeof readReferenceGroups === 'function'
       ? await readReferenceGroups(readEntities)
       : await Promise.all(readEntities.map(async e => ({ items: await api.list(e), revision: null })));
+  const readGroups = referenceGroups.slice(); // (as they were read: the sessions are put between them below)
   if (!reuse && !display && epoch !== null && api.writeEpoch!() === epoch)
     Promise.all([extraLists, sysRead])
       .then(([extra, sys]) => {
@@ -138,7 +156,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
             epoch,
             at: Date.now(),
             key: readEntities.join(),
-            groups: referenceGroups.map((g: SF.HomeReferenceGroup) => ({
+            groups: readGroups.map((g: SF.HomeReferenceGroup) => ({
               ...g,
               items: Array.isArray(g.items) ? g.items.slice() : g.items
             })),
@@ -207,6 +225,11 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const setupId = setups.some((x: SF.RaceSetup) => x.id === saved.lastSetupId) ? saved.lastSetupId : setups[0]?.id || '';
   const rawSetup = setups.find((x: SF.RaceSetup) => x.id === setupId);
   const setup = Endurance.effective(rawSetup); // (1.9.0: an Endurance Race is a race, a timed race or heats, with the rules of the swaps in setup.endurance)
+  const evSaved = RaceEvent.stateOf(rawSetup && saved.eventTags?.[rawSetup.id], rawSetup), // (one event of practice, qualifying and race: the part that is next; the rows and checks are those of the race)
+    evState = evSaved?.before.length
+      ? await RaceEvent.refresh(evSaved, async id => (await api.historySession('racing', id, {}))?.session || null)
+      : evSaved,
+    evPart = evState && evState.now.part !== 'race' ? evState.now : null;
   const ch = Champ.active(saved.champTag, champs, setups, tracks, setupId); // 1.55.0: a session of a championship that was loaded with its card: the race counts for it. It is the track of the round, else that of the race setup
   const track = setup && tracks.find((t: SF.Track) => t.id === (ch && ch.track ? ch.track : setup.track));
   if (api.homeSessions) sessions.push(...(await api.homeSessions({ trackId: track?.id || '', champId: ch?.c?.id || saved.champId || '' })));
@@ -315,7 +338,12 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   // (SlotForge Grid, docs/previews/qualifying-grid.html A) the latest qualifying on this track sets the starting grid: P1 in front, the cars that
   // did not qualify at the back (QualGrid). A row is a car (its number, controller and car); the race has no grid, so this is a line-up to follow
   let qual: { id: string; standings: { driverId: string; driverName?: string; best?: number | null }[]; date: string } | null = null;
-  if (setup && track && (setup.sessionType === 'race' || setup.sessionType === 'timed')) {
+  const evGrid = RaceEvent.gridOf(evState); // (the qualifying of this event; an event has no grid from another day)
+  if (evState && evState.parts.some(p => p.part === 'qualifying')) {
+    const from = evState.before.find(b => b.part === 'qualifying');
+    if (evGrid && from && track && !evPart && (saved.qualCleared || {})[track.id] !== from.sessionId)
+      qual = { id: from.sessionId, standings: evGrid, date: '' };
+  } else if (setup && track && (setup.sessionType === 'race' || setup.sessionType === 'timed')) {
     const q = sessions
       .filter(
         (x: SF.Session) =>
@@ -335,15 +363,22 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ? QualGrid.order(
           rows.map((r: SF.HomeLaneRow, i: number) => ({
             slot: i,
-            driverId: String(r.driverId || ''),
-            name: (drivers.find((d: SF.Driver) => d.id === r.driverId) || { name: '' }).name || ''
+            driverId: String((evState && r.teamId) || r.driverId || ''),
+            name:
+              (evState && r.teamId && (teams.find((x: SF.Team) => x.id === r.teamId) || { name: '' }).name) ||
+              (drivers.find((d: SF.Driver) => d.id === r.driverId) || { name: '' }).name ||
+              ''
           })),
           qual.standings,
           gridFrom
         )
       : [];
-  const gridWhen =
-    qual && qual.date ? new Date(qual.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const evQual = !!(evState && qual && !qual.date);
+  const gridWhen = evQual
+    ? 'this event'
+    : qual && qual.date
+      ? new Date(qual.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+      : '';
 
   const mc =
     !tokens && !solo && setup?.multiClass // (follow-up audit: Solo races no system, a multi-class value left on its setup included)
@@ -1301,13 +1336,25 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           <div class="hs-chips">${chipsHtml}</div></div></div>
       ${champHtml}
       ${
+        evState
+          ? RaceEvent.stripHtml(
+              evState,
+              HomeStats.rules(rawSetup, { distUnit: Speed.distUnitOf(state.settings) })
+                .find(x => x[0] === 'Length')?.[1]
+                ?.toString() || '',
+              display
+            )
+          : ''
+      }
+      ${
         qual && typeof QualGrid !== 'undefined' && (startGrid.length || !display)
           ? display
             ? QualGrid.bigHtml({
                 grid: startGrid,
                 race: `Next race · ${setup.name || ''}`,
-                when:
-                  qual && qual.date
+                when: evQual
+                  ? 'this event'
+                  : qual && qual.date
                     ? new Date(qual.date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
                     : '',
                 from: gridFrom,
@@ -1373,7 +1420,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       ${homeMsg ? `<p class="hint2 hm-msg" role="status">${esc(homeMsg)}</p>` : ''}
       ${otherIssues.length ? `<ul class="issues">${otherIssues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${!display && !raceOn && typeof ArcUi !== 'undefined' && (otDev as string) === ArcUi.ID && ArcUi.def.connected() ? ArcUi.driveHtml() : ''}
-      <div class="hm-go">${display ? waitHtml : lightsHtml}<span class="hm-grow"></span><button class="btn primary big" id="start" ${issues.length || raceOn ? 'disabled' : ''}${raceOn ? ' title="A race is still running. Open the Race tab to finish or stop it first."' : ''}>${Icons.svg('racesetups', { size: 20 })}<span>${tokens ? 'Open the session' : solo ? 'Start solo' : 'Start race'}</span></button></div>`
+      <div class="hm-go">${display ? waitHtml : lightsHtml}<span class="hm-grow"></span><button class="btn primary big" id="start" ${issues.length || raceOn ? 'disabled' : ''}${raceOn ? ' title="A race is still running. Open the Race tab to finish or stop it first."' : ''}>${Icons.svg('racesetups', { size: 20 })}<span>${tokens ? 'Open the session' : solo ? 'Start solo' : evPart ? 'Start ' + evPart.label.toLowerCase() : 'Start race'}</span></button></div>`
       : '<h3>Start a race</h3><p class="muted">Create a race setup in the Race Setup tab to get started, or let the setup guide walk you through it.</p><div class="row"><button type="button" class="btn primary" id="guideagain">Start the setup guide</button></div>') +
     `</section>
     <div class="hm-grid" id="homegrid" style="grid-template-columns:repeat(${grid.cols},minmax(0,1fr))">${otherCells}</div>`;
@@ -1921,6 +1968,23 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       render();
       return;
     }
+    if (evState && (b.dataset.evpart || b.id === 'evreset')) {
+      // (one event) another part is next, or the event starts again from its first part
+      if (
+        b.id === 'evreset' &&
+        evState.before.length &&
+        !(await Dialog.confirm('Start this event over from its first part? The results so far stay in Database › Results.', {
+          ok: 'Start over'
+        }))
+      )
+        return;
+      const tag =
+        b.id === 'evreset'
+          ? null
+          : RaceEvent.choose(evState, setupId, String(b.dataset.evpart), () => globalThis.crypto?.randomUUID?.() || 'event-' + Date.now());
+      state.settings = await api.setSettings({ eventTags: RaceEvent.withTag(state.settings.eventTags, setupId, tag) });
+      return renderHome();
+    }
     if (b.dataset && b.dataset.gridFrom && qual && track) {
       // (SlotForge Grid) the grid from the qualifying, or as entered: kept per track
       const v = b.dataset.gridFrom === 'entered' ? 'entered' : 'qual',
@@ -2106,6 +2170,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         ...(resume.race.byTeam ? { byTeam: true } : {}),
         ...(resume.race.schedule ? { schedule: resume.race.schedule, ...(resume.race.labels ? { labels: resume.race.labels } : {}) } : {}),
         ...(resume.race.champ ? { champ: resume.race.champ } : {}),
+        ...(resume.race.event ? { event: resume.race.event } : {}),
         resume: b.id === 'resumesave' ? { ...resume, stopNow: true } : resume
       };
       state.tab = 'race';
@@ -2153,12 +2218,22 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         });
       }
       const launch = (fullTrack: SF.Track) => {
-        if (draw !== homeDraw || state.tab !== 'home' || (typeof raceActive === 'function' && raceActive())) return;
+        if (state.tab !== 'home' || (typeof raceActive === 'function' && raceActive())) return;
+        // (Home was drawn again while Start was pressed, for instance because a car crossed the line: Start is pressed on the new drawing)
+        if (draw !== homeDraw) return startAgain(b, setupId, evState?.now.part || '');
         state.race = {
           carRevision: referenceRevision('slotcars'),
           ...(referenceRevision('tracks') ? { catalogueRevision: referenceRevision('tracks') } : {}),
           multiclass: mc,
-          setup: rawSetup,
+          setup: evState ? RaceEvent.setupFor(rawSetup, evState.now) : rawSetup,
+          ...(evState
+            ? {
+                event: {
+                  ...RaceEvent.choose(evState, setupId, evState.now.part, () => globalThis.crypto?.randomUUID?.() || 'event-' + Date.now()),
+                  parts: evState.parts
+                }
+              }
+            : {}),
           track: fullTrack,
           rows: (solo ? go.slice(0, 1) : go).map((row: any) => ({
             // any: a lane row made into an entry of the race (RacePageState.rows wants a lane, which the race page gives it)
@@ -2171,7 +2246,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
           virtualRivals: rivalSelection.entries,
           ...(byTeam ? { byTeam: true } : {}),
           ...(heatPlan ? { schedule: heatPlan.schedule, ...(heatPlan.labels ? { labels: heatPlan.labels } : {}) } : {}),
-          ...(ch ? { champ: ch.tag } : {}),
+          ...(ch && !evPart ? { champ: ch.tag } : {}), // (the race of an event counts for the championship, its practice and qualifying do not)
           ...(startGrid.length && !heatPlan ? { grid: startGrid.map(g => g.slot) } : {}) // (the starting grid, slots in grid order: the announcer reads it out)
         };
         state.tab = 'race';

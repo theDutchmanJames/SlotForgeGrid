@@ -135,6 +135,8 @@ declare namespace SF {
     labels?: string[];
     /** the championship round the race belongs to */
     champ?: ChampTag;
+    /** the part of an event (practice, qualifying, race in one race setup) that is raced (raceevent.ts) */
+    event?: EventRun;
     resume?: any; // any: parsed JSON (a race saved against a crash, read back from its file or from SQLite @meta raceResume; race.ts reads its race part by part, r.resume.race.*)
     carRevision?: string | null;
     catalogueRevision?: string | null;

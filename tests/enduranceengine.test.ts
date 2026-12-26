@@ -21,7 +21,7 @@ const types = (R: SF.Race, ty: string) => R.events.filter((e: SF.RaceEvent) => e
   ok('a car with a roster of two drivers or more swaps; a car with one driver, or without a roster, does not', R.cars[0].en !== null && R.cars[1].en === null && R.cars[2].en === null && R.endurance && R.endurance.on === true);
   ok('...the state of a car that swaps starts with the driver of the entry in a stint from the start', R.cars[0].en.d === 'a' && R.cars[0].en.stints.length === 1 && R.cars[0].swapLost === 0 && same(R.cars[0].swapLaps, []));
   ok('a race without Endurance rules has no swaps, even with a roster', mk(null).cars[0].en === null && mk(null).endurance === null);
-  ok('...and a practice or a qualifying has none either', mk({}, { type: 'practice' }).cars[0].en === null && mk({}, { type: 'qualifying' }).endurance === null);
+  ok('...a practice or a qualifying has them only when it is given them (one event: raceevent.ts)', mk(null, { type: 'practice' }).cars[0].en === null && mk(null, { type: 'qualifying' }).endurance === null && mk({}, { type: 'practice' }).cars[0].en !== null);
   ok('a race by laps swaps too', mk({}, { type: 'race', laps: 50 }).cars[0].en !== null);
   const other = mk({}, { entries: [entry(0, { driverId: 'zz' })] });
   const none = mk({}, { entries: [entry(0, { driverId: '', driverName: '' })] });

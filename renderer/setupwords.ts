@@ -310,6 +310,12 @@ const SetupWordsLib = (function (root: any) {
       add('. ');
       if (swaps) add(swapText(s, c) + ' ');
       add(e.say + ' ' + winsOne(by, s, lapsText));
+      const before = (typeof module !== 'undefined' ? (require!('./raceevent.js') as typeof RaceEventLib) : RaceEvent).words(s);
+      if (before) {
+        add(' Before the race: a ');
+        add(before.replace(', then ', ', then a '), true);
+        add('.');
+      }
       wins = winsOne(by, s, lapsText);
       ends = limit ? `After ${limit}${e.card}` : e.card.replace(/^[.,] ?/, '').replace(/^./, x => x.toUpperCase());
     } else {

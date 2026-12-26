@@ -4424,7 +4424,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       lead: setup.sessionType === 'race' ? 'time' : 'laps', // (what the winner's row says: its time, or its laps in a race by time)
       view: live.roView,
       champ,
-      again: true,
+      again: !r!.event, // (an event goes on to its next part)
+      goPart: r!.event && live.evNext ? 'Go to ' + live.evNext.label.toLowerCase() : '',
       announce: !!audioSet && !tokens,
       saved: `✓ Saved · ${o.laps} ${o.laps === 1 ? 'lap' : 'laps'}${roCheckedLine(o.session)}`,
       checked: !heats && o.session.checked ? o.session.checked : null,
@@ -4462,8 +4463,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
               note: nx ? nx.date : ''
             }
           : {
-              kicker: 'Thank you for racing',
-              items: club ? [{ text: club }] : [],
+              kicker: live.evNext ? 'Next' : 'Thank you for racing',
+              items: live.evNext ? [{ text: live.evNext.label, cls: 'ch' }] : club ? [{ text: club }] : [],
               note: shootout
                 ? 'Every round of this shootout is in the results'
                 : heats
@@ -4606,7 +4607,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
   };
   async function roAct(act: string) {
     const o = live.ro;
-    if (act === 'home') return roHome();
+    if (act === 'home' || act === 'event-next') return roHome(); // (event-next: Home has the next part ready)
     if (act === 'again') {
       // the same setup, drivers and cars: they are still chosen on Home, so Home starts it as Start race does (with its checks)
       roHome();
@@ -4921,6 +4922,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       trackName: r!.track.name,
       date,
       ...(r!.champ ? { champ: r!.champ } : {}),
+      ...(r!.event ? { raceEvent: { id: r!.event.id, part: r!.event.part, before: r!.event.part === 'race' ? r!.event.before : [] } } : {}),
       endedBy: heats ? '' : eng.endedBy,
       ...(deviceDeslots ? { offTracks: true } : {}),
       ...(Distance.compareOn(setup) ? { compareBy: 'distance' } : {}),
@@ -5038,6 +5040,16 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       ui('msg').textContent =
         (cleared ? '' : 'The race is saved, but its recovery data could not be removed: Home may offer it again; choose Delete there. ') + // (audit 2026-11: not hidden)
         `Saved ${laps.length} laps.${r!.champ ? ' It is part of ' + (r!.champ.name || 'the championship') + '.' : ''} See Database > Results and Records.`;
+      if (r!.event) {
+        // (one event) Home goes on to the next part; after the race the event is over
+        const tag = RaceEvent.after(r!.event, RaceEvent.kept(r!.event.part, savedId, session.standings));
+        live.evNext = tag ? r!.event.parts.find(p => p.part === tag.part) || null : null;
+        try {
+          state.settings = await api.setSettings({ eventTags: RaceEvent.withTag(state.settings.eventTags, r!.event.setupId, tag) });
+        } catch (x) {
+          /* Home stays on this part: another one can be chosen there */
+        }
+      }
       if (r!.champ && state.settings && state.settings.champTag) {
         try {
           state.settings = await api.setSettings({ champTag: null });
@@ -6864,6 +6876,7 @@ Undo puts it back while the race runs.`,
             ...(r!.onTrack ? { onTrack: true } : {}),
             ...(laneCars ? { laneCars: r!.laneCars } : {}),
             ...(r!.champ ? { champ: r!.champ } : {}),
+            ...(r!.event ? { event: r!.event } : {}),
             ...(byTeam ? { byTeam: true } : {}),
             ...(heats ? { schedule: heat.schedule, ...(r!.labels ? { labels: r!.labels } : {}) } : {})
           },

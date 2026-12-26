@@ -609,6 +609,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
         statNote(cols.map(c => c.key)) +
         (notes.length ? `<div class="rr-notes">${notes.map(n => `<p class="muted">${esc(n)}</p>`).join('')}</div>` : '') +
         checkedBlock +
+        RaceEvent.resultsHtml(s.raceEvent, true) +
         driverBlock(s) +
         (s.heatResults
           ? `<h4>${s.shootout ? 'Rounds' : s.finals ? 'Heats and finals' : 'Heats'}</h4><div class="rr-heats">` +
@@ -740,6 +741,12 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
       })();
     };
     // the results per driver: another list, or a driver opened or closed (only this part is drawn again)
+    const evOpen = (ev.target as Element).closest('[data-evopen]') as HTMLElement | null;
+    if (evOpen) {
+      // (one event) the practice or the qualifying before this race
+      Object.assign(state, { focusSession: evOpen.dataset.evopen, resultsSub: 'racing', tab: 'database', sub: 'results' });
+      return render();
+    }
     const dr = (ev.target as Element).closest('[data-dr-view],[data-dr-open]') as HTMLElement | null,
       drBox = dr && (dr.closest('[data-dr]') as HTMLElement | null);
     if (dr && drBox) {
