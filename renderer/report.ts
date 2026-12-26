@@ -11,6 +11,7 @@ const ReportLib = (function (root: any) {
   const SO = typeof module !== 'undefined' ? require!('./engine/solo.js') : root.Solo; // (2.5.2: Solo, by car)
   const SS = typeof module !== 'undefined' ? require!('./heats/swapseats.js') : root.SwapSeats; // (2.5.0: Swap Seats, the cars of the lanes)
   const RR = typeof module !== 'undefined' ? require!('./racereport.js') : root.RaceReport; // (2.4.0: the look of the race report on paper)
+  const DR: typeof DriverResultsLib = typeof module !== 'undefined' ? require!('./driverresults.js') : root.DriverResults;
   const DSr = (): typeof DeviceStatsLib | undefined => (typeof module !== 'undefined' ? require!('./devicestats.js') : root.DeviceStats); // (SlotForge Grid: the controllers' figures)
   const esc = (s: string | number | null | undefined) =>
     String(s ?? '').replace(
@@ -159,16 +160,7 @@ const ReportLib = (function (root: any) {
             ((session.standings || [])[0]?.driverName || 'All') + ', all laps'
           )
         : '';
-    const stintSheet =
-      !opt.results || !ST.stintLines(session, distUnit).length
-        ? ''
-        : '<h2>Driver swaps</h2>' +
-          ST.stintLines(session, distUnit)
-            .map(
-              (g: { team: string; stints: { n: number; text: string }[] }) =>
-                `<p><b>${esc(g.team)}</b>: ${g.stints.map((q: { n: number; text: string }) => `${esc(q.n)}. ${esc(q.text)}`).join('; ')}</p>`
-            )
-            .join('');
+    const stintSheet = opt.results ? DR.pdfTeams(session, laps, { distUnit }) : '';
     const tyreSheet =
       !opt.tyres || !ST.tyreStints(session, distUnit).length
         ? ''
@@ -210,10 +202,12 @@ const ReportLib = (function (root: any) {
           ? rows
               .map((x: SF.Standing, i: number) => ({ x, i }))
               .filter(({ x, i }: { x: SF.Standing; i: number }) => !x.virtual && F.per[i] && F.per[i].list.length)
-          : [];
+          : [],
+      teamPages = racing && opt.drivers ? DR.pdfPages(session, laps, { distUnit, title: session.setupName || 'Race' }) : [];
     const meta = `${esc((LABEL as Record<string, string>)[session.sessionType as string] || '')} &middot; ${esc(session.trackName || '')} &middot; ${esc(dateText(session.date))}${session.endedBy ? ' &middot; ' + esc(session.endedBy) : ''}${rows.length ? ` &middot; ${rows.length} ${rows.length === 1 ? 'driver' : 'drivers'}` : ''}`;
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(session.setupName)}</title><style>
       ${RR ? RR.css(mono) : '@page { size: A4; margin: 15mm; } thead { display: table-header-group; } .page2 { page-break-before: always; }'}
+      ${DR.PRINT}
       .tys-row { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; border-bottom: 1px solid #ccc; page-break-inside: avoid; } .tys-head { color: #666; font-size: 8pt; padding-bottom: 2px; }
       .tys-nm { flex: none; width: 70px; font-weight: bold; padding-top: 4px; } .tys-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .tys-grp { font-size: 8pt; color: #666; }
       .tys-strip { display: flex; gap: 3px; } .tys-seg { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -227,8 +221,9 @@ const ReportLib = (function (root: any) {
       ${standings ? '<section class="rp-class"><h2>' + ((session.virtualRivals as unknown[] | undefined)?.length ? 'Physical-field standings' : 'Results') + '</h2>' + standings + '</section>' : ''}
       ${racing && opt.results ? RR.middle(F, rows, session, mono) : ''}
       <div class="rp-extra">${opt.results && VR ? VR.historyHtml(session) : ''}${opt.results ? (typeof module !== 'undefined' ? require!('./multiclass.js') : MultiClass).resultsHtml(session.classStandings || [], session.multiclass) : ''}${heatSummary ? `<section class="rp-heats">${heatSummary}</section>` : ''}${soloSheet && opt.results ? `<section class="rp-section">${soloSheet}</section>` : ''}${stintSheet ? `<section class="rp-section">${stintSheet}</section>` : ''}${tyreSheet ? `<section class="rp-section">${tyreSheet}</section>` : ''}</div>
-      <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every driver follows (${drivers.length})` : ''}</span></footer></main>
+      <footer class="rp-foot"><span>Made with SlotForge Grid</span><span>${drivers.length ? `Page 1 · a page for every ${teamPages.length ? 'team and ' : ''}driver follows (${drivers.length + teamPages.length})` : ''}</span></footer></main>
       ${drivers.map(({ x, i }: { x: SF.Standing; i: number }) => RR.driverPage({ session, x, i, rows, fig: figs[i], F, count: drivers.length, raceTitle: session.setupName || 'Race', mono })).join('')}
+      ${teamPages.join('')}
       ${RR && RR.incidentsPage ? RR.incidentsPage(session, rows) : ''}
       ${DSr() ? DSr()!.reportHtml(rows, { title: session.setupName || 'Race' }) : ''}
       ${RR && RR.sectorsPage ? RR.sectorsPage(session, rows, { device: String((session as { device?: unknown }).device || (typeof Hardware !== 'undefined' && typeof state !== 'undefined' ? Hardware.timingChosen(state.settings) : '')) }) : ''}

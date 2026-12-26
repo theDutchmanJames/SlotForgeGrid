@@ -30,6 +30,10 @@ declare namespace SF {
     sig?: 'device' | 'sector';
     /** the laps that are not clean (0-based, in order): a deslot, a contact, a flag or a pit-lane pass */
     x: number[];
+    /** the laps in which a flag was up (0-based) */
+    f?: number[];
+    /** the laps in which the car was in the pit lane at some time (0-based), also without a stop */
+    p?: number[];
     /** per lap (0-based) the trigger (oXigen): [mean %, share of the records at full trigger %]; null for a lap without records */
     tr?: ([number, number] | null)[];
   }
@@ -340,6 +344,8 @@ declare namespace SF {
     yellowFast: number[];
     pitLaps: number[];
     swapLaps: number[];
+    /** points for a late swap that moving a swap in the review gave, or took back (negative) */
+    lateMoved?: number;
     redLaps?: number[];
     resumedLaps?: number[];
     /** Push and Save: per lap, what the car did (null: nothing) */
@@ -440,6 +446,8 @@ declare namespace SF {
     paceEligibility?: { ps: boolean; tw: boolean }[];
     dqWasRetired?: boolean;
     dqWasDone?: boolean;
+    /** the penalty points disqualified the car (engine.ts addPoints) */
+    dqPoints?: boolean;
     dnfUndone?: number | true | null;
     msUsed?: string[];
     msDone?: boolean;
@@ -608,6 +616,10 @@ declare namespace SF {
     swaps: number;
     lost: boolean;
     warned: boolean;
+    /** the average lap (ms) and the off-tracks of the driver at the wheel (null: none yet, or the device does not report them) */
+    fig?: { avg: number | null; offs: number | null };
+    /** a swap was put on another lap in the review */
+    moved?: boolean;
   }
   /** Push and Save: what a car does now (engine.ts: psNow) */
   interface PushSaveNow {
@@ -621,6 +633,8 @@ declare namespace SF {
 
   /** something that happened in a race (engine.ts: log): the type says what; the other fields depend on it */
   interface RaceEvent {
+    /** (swapshort) taken back: a swap put on another lap in the review gave the driver enough */
+    undone?: boolean;
     type: string;
     /** the index of the car in the race (-1: none) */
     car: number;
@@ -814,7 +828,7 @@ declare namespace SF {
     estimateOf(c: Car): unknown;
     spentOf(c: Car, t: number, penalties?: unknown): unknown;
     // the Race Director
-    addPoints(i: number, n: number, t: number, why?: string): boolean;
+    addPoints(i: number, n: number, t: number, why?: string, quiet?: boolean): boolean;
     addTime(i: number, ms: number): boolean;
     adjust(i: number, a: unknown, t: number): boolean;
     adjustReset(i: number): boolean;
@@ -913,6 +927,10 @@ declare namespace SF {
     failureNoteOf(i: number): unknown;
     swap(i: number, t: number, to?: string): unknown;
     swapNext(i: number, id: string): unknown;
+    /** (the review) swap k of the car (from 1) was made at another lap (0-based: the first lap of the driver who stepped in) */
+    moveSwap(i: number, k: number, lap: number, back?: { ms: number; m: number; keep?: Record<string, unknown> }): boolean;
+    /** what moving a swap of car i can change besides its stints (points, disqualification, laps that did not count): for its undo */
+    swapKeep(i: number): Record<string, unknown>;
     enLook(i: number, t: number): unknown;
     enOdo(c: Car, t: number): number;
     // (Resources: set by resources.ts when the race uses them)

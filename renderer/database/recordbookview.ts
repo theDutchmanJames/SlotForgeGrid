@@ -741,10 +741,11 @@ async function rbOpenRace(box: HTMLElement, id: string | undefined, back?: SF.Re
   let offset = 0;
   const draw = async () => {
     const run = ++subRun;
-    let page, detail;
+    let page, detail, teamLaps;
     try {
       page = await api.historyPage!('racing', {});
       detail = await api.historySession('racing', id, { offset, revision: page.revision });
+      teamLaps = await wholeRaceLaps('racing', id, detail, page.revision);
     } catch (error: unknown) {
       if (run !== subRun) return;
       box.innerHTML = `<p role="alert">Could not open the race: ${esc((error as Error).message)}</p><button class="btn" data-rb-back>Back</button>`;
@@ -766,6 +767,7 @@ async function rbOpenRace(box: HTMLElement, id: string | undefined, back?: SF.Re
       refs,
       page: { ...page, tracks: { items: [] }, personal: { items: [] } },
       detail,
+      teamLaps,
       reload: draw,
       only: true
     });

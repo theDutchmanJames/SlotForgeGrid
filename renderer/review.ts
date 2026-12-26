@@ -235,6 +235,26 @@ const Review = (() => {
       ml = med && med > lo && med < hi ? `<line class="rx-med" x1="0" x2="${n}" y1="${y(med)}" y2="${y(med)}"/>` : '';
     return `<svg class="${o.cls}" viewBox="0 0 ${n} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(o.label || 'Lap times')}">${bars}${ml}</svg>`;
   }
+  /** who a car is in the final check: the team when its drivers swap, else the driver */
+  const whoOf = (c: SF.Car) => (c.en && c.teamName) || c.driverName;
+  const driverOf = (c: SF.Car, id: string) => (c.roster || []).find(r => r.id === id)?.name || 'the next driver';
+  // the driver swaps of a team, each with the lap from which the driver who stepped in drove: when Swap done was pressed late, the swap is put on
+  // the lap where it was really made, and the laps, times and records after it go to the right driver
+  function swapsHtml(eng: SF.Race, i: number) {
+    const c = eng.cars[i];
+    if (!c.en || eng.status !== 'finished' || c.en.stints.length < 2) return '';
+    const st = c.en.stints,
+      E = typeof module !== 'undefined' ? require!('./endurance.js') : Endurance;
+    return `<div class="rx-swaps"><b>Driver swaps</b><small>Swap done pressed too late? Put the swap on the right lap.${c.swapLost && c.en.stints.length > 1 && eng.cfg.type === 'race' ? ' Laps that did not count stay out: give them back with Adjust result.' : ''}</small>${st
+      .slice(1)
+      .map((s, n) => {
+        const k = n + 1,
+          r = E.swapRange(c.en!, k, c.laps.length),
+          name = driverOf(c, s.d);
+        return `<div class="rx-swap"><span>${esc(driverOf(c, st[n].d))} → <strong>${esc(name)}</strong></span><label>drove from lap <input type="number" inputmode="numeric" step="1" ${r ? `min="${r.from + 1}" max="${r.to + 1}"` : 'disabled'} value="${s.l0 + 1}" data-rvsw="${i}:${k}" aria-label="First lap of ${esc(name)}, swap ${k}"></label><button type="button" class="btn sm" data-rv="swapmove" data-car="${i}" data-k="${k}"${r ? '' : ' disabled'}>Move swap</button>${r ? `<small>lap ${r.from + 1} to ${r.to + 1}</small>` : ''}</div>`;
+      })
+      .join('')}</div>`;
+  }
   function explorerHtml(eng: SF.Race, i: number, o: SF.ReviewOptions) {
     const c = eng.cars[i];
     if (!c) return '';
@@ -291,7 +311,7 @@ const Review = (() => {
     const who = st
       .map(
         x =>
-          `<button type="button" class="btn${x.index === i ? ' on' : ''}" data-rv="laps" data-excl="1" data-car="${x.index}" aria-pressed="${x.index === i}" style="--c:${esc(color(x.car.lane))}"><i></i>${esc(x.car.driverName)}</button>`
+          `<button type="button" class="btn${x.index === i ? ' on' : ''}" data-rv="laps" data-excl="1" data-car="${x.index}" aria-pressed="${x.index === i}" style="--c:${esc(color(x.car.lane))}"><i></i>${esc(whoOf(x.car))}</button>`
       )
       .join('');
     const stints = c.en && Array.isArray(c.en.stints) && c.en.stints.length > 1 ? c.en.stints : null,
@@ -328,6 +348,7 @@ const Review = (() => {
       <header class="rx-head"><div class="rx-who seg" role="group" aria-label="Driver">${who}</div>
         <span class="rx-nav">${st.length > 1 ? `<button type="button" class="btn icon sm" data-rv="laps" data-excl="1" data-car="${prev}" aria-label="The driver before" title="The driver before">‹</button><button type="button" class="btn icon sm" data-rv="laps" data-excl="1" data-car="${next}" aria-label="The next driver" title="The next driver">›</button>` : ''}<button type="button" class="btn sm ghost" data-rv="laps" data-excl="1" data-car="${i}" data-close="1" aria-expanded="true">Close</button></span></header>
       <div class="rx-stats">${stat('Laps', n)}${stat('Best', hasBest ? fmt(c.best!) : '–', bestAt >= 0 ? `lap ${bestAt + 1}${bestSus ? ' · <em class="rx-warn">suspect: it goes in the records</em>' : ''}` : '')}${stat('Median', med ? fmt(Math.round(med)) : '–')}${stat('Average', avg ? fmt(Math.round(avg)) : '–', 'clean laps')}${stat('Consistency', sd ? '±' + (sd / 1000).toFixed(3) : '–', 'spread of clean laps')}${stat('Marked', counts.marked, counts.sus ? `${counts.sus} suspect` : '')}</div>
+      ${swapsHtml(eng, i)}
       <div class="rx-chartbox">${lapChart(c, { cls: 'rx-chart', h: 100, med, sc, click: true, car: i, focus: ui.focus, label: `Lap times of ${c.driverName}: a bar for every lap` })}
         <p class="rx-legend"><span class="rx-k-ok">Clean</span><span class="rx-best">Best</span><span class="rx-k-pit">Pit</span><span class="rx-k-flag">Flag</span><span class="rx-k-sus">Suspect</span><span class="rx-k-bad">Invalid</span><span class="rx-k-out">Not in the records</span><span class="rx-medl">Median</span><span class="rx-tip">A bar shows its lap in the list.</span></p></div>
       <div class="rx-tools"><span class="seg" role="group" aria-label="Show">${seg}</span>
@@ -396,7 +417,7 @@ const Review = (() => {
       return `<article class="rfinish-card${wins(x) ? ' winner' : ''}${c.dq ? ' dq' : ''}${open ? ' picked' : ''}" role="listitem" style="--c:${esc(color(c.lane))}">
         <div class="rf-row">
           <span class="rfinish-place">${c.dq ? 'DQ' : x.pos}</span>
-          <div class="rf-who"><strong>${wins(x) ? Icons.trophy({ size: 16 }) + ' ' : ''}${esc(c.driverName)}</strong><span class="muted">Car ${c.lane + 1}${c.carName ? ` · ${esc(c.carName)}` : ''} · <b class="rfinish-state">${esc(state)}</b></span>${chips ? `<span class="rf-chips">${chips}</span>` : ''}</div>
+          <div class="rf-who"><strong>${wins(x) ? Icons.trophy({ size: 16 }) + ' ' : ''}${esc(whoOf(c))}</strong><span class="muted">Car ${c.lane + 1}${c.carName ? ` · ${esc(c.carName)}` : ''} · <b class="rfinish-state">${esc(state)}</b></span>${chips ? `<span class="rf-chips">${chips}</span>` : ''}</div>
           <button type="button" class="rf-spark" data-rv="laps" data-excl="1" data-car="${i}" title="The laps of ${esc(c.driverName)}" aria-label="Open the laps of ${esc(c.driverName)}">${lapChart(c, { cls: 'rf-sparkline', h: 32, med, sc: !!eng.safetyCar, label: `Laps of ${c.driverName}` })}</button>
           ${num('Laps', eng.lapsOf(c), c.adjLaps ? `${c.laps.length} driven` : '')}${num('Total', c.dq ? 'DQ' : fmt(total), gap)}${num('Best lap', c.best === null || c.best === undefined ? '–' : fmt(c.best))}${champ ? num('Points', ((o.champ!.list || [])[x.pos - 1] || 0) + (c.adjPoints || 0) + ((eng.pluginPointsOf?.(c, x.pos) as number) || 0)) : ''}${on ? num('Penalties', `${c.points || 0} pts`) : ''}
           <div class="rfinish-actions"><button class="btn sm${open ? ' on' : ''}" data-rv="laps" data-excl="1" data-car="${i}" aria-expanded="${open}">${open ? 'Hide laps' : 'Review laps'}${redCount ? ` (${redCount} red-flag ${redCount === 1 ? 'lap' : 'laps'})` : ''}</button>${canAdjust ? `<button class="btn sm" data-rv="adjopen" data-car="${i}" aria-expanded="${adjOpen}">${adjOpen ? 'Hide adjustments' : 'Adjust result'}</button>` : ''}${on && c.points ? `<button class="btn sm" data-rv="nullify" data-car="${i}">Clear points</button>` : ''}${on && c.undoPoints ? `<button class="btn sm" data-rv="restorepoints" data-car="${i}">Restore points</button>` : ''}${c.retiredBy === 'director' && !c.dq ? `<button class="btn sm" data-rv="undnf" data-car="${i}" title="Classify this car by its laps again">Undo DNF</button>` : ''}${c.dq ? `<button class="btn sm" data-rv="undq" data-car="${i}">Reinstate driver</button>` : `<button class="btn sm danger" data-rv="dq" data-car="${i}">Disqualify driver</button>`}</div>
@@ -690,6 +711,12 @@ const Review = (() => {
         send({ op, car, ms: Math.round((Number.isFinite(s) ? s : 0) * 1000) });
         return send({ op: 'forgive', car, k: Number(d.k) }); // the penalty is settled
       }
+      if (op === 'swapmove') {
+        const inp = root.querySelector(`[data-rvsw="${car}:${d.k}"]`) as HTMLInputElement | null,
+          lap = Number(inp && inp.value);
+        if (!inp || !Number.isInteger(lap) || lap < Number(inp.min) || lap > Number(inp.max)) return void inp?.reportValidity?.();
+        return send({ op, car, k: Number(d.k), lap: lap - 1 });
+      }
       if (op === 'removelap' || op === 'tkremove') ui.del = null;
       send({
         op,
@@ -747,6 +774,8 @@ const Review = (() => {
         return !!eng.restoreLap && eng.restoreLap(c.car, c.lap);
       case 'sector':
         return Number.isInteger(c.car) && eng.setSector(c.car, c.sector);
+      case 'swapmove': // (back: only from the list of changes, never from a phone: server.ts passes on car, k and lap)
+        return Number.isInteger(c.car) && Number.isInteger(c.k) && !!eng.moveSwap && eng.moveSwap(c.car, c.k, c.lap, c.back);
       case 'sectormove':
         return Number.isInteger(c.car) && eng.moveSector(c.car, c.dir);
     }
@@ -762,7 +791,7 @@ const Review = (() => {
       lt = Number.isInteger(c.lap) && car.laps[c.lap] > 0 ? ` (${fmt(car.laps[c.lap])})` : '',
       d = (kind: string, text: string, undo?: SF.ReviewUndo) => ({
         kind,
-        name: car.driverName || `Car ${car.lane + 1}`,
+        name: whoOf(car) || `Car ${car.lane + 1}`,
         text,
         undo: undo || null
       });
@@ -825,6 +854,17 @@ const Review = (() => {
           car: c.car,
           sector: car.sector || null
         });
+      case 'swapmove': {
+        const s = car.en?.stints[c.k] as SF.EnduranceStint | undefined;
+        if (!s) return null;
+        return d('Swap', `${driverOf(car, s.d)} drove from lap ${c.lap + 1} (was ${s.l0 + 1})`, {
+          op: 'swapmove',
+          car: c.car,
+          k: c.k,
+          lap: s.l0,
+          back: { ms: s.ms0, m: s.m0 || 0, ...(eng.swapKeep ? { keep: eng.swapKeep(c.car) } : {}) }
+        });
+      }
       case 'sectormove':
         return d('Place', c.dir < 0 ? 'one place up in its sector' : 'one place down in its sector', {
           op: 'sectormove',

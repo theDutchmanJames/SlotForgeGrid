@@ -213,6 +213,8 @@ declare namespace SF {
     pit: boolean;
     bad: boolean;
     off: boolean;
+    /** the off-tracks the car itself reported in this lap (oXigen) */
+    offs: number;
   }
   /** the race lap by lap: every driver's place and gap to the leader after every lap, and the laps he led (racereport.ts story) */
   interface ReportStory {
@@ -283,7 +285,16 @@ declare namespace SF {
     images?: { weather?: unknown; conditions?: unknown; tyres?: unknown };
     mileage?: { carId: string; name: string; picture?: string; laps: number; distance?: number | null }[];
     /** (homestats.ts service: a car of the grid may have no id yet; left is null when it has no interval) */
-    service?: { carId?: string; name: string; picture?: string; interval: number; since: number; left: number | null; over: number; due: boolean }[];
+    service?: {
+      carId?: string;
+      name: string;
+      picture?: string;
+      interval: number;
+      since: number;
+      left: number | null;
+      over: number;
+      due: boolean;
+    }[];
     serviceTotal?: number;
     serviceSet?: number;
     form?: { driverId: string; name: string; places: (number | 'dq')[]; races: number; wins: number }[];

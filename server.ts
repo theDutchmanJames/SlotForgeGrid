@@ -214,6 +214,7 @@ const REVIEW_OPS = {
   removelap: { car: IDX, lap: IDX, recalc: BOOL },
   // any: wire data (checked here)
   sector: { car: IDX, sector: (v: any) => v === undefined || v === null || (Number.isInteger(v) && v >= 0 && v <= 1000) },
+  swapmove: { car: IDX, k: IDX, lap: IDX },
   sectormove: { car: IDX, dir: (v: number) => v === -1 || v === 1 },
   tkinvalid: { sid: IDX, lap: IDX, on: BOOL },
   tkremove: { sid: IDX, lap: IDX, recalc: BOOL }

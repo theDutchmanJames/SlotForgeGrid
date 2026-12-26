@@ -162,7 +162,26 @@ const IncidentLedgerLib = (function (root: any) {
     if (!c || !(k >= 0)) return true;
     const dirty = !!o.flag || incidentIn(c, k, o.from);
     if (dirty) mark(c, k);
+    if (o.flag) {
+      const L = ensure(c);
+      if (!(L.f = L.f || []).includes(k)) L.f.push(k); // (driverresults.ts: a driver's average leaves these out)
+    }
+    if (passIn(c, k, o.from)) {
+      const L = ensure(c);
+      if (!(L.p = L.p || []).includes(k)) L.p.push(k);
+    }
     return !dirty;
+  }
+  /** car c was in the pit lane at some time in lap k (begun at `from`) */
+  function passIn(c: Car, k: number, from0?: number) {
+    const from = Number.isFinite(from0) ? (from0 as number) : Infinity,
+      e = c.ledger && Array.isArray(c.ledger.e) ? c.ledger.e : [];
+    for (let n = e.length - 1; n >= 0; n--) {
+      const x = e[n];
+      if (x.lap < k - LOOK_BACK && !x.open) break;
+      if (x.k === 'pit' && (x.lap === k || x.open || x.at + (x.ms || 0) >= from)) return true;
+    }
+    return false;
   }
   /** lap k of car c (begun at `from`) has an incident so far: a deslot, a contact, or a deslot or a pit-lane pass open in it (lapClosed's test
    * without the flag and without marking: what Push & Save asks of the lap that closes now, review FS9) */
@@ -188,8 +207,11 @@ const IncidentLedgerLib = (function (root: any) {
   function removeLap(c: Car | null | undefined, n: number) {
     const L = c && c.ledger;
     if (!L) return;
-    for (const x of L.e) if (x.lap > n) x.lap--;
+    // (what happened in the lap that is gone stays in the totals, and belongs to no lap any more: not to the one that takes its number)
+    for (const x of L.e) x.lap = x.lap === n && !x.open ? -1 : x.lap > n ? x.lap - 1 : x.lap;
     L.x = L.x.filter(k => k !== n).map(k => (k > n ? k - 1 : k));
+    if (L.f) L.f = L.f.filter(k => k !== n).map(k => (k > n ? k - 1 : k));
+    if (L.p) L.p = L.p.filter(k => k !== n).map(k => (k > n ? k - 1 : k));
     if (L.tr) L.tr.splice(n, 1);
   }
   /**
@@ -219,9 +241,15 @@ const IncidentLedgerLib = (function (root: any) {
   const awayBetween = (c: Car | null | undefined, from: number, t: number) =>
     entriesOf(c).some(x => (x.k === 'deslot' || x.k === 'pit') && x.at <= t && (!!x.open || x.at + (x.ms || 0) >= from));
   /** the deslots of car c from lap `lap` on (0-based; none given: all), device and estimated */
-  const deslotsSince = (c: Car | null | undefined, lap = 0) => entriesOf(c).filter(x => x.k === 'deslot' && x.lap >= lap);
+  const deslotsSince = (c: Car | null | undefined, lap = -1) => entriesOf(c).filter(x => x.k === 'deslot' && x.lap >= lap);
   /** the deslots of lap k */
   const deslotsOfLap = (c: Car | null | undefined, k: number) => entriesOf(c).filter(x => x.k === 'deslot' && x.lap === k);
+  /** how often the car itself reported in lap k that it left the slot */
+  const offsOfLap = (c: Car | null | undefined, k: number) => deslotsOfLap(c, k).filter(x => x.src === 'device').length;
+  /** a flag was up at some time in lap k */
+  const underFlag = (c: Car | null | undefined, k: number) => !!c?.ledger?.f?.includes(k);
+  /** the car was in the pit lane at some time in lap k, also when it did not stop */
+  const inPitLane = (c: Car | null | undefined, k: number) => !!c?.ledger?.p?.includes(k);
   /** how long an incident lasted (ms): off the slot, in the pit lane, standing; an open one until now (when given, else null); null: not known */
   function offTimeOf(x: Entry | null | undefined, now?: number): number | null {
     if (!x) return null;
@@ -422,6 +450,9 @@ const IncidentLedgerLib = (function (root: any) {
     awayBetween,
     deslotsSince,
     deslotsOfLap,
+    offsOfLap,
+    underFlag,
+    inPitLane,
     offTimeOf,
     contactsOf,
     pitPasses,

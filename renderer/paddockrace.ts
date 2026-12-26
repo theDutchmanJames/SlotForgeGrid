@@ -103,9 +103,9 @@
           number: n + 1,
           time,
           at: h.crossings[String(c.lane)]?.[n]?.at,
-          driverId: h.crossings[String(c.lane)]?.[n]?.driverId || driverAtLap?.(c, n) || c.driverId || 'guest',
+          driverId: (!c.en?.moved && h.crossings[String(c.lane)]?.[n]?.driverId) || driverAtLap?.(c, n) || c.driverId || 'guest',
           driverName:
-            h.crossings[String(c.lane)]?.[n]?.driverName ||
+            (!c.en?.moved && h.crossings[String(c.lane)]?.[n]?.driverName) ||
             (c.roster || []).find(d => d.id === (driverAtLap?.(c, n) || c.driverId))?.name ||
             c.driverName ||
             'Guest',

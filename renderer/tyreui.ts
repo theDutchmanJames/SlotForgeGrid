@@ -91,6 +91,11 @@ const TyrePanel = (() => {
           ? TyreWear.view(getE(), o.lanes, o.now ? o.now() : typeof performance !== 'undefined' ? performance.now() : 0)
           : null,
         wrow = (l: number) => (wv && wv.rows.find((x: SF.TyreRow) => x.lane === l)) || null;
+      const shown = new Set(v.rows.map(r => r.lane));
+      o.lanes.forEach((l: number) => {
+        const tr = box.querySelector(`tr[data-lane="${l}"]`);
+        if (tr) tr.hidden = !shown.has(l); // (a car that is not in this race)
+      });
       v.rows.forEach(r => {
         const tr = box.querySelector(`tr[data-lane="${r.lane}"]`);
         if (!tr) return;

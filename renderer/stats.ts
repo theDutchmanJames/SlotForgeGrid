@@ -496,25 +496,6 @@ const StatsLib = (function (root: any) {
       );
     return out.join('; ');
   }
-  // the stints of an Endurance Race, per team: [{ team, stints: [{ n, text }] }] (a heat race adds the heat; the time is the race clock)
-  function stintLines(session: SF.Session | null | undefined, distUnit?: string) {
-    return ((session && session.standings) || [])
-      .filter((x: SF.Standing) => x.asTeam && Array.isArray(x.stints) && x.stints.length)
-      .map((x: any) => ({
-        // any: a row of a team: its stints are read as they are
-        team: x.teamName || x.driverName || '',
-        stints: x.stints.map(
-          (
-            q: { heat?: number; final?: number; driverName?: string; from?: number; to?: number; laps: number; ms: number; meters: number },
-            n: number
-          ) => ({
-            n: n + 1,
-            text: `${q.heat ? (q.final ? 'Final ' + q.final : 'Heat ' + q.heat) + ', ' : ''}${q.driverName || '?'}${q.from !== undefined && q.to !== undefined ? ', ' + clockOf(q.from) + ' to ' + clockOf(q.to) : ''}, ${lapsText(q.laps)} (${clockOf(q.ms)}${q.meters > 0 ? ', ' + Sp.distText(q.meters, distUnit) : ''})`
-          })
-        )
-      }));
-  }
-
   // ---- the tyre stints (1.42.0) ----
   // A result row of a race with Tyre Wear has tyres: { unit: 'lap' | 'distance', warn, crit, stints: [{ tyre, laps, m, life, worn, heat?, final? }], stops, ms, worn, last }. One row of the list per car (a heat race: one strip per heat),
   // for the page and the PDF to draw as bars: the width of a bar is what the stint lasted (laps, or metres in a Distance Race), the label says the tyre and how long, and under it the life that was left when the set came off.
@@ -682,7 +663,6 @@ const StatsLib = (function (root: any) {
     heated,
     clockOf,
     enduranceText,
-    stintLines,
     driversText,
     ownLaps,
     SESSION_COLUMNS,

@@ -243,7 +243,6 @@ const keys = (vals: Record<string, string>) => raceSchema.fields.filter((f: SF.S
     stints: [{ driverName: 'Alex', laps: 3, ms: 90000, from: 0, to: 90000, meters: 30 }, { driverName: 'Sam', laps: 7, ms: 210000, from: 90000, to: 300000, meters: 70.4 }] };
   ok('the results name the distance every driver drove: "Alex (3 laps, 1:30, 30 m)", in feet when asked, and nothing for a race in minutes or laps', St.driversText(row, 'm') === 'Alex (3 laps, 1:30, 30 m), Sam (7 laps, 3:30, 70 m), Kim (0 laps)' && St.driversText(row, 'ft') === 'Alex (3 laps, 1:30, 98 ft), Sam (7 laps, 3:30, 231 ft), Kim (0 laps)'
     && St.driversText({ ...row, drivers: [{ driverName: 'Alex', laps: 3, ms: 90000 }] }, 'm') === 'Alex (3 laps, 1:30)');
-  ok('...and the stints: "Alex, 0:00 to 1:30, 3 laps (1:30, 30 m)"', St.stintLines({ standings: [row] }, 'm')[0].stints.map((q: { text: string }) => q.text).join(' | ') === 'Alex, 0:00 to 1:30, 3 laps (1:30, 30 m) | Sam, 1:30 to 5:00, 7 laps (3:30, 70 m)' && St.stintLines({ standings: [{ ...row, stints: [{ driverName: 'Alex', laps: 3, ms: 90000, from: 0, to: 90000 }] }] }, 'm')[0].stints[0].text === 'Alex, 0:00 to 1:30, 3 laps (1:30)');
   ok('...a driver who drove too little: with his distance', St.enduranceText({ asTeam: true, short: [{ driverName: 'Kim', laps: 2, ms: 60000, meters: 20 }] }, 'm') === 'drove too little: Kim (2 laps, 1:00, 20 m)' && St.enduranceText({ asTeam: true, short: [{ driverName: 'Kim', laps: 2, ms: 60000 }] }, 'm') === 'drove too little: Kim (2 laps, 1:00)');
 }
 {

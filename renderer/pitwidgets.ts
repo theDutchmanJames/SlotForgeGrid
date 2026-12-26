@@ -390,6 +390,8 @@ const PitWidgetsLib = (function (root: any) {
         ];
       case 'swapdone':
         return ['pits', 'Driver swap completed', x.fromName + ' → ' + x.toName];
+      case 'swapmove':
+        return ['pits', 'Driver swap corrected', `${x.toName} drove from lap ${Number(x.lap) + 1}`];
       case 'swapsoon':
       case 'swapdue':
       case 'swaplate':

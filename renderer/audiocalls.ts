@@ -2237,7 +2237,8 @@ const AudioCallsLib = (function (root: any) {
         if (x.type === 'adjusted') emit('adjusted', v());
         if (x.type === 'leftearly') emit('leftearly', { ...v(), penalty: String(x.name || 'penalty').toLowerCase() });
         if (x.type === 'failurecleared' && !x.out) emit('failurecleared', { ...v(), failure: x.name || '' });
-        if (x.type === 'swapshort') emit('swapshort', { ...v(), ...(x.driverName ? { driver: x.driverName, name: x.driverName } : {}) });
+        if (x.type === 'swapshort' && !x.quiet)
+          emit('swapshort', { ...v(), ...(x.driverName ? { driver: x.driverName, name: x.driverName } : {}) });
         if (x.type === 'pitstart' && e.pitControl?.mode !== 'follow' && e.pitControl) emit('servicestart', v());
         if (x.type === 'pitrelease' && x.early) emit('serviceearly', v());
         if (x.type === 'pitrelease' && x.by === 'timer') emit('serviceready', v());

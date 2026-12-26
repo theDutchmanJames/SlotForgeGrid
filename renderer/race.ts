@@ -274,6 +274,10 @@ function raceSavedRows({ drivers, enduCfg, nameOf, r }: any) {
         date,
         ...((c.pitLaps || []).includes(x.n) ? { pit: true } : {}),
         ...(Number(c.trapLaps?.[x.n]) > 0 ? { trap: c.trapLaps![x.n] } : {}), // (Scalextric Pro: the speed at the line, metres per second)
+        ...(IncidentLedger.inPitLane(c, x.n) ? { pitLane: true } : {}),
+        ...(IncidentLedger.notClean(c, x.n) ? { notClean: true } : {}),
+        ...(IncidentLedger.underFlag(c, x.n) ? { yellow: true } : {}),
+        ...(IncidentLedger.offsOfLap(c, x.n) ? { offs: IncidentLedger.offsOfLap(c, x.n) } : {}),
         ...((c.redLaps || []).includes(x.n)
           ? { redFlag: true }
           : c.bad[x.n]
@@ -4739,6 +4743,8 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
                   driverName: q.driverName,
                   laps: q.laps,
                   ms: q.ms,
+                  from: q.from,
+                  to: q.to,
                   heat: q.heat,
                   ...(enDist ? { meters: q.meters } : {}),
                   ...(q.final ? { final: q.final } : {})
@@ -4916,6 +4922,7 @@ Racing goes on, and saving is tried again with every change. To be safe, save th
       date,
       ...(r!.champ ? { champ: r!.champ } : {}),
       endedBy: heats ? '' : eng.endedBy,
+      ...(deviceDeslots ? { offTracks: true } : {}),
       ...(Distance.compareOn(setup) ? { compareBy: 'distance' } : {}),
       ...(!heats && eng.resumes ? { resumed: eng.resumes } : {}),
       ...(heats && live.resumeCount ? { resumed: live.resumeCount } : {}),

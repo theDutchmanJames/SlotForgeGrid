@@ -63,7 +63,8 @@ const RaceReportLib = (function (root: any) {
       heat: l.heat || 0,
       pit: !!l.pit,
       bad: !ok(l),
-      off: ok(l) && !l.pit && Number(l.time) > offAt
+      off: ok(l) && !l.pit && Number(l.time) > offAt,
+      offs: Number(l.offs) || 0
     }));
     return { list, med };
   }
@@ -524,14 +525,19 @@ const RaceReportLib = (function (root: any) {
     ].join('');
     const ahead = i ? rows[i - 1] : null,
       behind = rows[i + 1] || null;
+    const offTracks = list.reduce((n, l) => n + l.offs, 0); // (the cars reported these themselves; without them a very slow lap is taken for an off)
     const noteBits = [
       best3.length ? `Best laps: ${best3.map(l => `<b>${s3(l.time)}</b> (lap ${l.n})`).join(' · ')}` : '',
-      offs.length
-        ? `${offs.length} ${offs.length === 1 ? 'off' : 'offs'}: lap ${offs
-            .map(l => l.n)
-            .slice(0, 12)
-            .join(', ')}${offs.length > 12 ? '…' : ''}`
-        : 'No offs',
+      session.offTracks
+        ? offTracks
+          ? `${offTracks} ${offTracks === 1 ? 'off-track' : 'off-tracks'}`
+          : 'No off-tracks'
+        : offs.length
+          ? `${offs.length} ${offs.length === 1 ? 'off' : 'offs'}: lap ${offs
+              .map(l => l.n)
+              .slice(0, 12)
+              .join(', ')}${offs.length > 12 ? '…' : ''}`
+          : 'No offs',
       pits.length ? `${pits.length} pit ${pits.length === 1 ? 'stop' : 'stops'}` : '',
       x.penaltyPoints ? `${esc(x.penaltyPoints)} penalty points` : '',
       ST.outText(x) ? esc(ST.outText(x)) : '',
@@ -553,7 +559,7 @@ const RaceReportLib = (function (root: any) {
     const place = x.pos ?? i + 1;
     return `<section class="rp-dpage">
       <header class="dp-head${place <= 3 ? ' dp-p' + place : ''}"><span class="dp-pos"><small>${place <= 3 ? ['Winner', 'Second', 'Third'][place - 1] : 'Place'}</small><b>${esc(place)}</b></span>
-        <div class="dp-who"><span class="rp-k">Driver report · ${i + 1} of ${count}</span><h1>${esc(x.driverName)}</h1><p class="rp-meta">${esc(x.carName || '')}${x.teamName ? ' · ' + esc(x.teamName) : ''}${mainCar !== null ? ` · ${carDisc(mainCar)} ${esc(C.label(mainCar))}` : lanes.length > 1 ? ` · cars ${lanes.map(l => carDisc(l.lane - 1)).join(' ')}` : ''}</p></div>
+        <div class="dp-who"><span class="rp-k">Driver report · ${i + 1} of ${count}</span><h1>${esc(x.driverName)}</h1><p class="rp-meta">${[x.carName, x.teamName === x.driverName ? '' : x.teamName].filter(Boolean).map(esc).join(' · ') || (x.asTeam ? 'Team' : '')}${mainCar !== null ? ` · ${carDisc(mainCar)} ${esc(C.label(mainCar))}` : lanes.length > 1 ? ` · cars ${lanes.map(l => carDisc(l.lane - 1)).join(' ')}` : ''}</p></div>
         <div class="dp-race"><b>${esc(raceTitle)}</b><span>${esc(session.trackName || '')}</span></div></header>
       <div class="dp-tiles">${tiles}</div>
       <section class="dp-box"><div class="dp-bh"><h2 class="rp-h">Every lap</h2><span class="dp-legend"><i class="lg-best"></i>best lap<i class="lg-med"></i>median<i class="lg-off"></i>off<i class="lg-pit"></i>pit stop<i class="lg-lane"></i>car</span></div>${chart(list, { h: list.length > 150 ? 190 : 210 })}</section>

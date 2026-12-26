@@ -333,6 +333,7 @@ for (const f of require('./renderer-scripts.cjs').expand([
   'drivergrid.js',
   'homecards.js',
   'liveview.js',
+  'driverresults.js',
   'racereport.js',
   'report.js',
   'setupwords.js',

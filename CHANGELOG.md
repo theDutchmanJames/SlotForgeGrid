@@ -10,6 +10,9 @@
 - **Tyre changes that are made by hand:** give the number in the race setup and tick each car on Race Control. The race screen shows who still has to, and the final check names who did not.
 - **A lap that does not count because the tank is empty gives a short sound.** Switch it off in the Fuel System.
 - **oXigen, Radio link and firmware:** Race Control shows how often each car lost its link or its power, and who has other firmware than the rest. Home warns about different firmware before the race.
+- **Results per driver in a team,** for an Endurance Race with driver swaps and for heats raced by teams: time driven, stints, laps, average, best lap and off-tracks, with every lap of a driver in a chart. All drivers of all teams in one list, and a page for each driver in the PDF.
+- **Driver swaps on Race Control** show the average and the off-tracks of the driver at the wheel, and who still has to drive how long.
+- **A swap that was pressed too late can be put on the right lap** in the final check, so every lap goes to the driver who drove it.
 - **The start lights wait until every call has been said,** at the start and at a restart after a red flag. An important call that came in just before could be cut off by the lights.
 
 ## 1.1.9 — 2026-12-24

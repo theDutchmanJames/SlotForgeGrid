@@ -1381,7 +1381,10 @@ const AnnouncerLib = (function (root: typeof globalThis) {
         // the Race Director's decisions are also said in the review after the race (they change the result); everything else only while racing
         if (
           !live &&
-          !(phase === 'review' && (['forgiven', 'timeadded'].includes(e.type) || (e.type === 'penalty' && AC.reasonOf(e, eng.events))))
+          !(
+            phase === 'review' &&
+            (['forgiven', 'timeadded'].includes(e.type) || (e.type === 'penalty' && !e.quiet && AC.reasonOf(e, eng.events)))
+          )
         )
           continue;
         const pen = String(e.name || 'penalty').toLowerCase();

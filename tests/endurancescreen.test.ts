@@ -403,8 +403,8 @@ const pressSwap = (lane: number, over: Record<string, unknown> = {}) => E('enpan
     const part = (k: string) => ({ dataset: { en: k }, hidden: false, disabled: false, textContent: '', className: '', innerHTML: '', value: '', closest: () => null });
     const fake = () => {
       const rowsOf: Record<string, EnPanelRow> = {}, rows2: Record<string, EnPanelRow> = {};
-      [0, 1, 2].forEach(l => { const r: EnPanelRow = { hidden: false, dataset: { lane: String(l) }, parts: {} }; ['team', 'driver', 'stint', 'chip', 'why', 'next', 'nextname', 'swap'].forEach(k => { r.parts[k] = part(k); r.parts[k].closest = () => r; }); r.querySelector = (sel: string) => r.parts[/data-en="(\w+)"/.exec(sel)![1]]; rowsOf[l] = r;
-        const r2: EnPanelRow = { hidden: false, parts: { totals: part('totals') } }; r2.querySelector = () => r2.parts.totals; rows2[l] = r2; });
+      [0, 1, 2].forEach(l => { const r: EnPanelRow = { hidden: false, dataset: { lane: String(l) }, parts: {} }; ['team', 'driver', 'stint', 'avg', 'offs', 'chip', 'why', 'next', 'nextname', 'swap'].forEach(k => { r.parts[k] = part(k); r.parts[k].closest = () => r; }); r.querySelector = (sel: string) => r.parts[/data-en="(\w+)"/.exec(sel)![1]]; rowsOf[l] = r;
+        const r2: EnPanelRow = { hidden: false, parts: { totals: part('totals') } }; r2.querySelector = (q: string) => (q.includes('totals') ? r2.parts.totals : part('todo')); rows2[l] = r2; });
       const info = part('info');
       const box: EnPanelBox = { hidden: true, innerHTML: '', querySelector: (sel: string) => (/tr\[data-lane="(\d+)"\]/.test(sel) ? rowsOf[/"(\d+)"/.exec(sel)![1]] : /tr\[data-lane2="(\d+)"\]/.test(sel) ? rows2[/"(\d+)"/.exec(sel)![1]] : info) };
       return { rowsOf, rows2, info, box };
@@ -586,9 +586,9 @@ const pressSwap = (lane: number, over: Record<string, unknown> = {}) => E('enpan
     say('...every driver of a team has the laps and the time at the wheel (Alex 4 laps, 0:20; Kim 3 laps, 1:01:40)', html.includes('Alex (4 laps, 0:20), Sam (1 lap, 0:05)') && html.includes('Kim (3 laps, 1:01:40)'));
     say('...the row says the swaps, the lap that did not count, and who drove too little', html.includes('2 swaps; 1 lap not counted for swaps that were not made; drove too little: Sam (1 lap, 0:05)') && html.includes('(1 swap)'));
     say('...a race that was carried on after an interruption says so under its result', html.includes('<p class="muted">This race was interrupted and carried on. The first lap of every car after it is not counted for records.</p>') && (html.match(/was interrupted and carried on/g) || []).length === 1);
-    say('...a part Driver swaps lists the stints of every team in order, with the race clock', html.includes('<h4>Driver swaps</h4>') && html.includes('1. Alex, 0:00 to 0:10, 2 laps (0:10) · 2. Sam, 0:10 to 0:15, 1 lap (0:05) · 3. Alex, 0:15 to 0:25, 2 laps (0:10)'));
-    say('...a heat-based Endurance Race is read as heats: the heats are listed, and its stints say the heat', html.includes('<h4>Heats</h4>') && html.includes('Heat 1, Alex, 5 laps (0:30)') && html.includes('Heat 2, Sam, 3 laps (0:20)') && html.includes('Red Bulls (Alex) (5 laps'));
-    say('...each of the two sessions has its own part Driver swaps, and nothing else does', (html.match(/Driver swaps<\/h4>/g) || []).length === 2);
+    say('...a part Results per driver has every driver with the time, the stints and the laps, and who drove when', html.includes('<h4>Results per driver</h4>') && html.includes('title="Alex, 0:00 to 0:10') && html.includes('title="Sam, 0:10 to 0:15') && />Alex<\/button><\/td><td>0:20 <small>80%<\/small><\/td><td>2<\/td>/.test(html));
+    say('...a heat-based Endurance Race is read as heats: the heats are listed, and its stints say the heat', html.includes('<h4>Heats</h4>') && html.includes('Alex, Heat 1, 0:30') && html.includes('Sam, Heat 2, 0:20') && html.includes('Red Bulls (Alex) (5 laps'));
+    say('...each of the two sessions has its own part, and nothing else does', (html.match(/<h4>Results per driver<\/h4>/g) || []).length === 2 && !html.includes('Driver swaps</h4>'));
   }
 
   reachedEnd = true;

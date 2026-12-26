@@ -416,5 +416,6 @@ module.exports = [
   ['arcpits.test.js', 'node-test'],
   ['recorded.test.js', 'node-test'],
   ['missingcars.test.js', 'node-test'],
-  ['raceextras.test.js', 'node-test']
+  ['raceextras.test.js', 'node-test'],
+  ['driverresults.test.js', 'node-test']
 ];

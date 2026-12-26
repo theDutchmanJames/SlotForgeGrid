@@ -175,6 +175,8 @@ declare namespace SF {
   }
   /** the fields of a session */
   interface SessionFields {
+    /** the cars reported their off-tracks in this session (LapFields.offs) */
+    offTracks?: boolean;
     /** the run it was saved from (a second save of the same run is the same session) */
     saveKey?: string;
     setupName?: string;
@@ -229,6 +231,13 @@ declare namespace SF {
     date?: string;
     pit?: boolean;
     redFlag?: boolean;
+    /** a flag was up at some time in it, and how often the car left the track in it (reported by the car itself): driverresults.ts */
+    yellow?: boolean;
+    offs?: number;
+    /** the car was in the pit lane at some time in this lap, also without a stop (`pit`: a stop ended in it) */
+    pitLane?: boolean;
+    /** the race judged the lap not clean (an off-track, a contact, a flag or the pit lane): it is nobody's best lap */
+    notClean?: boolean;
     /** (Scalextric Pro) the car's speed at the line in this lap (metres per second: the car itself) */
     trap?: number;
     invalid?: boolean;

@@ -9400,3 +9400,51 @@ html .rc-chip.miss{background:#ff7a3d;color:#1d0b00}
 .arc-rumble-list small{display:block;color:var(--muted);font-size:12px}
 .arc-drive{margin-bottom:12px}
 .arc-rumble input[type="range"]{accent-color:var(--accent)}
+
+/* the results per driver in a team (driverresults.ts), the swaps in the final check and the swap panel's figures */
+.dr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.dr-bar .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 14%,var(--panel));border-color:color-mix(in srgb,var(--ink) 45%,var(--line));font-weight:600}
+.dr-team{margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.dr-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px 8px}
+.dr-head strong,.dr-detail header strong{font-size:16px}
+.dr :is(.dr-head,.dr-detail,.dr-table) small{color:var(--muted);font-size:12px;font-weight:400}
+.dr-pos{font:italic 700 20px "Barlow Condensed","Segoe UI",sans-serif;min-width:18px}
+.dr-strip{display:flex;gap:2px;margin:0 12px 10px}
+.dr-strip span{min-width:0;height:22px;padding:0 6px;border-radius:4px;font-size:12px;line-height:22px;font-weight:600;color:#14181d;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dr-scroll{overflow-x:auto}
+.dr-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.dr-table th{padding:6px 12px;color:var(--muted);font-size:12px;font-weight:600;text-align:right;white-space:nowrap}
+.dr-table td{padding:6px 12px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.dr-table :is(th,td):first-child{text-align:left}
+.dr-table tr.dr-on td{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.dr-link{min-height:32px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;cursor:pointer}
+.dr-link:hover{text-decoration-color:currentColor}
+.dr-n{display:inline-block;width:24px;color:var(--muted)}
+.dr-dot{display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:3px;flex:none}
+.dr .dr-best{color:#b48cff}
+html[data-theme="light"] .dr .dr-best{color:#6d28d9}
+.dr-detail{padding:12px;border-top:1px solid var(--line)}
+.dr-detail header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.dr-detail header .btn{margin-left:auto}
+.dr-detail header .dr-dot{margin:0}
+.dr-facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:10px 0}
+.dr-facts b{display:block;font:500 19px "Roboto Mono",Consolas,monospace}
+.dr-facts span{color:var(--muted);font-size:12px}
+.dr-chart{display:block;width:100%;min-width:640px;height:auto;fill:var(--muted);font-size:13px}
+.dr-grid{stroke:var(--line)}
+.dr-off{fill:#e09a2b}.dr-pit{fill:var(--muted)}
+.dr-warn{color:#e09a2b;font-style:normal}
+.dr-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 10px;color:var(--muted);font-size:12.5px}
+.dr-all summary{min-height:36px;display:flex;align-items:center;cursor:pointer}
+.dr-laps{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:0 14px;max-height:300px;overflow:auto;font:13px "Roboto Mono",Consolas,monospace}
+.dr-laps span{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}
+.dr-laps i{font-style:normal;color:var(--muted)}
+.dr-laps b{font-weight:400}
+.dr-laps .dr-bad b{text-decoration:line-through;color:var(--muted)}
+.rx-swaps{display:grid;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.rx-swaps small{color:var(--muted)}
+.rx-swap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.rx-swap input{width:80px;display:inline-block}
+.en-todo{color:var(--ink);font-weight:600}
+.en-todo:not(:empty)::before{content:"· ";font-weight:400}
+@media (max-width:700px){.entable td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}}

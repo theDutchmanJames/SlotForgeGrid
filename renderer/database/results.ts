@@ -156,6 +156,23 @@ function pdfChoice(session: SF.Session, figs: Parameters<typeof Stats.sessionCol
   });
 }
 
+// Every lap of the open race, for its results per driver: a page of results holds 100 laps. null when that is all of them, or no team raced as one.
+let wholeRace: { key: string; laps: SF.Lap[] } | null = null;
+async function wholeRaceLaps(
+  pool: string,
+  id: string | null | undefined,
+  detail: any, // any: wire data (api.historySession)
+  revision: string
+): Promise<SF.Lap[] | null> {
+  if (!id || !detail || !(detail.total > detail.laps.length) || !detail.session.standings.some((x: SF.Standing) => x.asTeam)) return null;
+  const key = [pool, id, revision].join(' ');
+  if (wholeRace?.key !== key) {
+    const all = await api.historySession(pool, id, { revision, exportAll: true });
+    wholeRace = all ? { key, laps: all.laps } : null;
+  }
+  return wholeRace && wholeRace.laps;
+}
+
 async function renderHistoryPool(box: HTMLElement, pool: string) {
   const cursors: Record<string, unknown[]> = { sessions: [null], tracks: [null], personal: [null] },
     indices: Record<string, number> = { sessions: 0, tracks: 0, personal: 0 };
@@ -182,6 +199,8 @@ async function renderHistoryPool(box: HTMLElement, pool: string) {
         selected = null;
         notice = 'This session is no longer available.';
       }
+      const teamLaps = await wholeRaceLaps(pool, selected, detail, page.revision);
+      if (run !== subRun) return;
       staleRetries = 0;
       const refs: Record<string, unknown[]> = {};
       for (const k of ['sessions', 'tracks', 'drivers', 'slotcars'])
@@ -191,7 +210,15 @@ async function renderHistoryPool(box: HTMLElement, pool: string) {
       const reload = () => load();
       if (reveal && detail) folderClosed.delete(folderKey(pool === 'tokens' ? 'tresults' : 'results', 'sessions'));
       expected = run + 1;
-      await renderResultsPool(box, pool, { sessions: sessions.slice().reverse(), laps: detail?.laps || [], refs, page, detail, reload });
+      await renderResultsPool(box, pool, {
+        sessions: sessions.slice().reverse(),
+        laps: detail?.laps || [],
+        refs,
+        page,
+        detail,
+        teamLaps,
+        reload
+      });
       if (expected !== subRun) return;
       reveal = false;
       const rendered = subRun;
@@ -297,6 +324,9 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
     .filter((x: SF.Session) => (x.sessionType === 'tokens') === tokenPool)
     .map((x: SF.Session) => (Array.isArray(x.standings) ? x : { ...x, standings: [] })); // (a session from a hand-made file may have no list of results: it shows with an empty table)
   const laps = allLaps.filter((l: SF.Lap) => !!l.token === tokenPool); // (the two pools never mix)
+  // the laps for the results per driver: the whole race, also when the lap times come 100 at a time
+  const driverLaps = (id: string) =>
+    (supplied && supplied.teamLaps ? supplied.teamLaps : laps).filter((l: SF.LapFields) => l.sessionId === id);
   if (!sessions.length) {
     // (2.4.0, SlotForgeRestyle.md "Race Report") an empty page is a card: a picture, what comes here, where it comes from
     const card = (icon: string, title: string, text: string) =>
@@ -549,6 +579,10 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
             )}</tbody></table></div><p class="rr-legend"><span class="rr-lg-best">Best lap of a driver</span><span class="rr-lg-pit">Pit stop</span><span class="rr-lg-bad">Invalid or too slow</span>${rowsOf.length && per.some((x: SF.Lap[]) => x.some(l => Number(l.trap) > 0)) ? '<span>Under a time: the speed at the line</span>' : ''}</p>`
         : '<p class="muted">No laps</p>';
       const actions = `<div class="rr-actions">${pdfButton(`data-pdf="${esc(s.id)}"`)}${shareButtons(s.id)}${typeof RecordBook !== 'undefined' && RecordBook.canCorrect(s) && typeof rbCorrect === 'function' ? `<button class="btn" data-correct="${esc(s.id)}">Correct the result…</button>` : ''}${!s.readOnly && api.paddockHistoricalReview ? `<button class="btn" data-historical-session="${esc(s.id)}">Historical Review…</button>` : ''}${s.readOnly ? '' : `<button class="btn danger" data-delsession="${esc(s.id)}">Delete this session</button>`}<span class="muted" id="pdfmsg-${esc(s.id)}" role="status"></span></div>`;
+      const driverBlock = (x: SF.Session) => {
+        const html = typeof DriverResults === 'undefined' ? '' : DriverResults.blockHtml(x, driverLaps(x.id), { distUnit: dUnit() });
+        return html ? `<div class="dr" data-dr="${esc(x.id)}">${html}</div>` : '';
+      };
       const body =
         actions +
         (!s.readOnly && s.champ && typeof s.champ === 'object' && s.champ.id
@@ -575,15 +609,7 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
         statNote(cols.map(c => c.key)) +
         (notes.length ? `<div class="rr-notes">${notes.map(n => `<p class="muted">${esc(n)}</p>`).join('')}</div>` : '') +
         checkedBlock +
-        (Stats.stintLines(s, dUnit()).length
-          ? '<h4>Driver swaps</h4>' +
-            Stats.stintLines(s, dUnit())
-              .map(
-                (g: { team: string; stints: { n: number; text: string }[] }) =>
-                  `<p><strong>${esc(g.team)}</strong><br><span class="muted">${g.stints.map((q: { n: number; text: string }) => `${esc(q.n)}. ${esc(q.text)}`).join(' · ')}</span></p>`
-              )
-              .join('')
-          : '') +
+        driverBlock(s) +
         (s.heatResults
           ? `<h4>${s.shootout ? 'Rounds' : s.finals ? 'Heats and finals' : 'Heats'}</h4><div class="rr-heats">` +
             s.heatResults
@@ -713,6 +739,22 @@ async function renderResultsPool(box: HTMLElement, pool: string, supplied: SF.Re
         }
       })();
     };
+    // the results per driver: another list, or a driver opened or closed (only this part is drawn again)
+    const dr = (ev.target as Element).closest('[data-dr-view],[data-dr-open]') as HTMLElement | null,
+      drBox = dr && (dr.closest('[data-dr]') as HTMLElement | null);
+    if (dr && drBox) {
+      const id = drBox.dataset.dr!;
+      if (!DriverResults.click(id, dr)) return;
+      const s = sessions.find((x: SF.Session) => x.id === id);
+      if (!s) return;
+      drBox.innerHTML = DriverResults.blockHtml(s, driverLaps(id), { distUnit: Speed.distUnitOf(state.settings) });
+      const key =
+          dr.dataset.drView !== undefined ? `[data-dr-view="${dr.dataset.drView}"]` : `[data-dr-open="${CSS.escape(dr.dataset.drOpen!)}"]`,
+        same = drBox.querySelector(key) as HTMLElement | null;
+      if (same) same.focus();
+      if (dr.dataset.drOpen !== undefined && !dr.dataset.drClose) drBox.querySelector('.dr-detail')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     const sh = (ev.target as Element).closest('[data-share]');
     if (sh) {
       const msg = byId('pdfmsg-' + sh.dataset.sid),
