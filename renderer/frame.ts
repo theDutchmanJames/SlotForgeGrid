@@ -958,6 +958,7 @@ const FrameLib = (function (root: any) {
     'kers',
     'oxpush',
     'oxcar',
+    'raceextra',
     'cubox',
     'cujump'
   ]);

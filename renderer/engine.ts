@@ -431,6 +431,7 @@ const RaceEngineLib = (function (root: any) {
       twLife: 100,
       tw: 0,
       twStops: 0,
+      tyTicks: 0, // (the tyre changes the Race Director ticked, raceextras.ts)
       twDoneAt: null,
       twPace: [],
       twPaceNow: null,
@@ -1256,6 +1257,7 @@ const RaceEngineLib = (function (root: any) {
           checkEnd(t);
           return false;
         }
+        if (F.empty === 'stop') log('lapvoid', i, t, { why: 'fuel' });
         if (F.empty === 'stop') return false; // the lap does not count until the car has refuelled
       }
       const twGone = !!TWC && systemOn('tyrewear') && c.twLife <= 0; // the tyres were worn out when this lap began
@@ -1786,6 +1788,15 @@ const RaceEngineLib = (function (root: any) {
       wxRefresh(c);
       return said;
     }
+    // (SlotForge Grid, raceextras.ts) the Race Director ticks a tyre change that was made by hand; past the number the race asks for: 0 again
+    R.tickTyres = (i: number, t: number) => {
+      const c = R.cars[i],
+        need = Number(cfg.tyreChanges) || 0;
+      if (!c || !need || R.status === 'ready') return false;
+      c.tyTicks = (c.tyTicks || 0) >= need ? 0 : (c.tyTicks || 0) + 1;
+      log('tyretick', i, t, { n: c.tyTicks, need });
+      return true;
+    };
     // The Race Director gives a car another tyre (1.31.0; in every race since 1.32.0): the driver took off one set and fitted another, for example Soft for Hard in an Endurance Race.
     // It is the tyre the car races on, and in a race with weather the tyre it goes back to when the track is dry: a car that is on its own tyres is on the new ones now, a car on Wet or Intermediate tyres keeps them until it changes.
     // In a race with weather only a dry compound can be chosen (Wet and Intermediate come from the weather); without weather every tyre can. Only for this race: the Slotcar in the Database is not changed here (the race screen does that when he asks).
@@ -1837,7 +1848,8 @@ const RaceEngineLib = (function (root: any) {
       const c = R.cars[i];
       return c ? { tyre: c.tyre, own: c.tyreOwn, need: WXC ? W.need(R.wxState, c.tyre, c.tyreOwn) : '', hinder: -(c.wx || 0) } : null;
     };
-    R.tyreNoteOf = (i: number) => [W.noteOf(R.events, i), Tw.mandNote(R.events, i)].filter(Boolean).join(', '); // what the tyres did to car i in this race, in words (empty when nothing), with a mandatory stop that was missed
+    const tickNote = (i: number) => (cfg.tyreChanges ? `tyre changes ${R.cars[i]?.tyTicks || 0} of ${cfg.tyreChanges}` : '');
+    R.tyreNoteOf = (i: number) => [W.noteOf(R.events, i), Tw.mandNote(R.events, i), tickNote(i)].filter(Boolean).join(', '); // what the tyres did to car i in this race, in words (empty when nothing), with a mandatory stop that was missed
     R.weatherNote = () => (WXC ? W.forecastNote(R.events, WXC.unit) : ''); // what the weather did in this race, in words
 
     // ---- Tyre Wear (see tyrewear.js) ----

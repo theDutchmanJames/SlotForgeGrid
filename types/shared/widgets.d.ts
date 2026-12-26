@@ -138,6 +138,9 @@ declare namespace SF {
     colPace?: boolean;
     /** checkbox */
     colTyres?: boolean;
+    colXfuel?: boolean;
+    colXtyres?: boolean;
+    colXoffs?: boolean;
     /** checkbox */
     columnDivider?: boolean;
     /** number */

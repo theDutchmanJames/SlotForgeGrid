@@ -965,6 +965,7 @@ async function renderRace() {
       joinPolicy: setup.cuJoin, // (SlotForge Grid, Carrera 3A: a car that joins during a race, engine.ts R.join)
       // (SlotForge Grid) the track's minimum lap time: the race drops a shorter lap itself, unless the device does (Scalextric Pro: then only the
       // engine's sanity floor, 800 ms). oXigen controllers on 4.15+ hold it too (command 7); a dropped device lap is logged
+      tyreChanges: twCfg && twCfg.mand ? 0 : RaceExtras.changesOf(setup), // (raceextras.ts: ticked by the Race Director; a Tyre Wear System with mandatory stops counts its own)
       deviceDeslots, // (oXigen says when a car leaves the slot: those are the deslots, not slow laps)
       deslotMs: Math.round(Math.max(0, Number(r.track.deslotTime) || 0) * 1000), // (race systems: without that, a lap slower than the track's deslot time is an estimated deslot in the incident ledger)
       minLap:
@@ -1188,11 +1189,22 @@ async function renderRace() {
     hwNow = typeof Hardware !== 'undefined' ? Hardware.timingChosen(state.settings) : '',
     carreraRows =
       !ownLayout && !tokenSession && !heats && DeviceFacts.isDevice(hwNow) && (!DeviceFacts.of(hwNow).controllersOn || !!r.onTrack);
+  // (raceextras.ts) fuel, tyre changes and off-tracks come on the built-in race screen by themselves
+  const cuFuelOn = deviceLaps && devFacts.fuel === 'device' && !!((CarreraUi.link?.status?.mode ?? 0) & 3),
+    rxNeed = Number(eng.cfg.tyreChanges) || 0,
+    rxKinds = tokenSession
+      ? []
+      : RaceExtras.wanted(setup, {
+          fuel: !!eng.fuel?.on || cuFuelOn,
+          mand: !!eng.mandOf?.(0)?.need,
+          offs: deviceDeslots,
+          changes: rxNeed
+        });
   let layout =
     find(layouts, setup.layout) ||
     (tokenSession
       ? Widgets.tokenLayout(lanes)
-      : Widgets.defaultLayout(lanes, hwNow, carreraRows ? eng.cars.map((c: SF.Car) => c.lane) : null));
+      : Widgets.defaultLayout(lanes, hwNow, carreraRows ? eng.cars.map((c: SF.Car) => c.lane) : null, rxKinds));
 
   const brk = heats ? Heats.breakOf(setup) : { seconds: 0, auto: false }; // the break between two heats
   const finalsOn = heats && heat.total > heat.count,
@@ -1239,7 +1251,7 @@ async function renderRace() {
   const cardsOn = !tokenSession && typeof LaneCards !== 'undefined' && LaneCards.on(state.settings); // (1.72.0: the Race Director as a card for each lane; App Settings > Race Director brings the folders back)
   const folderHtml = (id: string, title: string, note: string, tone: string, inner: string) =>
     DirFolder.html(id, title, note, tone, inner, { id: 'fd-' + id }); // (1.15.0: the folders of the Race Director page, with the same colours and order)
-  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcmiss" class="gl-rc" hidden></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><div id="joincard" class="gl-rc rc-join" role="group" aria-label="Cars that hopped in" hidden></div>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
+  host.innerHTML = `<section id="finishreview" class="race-finish" hidden><div id="rcoxfin" class="oxr-host" hidden></div><div id="review" class="rv"></div></section><section id="raceover" class="ro-host" aria-label="The race is over" hidden></section><section id="racebreak" class="ro-host" aria-label="The break between two heats" hidden></section><div id="raceactive"${rcOn ? ' class="rc-on"' : ''}>${rcOn ? '<div id="rcbar" class="rc-bar" role="region" aria-label="Race control"></div><div id="rcmiss" class="gl-rc" hidden></div><div id="rcghost" class="gl-rc" role="status" hidden></div><div id="rcox" class="oxr-host" hidden></div><div id="rcrx" class="oxr-host" hidden></div>' : ''}<button type="button" class="btn ro-back" id="robackbreak" hidden>Back to the break</button><p id="hwunused" class="hw-unused-race" role="alert" hidden></p><div id="joincard" class="gl-rc rc-join" role="group" aria-label="Cars that hopped in" hidden></div>${rcOn ? '' : '<div id="cucard" class="gl-rc" role="status" hidden></div>'}<p class="muted rt-title"><strong>${esc(setup.name)}</strong> · ${esc((SESSION_LABEL as Record<string, string>)[setup.solo ? 'solo' : setup.ofType || setup.sessionType])} on ${esc(r.track.name)} · ${esc(limitFull)}${r.champ ? ` · <span class="chtag" id="chtag" title="This race is saved as part of the championship">${esc(Champ.tagText(r.champ))}</span>` : ''}</p>${solo ? '<div class="solo-bar" id="solobar" role="group" aria-label="Solo"></div>' : ''}
     ${rulePlan ? `<p class="muted" id="race-rule-summary">Plugin rules: <strong>${esc(rulePlan.name)}</strong> · v${esc(rulePlan.version)} · frozen for this race. Raw lap timing is unchanged.</p>` : ''}
     ${rcOn ? '<div class="rc-row" id="rcrow"><section class="rc-order" aria-label="The order of the race"><div class="rc-oh"><b>Order</b><small id="rcorderline"></small></div><div id="rctower"></div></section><section class="rc-mon" id="rcmon" aria-label="The race screen"><div class="rc-mh" id="rcmonhead"></div><div class="rc-mb">' : ''}<div class="rt-stage"><div class="canvas live" id="canvas"></div></div>${rcOn ? '</div></section></div>' : ''}
     <div class="bar rt-tools"><label><input type="checkbox" id="sim"> Simulated cars</label><span id="tmstatus" class="muted" role="status"></span>
@@ -2225,6 +2237,7 @@ async function renderRace() {
     announceTokens();
     if (live.powerFollow) live.powerFollow();
     ph('announcer');
+    rxFill();
     const S = shared();
     ph('state');
     // (audit 2026-11, speed) the widgets of the race screen are not painted while nobody sees them: the race is parked behind another tab, or
@@ -2270,6 +2283,12 @@ async function renderRace() {
               { failed: live.tkFailed }
             )
           : DeviceWords.finalNotes(eng, live.device?.heldNow?.()) +
+            RaceExtras.missingHtml(
+              eng.cars.flatMap((c: SF.Car, i: number) =>
+                c.retired || c.dq || !c.laps.length ? [] : [{ i, name: c.driverName || 'Car ' + (c.lane + 1), done: c.tyTicks || 0 }]
+              ),
+              rxNeed
+            ) +
             (heats ? '' : ghostCard()) + // (ghost speed level: what to program before the next session, first)
             Review.finishHtml(eng, {
               champ: champOf(),
@@ -2394,6 +2413,7 @@ async function renderRace() {
     if (tokens && live.phase === 'running' && now() - (live.tkAt || -1e9) > 10000) persistTokens(true); // (the clocks that run: kept every ten seconds)
     ui('back').disabled = raceActive();
     ui('stopbtn').disabled = !(live.phase === 'running' || live.phase === 'paused' || live.phase === 'between');
+    rxDraw(); // (SlotForge Grid: fuel, tyre changes and off-tracks of each car, the Race Director's ticks, the radio link)
     missDraw(); // (SlotForge Grid: the cars that are not counted)
     if (live.rc)
       rcDraw(); // (2.4.0: Race Control)
@@ -3439,6 +3459,86 @@ async function renderRace() {
     S.busy = false;
     if (done === rows.length) S.status = `${done} car${done === 1 ? '' : 's'} programmed with their class.`;
     rcGhostDraw();
+  }
+  // (SlotForge Grid, raceextras.ts) what each car's extra cells say, for every screen; the boxes of Race Control; the sound of a lap that does not count
+  let rxVoid = eng.events.length,
+    rxEng = eng,
+    rxOpen = false;
+  ui('finishreview')?.addEventListener?.('click', (ev: MouseEvent) => {
+    const b = (ev.target as Element).closest?.('[data-rx-late]') as HTMLElement | null;
+    if (!b || !eng.tickTyres(Number(b.dataset.rxLate), now())) return;
+    live.reviewShown = false; // (drawn again: the results say it too)
+    update();
+  });
+  function rxFill() {
+    if (tokens) return;
+    const t = now(),
+      F = eng.fuel?.on ? eng.fuel : null;
+    eng.cars.forEach((c: SF.Car, i: number) => {
+      const mand = eng.mandOf?.(i),
+        tank = F ? Number(eng.tankOf ? eng.tankOf(i) : F.tank) : 0,
+        cu = !F && cuFuelOn && typeof c.dev?.fuel === 'number' ? c.dev.fuel / 14 : null,
+        rx = RaceExtras.of({
+          fuel: F && tank > 0 ? Number(eng.fuelOf(i, t)) / tank : cu,
+          empty: !!c.outOfFuel,
+          low: Number(audioSet?.fuelLow) || 20,
+          done: mand?.need ? mand.stops : c.tyTicks || 0,
+          need: mand?.need || rxNeed,
+          offs: deviceDeslots ? IncidentLedger.deslotsSince(c).length : null
+        });
+      if (JSON.stringify(rx) !== JSON.stringify(c.rx)) c.rx = rx;
+    });
+  }
+  function rxDraw() {
+    if (tokens) return;
+    if (rxEng !== eng || rxVoid > eng.events.length) {
+      rxEng = eng;
+      rxVoid = eng.events.length;
+    }
+    const fresh = eng.events.slice(rxVoid);
+    rxVoid = eng.events.length;
+    // (running only: a race that is resumed brings back everything that happened before, while it is paused)
+    if (
+      live.phase === 'running' &&
+      fresh.some((e: SF.RaceEvent) => e.type === 'lapvoid') &&
+      find(fuelRules, setup.fuelRules)?.voidSound !== 'off'
+    )
+      RaceExtras.voidSound(Number(audioSet?.volume ?? 1), String(audioSet?.sink || ''));
+    const box = ui('rcrx');
+    if (!box) return;
+    const who = eng.cars.map((c: SF.Car, i: number) => ({
+        i,
+        name: c.driverName || 'Car ' + (c.lane + 1),
+        num: c.lane + 1,
+        mark: Cars.roundel(c.lane, roColor(c.lane)),
+        done: c.tyTicks || 0
+      })),
+      on = ['running', 'paused', 'countdown'].includes(live.phase) && eng.status !== 'ready',
+      html = on
+        ? RaceExtras.tickHtml(
+            who.filter((w: { i: number }) => !eng.cars[w.i]!.retired && !eng.cars[w.i]!.dq),
+            rxNeed
+          ) + RaceExtras.linkHtml(live.device?.rules?.()?.radio, who, rxOpen)
+        : '';
+    if (box.dataset.html === html) return;
+    const had = document.activeElement as HTMLElement | null,
+      at = had?.dataset?.rxTyre,
+      onSum = had?.tagName === 'SUMMARY' && box.contains(had);
+    box.dataset.html = html;
+    box.innerHTML = html;
+    box.hidden = !html;
+    if (onSum) box.querySelector('summary')?.focus();
+    if (at !== undefined) (box.querySelector(`[data-rx-tyre="${at}"]`) as HTMLElement | null)?.focus();
+    box.onclick = (ev: MouseEvent) => {
+      const b = (ev.target as Element).closest?.('[data-rx-tyre],summary') as HTMLElement | null;
+      if (!b) return;
+      if (b.dataset.rxTyre === undefined) {
+        ev.preventDefault(); // (the box is drawn again with what changes: it stays open or closed here)
+        rxOpen = !rxOpen;
+        return rxDraw();
+      }
+      if (eng.tickTyres(Number(b.dataset.rxTyre), now())) update();
+    };
   }
   // (SlotForge Grid, missingcars.ts) the cars that have not crossed the line for too long: the card on Race Control, and car.missing for every screen.
   // Seen: no more warning for that car until its next crossing.
@@ -5741,7 +5841,8 @@ Undo puts it back while the race runs.`,
       layout = Widgets.defaultLayout(
         lanes,
         hwNow,
-        eng.cars.map((c: SF.Car) => c.lane)
+        eng.cars.map((c: SF.Car) => c.lane),
+        rxKinds
       ); // (a row for the new car)
       buildCanvas();
     }

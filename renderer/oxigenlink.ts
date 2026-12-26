@@ -997,6 +997,7 @@ const OxigenLinkLib = (function (root: any) {
         buttonPress(e, i); // (race rules O14/O15: a lane-change press counted, the round button's short press a push)
       } else if (e.type === 'offline') {
         ctx.log('oxigen-offline', i, { id: e.id });
+        radioCount(i, 'lost', phase);
         if (i >= 0 && RACING.includes(phase)) say(`controller ${e.id} sent nothing for 15 seconds: it is switched off or out of range.`);
       } else if (e.type === 'online') {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-online', i, { id: e.id });
@@ -1004,8 +1005,10 @@ const OxigenLinkLib = (function (root: any) {
           join(e.id, e.atMs); // (a controller switched on during the session: its car joins; its first crossing starts its timing)
           if (closed()) limitCars(RACING.includes(phase)); // (or it stands: this session takes no car)
         }
+        radioBack(indexOf(e.id)); // (switched on: what it says now is its start, not a fault)
       } else if (e.type === 'reset' || e.type === 'link') {
         ctx.log('oxigen-' + e.type, i, { id: e.id });
+        radioCount(i, e.type === 'reset' ? 'power' : 'lost', phase);
         if (i >= 0 && RACING.includes(phase) && e.type === 'reset')
           say(`the car of controller ${e.id} lost power for a moment and is back.`);
       } else if (ghost && e.id === ghost.address && (e.type === 'off-track' || e.type === 'on-track')) {
@@ -1015,6 +1018,8 @@ const OxigenLinkLib = (function (root: any) {
         if (i >= 0 && RACING.includes(phase)) ctx.log('oxigen-' + e.type, i, { id: e.id }); // (the deslot calls, audiocalls.ts)
         if (i >= 0 && e.type === 'off-track' && phase === 'running' && ctx.deslot) ctx.deslot(i, e.atMs, true); // (the incident ledger and the Damage System's deslot points)
         if (i >= 0 && e.type === 'on-track' && ctx.deslot) ctx.deslot(i, e.atMs, false); // (race systems: back on the slot, its time off is known)
+        if (i >= 0 && e.type === 'on-track') radioBack(i);
+        if (i >= 0 && e.type === 'off-track') radioOff(i);
         if (i >= 0) offTrack(i, e.type === 'off-track', e.atMs); // (race rules O4: the automatic call's timer)
       } else if (e.type === 'battery-low') {
         ctx.log('oxigen-battery-low', i, { id: e.id }); // (the controller battery call, audiocalls.ts)
@@ -1809,6 +1814,39 @@ const OxigenLinkLib = (function (root: any) {
       limitCars(RACING.includes(ctx.phase())); // (its minimum speed back to car control's, 0 for most cars)
       devices();
     }
+    // (raceextras.ts) how often each car lost its radio link or its power in this race. A car that comes off the slot, or stands in the pit lane
+    // (lifted, repaired), always loses its power and finds its controller again: that says nothing about its link or its braids
+    const radio = new Map<number, { what: 'lost' | 'power'; t: number }[]>(),
+      backAt = new Map<number, number>();
+    // (every heat has cars of its own: the numbers start again with them, and stay for the final check)
+    let radioEng: unknown = null;
+    function radioFresh() {
+      const e = eng();
+      if (e === radioEng) return;
+      radioEng = e;
+      radio.clear();
+      backAt.clear();
+    }
+    function radioBack(i: number) {
+      radioFresh();
+      if (i >= 0) backAt.set(i, tnow());
+    }
+    const radioOf = (i: number, what: 'lost' | 'power') => (radio.get(i) || []).filter(x => x.what === what).length;
+    function radioCount(i: number, what: 'lost' | 'power', phase: string) {
+      radioFresh();
+      if (i < 0 || phase !== 'running' || offAt.has(i) || carOf(i)?.dev?.pit || tnow() - (backAt.get(i) ?? -1e9) < 5000) return;
+      // a chip that starts again finds its controller again too: that is one loss of power, not a weak link as well
+      const l = radio.get(i) || [],
+        near = (x: { t: number }) => tnow() - x.t < 3000;
+      if (what === 'lost' && l.some(x => x.what === 'power' && near(x))) return;
+      radio.set(i, [...(what === 'power' ? l.filter(x => x.what === 'power' || !near(x)) : l), { what, t: tnow() }]);
+    }
+    /** it comes off the slot now: what its radio said in the last second came from that (one record can hold both) */
+    const radioOff = (i: number) =>
+      radio.set(
+        i,
+        (radio.get(i) || []).filter(x => tnow() - x.t > 1000)
+      );
     /** a car that was sent to the pit lane is out of it again (or rolled out of a short one): its driver has it back */
     function pitOut(i: number) {
       const h = pitHold.get(i);
@@ -1989,6 +2027,13 @@ const OxigenLinkLib = (function (root: any) {
           onTrack
         },
         sent: [...sent.keys()],
+        radio: (radioFresh(), raceRows()).map(({ i, row }) => ({
+          i,
+          lost: radioOf(i, 'lost'),
+          power: radioOf(i, 'power'),
+          ctl: row.fwController || '',
+          car: row.fwCar || ''
+        })),
         sendPct: sendPct(),
         held: [...pitHold].map(([i, h]) => ({ i, leaving: h.stage === 'leave' })),
         offTrack: [...offAt].map(([i, from]) => ({

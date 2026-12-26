@@ -1301,6 +1301,19 @@ const Help = (() => {
         </ul>`
         },
         {
+          id: 'raceextras',
+          title: 'Fuel, tyres and off-tracks on the race screen',
+          note: 'They come by themselves, and what the Race Director ticks and checks',
+          body: `<ul>
+          <li>On the built-in race screens, <b>Fuel</b> comes by itself when the race has fuel, <b>Tyres</b> when cars must change tyres, and <b>Off-tracks</b> when the timing hardware sees a car leave the slot. The lap in progress makes way.</li>
+          <li><b>Tyre changes by hand:</b> give the number in the race setup, <b>Pits and service</b>. Race Control then has a button for each car: click it when its tyres are changed. The final check names who did not, and a forgotten tick can still be given there.</li>
+          <li>A Tyre Wear System with mandatory stops counts them by itself: no ticks.</li>
+          <li><b>Empty tank:</b> when laps stop counting, each one gives a short sound. Switch it off in the Fuel System.</li>
+          <li><b>Radio link and firmware</b> (oXigen, on Race Control): how often a car lost its link or its power, and who has other firmware than the rest. What an off-track does to the link is not counted.</li>
+          <li>In a layout of your own: the widget <b>Fuel, Tyre Change or Off-tracks</b>, or the switches of the leaderboard.</li>
+        </ul>`
+        },
+        {
           id: 'recordedvoices',
           title: 'Recorded voices',
           note: 'Heart, Emma, Michael and George',

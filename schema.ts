@@ -2823,6 +2823,17 @@ module.exports = {
         hint: 'About walking pace on most tracks.'
       },
       {
+        key: 'tyreChanges',
+        group: 'service',
+        label: 'Tyre changes every car must make (0 = none)',
+        type: 'number',
+        default: 0,
+        min: 0,
+        max: 20,
+        showIf: [{ sessionType: ['race', 'heats', 'endurance'] }],
+        hint: 'For real tyres, changed by hand: the Race Director ticks each car on Race Control, and the race screen shows who still has to. A Tyre Wear System with mandatory stops counts them by itself.'
+      },
+      {
         key: 'missCars',
         group: 'service',
         label: 'Warn when a car is not counted',
@@ -2908,6 +2919,21 @@ module.exports = {
         max: 100,
         showIf: CAN({ minSpeed: [true] }, RACING),
         hint: "O16: Race Control's Bring the cars in after the finish."
+      },
+      {
+        key: 'offColumn',
+        group: 'screens',
+        label: 'Count the off-tracks on the race screen',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        showIf: CAN({ deslots: [true] }, RACING),
+        hint: 'On the built-in race screens, as fuel and tyre changes come on them by themselves. A layout of your own has them as widgets.'
       },
       { key: 'layout', group: 'screens', label: 'Race screen — Main', type: 'ref', ref: 'layouts', blank: 'Default layout' },
       {
@@ -3633,6 +3659,21 @@ module.exports = {
           ['stop', 'Laps stop counting until it has refuelled'],
           ['warn', 'The car carries on', 'A penalty system can add points for it.']
         ]
+      },
+      {
+        key: 'voidSound',
+        group: 'empty',
+        label: 'A short sound for every lap that does not count',
+        ui: 'switch',
+        on: 'on',
+        type: 'select',
+        default: 'on',
+        options: [
+          ['on', 'On'],
+          ['off', 'Off']
+        ],
+        showIf: [{ empty: ['stop'] }],
+        hint: 'So the driver hears why the lap counter stands still. It plays without an audio set too.'
       }
     ]
   },

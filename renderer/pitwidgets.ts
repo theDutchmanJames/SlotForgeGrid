@@ -269,6 +269,10 @@ const PitWidgetsLib = (function (root: any) {
           x.level === 0 ? 'Fuel warning cleared' : 'Fuel level improving',
           Math.max(0, Math.round(x.percent)) + '% remaining'
         ];
+      case 'lapvoid':
+        return ['fuel', 'Lap not counted', 'Fuel tank empty'];
+      case 'tyretick':
+        return ['tyres', 'Tyre change ticked', `${x.n} of ${x.need}`];
       case 'outoffuel':
         return ['fuel', 'Fuel tank empty', ''];
       case 'retired':

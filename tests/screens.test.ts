@@ -4161,9 +4161,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
     );
     say(
       '...and the folders of the talkative calls say how many are off in a new set (Race progress, Gaps and battles)',
-      html().includes(folder('Race progress')) &&
-        html().includes(folder('Gaps and battles')) &&
-        html().includes(folder('Positions'))
+      html().includes(folder('Race progress')) && html().includes(folder('Gaps and battles')) && html().includes(folder('Positions'))
     );
     say(
       'every call sits inside its folder (the folder holds the fieldsets)',
@@ -6515,7 +6513,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       '...and every setting of the form is still in it, once, as a field with its own id (including plugin race rules)',
       run<BSchemaField[]>('state.schema.racesetups.fields')
         .filter(f => f.type !== 'trackcallsummary' && f.type !== 'devicenote')
-        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 207
+        .every(f => (h.match(new RegExp('id="f-' + f.key + '"', 'g')) || []).length === 1) && (h.match(/data-key="/g) || []).length === 209
     ); // (Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + the automatic Safety Car's 5, rookie protection's 9; race systems: + What an incident costs; Carrera firmware study: + cuResume, cuJumpRule, cuJumpSecs, cuHold, cuSlow and its four switches, the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + ccFuelWeight, ccLevels, the brake note, ccBrakeFail, ccBrakeWet, ccBrakeAll, fuelThrottle, oxSoftRestart; 2.4.0: + the Balance of Power and Time Token profiles; 2.5.0: + The cars, Swap Seats; 2.5.2: + Which lane the car is on, Solo; phase 6: - the rotation setup, the shootout lanes and Which lane the car is on; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + trackCallName, cuStartKey and three device notes; Carrera track power: + cuRed and its note; Carrera start lights: + the Control Unit's lights; ghost speed level: + ghostLevel, ghostLevelKnown and the advice box; Carrera hop-in: + cuJoin)
     g('f-sessionType').value = 'race';
     g('f-raceBy').value = 'time';
@@ -6814,7 +6812,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       }; // (the group a setting is drawn in: the last group opened before it)
       say(
         'every setting is in its own group, once, and nowhere else (the name is in the header, above the sections)',
-        sch.fields.length === 206 && // (KERS: + 6; oXigen: + who ends a red flag, oXigen: + who can call; how a practice ends; Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
+        sch.fields.length === 208 && // (+ tyreChanges, offColumn; KERS: + 6; oXigen: + who ends a red flag, oXigen: + who can call; how a practice ends; Scalextric Pro: + how a driver calls and the pace car's 4; Carrera: + whose fuel runs the race; Scalextric Pro: + ghostArcId, ghostArcSafe; race systems rework: + 5 and 9, and weather, tyres, fuel and failures' 5; race systems: + the oXigen jump start's 3 and the yellow overtakes' 2; Carrera firmware study: + 9 and the pit limiter's 3; oXigen race rules: + 18; oXigen speed effects: + 8; ghost speed level: + 3; Carrera track power: + 2; Carrera start lights: + 1; phase 6: 107 less rotation, shootLanes and soloSwitch, the lane settings that are gone; phase 7: + the 9 Ghost car settings; - startPower, trackCallRedPower; Track Call per device: + 5; Carrera hop-in: + cuJoin)
           sch.fields.every(
             k =>
               (f.match(new RegExp('data-key="' + k.key + '"', 'g')) || []).length === 1 &&
@@ -7204,7 +7202,20 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
           'Basics',
           'Name, nickname and the three-letter callsign',
           1,
-          ['name', 'nickname', 'callsign', 'color', 'retired', 'driverType', 'raceClass', 'level', 'oxigenId', 'carreraId', 'arcproId', 'arcCurve']
+          [
+            'name',
+            'nickname',
+            'callsign',
+            'color',
+            'retired',
+            'driverType',
+            'raceClass',
+            'level',
+            'oxigenId',
+            'carreraId',
+            'arcproId',
+            'arcCurve'
+          ]
         ],
         ['virtualrival', 'Virtual Rival', 'The recorded sequence loaded when this virtual driver is selected', 1, ['virtualRivalSystem']],
         ['personal', 'Personal details', 'Date of birth and country flag', 1, ['dateOfBirth', 'flag']],
@@ -7249,7 +7260,7 @@ const say: (m: string, c: unknown, detail?: unknown) => void = (m, c) => {
       fuelrules: [
         ['basics', 'Basics', 'Name, tank size, fuel used per lap and refuelling speed', 1, ['name', 'tank', 'perLap', 'rate', 'fuelMath']],
         ['pace', 'Pace reference', 'An optional Track or Manual reference for Push & Save', 1, ['paceSource', 'paceTrack', 'paceManual']],
-        ['empty', 'Empty tank', 'What happens when the fuel runs out', 1, ['empty']]
+        ['empty', 'Empty tank', 'What happens when the fuel runs out', 1, ['empty', 'voidSound']]
       ],
       weathersystems: [
         ['basics', 'Counting', 'In laps of the leader or in minutes of racing', 1, ['name', 'unit']],

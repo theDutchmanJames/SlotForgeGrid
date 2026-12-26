@@ -711,3 +711,36 @@ test('the widgets (oXigen Race Rules): Track Rules from the race log, Push-to-Pa
     ['oxrules:oxrules', 'oxpush:oxrules', 'oxcar:oxrules']
   );
 });
+
+test('the radio link of each car: one fault counts once, an off-track, the pit lane and switching on do not count, and a new heat starts again', () => {
+  const { link, r, b, go, cars, ctx } = rig();
+  let engine = { cars, lapLimit: 0, setInvalid() {} };
+  ctx.eng = () => engine;
+  link.rows = [{ id: 1 }, { id: 2 }] as typeof link.rows;
+  go('running');
+  const of = (i: number) => {
+    const x = b.rules().radio.find((y: { i: number }) => y.i === i);
+    return x ? [x.lost, x.power] : null;
+  };
+  const at = (t: number, ...types: string[]) => {
+    r.t = t;
+    types.forEach(type => link.emit({ type, id: 1, atMs: t }));
+  };
+  at(10000, 'link');
+  assert.deepEqual(of(0), [1, 0]);
+  at(20000, 'reset', 'link');
+  assert.deepEqual(of(0), [1, 1], 'a chip that starts again finds its controller too: one fault');
+  at(30000, 'link', 'reset');
+  assert.deepEqual(of(0), [1, 2], 'in the other order too');
+  at(40000, 'link', 'off-track');
+  at(41000, 'reset', 'link');
+  at(45000, 'on-track', 'reset', 'link');
+  assert.deepEqual(of(0), [1, 2], 'an off-track says nothing about the link');
+  at(60000, 'offline');
+  at(80000, 'online', 'reset', 'link');
+  assert.deepEqual(of(0), [2, 2], 'silent for 15 seconds: once');
+  go('finished');
+  assert.deepEqual(of(0), [2, 2], 'it stays for the final check');
+  engine = { ...engine };
+  assert.deepEqual(of(0), [0, 0], 'the next heat');
+});

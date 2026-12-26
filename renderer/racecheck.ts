@@ -89,6 +89,8 @@ const RaceCheckLib = (function (root: any) {
       (o.device || []).forEach((m: string) =>
         race.push({ level: 'warn', title: 'On this timing hardware', sub: m, fix: { go: 'hardware', label: 'Timing Hardware' } })
       );
+      if (o.firmware)
+        race.push({ level: 'warn', title: 'Different firmware', sub: o.firmware, fix: { go: 'hardware', label: 'Timing Hardware' } });
       // what a setting of the track does in this race (DeviceWords.trackNotes)
       (o.trackNotes || []).forEach(m => race.push({ level: 'warn', ...m, fix: { go: 'tracks', label: 'Open Tracks' } }));
       if (!(o.missing || []).some((m: string) => /audio set was deleted/.test(m)))

@@ -664,13 +664,15 @@ const WidgetCardsLib = (function (root: any) {
           ? 1.7
           : c.key === 'car'
             ? 2
-            : c.key.startsWith('dv_')
-              ? DEVICE[c.key.slice(3)] || 5
-              : c.key === 'tyres'
-                ? 4.6
-                : c.key === 'pace'
-                  ? 6
-                  : Math.max(1.6, most * (c.name ? 0.8 : 0.62) + (c.name ? 1.2 : 0.9));
+            : c.key.startsWith('x_')
+              ? 4.4
+              : c.key.startsWith('dv_')
+                ? DEVICE[c.key.slice(3)] || 5
+                : c.key === 'tyres'
+                  ? 4.6
+                  : c.key === 'pace'
+                    ? 6
+                    : Math.max(1.6, most * (c.name ? 0.8 : 0.62) + (c.name ? 1.2 : 0.9));
     });
     const tracks = widths.map(w => `minmax(0,${w.toFixed(2)}fr)`).join(' '),
       em = widths.reduce((a, b) => a + b, 0);
@@ -695,7 +697,7 @@ const WidgetCardsLib = (function (root: any) {
                   ? 'aio-lb-name'
                   : c.key === 'flag' || c.key === 'car'
                     ? 'aio-lb-' + c.key
-                    : c.key.startsWith('dv_')
+                    : c.key.startsWith('dv_') || c.key.startsWith('x_')
                       ? 'aio-lb-dv'
                       : 'aio-lb-v';
           return `<span class="${kind} lb-${c.key}${c.key === 'best' && r.fastest ? ' aio-lb-fast' : ''}${v === 'Leader' ? ' aio-lb-lead' : ''}">${c.name ? `<b${text(v).length > LONG ? ` style="font-size:${(LONG / text(v).length).toFixed(2)}em"` : ''}>${v}</b>` : v}</span>`;

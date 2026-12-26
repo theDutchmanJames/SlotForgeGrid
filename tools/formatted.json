@@ -454,6 +454,7 @@
     "renderer/incidentledger.ts",
     "renderer/missedlaps.ts",
     "renderer/missingcars.ts",
+    "renderer/raceextras.ts",
     "renderer/penaltyrules.ts",
     "tests/penaltyrules.test.ts",
     "renderer/weathergrip.ts",
@@ -545,6 +546,7 @@
     "tests/clubnight.test.ts",
     "tests/arcpace.test.ts",
     "tests/recorded.test.ts",
-    "tests/missingcars.test.ts"
+    "tests/missingcars.test.ts",
+    "tests/raceextras.test.ts"
   ]
 }

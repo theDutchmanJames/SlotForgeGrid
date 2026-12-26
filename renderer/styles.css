@@ -9334,6 +9334,30 @@ html .rc-bar .rc-ctl .btn.rc-stopall:disabled{opacity:.45}
 .arc-alarm-t{flex:1;display:flex;flex-direction:column;gap:2px}
 .arc-alarm-t small{opacity:.9;font-size:12.5px}
 .arc-alarm .btn{background:#fff;color:#b4232a;border-color:#fff;font-weight:700}
+/* fuel, tyre changes and off-tracks (raceextras.ts): the cells of the race screen, and Race Control's boxes */
+.rx-fuel{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:1.3em;border-radius:.25em;overflow:hidden}
+.rx-fuel i{position:absolute;z-index:-1;left:0;top:0;bottom:0;background:rgb(62 207 142/.38)}
+.rx-fuel b{font-weight:inherit;white-space:nowrap}
+.rx-fuel.low{color:#ffd9a0}.rx-fuel.low i{background:rgb(240 176 74/.55)}
+.rx-fuel.empty{background:#a92b30;color:#fff}
+.rx-ok{color:#3ecf8e}.rx-todo,.rx-warn{color:#f0b04a}
+html .rx-box{margin-top:6px}
+.rx-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.rx-ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+html .rx-tick{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 10px;text-align:left}
+.rx-tick span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rx-tick .car-roundel,.rx-link .car-roundel{font-size:17px;flex:none;margin-right:6px;vertical-align:middle}
+.rx-tick em{font-style:normal;color:#f0b04a;white-space:nowrap}
+html .rx-tick.on{background:color-mix(in srgb,#3ecf8e 20%,var(--panel));border-color:#3ecf8e}.rx-tick.on em{color:#3ecf8e;font-weight:700}
+.rx-box summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.rx-box summary::before{content:'▸'}.rx-box[open] summary::before{content:'▾'}
+.rx-scroll{overflow-x:auto}
+.rx-link{border-collapse:collapse;width:100%;font-size:13px}
+.rx-link th{text-align:left;color:var(--muted);font-weight:600;padding:5px 10px;white-space:nowrap}
+.rx-link td{padding:4px 10px;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.rx-link td.rx-warn{font-weight:700}
+html[data-header-brand-ink='dark'] :is(.rx-tick em,.rx-link .rx-warn,.rx-box summary .rx-warn){color:#9a5b00}
+html[data-header-brand-ink='dark'] :is(.rx-tick.on em,.rx-link .rx-ok){color:#17804f}
 /* a car that is not counted (missingcars.ts), on Race Control */
 html .rc-call.miss-card{display:block;border-color:color-mix(in srgb,#ff7a3d 60%,var(--line));border-left-color:#ff7a3d;background:color-mix(in srgb,#ff7a3d 11%,var(--panel))}
 .miss-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:8px 20px;margin-top:10px}

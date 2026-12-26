@@ -667,6 +667,8 @@ declare namespace SF {
 
   /** what Home knows of the next race, for the checks before it (landing.ts state.raceCheckInput, racecheck.ts build) */
   interface RaceCheckInput {
+    /** not everybody has the same oXigen firmware (raceextras.ts firmwareNote) */
+    firmware?: string;
     hasSetup?: boolean;
     setupName?: string;
     issues?: string[];

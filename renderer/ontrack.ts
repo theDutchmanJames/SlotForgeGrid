@@ -102,6 +102,8 @@ const OnTrackLib = (function (root: any) {
     inPit?: boolean;
     onTrack?: boolean;
     batteryLow?: boolean;
+    fwController?: string;
+    fwCar?: string;
   };
   type Card = {
     address: number;
@@ -115,6 +117,8 @@ const OnTrackLib = (function (root: any) {
     /** (oXigen) the car is in the slot; null: not known */
     onTrack: boolean | null;
     batteryLow: boolean;
+    /** (oXigen) the firmware of the controller and the car, '' when not known: Home's race check compares them */
+    fw: string;
     driverId: string;
     carId: string;
     /** (oXigen) the driver level for this controller ('': the driver's own) */
@@ -168,6 +172,7 @@ const OnTrackLib = (function (root: any) {
       inPit: !!(s && s.inPit),
       onTrack: s && typeof s.onTrack === 'boolean' ? s.onTrack : null,
       batteryLow: !!(s && s.batteryLow),
+      fw: s ? [s.fwController, s.fwCar].filter(Boolean).join('/') : '',
       driverId,
       carId,
       level: live(dev) ? String(m.level || '') : ''
@@ -826,7 +831,13 @@ const OnTrackLib = (function (root: any) {
     list
       .map(
         c =>
-          c.address + c.state + (people.length ? c.driverId : '') + (c.isNew ? 'n' : '') + (c.batteryLow ? 'b' : '') + (c.inPit ? 'p' : '')
+          c.address +
+          c.state +
+          (people.length ? c.driverId : '') +
+          (c.isNew ? 'n' : '') +
+          (c.batteryLow ? 'b' : '') +
+          (c.inPit ? 'p' : '') +
+          c.fw
       )
       .join(',');
   function keepFresh(redraw: () => void) {

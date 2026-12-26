@@ -35,7 +35,7 @@ A printable version: [race-night-hardware-tests.html](race-night-hardware-tests.
 - The laptop with **SlotForge Grid 1.1.9** and its charger; a USB extension cable (for O10).
 - oXigen: the **blue O204b dongle**, at least **2 controllers and 2 cars** paired as controller IDs 1 and 2 (more controllers for O9), a track with the finish-line magnet and a **pit lane with pit magnets**.
 - Carrera: the **Control Unit 30352**, the **PC-Unit 30349**, the **AppConnect 30369**, at least **2 cars** programmed to addresses 1 and 2, the **pit-lane adapter**, a **Check Lane** if you have one, a **Position Tower** if you have one, and the Control Unit manual (for programming the ghost and pace car).
-- For the race rules (O12 to O25): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
+- For the race rules (O12 to O27): a third controller (O23), an SCP-3 controller if you have one (O15), and for O18 the laptop with **ChronO2** and **Wireshark with USBPcap** installed beforehand (O18 says how).
 - Scalextric Pro: the **ARC Pro powerbase C8435**, at least **2 digital cars** set to car IDs 1 and 2 (up to 6 for A15, with a second power supply), their **C8438 controllers** paired to the powerbase, a **pit lane** (C7014 or C7015) for A9 and a **lane changer** for A3.
 - A pen, this sheet, and a phone to film the start lights and a ghost lap.
 
@@ -337,7 +337,7 @@ Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
 Notes: ______________________________________________
 
-### The race rules (O12 to O25)
+### The race rules (O12 to O27)
 
 Grid's oXigen race rules (lanes locked under yellow, the automatic call, the pit-lane limit, push-to-pass, sending a car to the pit lane, bringing the cars in, the radio power, the restart) work on the virtual dongle and are offered plainly in Grid; these tests check them on real hardware. They follow the T0 set-up of the oXigen research checklist (`Oxigen\oXigen_Hardware_Test_Checklist.md`) and are numbered there T13 to T25. O18 is done with ChronO2 itself and a serial port monitor, not with Grid.
 
@@ -678,6 +678,35 @@ Notes: ______________________________________________
 - If the press is not seen under red, the dongle does not report the button in that state.
 
 **Write down:** was the press seen? · laps after the lift
+
+Result: ☐ as expected ☐ different ☐ not done · Log file: ________
+
+Notes: ______________________________________________
+
+### [ ] O27 · The radio link and the firmware of every car
+
+*Should · 10 min*
+
+**Do**
+
+1. Race with cars 1 and 2. On Race Control open **Radio link and firmware**.
+2. Take car 1 off the slot, wait ten seconds, put it back and drive a lap.
+3. While car 1 stands on the track, switch its controller off for twenty seconds and on again.
+4. Lift only the braids of car 1 off the rails for a moment, with its guide still in the slot.
+5. Compare the firmware columns with the Slot.it software. If you have a controller with other firmware, switch it on on Home.
+
+**Watch**
+
+- Step 2: *Link lost* and *Car lost power* stay as they were.
+- Step 3: *Link lost* goes up. By how many?
+- Step 4: *Car lost power* goes up by one.
+- With other firmware, the race check on Home names that controller.
+
+**What it means**
+
+- An off-track that is counted, or a lost link that is not: keep the log (the lines `oxigen-link`, `oxigen-reset` and `oxigen-offline`).
+
+**Write down:** counted at an off-track? · controller off: how many? · braids lifted: how many? · firmware right?
 
 Result: ☐ as expected ☐ different ☐ not done · Log file: ________
 
@@ -2247,6 +2276,7 @@ Notes: ______________________________________________
 | O24 Restart the dongle | | |
 | O25 The minimum lap time | | |
 | O26 Restart after a red flag, and a car lifted in the pit lane | | |
+| O27 The radio link and the firmware of every car | | |
 | OS1 Brakes (command 5) | | |
 | OS2 The car panel: pit-lane speed of one car | | |
 | OS3 Five commands per car | | |

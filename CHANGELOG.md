@@ -6,6 +6,10 @@
 - **Only English voices.** Without a chosen voice, Grid used the voice of Windows: on a Dutch or German computer that voice read the English calls. Now it takes an English voice of the computer, and says so when there is none. The list offers only English voices, and a saved audio set with a voice of another language gets an English one.
 - **A car that is no longer counted stands out.** Race Control names a car that has not crossed the line for too long, with what the timing device knows about it, and its row lights up on every race screen. By itself after two and a half usual laps (at least 10 seconds), after a time you choose, or off.
 - **oXigen, Send to the pit lane:** the car now drives at a real top speed, so its driver cannot go faster, and 20 % instead of 30 % to begin with. You change the speed on Race Control during the race. Past the pit entry the car stops until Race Control lets it go, and it leaves at the pit-lane speed. **Full speed again** frees a car that was lifted out of the pit lane.
+- **Fuel, tyre changes and off-tracks come on the race screen by themselves,** on all the built-in screens, when the race has them. The lap in progress makes way.
+- **Tyre changes that are made by hand:** give the number in the race setup and tick each car on Race Control. The race screen shows who still has to, and the final check names who did not.
+- **A lap that does not count because the tank is empty gives a short sound.** Switch it off in the Fuel System.
+- **oXigen, Radio link and firmware:** Race Control shows how often each car lost its link or its power, and who has other firmware than the rest. Home warns about different firmware before the race.
 - **The start lights wait until every call has been said,** at the start and at a restart after a red flag. An important call that came in just before could be cut off by the lights.
 
 ## 1.1.9 — 2026-12-24

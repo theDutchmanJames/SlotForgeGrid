@@ -1116,8 +1116,18 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
         if (setup[k] && Array.isArray(list) && !list.some(x => x.id === setup[k]))
           missing.push(`Its ${n} system was deleted: the race runs without it.`);
       }
+    const oxFw =
+      setup && typeof Hardware !== 'undefined' && Hardware.timingChosen(state.settings) === 'oxigen'
+        ? RaceExtras.firmwareNote(
+            OxigenLink.link
+              .cars()
+              .filter(r => r.online)
+              .map(r => ({ id: r.id, ctl: r.fwController, car: r.fwCar }))
+          )
+        : '';
     state.raceCheckInput = {
       missing,
+      firmware: oxFw,
       device:
         setup && !tokens && !solo && typeof Devices !== 'undefined' && typeof DeviceWords !== 'undefined'
           ? DeviceWords.raceNotes(Devices.factsOf(state.settings, setup), setup, {

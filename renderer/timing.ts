@@ -281,6 +281,7 @@ const TimingLib = (function (root: any) {
   const CCU = () => (root.CarControlUI || (typeof module !== 'undefined' ? require!('./carcontrolui.js') : null)) as typeof CarControlUILib;
   // (O11) the Throttle widgets
   const DSt = () => (root.DeviceStats || (typeof module !== 'undefined' ? require!('./devicestats.js') : null)) as typeof DeviceStatsLib;
+  const RX = () => (typeof module !== 'undefined' ? require!('./raceextras.js') : root.RaceExtras) as typeof RaceExtrasLib; // (loaded after this file)
   const OXR = (typeof module !== 'undefined' ? require!('./oxigenrules.js') : root.OxigenRules) as typeof OxigenRulesLib;
   const CV = (typeof module !== 'undefined' ? require!('./carreraview.js') : root.CarreraView) as typeof CarreraViewLib; // (SlotForge Grid: the Carrera Control Unit widgets)
   // a pace car of the device's own (the Control Unit's, devicefacts.ts paceCar): it has a row
@@ -1467,6 +1468,8 @@ const TimingLib = (function (root: any) {
         return { html: OXR.pushHtml(S.eng, c, t) }; // (SlotForge Grid, O14: push-to-pass of the car)
       case 'kers':
         return { html: OXR.kersHtml(S.eng, c) }; // (KERS of the car: its charge, READY, BOOST)
+      case 'raceextra':
+        return { html: RX().cellHtml(opt.show, c!.rx) }; // (SlotForge Grid: fuel, tyre changes or off-tracks, raceextras.ts)
       case 'oxcar':
         return { html: OXR.carHtml(S.eng, c) }; // (SlotForge Grid: the INFO word, the pit limiter, a slow-down penalty)
       case 'ghostdelta':
@@ -1675,6 +1678,9 @@ const TimingLib = (function (root: any) {
             tyres:
               rc && opt.colTyres === true && ES.tyrewear ? Tyw.cellHtml(Tw.view(ES, [rc.lane], SS.now).rows[0], themeOfWidget(w, S)) : '–',
             pace: rc && opt.colPace === true && ES.pushSave ? Pw.rowHtml(ES.psInfo(rc), ES.pushSave, { look: 'cell' }).html : '–',
+            ...(opt.colXfuel === true ? { x_fuel: RX().cellHtml('fuel', rc?.rx) } : {}),
+            ...(opt.colXtyres === true ? { x_tyres: RX().cellHtml('tyres', rc?.rx) } : {}),
+            ...(opt.colXoffs === true ? { x_offs: RX().cellHtml('offs', rc?.rx) } : {}),
             gap: x.gap,
             carColor: raw || lc.bg || '', // (the roundel: the layout's colour of the car, else the app's car colours)
             color: lc.color,

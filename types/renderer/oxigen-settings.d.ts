@@ -98,6 +98,8 @@ declare namespace SF {
     bringPct: number;
     bringIn: { can: boolean; on: boolean; onTrack: number };
     sent: number[];
+    /** the radio link and the firmware of each car (raceextras.ts linkHtml) */
+    radio: { i: number; lost: number; power: number; ctl: string; car: string }[];
     /** the speed (%) a car sent to the pit lane drives at now, and the cars past the entry: stopped, or leaving */
     sendPct: number;
     held: { i: number; leaving: boolean }[];

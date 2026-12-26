@@ -454,6 +454,8 @@ declare namespace SF {
     oxPitLimit?: "off" | "on";
     /** Speed in the pit lane (%) */
     oxPitSpeed?: Num;
+    /** Tyre changes every car must make (0 = none) */
+    tyreChanges?: Num;
     /** Warn when a car is not counted */
     missCars?: "auto" | "seconds" | "off";
     /** Seconds without a lap */
@@ -468,6 +470,8 @@ declare namespace SF {
     oxSendRoll?: Num;
     /** Bringing the cars in after the flag (%) */
     oxBringSpeed?: Num;
+    /** Count the off-tracks on the race screen */
+    offColumn?: "on" | "off";
     /** Race screen — Main */
     layout?: string;
     /** Race screen — Second Display */
@@ -586,6 +590,8 @@ declare namespace SF {
     paceManual?: Num;
     /** When the fuel runs out */
     empty?: "retire" | "stop" | "warn";
+    /** A short sound for every lap that does not count */
+    voidSound?: "on" | "off";
   }
 
   /** Penalty system (penaltysystems) */

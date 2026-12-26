@@ -300,6 +300,10 @@ declare namespace SF {
     slowPen?: CarSlowPenalty | null;
     /** (Scalextric Pro) the laps that may hold a missed crossing and were slower than the deslot time: lap index → ms over the best (R.slowLap) */
     doubtLaps?: Record<number, number | null>;
+    /** (SlotForge Grid, raceextras.ts) fuel in %, low, tyre changes [made, asked], off-tracks: what the race screen shows by itself */
+    rx?: { f?: number; low?: boolean; t?: [number, number]; o?: number };
+    /** the tyre changes the Race Director ticked */
+    tyTicks?: number;
     /** (SlotForge Grid, missingcars.ts) it has not crossed the line for much longer than its usual lap */
     missing?: boolean;
     /** (SlotForge Grid, oxigenrules.ts) the race rules' speed cap of the car (carcontrol.ts reads it) */
@@ -865,6 +869,8 @@ declare namespace SF {
     weatherNote(): unknown;
     rndInfo(): { unit: unknown; plan: unknown; next: unknown; up: unknown } | null;
     setTyre(i: number, code: string, t?: number): boolean;
+    /** (raceextras.ts) one more tyre change made by hand; past the number asked for: 0 again */
+    tickTyres(i: number, t: number): boolean;
     twOf(i: number, t: number): TyreView | null;
     twQueue(i: number, code: string, t: number): boolean;
     twStintsOf(i: number): TyreStints | null;

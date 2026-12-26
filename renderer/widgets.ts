@@ -1143,6 +1143,9 @@ const WidgetsLib = (function (root: any) {
     { key: 'colLast', classic: true, label: 'Last lap', type: 'checkbox', default: false },
     { key: 'colCurrent', classic: true, label: 'Current lap time', type: 'checkbox', default: false },
     { key: 'colFuel', classic: true, label: 'Fuel left', type: 'checkbox', default: false },
+    { key: 'colXfuel', classic: true, label: 'Fuel left in %, with a bar', type: 'checkbox', default: false },
+    { key: 'colXtyres', classic: true, label: 'Tyre changes made', type: 'checkbox', default: false },
+    { key: 'colXoffs', classic: true, label: 'Off-tracks', type: 'checkbox', default: false },
     { key: 'colTyres', classic: true, label: 'Tyre life (a race with a Tyre Wear System)', type: 'checkbox', default: false },
     {
       key: 'colPace',
@@ -1186,6 +1189,9 @@ const WidgetsLib = (function (root: any) {
       ['Fuel', 'fuel', on('colFuel')],
       ['Tyres', 'tyres', on('colTyres')],
       ['Pace', 'pace', on('colPace')],
+      ['Fuel', 'x_fuel', on('colXfuel')],
+      ['Tyres', 'x_tyres', on('colXtyres')],
+      ['Off', 'x_offs', on('colXoffs')],
       ['Gap', 'gap', on('colGap')]
     ].filter(c => c[2]) as [string, string, unknown][];
     // (SlotForge Grid) the device columns (devicefields.ts: the cells come made, as dv_<column>); on a phone they fold into one Device cell
@@ -1203,7 +1209,7 @@ const WidgetsLib = (function (root: any) {
     }));
   // (by: the column that names the driver; the ghost and pace car rows have their words there)
   const leaderCell = (r: SF.LeaderboardRow, k: string, by = 'name') =>
-    k.startsWith('dv_')
+    k.startsWith('dv_') || k.startsWith('x_') // (made cells: devicefields.ts, raceextras.ts)
       ? String(r[k] ?? '')
       : k === 'flag'
         ? r.flag
@@ -2323,6 +2329,25 @@ const WidgetsLib = (function (root: any) {
       });
     }),
     // ---- Tyres ----
+    T('raceextra', 'Fuel, Tyre Change or Off-tracks', 'Slotcar', {
+      title: 'Car',
+      perLane: true,
+      w: 100,
+      textSize: 22,
+      options: [
+        {
+          key: 'show',
+          label: 'What it shows',
+          type: 'select',
+          default: 'fuel',
+          choices: [
+            ['fuel', 'Fuel left in %, with a bar'],
+            ['tyres', 'Tyre changes made'],
+            ['offs', 'Off-tracks']
+          ]
+        }
+      ]
+    }),
     T('tyre', 'Current Tyres', 'Tyres', { title: 'Tyres', perLane: true, w: 140, h: 80, textSize: 22, options: Ww.TYRE_OPTIONS }),
     T('tyrelife', 'Tyre Wear', 'Tyres', { title: 'Tyres', perLane: true, w: 160, h: 170, textSize: 22, options: Tyw.OPTIONS }), // (1.40.0: how much life the tyres of the car have left, see tyrewidgets.js)
     T('tyresets', 'Available Tyres', 'Tyres', {
@@ -2946,6 +2971,32 @@ const WidgetsLib = (function (root: any) {
     ['bestlap', 735, 135, 'Best lap'],
     ['gap', 875, 115, 'Gap']
   ];
+  // (raceextras.ts) with fuel, tyre changes or off-tracks: their columns before the gap; the lap time makes way (it says nearly what Last lap says)
+  const EXTRA_COLS: Record<string, [string, number]> = { fuel: ['Fuel', 95], tyres: ['Tyres', 75], offs: ['Off-tracks', 80] };
+  function rowCols(extras?: string[] | null): [string, number, number, string][] {
+    const list = (extras || []).filter(k => EXTRA_COLS[k]);
+    if (!list.length) return ROW_COLS;
+    const cols: [string, number, string][] = [
+      ['position', 50, 'Pos'],
+      ['name', 0, 'Driver'],
+      ['lap', 85, 'Lap'],
+      ['lastlap', 115, 'Last lap'],
+      ['bestlap', 115, 'Best lap'],
+      ...list.map((k): [string, number, string] => ['raceextra:' + k, EXTRA_COLS[k]![1], EXTRA_COLS[k]![0]]),
+      ['gap', 105, 'Gap']
+    ];
+    cols[1]![1] = 940 - cols.reduce((n, c) => n + c[1], 0) - 5 * (cols.length - 1);
+    let x = 50;
+    return cols.map(([type, w, text]) => {
+      const at = x;
+      x += w + 5;
+      return [type, at, w, text];
+    });
+  }
+  const addCell = (add: LayoutAdd, [type, x, w]: [string, number, number, string], y: number, h: number, lane: number) => {
+    const [t, show] = type.split(':');
+    add(t!, x, y, w, h, lane, show ? { show } : undefined);
+  };
   // the names of the columns once, as a header row, so a cell has no title of its own over its value
   const headerRow = (L: SF.WidgetLayout, add: LayoutAdd, cols: [string, number, number, string][], y = 78) =>
     cols.forEach(([, x, w, text]) => {
@@ -2962,10 +3013,11 @@ const WidgetsLib = (function (root: any) {
   // "Digital 8": eight rows, each the car's roundel and seven cells
   // slots (oXigen "On the track"): the car slots of the race, a row each from the top, in slot order (a controller ID without a car leaves no
   // empty row); none given: cars 1-8
-  function digital8Layout(slots?: number[] | null) {
-    const [L, add] = blank('digital8', 'Digital 8');
+  function digital8Layout(slots?: number[] | null, extras?: string[] | null) {
+    const [L, add] = blank('digital8', 'Digital 8'),
+      cols = rowCols(extras);
     header(add);
-    headerRow(L, add, ROW_COLS);
+    headerRow(L, add, cols);
     const rows = Array.isArray(slots)
       ? [...new Set(slots.filter(s => Number.isInteger(s) && s >= 0))].sort((a, b) => a - b).slice(0, BUILT_IN_LANES)
       : Array.from({ length: BUILT_IN_LANES }, (_, k) => k);
@@ -2973,7 +3025,7 @@ const WidgetsLib = (function (root: any) {
       const y = 104 + k * 47,
         h = 43;
       add('carid', 10, y, 35, h, lane);
-      ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
+      cols.forEach(c => addCell(add, c, y, h, lane));
     });
     L.placeRows = { lanes: rows, top: 104, step: 47 }; // (1.1.3: the rows follow the race, canvas.ts placeShift)
     untitled(L);
@@ -2984,10 +3036,11 @@ const WidgetsLib = (function (root: any) {
   // that show only what they drive (no position or gap: they are not in the classification); (1.1.2) the Sector Bar (1.1.3: of the leader) below
   // them, beside narrower controls (the Check Lanes' sector times; it replaces the Sector Times widget). slots (Carrera "On the track"): the car slots of
   // the race, a row each from the top, in slot order, so an address without a car leaves no empty row (none given: all six)
-  function carreraLayout(slots?: number[] | null) {
-    const [L, add] = blank('carrera62', 'Carrera 6+2');
+  function carreraLayout(slots?: number[] | null, extras?: string[] | null) {
+    const [L, add] = blank('carrera62', 'Carrera 6+2'),
+      cols = rowCols(extras);
     header(add);
-    headerRow(L, add, ROW_COLS);
+    headerRow(L, add, cols);
     const rows = Array.isArray(slots)
       ? [...new Set(slots.filter(s => Number.isInteger(s) && s >= 0 && s < 6))].sort((a, b) => a - b)
       : [0, 1, 2, 3, 4, 5];
@@ -2995,7 +3048,7 @@ const WidgetsLib = (function (root: any) {
       const y = 104 + k * 46,
         h = 42;
       add('carid', 10, y, 35, h, lane);
-      ROW_COLS.forEach(([type, x, w]) => add(type, x, y, w, h, lane));
+      cols.forEach(c => addCell(add, c, y, h, lane));
     });
     L.placeRows = { lanes: rows, top: 104, step: 46 }; // (1.1.3: the six car rows follow the race; the ghost and pace car rows stay, canvas.ts placeShift)
     [
@@ -3005,10 +3058,9 @@ const WidgetsLib = (function (root: any) {
       const y = 382 + k * 32,
         h = 28;
       add('carid', 15, y, 25, h, lane as number);
-      add('textlane', 50, y, 300, h, lane as number, { text: text + ' · {name}' });
-      add('lap', 355, y, 95, h, lane as number);
-      add('lastlap', 595, y, 135, h, lane as number);
-      add('bestlap', 735, y, 135, h, lane as number);
+      const lap = cols.find(c => c[0] === 'lap')!;
+      add('textlane', 50, y, lap[1] - 55, h, lane as number, { text: text + ' · {name}' });
+      cols.filter(c => ['lap', 'lastlap', 'bestlap'].includes(c[0])).forEach(c => addCell(add, c, y, h, lane as number));
     });
     untitled(L);
     // (1.1.2) the Sector Bar, set to follow the race leader (1.1.3): the sectors from the Check Lanes (a note when the track has none)
@@ -3017,14 +3069,15 @@ const WidgetsLib = (function (root: any) {
     return L;
   }
   // "Digital 20" (9-20 cars) is one leaderboard tower; "Digital 39" (21-39 cars) two towers side by side (places 1-20 and 21-39)
-  function manyLayout(lanes: number) {
-    const two = lanes > 20;
+  function manyLayout(lanes: number, extras?: string[] | null) {
+    const two = lanes > 20,
+      more = Object.fromEntries((extras || []).filter(k => EXTRA_COLS[k]).map(k => ['colX' + k, true]));
     const [L, add] = blank(two ? 'digital39' : 'digital20', two ? 'Digital 39' : 'Digital 20');
     header(add);
     if (two) {
-      add('leaderboard', 10, 78, 485, 404, undefined, { from: 1, to: 20 });
-      add('leaderboard', 505, 78, 485, 404, undefined, { from: 21, to: 0 });
-    } else add('leaderboard', 10, 78, 980, 404, undefined, { from: 1, to: 0 });
+      add('leaderboard', 10, 78, 485, 404, undefined, { from: 1, to: 20, ...more });
+      add('leaderboard', 505, 78, 485, 404, undefined, { from: 21, to: 0, ...more });
+    } else add('leaderboard', 10, 78, 980, 404, undefined, { from: 1, to: 0, ...more });
     controls(add);
     return L;
   }
@@ -3056,12 +3109,13 @@ const WidgetsLib = (function (root: any) {
     }
   ];
   // the built-in layout of a race that has none of its own: by its number of cars; system: the timing hardware ('carrera': Carrera 6+2)
-  function defaultLayout(cars?: number, system?: string, slots?: number[] | null) {
-    if (system === 'carrera') return carreraLayout(slots);
+  // extras (raceextras.ts wanted): the columns this race needs
+  function defaultLayout(cars?: number, system?: string, slots?: number[] | null, extras?: string[] | null) {
+    if (system === 'carrera') return carreraLayout(slots, extras);
     // (oXigen "On the track") the cars of the race decide, not the 39 controller IDs: a row each up to 8, else the leaderboards
-    if (Array.isArray(slots)) return slots.length > BUILT_IN_LANES ? manyLayout(slots.length) : digital8Layout(slots);
-    if (Number(cars) > 8) return manyLayout(Number(cars));
-    return digital8Layout();
+    if (Array.isArray(slots)) return slots.length > BUILT_IN_LANES ? manyLayout(slots.length, extras) : digital8Layout(slots, extras);
+    if (Number(cars) > 8) return manyLayout(Number(cars), extras);
+    return digital8Layout(null, extras);
   }
 
   // The built-in layout for a Time Token Session: a header, then one row per car (cars: the cars of the session, eight when not given):
