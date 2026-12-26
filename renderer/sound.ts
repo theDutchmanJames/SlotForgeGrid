@@ -196,12 +196,12 @@ const SoundLib = (function (root: any) {
     if (only.gap > 0 && !(f.gap !== null && f.gap !== undefined && f.gap >= 0 && f.gap < only.gap * 1000)) return false;
     return true;
   }
-  // the voice of the computer that speaks: the chosen one; without a choice (or when it is not on this computer) an English one, because the calls
+  // the voice of the computer that speaks: the chosen one; without a choice (or when it is not on this computer, or not English) an English one, because the calls
   // are in English: the voice of a Dutch or German Windows reads them badly. undefined: the computer has none, its own voice speaks.
   function voiceFor(name: string | undefined, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
     const chosen = name ? voices.find(v => v.name === name) : undefined;
-    if (chosen) return chosen;
-    const english = voices.filter(v => /^en([-_]|$)/i.test(v.lang || ''));
+    if (chosen && R.isEnglish(chosen)) return chosen;
+    const english = voices.filter(v => v.lang && R.isEnglish(v));
     return english.find(v => v.default) || english.find(v => v.localService !== false) || english[0];
   }
   // the first computer voice of a list to choose from, in words: which voice speaks when none is chosen

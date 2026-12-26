@@ -1295,7 +1295,7 @@ const Help = (() => {
           <li>Four recorded voices come with the app and need no internet. Choose one in the audio set, at <b>Voice</b>; the voices of your computer are in the same list.</li>
           <li>They call a driver by the number of the car on the race screen ("Car 12 takes the lead!"), Car 1 to Car 39, on every timing system. Lap times have two decimals.</li>
           <li>Your own sentences, and calls that need a name such as the champion, are not recorded. <b>Without a recording</b> says whether the computer's voice says them or they stay silent. If a recorded voice cannot be read at all, the computer's voice always takes over.</li>
-          <li>With a voice of the computer every call uses the driver's name. Without a choice Grid takes an English one, because the calls are in English. None on this computer: add one in the language settings of Windows.</li>
+          <li>With a voice of the computer every call uses the driver's name. Only English voices are offered, because the calls are in English. None on this computer: add one in the language settings of Windows.</li>
           <li>The recordings were made with Kokoro-82M by hexgrad (Apache License 2.0).</li>
         </ul>`
         },

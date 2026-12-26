@@ -409,15 +409,20 @@ const RecordedVoicesLib = (function (root: any) {
     return URL.createObjectURL(new Blob([wave(pieces, keys, pack.rate)], { type: 'audio/wav' }));
   }
 
-  // the voices to choose from, as the options of a list: the recorded ones, then those of the computer
+  // (the app is in English only, its calls too: a voice of another language is not offered and not used)
+  const isEnglish = (v: { lang?: string }) => !v.lang || /^en([-_]|$)/i.test(v.lang);
+  // the voices to choose from, as the options of a list: the recorded ones, then the English ones of the computer
   function options(chosen: string | undefined, voices: { name: string; lang?: string }[], first: string, lang?: boolean) {
     const esc = (s: unknown) =>
         String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]),
       option = (value: string, text: string) =>
         `<option value="${esc(value)}"${value === (chosen || '') ? ' selected' : ''}>${esc(text)}</option>`;
     // (a voice that is not on this computer, or not known yet: without an option of its own the list would show the first voice as chosen)
-    const known = !chosen || !!idOf(chosen) || voices.some(v => v.name === chosen);
+    const own = voices.find(v => v.name === chosen);
+    if (own && !isEnglish(own)) chosen = '';
+    const known = !chosen || !!idOf(chosen) || !!own;
     return `<optgroup label="Recorded voices">${VOICES.map(v => option(PREFIX + v.id, `${v.name} (${v.about})`)).join('')}</optgroup><optgroup label="Voices of this computer">${option('', first)}${voices
+      .filter(isEnglish)
       .map(v => option(v.name, v.name + (lang && v.lang ? ' · ' + v.lang : '')))
       .join('')}${known ? '' : option(chosen!, chosen + ' (not on this computer)')}</optgroup>`;
   }
@@ -428,6 +433,7 @@ const RecordedVoicesLib = (function (root: any) {
     NAME_ONLY,
     SAMPLE,
     options,
+    isEnglish,
     nameOf,
     PREFIX,
     VOICES,

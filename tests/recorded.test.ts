@@ -359,7 +359,12 @@ test('without a chosen voice an English voice of the computer reads the calls, w
     online = { name: 'Aria', lang: 'en-GB', default: false, localService: false };
   assert.equal(S.voiceFor('', [nl, online, us]), us);
   assert.equal(S.voiceFor('', [nl, online]), online);
-  assert.equal(S.voiceFor('Frank', [us, nl]), nl, 'a chosen voice stays, in every language');
+  assert.equal(S.voiceFor('Aria', [us, online]), online, 'a chosen English voice stays');
+  assert.equal(S.voiceFor('Frank', [us, nl]), us, 'a voice of another language is not used');
+  const list = R.options('Frank', [nl, us], 'Computer');
+  assert.ok(list.includes('David') && !list.includes('Frank'), 'and not offered');
+  assert.match(list, /<option value="" selected>Computer/);
+  assert.match(R.options('Gone', [us], 'Computer'), /selected>Gone \(not on this computer\)/);
   assert.equal(S.voiceFor('Not here', [nl, us]), us);
   assert.equal(S.voiceFor('', [nl]), undefined);
   assert.match(S.defaultVoice([nl, us]), /English voice \(David\)/);
