@@ -114,11 +114,16 @@ const AudioBoothLib = (function (root: any) {
       { at: 7, id: 'countdown2', title: '', vars: {} },
       { at: 8, id: 'countdown1', title: '', vars: {} },
       { at: 9, id: 'lightsout', title: 'Lights out', vars: {} },
-      { at: 21, id: 'newleader', title: 'New leader', vars: { driver: nm(0), name: nm(0), leader: nm(0), lap: '3' } },
-      { at: 33, id: 'fastestlap', title: 'Fastest lap', vars: { driver: nm(1), name: nm(1), time: '5.130', laptime: '5.130', lap: '6' } },
-      { at: 41, id: 'yellowflag', title: 'Yellow flag', vars: { driver: nm(2), name: nm(2) } },
-      { at: 52, id: 'lastlap', title: 'Last lap', vars: { driver: nm(0), name: nm(0), leader: nm(0) } },
-      { at: 58, id: 'winner', title: 'Winner', vars: { driver: nm(0), name: nm(0), leader: nm(0), track } }
+      { at: 21, id: 'newleader', title: 'New leader', vars: { carno: '1', driver: nm(0), name: nm(0), leader: nm(0), lap: '3' } },
+      {
+        at: 33,
+        id: 'fastestlap',
+        title: 'Fastest lap',
+        vars: { carno: '2', driver: nm(1), name: nm(1), time: '5.130', laptime: '5.130', lap: '6' }
+      },
+      { at: 41, id: 'yellowflag', title: 'Yellow flag', vars: { carno: '3', driver: nm(2), name: nm(2) } },
+      { at: 52, id: 'lastlap', title: 'Last lap', vars: { carno: '1', driver: nm(0), name: nm(0), leader: nm(0) } },
+      { at: 58, id: 'winner', title: 'Winner', vars: { carno: '1', driver: nm(0), name: nm(0), leader: nm(0), track } }
     ];
   }
   function sampleHtml(steps: SF.AudioSampleStep[], _now: number, said: Record<string, unknown>, o: { foot?: string } = {}) {

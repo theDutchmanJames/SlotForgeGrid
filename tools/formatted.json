@@ -238,6 +238,7 @@
     "renderer/garage.ts",
     "renderer/database/garageactions.ts",
     "renderer/recordbook.ts",
+    "renderer/recorded.ts",
     "renderer/database/recordbookview.ts",
     "renderer/database/statisticsview.ts",
     "renderer/clubstats.ts",
@@ -541,6 +542,7 @@
     "tests/support/arcrig.ts",
     "tests/arccontrols.test.ts",
     "tests/clubnight.test.ts",
-    "tests/arcpace.test.ts"
+    "tests/arcpace.test.ts",
+    "tests/recorded.test.ts"
   ]
 }

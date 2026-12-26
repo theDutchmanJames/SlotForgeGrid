@@ -238,6 +238,7 @@ contextBridge.exposeInMainWorld(
     packsCreate: (picks, manifest, themes) => call('packs:create', picks, manifest, themes),
     schema: () => call('schema'),
     dbPath: () => call('db:path'),
+    voicePack: id => call('voices:pack', id), // the recordings of a recorded voice (renderer/voices)
     voiceReport: () => call('voices:report'), // the voice lists of Windows, as text lines (Audio Settings > Voice report)
     list: entity => call('db:list', entity),
     getRecord: (entity, id) => call('db:get', entity, id),

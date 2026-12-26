@@ -1862,6 +1862,7 @@ const AudioCallsLib = (function (root: any) {
       classpoints: cr?.classPoints ?? '',
       classgap: cr ? M.gapText(cr.classGap) : '',
       position: pos >= 0 ? A.ordinal(pos + 1) : '',
+      place: pos >= 0 ? pos + 1 : '', // (the position as a number, for the recorded voices)
       lapscompleted: done,
       lapsremaining: limit > 0 ? Math.max(0, limit - done) : '',
       validlaps: laps.length,
@@ -2210,7 +2211,8 @@ const AudioCallsLib = (function (root: any) {
         if (!c) continue;
         const v = () => who(c);
         if (x.type === 'joined' && !x.ready && live) emit('joined', v());
-        if (x.type === 'resourceblocked')
+        // (a push without charges left is no blocked work in the pits: the call of the last boost has said it)
+        if (x.type === 'resourceblocked' && x.job !== 'push')
           emit('resourceblocked', {
             ...v(),
             resourcejob: x.job === 'damage' ? 'Damage repair' : x.job === 'failure' ? 'Failure repair' : 'Tyre change',
@@ -2602,6 +2604,11 @@ const AudioCallsLib = (function (root: any) {
     const rivals = typeof module !== 'undefined' ? require!('./virtualrival.js') : root.VirtualRival;
     const rows = rivals ? rivals.savedStandings(session) : session.standings || [],
       winner = rows.find((r: SF.Standing) => r.pos === 1 && !r.dq && !r.retired),
+      // (one race: a car has one number, which a recorded voice says; the rows of heats have none)
+      carnoOf = (row: object) => {
+        const { lane } = row as { lane?: number };
+        return typeof lane === 'number' && Number.isInteger(lane) ? { carno: lane + 1 } : {};
+      },
       out: SF.AudioCallOut[] = [{ call: 'resultsfinal', vars: {} }];
     if (session.multiclass?.announcements)
       (session.classStandings || [])
@@ -2609,7 +2616,13 @@ const AudioCallsLib = (function (root: any) {
         .forEach((r: SF.ClassStanding) =>
           out.push({
             call: 'classwinner',
-            vars: { driver: r.driverName || r.teamName, classname: r.className, classposition: 1, classpoints: r.classPoints ?? '' },
+            vars: {
+              driver: r.driverName || r.teamName,
+              classname: r.className,
+              classposition: 1,
+              classpoints: r.classPoints ?? '',
+              ...carnoOf(r)
+            },
             facts: { driverId: r.driverId || '', place: 1 }
           })
         );
@@ -2618,6 +2631,7 @@ const AudioCallsLib = (function (root: any) {
       out.push({
         call: 'finalwinner',
         vars: {
+          ...carnoOf(winner),
           driver: winner.driverName || winner.teamName || '',
           name: winner.driverName || '',
           team: winner.teamName || '',

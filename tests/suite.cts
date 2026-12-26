@@ -413,5 +413,6 @@ module.exports = [
   ['arcpace.test.js', 'node-test'],
   ['arcextras.test.js', 'node-test'],
   ['endrule.test.js', 'node-test'],
-  ['arcpits.test.js', 'node-test']
+  ['arcpits.test.js', 'node-test'],
+  ['recorded.test.js', 'node-test']
 ];

@@ -948,6 +948,11 @@ function registerPluginHandlers() {
 }
 // reading and writing the database
 function registerDatabaseHandlers() {
+  // the recordings of a recorded voice (renderer/recorded.ts VOICES): only the voices that come with the app
+  ipcMain.handle('voices:pack', (_e: Electron.IpcMainInvokeEvent, id: unknown) => {
+    if (typeof id !== 'string' || !/^[a-z]{1,20}$/.test(id)) throw new Error('There is no such voice.');
+    return fs.promises.readFile(path.join(__dirname, 'renderer', 'voices', id + '.pack'));
+  });
   ipcMain.handle('voices:report', () => require('./voicereport').collect()); // what this computer offers for text to speech (Audio Settings > Voice report)
   ipcMain.handle('db:path', () => sqliteRuntime?.file || db!.file);
   ipcMain.handle('storage:status', async () => ({

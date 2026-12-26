@@ -180,7 +180,7 @@ function audioStudio(box: HTMLElement, d: SF.AudioStudioDraft) {
   // (2.4.0, SlotForgeRestyle.md "Commentary Booth") the voice on air, the balance and the sample race beside it, then how much it says (the presets)
   const boothEl = document.createElement('div');
   boothEl.className = 'ab-booth';
-  boothEl.innerHTML = `<section class="ab-air" aria-label="The voice"><span class="ab-onair"><i aria-hidden="true"></i>On air</span><h3>The voice</h3><p>How every call sounds. Type anything and hear it.</p><div class="ab-voice"></div><label class="ab-f ab-sink">Plays on<select id="au-sink" data-ab-sink><option value="">The speaker Windows uses</option></select><small>Sound files, recorded names and ambient sounds. The voice itself plays on the speaker Windows uses.</small></label><div class="ab-try"><input type="text" id="au-try" maxlength="200" value="${esc(audioView.tryText || 'Anna takes the lead on lap 12!')}" aria-label="A sentence to hear"><button type="button" class="btn" data-ab-hear>▶ Hear it</button></div></section><div class="ab-side"><div class="ab-box ab-balance-box"></div><div class="ab-box"><h4>Hear the whole set</h4><button type="button" class="ab-sample" data-ab-sample><span class="big" aria-hidden="true">▶</span><span><b>Play a sample race</b><small>One minute: the start, a new leader, a fastest lap, a yellow flag, the finish. With your voice, names and sounds.</small></span></button></div></div>`;
+  boothEl.innerHTML = `<section class="ab-air" aria-label="The voice"><span class="ab-onair"><i aria-hidden="true"></i>On air</span><h3>The voice</h3><p id="au-airnote">How every call sounds. Type anything and hear it.</p><div class="ab-voice"></div><label class="ab-f ab-sink">Plays on<select id="au-sink" data-ab-sink><option value="">The speaker Windows uses</option></select><small>Recorded voices, sound files and ambient sounds. A voice of the computer plays on the speaker Windows uses.</small></label><div class="ab-try"><input type="text" id="au-try" maxlength="200" value="${esc(audioView.tryText || 'Anna takes the lead on lap 12!')}" aria-label="A sentence to hear"><button type="button" class="btn" data-ab-hear>▶ Hear it</button></div></section><div class="ab-side"><div class="ab-box ab-balance-box"></div><div class="ab-box"><h4>Hear the whole set</h4><button type="button" class="ab-sample" data-ab-sample><span class="big" aria-hidden="true">▶</span><span><b>Play a sample race</b><small>One minute: the start, a new leader, a fastest lap, a yellow flag, the finish. With your voice, names and sounds.</small></span></button></div></div>`;
   const presetsEl = document.createElement('div');
   presetsEl.className = 'ab-presetbox';
   presetsEl.innerHTML = `<div class="ab-h"><h3>How much it says</h3><span>Start from a preset; your own sentences and recordings stay.</span></div><div data-ab-presets></div>`;
@@ -210,12 +210,17 @@ function audioStudio(box: HTMLElement, d: SF.AudioStudioDraft) {
   for (const [id, label, note] of [
     ['au-rate', 'Speech speed', '1.0 = normal speed'],
     ['au-pitch', 'Voice pitch', '1.0 = normal pitch'],
-    ['au-by', 'Call drivers by', '']
+    ['au-by', 'Call drivers by', ''],
+    ['au-unrec', 'Without a recording', 'For your own sentences and calls that need a name.']
   ]) {
     const el = voice.querySelector('#' + id).closest('label');
     el.firstChild.textContent = label + ' ';
     if (note) el.insertAdjacentHTML('beforeend', `<small>${note}</small>`);
   }
+  voice
+    .querySelector('#au-voice')
+    .closest('label')
+    .insertAdjacentHTML('beforeend', '<small id="au-carnote">Calls drivers by the number of their car: "Car 12 takes the lead!"</small>');
   const voiceHelp = audioFolder('voice-help', 'Voice help & report', 'Missing a voice?', false);
   boothEl.querySelector('.ab-air').appendChild(voiceHelp);
   ['au-voicehelp', 'au-vreport', 'au-voicenote', 'au-vbox'].forEach(id => {

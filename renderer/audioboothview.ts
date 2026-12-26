@@ -43,10 +43,9 @@ async function audioBoothSpeakers(box: HTMLElement, d: SF.AudioSet) {
   }
 }
 // say one sentence with the set's voice (and its names)
-function audioBoothSay(d: any, text: string) {
-  // any: the set's draft, said with a call made here whose line has no file (SF.AudioLine asks for one)
+function audioBoothSay(d: SF.AudioSet, text: string) {
   Sound.stop();
-  Sound.say({ ...d, calls: { prerace: { on: true, lines: [{ text, mode: 'text' }] } } }, 'prerace', {});
+  Sound.hear(d, text);
 }
 const audioDriverOf = (id: string) => (typeof audDrivers !== 'undefined' ? audDrivers : []).find(x => x.id === id) || { id, name: '' };
 function audioNameSet(id: string, patch: SF.AudioName) {

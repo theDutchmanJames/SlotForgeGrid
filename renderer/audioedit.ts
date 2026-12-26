@@ -62,7 +62,7 @@ async function renderAudioSets(box: HTMLElement) {
               eyebrow: 'Audio set',
               name: r.name,
               facts: [
-                ['Voice', r.voice || 'Default voice'],
+                ['Voice', RecordedVoices.nameOf(r.voice)],
                 ['Calls on', `${on} of ${Announcer.CALLS.length}`]
               ],
               used: (setups || []).filter((x: SF.RaceSetup) => x && x.audioSet === r.id).map((x: SF.RaceSetup) => x.name),
@@ -84,7 +84,7 @@ async function renderAudioSets(box: HTMLElement) {
       if (b.id === 'newaud') {
         audDrivers = await referenceList('drivers');
         if (box.isConnected === false || box.onclick !== onSetClick) return;
-        audEd = { id: null, draft: Sound.profile(Sound.defaultSet(), 'Club'), dirty: true }; // (SlotForge Grid: a new set is the Club preset, so its header and the Club card count the same calls)
+        audEd = { id: null, draft: { ...Sound.profile(Sound.defaultSet(), 'Club'), voice: RecordedVoices.DEFAULT }, dirty: true }; // (SlotForge Grid: a new set is the Club preset, so its header and the Club card count the same calls)
         audOpen = new Set();
         audSecOpen = new Set();
         audCond = new Set();
@@ -235,7 +235,8 @@ function drawAudioSetEditor(box: HTMLElement) {
   };
   box.innerHTML = `<div class="ed-bar"><label>Name <input type="text" id="au-name" value="${esc(d.name)}" maxlength="40"></label>
       ${undoButtons('au')}<button class="btn primary" id="au-save">Save audio set</button><button class="btn" id="au-back">Back</button><span id="au-msg" class="muted" role="status"></span></div>
-    <div class="ed-bar"><label title="${esc(VOICE_HELP)}">Voice <select id="au-voice" title="${esc(VOICE_HELP)}"><option value="">Default voice</option>${voices.map((v: SpeechSynthesisVoice) => `<option value="${esc(v.name)}"${v.name === d.voice ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
+    <div class="ed-bar"><label title="${esc(VOICE_HELP)}">Voice <select id="au-voice" title="${esc(VOICE_HELP)}">${RecordedVoices.options(d.voice, voices, Sound.defaultVoice(voices))}</select></label>
+      <label id="au-unrec-l">Without a recording <select id="au-unrec"><option value="computer"${d.unrecorded === 'silent' ? '' : ' selected'}>A computer voice says it, with the driver's name</option><option value="silent"${d.unrecorded === 'silent' ? ' selected' : ''}>Stay silent</option></select></label>
       <button type="button" class="linkbtn" id="au-voicehelp" aria-expanded="${audVoiceNote}" aria-controls="au-voicenote" title="${esc(VOICE_HELP)}">ⓘ How do I get more voices?</button>
       <button class="btn" type="button" id="au-vreport" title="Show the voices this computer offers to the app, to copy and send when a voice is missing">Voice report</button>
       <label>Speed <input type="number" id="au-rate" min="0.5" max="2" step="0.1" value="${esc(d.rate)}" style="width:5em"></label>
@@ -317,8 +318,42 @@ function drawAudioSetEditor(box: HTMLElement) {
   };
   $('au-voice').onchange = (e: Event & { target: HTMLSelectElement }) => {
     d.voice = e.target.value;
+    Sound.prepare(d);
+    voiceFields();
     step();
   };
+  $('au-unrec').onchange = (e: Event & { target: HTMLSelectElement }) => {
+    d.unrecorded = e.target.value;
+    step();
+  };
+  // a recorded voice says the car numbers and has its own pitch; only then is there a choice for what is not recorded
+  const voiceFields = () => {
+    const rec = !!RecordedVoices.idOf(d.voice),
+      show = (id: string, on: boolean) => {
+        const el = $(id)?.closest('label');
+        if (el) el.hidden = !on;
+      };
+    show('au-pitch', !rec);
+    show('au-by', !rec);
+    show('au-unrec', rec);
+    if ($('au-try')) $('au-try').hidden = rec; // (a recorded voice says its own examples)
+    if ($('au-carnote')) $('au-carnote').hidden = !rec;
+    if ($('au-airnote'))
+      $('au-airnote').textContent = rec
+        ? 'How every call sounds. Each Hear it plays another example.'
+        : 'How every call sounds. Type anything and hear it.';
+  };
+  voiceFields();
+  if (!voices.length && typeof speechSynthesis !== 'undefined' && speechSynthesis.addEventListener)
+    // (Windows gives the voices a moment after the start: the list is filled again when they come)
+    speechSynthesis.addEventListener(
+      'voiceschanged',
+      () => {
+        const el = $('au-voice');
+        if (el) el.innerHTML = RecordedVoices.options(audEd?.draft.voice, Sound.voices(), Sound.defaultVoice(Sound.voices()));
+      },
+      { once: true }
+    );
   if ($('au-dist'))
     $('au-dist').onchange = (e: Event & { target: HTMLInputElement }) => {
       d.distances = e.target.value.trim();
@@ -525,14 +560,7 @@ function drawAudioSetEditor(box: HTMLElement) {
     const q = b.dataset;
     if (q.audioVoicePreview !== undefined) {
       Sound.stop();
-      Sound.say(
-        {
-          ...d,
-          calls: { prerace: { on: true, lines: [{ text: 'Welcome to SlotForge. Drivers, get ready for the race.', mode: 'text' }] } }
-        },
-        'prerace',
-        {}
-      );
+      Sound.hear(d, 'Welcome to SlotForge. Drivers, get ready for the race.');
       return;
     }
     if (q.audioInsertSelected) {
@@ -674,13 +702,16 @@ function drawAudioSetEditor(box: HTMLElement) {
       const [id] = q.test.split(':'); // test this one sentence with example values
       Sound.stop();
       msg(
-        Sound.say(
-          { ...d, calls: { [id]: { on: true, lines: [{ ...ref(q.test), only: undefined }] } } },
-          id,
-          audioSample(Announcer.CALLS.find(c => c.id === id))
-        )
+        Sound.say({ ...d, calls: { [id]: { on: true, lines: [{ ...ref(q.test), only: undefined }] } } }, id, {
+          ...audioSample(Announcer.CALLS.find(c => c.id === id)),
+          ...RecordedVoices.SAMPLE
+        })
           ? ''
-          : 'This sentence is empty.'
+          : RecordedVoices.idOf(d.voice) && String(ref(q.test).text || '').trim()
+            ? d.unrecorded === 'silent'
+              ? 'This voice has no recording of this sentence, so it stays silent.'
+              : 'This sentence has a word that this call does not know.'
+            : 'This sentence is empty.'
       );
     }
   };

@@ -10,6 +10,7 @@ tests/fixtures/** -text
 tools/fixtures/** -text
 tools/qa/fixtures/** -text
 docs/trackmate-logs/** -text
+renderer/voices/** -text
 
 # Tooling and tests remain in source; local review material does not.
 /docs/ui-reference export-ignore

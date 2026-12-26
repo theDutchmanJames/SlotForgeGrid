@@ -2,6 +2,8 @@
 
 ## 1.2.0 — unreleased
 
+- **Four recorded voices: Heart, Emma, Michael and George.** They come with the app, need no internet and are the first choice for a new audio set. They call a driver by the number of the car on the race screen ("Car 12 takes the lead!"), Car 1 to Car 39, on oXigen, Carrera and Scalextric Pro. Your saved audio sets keep their voice.
+- **An English voice by itself.** Without a chosen voice, Grid used the voice of Windows: on a Dutch or German computer that voice read the English calls. Now it takes an English voice of the computer, and says so when there is none. This also goes for a saved audio set without a chosen voice: for sentences of your own in another language, choose a voice of that language.
 - **The start lights wait until every call has been said,** at the start and at a restart after a red flag. An important call that came in just before could be cut off by the lights.
 
 ## 1.1.9 — 2026-12-24

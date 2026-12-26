@@ -40,11 +40,13 @@ const ALWAYS = [
   'weathergrip.js',
   'fueldrive.js'
 ]; // (devicefacts.js: what each device can do, asked by the race systems; rookie.js, safetycarui.js, bopcarrera.js: the race systems rework, rookie protection, the Safety Car on Race Control, Carrera BoP between heats; penaltyrules.js: the penalty rules that read the incident ledger; tyredrive.js, failureacts.js, weathergrip.js, fueldrive.js: weather, tyres, fuel and failures at race time; incidents.js: race.ts saves what the device saw with every result; incidentledger.js: the incident ledger every race system reads; crossorder.js: who crossed the line first; devicestats.js: the trigger and the lane changes, saved too; sectortimes.js: the sector times; ghostlevel.js, ghostview.js, oxigenrules.js (the oXigen race rules), devicefields.js: the device columns of the leaderboard, widgets.js reads them; carfilter.js: the Filter Strip of the car table; devicewords.js: the flag words per device; qualgrid.js: the starting grid; carcontrol.js, carcontrolui.js: car control on oXigen, its widgets and the Race Control folder)
+// a script that cannot do without another one: the sound player asks the recorded voices for every call
+const NEEDS: Record<string, string[]> = { 'sound.js': ['recorded.js'] };
 const expand = (list: string[]) => [
   ...ALWAYS.filter(f => order.includes(f) && !list.includes(f)),
   ...list.flatMap((f: string) => {
     const dir = f.replace(/\.js$/, '') + '/';
-    return [...order.filter(s => s.startsWith(dir)), f];
+    return [...(NEEDS[f] || []).filter(s => !list.includes(s)), ...order.filter(s => s.startsWith(dir)), f];
   })
 ];
 module.exports = { order, expand };

@@ -260,7 +260,10 @@ declare namespace SF {
   /** (merged into SF.AudioSet, types/shared/records.d.ts) an audio set as the sound plays it (sound.ts; the audiosets record). Numbers may
    * be the text a form kept */
   interface AudioSet {
+    /** a voice of the computer by its name, 'recorded:' and the id of a recorded voice (recorded.ts), or '' for the default voice */
     voice?: string;
+    /** with a recorded voice: what happens with a sentence that is not recorded ('computer': the computer says it) */
+    unrecorded?: 'computer' | 'silent' | string;
     rate?: number | string;
     pitch?: number | string;
     volume?: number | string;
@@ -290,6 +293,10 @@ declare namespace SF {
   interface SoundWhat {
     file?: string;
     text?: string;
+    /** the recordings of a recorded voice that say it, in order */
+    keys?: string[];
+    /** the words for the voice of the computer, when the recordings cannot be read */
+    spoken?: string;
   }
   /** how a voice speaks (sound.ts next) */
   interface SoundVoice {
@@ -303,6 +310,8 @@ declare namespace SF {
     voices?(): SpeechSynthesisVoice[];
     speak(text: string | undefined, o: SoundVoice, done: () => void): void;
     file(url: string, o: SoundVoice, done: () => void): void;
+    /** a sentence of a recorded voice, from its recordings */
+    recorded?(keys: string[], o: SoundVoice, done: () => void, failed: () => void): void;
     stop?(): void;
   }
   /** a call waiting to be said (sound.ts say) */

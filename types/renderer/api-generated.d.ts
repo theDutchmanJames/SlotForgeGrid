@@ -160,6 +160,8 @@ declare namespace SF {
     schema(): Promise<any>;
     /** asks 'db:path' */
     dbPath(): Promise<any>;
+    /** asks 'voices:pack' */
+    voicePack(id: any): Promise<any>;
     /** asks 'voices:report' */
     voiceReport(): Promise<any>;
     /** asks 'db:list' */

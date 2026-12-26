@@ -1613,7 +1613,7 @@ async function renderRace() {
     return { personal, track: Math.min(base.track, live.priorAll), trackName: base.trackName };
   };
   const audioSource = find(audioSets, setup.audioSet),
-    audioSet = audioSource ? { ...Sound.normalize(audioSource), id: audioSource.id } : null,
+    audioSet = audioSource ? Sound.prepare({ ...Sound.normalize(audioSource), id: audioSource.id }) : null,
     mkAnn = () =>
       Announcer.create({
         ...audioSet,
@@ -3092,7 +3092,8 @@ async function renderRace() {
                 driver: c.driverName,
                 name: c.driverName,
                 heatpoints: row.points,
-                lane: c.lane + 1
+                lane: c.lane + 1,
+                carno: c.lane + 1
               });
           }
         });

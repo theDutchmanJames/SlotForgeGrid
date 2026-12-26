@@ -396,7 +396,7 @@ const SetupWizardLib = (function (root: any) {
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'audio') {
       // (2.4.0) how much the voice says: a preset as an audio set for the test race, the voice, Hear it; or a set of your own; or none
-      const A = p.audio || { preset: 'Club', voice: '', setId: '', own: '', none: false };
+      const A = p.audio || { preset: 'Club', voice: RecordedVoices.DEFAULT, setId: '', own: '', none: false };
       const own = (await api.list('audiosets').catch(() => [])).filter(x => !(A.setId && x.id === A.setId));
       const voices = typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : [];
       if (!voices.length && typeof speechSynthesis !== 'undefined' && !(draw as typeof draw & { waitVoices?: boolean }).waitVoices) {
@@ -424,7 +424,7 @@ const SetupWizardLib = (function (root: any) {
           return `<div class="wz-set${sel ? ' wz-on' : ''}"><button type="button" class="wz-setpick" role="radio" aria-checked="${sel}" data-wz="preset" data-wzpreset="${n}"><h4>${n}</h4><p>${esc(t)}</p><span class="wz-n">${count(n)} calls</span></button><button type="button" class="btn sm ghost" data-wz="hear" data-wzhear="${n}">▶ Hear it</button></div>`;
         }).join('')}</div>
         ${own.length ? `<label class="wz-own">Or one of your audio sets<select id="wz-ownset"><option value="">—</option>${own.map(x => `<option value="${esc(x.id)}"${A.own === x.id ? ' selected' : ''}>${esc(x.name || 'Audio set')}</option>`).join('')}</select></label>` : ''}
-        <div class="wz-voice${A.none ? ' wz-dim' : ''}"><label>Voice<select id="wz-voice"><option value="">The voice Windows uses</option>${voices.map(v => `<option value="${esc(v.name)}"${A.voice === v.name ? ' selected' : ''}>${esc(v.name)}${v.lang ? ' · ' + esc(v.lang) : ''}</option>`).join('')}</select></label><label>A sentence<input id="wz-say" type="text" maxlength="200" value="Anna takes the lead on lap 12!"></label><button type="button" class="btn" data-wz="hear" data-wzhear="">▶ Hear it</button></div>
+        <div class="wz-voice${A.none ? ' wz-dim' : ''}"><label>Voice<select id="wz-voice">${RecordedVoices.options(A.voice, voices, Sound.defaultVoice(voices), true)}</select></label><label${RecordedVoices.idOf(A.voice) ? ' hidden' : ''}>A sentence<input id="wz-say" type="text" maxlength="200" value="Anna takes the lead on lap 12!"></label><button type="button" class="btn" data-wz="hear" data-wzhear="">▶ Hear it</button></div>
         <label class="wz-none"><input type="checkbox" id="wz-nocomm"${A.none ? ' checked' : ''}> No commentary for now</label>
         <p class="wz-msg muted" id="wz-msg" role="status"></p>${nav('Next')}`;
     } else if (step === 'finish')
@@ -476,7 +476,7 @@ const SetupWizardLib = (function (root: any) {
       };
     const pick = $('wz-trackpick');
     if (pick) pick.onchange = () => ($('wz-newtrack').hidden = !!pick.value);
-    const audioNow = () => ({ ...(p.audio || { preset: 'Club', voice: '', setId: '', own: '', none: false }) });
+    const audioNow = () => ({ ...(p.audio || { preset: 'Club', voice: RecordedVoices.DEFAULT, setId: '', own: '', none: false }) });
     const keepAudio = async (patch: { voice?: string; own?: string; none?: boolean; preset?: string }) => {
       p.audio = { ...audioNow(), ...patch };
       await keep(p);
@@ -485,7 +485,11 @@ const SetupWizardLib = (function (root: any) {
       // any: a change event; its target is read with a fallback ({})
       const t = ev.target || {};
       if (typeof Pairing !== 'undefined' && (await Pairing.onChange(ev.target, () => void render()))) return; // (the controllers step)
-      if (t.id === 'wz-voice') return keepAudio({ voice: t.value });
+      if (t.id === 'wz-voice') {
+        const say = $('wz-say')?.closest('label');
+        if (say) say.hidden = !!RecordedVoices.idOf(t.value); // (a recorded voice says its own examples)
+        return keepAudio({ voice: t.value });
+      }
       if (t.id === 'wz-ownset') {
         await keepAudio({ own: t.value, none: false });
         return render();
@@ -584,9 +588,9 @@ const SetupWizardLib = (function (root: any) {
           A = audioNow(),
           text = name ? (PRESETS.find(x => x[0] === name) || [])[2] : ($('wz-say') || {}).value || 'Welcome to SlotForge.';
         try {
-          const set = { ...Sound.profile(Sound.defaultSet(), name || A.preset), voice: ($('wz-voice') || {}).value || A.voice };
+          const set = { ...Sound.profile(Sound.defaultSet(), name || A.preset), voice: ($('wz-voice') || {}).value ?? A.voice };
           Sound.stop();
-          Sound.say({ ...set, calls: { prerace: { on: true, lines: [{ text, mode: 'text' }] } } }, 'prerace', {});
+          Sound.hear(set, text);
         } catch (e) {
           msg('The voice could not speak: ' + (e && (e as Error).message ? (e as Error).message : e));
         }
