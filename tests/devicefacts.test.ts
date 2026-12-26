@@ -430,7 +430,7 @@ const ALLOWED: Record<string, [number, string]> = {
   'renderer/help.ts': [3, 'the help pages of the devices'],
   'renderer/helpview.ts': [1, 'the help pages of the devices'],
   'renderer/lanecards.ts': [1, 'the link and battery the oXigen dongle reports'],
-  'renderer/landing.ts': [3, "the device's name and firmware over On the track"],
+  'renderer/landing.ts': [4, "the device's name and firmware over On the track, and oXigen's different firmware before a race"],
   'renderer/ontrack.ts': [8, "On the track's profile of each device, and Carrera's six addresses"],
   'renderer/race.ts': [1, "the dongle's refusal of old firmware"],
   'renderer/racereport.ts': [1, 'the page title Check Lanes'],
