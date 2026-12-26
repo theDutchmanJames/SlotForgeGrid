@@ -3471,7 +3471,6 @@ async function renderRace() {
   ui('finishreview')?.addEventListener?.('click', (ev: MouseEvent) => {
     const b = (ev.target as Element).closest?.('[data-rx-late]') as HTMLElement | null;
     if (!b || !eng.tickTyres(Number(b.dataset.rxLate), now())) return;
-    live.reviewShown = false; // (drawn again: the results say it too)
     update();
   });
   function rxFill() {
