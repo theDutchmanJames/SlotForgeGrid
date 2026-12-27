@@ -79,6 +79,20 @@ app.on('browser-window-created', (_: Electron.Event, win: Electron.BrowserWindow
       assert.match(await run(`return document.getElementById('start').textContent;`), /Start practice/);
       const part = async (kind: string, next: string, onRace?: () => Promise<void>) => {
         assert(await until(`return !!document.querySelector('#start:not(:disabled)');`), kind + ': Start');
+        if (kind === 'race') {
+          // (Start cannot go ahead by itself: it was just pressed again by itself, or the new Home offers another race. It says so, and no race starts)
+          for (const other of [false, true]) {
+            await run(
+              `window.qaSaid = ''; window.qaAlert ??= Dialog.alert; Dialog.alert = m => ((window.qaSaid = m), Promise.resolve()); window.qaTags ??= state.settings.eventTags; ${other ? `state.settings = await api.setSettings({ eventTags: {} });` : ''} const b = document.getElementById('start'); homeStartRetry = ${other ? '0' : 'Date.now()'}; renderHome(); b.click();`
+            );
+            assert(await until(`return /did not start/.test(window.qaSaid);`), 'Start says why: ' + other);
+            assert.equal(await run(`return state.tab;`), 'home', 'no race started');
+          }
+          await run(
+            `Dialog.alert = window.qaAlert; homeStartRetry = 0; state.settings = await api.setSettings({ eventTags: window.qaTags }); await renderHome();`
+          );
+          assert(await until(`return !!document.querySelector('#start:not(:disabled)');`), 'Start again');
+        }
         // (the qualifying: Home draws itself again at the very moment Start is pressed; Start still counts)
         await run(
           kind === 'qualifying'

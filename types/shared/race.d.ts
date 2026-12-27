@@ -620,6 +620,8 @@ declare namespace SF {
     fig?: { avg: number | null; offs: number | null };
     /** a swap was put on another lap in the review */
     moved?: boolean;
+    /** the laps that were taken out of the race: before lap l (0-based, as the laps are numbered now), and how long each took. The swaps keep their time on the race clock */
+    cut?: { l: number; ms: number }[];
   }
   /** Push and Save: what a car does now (engine.ts: psNow) */
   interface PushSaveNow {

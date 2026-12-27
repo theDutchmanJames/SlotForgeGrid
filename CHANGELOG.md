@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — unreleased
+
+- **A swap that is moved after a lap was taken out of the race** lands at the right time, so the shortest time a driver must drive and the late penalty are judged correctly.
+- **A lap that did not count for a late swap** is no longer taken off twice when you take it out of the race, and the right laps stay out.
+- **Taking penalty points back** no longer disqualifies a car that the Race Director had reinstated.
+- **Undo of Reinstate** remembers that the car was out for its points: when a later correction takes those away, the car is back.
+- **A driver swap during a pause:** Race Control no longer shows the average of the driver who got out.
+- **Start says so when it cannot go ahead,** because Home changed to another race while you pressed it.
+
 ## 1.2.0 — 2026-12-27
 
 - **Four recorded voices: Heart, Emma, Michael and George.** They come with the app, need no internet and are the first choice for a new audio set. They call a driver by the number of the car on the race screen ("Car 12 takes the lead!"), Car 1 to Car 39, on oXigen, Carrera and Scalextric Pro. Your saved audio sets keep their voice.

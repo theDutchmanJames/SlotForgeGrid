@@ -374,7 +374,7 @@ const EnduranceLib = (function (root: any) {
     return st.stints[0].d;
   }
   // Remove a reviewed lap from the count/distance coordinates, preserving actual swap times.
-  function removeLap(st: SF.EnduranceState, n: number, length = 0) {
+  function removeLap(st: SF.EnduranceState, n: number, length = 0, ms = 0) {
     const lap = (x: number) => (x > n ? x - 1 : x);
     const meters = (x: number) => (length > 0 ? x - Math.min(length, Math.max(0, x - n * length)) : x);
     st.stints.forEach((s: SF.EnduranceStint) => {
@@ -384,6 +384,8 @@ const EnduranceLib = (function (root: any) {
       if (s.m1 !== undefined) s.m1 = meters(s.m1);
     });
     addUp(st);
+    st.cut = (st.cut || []).map(x => ({ l: lap(x.l), ms: x.ms }));
+    if (ms > 0) st.cut.push({ l: n, ms });
     if (st.due) st.due.laps = lap(st.due.laps);
   }
   // what every driver drove in the stints that are over, added up again
@@ -409,14 +411,27 @@ const EnduranceLib = (function (root: any) {
   }
   // The review: swap k was really made at another lap (0-based: the first lap of the driver who stepped in), because Swap done was pressed late.
   // The time of the swap and its distance move with the laps in between. back: the time and the distance it had, to put it back as it was.
-  function moveSwap(st: SF.EnduranceState, k: number, lap: number, laps: number[], length = 0, back?: { ms: number; m: number }) {
+  function moveSwap(
+    st: SF.EnduranceState,
+    k: number,
+    lap: number,
+    laps: number[],
+    length = 0,
+    back?: { ms: number; m: number },
+    start = 0
+  ) {
     const a = st.stints[k - 1],
       b = st.stints[k],
       r = swapRange(st, k, laps.length);
     if (!a || !b || !Number.isInteger(lap) || lap === b.l0) return false;
     if (back ? lap < a.l0 || lap > (b.l1 ?? laps.length) : !r || lap < r.from || lap > r.to) return false;
-    const between = laps.slice(Math.min(lap, b.l0), Math.max(lap, b.l0)).reduce((n, t) => n + t, 0) * (lap < b.l0 ? -1 : 1),
-      ms = back ? back.ms : Math.max(a.ms0, Math.min(b.ms1 ?? Infinity, b.ms0 + between)),
+    // the race clock when lap x began, with the laps that were taken out before it
+    const at = (x: number) =>
+      laps.slice(0, x).reduce((n, t) => n + t, start) + (st.cut || []).reduce((n, q) => n + (q.l < x ? q.ms : 0), 0);
+    // (a lap taken out right at the swap was driven before it when the clock of the swap says so)
+    const edge = (st.cut || []).reduce((n, q) => n + (q.l === b.l0 ? q.ms : 0), 0),
+      from = at(b.l0) + (edge > 0 && b.ms0 >= at(b.l0) + edge ? edge : 0),
+      ms = back ? back.ms : Math.max(a.ms0, Math.min(b.ms1 ?? Infinity, b.ms0 + at(lap) - from)),
       m = back ? back.m : length > 0 ? Math.max(a.m0 || 0, Math.min(b.m1 ?? Infinity, (b.m0 || 0) + (lap - b.l0) * length)) : b.m0 || 0;
     b.l0 = a.l1 = lap;
     b.ms0 = a.ms1 = ms;
@@ -428,7 +443,14 @@ const EnduranceLib = (function (root: any) {
   // The swaps as they stand now, driven again: how many late-swap penalties they owe (n) and which laps were driven with a swap overdue (lost,
   // 0-based). The review compares it before and after a swap is moved, so what this does not know (the exact moment within a lap) falls away.
   // start: the race clock at the start of the first lap; length: metres a lap (swaps counted in distance)
-  function lateOf(cfg: SF.EnduranceSettings, stints: SF.EnduranceStint[], laps: number[], start = 0, length = 0) {
+  function lateOf(
+    cfg: SF.EnduranceSettings,
+    stints: SF.EnduranceStint[],
+    laps: number[],
+    start = 0,
+    length = 0,
+    cut: { l: number; ms: number }[] = []
+  ) {
     const st = newCar(cfg, [{ id: stints[0]!.d }] as SF.RosterDriver[]) as SF.EnduranceState,
       lost: number[] = [];
     let n = 0,
@@ -437,7 +459,7 @@ const EnduranceLib = (function (root: any) {
       const end = s.l1 ?? laps.length,
         until = s.ms1 ?? Infinity;
       for (let l = s.l0; l < end; l++) {
-        at += laps[l] || 0;
+        at += (laps[l] || 0) + cut.reduce((x, q) => x + (q.l === l ? q.ms : 0), 0);
         const el = Math.min(at, until);
         step(cfg, st, el, l, l * length);
         if (st.lost) lost.push(l);

@@ -374,3 +374,72 @@ test('the off-track of a lap taken out of the race does not go to the next lap',
   assert.equal(IL.offsOfLap(c, 1), 0);
   assert.equal(IL.deslotsSince(c).length, 1, 'the car did leave the track');
 });
+
+// ---- five faults in corrections (found by SlotForge Timing, 2026-12-27) ----
+test('a lap taken out of the race first: a moved swap still lands on the race clock, and the laps that did not count follow', () => {
+  const R = race({ totalMin: 0.6, minPenalty: 3 }),
+    c = R.cars[0];
+  R.moveSwap(0, 1, 5); // (nobody is short)
+  R.moveSwap(0, 1, 7);
+  assert.equal(c.points, 3, 'Bea is short');
+  R.removeLap(0, 5, true);
+  assert.deepEqual([c.en.stints[1].l0, c.en.stints[1].ms0], [6, 72000], 'the swap keeps its time');
+  R.moveSwap(0, 1, 3);
+  assert.equal(c.en.stints[1].ms0, 32000);
+  assert.equal(R.events.filter((e: SF.RaceEvent) => e.type === 'swapshort' && !e.undone).at(-1)!.driver, 'a');
+  // the last lap of the driver who left is taken out: it was driven before the swap
+  const Q = race({});
+  Q.removeLap(0, 6, true);
+  Q.moveSwap(0, 1, 4);
+  assert.equal(Q.cars[0].en.stints[1].ms0, 42000);
+  // the first lap of the driver who stepped in: after it
+  const Z = race({});
+  Z.removeLap(0, 7, true);
+  Z.moveSwap(0, 1, 4);
+  assert.equal(Z.cars[0].en.stints[1].ms0, 42000);
+});
+
+test('a removed lap that did not count is not taken off twice', () => {
+  const R = race({}),
+    c = R.cars[0];
+  c.swapLaps = [4, 5];
+  c.swapLost = 2;
+  R.removeLap(0, 0, true);
+  assert.deepEqual([c.swapLaps, c.swapLost], [[3, 4], 2]);
+  R.removeLap(0, 3, true);
+  assert.deepEqual([c.swapLaps, c.swapLost], [[3], 1]);
+});
+
+test('a reinstated car stays in when points come back, and undoing Reinstate keeps why it was out', () => {
+  const penalty = { ...RE.penaltyConfig({ everyPoints: 50, everySeconds: 5 }), dq: 3 },
+    R = race({ totalMin: 0.6, minPenalty: 3 }, { penalty }),
+    c = R.cars[0],
+    log: { text: string }[] = [];
+  assert.deepEqual([c.dq, c.dqPoints], [true, true]);
+  Review.record(R, { op: 'undq', car: 0 }, log);
+  assert.equal(c.dq, false);
+  R.addPoints(0, 5, 100000, 'x', true);
+  assert.deepEqual([c.points, c.dq], [8, false], 'a correction does not overrule the Race Director');
+  R.addPoints(0, -5, 100000);
+  assert.deepEqual([c.points, c.dq], [3, false], 'points taken back never put a car out');
+  Review.undo(R, log);
+  assert.deepEqual([c.dq, c.dqPoints], [true, true]);
+  R.moveSwap(0, 1, 5);
+  assert.deepEqual([c.points, c.dq], [0, false]);
+});
+
+test('a swap made in a pause shows no average of the driver who left', () => {
+  const R = RE.createRace({
+    type: 'race',
+    laps: 50,
+    minLap: 800,
+    endurance: En.clean({ sessionType: 'endurance', swapEvery: 30 }),
+    entries: [{ lane: 0, driverId: 'a', driverName: 'Alex', carId: 'c', teamId: 'T1', teamName: 'Red', roster }]
+  });
+  R.start(0);
+  [10000, 21000, 32000].forEach(t => R.cross(0, t));
+  R.pause(33000);
+  assert.equal(R.cars[0].en.fig.avg, 11000);
+  R.swap(0, 34000);
+  assert.equal(R.cars[0].en.fig.avg, null);
+});

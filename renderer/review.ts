@@ -759,7 +759,9 @@ const Review = (() => {
       case 'adjustreset':
         return Number.isInteger(c.car) && eng.adjustReset(c.car);
       case 'dq':
-        return eng.setDq(c.car, true);
+        if (!eng.setDq(c.car, true)) return false;
+        if (c.byPoints) eng.cars[c.car].dqPoints = true; // (undo of Reinstate: its points had put it out; never from a phone)
+        return true;
       case 'undq':
         return eng.setDq(c.car, false);
       case 'undnf':
@@ -809,7 +811,7 @@ const Review = (() => {
       case 'dq':
         return d('Result', 'disqualified', { op: 'undq', car: c.car });
       case 'undq':
-        return d('Result', 'reinstated', { op: 'dq', car: c.car });
+        return d('Result', 'reinstated', { op: 'dq', car: c.car, ...(car.dqPoints ? { byPoints: true } : {}) });
       case 'undnf':
         return d('Result', 'DNF taken back: classified by its laps', { op: 'dnf', car: c.car });
       case 'dnf':

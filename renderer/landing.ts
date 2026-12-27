@@ -21,6 +21,8 @@ const optionsOf = (
 // homeRun prevents late statistics or pictures from painting over a newer draw.
 let homeLaps: Promise<SF.Lap[]> | null = null,
   homeRun = 0,
+  homeStartKey = '', // (the race the newest Home offers: the race setup, the part of an event, the track and the round of a championship)
+  homeStartAsked = '', // (that race, when the questions about the timing hardware were just answered on the Home before: they are not asked twice)
   homeStartRetry = 0, // (when Start was pressed again by itself, so it is not done over and over)
   homeDraw = 0; // (homeDraw numbers the drawings of Home: the one that is slow does not paint over another tab, or over a newer Home)
 // 1.26.0: a line of text or a number in Customize is saved when you leave the field. Home is drawn again a moment later (HOME_SOFT_MS), so that a click or a Tab that comes next
@@ -66,18 +68,23 @@ async function timingReady(_lanes: number) {
 }
 let homeLists: SF.HomeListsCache | null = null; // (audit 2026-11: the lists of the last drawing of Home, see renderHome)
 // Start was pressed on a drawing of Home that is being replaced: it is pressed on the new one, once it is there and can start, when that still shows
-// the same race setup and the same part of the event (at most 4 seconds, and not again within 5 seconds)
-function startAgain(old: Element, setupId: string, part: string) {
-  if (Date.now() - homeStartRetry < 5000) return;
+// the same race (homeStartKey; at most 4 seconds, and not again within 5 seconds). If not, it says so
+function startAgain(old: Element, key: string) {
+  const free = () => state.tab === 'home' && !(typeof raceActive === 'function' && raceActive()),
+    give = () => {
+      if (free()) Dialog.alert('Home changed while you pressed Start, so the race did not start. Check the race and press Start again.');
+    };
+  if (!free()) return;
+  if (Date.now() - homeStartRetry < 5000) return give();
   homeStartRetry = Date.now();
   let tries = 0;
   const look = () => {
-    if (state.tab !== 'home' || (typeof raceActive === 'function' && raceActive()) || ++tries > 27) return;
+    if (!free()) return;
     const b = document.getElementById('start') as HTMLButtonElement | null;
-    if (!b || b === old) return void setTimeout(look, 150);
-    const same =
-      (document.getElementById('setup') as HTMLSelectElement | null)?.value === setupId || state.settings.lastSetupId === setupId;
-    if (same && !b.disabled && (document.querySelector<HTMLElement>('.ev-part.now')?.dataset.evpart || '') === part) b.click();
+    if (!b || b === old) return void (++tries < 27 ? setTimeout(look, 150) : give());
+    if (homeStartKey !== key || b.disabled) return give();
+    homeStartAsked = key;
+    b.click();
   };
   setTimeout(look, 150);
 }
@@ -234,6 +241,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
   const track = setup && tracks.find((t: SF.Track) => t.id === (ch && ch.track ? ch.track : setup.track));
   if (api.homeSessions) sessions.push(...(await api.homeSessions({ trackId: track?.id || '', champId: ch?.c?.id || saved.champId || '' })));
   if (draw !== homeDraw || state.tab !== 'home') return;
+  const startKey = JSON.stringify([setupId, evState?.now.part || '', track?.id || '', ch?.tag || null]);
+  if (!display) homeStartKey = startKey;
   const layout = (setup && (layouts || []).find((x: SF.Layout) => x.id === setup.layout)) || null,
     laneHue = (i: number) => HomeStats.laneColor(layout, i); // (the colour of a lane on the race screen, else one of eight)
   const heats = setup?.sessionType === 'heats',
@@ -2199,7 +2208,9 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       }
       if (issues.length) return;
       if (typeof raceActive === 'function' && raceActive()) return; // (one race at a time: the one that is running is on the Race tab)
-      if (!tokens && !(await timingReady(lanes))) return; // (the timing hardware that was chosen is not connected: asked, and the person may go and connect it)
+      const asked = homeStartAsked === startKey;
+      homeStartAsked = '';
+      if (!tokens && !asked && !(await timingReady(lanes))) return; // (the timing hardware that was chosen is not connected: asked, and the person may go and connect it)
       if (typeof raceActive === 'function' && raceActive()) return; // (the answer may come after another race was started)
       // ("On the track") the cars as the device sees them now: a controller switched on since Home was drawn races too (2A)
       let go = cuGrid ? onTrackRows(OnTrack.homeCards(state.settings)) : rows;
@@ -2220,7 +2231,7 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
       const launch = (fullTrack: SF.Track) => {
         if (state.tab !== 'home' || (typeof raceActive === 'function' && raceActive())) return;
         // (Home was drawn again while Start was pressed, for instance because a car crossed the line: Start is pressed on the new drawing)
-        if (draw !== homeDraw) return startAgain(b, setupId, evState?.now.part || '');
+        if (draw !== homeDraw) return startAgain(b, startKey);
         state.race = {
           carRevision: referenceRevision('slotcars'),
           ...(referenceRevision('tracks') ? { catalogueRevision: referenceRevision('tracks') } : {}),
@@ -2262,7 +2273,8 @@ async function renderHome(opts: { into?: HTMLElement | null } = {}) {
             launch(full);
           })
           .catch(error => {
-            if (draw === homeDraw && state.tab === 'home' && typeof alert === 'function')
+            if (draw !== homeDraw) return startAgain(b, startKey); // (the track may have changed: the new Home has the new one)
+            if (state.tab === 'home' && typeof alert === 'function')
               Dialog.alert('Could not prepare the track: ' + error.message + ' Reopen Home and try again.');
           })
           .finally(() => {

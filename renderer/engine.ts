@@ -174,7 +174,8 @@ const RaceEngineLib = (function (root: any) {
         if (heldPits) holdPenalty(c);
         log('assigned', i, t, { name: `Penalty points · ${effect.from} points`, automatic: true });
       }
-      if (P.dq && c.points >= P.dq && !c.dq) {
+      // (points taken back never put a car out, nor does a correction in the review when the Race Director had reinstated the car above the limit)
+      if (P.dq && c.points >= P.dq && !c.dq && n > 0 && (!quiet || before < P.dq)) {
         c.dq = true;
         c.dqPoints = true;
         c.dqWasDone = c.done;
@@ -2473,6 +2474,7 @@ const RaceEngineLib = (function (root: any) {
       });
       if (res.early && EN.early === 'penalty') R.addPoints(i, EN.penalty, t, 'swap');
       En.plan(EN, c.en, c.roster, enBusy(i), el, laps, enRnd, m);
+      enFig(i); // (also in a pause)
       return res;
     }
     // the sensor: the car stands still for the swap time, and a swap is wanted (it is due; in a free swap also when the shortest stint is over)
@@ -2632,16 +2634,10 @@ const RaceEngineLib = (function (root: any) {
       if (!c || !c.en || R.status !== 'finished') return false;
       const was = c.en.stints[k]?.l0,
         wasMs = c.en.stints[k]?.ms0,
-        lateNow = () =>
-          En.lateOf(
-            EN,
-            c.en!.stints,
-            c.laps,
-            Math.max(0, c.total - c.laps.reduce((n, ms) => n + ms, 0)),
-            EN.unit === 'distance' ? enLen(c) : 0
-          ),
+        start = Math.max(0, c.total - c.laps.reduce((n, ms) => n + ms, 0)),
+        lateNow = () => En.lateOf(EN, c.en!.stints, c.laps, start, EN.unit === 'distance' ? enLen(c) : 0, c.en!.cut),
         before = lateNow();
-      if (!En.moveSwap(c.en, k, lap, c.laps, EN.unit === 'distance' ? enLen(c) : 0, back)) return false;
+      if (!En.moveSwap(c.en, k, lap, c.laps, EN.unit === 'distance' ? enLen(c) : 0, back, start)) return false;
       const ev = R.events.filter((e: SF.RaceEvent) => e.type === 'swapdone' && e.car === i)[k - 1];
       if (ev) {
         if (Number.isFinite(ev.paddockAt)) ev.paddockAt = (ev.paddockAt as number) + c.en.stints[k].ms0 - wasMs;
@@ -3697,6 +3693,7 @@ const RaceEngineLib = (function (root: any) {
       c.invalid = on ? [...c.invalid, n].sort((a, b) => a - b) : c.invalid.filter((x: number) => x !== n);
       rebest(c);
       rebuildPace(c);
+      if (c.en) enFig(i);
       return true;
     };
     // recalc: the lap also leaves the race (one lap fewer, less time); otherwise it only leaves the records
@@ -3707,10 +3704,11 @@ const RaceEngineLib = (function (root: any) {
       if (!recalc) {
         if (!c.removed.includes(n)) c.removed = [...c.removed, n].sort((a, b) => a - b);
         rebuildPace(c);
+        if (c.en) enFig(i);
         return true;
       }
-      if (c.en) En.removeLap(c.en, n, EN?.unit === 'distance' ? enLen(c) : 0);
       const gone = c.laps[n];
+      if (c.en) En.removeLap(c.en, n, EN?.unit === 'distance' ? enLen(c) : 0, gone);
       c.laps.splice(n, 1);
       c.bad.splice(n, 1);
       IL().removeLap(c, n);
@@ -3723,12 +3721,15 @@ const RaceEngineLib = (function (root: any) {
       c.removed = shift(c.removed);
       c.yellowFast = shift(c.yellowFast || []);
       c.pitLaps = shift(c.pitLaps || []);
+      if ((c.swapLaps || []).includes(n)) c.swapLost = Math.max(0, c.swapLost - 1); // (it did not count, so it is not taken off twice)
+      c.swapLaps = shift(c.swapLaps || []);
       if (c.redLaps) c.redLaps = shift(c.redLaps);
       if (c.resumedLaps) c.resumedLaps = shift(c.resumedLaps);
       if (c.fuelSamples) c.fuelSamples = c.fuelSamples.filter(x => x.lap !== n).map(x => ({ ...x, lap: x.lap > n ? x.lap - 1 : x.lap }));
       c.total = Math.max(0, c.total - gone);
       rebest(c);
       rebuildPace(c);
+      if (c.en) enFig(i);
       return true; // (every crossing after it comes that much sooner; the time before the first crossing, when the first lap is skipped, stays in the total)
     };
 
