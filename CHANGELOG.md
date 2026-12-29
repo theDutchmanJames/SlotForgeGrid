@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.1 — unreleased
+## 1.2.1 — 2026-12-29
 
 - **A swap that is moved after a lap was taken out of the race** lands at the right time, so the shortest time a driver must drive and the late penalty are judged correctly.
 - **A lap that did not count for a late swap** is no longer taken off twice when you take it out of the race, and the right laps stay out.
