@@ -21,4 +21,29 @@ ok('...and nothing is made up when it is not there', ['Mozilla/5.0 Chrome/130 Sa
   ok('before anything was chosen it is None (SlotForge Grid: no Trackmate default), whatever an old install remembered', c({}) === 'none' && c(undefined) === 'none' && c({ abVirtual: true }) === 'none' && c({ tmDevice: { vid: 1 } }) === 'none');
   ok('...retired analogue hardware is None, and a value that is not one of the choices is ignored', ['trackmate', 'arduino', 'mega', 'parallel', 'plugin', 'ds', 'phidget', 'unsupported', ''].every(v => c({ timingHw: v }) === 'none'));
 }
+// ---- the ports that can be a remembered USB device: the one that answered, the last one, the rest, the refused ones last ----
+{
+  const port = (vid: number, pid: number) => ({ getInfo: () => ({ usbVendorId: vid, usbProductId: pid }) });
+  const a = port(0x0403, 0x6001),
+    b = port(0x0403, 0x6001),
+    c = port(0x0403, 0x6001),
+    other = port(0x1fee, 0x0002),
+    gone = port(0x0403, 0x6001),
+    d = { vid: 0x0403, pid: 0x6001 },
+    all = [a, other, b, c];
+  const order = (o?: object) =>
+    H.portsFor(all, d, o)
+      .map((p: unknown) => all.indexOf(p as typeof a))
+      .join();
+  ok('every port with the same USB numbers can be it, and no other', order() === '0,2,3');
+  ok('the port that answered comes first, one that did not answer last', order({ good: c, refused: new WeakSet([a]) }) === '3,2,0');
+  ok('the one that answered stays first after a failed try', order({ good: a, last: b, refused: new WeakSet([a, b]) }) === '0,3,2');
+  ok('an unplugged port is left out; the last one used may be of another kind', order({ good: gone, last: other }) === '1,0,2,3');
+  ok('nothing remembered or nothing plugged in: no port', H.portsFor(all, null).length === 0 && H.portsFor(null, d).length === 0);
+  ok('one port failed: its own reason', H.noneOf(['Silent.'], 'the dongle') === 'Silent.');
+  ok(
+    'two failed: that both were tried',
+    H.noneOf(['Silent.', 'Silent.'], 'the dongle') === 'Silent. Grid tried 2 USB devices of the same kind, and none answered as the dongle.'
+  );
+}
 console.log(fails ? fails + ' FAILED' : 'hardware: all PASSED'); process.exit(fails ? 1 : 0);

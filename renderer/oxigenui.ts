@@ -7,15 +7,29 @@
 const OX_SHOWN = 500; // capture lines shown on the page
 const oxu: {
   port: any; // any: the Web Serial port in use (or OxigenSim.asPort())
+  good: unknown; // the USB port where the dongle answered last
   name: string;
   message: string;
   busy: boolean;
   userClosed: boolean;
+  closes: number; // (Disconnect while ports are tried: no further one)
   racing: number;
   retry: ReturnType<typeof setInterval> | null;
   retryInfo: SF.HwPortInfo | null;
   timer: ReturnType<typeof setInterval> | null;
-} = { port: null, name: '', message: '', busy: false, userClosed: false, racing: 0, retry: null, retryInfo: null, timer: null };
+} = {
+  port: null,
+  good: null,
+  name: '',
+  message: '',
+  busy: false,
+  userClosed: false,
+  closes: 0,
+  racing: 0,
+  retry: null,
+  retryInfo: null,
+  timer: null
+};
 const oxLink = () => OxigenLink.link;
 const oxSettings = (): SF.Settings => (typeof state !== 'undefined' && state.settings) || {};
 const oxOptions = () => OxigenLink.options(oxSettings().oxOptions);
@@ -33,10 +47,13 @@ const oxRedraw = () => {
 };
 
 // ---- connecting ----
-async function oxOpen(port: any, name: string, virtual: boolean) {
-  // any: a Web Serial port or OxigenSim.asPort()
+const oxRefused = new WeakSet<object>(); // (USB ports where no dongle answered: tried last)
+const oxOpen = (port: unknown, name: string, virtual: boolean) => oxOpenFirst(port ? [port] : [], name, virtual);
+// the first of these ports where a dongle answers. name: what the first port is called
+async function oxOpenFirst(ports: any[], name: string, virtual: boolean): Promise<boolean> {
+  // any: Web Serial ports or OxigenSim.asPort()
   const L = oxLink();
-  if (!port || oxu.busy || L.connected || L.opening) return L.connected;
+  if (!ports.length || oxu.busy || L.connected || L.opening) return L.connected;
   oxu.busy = true;
   oxu.userClosed = false;
   oxu.message = '';
@@ -44,61 +61,79 @@ async function oxOpen(port: any, name: string, virtual: boolean) {
   try {
     const o = oxOptions();
     L.rf = o.rfPower; // (R3: the radio power chosen for a shared room goes out after the sync)
-    const ok = await L.open(port, { name, virtual, idle: o.idle, lapTime: o.lapTime });
-    oxu.port = port;
-    oxu.name = name;
-    oxu.message = ok ? L.warning : L.error;
-    if (ok) oxRetryStop();
-    if (ok && !virtual) {
-      const i = port.getInfo ? port.getInfo() : {};
-      if (i.usbVendorId !== undefined) {
-        const d = oxSettings().oxDevice;
-        if (!d || d.vid !== i.usbVendorId || d.pid !== i.usbProductId)
+    const closes = oxu.closes,
+      errors: string[] = [];
+    for (const port of ports) {
+      const called = port === ports[0] ? name : '';
+      const ok = await L.open(port, { name: called, virtual, idle: o.idle, lapTime: o.lapTime });
+      oxu.port = port;
+      oxu.name = called;
+      if (!ok) {
+        oxRefused.add(port);
+        errors.push(L.error);
+        if (closes !== oxu.closes) return false;
+        continue;
+      }
+      oxu.message = L.warning;
+      oxRetryStop();
+      if (!virtual) {
+        oxu.good = port;
+        oxRefused.delete(port);
+        const i = port.getInfo ? port.getInfo() : {},
+          d = oxSettings().oxDevice;
+        if (i.usbVendorId !== undefined && (!d || d.vid !== i.usbVendorId || d.pid !== i.usbProductId))
           await oxSave({ oxDevice: { vid: i.usbVendorId, pid: i.usbProductId } });
       }
+      return true;
     }
-    return ok;
+    L.error = Hardware.noneOf(errors, 'the oXigen dongle');
+    oxu.message = L.error;
+    return false;
   } finally {
     oxu.busy = false;
     oxRedraw();
   }
 }
-// the remembered dongle, if it is plugged in (by its USB numbers)
-async function oxRemembered(info?: SF.HwPortInfo | null) {
-  const serial = oxSerial(),
-    d = info && info.usbVendorId !== undefined ? { vid: info.usbVendorId, pid: info.usbProductId } : oxSettings().oxDevice;
-  if (!serial || !d) return null;
+// the USB ports that are plugged in. Never asks anything
+async function oxPlugged(): Promise<unknown[]> {
   try {
-    const ports = await serial.getPorts();
-    return (
-      ports.find((p: any) => {
-        // any: a Web Serial port
-        const i = p.getInfo ? p.getInfo() : {};
-        return i.usbVendorId === d.vid && (d.pid === undefined || i.usbProductId === d.pid);
-      }) || null
-    );
+    return oxSerial() ? await oxSerial().getPorts() : [];
   } catch (_) {
-    return null;
+    return [];
   }
 }
-const oxUsePort = (port: any) => oxOpen(port, '', false); // any: a Web Serial port (Home found it, or the setup guide chose it)
+// the plugged-in ports that can be the remembered dongle (hardware.ts portsFor: a second dongle has the same USB numbers)
+async function oxRemembered(info?: SF.HwPortInfo | null) {
+  const d = info && info.usbVendorId !== undefined ? { vid: info.usbVendorId, pid: info.usbProductId } : oxSettings().oxDevice;
+  return Hardware.portsFor(await oxPlugged(), d, { good: oxu.good, last: oxu.port, refused: oxRefused });
+}
+// a port that was found, then the others with the same USB numbers
+async function oxWithAlike(port: any) {
+  // any: a Web Serial port
+  if (!port || port.virtual) return port ? [port] : [];
+  const i = port.getInfo ? port.getInfo() : {};
+  return [...new Set([port, ...Hardware.portsFor(await oxPlugged(), { vid: i.usbVendorId, pid: i.usbProductId }, { refused: oxRefused })])];
+}
+const oxUsePort = async (port: unknown) => oxOpenFirst(await oxWithAlike(port), '', false); // (Home found it, or the setup guide chose it)
 // imaginary cars on a virtual dongle, for this app session only: never remembered, so a race night never runs on it by mistake
 const oxUseVirtual = () => oxOpen(OxigenSim.createSim({ cars: 4, drive: true }).asPort(), 'Virtual oXigen dongle (4 imaginary cars)', true);
 // at start: the remembered dongle, when the oXigen dongle is the timing hardware in use and it is plugged in. Never asks anything.
 async function oxAutoConnect() {
   if (oxLink().connected || Hardware.timingChosen(oxSettings()) !== 'oxigen') return false;
-  const port = await oxRemembered();
-  return port ? oxUsePort(port) : false;
+  return oxOpenFirst(await oxRemembered(), '', false);
 }
 // Connect (the desk's button): the port chosen on the page, else the remembered dongle, else Grid finds it (oxFindConnect)
 async function oxConnect() {
   if (oxLink().connected) return true;
-  const port = oxu.port && !(oxu.port as SF.OxigenSimPort).virtual ? oxu.port : await oxRemembered();
-  return port ? oxOpen(port, oxu.port === port ? oxu.name : '', false) : oxFindConnect();
+  const ports = await oxRemembered();
+  if (ports.length) return oxOpenFirst(ports, ports[0] === oxu.port ? oxu.name : '', false);
+  if (oxu.port && !(oxu.port as SF.OxigenSimPort).virtual) return oxOpen(oxu.port, oxu.name, false); // (unplugged: the link says so)
+  return oxFindConnect();
 }
 async function oxClose() {
   oxRetryStop();
   oxu.userClosed = true;
+  oxu.closes++;
   oxu.busy = true;
   oxRedraw();
   try {
@@ -137,7 +172,7 @@ async function oxFindConnect(o: { pick?: (usb: typeof OX_USB) => Promise<{ port:
     const asked = o.pick ? o.pick(OX_USB) : typeof PortPicker !== 'undefined' ? PortPicker.request({ usb: OX_USB }) : Promise.resolve(null);
     oxPaintConnect();
     const got = await asked;
-    if (got) ok = await oxOpen(got.port, got.name, false);
+    if (got) ok = await oxOpenFirst(await oxWithAlike(got.port), got.name, false);
   } catch (x) {
     if ((x as Error).name !== 'NotFoundError') oxConn.error = String((x as Error).message || x);
   }
@@ -300,9 +335,11 @@ async function oxRetryNow() {
     return false;
   }
   if (oxu.busy || oxLink().opening) return false;
-  const port = await oxRemembered(oxu.retryInfo);
-  if (!port || !oxu.retry) return false;
-  const ok = await oxOpen(port, oxu.name, false);
+  const found = await oxRemembered(oxu.retryInfo),
+    // (the port where the dongle answered is still plugged in: it is that one. Otherwise it was plugged in again: any of them can be it)
+    ports = found.includes(oxu.good) ? [oxu.good] : found;
+  if (!ports.length || !oxu.retry) return false;
+  const ok = await oxOpenFirst(ports, ports.length === 1 ? oxu.name : '', false);
   if (ok) {
     oxLink().note('reconnected by itself');
     oxu.message = 'Reconnected to the oXigen dongle. A race that stopped stays stopped: check the track, then resume it.';

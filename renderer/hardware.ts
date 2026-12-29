@@ -130,6 +130,30 @@ const HardwareLib = (function (root: any) {
   const TIMING = [['none', 'None (keys or simulated cars)']];
   // (SlotForge Grid: the analogue timing hardware is retired one by one; a saved choice of one of them means no hardware)
   const RETIRED = ['phidget', 'mega', 'parallel', 'plugin', 'trackmate', 'arduino', 'ds'];
+  // ---- a remembered USB device: which ports can be it ----
+  // Two devices with the same USB chip have the same USB numbers (the PC-Unit's FTDI chip is in many cables), so the numbers alone do not say
+  // which one it is: every port with those numbers can be it, and the device itself proves it when it answers. The order in which they are tried:
+  // the port that answered before (good), the last one used, the rest, and last the ones that did not answer as this device (refused)
+  function portsFor(
+    ports: any[] | null | undefined, // any: Web Serial ports (not in the DOM types yet)
+    d: { vid?: number; pid?: number } | null | undefined,
+    o: { good?: unknown; last?: unknown; refused?: { has(p: any): boolean } } = {} // any: the same ports
+  ) {
+    const all = ports || [],
+      match = all.filter(p => {
+        const i = p.getInfo ? p.getInfo() : {};
+        return !!d && d.vid !== undefined && i.usbVendorId === d.vid && (d.pid === undefined || i.usbProductId === d.pid);
+      }),
+      list = [...new Set([o.good, o.last, ...match])].filter(p => p && all.includes(p)),
+      no = (p: unknown) => p !== o.good && !!o.refused && o.refused.has(p);
+    return [...list.filter(p => !no(p)), ...list.filter(no)] as any[]; // any: the same ports
+  }
+  /** no port of several was the device: the first one's reason, and that the others were tried too */
+  function noneOf(errors: string[], what: string) {
+    if (errors.length < 2) return errors[0] || '';
+    const shut = errors.slice(1).some(e => /^Could not open/.test(e)) && !/^Could not open/.test(errors[0]!);
+    return `${errors[0]} Grid tried ${errors.length} USB devices of the same kind, and none answered as ${what}.${shut ? ' Another program may be using one of them.' : ''}`;
+  }
   const timingChosen = (s: SF.Settings | null | undefined) => {
     s = s || {};
     // Removed hardware must not silently select another connected interface.
@@ -141,6 +165,8 @@ const HardwareLib = (function (root: any) {
   const api = {
     TIMING,
     timingChosen,
+    portsFor,
+    noneOf,
     cmd,
     hex,
     ascii,

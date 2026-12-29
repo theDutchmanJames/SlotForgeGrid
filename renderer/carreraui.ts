@@ -21,6 +21,7 @@ const CarreraUiLib = (function (root: any) {
   const B: typeof CarreraBleLib = typeof module !== 'undefined' ? require!('./carrerable.js') : root.CarreraBle;
   const P: typeof CarreraProtocolLib = typeof module !== 'undefined' ? require!('./carreraprotocol.js') : root.CarreraProtocol;
   const CC: typeof ConnectCardLib = typeof module !== 'undefined' ? require!('./connectcard.js') : root.ConnectCard; // (the Connect card's states, shared with oXigen)
+  const H: typeof HardwareLib = typeof module !== 'undefined' ? require!('./hardware.js') : root.Hardware;
   const DF: typeof DeviceFactsLib = typeof module !== 'undefined' ? require!('./devicefacts.js') : root.DeviceFacts;
   const ID = 'carrera',
     NAME = 'Carrera Control Unit',
@@ -28,6 +29,8 @@ const CarreraUiLib = (function (root: any) {
   const link = L.createLink();
   const cu = {
     port: null as any, // any: a Web Serial port, or the virtual CU's stand-in
+    good: null as unknown, // (the USB port where the Control Unit answered last)
+    closes: 0, // (Disconnect while ports are tried: no further one)
     portName: '',
     virtual: false,
     busy: false,
@@ -70,31 +73,48 @@ const CarreraUiLib = (function (root: any) {
   };
 
   // ---- connecting ----
-  async function openPort(port: any, name: string, virtual: boolean) {
-    // any: a Web Serial port
-    if (!port || link.connected || link.opening || cu.busy) return false;
+  const refused = new WeakSet<object>(); // (USB ports where no Control Unit answered: tried last)
+  const openPort = (port: unknown, name: string, virtual: boolean) => openFirst(port ? [port] : [], name, virtual);
+  // the first of these ports where a Control Unit answers. name: what the first port is called
+  async function openFirst(ports: any[], name: string, virtual: boolean) {
+    // any: Web Serial ports
+    if (!ports.length || link.connected || link.opening || cu.busy) return false;
     cu.busy = true;
     redraw();
+    const closes = cu.closes,
+      errors: string[] = [];
     try {
-      cu.port = port;
-      cu.portName = name;
-      cu.virtual = virtual;
-      cu.cars.clear();
-      if (!virtual) cu.sim = null;
-      const ok = await link.open(port, { name });
-      say(ok ? '' : link.error);
-      if (ok && !virtual) {
-        const i = port.getInfo ? port.getInfo() : {};
-        if (i.usbVendorId !== undefined) await save({ cuDevice: { vid: i.usbVendorId, pid: i.usbProductId } }); // (it connects by itself next time)
+      for (const port of ports) {
+        cu.port = port;
+        cu.portName = port === ports[0] ? name : '';
+        cu.virtual = virtual;
+        cu.cars.clear();
+        if (!virtual) cu.sim = null;
+        const ok = await link.open(port, { name: cu.portName });
+        if (ok) {
+          say('');
+          if (!virtual && !B.isBle(port)) {
+            cu.good = port;
+            refused.delete(port);
+          }
+          const i = !virtual && port.getInfo ? port.getInfo() : {};
+          if (i.usbVendorId !== undefined) await save({ cuDevice: { vid: i.usbVendorId, pid: i.usbProductId } }); // (it connects by itself next time)
+          return true;
+        }
+        refused.add(port);
+        errors.push(link.error);
+        if (closes !== cu.closes) return false;
       }
-      return ok;
+      link.error = H.noneOf(errors, 'the Control Unit');
+      say(link.error);
+      return false;
     } finally {
       cu.busy = false;
       redraw();
     }
   }
   // a port that was chosen or plugged in (Home, the port picker): the Control Unit is opened on it
-  const usePort = (port: unknown) => openPort(port, '', false);
+  const usePort = async (port: unknown) => openFirst(await withAlike(port), '', false);
   // a virtual Control Unit with six imaginary cars, for this session only: never remembered, so a race night never runs on it by mistake
   async function useVirtual() {
     if (typeof CarreraSim === 'undefined') return false;
@@ -103,38 +123,43 @@ const CarreraUiLib = (function (root: any) {
     cu.sim = sim;
     return openPort(sim.asPort(), 'Virtual Control Unit (6 imaginary cars, 2 Check Lanes)', true);
   }
-  // the remembered adapter, when it is plugged in. Never asks anything
-  async function remembered() {
-    const d = settings().cuDevice,
-      serial = typeof navigator !== 'undefined' && navigator.serial;
-    if (!d || !serial || B.linkChoice(settings()) === 'ble') return null;
+  // the USB ports that are plugged in. Never asks anything
+  async function plugged(): Promise<unknown[]> {
+    const serial = typeof navigator !== 'undefined' && navigator.serial;
     try {
-      return (
-        (await serial.getPorts()).find((p: any) => {
-          // any: a Web Serial port
-          const i = p.getInfo ? p.getInfo() : {};
-          return i.usbVendorId === d.vid && (d.pid === undefined || i.usbProductId === d.pid);
-        }) || null
-      );
+      return serial ? await serial.getPorts() : [];
     } catch {
-      return null;
+      return [];
     }
+  }
+  // the plugged-in ports that can be the remembered adapter (hardware.ts portsFor: another cable can have the same USB numbers)
+  async function remembered() {
+    if (B.linkChoice(settings()) === 'ble') return [];
+    return H.portsFor(await plugged(), settings().cuDevice, { good: cu.good, last: cu.virtual ? null : cu.port, refused });
+  }
+  // a port that was found, then the others with the same USB numbers
+  async function withAlike(port: any) {
+    // any: a Web Serial port
+    if (!port || B.isBle(port) || port.virtual) return port ? [port] : [];
+    const i = port.getInfo ? port.getInfo() : {};
+    return [...new Set([port, ...H.portsFor(await plugged(), { vid: i.usbVendorId, pid: i.usbProductId }, { refused })])];
   }
   async function autoConnect() {
     if (link.connected || !chosen()) return false;
-    const p = await remembered();
-    return p ? openPort(p, '', false) : false;
+    return openFirst(await remembered(), '', false);
   }
   // Connect (the desk's button): the port chosen on the page, else the remembered one, else Grid finds it (findConnect)
   async function connect() {
     if (link.connected) return true;
     stopRetry();
-    if (cu.port) return openPort(cu.port, cu.portName, cu.virtual);
-    const p = await remembered();
-    if (p) return openPort(p, '', false);
+    if (cu.port && (cu.virtual || B.isBle(cu.port))) return openPort(cu.port, cu.portName, cu.virtual);
+    const ports = await remembered();
+    if (ports.length) return openFirst(ports, ports[0] === cu.port ? cu.portName : '', false);
+    if (cu.port) return openPort(cu.port, cu.portName, false); // (unplugged: the link says so)
     return findConnect();
   }
   async function close() {
+    cu.closes++;
     stopRetry();
     await link.close();
     say('');
@@ -177,12 +202,7 @@ const CarreraUiLib = (function (root: any) {
           : typeof PortPicker !== 'undefined'
             ? await PortPicker.request({ usb: PC_UNIT_USB })
             : null;
-        if (got) {
-          cu.port = got.port;
-          cu.portName = got.name;
-          cu.virtual = false;
-          ok = await openPort(got.port, got.name, false);
-        }
+        if (got) ok = await openFirst(await withAlike(got.port), got.name, false);
       }
     } catch (x) {
       if ((x as Error).name !== 'NotFoundError') conn.error = errOf(x);
@@ -343,9 +363,11 @@ const CarreraUiLib = (function (root: any) {
   }
   async function retryNow() {
     if (!cu.retry || link.connected || link.opening || cu.busy) return;
-    const p = cu.virtual || B.isBle(cu.port) ? cu.port : (await remembered()) || cu.port;
-    if (!cu.retry || !p) return;
-    if (await openPort(p, cu.portName, cu.virtual)) {
+    const found = cu.virtual || B.isBle(cu.port) ? [] : await remembered(),
+      // (the port where the Control Unit answered is still plugged in: it is that one. Otherwise it was plugged in again: any of them can be it)
+      ports = found.includes(cu.good) ? [cu.good] : found.length ? found : cu.port ? [cu.port] : [];
+    if (!cu.retry || !ports.length) return;
+    if (await openFirst(ports, ports.length === 1 ? cu.portName : '', cu.virtual)) {
       stopRetry();
       link.note('-- reconnected by itself --');
       say('Connected again. Check the laps of the time without the link.');

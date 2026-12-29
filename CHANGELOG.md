@@ -8,6 +8,7 @@
 - **Undo of Reinstate** remembers that the car was out for its points: when a later correction takes those away, the car is back.
 - **A driver swap during a pause:** Race Control no longer shows the average of the driver who got out.
 - **Start says so when it cannot go ahead,** because Home changed to another race while you pressed it.
+- **Two USB devices that look the same:** another cable can have the same USB chip as the Carrera PC-Unit. When the first device does not answer as your Control Unit or oXigen dongle, Grid now tries the next one by itself: at the start, with Connect and when a lost connection comes back. Before, it kept trying the wrong one.
 
 ## 1.2.0 — 2026-12-27
 

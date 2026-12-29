@@ -102,3 +102,75 @@ test("what the Control Unit does for a race (facts): its own fuel by default, Gr
   assert.equal(ui.def.facts().fuel, 'grid');
   g.state.settings = was;
 });
+
+// ---- two devices with the same USB numbers (the PC-Unit's FTDI chip is in many cables) ----
+// a USB port with the PC-Unit's numbers: a Control Unit (sim), a device that says nothing, or one that another program uses
+function usb(sim?: Rec | null, inUse = false) {
+  const p: Rec = sim ? sim.asPort(2) : { close: async () => {} },
+    open = p.open;
+  p.virtual = false;
+  p.opened = 0;
+  p.getInfo = () => ({ usbVendorId: 0x0403, usbProductId: 0x6001 });
+  p.open = async (o: unknown) => {
+    p.opened++;
+    if (inUse) throw new Error('Failed to open serial port.');
+    if (open) return open(o);
+    p.readable = new ReadableStream();
+    p.writable = new WritableStream();
+  };
+  return p;
+}
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+test('two devices with the USB numbers of the PC-Unit: Grid goes on to the next one until a Control Unit answers', async () => {
+  const was = g.state.settings;
+  let ports: Rec[] = [];
+  Object.defineProperty(g.navigator, 'serial', { value: { getPorts: async () => ports }, configurable: true });
+  g.Hardware = { ...require('../renderer/hardware.js'), timingChosen: () => 'carrera' };
+  g.state.settings = { timingHw: 'carrera', cuDevice: { vid: 0x0403, pid: 0x6001 } };
+  const sim = createSim({ version: '5327', cars: [] });
+  const wrong = usb(),
+    right = usb(sim);
+  try {
+    // at start, by itself: the wrong one comes first in the list
+    ports = [wrong, right];
+    assert.equal(await ui.autoConnect(), true, 'the second one is the Control Unit');
+    assert.deepEqual([wrong.opened, right.opened], [1, 1]);
+    assert.equal(ui.link.error, '');
+    // Connect after Disconnect: the port where it answered comes first
+    await ui.close();
+    assert.equal(await ui.connect(), true);
+    assert.deepEqual([wrong.opened, right.opened], [1, 2], 'the wrong one is left alone');
+    // unplugged and plugged in again (a new port): found again by itself, before the one that never answered
+    const again = usb(sim);
+    ports = [wrong, again];
+    await right.close();
+    const end = Date.now() + 12000;
+    while (!(ui.link.connected && again.opened) && Date.now() < end) await pause(20);
+    assert.equal(ui.link.connected, true, 'connected again');
+    assert.deepEqual([wrong.opened, again.opened], [1, 1]);
+    await ui.close();
+    // Disconnect while the ports are tried: no further one is opened
+    const silent = usb(),
+      later = usb(sim);
+    ports = [silent, later];
+    const busy = ui.connect();
+    while (!silent.opened) await pause(5);
+    await ui.close();
+    assert.equal(await busy, false);
+    assert.equal(later.opened, 0, 'the person disconnected');
+    // none of them: the card says that all were tried
+    ports = [usb(), usb(null, true)];
+    assert.equal(await ui.connect(), false);
+    assert.match(ui.link.error, /no Carrera Control Unit answered/);
+    assert.match(
+      ui.link.error,
+      /Grid tried 2 USB devices of the same kind, and none answered as the Control Unit\. Another program may be using one of them\./
+    );
+  } finally {
+    await ui.close();
+    Object.defineProperty(g.navigator, 'serial', { value: undefined, configurable: true });
+    delete g.Hardware;
+    g.state.settings = was;
+  }
+});

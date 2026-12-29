@@ -20,11 +20,11 @@ g.api = {
 };
 g.esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"]/g, c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]);
-g.Hardware = require('../renderer/hardware.js');
+g.Hardware = { ...require('../renderer/hardware.js'), timingChosen: () => 'oxigen' }; // (devices.ts adds the oXigen dongle to the list; not loaded here)
 g.OxigenLink = require('../renderer/oxigenlink.js');
 g.OxigenSim = require('../renderer/oxigensim.js');
 g.ConnectCard = require('../renderer/connectcard.js');
-g.Devices = { register: () => {}, get: () => null };
+g.Devices = { register: (d: Rec) => (g.Devices.def = d), get: () => null };
 // (the desktop app's Web Serial: the card can look for the dongle)
 Object.defineProperty(g.navigator, 'serial', { value: { addEventListener: () => {}, getPorts: async () => [] }, configurable: true });
 const ui = require('../renderer/oxigenui.js');
@@ -173,5 +173,44 @@ test('a virtual one: connected as the virtual oXigen dongle', async () => {
     assert.match(ui.connectHtml(), /Connected: the virtual oXigen dongle · firmware 4\.\d+/);
   } finally {
     await ui.close();
+  }
+});
+
+test('two devices with the USB numbers of the dongle: Grid goes on to the next one until a dongle answers', async () => {
+  const was = g.state.settings,
+    serial = g.navigator.serial;
+  let ports: Rec[] = [];
+  Object.defineProperty(g.navigator, 'serial', { value: { addEventListener: () => {}, getPorts: async () => ports }, configurable: true });
+  g.state.settings = { timingHw: 'oxigen', oxDevice: { vid: 0x1fee, pid: 0x0002 } };
+  const count = (p: Rec) => {
+    const open = p.open;
+    p.opened = 0;
+    p.open = async (o: unknown) => {
+      p.opened++;
+      return open(o);
+    };
+    return p;
+  };
+  const silent = (): Rec => {
+    const p: Rec = { getInfo: () => ({ usbVendorId: 0x1fee, usbProductId: 0x0002 }), setSignals: async () => {}, close: async () => {} };
+    p.open = async () => {
+      p.readable = new ReadableStream();
+      p.writable = new WritableStream();
+    };
+    return p;
+  };
+  const wrong = count(silent()),
+    right = count(dongle().port);
+  try {
+    ports = [wrong, right];
+    assert.equal(await g.Devices.def.autoConnect(), true, 'the second one is the dongle');
+    assert.deepEqual([wrong.opened, right.opened], [1, 1]);
+    await ui.close();
+    assert.equal(await g.Devices.def.connect(), true);
+    assert.deepEqual([wrong.opened, right.opened], [1, 2], 'the one that answered comes first');
+  } finally {
+    await ui.close();
+    Object.defineProperty(g.navigator, 'serial', { value: serial, configurable: true });
+    g.state.settings = was;
   }
 });
